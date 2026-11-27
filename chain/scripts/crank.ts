@@ -64,6 +64,50 @@ async function keep() {
       acted++;
     } catch (e) { console.error(`keeper: royale ${tournament.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
   }
+  acted += await keepTrades(now);
+  return acted;
+}
+
+/** Game trades (each mini-game round's real position) are checked by the player's app at the bell; this is the backup.
+ *  On the rollup: check a live trade the app left BACKUP_SECS past its bell, void one stuck VOID_GRACE_SECS past it, or
+ *  one that never started within TRADE_SETUP_SECS. On Solana: settle a finished trade the Magic Action missed, and
+ *  cancel one that was opened but never handed to the rollup (both refund in full). */
+const TRADE_SETUP_SECS = 120;
+const T_OPEN = 0, T_LIVE = 1, T_FINISHED = 2;
+const pdaOf = (...s: Buffer[]) => PublicKey.findProgramAddressSync(s, baseProgram.programId)[0];
+const HOUSE = pdaOf(Buffer.from('house'));
+const tVault = (t: PublicKey) => pdaOf(Buffer.from('gtvault'), t.toBuffer());
+const usdcAtaOf = (owner: PublicKey) => PublicKey.findProgramAddressSync([owner.toBuffer(), new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA').toBuffer(), cfg.usdcMint.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
+async function keepTrades(now: number) {
+  let acted = 0;
+  const onEr = await erProgram.account.gameTrade.all().catch(() => []);
+  for (const { publicKey: trade, account: t } of onEr) {
+    const bell = Number(t.startTs) + t.lenSecs;
+    const stuckLive = t.status === T_LIVE && now > bell + VOID_GRACE_SECS;
+    const neverStarted = t.status === T_OPEN && now > Number(t.openedAt) + TRADE_SETUP_SECS;
+    if (!(stuckLive || neverStarted || (t.status === T_LIVE && now > bell + BACKUP_SECS))) continue;
+    try {
+      await sendEr(stuckLive || neverStarted ? erProgram.methods.voidTrade().accountsPartial({ payer: crank.publicKey, trade })
+        : erProgram.methods.checkTrade().accountsPartial({ payer: crank.publicKey, trade, price: feedOf(t.coin) }), crank, crank);
+      acted++;
+    } catch (e) { console.error(`keeper: trade ${trade.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
+  }
+  const home = await baseProgram.account.gameTrade.all().catch(() => []);
+  for (const { publicKey: trade, account: t } of home) {
+    const accounts = { trade, vault: tVault(trade), playerUsdc: usdcAtaOf(t.player), house: HOUSE, rentPayer: t.rentPayer };
+    try {
+      if (t.status === T_FINISHED && now > Number(t.endTs) + 30) {
+        await baseProgram.methods.settleTrade().accountsPartial({ ...accounts, treasury: cfg.treasury }).rpc(); // the crank role pays: baseProgram signs with the crank key
+        acted++;
+      } else if (t.status === T_OPEN && now > Number(t.openedAt) + TRADE_SETUP_SECS) {
+        const info = await base.getAccountInfo(trade);
+        if (info?.owner.equals(baseProgram.programId)) {
+          await baseProgram.methods.cancelTrade().accountsPartial(accounts).rpc(); // the crank role pays: baseProgram signs with the crank key
+          acted++;
+        }
+      }
+    } catch (e) { console.error(`keeper: trade ${trade.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
+  }
   return acted;
 }
 

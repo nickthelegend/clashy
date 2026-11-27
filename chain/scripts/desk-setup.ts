@@ -1,0 +1,40 @@
+// Opens the game-trade desk on a cluster (admin key): creates the desk and its house vault, sets the edge, the payout
+// cap and each coin's 60-second volatility, and tops the house vault up with test USDC (devnet / local only).
+//   CLASHY_ROLE=admin npx tsx scripts/desk-setup.ts [house USDC, default 2000]
+// Volatility is the standard deviation of a coin's 60 s return in bps, measured from Coinbase 1 m candles (the last
+// 24 h) by this script; a coin whose candles can't be read gets 0, which turns predictions off for it (perps stay on).
+import { mintTo } from '@solana/spl-token';
+import { COINS, IS_LOCAL, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, faucetAuthority, sponsor, tokenBalance } from '../tests/common.ts';
+
+const EDGE_BPS = 300;
+const MAX_MULT_BPS = 100_000;
+const pda = (s: string) => PublicKey.findProgramAddressSync([Buffer.from(s)], baseProgram.programId)[0];
+const DESK = pda('desk'), HOUSE = pda('house');
+
+async function vol60(symbol: string): Promise<number> {
+  const r = await fetch(`https://api.exchange.coinbase.com/products/${symbol}-USD/candles?granularity=60`);
+  if (!r.ok) return 0;
+  const rows = (await r.json()) as number[][]; // [time, low, high, open, close, volume], newest first
+  const closes = rows.map((x) => x[4]!).reverse();
+  const rets = closes.slice(1).map((c, i) => Math.log(c / closes[i]!));
+  if (rets.length < 60) return 0;
+  const m = rets.reduce((a, b) => a + b, 0) / rets.length;
+  const sd = Math.sqrt(rets.reduce((a, b) => a + (b - m) ** 2, 0) / (rets.length - 1));
+  return Math.max(1, Math.round(sd * 10_000));
+}
+
+if (!(await base.getAccountInfo(DESK))) {
+  await baseProgram.methods.initDesk(EDGE_BPS, MAX_MULT_BPS).accountsPartial({ authority: authority.publicKey, usdcMint: USDC_MINT, house: HOUSE }).rpc();
+  console.log(`desk opened: ${DESK.toBase58()} · house vault ${HOUSE.toBase58()}`);
+}
+const vol = await Promise.all(COINS.map((c) => (['SOL', 'BTC', 'ETH'].includes(c.symbol) ? vol60(c.symbol) : Promise.resolve(0))));
+while (vol.length < 8) vol.push(0);
+await baseProgram.methods.setDesk(EDGE_BPS, MAX_MULT_BPS, vol).accountsPartial({ authority: authority.publicKey }).rpc();
+console.log(`edge ${EDGE_BPS} bps · cap ${MAX_MULT_BPS / 10_000}x · 60 s volatility (bps): ${COINS.map((c, i) => `${c.symbol} ${vol[i]}`).join(', ')}`);
+const want = Number(process.argv[2] ?? 2000) * USDC;
+const have = await tokenBalance(HOUSE);
+if (have < want) {
+  if (!IS_LOCAL && !faucetAuthority) throw new Error('Setup required: CLASHY_FAUCET (the test USDC mint authority) to fund the house vault');
+  await mintTo(base, sponsor, USDC_MINT, HOUSE, IS_LOCAL ? authority : faucetAuthority!, want - have, [], { commitment: 'confirmed' });
+}
+console.log(`house vault holds ${(await tokenBalance(HOUSE)) / USDC} test USDC`);
