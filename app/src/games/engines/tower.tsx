@@ -13,10 +13,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  Clock, GS, GT, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Tag, absPct, bellPrice, fallbackSigma, fmtPx, mktLine, mv, pNum, pStr, pick,
-  rollable, sigmaOf, tickerOf, usd, useClock, useRolled, type GameApi, type Level, type Line, type Tick,
-} from '../kit';
+import { Clock, GS, GT, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Tag, absPct, bellPrice, fallbackSigma, fmtPx, mktLine, mv, pNum, pStr, pick, rollable, sigmaOf, tickerOf, usd, useClock, useRolled, above, inside, type GameApi, type Level, type Line, type Tick } from '../kit';
 
 type Lane = 'down' | 'flat' | 'up';
 type Floor = { entry: Tick; endsAt: number; b: number; lanes: Lane[] };
@@ -103,7 +100,14 @@ export default function Tower({ g }: { g: GameApi }) {
     const t0 = Date.now();
     starting.current = true;
     try {
-      if (!began.current) { if (!(await g.begin())) return; began.current = true; } else g.fail(undefined);
+      // floor 1 is the climb's real trade; each lane pair is one prediction on the floor's move (exact)
+      const tk = tickerOf(sym), bp = b * 1e4, has = (l: Lane) => picks.includes(l);
+      const call = picks.length === 1
+        ? (has('up') ? above(tk, 'yes', bp, `${tk} ends above +${absPct(b)}`, { secs: floorSecs }) : has('down') ? above(tk, 'no', -bp, `${tk} ends below −${absPct(b)}`, { secs: floorSecs }) : inside(tk, 'yes', bp, `${tk} ends within ±${absPct(b)}`, { secs: floorSecs }))
+        : !has('down') ? above(tk, 'yes', -bp, `${tk} ends above −${absPct(b)}`, { secs: floorSecs })
+        : !has('up') ? above(tk, 'no', bp, `${tk} ends below +${absPct(b)}`, { secs: floorSecs })
+        : inside(tk, 'no', bp, `${tk} ends outside ±${absPct(b)}`, { secs: floorSecs });
+      if (!began.current) { if (!(await g.begin(undefined, call))) return; began.current = true; } else g.fail(undefined);
       setFlash(null);
       setCur({ entry: { t: t0, p: m.p }, endsAt: t0 + floorSecs * 1000, b, lanes: [...picks] });
     } finally { starting.current = false; }

@@ -20,10 +20,7 @@ import Svg, { Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, QUIET_MS, StatTile, Waiting, absPct, clampInt, fallbackSigma, fmtPx,
-  mktLine, sigmaOf, tickerOf, usd, useClock, useRolled, type GameApi, type Line as RLine, type Tick,
-} from '../kit';
+import { Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, QUIET_MS, StatTile, Waiting, absPct, clampInt, fallbackSigma, fmtPx, mktLine, sigmaOf, tickerOf, usd, useClock, useRolled, noTrade, type GameApi, type Line as RLine, type Tick } from '../kit';
 
 /** Monte Carlo paths per pricing (the second half mirrors the first). */
 const PATHS = 500;
@@ -259,7 +256,7 @@ export default function Tapgrid({ g }: { g: GameApi }) {
     const sigma = sigmaOf(g.feed, sym, fallbackSigma(sym));
     const t0 = Date.now();
     const end = t0 + span * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, noTrade('Cells are tapped during the round and pay on a touch in a time window')))) return;
     setEntry({ t: m.t, p: m.p });
     setGrid({ t0, P0: m.p, h: m.p * sigma * Math.sqrt(colSecs) * 0.9, sigma });
     setEndsAt(end);

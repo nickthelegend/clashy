@@ -13,7 +13,7 @@ import { ART, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool } from '../feed';
-import { BotSays, Clock, Logo, MarketChart, MarketHead, Note, Panel, Tag, fmtPx, rollable, useClock, useRoll, type GameApi, type Line } from '../kit';
+import { BotSays, Clock, Logo, MarketChart, MarketHead, Note, Panel, Tag, fmtPx, rollable, useClock, useRoll, above, perp, type GameApi, type Line } from '../kit';
 import { pick, signedPct } from '../odds';
 
 type Side = 'long' | 'short';
@@ -49,7 +49,10 @@ export default function Knockout({ g }: { g: GameApi }) {
     const m = g.feed.mark(sym);
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    const tk = tickerOf(sym);
+    const call = lev <= 100 ? perp(tk, s, lev, `${s} ${tk} ${lev}x to the bell (the game also ends at a knockout)`, { approx: true })
+      : above(tk, s === 'long' ? 'yes' : 'no', 0, `${tk} ends ${s === 'long' ? 'up' : 'down'}: ${lev}x is over the 100x on-chain cap`, { approx: true });
+    if (!(await g.begin(end, call))) return;
     setSide(s); setEntry(m.p); setStartedAt(Date.now()); setEndsAt(end);
   };
 

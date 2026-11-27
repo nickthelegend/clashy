@@ -8,7 +8,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey } from '../feed';
-import { BotSays, Clock, Go, MarketChart, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, type GameApi } from '../kit';
+import { BotSays, Clock, Go, MarketChart, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, noTrade, type GameApi } from '../kit';
 import { pick, sample, signedPct } from '../odds';
 
 type Metric = 'up' | 'down' | 'abs' | 'quiet';
@@ -48,7 +48,7 @@ export default function Race({ g }: { g: GameApi }) {
     if (stale) { g.fail(`Waiting for a live ${tickerOf(stale)} price.`); return; }
     const e = Object.fromEntries(lineup.map((s) => [s, g.feed.price(s)!]));
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, noTrade('Picking the market that moves most is a ranking, not one direction')))) return;
     setEntry(e); setBot(pick(lineup.filter((s) => s !== mine))); setStartedAt(Date.now()); setEndsAt(end);
   };
 

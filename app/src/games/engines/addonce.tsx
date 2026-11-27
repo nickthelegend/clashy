@@ -12,7 +12,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BigNumber, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, StatLine, Tag, captureAt, dirOf, fmtPx, pathOf, readEntries, sideColor, sideGlyph, sideWord, usd, useClock, useRoll, type GameApi, type Line, type Side } from '../kit';
+import { BigNumber, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, StatLine, Tag, captureAt, dirOf, fmtPx, pathOf, readEntries, sideColor, sideGlyph, sideWord, usd, useClock, useRoll, perp, type GameApi, type Line, type Side } from '../kit';
 import { fmtX, pick, signedPct } from '../odds';
 
 type State = { value: number; pos: number; reserve: number; liq: boolean; liqAt?: Tick };
@@ -64,7 +64,7 @@ export default function AddOnce({ g }: { g: GameApi }) {
     if (!e.ok) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const end = Date.now() + def.secs * 1000;
     const st = g.stake;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, perp(tickerOf(sym), s, lev, `${s} ${tickerOf(sym)} ${Math.min(lev, 100)}x to the bell (the add isn't on chain)`, { approx: true })))) return;
     setSide(s); setEntry(e.at[sym]!); setStake(st); setStartedAt(Date.now()); setEndsAt(end);
   };
 

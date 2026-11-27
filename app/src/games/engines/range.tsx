@@ -9,7 +9,7 @@ import { Row } from '@/ui/kit';
 import { C } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
-import { BotSays, Choice, Clock, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, lengthLabel, mktLine, mv, pStr, roundPath, secsIn, useClock, useRolled, type Dot, type GameApi, type Level, type Line } from '../kit';
+import { BotSays, Choice, Clock, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, lengthLabel, mktLine, mv, pStr, roundPath, secsIn, useClock, useRolled, above, inside, type Dot, type GameApi, type Level, type Line } from '../kit';
 import { evenBand, evenMove, sigmaOf } from '../odds';
 
 type Mode = 'stay' | 'side' | 'bell';
@@ -52,7 +52,11 @@ export default function Range({ g }: { g: GameApi }) {
     const w = widthOf(sym);
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    const tk = tickerOf(sym);
+    const call = mode === 'bell' ? inside(tk, s === 'a' ? 'yes' : 'no', w * 1e4, `${tk} ends ${s === 'a' ? 'inside' : 'outside'} ±${absPct(w)} at the bell`)
+      : mode === 'stay' ? inside(tk, s === 'a' ? 'yes' : 'no', w * 1e4, `${tk} ${s === 'a' ? 'inside' : 'outside'} ±${absPct(w)} at the bell (the game also loses on a touch)`, { approx: true })
+      : above(tk, s === 'a' ? 'yes' : 'no', 0, `${tk} ends ${s === 'a' ? 'up' : 'down'} (the game scores the first edge broken)`, { approx: true });
+    if (!(await g.begin(end, call))) return;
     setSide(s); setEntry({ t: t0, p: m.p }); setHalf(w); setEndsAt(end);
   };
 

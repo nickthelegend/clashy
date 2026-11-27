@@ -9,7 +9,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
-import { BigNumber, Choice, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, absPct, bellPrice, fmtPx, mktLine, pNums, pStr, roundPath, secsIn, usd, useClock, useRolled, type Dot, type GameApi, type Level, type Line } from '../kit';
+import { BigNumber, Choice, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, absPct, bellPrice, fmtPx, mktLine, pNums, pStr, roundPath, secsIn, usd, useClock, useRolled, above, inside, type Dot, type GameApi, type Level, type Line } from '../kit';
 import { fmtX, pStay, pTouch, payoutFor, sigmaOf } from '../odds';
 
 type Dir = 'long' | 'short' | 'both';
@@ -40,7 +40,11 @@ export default function Survive({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    const tk = tickerOf(sym);
+    const call = d === 'long' ? above(tk, 'yes', -1e4 / lev, `${tk} ends above your ${lev}x liquidation`, { approx: true })
+      : d === 'short' ? above(tk, 'no', 1e4 / lev, `${tk} ends below your ${lev}x liquidation`, { approx: true })
+      : inside(tk, 'yes', 1e4 / lev, `${tk} ends inside both ${lev}x liquidations`, { approx: true });
+    if (!(await g.begin(end, call))) return;
     setDir(d); setEntry({ t: t0, p: m.p }); setEndsAt(end); setLocked({ lev, mult });
   };
 

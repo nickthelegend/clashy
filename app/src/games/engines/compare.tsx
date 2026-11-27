@@ -13,7 +13,7 @@ import { MarketLogo } from '@/ui/practice-kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool } from '../feed';
-import { CountUp, Logo, Note, Panel, PotBar, Tag, fmtMetric, fmtPctUnits, useMemes, type GameApi, type Line, type MemeMetric } from '../kit';
+import { CountUp, Logo, Note, Panel, PotBar, Tag, fmtMetric, fmtPctUnits, useMemes, noTrade, type GameApi, type Line, type MemeMetric } from '../kit';
 import { fmtX, sample } from '../odds';
 
 type Metric = 'ch24' | MemeMetric;
@@ -67,7 +67,7 @@ export default function Compare({ g }: { g: GameApi }) {
     if (!A || !B) { setPair(null); return; }
     if (!meme && (!g.feed.fresh(A.id) || !g.feed.fresh(B.id))) { g.fail('Waiting for live prices on both.'); return; }
     const a = A.value, b = B.value; // the numbers at the moment you tap
-    if (g.phase === 'setup' && !(await g.begin())) return;
+    if (g.phase === 'setup' && !(await g.begin(undefined, noTrade("It settles on today's known moves, so there is nothing ahead to trade")))) return;
     const outcome: Reveal['outcome'] = a === b ? 'tie' : (i === 0 ? a > b : b > a) ? 'right' : 'wrong';
     setReveal({ pick: i, a, b, outcome });
     const [fa, fb] = shownPair(metric, a, b);

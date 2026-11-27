@@ -9,10 +9,7 @@ import Svg, { Circle, Line as SvgLine, Path } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  BotSays, Choice, Clock, GT, MarketHead, Panel, Pill, Sides, TINTS, bellPrice, fmtPx, mv, nameOf, pathOf, pick, poolList, readEntries, rollMarkets,
-  tickerOf, useClock, useLivePool, useRoll, type GameApi, type Line, type Tick,
-} from '../kit';
+import { BotSays, Choice, Clock, GT, MarketHead, Panel, Pill, Sides, TINTS, bellPrice, fmtPx, mv, nameOf, pathOf, pick, poolList, readEntries, rollMarkets, tickerOf, useClock, useLivePool, useRoll, noTrade, type GameApi, type Line, type Tick } from '../kit';
 
 type Call = 'same' | 'split';
 type Run = { entry: Record<string, Tick>; t0: number; endsAt: number };
@@ -81,7 +78,7 @@ export default function Sync({ g }: { g: GameApi }) {
     if (!e.ok) { g.fail(`Waiting for a live ${tickerOf(e.stale)} price.`); return; }
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, noTrade('Two markets moving together or apart has no single on-chain position')))) return;
     setCall(c); setRun({ entry: e.at, t0, endsAt: end });
   };
 

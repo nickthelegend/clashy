@@ -10,7 +10,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool } from '../feed';
-import { Clock, Go, Logo, MarketTile, Note, Panel, bellPrices, clampInt, fmtPx, rollable, useClock, type GameApi, type Line } from '../kit';
+import { Clock, Go, Logo, MarketTile, Note, Panel, bellPrices, clampInt, fmtPx, rollable, useClock, noTrade, type GameApi, type Line } from '../kit';
 import { sample, signedPct } from '../odds';
 
 /** A line of the payout table: the first `k` places in your exact order pay `x` × the stake. */
@@ -78,7 +78,7 @@ export default function Podium({ g }: { g: GameApi }) {
     const e: Record<string, number> = {};
     for (const s of syms) e[s] = g.feed.mark(s)!.p;
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, noTrade('Ranking three markets has no single on-chain position')))) return;
     setEntries(e); setEndsAt(end);
   };
 

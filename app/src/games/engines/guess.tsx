@@ -10,7 +10,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
-import { BotSays, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Ruler, Sides, Slider, absPct, bellPrice, fmtPx, mktLine, mv, pStr, roundPath, useClock, useRolled, type GameApi, type Line } from '../kit';
+import { BotSays, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Ruler, Sides, Slider, absPct, bellPrice, fmtPx, mktLine, mv, pStr, roundPath, useClock, useRolled, above, noTrade, type GameApi, type Line } from '../kit';
 import { evenMove, sigmaOf } from '../odds';
 
 type Mode = 'bell' | 'peak' | 'price';
@@ -50,8 +50,14 @@ export default function Guess({ g }: { g: GameApi }) {
     const range = rangeOf(sym);
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    // Clashy Bot's guess is drawn before the round, so the trade can match: closer than the bot at the bell means
+    // ending on your side of the midpoint between the two guesses
     const bot = (mode === 'peak' ? Math.abs(tri()) : tri()) * range;
+    const you = frac * range, tk = tickerOf(sym);
+    const call = mode === 'peak' ? noTrade('Peak guesses settle on the highest price during the round, not one price at the bell')
+      : Math.abs(you - bot) < 1e-12 ? noTrade('Your guess equals Clashy Bot\'s, so there is no side to take')
+      : above(tk, you > bot ? 'yes' : 'no', ((you + bot) / 2) * 1e4, `${tk} ends on your side of the midpoint with Clashy Bot's guess`);
+    if (!(await g.begin(end, call))) return;
     setEntry({ t: t0, p: m.p }); setEndsAt(end); setLock({ range, you: frac * range, bot });
   };
 

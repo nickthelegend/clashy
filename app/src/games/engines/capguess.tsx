@@ -12,7 +12,7 @@ import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { MarketLogo } from '@/ui/practice-kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Choice, CountUp, Note, Panel, PotBar, Tag, fmtMetric, nice, useMemes, type GameApi, type Line } from '../kit';
+import { Choice, CountUp, Note, Panel, PotBar, Tag, fmtMetric, nice, useMemes, noTrade, type GameApi, type Line } from '../kit';
 import { fmtX, pick } from '../odds';
 
 type Metric = 'mcap' | 'holders';
@@ -65,7 +65,7 @@ export default function CapGuess({ g }: { g: GameApi }) {
 
   const answer = async (call: Call) => {
     if (!q || reveal || ended.current || g.busy) return;
-    if (g.phase === 'setup' && !(await g.begin())) return;
+    if (g.phase === 'setup' && !(await g.begin(undefined, noTrade('Market caps and holders are not a tradable price')))) return;
     const right = (call === 'higher') === (q.real > q.line);
     setReveal({ call, right });
     const row: Line = [`${log.length + 1}. ${q.m.symbol}`, `${fmtMetric(metric, q.real)} vs ${fmtMetric(metric, q.line)} · ${call} · ${right ? 'right' : 'wrong'}`];

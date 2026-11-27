@@ -9,7 +9,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey } from '../feed';
-import { BotSays, Clock, Logo, MarketChart, MarketHead, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, type GameApi } from '../kit';
+import { BotSays, Clock, Logo, MarketChart, MarketHead, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, above, type GameApi } from '../kit';
 import { pick, signedPct } from '../odds';
 
 type Call = 'up' | 'down';
@@ -37,7 +37,7 @@ export default function UpDown({ g }: { g: GameApi }) {
     const m = g.feed.mark(sym);
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} from the entry`)))) return;
     setCall(c); setEntry(m.p); setStartedAt(Date.now()); setEndsAt(end);
   };
 

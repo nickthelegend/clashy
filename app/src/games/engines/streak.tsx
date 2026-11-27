@@ -11,7 +11,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, useLivePool, type Tick } from '../feed';
-import { BigNumber, Clock, Go, MarketHead, MarketTile, Note, Panel, PxChart, RolledPanel, StatTile, Tag, bellPrice, mv, pNum, poolList, pStr, usd, useClock, useRoll, type GameApi, type Line } from '../kit';
+import { BigNumber, Clock, Go, MarketHead, MarketTile, Note, Panel, PxChart, RolledPanel, StatTile, Tag, bellPrice, mv, pNum, poolList, pStr, usd, useClock, useRoll, above, type GameApi, type Line } from '../kit';
 import { fmtX, pick, sample } from '../odds';
 
 type Call = 'up' | 'down';
@@ -64,7 +64,8 @@ export default function Streak({ g }: { g: GameApi }) {
     starting.current = true;
     try {
       const t0 = Date.now();
-      if (!began.current) { if (!(await g.begin())) return; began.current = true; } else g.fail(undefined);
+      // the first call is the streak's real trade (later calls stay in the game)
+      if (!began.current) { if (!(await g.begin(undefined, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} after your first call`, { secs: roundSecs })))) return; began.current = true; } else g.fail(undefined);
       setFlash(null);
       setCur({ sym, call: c, entry: { t: t0, p: m.p }, endsAt: t0 + roundSecs * 1000 });
     } finally { starting.current = false; }

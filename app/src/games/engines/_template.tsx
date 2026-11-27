@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { Row } from '@/ui/kit';
 import { C } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { BotSays, Choice, Clock, MarketHead, Note, Panel, PxChart, RolledPanel, bellPrice, fmtPx, mktLine, mv, tickerOf, useClock, useRolled, type GameApi, type Tick } from '../kit';
+import { BotSays, Choice, Clock, MarketHead, Note, Panel, PxChart, RolledPanel, bellPrice, fmtPx, mktLine, mv, tickerOf, useClock, useRolled, above, type GameApi, type Tick } from '../kit';
 
 type Call = 'up' | 'down';
 
@@ -41,7 +41,7 @@ export default function Template({ g }: { g: GameApi }) {
     // read the entry before taking the stake, and refuse a stale price
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const at = Date.now() + def.secs * 1000;
-    if (!(await g.begin(at))) return;
+    if (!(await g.begin(at, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} from the entry`)))) return;
     setCall(c); setEntry({ t: m.t, p: m.p }); setEndsAt(at);
   };
 

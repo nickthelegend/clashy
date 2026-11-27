@@ -11,7 +11,7 @@ import { LiveChart, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BotSays, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, Tag, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useRoll, type GameApi, type Line, type Side } from '../kit';
+import { BotSays, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, Tag, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useRoll, perp, type GameApi, type Line, type Side } from '../kit';
 import { pick, signedPct } from '../odds';
 
 /** The tick a side flipped on. */
@@ -56,7 +56,7 @@ export default function FlipGame({ g }: { g: GameApi }) {
     if (!e.ok) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const start = Date.now();
     const end = start + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, perp(tickerOf(sym), s, lev, `${s} ${tickerOf(sym)} ${Math.min(lev, 100)}x to the bell (a flip isn't on chain)`, { approx: true })))) return;
     // Clashy Bot's flip moment, chosen now: even odds it never flips, else somewhere in the middle of the round
     botAt.current = Math.random() < 0.5 ? null : start + def.secs * 1000 * (0.12 + 0.76 * Math.random());
     setSide(s); setEntry(e.at[sym]!); setStartedAt(start); setEndsAt(end);

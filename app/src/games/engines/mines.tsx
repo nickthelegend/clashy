@@ -14,7 +14,7 @@ import Animated, { FadeIn, FlipInEasyY, useAnimatedStyle, useSharedValue, withRe
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { CountUp, GS, GT, Logo, Pill, PotBar, Waiting, candleTime, fmtPctUnits, fmtX, mktLine, poolList, sample, tickerOf, type GameApi, type Line } from '../kit';
+import { CountUp, GS, GT, Logo, Pill, PotBar, Waiting, candleTime, fmtPctUnits, fmtX, mktLine, poolList, sample, tickerOf, noTrade, type GameApi, type Line } from '../kit';
 
 type Tile = { sym: string; ch: number; mine: boolean };
 type Board = { tiles: Tile[]; mines: number; at: number };
@@ -96,7 +96,7 @@ export default function Mines({ g }: { g: GameApi }) {
       if (Date.now() - board.at > MAX_AGE) { setBoard(null); setNone(null); g.fail("That board was over 10 minutes old, so here's a fresh deal."); return; }
       if (!g.feed.fresh(board.tiles[i]!.sym)) { g.fail('Waiting for live prices.'); return; }
       starting.current = true;
-      const ok = await g.begin();
+      const ok = await g.begin(undefined, noTrade("The board is today's known moves, so there is nothing ahead to trade"));
       starting.current = false;
       if (!ok) return;
     }

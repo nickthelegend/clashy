@@ -10,7 +10,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
-import { BotSays, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, lengthLabel, mktLine, pStr, roundPath, secsIn, useClock, useRolled, type Dot, type GameApi, type Line } from '../kit';
+import { BotSays, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, lengthLabel, mktLine, pStr, roundPath, secsIn, useClock, useRolled, noTrade, type Dot, type GameApi, type Line } from '../kit';
 
 /** A tap: when it happened (t), the time of the price it got (tt), and that price. */
 type Tap = { t: number; tt: number; p: number };
@@ -38,7 +38,7 @@ export default function Snipe({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, noTrade('The call is a tap during the round, scored against its low or high')))) return;
     botAt.current = t0 + (0.03 + Math.random() * 0.94) * def.secs * 1000;
     setEntry({ t: t0, p: m.p }); setEndsAt(end);
   };

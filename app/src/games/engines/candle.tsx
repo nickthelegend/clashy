@@ -19,10 +19,7 @@ import Svg, { G, Line as SvgLine, Rect } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  BotSays, Clock, GS, GT, MarketHead, Note, Panel, PxChart, QUIET_MS, RolledPanel, Sides, Waiting, captureAt, fallbackSigma, fmtPx, lengthLabel,
-  mktLine, pStr, pathOf, pick, rollable, sigmaOf, tickerOf, useClock, useRolled, type Feed, type GameApi, type Line, type Tick,
-} from '../kit';
+import { BotSays, Clock, GS, GT, MarketHead, Note, Panel, PxChart, QUIET_MS, RolledPanel, Sides, Waiting, captureAt, fallbackSigma, fmtPx, lengthLabel, mktLine, pStr, pathOf, pick, rollable, sigmaOf, tickerOf, useClock, useRolled, noTrade, type Feed, type GameApi, type Line, type Tick } from '../kit';
 
 type Q = 'wick' | 'close' | 'body' | 'range';
 /** 'a' is TOP WICK / TOP HALF / BODY / BIGGER, 'b' the other. */
@@ -178,7 +175,7 @@ export default function Candle({ g }: { g: GameApi }) {
     }
     const fl = floorOf(sym, m.p);
     const at = t0 + lenMs;
-    if (!(await g.begin(at))) return;
+    if (!(await g.begin(at, noTrade("Every candle question depends on the round's high and low, not one price at the bell")))) return;
     setCall(c); setEntry({ t: m.t, p: m.p }); setPrev(pk); setFloor(fl); setEndsAt(at);
   };
 

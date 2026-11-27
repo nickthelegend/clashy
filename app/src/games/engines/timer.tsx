@@ -11,10 +11,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  BotSays, Choice, Clock, GT, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, Slider, Tag, bellPrice, dirOf, fmtPx, mktLine, pNum, pathOf, pick,
-  rollable, sideColor, sideGlyph, sideWord, signedPct, tickerOf, useClock, useRolled, type Dot, type GameApi, type Level, type Line, type Side, type Tick,
-} from '../kit';
+import { BotSays, Choice, Clock, GT, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, Slider, Tag, bellPrice, dirOf, fmtPx, mktLine, pNum, pathOf, pick, rollable, sideColor, sideGlyph, sideWord, signedPct, tickerOf, useClock, useRolled, perp, type Dot, type GameApi, type Level, type Line, type Side, type Tick } from '../kit';
 
 type Run = { entry: Tick; t0: number; endsAt: number; side: Side; me: number; bot: number };
 /** How a side got out: its exit (or liquidation) tick, the second it happened, and the P&L (−1 when liquidated). */
@@ -60,7 +57,7 @@ export default function Timer({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, perp(tickerOf(sym), side, lev, `${side} ${tickerOf(sym)} ${Math.min(lev, 100)}x to the bell (your exit second isn't on chain)`, { approx: true })))) return;
     // Clashy Bot's secret exit second, picked now in the same range as yours
     const bot = FIRST + Math.floor(Math.random() * (last - FIRST + 1));
     setRun({ entry: { t: t0, p: m.p }, t0, endsAt: end, side, me: sec, bot });

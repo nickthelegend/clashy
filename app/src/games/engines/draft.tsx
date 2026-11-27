@@ -10,7 +10,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, useLivePool } from '../feed';
-import { BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Tag, bellPrices, clampInt, rollable, useClock, type GameApi, type Line } from '../kit';
+import { BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Tag, bellPrices, clampInt, rollable, useClock, noTrade, type GameApi, type Line } from '../kit';
 import { pick, sample, signedPct } from '../odds';
 
 export default function Draft({ g }: { g: GameApi }) {
@@ -65,7 +65,7 @@ export default function Draft({ g }: { g: GameApi }) {
     const e: Record<string, number> = {};
     for (const s of all) e[s] = g.feed.mark(s)!.p;
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, noTrade("A team's average move across markets has no single on-chain position")))) return;
     setBot(theirs); setEntries(e); setEndsAt(end);
   };
 

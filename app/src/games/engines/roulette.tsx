@@ -14,10 +14,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, PxChart, RolledPanel, StatTile, bellPrice, clampInt, fallbackSigma,
-  fmtPx, fmtX, mktLine, phi, sigmaOf, tickerOf, usd, useClock, useRolled, type GameApi, type Level, type Line, type Tick,
-} from '../kit';
+import { Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, PxChart, RolledPanel, StatTile, bellPrice, clampInt, fallbackSigma, fmtPx, fmtX, mktLine, phi, sigmaOf, tickerOf, usd, useClock, useRolled, above, inside, noTrade, absPct, mv, type GameApi, type Level, type Line, type Tick } from '../kit';
 
 const NAMES = ['BIG DROP', 'DROP', 'DIP', 'RISE', 'JUMP', 'BIG JUMP'] as const;
 const Z_EDGES = [0.6, 1.5];
@@ -120,7 +117,15 @@ export default function Roulette({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const tb = shownTable; // the slots on screen are the slots played
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    // the chips' region as one prediction on the move (the slots pay different amounts, so this matches direction only)
+    const on = bets.flatMap((n, i) => (n ? [i] : [])), tk = tickerOf(sym), lo = on[0]!, hi = on[on.length - 1]!;
+    const run = on.length === hi - lo + 1, is = (xs: number[]) => xs.length === on.length && xs.every((x, i) => on[i] === x);
+    const call = run && hi === 5 && lo >= 1 ? above(tk, 'yes', tb.e[lo - 1]! * 1e4, `${tk} ends above ${mv(tb.e[lo - 1]!)}`, { approx: true })
+      : run && lo === 0 && hi <= 4 ? above(tk, 'no', tb.e[hi]! * 1e4, `${tk} ends below ${mv(tb.e[hi]!)}`, { approx: true })
+      : is([2, 3]) ? inside(tk, 'yes', tb.e[3]! * 1e4, `${tk} ends within ±${absPct(tb.e[3]!)}`, { approx: true })
+      : is([0, 1, 4, 5]) ? inside(tk, 'no', tb.e[3]! * 1e4, `${tk} ends outside ±${absPct(tb.e[3]!)}`, { approx: true })
+      : noTrade('Chips spread over separate slots have no single on-chain position');
+    if (!(await g.begin(end, call))) return;
     setTable(tb); setEntry({ t: m.t, p: m.p }); setEndsAt(end);
   };
 

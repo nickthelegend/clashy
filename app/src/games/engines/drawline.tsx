@@ -13,7 +13,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf } from '../feed';
-import { BotSays, Clock, GT, Go, MarketHead, Note, Panel, Pill, StatTile, Tag, Waiting, fallbackSigma, fmtPx, sigmaOf, useClock, useRolled, type GameApi, type Tick } from '../kit';
+import { BotSays, Clock, GT, Go, MarketHead, Note, Panel, Pill, StatTile, Tag, Waiting, fallbackSigma, fmtPx, sigmaOf, useClock, useRolled, noTrade, type GameApi, type Tick } from '../kit';
 
 const H = 300, PAST_MS = 60_000, NOW_X = 0.34, GUT = 6;
 type Pt = { f: number; y: number }; // f: 0..1 across the future part; y: price
@@ -106,7 +106,7 @@ export default function DrawLine({ g }: { g: GameApi }) {
     const mk = g.feed.mark(sym);
     if (!mk || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const end = Date.now() + span;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, noTrade('It counts touches of your drawn line, not one price at the bell')))) return;
     // your line starts at the price you locked on, so the first touch is the round's own first price
     const shift = mk.p - frame.p0;
     setMine((l) => [...l.map((x) => ({ f: x.f, y: x.y + shift })), ...(l[l.length - 1].f < 1 ? [{ f: 1, y: l[l.length - 1].y + shift }] : [])]);

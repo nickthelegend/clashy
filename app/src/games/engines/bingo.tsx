@@ -13,7 +13,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { fallbackSigma, nameOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { Clock, Go, Logo, Note, Panel, Pill, Waiting, captureAt, fmtPx, pathOf, readEntries, rollMarkets, useClock, type GameApi, type Line } from '../kit';
+import { Clock, Go, Logo, Note, Panel, Pill, Waiting, captureAt, fmtPx, pathOf, readEntries, rollMarkets, useClock, noTrade, type GameApi, type Line } from '../kit';
 import { fmtPct, fmtX, payoutFor, pStay, pTouch, sample, sigmaOf, signedPct } from '../odds';
 
 type Kind = 'up' | 'down' | 'either';
@@ -149,7 +149,7 @@ export default function Bingo({ g }: { g: GameApi }) {
     const e = readEntries(g.feed, syms);
     if (!e.ok) { g.fail(`Waiting for a live ${tickerOf(e.stale)} price.`); return; }
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, noTrade('Price events across three markets have no single on-chain position')))) return;
     setEntries(e.at); setCard(c); setEndsAt(end);
   };
 

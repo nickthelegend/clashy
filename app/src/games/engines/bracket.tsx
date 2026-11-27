@@ -12,7 +12,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BotSays, Clock, Go, Logo, Note, Panel, Pill, Tag, Waiting, captureAt, fmtPx, readEntries, rollMarkets, useClock, useRoll, type GameApi, type Line } from '../kit';
+import { BotSays, Clock, Go, Logo, Note, Panel, Pill, Tag, Waiting, captureAt, fmtPx, readEntries, rollMarkets, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
 import { signedPct } from '../odds';
 
 type Slot = string | null;
@@ -77,7 +77,7 @@ export default function Bracket({ g }: { g: GameApi }) {
     const e = readEntries(g.feed, syms);
     if (!e.ok) { g.fail(`Waiting for a live ${tickerOf(e.stale)} price.`); return; }
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, noTrade('An eight-market bracket is a ranking, not one position')))) return;
     // Clashy Bot's bracket: a coin flip for every match, from its own winners
     const b: Slot[] = [];
     for (let s = 0; s < matches; s++) { const [x, y] = sidesOf(s, syms, b); b[s] = Math.random() < 0.5 ? x : y; }

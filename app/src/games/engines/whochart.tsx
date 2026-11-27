@@ -12,10 +12,7 @@ import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  CandleChart, GS, GT, Logo, Panel, Pill, PotBar, Waiting, clampInt, fmtX, mktLine, nameOf, pNum, pStr, pick, poolList, sample, tickerOf,
-  useGameCandles, type CandleTf, type GCandle, type GameApi, type Line,
-} from '../kit';
+import { CandleChart, GS, GT, Logo, Panel, Pill, PotBar, Waiting, clampInt, fmtX, mktLine, nameOf, pNum, pStr, pick, poolList, sample, tickerOf, useGameCandles, noTrade, type CandleTf, type GCandle, type GameApi, type Line } from '../kit';
 
 type Q = { answer: string; lineup: string[]; cs: GCandle[] };
 /** A right answer shows the name this long before the next chart. */
@@ -86,7 +83,7 @@ export default function WhoChart({ g }: { g: GameApi }) {
     if (!q || picked || answered.current || ended.current || starting.current || g.busy || g.phase === 'done') return;
     if (g.phase === 'setup') {
       starting.current = true;
-      const ok = await g.begin();
+      const ok = await g.begin(undefined, noTrade('Naming a past chart has nothing ahead to trade'));
       starting.current = false;
       if (!ok) return;
     }

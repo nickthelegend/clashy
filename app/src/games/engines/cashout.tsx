@@ -10,7 +10,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
-import { BigNumber, BotSays, Choice, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, mktLine, pBool, pNum, pNums, pStr, roundPath, secsIn, usd, useClock, useRolled, type Dot, type GameApi, type Line } from '../kit';
+import { BigNumber, BotSays, Choice, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, mktLine, pBool, pNum, pNums, pStr, roundPath, secsIn, usd, useClock, useRolled, perp, type Dot, type GameApi, type Line } from '../kit';
 import { fmtX } from '../odds';
 
 type Dir = 'long' | 'short';
@@ -48,7 +48,7 @@ export default function Cashout({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    if (!(await g.begin(end, perp(tickerOf(sym), d, lev, `${d} ${tickerOf(sym)} to the bell (no early cash-out on chain${lev > 100 ? ', leverage capped at 100x' : ''})`, { approx: true })))) return;
     botAt.current = vsBot ? t0 + (0.1 + Math.random() * 0.9) * def.secs * 1000 : null;
     setDir(d); setEntry({ t: t0, p: m.p }); setEndsAt(end);
   };

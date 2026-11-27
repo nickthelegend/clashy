@@ -18,10 +18,7 @@ import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  BotSays, CandleChart, Choice, GT, Go, Logo, Note, Panel, Pill, PotBar, Sides, Slider, Waiting, candleSyms, candleTime, clampInt, fmtX, mktLine,
-  nameOf, pNum, pStr, pick, poolList, tickerOf, useGameCandles, type CandleTf, type GCandle, type GameApi, type Line, type Window,
-} from '../kit';
+import { BotSays, CandleChart, Choice, GT, Go, Logo, Note, Panel, Pill, PotBar, Sides, Slider, Waiting, candleSyms, candleTime, clampInt, fmtX, mktLine, nameOf, pNum, pStr, pick, poolList, tickerOf, useGameCandles, noTrade, type CandleTf, type GCandle, type GameApi, type Line, type Window } from '../kit';
 
 /** One hidden candle comes in every DRIP_MS. */
 const DRIP_MS = 130;
@@ -181,7 +178,7 @@ function Dir({ g }: { g: GameApi }) {
     if (!win || ans || answered.current || ended.current || starting.current || g.busy || g.phase === 'done') return;
     if (g.phase === 'setup') {
       starting.current = true;
-      const ok = await g.begin();
+      const ok = await g.begin(undefined, noTrade('It settles on past candles, so there is nothing ahead to trade'));
       starting.current = false;
       if (!ok) return;
     }
@@ -333,7 +330,7 @@ function Target({ g }: { g: GameApi }) {
     const you = guess;
     const bot = last * Math.exp(gauss() * sigmaOfCloses(win.seen) * Math.sqrt(hide));
     starting.current = true;
-    const ok = await g.begin();
+    const ok = await g.begin(undefined, noTrade('It settles on past candles, so there is nothing ahead to trade'));
     starting.current = false;
     if (!ok) return;
     setLock({ you, bot });

@@ -11,10 +11,7 @@ import Svg, { Circle, Line as SvgLine, Polyline } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  Clock, GS, GT, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Tag, bellPrice, fmtPx, fmtX, mktLine, mv, pNum, pick, rollable, tickerOf,
-  useClock, useRolled, type Dot, type GameApi, type Line, type Tick,
-} from '../kit';
+import { Clock, GS, GT, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Tag, bellPrice, fmtPx, fmtX, mktLine, mv, pNum, pick, rollable, tickerOf, useClock, useRolled, above, noTrade, type Dot, type GameApi, type Line, type Tick } from '../kit';
 
 type Dir = 'up' | 'down';
 type Real = Dir | 'flat';
@@ -68,7 +65,11 @@ export default function PathPick({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end))) return;
+    const tk = tickerOf(sym);
+    const same = choice.every((x) => x === choice[0]);
+    const call = same ? above(tk, choice[0] === 'up' ? 'yes' : 'no', 0, `${tk} ends ${choice[0]} (your path also needs every leg right)`, { approx: true })
+      : noTrade('A path that turns has no single direction at the bell');
+    if (!(await g.begin(end, call))) return;
     setRun({ entry: { t: t0, p: m.p }, t0, endsAt: end });
   };
 

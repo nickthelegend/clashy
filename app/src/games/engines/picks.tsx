@@ -21,10 +21,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import {
-  Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel,
-  readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, type Feed, type GameApi, type Line,
-} from '../kit';
+import { Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, above, inside, noTrade, absPct, type Feed, type GameApi, type Line } from '../kit';
 
 type Kind = 'price' | 'move';
 type Call = 'more' | 'less';
@@ -155,7 +152,13 @@ export default function Picks({ g }: { g: GameApi }) {
       return { ...b, entry: e, line: b.kind === 'price' ? e : sc, scale: sc };
     });
     const at = Date.now() + def.secs * 1000;
-    if (!(await g.begin(at))) return;
+    // one line is one prediction; a slip of several lines (all must hit) has no single on-chain position
+    const one = mine.length === 1 ? lk.find((x) => x.sym === mine[0]!.sym)! : null;
+    const c1 = one ? calls[one.sym]! : null;
+    const call = !one ? noTrade(`A ${mine.length}-line slip (all must hit) has no single on-chain position`)
+      : one.kind === 'price' ? above(tickerOf(one.sym), c1 === 'more' ? 'yes' : 'no', 0, `${tickerOf(one.sym)} ends ${c1 === 'more' ? 'above' : 'below'} its line`)
+      : inside(tickerOf(one.sym), c1 === 'less' ? 'yes' : 'no', one.line * 1e4, `${tickerOf(one.sym)} moves ${c1} than ${absPct(one.line)}`);
+    if (!(await g.begin(at, call))) return;
     setSlip(play); setLocked(lk); setEndsAt(at);
   };
 
