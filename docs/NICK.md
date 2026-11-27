@@ -131,3 +131,29 @@ before rebuilding the app for the film. The app lint and type check were not run
 Devnet only, test USDC, no mainnet and no real money. Not hosted. Stash stock buys need an Orca xStock pool, which
 exists only on mainnet. The 0-SOL sponsored sign-in through Privy was never shown on devnet (it needs a real Privy
 login; locally it passes). One deployer key can upgrade the program. Pre-kickoff code exists and is disclosed.
+
+## Solana Perps & Prediction Markets hackathon (checked Nov 27, 2026, 16:30 UTC)
+Source: https://hackathons.solana.com/hackathons/perps-and-prediction-markets (the event page; no rules, FAQ or terms
+page is linked from it or from https://hackathons.solana.com).
+
+| Item | What the page says |
+|---|---|
+| Start | "Launches Dec 1, 2026" (no time or timezone given) |
+| Deadline | **Not stated.** The subtitle says "One week to build perpetuals and prediction markets on Solana". The Dec 5 date in our notes is not on this page. |
+| Build-during rule | **Not stated.** Only "One week to build". Nothing on code written before Dec 1. |
+| Entry limit | **Not stated.** |
+| Prizes | $101,000 = $100,000 main track (1st $50,000, 2nd $30,000, 3rd $20,000, "Awarded by the Solana Foundation, judged across every submission") + $1,000 bounty |
+| Bounties | "Best use of the pm-AMM by PREDICT": a $1,000 investment (not a grant), "The pm-AMM must be a core part of the product", "Working code with a public repo and a short demo", traction weighs most. OrbitFlare: free RPC Developer plan for a week (no cash). |
+| Named sponsors | PREDICT / Spark, OrbitFlare. MagicBlock, Drift, Phoenix, Pacifica and Jupiter are not named. |
+
+**Open before building (needs Nick):**
+1. **Which entry.** On Nov 12 Nick made **XORR v2 the entry** for this hackathon (main track plus the pm-AMM bounty).
+   The Nov 27 request is to build Clashy's games-take-trades for the same event. The entry limit isn't published, so
+   two entries may not be allowed. Decide: Clashy replaces XORR, Clashy is a second entry, or this is Clashy product
+   work, not an entry.
+2. **Pre-existing code.** Clashy was built Nov 15-27 and submitted to MagicBlock Blitz v10. The page says "One week to
+   build" from Dec 1. Work written before Dec 1 for this entry may count as pre-existing. Ask the organizers, or start
+   the trade layer on Dec 1.
+3. **Overlap with XORR.** `docs/REAL-TRADES.md` (Nov 15) keeps XORR's venue adapters out of Clashy until Nick decides.
+   That still holds: the trade layer would use fresh code (Clashy's own program on devnet and the MagicBlock rollup),
+   not XORR's code.
