@@ -168,7 +168,7 @@ Orak Solana; XORR v2 was not named for this event. Building starts now, not Dec 
 **Game trades: BLOCKED on devnet SOL.** Send about 6 devnet SOL to the Clashy admin key
 `6XdpT4cYBZBMMNXnxzoRYWMxtQk3FuooB98bAp79nYbe`: faucet.solana.com, signed in with GitHub, two requests of 5 SOL. The RPC
 faucet answers 410 and the CLI airdrop is rate-limited. Then, from `chain/` with `.devnet.env` sourced:
-1. `solana program extend FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS 160000 --url devnet` (the program grew 143,544
+1. `solana program extend FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS 200000 --url devnet` (the program is now 1,760,000 bytes, 154,760 more than the 1,605,240 on devnet; this leaves headroom; it grew 143,544 at first
    bytes), then upgrade with the same command as the Nov 25 upgrades.
 2. `CLASHY_ROLE=admin npx tsx scripts/desk-setup.ts`, which opens the desk, sets the volatility and funds the house
    with test USDC.
