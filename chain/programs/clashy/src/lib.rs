@@ -83,7 +83,7 @@ pub struct TradeFinished {
     pub player: Pubkey,
     pub game: u16,
     pub kind: u8,
-    pub coin: u8,
+    pub market: u8,
     pub side: u8,
     pub entry_price: u64,
     pub exit_price: u64,
@@ -294,7 +294,7 @@ fn score_trade(t: &mut GameTrade, key: Pubkey, price: u64, now: i64, edge_bps: u
     t.end_ts = now;
     t.status = trade_status::FINISHED;
     emit!(TradeFinished {
-        trade: key, player: t.player, game: t.game, kind: t.kind, coin: t.coin, side: t.side, entry_price: t.entry_price,
+        trade: key, player: t.player, game: t.game, kind: t.kind, market: t.market, side: t.side, entry_price: t.entry_price,
         exit_price: price, pnl_bps: t.pnl_bps, payout: t.payout, ko: t.ko, voided: false,
     });
     true
@@ -1395,26 +1395,38 @@ pub mod clashy {
         Ok(())
     }
 
-    /// Admin: the edge, the payout cap and each coin's 60-second volatility (bps) used to price predictions.
-    pub fn set_desk(ctx: Context<SetDesk>, edge_bps: u16, max_mult_bps: u32, vol_bps: [u32; MAX_COINS]) -> Result<()> {
+    /// Admin: the edge and the payout cap.
+    pub fn set_desk(ctx: Context<SetDesk>, edge_bps: u16, max_mult_bps: u32) -> Result<()> {
         require!(edge_bps <= MAX_EDGE_BPS && (10_000..=MAX_MULT_CAP_BPS).contains(&max_mult_bps), ClashyError::BadTrade);
         let d = &mut ctx.accounts.desk;
         d.edge_bps = edge_bps;
         d.max_mult_bps = max_mult_bps;
-        d.vol_bps = vol_bps;
+        Ok(())
+    }
+
+    /// Admin: sets market `index` (an existing one, or the next new one): its price account and its 60-second
+    /// volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on).
+    pub fn set_market(ctx: Context<SetDesk>, index: u8, feed: Pubkey, vol_bps: u32) -> Result<()> {
+        let d = &mut ctx.accounts.desk;
+        require!((index as usize) < MAX_MARKETS && index <= d.market_count && feed != Pubkey::default(), ClashyError::BadCoin);
+        d.markets[index as usize] = feed;
+        d.vol_bps[index as usize] = vol_bps;
+        if index == d.market_count {
+            d.market_count += 1;
+        }
         Ok(())
     }
 
     /// Solana, the player: opens a game round's position. The stake goes into the trade's vault and the house locks
     /// the maximum win next to it.
     #[allow(clippy::too_many_arguments)]
-    pub fn open_trade(ctx: Context<OpenTrade>, nonce: u64, game: u16, kind: u8, coin: u8, trade_side: u8, lev: u16, offset_bps: i32, band_bps: u32, len_secs: u32, stake: u64) -> Result<()> {
+    pub fn open_trade(ctx: Context<OpenTrade>, nonce: u64, game: u16, kind: u8, market: u8, trade_side: u8, lev: u16, offset_bps: i32, band_bps: u32, len_secs: u32, stake: u64) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         require!(stake >= MIN_STAKE, ClashyError::StakeTooLow);
         require!((MIN_TRADE_SECS..=MAX_TRADE_SECS).contains(&len_secs), ClashyError::BadLength);
-        coin_feed(&ctx.accounts.config, coin)?;
-        require!(trade_side == side::LONG || trade_side == side::SHORT, ClashyError::BadTrade);
         let desk = &ctx.accounts.desk;
+        require!(market < desk.market_count, ClashyError::BadCoin);
+        require!(trade_side == side::LONG || trade_side == side::SHORT, ClashyError::BadTrade);
         let (cover, mult_bps) = match kind {
             trade_kind::PERP => {
                 require!((1..=MAX_LEVERAGE).contains(&lev), ClashyError::BadTrade);
@@ -1422,7 +1434,7 @@ pub mod clashy {
             }
             trade_kind::ABOVE | trade_kind::INSIDE => {
                 require!(kind == trade_kind::ABOVE || band_bps > 0, ClashyError::BadTrade);
-                let vol = desk.vol_bps[coin as usize];
+                let vol = desk.vol_bps[market as usize];
                 require!(vol > 0, ClashyError::NoVol);
                 let sigma = math::sigma_bps(vol, len_secs);
                 let p = math::win_ppm(kind, trade_side == side::LONG, offset_bps, band_bps, sigma).ok_or(ClashyError::BadOdds)?;
@@ -1445,7 +1457,7 @@ pub mod clashy {
         t.nonce = nonce;
         t.game = game;
         t.kind = kind;
-        t.coin = coin;
+        t.market = market;
         t.side = trade_side;
         t.lev = if kind == trade_kind::PERP { lev } else { 1 };
         t.offset_bps = offset_bps;
@@ -1484,8 +1496,8 @@ pub mod clashy {
     /// are fixed here, relative to that entry.
     pub fn start_trade(ctx: Context<RunTrade>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
-        let feed = coin_feed(&ctx.accounts.config, ctx.accounts.trade.coin)?;
-        let price = price::read_price(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
+        let feed = ctx.accounts.desk.markets[ctx.accounts.trade.market as usize];
+        let price = price::read_raw(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
         let t = &mut ctx.accounts.trade;
         require!(t.status == trade_status::OPEN, ClashyError::WrongStatus);
         t.entry_price = price;
@@ -1506,8 +1518,8 @@ pub mod clashy {
     /// when a perp is knocked out, the trade is committed, goes home and is settled by a Magic Action.
     pub fn check_trade(ctx: Context<CheckTrade>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
-        let feed = coin_feed(&ctx.accounts.config, ctx.accounts.trade.coin)?;
-        let price = price::read_price(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
+        let feed = ctx.accounts.desk.markets[ctx.accounts.trade.market as usize];
+        let price = price::read_raw(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
         let key = ctx.accounts.trade.key();
         let edge = ctx.accounts.desk.edge_bps;
         let finished = {
@@ -1547,7 +1559,7 @@ pub mod clashy {
             t.end_ts = now;
             t.status = trade_status::FINISHED;
             emit!(TradeFinished {
-                trade: key, player: t.player, game: t.game, kind: t.kind, coin: t.coin, side: t.side, entry_price: t.entry_price,
+                trade: key, player: t.player, game: t.game, kind: t.kind, market: t.market, side: t.side, entry_price: t.entry_price,
                 exit_price: t.exit_price, pnl_bps: 0, payout: t.stake, ko: false, voided: true,
             });
         }
@@ -3884,9 +3896,12 @@ pub struct RunTrade<'info> {
     pub signer: Signer<'info>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Account<'info, Config>,
+    /// Names the trade's price account; the desk stays on Solana and is cloned read-only into the rollup.
+    #[account(seeds = [DESK_SEED], bump = desk.bump)]
+    pub desk: Account<'info, Desk>,
     #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
     pub trade: Account<'info, GameTrade>,
-    /// CHECK: validated against the configured feed for the trade's coin.
+    /// CHECK: validated against the desk's price account for the trade's market.
     pub price: UncheckedAccount<'info>,
 }
 
@@ -3897,12 +3912,12 @@ pub struct CheckTrade<'info> {
     pub payer: Signer<'info>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Account<'info, Config>,
-    /// Read for the edge only; the desk stays on Solana and is cloned read-only into the rollup.
+    /// The edge and the trade's price account; the desk stays on Solana and is cloned read-only into the rollup.
     #[account(seeds = [DESK_SEED], bump = desk.bump)]
     pub desk: Account<'info, Desk>,
     #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
     pub trade: Account<'info, GameTrade>,
-    /// CHECK: validated against the configured feed for the trade's coin.
+    /// CHECK: validated against the desk's price account for the trade's market.
     pub price: UncheckedAccount<'info>,
 }
 

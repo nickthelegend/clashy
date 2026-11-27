@@ -1,10 +1,11 @@
 // Opens the game-trade desk on a cluster (admin key): creates the desk and its house vault, sets the edge, the payout
-// cap and each coin's 60-second volatility, and tops the house vault up with test USDC (devnet / local only).
+// cap and the market list from chain/markets.json with each market's 60-second volatility, and tops the house vault up with test USDC (devnet / local only).
 //   CLASHY_ROLE=admin npx tsx scripts/desk-setup.ts [house USDC, default 2000]
 // Volatility is the standard deviation of a coin's 60 s return in bps, measured from Coinbase 1 m candles (the last
 // 24 h) by this script; a coin whose candles can't be read gets 0, which turns predictions off for it (perps stay on).
+import { readFileSync } from 'node:fs';
 import { mintTo } from '@solana/spl-token';
-import { COINS, IS_LOCAL, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, faucetAuthority, sponsor, tokenBalance } from '../tests/common.ts';
+import { IS_LOCAL, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, faucetAuthority, sponsor, tokenBalance } from '../tests/common.ts';
 
 const EDGE_BPS = 300;
 const MAX_MULT_BPS = 100_000;
@@ -27,10 +28,18 @@ if (!(await base.getAccountInfo(DESK))) {
   await baseProgram.methods.initDesk(EDGE_BPS, MAX_MULT_BPS).accountsPartial({ authority: authority.publicKey, usdcMint: USDC_MINT, house: HOUSE }).rpc();
   console.log(`desk opened: ${DESK.toBase58()} · house vault ${HOUSE.toBase58()}`);
 }
-const vol = await Promise.all(COINS.map((c) => (['SOL', 'BTC', 'ETH'].includes(c.symbol) ? vol60(c.symbol) : Promise.resolve(0))));
-while (vol.length < 8) vol.push(0);
-await baseProgram.methods.setDesk(EDGE_BPS, MAX_MULT_BPS, vol).accountsPartial({ authority: authority.publicKey }).rpc();
-console.log(`edge ${EDGE_BPS} bps · cap ${MAX_MULT_BPS / 10_000}x · 60 s volatility (bps): ${COINS.map((c, i) => `${c.symbol} ${vol[i]}`).join(', ')}`);
+await baseProgram.methods.setDesk(EDGE_BPS, MAX_MULT_BPS).accountsPartial({ authority: authority.publicKey }).rpc();
+// the market list (chain/markets.json, in desk order): each market's price account and its 60 s volatility
+const { markets } = JSON.parse(readFileSync(new URL('../markets.json', import.meta.url), 'utf8')) as { markets: { sym: string; source: string; account: string }[] };
+const set: string[] = [];
+for (const [i, m] of markets.entries()) {
+  // predictions are priced only where volatility can be measured from a public 1 m candle feed; stocks and metals
+  // stay perps-only (their sessions close, so a 24 h of minutes isn't one volatility)
+  const v = m.source === 'magicblock' && !['AAPL', 'NVDA', 'TSLA', 'XAU', 'XAG'].includes(m.sym) ? await vol60(m.sym) : 0;
+  await baseProgram.methods.setMarket(i, new PublicKey(m.account), v).accountsPartial({ authority: authority.publicKey }).rpc();
+  set.push(`${m.sym} ${v || '-'}`);
+}
+console.log(`edge ${EDGE_BPS} bps · cap ${MAX_MULT_BPS / 10_000}x · ${markets.length} markets, 60 s volatility in bps ('-' = perps only): ${set.join(', ')}`);
 const want = Number(process.argv[2] ?? 2000) * USDC;
 const have = await tokenBalance(HOUSE);
 if (have < want) {

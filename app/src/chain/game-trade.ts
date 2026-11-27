@@ -3,14 +3,18 @@
 // settlement the Magic Action pays on Solana. Every step is a real, sponsored transaction; nothing here is simulated.
 import type { Program } from '@coral-xyz/anchor';
 import { PublicKey, type Transaction } from '@solana/web3.js';
-import { BN, NET, P, PROGRAM_ID, USDC, base, er, feedOf, usdcAta } from './client';
+import { BN, NET, P, PROGRAM_ID, USDC, base, er, usdcAta } from './client';
 import type { Clashy } from './idl-types';
-import { TRADE_COINS, coinIndex, type Desk, type TradeCall } from '@/games/kit/trade-call';
+import { coinIndex, type Desk, type TradeCall } from '@/games/kit/trade-call';
+
+/** A market's price account: the desk's own list on chain, which chain/markets.json mirrors. */
+const priceAccount = async (prog: Program<Clashy>, market: number) => (await prog.account.desk.fetch(TP_DESK)).markets[market]!;
 
 const pda = (...seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds, PROGRAM_ID)[0];
 const le64 = (n: number | bigint) => new BN(n.toString()).toArrayLike(Buffer, 'le', 8);
+const TP_DESK = pda(Buffer.from('desk'));
 export const TP = {
-  desk: pda(Buffer.from('desk')),
+  desk: TP_DESK,
   house: pda(Buffer.from('house')),
   trade: (player: PublicKey, nonce: number | bigint) => pda(Buffer.from('gtrade'), player.toBuffer(), le64(nonce)),
   vault: (trade: PublicKey) => pda(Buffer.from('gtvault'), trade.toBuffer()),
@@ -37,7 +41,7 @@ export async function readDesk(prog: Program<Clashy>): Promise<Desk | null> {
 }
 
 export type TradeView = {
-  key: PublicKey; status: number; onEr: boolean; kind: number; coin: number; side: number; lev: number; stake: number; cover: number;
+  key: PublicKey; status: number; onEr: boolean; kind: number; market: number; side: number; lev: number; stake: number; cover: number;
   multBps: number; lenSecs: number; entry: number; exit: number; strikeLo: number; strikeHi: number; startTs: number; endTs: number;
   pnlBps: number; payout: number; fee: number; ko: boolean; voided: boolean;
 };
@@ -52,7 +56,7 @@ export async function readTrade(prog: Program<Clashy>, key: PublicKey): Promise<
   const t = prog.coder.accounts.decode('gameTrade', info.data);
   const n = (x: { toString(): string }) => Number(x.toString());
   return {
-    key, status: t.status, onEr, kind: t.kind, coin: t.coin, side: t.side, lev: t.lev, stake: n(t.stake), cover: n(t.cover),
+    key, status: t.status, onEr, kind: t.kind, market: t.market, side: t.side, lev: t.lev, stake: n(t.stake), cover: n(t.cover),
     multBps: t.multBps, lenSecs: t.lenSecs, entry: n(t.entryPrice), exit: n(t.exitPrice), strikeLo: n(t.strikeLo),
     strikeHi: n(t.strikeHi), startTs: n(t.startTs), endTs: n(t.endTs), pnlBps: n(t.pnlBps), payout: n(t.payout), fee: n(t.fee),
     ko: t.ko, voided: t.voided,
@@ -73,7 +77,7 @@ async function until<T>(what: string, ms: number, probe: () => Promise<T | null 
 /** Opens the round's position and starts it on the rollup. Resolves once the entry price is set. */
 export async function openTrade(env: TradeEnv, call: TradeCall, game: number, stakeUsdc: number, lenSecs: number): Promise<PublicKey> {
   const coin = coinIndex(call.ticker);
-  if (coin === null) throw new Error(`${call.ticker} can't be traded on chain (only ${TRADE_COINS.join(', ')})`);
+  if (coin === null) throw new Error(`${call.ticker} has no on-chain price feed for trades`);
   const { progs, wallet, sponsor } = env;
   const nonce = Date.now() * 1000 + Math.floor(Math.random() * 1000);
   const trade = TP.trade(wallet, nonce);
@@ -87,7 +91,7 @@ export async function openTrade(env: TradeEnv, call: TradeCall, game: number, st
   await env.onBase('Hand the trade to the rollup', () => progs.base.methods.delegateTrade(wallet, new BN(nonce))
     .accountsPartial({ payer: sponsor, trade }).remainingAccounts([{ pubkey: NET.erValidator, isSigner: false, isWritable: false }]).rpc());
   await until('the trade on the rollup', 30_000, () => er.getAccountInfo(trade));
-  const price = await feedOf(progs.base, coin);
+  const price = await priceAccount(progs.base, coin);
   await env.onEr('Start at the live oracle price', progs.er.methods.startTrade().accountsPartial({ signer: wallet, trade, price }));
   return trade;
 }
@@ -98,7 +102,7 @@ export async function finishTrade(env: TradeEnv, trade: PublicKey): Promise<Trad
   const { progs, sponsor } = env;
   const first = await readTrade(progs.base, trade);
   if (!first) throw new Error('That trade is gone');
-  const price = await feedOf(progs.base, first.coin);
+  const price = await priceAccount(progs.base, first.market);
   let homeAt = 0;
   for (let i = 0; ; i++) {
     const t = await readTrade(progs.base, trade);

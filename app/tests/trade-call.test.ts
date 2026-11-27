@@ -3,9 +3,9 @@
 // Run: node --test --experimental-strip-types tests/trade-call.test.ts
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { above, coinIndex, inside, multBps, perp, perpPayout, phiPpm, quote, sigmaBps, winPpm } from '../src/games/kit/trade-call.ts';
+import { TRADE_COINS, above, coinIndex, priceOf, inside, multBps, perp, perpPayout, phiPpm, quote, sigmaBps, winPpm } from '../src/games/kit/trade-call.ts';
 
-const desk = { edgeBps: 300, maxMultBps: 100_000, volBps: [20, 20, 20, 0, 0, 0, 0, 0], house: 1_000_000_000 };
+const desk = { edgeBps: 300, maxMultBps: 100_000, volBps: [20, 20, 20, ...Array(45).fill(0)], house: 1_000_000_000 };
 
 test('phi, sigma and odds match the program', () => {
   assert.equal(phiPpm(0), 500_000);
@@ -33,11 +33,19 @@ test('tickers map to on-chain coins, others are refused with a reason', () => {
   assert.equal(coinIndex('SOL'), 0);
   assert.equal(coinIndex('btc-perp'), 1);
   assert.equal(coinIndex('ETH/USD'), 2);
-  assert.equal(coinIndex('xNVDA'), 3);
-  assert.equal(coinIndex('SPY'), 6);
-  assert.equal(coinIndex('BONK'), null);
-  const q = quote(perp('BONK', 'long', 10, ''), 5_000_000, 60, desk);
+  assert.equal(TRADE_COINS[coinIndex('xNVDA')!], 'NVDA');
+  assert.equal(TRADE_COINS[coinIndex('kBONK')!], 'BONK', 'kBONK is 1,000 BONK: the same market');
+  assert.equal(TRADE_COINS[coinIndex('GOLD')!], 'XAU');
+  assert.equal(TRADE_COINS[coinIndex('SPY')!], 'SPY');
+  assert.equal(coinIndex('EURUSD'), null, 'no fx feed on the rollup');
+  assert.equal(coinIndex('MSFT'), null);
+  const q = quote(perp('MSFT', 'long', 10, ''), 5_000_000, 60, desk);
   assert.equal(q.ok, false);
+});
+
+test('raw prices scale by each market\'s exponent', () => {
+  assert.equal(priceOf(0, 7_206_500_148), 72.06500148);
+  assert.ok(Math.abs(priceOf(TRADE_COINS.indexOf('BONK'), 21_600) - 2.16e-6) < 1e-12);
 });
 
 test('quotes: cover, payout cap, length, leverage, odds and house limits', () => {
@@ -48,6 +56,7 @@ test('quotes: cover, payout cap, length, leverage, odds and house limits', () =>
   assert.equal(quote(perp('SOL', 'long', 25, ''), 5_000_000, 5, desk).ok, false, 'under 10 s');
   assert.equal(quote({ kind: 'perp', ticker: 'SOL', side: 'long', lev: 101, why: '' }, 5_000_000, 60, desk).ok, false, 'over 100x');
   assert.equal(quote(above('NVDA', 'yes', 0, ''), 5_000_000, 60, desk).ok, false, 'no volatility set for NVDA');
+  assert.equal(quote(perp('NVDA', 'long', 5, ''), 5_000_000, 60, desk).ok, true, 'perps need no volatility');
   assert.equal(quote(above('SOL', 'no', -60, ''), 5_000_000, 60, desk).ok, false, 'a near-certainty has no fair odds');
   assert.equal(quote(perp('SOL', 'long', 5, ''), 5_000_000, 60, { ...desk, house: 1 }).ok, false, 'house short');
 });

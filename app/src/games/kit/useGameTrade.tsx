@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import type { PublicKey } from '@solana/web3.js';
-import { TRADE_COINS, describe, quote, type Desk, type NoTrade, type TradeCall } from './trade-call';
+import { TRADE_COINS, describe, priceOf, quote, type Desk, type NoTrade, type TradeCall } from './trade-call';
 import { USDC } from '@/chain/client';
 import { finishTrade, openTrade, readDesk, type TradeView } from '@/chain/game-trade';
 import { errText, explorer, short, useChain, type Tx } from '@/chain/useChain';
@@ -83,7 +83,7 @@ export function useGameTrade() {
   return { st, start, finish, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
 }
 
-const px = (units: number) => (units / 1e6).toLocaleString('en-US', { maximumFractionDigits: units >= 1e9 ? 2 : 4 });
+const pxOf = (market: number, raw: number) => { const v = priceOf(market, raw); return v >= 1 ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : v.toPrecision(4); };
 const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 
 /** One line under the game while the trade runs, and its settlement when it's done. */
@@ -106,7 +106,8 @@ export function TradeStrip({ st, txs }: { st: TradeState; txs: Tx[] }) {
   } else {
     const v = st.view;
     const net = v.payout - v.stake;
-    const sym = TRADE_COINS[v.coin] ?? '?';
+    const sym = TRADE_COINS[v.market] ?? '?';
+    const px = (raw: number) => pxOf(v.market, raw);
     body = (
       <View style={{ gap: 6 }}>
         <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{call}{v.voided ? ' · voided, stake refunded' : v.ko ? ' · knocked out' : ''}</Txt>

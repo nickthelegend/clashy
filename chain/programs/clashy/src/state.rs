@@ -475,8 +475,11 @@ pub struct Desk {
     pub edge_bps: u16,
     /// The most a prediction may pay, in bps of its stake (e.g. 100_000 = 10x).
     pub max_mult_bps: u32,
-    /// Per coin: the standard deviation of its 60-second return, in bps. 0 means no predictions on that coin.
-    pub vol_bps: [u32; MAX_COINS],
+    pub market_count: u8,
+    /// The price account of each market (a MagicBlock oracle feed or a Clashy feed); a trade names its market by index.
+    pub markets: [Pubkey; MAX_MARKETS],
+    /// Per market: the standard deviation of its 60-second return, in bps. 0 means no predictions on that market.
+    pub vol_bps: [u32; MAX_MARKETS],
     /// USDC the house has locked in open trades (their maximum win).
     pub cover_locked: u64,
     pub open_trades: u32,
@@ -509,7 +512,8 @@ pub struct GameTrade {
     /// Which game opened it (an index in the app's catalog), for the receipt and stats.
     pub game: u16,
     pub kind: u8,
-    pub coin: u8,
+    /// Index into the desk's markets.
+    pub market: u8,
     pub side: u8,
     pub lev: u16,
     pub offset_bps: i32,
@@ -521,6 +525,8 @@ pub struct GameTrade {
     pub mult_bps: u32,
     pub len_secs: u32,
     pub status: u8,
+    /// Prices are the feed's raw mantissa (only relative moves matter, so a micro-priced coin keeps full precision);
+    /// the app scales them for display with the market's exponent.
     pub entry_price: u64,
     pub exit_price: u64,
     pub strike_lo: u64,

@@ -1,16 +1,17 @@
-(node:50765) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/app/tests/trade-call.test.ts is not specified and it doesn't parse as CommonJS.
+(node:57637) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/app/tests/trade-call.test.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to /Volumes/Extreme SSD/Projects/grokbot/projects/clashy/app/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ phi, sigma and odds match the program (0.519209ms)
-✔ perp payouts match the program (0.701667ms)
-✔ tickers map to on-chain coins, others are refused with a reason (0.263708ms)
-✔ quotes: cover, payout cap, length, leverage, odds and house limits (0.131167ms)
-ℹ tests 4
+✔ phi, sigma and odds match the program (0.410958ms)
+✔ perp payouts match the program (0.3135ms)
+✔ tickers map to on-chain coins, others are refused with a reason (0.239208ms)
+✔ raw prices scale by each market's exponent (0.074792ms)
+✔ quotes: cover, payout cap, length, leverage, odds and house limits (0.12ms)
+ℹ tests 5
 ℹ suites 0
-ℹ pass 4
+ℹ pass 5
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 100.312
+ℹ duration_ms 76.704292

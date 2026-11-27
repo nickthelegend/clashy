@@ -93,7 +93,7 @@ for (const id of GAMES) {
     const payoutTxt = (Number(t.payout.toString()) / USDC).toFixed(2);
     const ok = settled && vaultGone && shown && s.includes(`Paid to you ${payoutTxt} USDC`);
     results.push({ id, ok, why: ok ? '' : `status ${t.status}, vault closed ${vaultGone}, strip shows payout ${shown}` });
-    log(`${id}: ${ok ? 'PASS' : 'FAIL'} trade ${key.toBase58()} kind ${t.kind} coin ${t.coin} side ${t.side} lev ${t.lev} entry ${t.entryPrice} exit ${t.exitPrice} payout ${payoutTxt} USDC status ${t.status}`);
+    log(`${id}: ${ok ? 'PASS' : 'FAIL'} trade ${key.toBase58()} kind ${t.kind} market ${t.market} side ${t.side} lev ${t.lev} entry ${t.entryPrice} exit ${t.exitPrice} payout ${payoutTxt} USDC status ${t.status}`);
   } catch (e) {
     results.push({ id, ok: false, why: (e as Error).message.split('\n')[0]! });
     log(`${id}: ERROR ${(e as Error).message.split('\n')[0]}`);

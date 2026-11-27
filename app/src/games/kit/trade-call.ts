@@ -3,9 +3,313 @@
 // the result. This file is pure (no React, no chain) so node's test runner can check it: the pricing here mirrors the
 // program's math.rs exactly, so the app can quote a trade before it is sent and refuse one the program would refuse.
 
-/** Tickers the program can trade: the config's coins, in index order. SOL/BTC/ETH read MagicBlock's oracle on the
- *  rollup; the stocks read Clashy's crank-pushed feeds. */
-export const TRADE_COINS = ['SOL', 'BTC', 'ETH', 'NVDA', 'TSLA', 'AAPL', 'SPY', 'GOOGL'] as const;
+// <markets> generated from chain/markets.json by chain/scripts/sync-markets.py; do not edit by hand
+const MARKETS: TradeMarket[] = [
+ {
+  "sym": "SOL",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.SOL/USD",
+  "account": "ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu",
+  "expo": -8
+ },
+ {
+  "sym": "BTC",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.BTC/USD",
+  "account": "71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr",
+  "expo": -8
+ },
+ {
+  "sym": "ETH",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.ETH/USD",
+  "account": "5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG",
+  "expo": -8
+ },
+ {
+  "sym": "AAPL",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Equity.US.AAPL/USD",
+  "account": "B3P5AnSryJKeMk3FZcXsmpKVqoNmGYQE1rfE5KaoZNt1",
+  "expo": -5
+ },
+ {
+  "sym": "AAVE",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.AAVE/USD",
+  "account": "68HiKU8YE1T8qmnGr9heknpt6aigrXsudLsujidvpLqY",
+  "expo": -8
+ },
+ {
+  "sym": "ADA",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.ADA/USD",
+  "account": "9XuTM9AcQJFRrQSMWKuFx2yWWmpjb4u25njfUJZpLU8D",
+  "expo": -8
+ },
+ {
+  "sym": "AVAX",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.AVAX/USD",
+  "account": "HVJYkTTj3cK5SBGyfMi6GfuUKWK1zmVSs23nVcRwFhfS",
+  "expo": -8
+ },
+ {
+  "sym": "BNB",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.BNB/USD",
+  "account": "BYcDWZKZcGo8y3252xkK9ZrLoRoeMFaixWD6SoeW12fs",
+  "expo": -8
+ },
+ {
+  "sym": "BONK",
+  "aka": [
+   "kBONK"
+  ],
+  "source": "magicblock",
+  "pyth": "Crypto.BONK/USD",
+  "account": "4WWpu2fva3uZjmZS95fezYFfoydmYi3PU7ApnqG9cYss",
+  "expo": -10
+ },
+ {
+  "sym": "DOGE",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.DOGE/USD",
+  "account": "Gi5NTTpv9bzBQTgjKyqczJPtSbH1ojebLFgRrP3JKZYZ",
+  "expo": -8
+ },
+ {
+  "sym": "ENA",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.ENA/USD",
+  "account": "ETMuQ8eqHM8z945iZZ3gnFiSMAVGpgDsHmSXCT2NPX6R",
+  "expo": -8
+ },
+ {
+  "sym": "FARTCOIN",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.FARTCOIN/USD",
+  "account": "CVFcoSKcJZGMDv9xJWNERXxHjs7KcT3RYBPLCHdG2Jok",
+  "expo": -8
+ },
+ {
+  "sym": "HYPE",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.HYPE/USD",
+  "account": "CxEkVoCUwSAprvAhdWRPH63JeioQVNDtyZYEMRXuLu6x",
+  "expo": -8
+ },
+ {
+  "sym": "JUP",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.JUP/USD",
+  "account": "G2kZYbT2e2qig54RH8FY6G5ihq1QsxTZsNVuAZMV7AW2",
+  "expo": -8
+ },
+ {
+  "sym": "LINK",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.LINK/USD",
+  "account": "7PSQntC3hQvRPxQLgQTMtMM8U6JDFttmzBow3fT57tQT",
+  "expo": -8
+ },
+ {
+  "sym": "LTC",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.LTC/USD",
+  "account": "FeiZJTC7NNRunM97X3tjDfQpocjx1AS1EGeT4o2DvykP",
+  "expo": -8
+ },
+ {
+  "sym": "NEAR",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.NEAR/USD",
+  "account": "9Uz4aJ2LKfc6Dt4zByG6qRDVtGbHC2ZBHissoc9x343P",
+  "expo": -8
+ },
+ {
+  "sym": "NVDA",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Equity.US.NVDA/USD",
+  "account": "3AD13yFytFWiLQbcGsnEXDeWZ9GZezSx6Y3NqZRoJMaC",
+  "expo": -5
+ },
+ {
+  "sym": "ONDO",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.ONDO/USD",
+  "account": "Eptpc3kp9riN679SwGTACsuy2KY4LzHwPdeodGPyTJc2",
+  "expo": -8
+ },
+ {
+  "sym": "PENGU",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.PENGU/USD",
+  "account": "4guYu7di8tSfFgt7hWntxr2v4ZJLf6yp4X8Dq7ECEbqW",
+  "expo": -8
+ },
+ {
+  "sym": "PEPE",
+  "aka": [
+   "kPEPE"
+  ],
+  "source": "magicblock",
+  "pyth": "Crypto.PEPE/USD",
+  "account": "4vNPKfsD743Qixa993s4woso36m69H3uuqcnj6GMdH7x",
+  "expo": -10
+ },
+ {
+  "sym": "RENDER",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.RENDER/USD",
+  "account": "HZFAA9ddj39Wicd1fY3TFy5fQSQvLy5867UVVLZg8CC4",
+  "expo": -8
+ },
+ {
+  "sym": "SHIB",
+  "aka": [
+   "kSHIB"
+  ],
+  "source": "magicblock",
+  "pyth": "Crypto.SHIB/USD",
+  "account": "DVtXxmCXY8YMqrfpiDNRbxmTw8BR6EvMsrrTJ4frLdJ6",
+  "expo": -10
+ },
+ {
+  "sym": "SUI",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.SUI/USD",
+  "account": "5WLZBMYdJ9PyNLEVxUumz9XZ11446L6dEPHGkPGehJ2j",
+  "expo": -8
+ },
+ {
+  "sym": "TAO",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.TAO/USD",
+  "account": "2MtF3H7Wzkp3xM6G9gdqJp55Aht1QrQdTagCKmHqJUJj",
+  "expo": -8
+ },
+ {
+  "sym": "TRUMP",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.TRUMP/USD",
+  "account": "C2UFtZHYkcNR6a1Z7chMd82UwYDZZN2SNVhSFoiksCKZ",
+  "expo": -8
+ },
+ {
+  "sym": "TSLA",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Equity.US.TSLA/USD",
+  "account": "8L7ccCxTBZaLsMMdhAod5fFnpdEWGSDPW4y1td7y3y8N",
+  "expo": -5
+ },
+ {
+  "sym": "UNI",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.UNI/USD",
+  "account": "7EvsgScoRJepkBvQ5nBX7B3KDsoxq1GV4kV2WNXGkPMZ",
+  "expo": -8
+ },
+ {
+  "sym": "USELESS",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.USELESS/USD",
+  "account": "Cwq6yGa9oYjp154NGQRrJWqjA2MceS39LKkyXqHaFuAk",
+  "expo": -8
+ },
+ {
+  "sym": "WIF",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.WIF/USD",
+  "account": "Cy6KSY9DCcJ5HiKL3H4ir6XiSC1PczCCJj7LEe9Y8A7x",
+  "expo": -8
+ },
+ {
+  "sym": "XAG",
+  "aka": [
+   "SILVER"
+  ],
+  "source": "magicblock",
+  "pyth": "Metal.XAG/USD",
+  "account": "EB7efVhxL25Jthxf6jJyzFdbJnRvsvJ2CurdRxyGucmS",
+  "expo": -5
+ },
+ {
+  "sym": "XAU",
+  "aka": [
+   "GOLD"
+  ],
+  "source": "magicblock",
+  "pyth": "Metal.XAU/USD",
+  "account": "9Eko45pM9kMQpz9N5d6Rcki8FMKUeyFb1tWhvixhBHBn",
+  "expo": -3
+ },
+ {
+  "sym": "XRP",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.XRP/USD",
+  "account": "6ghNHfjf5YP1aKtpAfdHK1KrtKEm5Ww6SaDffDTxf5xX",
+  "expo": -8
+ },
+ {
+  "sym": "ZEC",
+  "aka": [],
+  "source": "magicblock",
+  "pyth": "Crypto.ZEC/USD",
+  "account": "6XWQr2Y1XEpJrCdVbYGupnDeb3wkR4YXazVXdgn2Lwpg",
+  "expo": -8
+ },
+ {
+  "sym": "SPY",
+  "aka": [],
+  "source": "clashy",
+  "account": "Ar7d8uhVZiKG1CxxGmyY3BdHYTiVWRQH6eKuAAWGavxg",
+  "expo": -6
+ },
+ {
+  "sym": "GOOGL",
+  "aka": [],
+  "source": "clashy",
+  "account": "HYisc1bJ9WZEN8NrQHkt3o52Ps1TCQtYXz7a3BDYym74",
+  "expo": -6
+ }
+];
+// </markets>
+
+/** Markets the desk can trade, in desk order (a trade names its market by index): MagicBlock oracle feeds on the
+ *  rollup plus Clashy's crank feeds. A copy of chain/markets.json (Nov 27). `aka` are the game symbols that are the
+ *  same market (kBONK is 1,000 BONK: the same relative move). `expo` scales the raw on-chain price for display. */
+export type TradeMarket = { sym: string; aka: string[]; source: 'magicblock' | 'clashy'; account: string; expo: number; pyth?: string };
+export const TRADE_MARKETS: TradeMarket[] = MARKETS;
+export const TRADE_COINS = TRADE_MARKETS.map((m) => m.sym);
 
 /** `why` is what the receipt says the trade stands for; `approx` marks a trade that only approximates the game's call
  *  (the game also scores touches or extra moves the program can't); `secs` overrides the round length (for games whose
@@ -23,13 +327,15 @@ export const MIN_TRADE_SECS = 10;
 export const MAX_TRADE_SECS = 3_600;
 export const MAX_LEV = 100;
 
-/** Normalizes a market's ticker ("SOL-PERP", "sol", "BTC/USD", "xNVDA") to its coin index, or null when no on-chain
- *  coin matches. */
+/** A game symbol ("SOL", "kBONK", "GOLD", "btc-perp", "xNVDA") as a desk market index, or null when no market matches. */
 export function coinIndex(ticker: string): number | null {
-  const t = ticker.toUpperCase().replace(/^X(?=[A-Z]{3,5}$)/, '').replace(/[-/ ].*$/, '').replace(/PERP$/, '');
-  const i = (TRADE_COINS as readonly string[]).indexOf(t);
+  const raw = ticker.trim();
+  const up = raw.toUpperCase().replace(/^X(?=[A-Z]{3,5}$)/, '').replace(/[-/ ].*$/, '').replace(/PERP$/, '');
+  const i = TRADE_MARKETS.findIndex((m) => m.sym === up || m.aka.includes(raw) || m.aka.map((a) => a.toUpperCase()).includes(up));
   return i < 0 ? null : i;
 }
+/** A raw on-chain price as a number in dollars (per unit of the market's own symbol). */
+export const priceOf = (market: number, raw: number) => raw * 10 ** (TRADE_MARKETS[market]?.expo ?? 0);
 
 // ------------------------------------------------------------------ pricing, mirrored from chain/programs/clashy/src/math.rs
 const PHI_PPM = [
@@ -85,7 +391,7 @@ export type Quote =
 /** What the program would lock and pay for this call, or why it would refuse it. Units are USDC base units. */
 export function quote(call: TradeCall, stake: number, lenSecs: number, desk: Desk): Quote {
   const coin = coinIndex(call.ticker);
-  if (coin === null) return { ok: false, why: `${call.ticker} has no on-chain market (tradable: ${TRADE_COINS.join(', ')})` };
+  if (coin === null) return { ok: false, why: `${call.ticker} has no on-chain price feed for trades` };
   const len = Math.round(lenSecs);
   if (len < MIN_TRADE_SECS || len > MAX_TRADE_SECS) return { ok: false, why: `a trade runs ${MIN_TRADE_SECS} s to ${MAX_TRADE_SECS / 60} min; this round is ${len} s` };
   if (call.kind === 'perp') {
@@ -95,7 +401,7 @@ export function quote(call: TradeCall, stake: number, lenSecs: number, desk: Des
   }
   if (call.kind === 'inside' && !(call.bandBps > 0)) return { ok: false, why: 'a band must be wider than zero' };
   const p = winPpm(call, sigmaBps(desk.volBps[coin] ?? 0, len));
-  if (p === null) return { ok: false, why: `predictions aren't open on ${TRADE_COINS[coin]}` };
+  if (p === null) return { ok: false, why: `predictions aren't open on ${TRADE_COINS[coin]} (perps are)` };
   const m = multBps(p, desk.edgeBps, desk.maxMultBps);
   if (m === null) return { ok: false, why: `no fair odds: a ${(p / 10_000).toFixed(1)}% chance is outside 5–95%` };
   const cover = Math.floor((stake * (m - 10_000)) / 10_000);

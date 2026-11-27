@@ -1,0 +1,301 @@
+{
+ "note": "Markets game trades can use, in desk order (index = trade market). magicblock: MagicBlock real-time oracle on the rollup (Pyth Lazer; PDA [\"price_feed\",\"pyth-lazer\",id] of PriCems5…); expo is the Lazer list exponent for display (the program uses raw mantissas, so relative moves are exact). clashy: Clashy crank-pushed feed (6 decimals). Read Nov 27, 2026; all fresh at that read.",
+ "markets": [
+  {
+   "sym": "SOL",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.SOL/USD",
+   "account": "ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu",
+   "expo": -8
+  },
+  {
+   "sym": "BTC",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.BTC/USD",
+   "account": "71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr",
+   "expo": -8
+  },
+  {
+   "sym": "ETH",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.ETH/USD",
+   "account": "5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG",
+   "expo": -8
+  },
+  {
+   "sym": "AAPL",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Equity.US.AAPL/USD",
+   "account": "B3P5AnSryJKeMk3FZcXsmpKVqoNmGYQE1rfE5KaoZNt1",
+   "expo": -5
+  },
+  {
+   "sym": "AAVE",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.AAVE/USD",
+   "account": "68HiKU8YE1T8qmnGr9heknpt6aigrXsudLsujidvpLqY",
+   "expo": -8
+  },
+  {
+   "sym": "ADA",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.ADA/USD",
+   "account": "9XuTM9AcQJFRrQSMWKuFx2yWWmpjb4u25njfUJZpLU8D",
+   "expo": -8
+  },
+  {
+   "sym": "AVAX",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.AVAX/USD",
+   "account": "HVJYkTTj3cK5SBGyfMi6GfuUKWK1zmVSs23nVcRwFhfS",
+   "expo": -8
+  },
+  {
+   "sym": "BNB",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.BNB/USD",
+   "account": "BYcDWZKZcGo8y3252xkK9ZrLoRoeMFaixWD6SoeW12fs",
+   "expo": -8
+  },
+  {
+   "sym": "BONK",
+   "aka": [
+    "kBONK"
+   ],
+   "source": "magicblock",
+   "pyth": "Crypto.BONK/USD",
+   "account": "4WWpu2fva3uZjmZS95fezYFfoydmYi3PU7ApnqG9cYss",
+   "expo": -10
+  },
+  {
+   "sym": "DOGE",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.DOGE/USD",
+   "account": "Gi5NTTpv9bzBQTgjKyqczJPtSbH1ojebLFgRrP3JKZYZ",
+   "expo": -8
+  },
+  {
+   "sym": "ENA",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.ENA/USD",
+   "account": "ETMuQ8eqHM8z945iZZ3gnFiSMAVGpgDsHmSXCT2NPX6R",
+   "expo": -8
+  },
+  {
+   "sym": "FARTCOIN",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.FARTCOIN/USD",
+   "account": "CVFcoSKcJZGMDv9xJWNERXxHjs7KcT3RYBPLCHdG2Jok",
+   "expo": -8
+  },
+  {
+   "sym": "HYPE",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.HYPE/USD",
+   "account": "CxEkVoCUwSAprvAhdWRPH63JeioQVNDtyZYEMRXuLu6x",
+   "expo": -8
+  },
+  {
+   "sym": "JUP",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.JUP/USD",
+   "account": "G2kZYbT2e2qig54RH8FY6G5ihq1QsxTZsNVuAZMV7AW2",
+   "expo": -8
+  },
+  {
+   "sym": "LINK",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.LINK/USD",
+   "account": "7PSQntC3hQvRPxQLgQTMtMM8U6JDFttmzBow3fT57tQT",
+   "expo": -8
+  },
+  {
+   "sym": "LTC",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.LTC/USD",
+   "account": "FeiZJTC7NNRunM97X3tjDfQpocjx1AS1EGeT4o2DvykP",
+   "expo": -8
+  },
+  {
+   "sym": "NEAR",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.NEAR/USD",
+   "account": "9Uz4aJ2LKfc6Dt4zByG6qRDVtGbHC2ZBHissoc9x343P",
+   "expo": -8
+  },
+  {
+   "sym": "NVDA",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Equity.US.NVDA/USD",
+   "account": "3AD13yFytFWiLQbcGsnEXDeWZ9GZezSx6Y3NqZRoJMaC",
+   "expo": -5
+  },
+  {
+   "sym": "ONDO",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.ONDO/USD",
+   "account": "Eptpc3kp9riN679SwGTACsuy2KY4LzHwPdeodGPyTJc2",
+   "expo": -8
+  },
+  {
+   "sym": "PENGU",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.PENGU/USD",
+   "account": "4guYu7di8tSfFgt7hWntxr2v4ZJLf6yp4X8Dq7ECEbqW",
+   "expo": -8
+  },
+  {
+   "sym": "PEPE",
+   "aka": [
+    "kPEPE"
+   ],
+   "source": "magicblock",
+   "pyth": "Crypto.PEPE/USD",
+   "account": "4vNPKfsD743Qixa993s4woso36m69H3uuqcnj6GMdH7x",
+   "expo": -10
+  },
+  {
+   "sym": "RENDER",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.RENDER/USD",
+   "account": "HZFAA9ddj39Wicd1fY3TFy5fQSQvLy5867UVVLZg8CC4",
+   "expo": -8
+  },
+  {
+   "sym": "SHIB",
+   "aka": [
+    "kSHIB"
+   ],
+   "source": "magicblock",
+   "pyth": "Crypto.SHIB/USD",
+   "account": "DVtXxmCXY8YMqrfpiDNRbxmTw8BR6EvMsrrTJ4frLdJ6",
+   "expo": -10
+  },
+  {
+   "sym": "SUI",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.SUI/USD",
+   "account": "5WLZBMYdJ9PyNLEVxUumz9XZ11446L6dEPHGkPGehJ2j",
+   "expo": -8
+  },
+  {
+   "sym": "TAO",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.TAO/USD",
+   "account": "2MtF3H7Wzkp3xM6G9gdqJp55Aht1QrQdTagCKmHqJUJj",
+   "expo": -8
+  },
+  {
+   "sym": "TRUMP",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.TRUMP/USD",
+   "account": "C2UFtZHYkcNR6a1Z7chMd82UwYDZZN2SNVhSFoiksCKZ",
+   "expo": -8
+  },
+  {
+   "sym": "TSLA",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Equity.US.TSLA/USD",
+   "account": "8L7ccCxTBZaLsMMdhAod5fFnpdEWGSDPW4y1td7y3y8N",
+   "expo": -5
+  },
+  {
+   "sym": "UNI",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.UNI/USD",
+   "account": "7EvsgScoRJepkBvQ5nBX7B3KDsoxq1GV4kV2WNXGkPMZ",
+   "expo": -8
+  },
+  {
+   "sym": "USELESS",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.USELESS/USD",
+   "account": "Cwq6yGa9oYjp154NGQRrJWqjA2MceS39LKkyXqHaFuAk",
+   "expo": -8
+  },
+  {
+   "sym": "WIF",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.WIF/USD",
+   "account": "Cy6KSY9DCcJ5HiKL3H4ir6XiSC1PczCCJj7LEe9Y8A7x",
+   "expo": -8
+  },
+  {
+   "sym": "XAG",
+   "aka": [
+    "SILVER"
+   ],
+   "source": "magicblock",
+   "pyth": "Metal.XAG/USD",
+   "account": "EB7efVhxL25Jthxf6jJyzFdbJnRvsvJ2CurdRxyGucmS",
+   "expo": -5
+  },
+  {
+   "sym": "XAU",
+   "aka": [
+    "GOLD"
+   ],
+   "source": "magicblock",
+   "pyth": "Metal.XAU/USD",
+   "account": "9Eko45pM9kMQpz9N5d6Rcki8FMKUeyFb1tWhvixhBHBn",
+   "expo": -3
+  },
+  {
+   "sym": "XRP",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.XRP/USD",
+   "account": "6ghNHfjf5YP1aKtpAfdHK1KrtKEm5Ww6SaDffDTxf5xX",
+   "expo": -8
+  },
+  {
+   "sym": "ZEC",
+   "aka": [],
+   "source": "magicblock",
+   "pyth": "Crypto.ZEC/USD",
+   "account": "6XWQr2Y1XEpJrCdVbYGupnDeb3wkR4YXazVXdgn2Lwpg",
+   "expo": -8
+  },
+  {
+   "sym": "SPY",
+   "aka": [],
+   "source": "clashy",
+   "account": "Ar7d8uhVZiKG1CxxGmyY3BdHYTiVWRQH6eKuAAWGavxg",
+   "expo": -6
+  },
+  {
+   "sym": "GOOGL",
+   "aka": [],
+   "source": "clashy",
+   "account": "HYisc1bJ9WZEN8NrQHkt3o52Ps1TCQtYXz7a3BDYym74",
+   "expo": -6
+  }
+ ]
+}

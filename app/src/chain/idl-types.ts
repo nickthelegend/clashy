@@ -1265,7 +1265,7 @@ export type Clashy = {
         {
           "name": "desk",
           "docs": [
-            "Read for the edge only; the desk stays on Solana and is cloned read-only into the rollup."
+            "The edge and the trade's price account; the desk stays on Solana and is cloned read-only into the rollup."
           ],
           "pda": {
             "seeds": [
@@ -6374,7 +6374,7 @@ export type Clashy = {
           "type": "u8"
         },
         {
-          "name": "coin",
+          "name": "market",
           "type": "u8"
         },
         {
@@ -7507,7 +7507,7 @@ export type Clashy = {
     {
       "name": "setDesk",
       "docs": [
-        "Admin: the edge, the payout cap and each coin's 60-second volatility (bps) used to price predictions."
+        "Admin: the edge and the payout cap."
       ],
       "discriminator": [
         208,
@@ -7571,15 +7571,6 @@ export type Clashy = {
         {
           "name": "maxMultBps",
           "type": "u32"
-        },
-        {
-          "name": "volBps",
-          "type": {
-            "array": [
-              "u32",
-              8
-            ]
-          }
         }
       ]
     },
@@ -7747,6 +7738,81 @@ export type Clashy = {
         {
           "name": "roundupStep",
           "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "setMarket",
+      "docs": [
+        "Admin: sets market `index` (an existing one, or the next new one): its price account and its 60-second",
+        "volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on)."
+      ],
+      "discriminator": [
+        24,
+        133,
+        119,
+        187,
+        28,
+        115,
+        163,
+        81
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "index",
+          "type": "u8"
+        },
+        {
+          "name": "feed",
+          "type": "pubkey"
+        },
+        {
+          "name": "volBps",
+          "type": "u32"
         }
       ]
     },
@@ -8919,6 +8985,25 @@ export type Clashy = {
                   102,
                   105,
                   103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "docs": [
+            "Names the trade's price account; the desk stays on Solana and is cloned read-only into the rollup."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
                 ]
               }
             ]
@@ -11809,14 +11894,30 @@ export type Clashy = {
             "type": "u32"
           },
           {
+            "name": "marketCount",
+            "type": "u8"
+          },
+          {
+            "name": "markets",
+            "docs": [
+              "The price account of each market (a MagicBlock oracle feed or a Clashy feed); a trade names its market by index."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                48
+              ]
+            }
+          },
+          {
             "name": "volBps",
             "docs": [
-              "Per coin: the standard deviation of its 60-second return, in bps. 0 means no predictions on that coin."
+              "Per market: the standard deviation of its 60-second return, in bps. 0 means no predictions on that market."
             ],
             "type": {
               "array": [
                 "u32",
-                8
+                48
               ]
             }
           },
@@ -12134,7 +12235,10 @@ export type Clashy = {
             "type": "u8"
           },
           {
-            "name": "coin",
+            "name": "market",
+            "docs": [
+              "Index into the desk's markets."
+            ],
             "type": "u8"
           },
           {
@@ -12181,6 +12285,10 @@ export type Clashy = {
           },
           {
             "name": "entryPrice",
+            "docs": [
+              "Prices are the feed's raw mantissa (only relative moves matter, so a micro-priced coin keeps full precision);",
+              "the app scales them for display with the market's exponent."
+            ],
             "type": "u64"
           },
           {
@@ -13053,7 +13161,7 @@ export type Clashy = {
             "type": "u8"
           },
           {
-            "name": "coin",
+            "name": "market",
             "type": "u8"
           },
           {

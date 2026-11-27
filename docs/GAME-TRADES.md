@@ -38,13 +38,22 @@
 ## Which games trade (computed from the catalog, Nov 27)
 A round trades only when **both** of these hold:
 - its engine has a matching position;
-- its market is one of the program's 8 coins (SOL, BTC, ETH, NVDA, TSLA, AAPL, SPY, GOOGL). The config holds 8 coins.
+- its market is one of the desk's **36 markets** ([chain/markets.json](../chain/markets.json)): 34 MagicBlock oracle
+  feeds live on the devnet rollup, plus SPY and GOOGL from Clashy's crank-pushed feeds.
+  - The 34 oracle feeds: SOL, BTC, ETH, the alts, the memes (BONK, PEPE, SHIB, WIF, PENGU, TRUMP, FARTCOIN, USELESS…),
+    NVDA, TSLA, AAPL, gold and silver.
+  - Not covered (no feed on the rollup, read Nov 27): MSFT, AMZN, META, NFLX, AMD, COIN, MSTR, QQQ and most other
+    stocks, fx, oil, copper, PUMP and PIPPIN.
+
+Trades store each feed's **raw price mantissa**. P&L and strikes are relative, so a coin priced in millionths of a
+dollar keeps full precision, and the wrong exponents some oracle accounts store (13 feeds) never matter. The app
+scales prices for display with each market's exponent.
 
 | | Games |
 |---|---|
-| Trade on every round | 20 |
-| Trade on some rounds (the game rolls from a pool that mixes on-chain and other markets) | 19 |
-| Engine matches, but the game's markets aren't on chain (memes, alts, fx, commodities) | 32 |
+| Trade on every round | 36 |
+| Trade on some rounds (the game rolls from a pool that mixes covered and uncovered markets) | 34 |
+| Engine matches, but no covered market | 1 |
 | No single matching position (rankings, several markets, past data, touches within a window) | 80 |
 | **Total** | **151** |
 
@@ -54,43 +63,50 @@ range stay/side, touch, cashout, survive, ko, flip, addonce, timer, same-way pat
 matches: updown, range (bell), guess (the trade is "ends on your side of the midpoint with Clashy Bot's guess"), tower
 floor 1, streak's first call, and a single picks line.
 
+Predictions are priced only on markets with a measured volatility (from Coinbase 1-minute candles, set by
+`scripts/desk-setup.ts`). On the others, a prediction call is refused with the reason shown, and perps still trade.
+
 | Engine | Games | Trade coverage |
 |---|---|---|
-| `addonce` | 2 | every round 1, no on-chain market 1 |
+| `addonce` | 2 | every round 2 |
 | `bingo` | 4 | no matching position 4 |
 | `bracket` | 4 | no matching position 4 |
 | `candle` | 5 | no matching position 5 |
 | `capguess` | 2 | no matching position 2 |
-| `cashout` | 6 | every round 3, no on-chain market 3 |
+| `cashout` | 6 | every round 3, some rounds 3 |
 | `compare` | 4 | no matching position 4 |
 | `draft` | 5 | no matching position 5 |
 | `drawline` | 1 | no matching position 1 |
 | `elim` | 4 | no matching position 4 |
-| `flip` | 3 | every round 1, no on-chain market 2 |
-| `guess` | 4 | every round 1, no on-chain market 2, some rounds 1 |
-| `ko` | 3 | every round 1, no on-chain market 2 |
+| `flip` | 3 | every round 2, some rounds 1 |
+| `guess` | 4 | every round 2, some rounds 2 |
+| `ko` | 3 | every round 2, some rounds 1 |
 | `leader` | 2 | no matching position 2 |
 | `mines` | 4 | no matching position 4 |
-| `path` | 4 | every round 1, no on-chain market 2, some rounds 1 |
-| `picks` | 5 | no on-chain market 1, some rounds 4 |
+| `path` | 4 | every round 2, some rounds 2 |
+| `picks` | 5 | every round 1, some rounds 4 |
 | `podium` | 5 | no matching position 5 |
 | `race` | 13 | no matching position 13 |
-| `range` | 6 | every round 2, no on-chain market 2, some rounds 2 |
+| `range` | 6 | every round 3, some rounds 3 |
 | `rewind` | 5 | no matching position 5 |
-| `roulette` | 5 | every round 1, no on-chain market 3, some rounds 1 |
+| `roulette` | 5 | every round 2, some rounds 3 |
 | `royale` | 4 | no matching position 4 |
 | `snipe` | 5 | no matching position 5 |
-| `streak` | 7 | every round 3, no on-chain market 3, some rounds 1 |
-| `survive` | 4 | every round 2, no on-chain market 2 |
+| `streak` | 7 | every round 5, some rounds 2 |
+| `survive` | 4 | every round 3, some rounds 1 |
 | `sync` | 4 | no matching position 4 |
 | `tapgrid` | 5 | no matching position 5 |
-| `timer` | 4 | every round 1, no on-chain market 2, some rounds 1 |
-| `touch` | 4 | every round 1, no on-chain market 2, some rounds 1 |
-| `tower` | 5 | every round 1, no on-chain market 2, some rounds 2 |
-| `updown` | 9 | every round 1, no on-chain market 3, some rounds 5 |
+| `timer` | 4 | every round 2, some rounds 2 |
+| `touch` | 4 | every round 2, some rounds 2 |
+| `tower` | 5 | every round 3, some rounds 2 |
+| `updown` | 9 | every round 2, no covered market 1, some rounds 6 |
 | `whochart` | 4 | no matching position 4 |
-## Next to widen coverage
-MagicBlock's devnet rollup carries 197 oracle price accounts (133 updating within a minute, read Nov 27). Mapping
-them to symbols would let the desk hold its own market list beyond the config's 8 coins. That would bring in the 32
-games whose markets are memes, alts and fx. It needs a program change: a market list on the desk, read instead of the
-config coins.
+
+## Where the market list comes from
+MagicBlock's oracle (`PriCems5…`) derives each feed's account as the PDA of
+`["price_feed", "pyth-lazer", <Pyth Lazer id as a decimal string>]`, per its source
+([real-time-pricing-oracle](https://github.com/magicblock-labs/real-time-pricing-oracle)). All 197 accounts on the
+devnet rollup matched a Lazer symbol (133 updating within a minute on Nov 27).
+- `chain/markets.json` lists the 36 markets the games use, in desk order.
+- `chain/scripts/desk-setup.ts` writes the list to the desk.
+- `chain/scripts/sync-markets.py` copies it into the app.

@@ -81,6 +81,7 @@ const usdcAtaOf = (owner: PublicKey) => PublicKey.findProgramAddressSync([owner.
 async function keepTrades(now: number) {
   let acted = 0;
   const onEr = await erProgram.account.gameTrade.all().catch(() => []);
+  const desk = onEr.length ? await baseProgram.account.desk.fetch(pdaOf(Buffer.from('desk'))) : null;
   for (const { publicKey: trade, account: t } of onEr) {
     const bell = Number(t.startTs) + t.lenSecs;
     const stuckLive = t.status === T_LIVE && now > bell + VOID_GRACE_SECS;
@@ -88,7 +89,7 @@ async function keepTrades(now: number) {
     if (!(stuckLive || neverStarted || (t.status === T_LIVE && now > bell + BACKUP_SECS))) continue;
     try {
       await sendEr(stuckLive || neverStarted ? erProgram.methods.voidTrade().accountsPartial({ payer: crank.publicKey, trade })
-        : erProgram.methods.checkTrade().accountsPartial({ payer: crank.publicKey, trade, price: feedOf(t.coin) }), crank, crank);
+        : erProgram.methods.checkTrade().accountsPartial({ payer: crank.publicKey, trade, price: desk!.markets[t.market]! }), crank, crank);
       acted++;
     } catch (e) { console.error(`keeper: trade ${trade.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
   }

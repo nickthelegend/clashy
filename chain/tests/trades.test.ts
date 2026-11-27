@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { before, after, describe, test } from 'node:test';
 import { mintTo } from '@solana/spl-token';
 import {
-  BN, COINS, IS_LOCAL, Keypair, P, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, ensureSetup, er, erProgram, faucetAuthority,
+  BN, IS_LOCAL, Keypair, P, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, ensureSetup, er, erProgram, faucetAuthority,
   feedOf, lamports, programFor, runCrank, sendEr, sleep, sponsor, sponsorProgram, tokenBalance, until, usdcAta, usdcOf, usdcPlayer, waitHome, programId,
 } from './common.ts';
 
@@ -21,7 +21,7 @@ const T = {
 };
 const EDGE = 300;
 const CAP = 100_000;
-const VOL = [20, 20, 20, 0, 0, 0, 0, 0];
+const VOL = 20; // test volatility for markets 0-2 (SOL, BTC, ETH), in bps per 60 s
 const STAKE = 5 * USDC;
 const BPS = 10_000n;
 const pay = { payer: sponsor.publicKey };
@@ -29,7 +29,8 @@ const validatorMeta = (v: PublicKey) => [{ pubkey: v, isSigner: false, isWritabl
 let treasury: PublicKey;
 let validator: PublicKey;
 let crank: ReturnType<typeof runCrank> | undefined;
-let restore: { edge: number; cap: number; vol: number[] } | null = null;
+let restore: { edge: number; cap: number; vol: number[]; feeds: PublicKey[] } | null = null;
+const marketFeed = async (m: number) => (await baseProgram.account.desk.fetch(T.desk)).markets[m]!;
 
 before(async () => {
   const cfg = await ensureSetup(authority.publicKey);
@@ -39,9 +40,12 @@ before(async () => {
     await baseProgram.methods.initDesk(EDGE, CAP).accountsPartial({ authority: authority.publicKey, usdcMint: USDC_MINT, house: T.house }).rpc();
   }
   const d = await baseProgram.account.desk.fetch(T.desk);
-  restore = { edge: d.edgeBps, cap: d.maxMultBps, vol: [...d.volBps] };
-  // fixed test volatility so the odds can be checked exactly; the desk's own settings come back after the run
-  await baseProgram.methods.setDesk(EDGE, CAP, VOL).accountsPartial({ authority: authority.publicKey }).rpc();
+  restore = { edge: d.edgeBps, cap: d.maxMultBps, vol: [...d.volBps], feeds: [...d.markets] };
+  // fixed test volatility on the first three markets (the coins' own feeds) so the odds can be checked exactly; the
+  // desk's own settings come back after the run. Market 3 gets no volatility if the desk has no fourth market yet.
+  await baseProgram.methods.setDesk(EDGE, CAP).accountsPartial({ authority: authority.publicKey }).rpc();
+  for (let m = 0; m < 3; m++) await baseProgram.methods.setMarket(m, await feedOf(m), VOL).accountsPartial({ authority: authority.publicKey }).rpc();
+  if (d.marketCount < 4) await baseProgram.methods.setMarket(3, await feedOf(3), 0).accountsPartial({ authority: authority.publicKey }).rpc();
   if ((await tokenBalance(T.house)) < 200 * USDC) {
     await mintTo(base, sponsor, USDC_MINT, T.house, IS_LOCAL ? authority : faucetAuthority!, 500 * USDC, [], { commitment: 'confirmed' });
   }
@@ -55,7 +59,10 @@ before(async () => {
 });
 after(async () => {
   await crank?.stop();
-  if (restore && restore.vol.some((v) => v > 0)) await baseProgram.methods.setDesk(restore.edge, restore.cap, restore.vol).accountsPartial({ authority: authority.publicKey }).rpc();
+  if (restore) {
+    await baseProgram.methods.setDesk(restore.edge || EDGE, restore.cap || CAP).accountsPartial({ authority: authority.publicKey }).rpc();
+    for (let m = 0; m < 3; m++) if (!restore.feeds[m]!.equals(PublicKey.default)) await baseProgram.methods.setMarket(m, restore.feeds[m]!, restore.vol[m]!).accountsPartial({ authority: authority.publicKey }).rpc();
+  }
 });
 
 async function newPlayer() {
@@ -75,7 +82,7 @@ async function openAndStart(p: Keypair, o: { kind: Kind; coin?: number; side: 1 
     .accountsPartial({ player: p.publicKey, ...pay, trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), house: T.house }).rpc();
   await sponsorProgram.methods.delegateTrade(p.publicKey, new BN(nonce)).accountsPartial({ ...pay, trade }).remainingAccounts(validatorMeta(validator)).rpc();
   await until('trade on the rollup', 30_000, () => er.getAccountInfo(trade));
-  const price = await feedOf(coin);
+  const price = await marketFeed(coin);
   await sendEr(programFor(p, true).methods.startTrade().accountsPartial({ signer: p.publicKey, trade, price }), p);
   return { trade, price, nonce };
 }
@@ -135,7 +142,7 @@ describe('game trades', () => {
     assert.equal(tr1 - tr0, Number(fee), 'the fee goes to the treasury');
     assert.equal(h1 - h0, STAKE - Number(gross - fee) - Number(fee) + 0, 'the house nets the rest');
     assert.equal(await lamports(p.publicKey), 0, 'the player never held SOL');
-    console.log(`  perp ${COINS[0].symbol} 10x long: entry ${entry} exit ${exit} pnl ${pnl} bps payout ${t.payout} fee ${fee} (${by})`);
+    console.log(`  perp SOL 10x long: entry ${entry} exit ${exit} pnl ${pnl} bps payout ${t.payout} fee ${fee} (${by})`);
   });
 
   test('a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss', async () => {
@@ -151,7 +158,7 @@ describe('game trades', () => {
     const want = exit < strike ? (STAKE * 19_400) / 10_000 : exit === strike ? STAKE : 0;
     assert.equal(t.payout.toNumber(), want);
     assert.equal((await usdcOf(p.publicKey)) - u0, want - STAKE);
-    console.log(`  above-no ${COINS[0].symbol}: strike ${strike} exit ${exit} payout ${t.payout} (${by})`);
+    console.log(`  above-no SOL: strike ${strike} exit ${exit} payout ${t.payout} (${by})`);
   });
 
   test('a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x', async () => {
@@ -166,7 +173,7 @@ describe('game trades', () => {
     const exit = BigInt(t.exitPrice.toString());
     const hit = exit >= BigInt(t.strikeLo.toString()) && exit <= BigInt(t.strikeHi.toString());
     assert.equal(t.payout.toNumber(), hit ? Math.floor((STAKE * live.multBps) / 10_000) : 0);
-    console.log(`  inside ${COINS[1].symbol} ±10 bps: [${t.strikeLo}, ${t.strikeHi}] exit ${exit} payout ${t.payout} (${by})`);
+    console.log(`  inside BTC ±10 bps: [${t.strikeLo}, ${t.strikeHi}] exit ${exit} payout ${t.payout} (${by})`);
   });
 
   test('refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover', async () => {
@@ -180,7 +187,11 @@ describe('game trades', () => {
     await assert.rejects(open({ kind: 0, lev: 101 }), /BadTrade/, '101x');
     await assert.rejects(open({ kind: 0, lev: 10, secs: 5 }), /BadLength/, '5 s');
     await assert.rejects(open({ kind: 1, side: 2, offset: -60, secs: 60 }), /BadOdds/, 'a 99.9% "no" has no fair odds');
-    await assert.rejects(open({ kind: 1, coin: 3, secs: 60 }), /NoVol/, 'no volatility set for NVDA');
+    const desk = await baseProgram.account.desk.fetch(T.desk);
+    const noVol = desk.volBps.findIndex((v, i) => i < desk.marketCount && v === 0);
+    assert.ok(noVol >= 0, 'the desk has a market without volatility');
+    await assert.rejects(open({ kind: 1, coin: noVol, secs: 60 }), /NoVol/, 'no volatility set for that market');
+    await assert.rejects(open({ kind: 0, coin: desk.marketCount, lev: 2 }), /BadCoin/, 'a market index past the list');
     await assert.rejects(open({ kind: 3 }), /BadTrade/, 'unknown kind');
     const house = await tokenBalance(T.house);
     await assert.rejects(open({ kind: 0, lev: 2, stake: house + USDC }), /HouseShort|insufficient/i, 'more than the house holds');

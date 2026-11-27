@@ -53,6 +53,31 @@ pub fn read_price(account: &AccountInfo, expected: &Pubkey, now: i64, max_age: i
     Ok(price)
 }
 
+/// The raw price mantissa of a MagicBlock oracle feed or a Clashy feed, checked for identity, owner, layout and
+/// freshness. Game trades use it: their P&L and strikes are relative, so the exponent (wrong in some oracle accounts)
+/// never matters and a coin priced in millionths of a dollar keeps full precision.
+pub fn read_raw(account: &AccountInfo, expected: &Pubkey, now: i64, max_age: i64) -> Result<u64> {
+    require_keys_eq!(account.key(), *expected, ClashyError::FeedMismatch);
+    let data = account.try_borrow_data()?;
+    require!(data.len() > 8, ClashyError::FeedInvalid);
+    let (price, ts) = if account.owner == &crate::ID {
+        require!(data[..8] == PriceFeed::DISCRIMINATOR[..], ClashyError::FeedInvalid);
+        let feed = PriceFeed::try_deserialize(&mut &data[..]).map_err(|_| error!(ClashyError::FeedInvalid))?;
+        (feed.price, feed.updated_at)
+    } else if account.owner == &ORACLE_PROGRAM_ID {
+        require!(data[..8] == PRICE_UPDATE_DISCRIMINATOR[..], ClashyError::FeedInvalid);
+        let mut body = &data[8..];
+        let head = PriceUpdateV2Head::deserialize(&mut body).map_err(|_| error!(ClashyError::FeedInvalid))?;
+        require!(head.message.price > 0, ClashyError::PriceZero);
+        (head.message.price as u64, head.message.publish_time)
+    } else {
+        return err!(ClashyError::FeedInvalid);
+    };
+    require!(price > 0, ClashyError::PriceZero);
+    require!(now - ts <= max_age && ts - now <= 5, ClashyError::PriceStale);
+    Ok(price)
+}
+
 /// MagicBlock's oracle writes the exponent as a positive count of decimals (+8 means value x 10^-8, checked against
 /// live devnet feeds on Nov 25, 2026), while Pyth's own PriceUpdateV2 uses a negative one. A price is never quoted in
 /// units of 10^8 USD, so a positive exponent is read as decimals.
@@ -97,5 +122,11 @@ mod tests {
         let p = read_price(&info, &key, ts, 15).unwrap();
         assert!((60_000_000..80_000_000).contains(&p), "SOL read as {p}"); // about $68.87 at 6 decimals
         assert!(read_price(&info, &key, ts + 60, 15).is_err(), "a minute-old price must be stale");
+        // game trades read the raw mantissa (exponent 8 here): the same price, unscaled
+        let raw = read_raw(&info, &key, ts, 15).unwrap();
+        assert_eq!(raw / 100, p, "raw {raw} is the 8-decimal mantissa of {p}");
+        assert!(read_raw(&info, &key, ts + 60, 15).is_err());
+        let other = pubkey!("71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr");
+        assert!(read_raw(&info, &other, ts, 15).is_err(), "a feed other than the market's is refused");
     }
 }

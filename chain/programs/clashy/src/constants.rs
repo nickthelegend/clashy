@@ -155,3 +155,5 @@ pub const MIN_WIN_PPM: u64 = 50_000;
 pub const MAX_WIN_PPM: u64 = 950_000;
 pub const MAX_EDGE_BPS: u16 = 1_000;
 pub const MAX_MULT_CAP_BPS: u32 = 200_000;
+/** Markets the desk can trade: MagicBlock oracle feeds and Clashy crank feeds, set by the admin. */
+pub const MAX_MARKETS: usize = 48;
