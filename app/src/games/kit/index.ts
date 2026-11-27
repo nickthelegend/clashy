@@ -18,6 +18,7 @@
 //
 // docs/GAME-KIT.md shows every piece; /games/kit draws them live.
 export * from './api';
+export * from './trade-call';
 export * from './candles';
 export * from './chart';
 export * from './format';

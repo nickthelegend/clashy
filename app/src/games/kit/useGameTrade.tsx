@@ -1,0 +1,139 @@
+// The real trade behind a game round (Nov 27). The game screen calls `start` when an engine begins a round with its call
+// and `finish` when the round ends; the trade opens, runs on the MagicBlock rollup and settles on Solana in the
+// background while the game plays. Everything shown comes from the chain: the fill (entry), the exit, the payout and the
+// transactions. When a round has no matching trade, or the wallet isn't ready, the strip says so plainly.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Linking, Pressable, View } from 'react-native';
+import type { PublicKey } from '@solana/web3.js';
+import { TRADE_COINS, describe, quote, type Desk, type NoTrade, type TradeCall } from './trade-call';
+import { USDC } from '@/chain/client';
+import { finishTrade, openTrade, readDesk, type TradeView } from '@/chain/game-trade';
+import { errText, explorer, short, useChain, type Tx } from '@/chain/useChain';
+import { Row, Txt } from '@/ui/kit';
+import { C, FONT } from '@/ui/tokens';
+
+export type TradeState =
+  | { s: 'idle' }
+  | { s: 'none'; why: string }
+  | { s: 'setup'; why: string; call?: TradeCall }
+  | { s: 'opening' | 'live' | 'settling'; call: TradeCall; key?: PublicKey }
+  | { s: 'settled'; call: TradeCall; key: PublicKey; view: TradeView }
+  | { s: 'failed'; call: TradeCall; why: string; key?: PublicKey };
+
+export function useGameTrade() {
+  const chain = useChain();
+  const [st, setSt] = useState<TradeState>({ s: 'idle' });
+  const [desk, setDesk] = useState<Desk | null | undefined>(undefined);
+  const key = useRef<PublicKey | null>(null);
+  const opening = useRef<Promise<PublicKey | null> | null>(null);
+  const callRef = useRef<TradeCall | null>(null);
+  /** Bumps every round, so a previous round's trade (still settling on chain) can't overwrite this round's strip. */
+  const gen = useRef(0);
+  const { progs, me, sponsor, onBase, onEr, hasProfile, bal } = chain;
+
+  useEffect(() => {
+    if (!progs) return;
+    let alive = true;
+    readDesk(progs.base).then((d) => alive && setDesk(d)).catch(() => alive && setDesk(null));
+    return () => { alive = false; };
+  }, [progs, chain.tick]);
+
+  const env = progs && me && sponsor ? { progs, wallet: me, sponsor, onBase, onEr } : null;
+
+  /** Opens the round's trade in the background; never blocks or fails the game itself. */
+  const start = useCallback((call: TradeCall | NoTrade | undefined, stakeUsdc: number, lenSecs: number, game: number) => {
+    key.current = null; opening.current = null; callRef.current = null;
+    const my = ++gen.current;
+    const set = (x: TradeState | ((y: TradeState) => TradeState)) => { if (gen.current === my) setSt(x); };
+    if (!call) { set({ s: 'none', why: 'This game has no matching trade yet' }); return; }
+    if (call.kind === 'none') { set({ s: 'none', why: call.why }); return; }
+    if (!env) { set({ s: 'setup', why: chain.sponsor ? 'Sign in to take this call as a real trade' : "Clashy's relay is offline, so no trade was sent", call }); return; }
+    if (!hasProfile) { set({ s: 'setup', why: 'Pick your Clashy name first (Profile) to trade for real', call }); return; }
+    if (desk === null) { set({ s: 'setup', why: "Setup required: the house desk isn't open on this network", call }); return; }
+    if (!desk) { set({ s: 'setup', why: 'Reading the house desk…', call }); return; }
+    const q = quote(call, Math.round(stakeUsdc * USDC), lenSecs, desk);
+    if (!q.ok) { set({ s: 'none', why: `No trade: ${q.why}` }); return; }
+    if ((bal ?? 0) < stakeUsdc) { set({ s: 'setup', why: `Needs ${stakeUsdc} test USDC in your wallet (you have ${(bal ?? 0).toFixed(2)})`, call }); return; }
+    callRef.current = call;
+    set({ s: 'opening', call });
+    opening.current = openTrade(env, call, game, stakeUsdc, q.lenSecs).then((k) => {
+      key.current = k;
+      set((x) => (x.s === 'opening' ? { s: 'live', call, key: k } : x));
+      return k;
+    }).catch((e) => { set({ s: 'failed', call, why: errText(e) }); return null; });
+  }, [env, hasProfile, desk, bal, chain.sponsor]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** The round ended: settle the trade at its own bell (it started a moment after the round, at the oracle price). */
+  const finish = useCallback(() => {
+    const call = callRef.current;
+    if (!call || !env || !opening.current) return;
+    const my = gen.current;
+    const set = (x: TradeState) => { if (gen.current === my) setSt(x); };
+    opening.current.then(async (k) => {
+      if (!k) return;
+      set({ s: 'settling', call, key: k });
+      try {
+        const view = await finishTrade(env, k);
+        set({ s: 'settled', call, key: k, view });
+        chain.refresh();
+      } catch (e) { set({ s: 'failed', call, key: k, why: errText(e) }); }
+    });
+  }, [env]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { st, start, finish, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
+}
+
+const px = (units: number) => (units / 1e6).toLocaleString('en-US', { maximumFractionDigits: units >= 1e9 ? 2 : 4 });
+const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
+
+/** One line under the game while the trade runs, and its settlement when it's done. */
+export function TradeStrip({ st, txs }: { st: TradeState; txs: Tx[] }) {
+  if (st.s === 'idle') return null;
+  const head = 'REAL TRADE · DEVNET';
+  const call = 'call' in st && st.call ? describe(st.call) : null;
+  const line = (k: string, v: string, color: string = C.ink) => (
+    <Row key={k} style={{ justifyContent: 'space-between', gap: 12 }}>
+      <Txt v="small">{k}</Txt>
+      <Txt v="small" color={color} lines={1} style={{ ...FONT.semi, flexShrink: 1, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{v}</Txt>
+    </Row>
+  );
+  let body: React.ReactNode;
+  if (st.s === 'none' || st.s === 'setup') body = <Txt v="small" color={C.muted}>{st.why}{st.s === 'setup' && call ? ` (${call})` : ''}</Txt>;
+  else if (st.s === 'failed') body = <Txt v="small" color={C.down}>{call}: {st.why}</Txt>;
+  else if (st.s !== 'settled') {
+    const what = st.s === 'opening' ? 'opening on Solana…' : st.s === 'live' ? 'live on the MagicBlock rollup' : 'settling on Solana…';
+    body = <Txt v="small" color={C.ink}>{call} · {what}</Txt>;
+  } else {
+    const v = st.view;
+    const net = v.payout - v.stake;
+    const sym = TRADE_COINS[v.coin] ?? '?';
+    body = (
+      <View style={{ gap: 6 }}>
+        <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{call}{v.voided ? ' · voided, stake refunded' : v.ko ? ' · knocked out' : ''}</Txt>
+        {line(`${sym} entry (oracle)`, px(v.entry))}
+        {line(`${sym} exit`, px(v.exit))}
+        {v.kind !== 0 ? line('Strike', v.kind === 1 ? px(v.strikeLo) : `${px(v.strikeLo)} – ${px(v.strikeHi)}`) : line('P&L', `${(v.pnlBps / 100).toFixed(2)}% of stake`)}
+        {line('Stake', usdc(v.stake))}
+        {line('Paid to you', usdc(v.payout))}
+        {v.fee ? line('Fee', usdc(v.fee)) : null}
+        {line('Net', `${net >= 0 ? '+' : '−'}${usdc(Math.abs(net))}`, net > 0 ? C.up : net < 0 ? C.down : C.muted)}
+      </View>
+    );
+  }
+  const mine = txs.filter((t) => /trade|oracle/i.test(t.label)).slice(0, 4);
+  return (
+    <View style={{ marginTop: 12, borderRadius: 18, backgroundColor: C.s2, padding: 12, gap: 8 }}>
+      <Txt v="small" color={C.muted} style={{ ...FONT.bold, letterSpacing: 1 }}>{head}</Txt>
+      {body}
+      {mine.length ? (
+        <View style={{ gap: 4 }}>
+          {mine.map((t) => (
+            <Pressable key={t.sig} onPress={() => Linking.openURL(explorer(t.sig, t.layer))} accessibilityRole="link" hitSlop={4}>
+              <Txt v="small" color={C.brandSoft} lines={1}>{t.label} · {t.layer} · {short(t.sig)} ↗</Txt>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}

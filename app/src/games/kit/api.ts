@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Feed, Info } from '../feed';
 import type { GameDef } from '../types';
+import type { NoTrade, TradeCall } from './trade-call';
 
 /** One receipt line: label, value. */
 export type Line = [string, string];
@@ -14,8 +15,10 @@ export type GameApi = {
   balance: number;
   phase: Phase;
   busy: boolean;
-  /** Takes the stake and starts the round. False (with the reason shown) when it can't. */
-  begin: (endsAt?: number) => Promise<boolean>;
+  /** Takes the stake and starts the round. False (with the reason shown) when it can't. `call` is the player's call as a
+   *  real position (perp or prediction, see ./trade-call.ts), opened on chain in the background and settled at the
+   *  round's end; a NoTrade says why this round has none. */
+  begin: (endsAt?: number, call?: TradeCall | NoTrade) => Promise<boolean>;
   /** Ends the round: pays stake × mult (0 lost, 1 push, 2 a win against Clashy Bot…) with a verdict and receipt. */
   end: (mult: number, verdict: string, lines: Line[]) => void;
   /** No fair way to settle (the feed went quiet): the stake comes back. */

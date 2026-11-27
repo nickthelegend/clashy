@@ -12,6 +12,8 @@ import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
 import { useFeed, useInfo } from '@/games/feed';
 import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, type GameApi, type Line, type Phase } from '@/games/kit';
+import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
+import { TradeStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
@@ -42,42 +44,47 @@ export default function GameScreen() {
   const runId = useRef<string | null>(null);
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const balance = pr.book?.balance ?? 0;
+  const gt = useGameTrade();
   useScreenTour(def ? `game:${def.id}` : 'game:none', !!def && pr.ready);
 
-  const begin = useCallback(async (endsAt?: number) => {
+  const begin = useCallback(async (endsAt?: number, call?: TradeCall | NoTrade) => {
     if (!def) return false;
     setErr(undefined); setBusy(true);
     try {
       const run = await pr.startGame({ gameId: def.id, name: def.name, stake, endsAt });
       runId.current = run.id;
       setPhase('live');
+      // the round's real trade, in the background: it never blocks or fails the game
+      gt.start(call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       return true;
     } catch (e) { setErr(errText(e)); return false; } finally { setBusy(false); }
-  }, [def, pr, stake]);
+  }, [def, pr, stake, gt.start]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const end = useCallback((mult: number, verdict: string, lines: Line[]) => {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
     setPhase('done');
+    gt.finish();
     pr.finishGame(rid, mult, lines).then((run) => {
       setResult({ run, verdict });
       Haptics.notificationAsync(run.result === 'won' ? Haptics.NotificationFeedbackType.Success : run.result === 'lost' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Warning);
       setTimeout(() => ts.scroller.by(10_000), 120);
     }).catch((e) => setErr(errText(e)));
-  }, [pr, ts.scroller]);
+  }, [pr, ts.scroller, gt.finish]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abandon = useCallback((why: string) => {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
     setPhase('done');
+    gt.finish(); // the trade still settles at its own bell on the oracle price
     pr.abandonGame(rid).then(() => setResult({ run: { id: rid, gameId: def?.id ?? '', name: def?.name ?? '', stake, startedAt: Date.now(), result: 'abandoned', payout: stake, pnl: 0 }, verdict: why }))
       .catch((e) => setErr(errText(e)));
-  }, [pr, def, stake]);
+  }, [pr, def, stake, gt.finish]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = () => { setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
+  const again = () => { gt.reset(); setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
 
   if (!def) {
     return (
@@ -126,6 +133,7 @@ export default function GameScreen() {
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
+        <TradeStrip st={gt.st} txs={gt.txs} />
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
       </TourScroll>
