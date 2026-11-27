@@ -1,0 +1,59 @@
+# Clashy: Solana Perps & Prediction Markets hackathon (draft, not submitted)
+
+> Draft for Nick. The event page (https://hackathons.solana.com/hackathons/perps-and-prediction-markets) says
+> "Launches Dec 1, 2026" and "One week to build", and states no deadline time, no rule on earlier code and no entry
+> limit (checked Nov 27). **Ask the organizers about prior code before submitting** (see docs/NICK.md). The earlier
+> MagicBlock Blitz v10 form is [HACKATHON_SUBMISSION_FORM.md](HACKATHON_SUBMISSION_FORM.md) and is unchanged.
+
+## Project name
+Clashy
+
+## One line
+Play a 60-second price game and your call is a real position: a perp or a yes/no prediction, opened on Solana, scored
+on MagicBlock's rollup at the oracle price, settled on Solana when the round ends.
+
+## Track
+Main track (Perps and Prediction Markets). Not the pm-AMM bounty: Clashy doesn't use PREDICT's pm-AMM.
+
+## What it does
+- Clashy is a PvP trading game: 1v1 clashes, squad wars and 151 mini-games on live prices.
+- For this event, every mini-game round can take the player's call as a real position, in the background while they
+  play:
+  - **Perps:** long or short, 1–100x. P&L is leverage × the move, capped at ±100% of the stake.
+  - **Predictions:** yes or no on "ends above X" or "stays inside ±band", priced on chain from each coin's volatility:
+    the fair odds less a 3% edge, capped at 10x. Calls outside a 5–95% win chance are refused.
+- A house desk takes the other side and locks each trade's maximum win in the trade's vault, so every payout is fully
+  backed.
+- A round with no honest matching position says why on screen; it never shows a fake fill.
+
+## How it works on chain
+`open_trade` (Solana: stake + house cover into a vault) → `delegate_trade` → `start_trade` on the MagicBlock rollup at
+MagicBlock's oracle price → `check_trade` at the bell → commit + undelegate → `settle_trade` by Magic Action on Solana.
+The crank is the backup: it checks, settles, voids or cancels anything an app left behind, refunding in full.
+
+## Status (Nov 27, 2026, fill in before submitting)
+| | |
+|---|---|
+| Program | Written and unit-tested (19/19). **Not yet on devnet**: the upgrade is blocked on devnet SOL |
+| App | Every engine passes its call; the app's pricing matches the program (4/4 tests); the app type check is clean |
+| On-chain tests | `chain/tests/trades.test.ts` (5) written, **not run yet** |
+| Coverage | 20 of 151 games trade on every round, 19 on some rounds, 32 have markets that aren't on chain, and 80 have no single matching position ([docs/GAME-TRADES.md](docs/GAME-TRADES.md)) |
+| Deployment table | Fill in after the devnet upgrade: program upgrade tx, desk and house vault, one settled trade of each kind |
+| Demo video | Not recorded. Script draft: [docs/FILM-PERPS-PM.md](docs/FILM-PERPS-PM.md) |
+| Repo | https://github.com/nickthelegend/clashy (public). The commits below are local only and not pushed yet |
+
+## Built before the event (disclosure)
+Clashy existed before this hackathon: it was built Nov 15–27, 2026 and submitted to MagicBlock Solana Blitz v10. That
+includes the duels, squads, Royale, the 151 practice games, the MagicBlock integration and the devnet deployment. See
+the README's "Before and after kickoff".
+
+## New for this event (Nov 27, 2026 onward, UTC)
+| Commit | Time (UTC) | What |
+|---|---|---|
+| `033a964` | Nov 27 16:49 | Event facts and open decisions (docs/NICK.md) |
+| `4d9a7ff` | Nov 27 16:55 | Program: game trades (desk, open/delegate/start/check/void/settle/cancel trade; pricing and payout math with 6 unit tests) |
+| `4e5954d` | Nov 27 16:57 | Relay pays for the trade instructions; app IDL updated |
+| `38024eb` | Nov 27 17:01 | App: the trade layer in the game kit (`begin(end, call)`), the real-trade strip, the pricing mirror and its tests |
+| `100cf57` | Nov 27 17:03 | Every engine passes its call (16 trade, 18 say why not) |
+| `d01dae9` | Nov 27 17:05 | On-chain trade tests, crank backup, desk setup |
+| (this commit) | Nov 27 | Docs: GAME-TRADES.md, TESTING.md, README, this form, the film draft |

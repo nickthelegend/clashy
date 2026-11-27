@@ -157,3 +157,19 @@ page is linked from it or from https://hackathons.solana.com).
 3. **Overlap with XORR.** `docs/REAL-TRADES.md` (Nov 15) keeps XORR's venue adapters out of Clashy until Nick decides.
    That still holds: the trade layer would use fresh code (Clashy's own program on devnet and the MagicBlock rollup),
    not XORR's code.
+
+**Decided Nov 27 (relayed by the orchestrator session):** Clashy is an **additional** Perps & PM entry next to xorrpad and
+Orak Solana; XORR v2 was not named for this event. Building starts now, not Dec 1.
+- If the organizers state a one-entry rule, Nick picks which one goes in.
+- **Before submitting, ask the organizers** whether a project that existed before Dec 1 (Clashy: built Nov 15–27,
+  submitted to MagicBlock Blitz v10) may enter with its new work. The README and the form list exactly what is new for
+  this event, with dates and commits.
+
+**Game trades: BLOCKED on devnet SOL.** Send about 6 devnet SOL to the Clashy admin key
+`6XdpT4cYBZBMMNXnxzoRYWMxtQk3FuooB98bAp79nYbe`: faucet.solana.com, signed in with GitHub, two requests of 5 SOL. The RPC
+faucet answers 410 and the CLI airdrop is rate-limited. Then, from `chain/` with `.devnet.env` sourced:
+1. `solana program extend FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS 160000 --url devnet` (the program grew 143,544
+   bytes), then upgrade with the same command as the Nov 25 upgrades.
+2. `CLASHY_ROLE=admin npx tsx scripts/desk-setup.ts`, which opens the desk, sets the volatility and funds the house
+   with test USDC.
+3. `npx tsx --test --test-concurrency=1 tests/trades.test.ts`.

@@ -14,6 +14,17 @@ Agave 4.5.0-beta.0 test validator that copies devnet's feature set (`chain/scrip
 the 50x liquidation test's price drop, written on chain with the crank key. Every test player holds USDC and 0 SOL;
 the sponsor pays all fees and rent.
 
+## Game trades (Nov 27, 2026, commits 4d9a7ff..d01dae9)
+Each mini-game round's call as a real position (design: [docs/GAME-TRADES.md](docs/GAME-TRADES.md)).
+
+| Suite | Command | Tests | Nov 27 result | Log |
+|---|---|---|---|---|
+| Program unit tests, now with trade pricing and payouts (normal table, volatility scaling, odds and the 5–95% refusal, perp payout and fee, prediction outcomes) | `cd chain && cargo test -p clashy --lib` | 19 (13 before + 6 new) | 19 pass | `chain/evidence/unit-nov27-trades.log` |
+| App pricing mirror: the same cases as the program, plus ticker mapping and quote refusals | `cd app && node --test --experimental-strip-types tests/trade-call.test.ts` | 4 | 4 pass | `chain/evidence/app-trade-call-nov27.log` |
+| App type check (all 34 engines now pass their call to `begin`) | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | `chain/evidence/app-tsc-nov27.log` |
+| Game trades on chain: a 10x perp with exact P&L, fee and balances; an ends-above prediction at 1.94x; a band priced from volatility; refusals; no early cancel | `cd chain && npx tsx --test --test-concurrency=1 tests/trades.test.ts` | 5 | **not run**: the devnet upgrade is blocked on devnet SOL, and the local stack wasn't started (another session's validator was running, and RAM was about 100 MB free) | none |
+| App end to end: one game per mapped engine on devnet, checking the trade on chain | not written yet (needs the devnet upgrade first) | none | not run | none |
+
 ## Totals
 
 **56 tests in 10 suites, 56 pass, 0 fail** (Nov 26, 2026). The website also builds and lints cleanly.

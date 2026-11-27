@@ -105,6 +105,18 @@ transactions). Every evidence file is listed in [docs/README.md](docs/README.md#
 > written after kickoff, on Nov 24-25 (from Nov 24 20:29 UTC). The commit ranges are in [Before and after kickoff](#before-and-after-kickoff).
 > Check the event rules before submitting.
 
+### Game trades (Nov 27, 2026): written, not deployed yet
+Every mini-game round can now open a real position matching the player's call. The program side is a perp or a yes/no
+prediction against a fully covered house desk. It is scored on the MagicBlock rollup against MagicBlock's oracle and
+settled on Solana by a Magic Action. See [docs/GAME-TRADES.md](docs/GAME-TRADES.md).
+
+| | |
+|---|---|
+| Program instructions | `init_desk`, `set_desk`, `open_trade`, `delegate_trade`, `start_trade`, `check_trade`, `void_trade`, `settle_trade`, `cancel_trade` (local commit `4d9a7ff`) |
+| Devnet | **Not deployed.** The upgrade needs about 6 more devnet SOL on the admin key (the RPC faucet is closed). The program on devnet is still the Nov 25 build below. |
+| Games that trade | 20 of 151 on every round, 19 on some rounds. In 32, the markets aren't on chain. In 80, no single position matches the game's call; those say so on screen. |
+| Tests | 19/19 program unit tests and 4/4 app pricing tests pass. The 5 on-chain trade tests are written and **not run yet** ([TESTING.md](TESTING.md)) |
+
 ### Devnet deployment
 
 | Piece | Address | Notes |
