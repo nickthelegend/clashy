@@ -463,3 +463,78 @@ pub struct Board {
     pub _pad: [u8; 6],
     pub posts: [Post; BOARD_POSTS],
 }
+
+// ------------------------------------------------------------------ game trades (Nov 27)
+/// House settings for game trades (seeds [DESK_SEED]). The house vault is the token account at [HOUSE_SEED].
+#[account]
+#[derive(InitSpace)]
+pub struct Desk {
+    pub bump: u8,
+    pub house_bump: u8,
+    /// The house edge: taken from a perp's profit, and priced into a prediction's multiplier.
+    pub edge_bps: u16,
+    /// The most a prediction may pay, in bps of its stake (e.g. 100_000 = 10x).
+    pub max_mult_bps: u32,
+    /// Per coin: the standard deviation of its 60-second return, in bps. 0 means no predictions on that coin.
+    pub vol_bps: [u32; MAX_COINS],
+    /// USDC the house has locked in open trades (their maximum win).
+    pub cover_locked: u64,
+    pub open_trades: u32,
+    pub trades: u64,
+}
+
+pub mod trade_kind {
+    /// Long or short with leverage; P&L capped at plus or minus 100% of the stake.
+    pub const PERP: u8 = 0;
+    /// Yes (side LONG) or no (side SHORT) on "the price ends above entry + offset".
+    pub const ABOVE: u8 = 1;
+    /// Yes (side LONG) or no (side SHORT) on "the price ends inside entry +/- band".
+    pub const INSIDE: u8 = 2;
+}
+
+pub mod trade_status {
+    pub const OPEN: u8 = 0;
+    pub const LIVE: u8 = 1;
+    pub const FINISHED: u8 = 2;
+    pub const SETTLED: u8 = 3;
+    pub const CANCELLED: u8 = 4;
+}
+
+/// One game round's real position (seeds [GTRADE_SEED, player, nonce]); its vault holds the stake plus the house cover.
+#[account]
+#[derive(InitSpace)]
+pub struct GameTrade {
+    pub player: Pubkey,
+    pub nonce: u64,
+    /// Which game opened it (an index in the app's catalog), for the receipt and stats.
+    pub game: u16,
+    pub kind: u8,
+    pub coin: u8,
+    pub side: u8,
+    pub lev: u16,
+    pub offset_bps: i32,
+    pub band_bps: u32,
+    pub stake: u64,
+    /// What the house locked into the vault: the trade's maximum win.
+    pub cover: u64,
+    /// Prediction payout on a win, in bps of the stake (0 for perps).
+    pub mult_bps: u32,
+    pub len_secs: u32,
+    pub status: u8,
+    pub entry_price: u64,
+    pub exit_price: u64,
+    pub strike_lo: u64,
+    pub strike_hi: u64,
+    pub opened_at: i64,
+    pub start_ts: i64,
+    pub end_ts: i64,
+    pub pnl_bps: i64,
+    /// What the player is paid at settlement (after the fee).
+    pub payout: u64,
+    pub fee: u64,
+    pub ko: bool,
+    pub voided: bool,
+    pub bump: u8,
+    pub vault_bump: u8,
+    pub rent_payer: Pubkey,
+}

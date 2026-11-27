@@ -138,3 +138,20 @@ pub const MEMO_PROGRAM_ID: Pubkey = pubkey!("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXg
 pub const WHIRLPOOL_SWAP_V2: [u8; 8] = [43, 4, 237, 11, 26, 201, 30, 98];
 pub const MIN_SQRT_PRICE_X64: u128 = 4295048016;
 pub const MAX_SQRT_PRICE_X64: u128 = 79226673515401279992447579055;
+
+// ------------------------------------------------------------------ game trades (Nov 27)
+/// The desk PDA: house settings and the house vault that covers every game trade.
+pub const DESK_SEED: &[u8] = b"desk";
+/// The house USDC vault (owned by `auth`); every open trade locks its maximum win from here.
+pub const HOUSE_SEED: &[u8] = b"house";
+pub const GTRADE_SEED: &[u8] = b"gtrade";
+pub const GTRADE_VAULT_SEED: &[u8] = b"gtvault";
+pub const MIN_TRADE_SECS: u32 = 10;
+pub const MAX_TRADE_SECS: u32 = 3_600;
+/// A trade that was opened but never started on the rollup can be cancelled (both sides refunded) after this.
+pub const TRADE_SETUP_SECS: i64 = 120;
+/// Prediction odds are only offered between 5% and 95% win probability (in parts per million).
+pub const MIN_WIN_PPM: u64 = 50_000;
+pub const MAX_WIN_PPM: u64 = 950_000;
+pub const MAX_EDGE_BPS: u16 = 1_000;
+pub const MAX_MULT_CAP_BPS: u32 = 200_000;

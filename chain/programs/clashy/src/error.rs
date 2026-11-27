@@ -153,4 +153,12 @@ pub enum ClashyError {
     NeedsMajority,
     #[msg("The session key is not valid for this player")]
     BadSession,
+    #[msg("Unknown trade kind, side or leverage")]
+    BadTrade,
+    #[msg("No fair odds for that call: its win chance must be between 5% and 95%")]
+    BadOdds,
+    #[msg("The house vault can't cover this trade's maximum win right now")]
+    HouseShort,
+    #[msg("Predictions aren't open on that coin")]
+    NoVol,
 }

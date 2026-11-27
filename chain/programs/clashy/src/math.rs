@@ -117,6 +117,168 @@ pub fn duel_closable(status_done: bool, vrf_pending: bool, end_ts: i64, expires_
     status_done && !vrf_pending && now > end_ts.max(expires_at).max(matched_at).saturating_add(keep)
 }
 
+// ------------------------------------------------------------------ game trades (Nov 27)
+/// The standard normal CDF at z = 0.0, 0.1, ..., 4.0, in parts per million.
+const PHI_PPM: [i64; 41] = [
+    500_000, 539_828, 579_260, 617_911, 655_422, 691_462, 725_747, 758_036, 788_145, 815_940, 841_345, 864_334, 884_930,
+    903_200, 919_243, 933_193, 945_201, 955_435, 964_070, 971_283, 977_250, 982_136, 986_097, 989_276, 991_802, 993_790,
+    995_339, 996_533, 997_445, 998_134, 998_650, 999_032, 999_313, 999_517, 999_663, 999_767, 999_841, 999_892, 999_928,
+    999_952, 999_968,
+];
+
+/// Phi(z) in ppm for z given in thousandths, interpolated linearly between the table's 0.1 steps.
+pub fn phi_ppm(z_milli: i64) -> i64 {
+    if z_milli < 0 {
+        return 1_000_000 - phi_ppm(-z_milli);
+    }
+    let i = (z_milli / 100) as usize;
+    if i >= 40 {
+        return PHI_PPM[40];
+    }
+    let f = z_milli % 100;
+    PHI_PPM[i] + (PHI_PPM[i + 1] - PHI_PPM[i]) * f / 100
+}
+
+pub fn isqrt(n: u64) -> u64 {
+    if n < 2 {
+        return n;
+    }
+    let mut x = (n as f64).sqrt() as u64;
+    while x * x > n {
+        x -= 1;
+    }
+    while (x + 1) * (x + 1) <= n {
+        x += 1;
+    }
+    x
+}
+
+/// The standard deviation of a `len_secs` return in bps, from the 60-second volatility (random walk: grows with sqrt(t)).
+pub fn sigma_bps(vol_60s_bps: u32, len_secs: u32) -> u64 {
+    // vol * sqrt(len / 60), in integer math: vol * sqrt(len * 1e6 / 60) / 1000
+    vol_60s_bps as u64 * isqrt(len_secs as u64 * 1_000_000 / 60) / 1_000
+}
+
+/// Win probability (ppm) of a prediction, with no drift. ABOVE: the price ends above entry + offset. INSIDE: it ends
+/// within entry +/- band. `yes` false is the other side.
+pub fn win_ppm(kind: u8, yes: bool, offset_bps: i32, band_bps: u32, sigma: u64) -> Option<u64> {
+    if sigma == 0 {
+        return None;
+    }
+    let s = sigma as i64;
+    let p_yes = match kind {
+        crate::state::trade_kind::ABOVE => phi_ppm(-(offset_bps as i64) * 1_000 / s),
+        crate::state::trade_kind::INSIDE => 2 * phi_ppm(band_bps as i64 * 1_000 / s) - 1_000_000,
+        _ => return None,
+    };
+    let p = if yes { p_yes } else { 1_000_000 - p_yes };
+    Some(p.clamp(0, 1_000_000) as u64)
+}
+
+/// A prediction's payout on a win in bps of the stake: the fair 1/p less the house edge, capped. None when the win
+/// chance is outside 5%..95%.
+pub fn prediction_mult_bps(p_ppm: u64, edge_bps: u16, cap_bps: u32) -> Option<u32> {
+    if !(MIN_WIN_PPM..=MAX_WIN_PPM).contains(&p_ppm) {
+        return None;
+    }
+    let fair = 10_000u64 * 1_000_000 / p_ppm;
+    let m = fair * (10_000 - edge_bps as u64) / 10_000;
+    Some(m.min(cap_bps as u64).max(10_000) as u32)
+}
+
+/// A perp's settlement: (payout to the player, fee to the treasury). P&L is capped at +/-100% of the stake and the
+/// fee is the edge on profit only.
+pub fn perp_payout(stake: u64, pnl_bps: i64, edge_bps: u16) -> (u64, u64) {
+    let pnl = pnl_bps.clamp(-BPS, BPS);
+    let gross = (stake as i128 * (BPS + pnl) as i128 / BPS as i128) as u64;
+    let profit = gross.saturating_sub(stake);
+    let fee = profit * edge_bps as u64 / BPS as u64;
+    (gross - fee, fee)
+}
+
+/// A prediction's settlement: 1 = won, 0 = lost, 2 = push (the price ended exactly on an ABOVE strike).
+pub fn prediction_outcome(kind: u8, yes: bool, exit: u64, lo: u64, hi: u64) -> u8 {
+    let hit = match kind {
+        crate::state::trade_kind::ABOVE => {
+            if exit == lo {
+                return 2;
+            }
+            exit > lo
+        }
+        _ => exit >= lo && exit <= hi,
+    };
+    if hit == yes { 1 } else { 0 }
+}
+
+/// A price moved by `bps` (may be negative).
+pub fn shift_price(price: u64, bps: i64) -> u64 {
+    (price as i128 * (BPS + bps) as i128 / BPS as i128).max(0) as u64
+}
+
+#[cfg(test)]
+mod trade_tests {
+    use super::*;
+    use crate::state::trade_kind;
+
+    #[test]
+    fn phi_matches_the_normal_table() {
+        assert_eq!(phi_ppm(0), 500_000);
+        assert_eq!(phi_ppm(1_000), 841_345);
+        assert_eq!(phi_ppm(-1_000), 158_655);
+        assert_eq!(phi_ppm(1_960), 974_863); // exact 975_002; linear between the 1.9 and 2.0 rows
+        assert_eq!(phi_ppm(9_000), 999_968);
+    }
+
+    #[test]
+    fn sigma_grows_with_the_square_root_of_time() {
+        assert_eq!(sigma_bps(20, 60), 20);
+        assert_eq!(sigma_bps(20, 240), 40);
+        assert_eq!(sigma_bps(20, 15), 10);
+    }
+
+    #[test]
+    fn up_or_down_at_entry_pays_twice_less_the_edge() {
+        let p = win_ppm(trade_kind::ABOVE, true, 0, 0, 20).unwrap();
+        assert_eq!(p, 500_000);
+        assert_eq!(prediction_mult_bps(p, 300, 100_000), Some(19_400));
+        assert_eq!(win_ppm(trade_kind::ABOVE, false, 0, 0, 20), Some(500_000));
+    }
+
+    #[test]
+    fn far_strikes_pay_more_and_impossible_ones_are_refused() {
+        // one sigma above entry: about 15.9% to win
+        let p = win_ppm(trade_kind::ABOVE, true, 20, 0, 20).unwrap();
+        assert_eq!(p, 158_655);
+        let m = prediction_mult_bps(p, 300, 100_000).unwrap();
+        assert!(m > 60_000 && m < 62_000, "{m}");
+        // the other side of a far strike is a near-certainty: refused, not offered at even money
+        let p_no = win_ppm(trade_kind::ABOVE, false, -60, 0, 20).unwrap();
+        assert!(prediction_mult_bps(p_no, 300, 100_000).is_none());
+        // inside +/- 1 sigma: about 68%
+        let pin = win_ppm(trade_kind::INSIDE, true, 0, 20, 20).unwrap();
+        assert_eq!(pin, 682_690);
+        assert!(win_ppm(trade_kind::ABOVE, true, 0, 0, 0).is_none());
+    }
+
+    #[test]
+    fn perp_payout_caps_pnl_and_charges_the_edge_on_profit() {
+        assert_eq!(perp_payout(10_000_000, 2_500, 300), (12_425_000, 75_000));
+        assert_eq!(perp_payout(10_000_000, -2_500, 300), (7_500_000, 0));
+        assert_eq!(perp_payout(10_000_000, 50_000, 300), (19_700_000, 300_000));
+        assert_eq!(perp_payout(10_000_000, -50_000, 300), (0, 0));
+    }
+
+    #[test]
+    fn prediction_outcomes() {
+        assert_eq!(prediction_outcome(trade_kind::ABOVE, true, 101, 100, 100), 1);
+        assert_eq!(prediction_outcome(trade_kind::ABOVE, false, 101, 100, 100), 0);
+        assert_eq!(prediction_outcome(trade_kind::ABOVE, true, 100, 100, 100), 2);
+        assert_eq!(prediction_outcome(trade_kind::INSIDE, true, 100, 99, 101), 1);
+        assert_eq!(prediction_outcome(trade_kind::INSIDE, false, 102, 99, 101), 1);
+        assert_eq!(shift_price(1_000_000, -50), 995_000);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

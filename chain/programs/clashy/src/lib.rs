@@ -78,6 +78,31 @@ pub struct TradeFee {
 }
 
 #[event]
+pub struct TradeFinished {
+    pub trade: Pubkey,
+    pub player: Pubkey,
+    pub game: u16,
+    pub kind: u8,
+    pub coin: u8,
+    pub side: u8,
+    pub entry_price: u64,
+    pub exit_price: u64,
+    pub pnl_bps: i64,
+    pub payout: u64,
+    pub ko: bool,
+    pub voided: bool,
+}
+
+#[event]
+pub struct TradeSettled {
+    pub trade: Pubkey,
+    pub player: Pubkey,
+    pub payout: u64,
+    pub fee: u64,
+    pub to_house: u64,
+}
+
+#[event]
 pub struct DuelSettled {
     pub duel: Pubkey,
     pub winner: u8,
@@ -208,6 +233,73 @@ fn usdc_ata(owner: &Pubkey, mint: &Pubkey) -> Pubkey {
 fn short(key: Pubkey, writable: bool) -> ShortAccountMeta {
     ShortAccountMeta { pubkey: key.to_bytes().into(), is_writable: writable }
 }
+
+/// The Magic Action that runs `settle_trade` on Solana right after a finished game trade is undelegated.
+fn settle_trade_action<'info>(t: &GameTrade, trade: Pubkey, cfg: &Config, escrow_auth: AccountInfo<'info>) -> CallHandler<'info> {
+    let id = crate::ID;
+    let accounts = vec![
+        short(Pubkey::find_program_address(&[CONFIG_SEED], &id).0, false),
+        short(Pubkey::find_program_address(&[DESK_SEED], &id).0, true),
+        short(trade, true),
+        short(Pubkey::find_program_address(&[GTRADE_VAULT_SEED, trade.as_ref()], &id).0, true),
+        short(Pubkey::find_program_address(&[AUTH_SEED], &id).0, false),
+        short(usdc_ata(&t.player, &cfg.usdc_mint), true),
+        short(Pubkey::find_program_address(&[HOUSE_SEED], &id).0, true),
+        short(cfg.treasury, true),
+        short(t.rent_payer, true),
+        short(anchor_spl::token::ID, false),
+    ];
+    CallHandler {
+        destination_program: id,
+        accounts,
+        args: ActionArgs::new(anchor_lang::InstructionData::data(&crate::instruction::SettleTrade {})),
+        escrow_authority: escrow_auth,
+        compute_units: SETTLE_ACTION_CU,
+    }
+}
+
+/// Scores a live game trade at `price`. Returns true when it is finished (the bell, or a perp knocked out).
+fn score_trade(t: &mut GameTrade, key: Pubkey, price: u64, now: i64, edge_bps: u16) -> bool {
+    t.exit_price = price;
+    let bell = now >= t.start_ts + t.len_secs as i64;
+    if t.kind == trade_kind::PERP {
+        t.pnl_bps = math::pnl_bps(t.entry_price, price, t.side, t.lev).min(BPS);
+        t.ko = t.pnl_bps <= -BPS;
+        if !(t.ko || bell) {
+            return false;
+        }
+        let (payout, fee) = math::perp_payout(t.stake, t.pnl_bps, edge_bps);
+        t.payout = payout;
+        t.fee = fee;
+    } else {
+        if !bell {
+            return false;
+        }
+        match math::prediction_outcome(t.kind, t.side == side::LONG, price, t.strike_lo, t.strike_hi) {
+            1 => {
+                t.payout = (t.stake as u128 * t.mult_bps as u128 / BPS as u128) as u64;
+                t.pnl_bps = t.mult_bps as i64 - BPS;
+            }
+            2 => {
+                t.payout = t.stake;
+                t.pnl_bps = 0;
+            }
+            _ => {
+                t.payout = 0;
+                t.pnl_bps = -BPS;
+            }
+        }
+        t.fee = 0;
+    }
+    t.end_ts = now;
+    t.status = trade_status::FINISHED;
+    emit!(TradeFinished {
+        trade: key, player: t.player, game: t.game, kind: t.kind, coin: t.coin, side: t.side, entry_price: t.entry_price,
+        exit_price: price, pnl_bps: t.pnl_bps, payout: t.payout, ko: t.ko, voided: false,
+    });
+    true
+}
+
 
 /// The Magic Action that runs `settle_duel` on Solana right after the finished duel is undelegated, so the pot is paid
 /// in the same intent that brings the duel home. Its fees come from `escrow_auth`'s MagicBlock escrow. Actions are not
@@ -1283,6 +1375,237 @@ pub mod clashy {
         let done = d.status == duel_status::SETTLED || d.status == duel_status::CANCELLED;
         require!(done && !d.vrf_pending, ClashyError::WrongStatus);
         require!(math::duel_closable(done, d.vrf_pending, d.end_ts, d.expires_at, d.matched_at, now, DUEL_KEEP_SECS), ClashyError::NotExpired);
+        Ok(())
+    }
+
+    // ------------------------------------------------------------------ game trades (Nov 27)
+    // Every mini-game round can open a real position matching its call: a leveraged perp, or a yes/no prediction on
+    // where the price ends. The house desk takes the other side and locks the trade's maximum win, so every payout is
+    // fully covered. The trade is scored on the MagicBlock rollup against MagicBlock's live oracle and settles back on
+    // Solana with a Magic Action.
+
+    /// Admin: creates the desk and its house vault.
+    pub fn init_desk(ctx: Context<InitDesk>, edge_bps: u16, max_mult_bps: u32) -> Result<()> {
+        require!(edge_bps <= MAX_EDGE_BPS && (10_000..=MAX_MULT_CAP_BPS).contains(&max_mult_bps), ClashyError::BadTrade);
+        let d = &mut ctx.accounts.desk;
+        d.bump = ctx.bumps.desk;
+        d.house_bump = ctx.bumps.house;
+        d.edge_bps = edge_bps;
+        d.max_mult_bps = max_mult_bps;
+        Ok(())
+    }
+
+    /// Admin: the edge, the payout cap and each coin's 60-second volatility (bps) used to price predictions.
+    pub fn set_desk(ctx: Context<SetDesk>, edge_bps: u16, max_mult_bps: u32, vol_bps: [u32; MAX_COINS]) -> Result<()> {
+        require!(edge_bps <= MAX_EDGE_BPS && (10_000..=MAX_MULT_CAP_BPS).contains(&max_mult_bps), ClashyError::BadTrade);
+        let d = &mut ctx.accounts.desk;
+        d.edge_bps = edge_bps;
+        d.max_mult_bps = max_mult_bps;
+        d.vol_bps = vol_bps;
+        Ok(())
+    }
+
+    /// Solana, the player: opens a game round's position. The stake goes into the trade's vault and the house locks
+    /// the maximum win next to it.
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_trade(ctx: Context<OpenTrade>, nonce: u64, game: u16, kind: u8, coin: u8, trade_side: u8, lev: u16, offset_bps: i32, band_bps: u32, len_secs: u32, stake: u64) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        require!(stake >= MIN_STAKE, ClashyError::StakeTooLow);
+        require!((MIN_TRADE_SECS..=MAX_TRADE_SECS).contains(&len_secs), ClashyError::BadLength);
+        coin_feed(&ctx.accounts.config, coin)?;
+        require!(trade_side == side::LONG || trade_side == side::SHORT, ClashyError::BadTrade);
+        let desk = &ctx.accounts.desk;
+        let (cover, mult_bps) = match kind {
+            trade_kind::PERP => {
+                require!((1..=MAX_LEVERAGE).contains(&lev), ClashyError::BadTrade);
+                (stake, 0u32)
+            }
+            trade_kind::ABOVE | trade_kind::INSIDE => {
+                require!(kind == trade_kind::ABOVE || band_bps > 0, ClashyError::BadTrade);
+                let vol = desk.vol_bps[coin as usize];
+                require!(vol > 0, ClashyError::NoVol);
+                let sigma = math::sigma_bps(vol, len_secs);
+                let p = math::win_ppm(kind, trade_side == side::LONG, offset_bps, band_bps, sigma).ok_or(ClashyError::BadOdds)?;
+                let m = math::prediction_mult_bps(p, desk.edge_bps, desk.max_mult_bps).ok_or(ClashyError::BadOdds)?;
+                ((stake as u128 * (m as u128 - BPS as u128) / BPS as u128) as u64, m)
+            }
+            _ => return err!(ClashyError::BadTrade),
+        };
+        require!(token_amount(&ctx.accounts.house.to_account_info())? >= cover, ClashyError::HouseShort);
+        check_stake(&mut ctx.accounts.profile, stake, now)?;
+        let tp = ctx.accounts.token_program.to_account_info();
+        pay_in(&tp, &ctx.accounts.player_usdc.to_account_info(), &ctx.accounts.vault.to_account_info(), &ctx.accounts.player.to_account_info(), stake)?;
+        pay_out(&tp, &ctx.accounts.house.to_account_info(), &ctx.accounts.vault.to_account_info(), &ctx.accounts.auth.to_account_info(), ctx.accounts.config.auth_bump, cover)?;
+        let desk = &mut ctx.accounts.desk;
+        desk.cover_locked += cover;
+        desk.open_trades += 1;
+        desk.trades += 1;
+        let t = &mut ctx.accounts.trade;
+        t.player = ctx.accounts.player.key();
+        t.nonce = nonce;
+        t.game = game;
+        t.kind = kind;
+        t.coin = coin;
+        t.side = trade_side;
+        t.lev = if kind == trade_kind::PERP { lev } else { 1 };
+        t.offset_bps = offset_bps;
+        t.band_bps = band_bps;
+        t.stake = stake;
+        t.cover = cover;
+        t.mult_bps = mult_bps;
+        t.len_secs = len_secs;
+        t.status = trade_status::OPEN;
+        t.opened_at = now;
+        t.bump = ctx.bumps.trade;
+        t.vault_bump = ctx.bumps.vault;
+        t.rent_payer = ctx.accounts.payer.key();
+        Ok(())
+    }
+
+    /// Solana, anyone: hands an open trade to the rollup validator.
+    pub fn delegate_trade(ctx: Context<DelegateTrade>, player: Pubkey, nonce: u64) -> Result<()> {
+        {
+            let info = &ctx.accounts.trade;
+            require_keys_eq!(*info.owner, crate::ID, ClashyError::WrongStatus);
+            let t = GameTrade::try_deserialize(&mut &info.try_borrow_data()?[..])?;
+            require!(t.status == trade_status::OPEN, ClashyError::WrongStatus);
+        }
+        let validator = ctx.accounts.config.er_validator;
+        require!(validator != Pubkey::default(), ClashyError::NoValidator);
+        ctx.accounts.delegate_trade(
+            &ctx.accounts.payer,
+            &[GTRADE_SEED, player.as_ref(), &nonce.to_le_bytes()],
+            DelegateConfig { validator: Some(validator), ..Default::default() },
+        )?;
+        Ok(())
+    }
+
+    /// Rollup, anyone: sets the entry price from MagicBlock's live oracle and starts the clock. A prediction's strikes
+    /// are fixed here, relative to that entry.
+    pub fn start_trade(ctx: Context<RunTrade>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let feed = coin_feed(&ctx.accounts.config, ctx.accounts.trade.coin)?;
+        let price = price::read_price(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
+        let t = &mut ctx.accounts.trade;
+        require!(t.status == trade_status::OPEN, ClashyError::WrongStatus);
+        t.entry_price = price;
+        t.exit_price = price;
+        if t.kind == trade_kind::ABOVE {
+            t.strike_lo = math::shift_price(price, t.offset_bps as i64);
+            t.strike_hi = t.strike_lo;
+        } else if t.kind == trade_kind::INSIDE {
+            t.strike_lo = math::shift_price(price, -(t.band_bps as i64));
+            t.strike_hi = math::shift_price(price, t.band_bps as i64);
+        }
+        t.start_ts = now;
+        t.status = trade_status::LIVE;
+        Ok(())
+    }
+
+    /// Rollup, anyone (the player's app at the bell, or the crank): scores the trade at the live price. At the bell, or
+    /// when a perp is knocked out, the trade is committed, goes home and is settled by a Magic Action.
+    pub fn check_trade(ctx: Context<CheckTrade>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let feed = coin_feed(&ctx.accounts.config, ctx.accounts.trade.coin)?;
+        let price = price::read_price(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
+        let key = ctx.accounts.trade.key();
+        let edge = ctx.accounts.desk.edge_bps;
+        let finished = {
+            let t = &mut ctx.accounts.trade;
+            require!(t.status == trade_status::LIVE, ClashyError::WrongStatus);
+            score_trade(t, key, price, now, edge)
+        };
+        if finished {
+            let action = settle_trade_action(&ctx.accounts.trade, key, &ctx.accounts.config, ctx.accounts.payer.to_account_info());
+            ctx.accounts.trade.exit(&crate::ID)?;
+            MagicIntentBundleBuilder::new(
+                ctx.accounts.payer.to_account_info(),
+                ctx.accounts.magic_context.to_account_info(),
+                ctx.accounts.magic_program.to_account_info(),
+            )
+            .commit_and_undelegate(&[ctx.accounts.trade.to_account_info()])
+            .add_post_undelegate_actions([action])
+            .build_and_invoke()?;
+        }
+        Ok(())
+    }
+
+    /// Rollup, anyone: a trade nobody finished (VOID_GRACE_SECS past its bell), or one that never started
+    /// (TRADE_SETUP_SECS after it opened), is voided: the stake comes back in full and the house gets its cover back.
+    pub fn void_trade(ctx: Context<VoidTrade>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let key = ctx.accounts.trade.key();
+        {
+            let t = &mut ctx.accounts.trade;
+            let stuck_live = t.status == trade_status::LIVE && now > t.start_ts + t.len_secs as i64 + VOID_GRACE_SECS;
+            let never_started = t.status == trade_status::OPEN && now > t.opened_at + TRADE_SETUP_SECS;
+            require!(stuck_live || never_started, ClashyError::NotExpired);
+            t.payout = t.stake;
+            t.fee = 0;
+            t.pnl_bps = 0;
+            t.voided = true;
+            t.end_ts = now;
+            t.status = trade_status::FINISHED;
+            emit!(TradeFinished {
+                trade: key, player: t.player, game: t.game, kind: t.kind, coin: t.coin, side: t.side, entry_price: t.entry_price,
+                exit_price: t.exit_price, pnl_bps: 0, payout: t.stake, ko: false, voided: true,
+            });
+        }
+        let action = settle_trade_action(&ctx.accounts.trade, key, &ctx.accounts.config, ctx.accounts.payer.to_account_info());
+        ctx.accounts.trade.exit(&crate::ID)?;
+        MagicIntentBundleBuilder::new(
+            ctx.accounts.payer.to_account_info(),
+            ctx.accounts.magic_context.to_account_info(),
+            ctx.accounts.magic_program.to_account_info(),
+        )
+        .commit_and_undelegate(&[ctx.accounts.trade.to_account_info()])
+        .add_post_undelegate_actions([action])
+        .build_and_invoke()?;
+        Ok(())
+    }
+
+    /// Solana, anyone (normally the Magic Action): pays a finished trade. The player gets the payout, the fee goes to
+    /// the treasury and the rest of the vault (the unused cover, or the lost stake) goes to the house.
+    pub fn settle_trade(ctx: Context<SettleTrade>) -> Result<()> {
+        let t = &ctx.accounts.trade;
+        require!(t.status == trade_status::FINISHED, ClashyError::WrongStatus);
+        let key = t.key();
+        let bump = ctx.accounts.config.auth_bump;
+        let (tp, vault, auth) = (ctx.accounts.token_program.to_account_info(), ctx.accounts.vault.to_account_info(), ctx.accounts.auth.to_account_info());
+        let held = token_amount(&vault)?;
+        let payout = t.payout.min(held);
+        let fee = t.fee.min(held - payout);
+        let to_house = held - payout - fee;
+        pay_out(&tp, &vault, &ctx.accounts.player_usdc.to_account_info(), &auth, bump, payout)?;
+        pay_out(&tp, &vault, &ctx.accounts.treasury.to_account_info(), &auth, bump, fee)?;
+        pay_out(&tp, &vault, &ctx.accounts.house.to_account_info(), &auth, bump, to_house)?;
+        close_vault(&tp, &vault, &ctx.accounts.rent_payer.to_account_info(), &auth, bump)?;
+        let (player, cover) = (t.player, t.cover);
+        let desk = &mut ctx.accounts.desk;
+        desk.cover_locked = desk.cover_locked.saturating_sub(cover);
+        desk.open_trades = desk.open_trades.saturating_sub(1);
+        ctx.accounts.trade.status = trade_status::SETTLED;
+        emit!(TradeSettled { trade: key, player, payout, fee, to_house });
+        Ok(())
+    }
+
+    /// Solana, anyone: a trade that was opened but never delegated is cancelled after TRADE_SETUP_SECS; the stake goes
+    /// back to the player and the cover to the house.
+    pub fn cancel_trade(ctx: Context<CancelTrade>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let t = &ctx.accounts.trade;
+        require!(t.status == trade_status::OPEN && now > t.opened_at + TRADE_SETUP_SECS, ClashyError::NotExpired);
+        let bump = ctx.accounts.config.auth_bump;
+        let (tp, vault, auth) = (ctx.accounts.token_program.to_account_info(), ctx.accounts.vault.to_account_info(), ctx.accounts.auth.to_account_info());
+        let (stake, cover) = (t.stake, t.cover);
+        pay_out(&tp, &vault, &ctx.accounts.player_usdc.to_account_info(), &auth, bump, stake)?;
+        let rest = token_amount(&vault)?;
+        pay_out(&tp, &vault, &ctx.accounts.house.to_account_info(), &auth, bump, rest)?;
+        close_vault(&tp, &vault, &ctx.accounts.rent_payer.to_account_info(), &auth, bump)?;
+        let desk = &mut ctx.accounts.desk;
+        desk.cover_locked = desk.cover_locked.saturating_sub(cover);
+        desk.open_trades = desk.open_trades.saturating_sub(1);
+        ctx.accounts.trade.status = trade_status::CANCELLED;
         Ok(())
     }
 
@@ -3482,4 +3805,166 @@ pub struct LikePost<'info> {
     pub profile: Box<Account<'info, Profile>>,
     #[account(mut, owner = crate::ID)]
     pub board: AccountLoader<'info, Board>,
+}
+
+// ------------------------------------------------------------------ game trades (Nov 27)
+#[derive(Accounts)]
+pub struct InitDesk<'info> {
+    #[account(mut)]
+    pub authority: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = authority @ ClashyError::Unauthorized)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(init, payer = authority, space = 8 + Desk::INIT_SPACE, seeds = [DESK_SEED], bump)]
+    pub desk: Box<Account<'info, Desk>>,
+    #[account(address = config.usdc_mint)]
+    pub usdc_mint: Box<Account<'info, Mint>>,
+    /// CHECK: vault owner PDA.
+    #[account(seeds = [AUTH_SEED], bump = config.auth_bump)]
+    pub auth: UncheckedAccount<'info>,
+    #[account(init, payer = authority, seeds = [HOUSE_SEED], bump, token::mint = usdc_mint, token::authority = auth)]
+    pub house: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct SetDesk<'info> {
+    pub authority: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = authority @ ClashyError::Unauthorized)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [DESK_SEED], bump = desk.bump)]
+    pub desk: Box<Account<'info, Desk>>,
+}
+
+#[derive(Accounts)]
+#[instruction(nonce: u64)]
+pub struct OpenTrade<'info> {
+    pub player: Signer<'info>,
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [DESK_SEED], bump = desk.bump)]
+    pub desk: Box<Account<'info, Desk>>,
+    #[account(mut, seeds = [PROFILE_SEED, player.key().as_ref()], bump = profile.bump)]
+    pub profile: Box<Account<'info, Profile>>,
+    #[account(init, payer = payer, space = 8 + GameTrade::INIT_SPACE, seeds = [GTRADE_SEED, player.key().as_ref(), &nonce.to_le_bytes()], bump)]
+    pub trade: Box<Account<'info, GameTrade>>,
+    #[account(mut, token::mint = config.usdc_mint, token::authority = player)]
+    pub player_usdc: Box<Account<'info, TokenAccount>>,
+    #[account(address = config.usdc_mint)]
+    pub usdc_mint: Box<Account<'info, Mint>>,
+    /// CHECK: vault owner PDA.
+    #[account(seeds = [AUTH_SEED], bump = config.auth_bump)]
+    pub auth: UncheckedAccount<'info>,
+    #[account(init, payer = payer, seeds = [GTRADE_VAULT_SEED, trade.key().as_ref()], bump, token::mint = usdc_mint, token::authority = auth)]
+    pub vault: Box<Account<'info, TokenAccount>>,
+    /// CHECK: the house vault, checked by seeds; the token program checks the transfer.
+    #[account(mut, seeds = [HOUSE_SEED], bump = desk.house_bump)]
+    pub house: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
+    pub system_program: Program<'info, System>,
+}
+
+#[delegate]
+#[derive(Accounts)]
+#[instruction(player: Pubkey, nonce: u64)]
+pub struct DelegateTrade<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+    /// CHECK: the trade PDA, checked by seeds. Must be open.
+    #[account(mut, del, seeds = [GTRADE_SEED, player.as_ref(), &nonce.to_le_bytes()], bump)]
+    pub trade: AccountInfo<'info>,
+}
+
+#[derive(Accounts)]
+pub struct RunTrade<'info> {
+    pub signer: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+    #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
+    pub trade: Account<'info, GameTrade>,
+    /// CHECK: validated against the configured feed for the trade's coin.
+    pub price: UncheckedAccount<'info>,
+}
+
+#[commit]
+#[derive(Accounts)]
+pub struct CheckTrade<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+    /// Read for the edge only; the desk stays on Solana and is cloned read-only into the rollup.
+    #[account(seeds = [DESK_SEED], bump = desk.bump)]
+    pub desk: Account<'info, Desk>,
+    #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
+    pub trade: Account<'info, GameTrade>,
+    /// CHECK: validated against the configured feed for the trade's coin.
+    pub price: UncheckedAccount<'info>,
+}
+
+#[commit]
+#[derive(Accounts)]
+pub struct VoidTrade<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
+    #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
+    pub trade: Account<'info, GameTrade>,
+}
+
+#[derive(Accounts)]
+pub struct SettleTrade<'info> {
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [DESK_SEED], bump = desk.bump)]
+    pub desk: Box<Account<'info, Desk>>,
+    #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
+    pub trade: Box<Account<'info, GameTrade>>,
+    /// CHECK: the trade's USDC vault, checked by seeds.
+    #[account(mut, seeds = [GTRADE_VAULT_SEED, trade.key().as_ref()], bump = trade.vault_bump)]
+    pub vault: UncheckedAccount<'info>,
+    /// CHECK: vault owner PDA.
+    #[account(seeds = [AUTH_SEED], bump = config.auth_bump)]
+    pub auth: UncheckedAccount<'info>,
+    #[account(mut, token::mint = config.usdc_mint, token::authority = trade.player)]
+    pub player_usdc: Box<Account<'info, TokenAccount>>,
+    /// CHECK: the house vault, checked by seeds.
+    #[account(mut, seeds = [HOUSE_SEED], bump = desk.house_bump)]
+    pub house: UncheckedAccount<'info>,
+    #[account(mut, address = config.treasury @ ClashyError::PayoutMismatch)]
+    pub treasury: Box<Account<'info, TokenAccount>>,
+    /// CHECK: gets the vault's rent back; must be who paid it.
+    #[account(mut, address = trade.rent_payer @ ClashyError::PayoutMismatch)]
+    pub rent_payer: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
+}
+
+#[derive(Accounts)]
+pub struct CancelTrade<'info> {
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [DESK_SEED], bump = desk.bump)]
+    pub desk: Box<Account<'info, Desk>>,
+    #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
+    pub trade: Box<Account<'info, GameTrade>>,
+    /// CHECK: the trade's USDC vault, checked by seeds.
+    #[account(mut, seeds = [GTRADE_VAULT_SEED, trade.key().as_ref()], bump = trade.vault_bump)]
+    pub vault: UncheckedAccount<'info>,
+    /// CHECK: vault owner PDA.
+    #[account(seeds = [AUTH_SEED], bump = config.auth_bump)]
+    pub auth: UncheckedAccount<'info>,
+    #[account(mut, token::mint = config.usdc_mint, token::authority = trade.player)]
+    pub player_usdc: Box<Account<'info, TokenAccount>>,
+    /// CHECK: the house vault, checked by seeds.
+    #[account(mut, seeds = [HOUSE_SEED], bump = desk.house_bump)]
+    pub house: UncheckedAccount<'info>,
+    /// CHECK: gets the vault's rent back; must be who paid it.
+    #[account(mut, address = trade.rent_payer @ ClashyError::PayoutMismatch)]
+    pub rent_payer: UncheckedAccount<'info>,
+    pub token_program: Program<'info, Token>,
 }
