@@ -55,6 +55,8 @@ const PLAYER_IXS = new Set([
   // MagicBlock: cranked starts (the crank and keeper then finish the game), private picks on the TEE rollup
   'start_duel_cranked', 'start_tournament_cranked', 'open_private_picks', 'delegate_private_duel', 'lock_pick',
   'start_private_duel', 'abandon_private_duel', 'close_pick', 'lock_pick_session', 'call_round_session',
+  // game trades: each mini-game round's real position (opened on Solana, scored on the rollup, settled by Magic Action)
+  'open_trade', 'delegate_trade', 'start_trade', 'check_trade', 'void_trade', 'settle_trade', 'cancel_trade',
 ]);
 /** MagicBlock session keys (gpl_session): the sponsor pays a session token's rent so a player's moves can be signed by a
  *  short-lived key on their device. Only create_session_v2 for Clashy, no SOL top-up, at most a day. */
@@ -67,7 +69,8 @@ const SESSION_IXS = new Set(['lock_pick_session', 'call_round_session']);
 const sessionChecks: { token: PublicKey; signer: PublicKey; player: PublicKey }[] = [];
 /** Instructions that may only run on the rollup (the rest only on Solana). */
 const ER_IXS = new Set(['start_duel', 'check_duel', 'void_duel', 'start_tournament', 'call_round', 'resolve_round', 'void_tournament', 'post_message', 'post', 'like',
-  'start_duel_cranked', 'start_tournament_cranked', 'lock_pick', 'start_private_duel', 'abandon_private_duel', 'lock_pick_session', 'call_round_session']);
+  'start_duel_cranked', 'start_tournament_cranked', 'lock_pick', 'start_private_duel', 'abandon_private_duel', 'lock_pick_session', 'call_round_session',
+  'start_trade', 'check_trade', 'void_trade']);
 const SPONSOR_SLOTS = new Set(['payer', 'rent_payer']);
 const PRIVY = process.env.CLASHY_PRIVY_APP_ID && process.env.CLASHY_PRIVY_APP_SECRET
   ? new PrivyClient(process.env.CLASHY_PRIVY_APP_ID, process.env.CLASHY_PRIVY_APP_SECRET) : null;

@@ -843,6 +843,160 @@ export type Clashy = {
       "args": []
     },
     {
+      "name": "cancelTrade",
+      "docs": [
+        "Solana, anyone: a trade that was opened but never delegated is cancelled after TRADE_SETUP_SECS; the stake goes",
+        "back to the player and the cover to the house."
+      ],
+      "discriminator": [
+        124,
+        66,
+        91,
+        59,
+        175,
+        107,
+        208,
+        120
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "gameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "gameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "auth",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "playerUsdc",
+          "writable": true
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "cancelWar",
       "docs": [
         "The declaring captain withdraws an unaccepted war; the stake goes back to the chest."
@@ -1069,6 +1223,109 @@ export type Clashy = {
       "args": []
     },
     {
+      "name": "checkTrade",
+      "docs": [
+        "Rollup, anyone (the player's app at the bell, or the crank): scores the trade at the live price. At the bell, or",
+        "when a perp is knocked out, the trade is committed, goes home and is settled by a Magic Action."
+      ],
+      "discriminator": [
+        25,
+        139,
+        45,
+        115,
+        219,
+        167,
+        32,
+        249
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "docs": [
+            "Read for the edge only; the desk stays on Solana and is cloned read-only into the rollup."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "gameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "gameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "price"
+        },
+        {
+          "name": "magicProgram",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magicContext",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "closeDuel",
       "docs": [
         "Closes a settled or cancelled duel once it has been kept DUEL_KEEP_SECS, returning its rent to whoever paid it",
@@ -1258,10 +1515,10 @@ export type Clashy = {
         {
           "name": "vrfProgramIdentity",
           "docs": [
-            "Scoped VRF identity PDA, bound to this program. Its presence as a signer proves",
-            "the callback was issued by the VRF program for this program."
+            "MagicBlock VRF's scoped identity for this program: only the VRF program can sign as it."
           ],
-          "signer": true
+          "signer": true,
+          "address": "EAAMAmEn2AtnTg1tbuEHCMDNXGiJX49YULfZxHyV9iMh"
         },
         {
           "name": "config",
@@ -3783,6 +4040,227 @@ export type Clashy = {
       ]
     },
     {
+      "name": "delegateTrade",
+      "docs": [
+        "Solana, anyone: hands an open trade to the rollup validator."
+      ],
+      "discriminator": [
+        241,
+        167,
+        12,
+        19,
+        253,
+        64,
+        250,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "bufferTrade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  98,
+                  117,
+                  102,
+                  102,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                213,
+                253,
+                108,
+                43,
+                15,
+                63,
+                226,
+                137,
+                8,
+                37,
+                73,
+                9,
+                225,
+                160,
+                13,
+                102,
+                203,
+                201,
+                247,
+                230,
+                228,
+                244,
+                61,
+                118,
+                101,
+                154,
+                89,
+                169,
+                166,
+                46,
+                47,
+                233
+              ]
+            }
+          }
+        },
+        {
+          "name": "delegationRecordTrade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegationProgram"
+            }
+          }
+        },
+        {
+          "name": "delegationMetadataTrade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  108,
+                  101,
+                  103,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110,
+                  45,
+                  109,
+                  101,
+                  116,
+                  97,
+                  100,
+                  97,
+                  116,
+                  97
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade"
+              }
+            ],
+            "program": {
+              "kind": "account",
+              "path": "delegationProgram"
+            }
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "player"
+              },
+              {
+                "kind": "arg",
+                "path": "nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ownerProgram",
+          "address": "FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS"
+        },
+        {
+          "name": "delegationProgram",
+          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "player",
+          "type": "pubkey"
+        },
+        {
+          "name": "nonce",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "depositChest",
       "discriminator": [
         228,
@@ -4061,6 +4539,122 @@ export type Clashy = {
         {
           "name": "coin",
           "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "initDesk",
+      "docs": [
+        "Admin: creates the desk and its house vault."
+      ],
+      "discriminator": [
+        215,
+        181,
+        95,
+        245,
+        31,
+        190,
+        64,
+        208
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdcMint"
+        },
+        {
+          "name": "auth",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "edgeBps",
+          "type": "u16"
+        },
+        {
+          "name": "maxMultBps",
+          "type": "u32"
         }
       ]
     },
@@ -5581,6 +6175,235 @@ export type Clashy = {
       ]
     },
     {
+      "name": "openTrade",
+      "docs": [
+        "Solana, the player: opens a game round's position. The stake goes into the trade's vault and the house locks",
+        "the maximum win next to it."
+      ],
+      "discriminator": [
+        125,
+        254,
+        110,
+        105,
+        226,
+        33,
+        232,
+        107
+      ],
+      "accounts": [
+        {
+          "name": "player",
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              }
+            ]
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "player"
+              },
+              {
+                "kind": "arg",
+                "path": "nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "playerUsdc",
+          "writable": true
+        },
+        {
+          "name": "usdcMint"
+        },
+        {
+          "name": "auth",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "nonce",
+          "type": "u64"
+        },
+        {
+          "name": "game",
+          "type": "u16"
+        },
+        {
+          "name": "kind",
+          "type": "u8"
+        },
+        {
+          "name": "coin",
+          "type": "u8"
+        },
+        {
+          "name": "tradeSide",
+          "type": "u8"
+        },
+        {
+          "name": "lev",
+          "type": "u16"
+        },
+        {
+          "name": "offsetBps",
+          "type": "i32"
+        },
+        {
+          "name": "bandBps",
+          "type": "u32"
+        },
+        {
+          "name": "lenSecs",
+          "type": "u32"
+        },
+        {
+          "name": "stake",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "post",
       "docs": [
         "Posts to the feed (players with a profile). A call points at a stock mint and the app shows the",
@@ -6682,6 +7505,85 @@ export type Clashy = {
       ]
     },
     {
+      "name": "setDesk",
+      "docs": [
+        "Admin: the edge, the payout cap and each coin's 60-second volatility (bps) used to price predictions."
+      ],
+      "discriminator": [
+        208,
+        232,
+        186,
+        57,
+        17,
+        19,
+        5,
+        131
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "edgeBps",
+          "type": "u16"
+        },
+        {
+          "name": "maxMultBps",
+          "type": "u32"
+        },
+        {
+          "name": "volBps",
+          "type": {
+            "array": [
+              "u32",
+              8
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "setErValidator",
       "docs": [
         "Pins the rollup validator duels and tournaments are delegated to."
@@ -7157,6 +8059,164 @@ export type Clashy = {
                   117,
                   116,
                   104
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "settleTrade",
+      "docs": [
+        "Solana, anyone (normally the Magic Action): pays a finished trade. The player gets the payout, the fee goes to",
+        "the treasury and the rest of the vault (the unused cover, or the lost stake) goes to the house."
+      ],
+      "discriminator": [
+        252,
+        176,
+        98,
+        248,
+        73,
+        123,
+        8,
+        157
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "gameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "gameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "auth",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "playerUsdc",
+          "writable": true
+        },
+        {
+          "name": "house",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  104,
+                  111,
+                  117,
+                  115,
+                  101
                 ]
               }
             ]
@@ -7821,6 +8881,80 @@ export type Clashy = {
         {
           "name": "magicProgram",
           "address": "Magic11111111111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "startTrade",
+      "docs": [
+        "Rollup, anyone: sets the entry price from MagicBlock's live oracle and starts the clock. A prediction's strikes",
+        "are fixed here, relative to that entry."
+      ],
+      "discriminator": [
+        70,
+        121,
+        62,
+        113,
+        254,
+        13,
+        7,
+        66
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "gameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "gameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "price"
         }
       ],
       "args": []
@@ -8868,10 +10002,10 @@ export type Clashy = {
         {
           "name": "vrfProgramIdentity",
           "docs": [
-            "Scoped VRF identity PDA, bound to this program. Its presence as a signer proves",
-            "the callback was issued by the VRF program for this program."
+            "MagicBlock VRF's scoped identity for this program: only the VRF program can sign as it."
           ],
-          "signer": true
+          "signer": true,
+          "address": "EAAMAmEn2AtnTg1tbuEHCMDNXGiJX49YULfZxHyV9iMh"
         },
         {
           "name": "config",
@@ -9135,6 +10269,87 @@ export type Clashy = {
                 "kind": "account",
                 "path": "tournament.nonce",
                 "account": "tournament"
+              }
+            ]
+          }
+        },
+        {
+          "name": "magicProgram",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magicContext",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "voidTrade",
+      "docs": [
+        "Rollup, anyone: a trade nobody finished (VOID_GRACE_SECS past its bell), or one that never started",
+        "(TRADE_SETUP_SECS after it opened), is voided: the stake comes back in full and the house gets its cover back."
+      ],
+      "discriminator": [
+        16,
+        208,
+        194,
+        86,
+        161,
+        46,
+        10,
+        193
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "gameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "gameTrade"
               }
             ]
           }
@@ -9441,6 +10656,19 @@ export type Clashy = {
       ]
     },
     {
+      "name": "desk",
+      "discriminator": [
+        33,
+        28,
+        147,
+        6,
+        226,
+        158,
+        166,
+        73
+      ]
+    },
+    {
       "name": "duel",
       "discriminator": [
         126,
@@ -9451,6 +10679,19 @@ export type Clashy = {
         135,
         124,
         224
+      ]
+    },
+    {
+      "name": "gameTrade",
+      "discriminator": [
+        246,
+        123,
+        12,
+        118,
+        16,
+        221,
+        165,
+        194
       ]
     },
     {
@@ -9700,6 +10941,32 @@ export type Clashy = {
         251,
         41,
         208
+      ]
+    },
+    {
+      "name": "tradeFinished",
+      "discriminator": [
+        241,
+        125,
+        48,
+        121,
+        227,
+        136,
+        240,
+        11
+      ]
+    },
+    {
+      "name": "tradeSettled",
+      "discriminator": [
+        22,
+        119,
+        166,
+        225,
+        175,
+        53,
+        93,
+        216
       ]
     }
   ],
@@ -10078,6 +11345,26 @@ export type Clashy = {
       "code": 6074,
       "name": "badSession",
       "msg": "The session key is not valid for this player"
+    },
+    {
+      "code": 6075,
+      "name": "badTrade",
+      "msg": "Unknown trade kind, side or leverage"
+    },
+    {
+      "code": 6076,
+      "name": "badOdds",
+      "msg": "No fair odds for that call: its win chance must be between 5% and 95%"
+    },
+    {
+      "code": 6077,
+      "name": "houseShort",
+      "msg": "The house vault can't cover this trade's maximum win right now"
+    },
+    {
+      "code": 6078,
+      "name": "noVol",
+      "msg": "Predictions aren't open on that coin"
     }
   ],
   "types": [
@@ -10492,6 +11779,66 @@ export type Clashy = {
       }
     },
     {
+      "name": "desk",
+      "docs": [
+        "House settings for game trades (seeds [DESK_SEED]). The house vault is the token account at [HOUSE_SEED]."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "houseBump",
+            "type": "u8"
+          },
+          {
+            "name": "edgeBps",
+            "docs": [
+              "The house edge: taken from a perp's profit, and priced into a prediction's multiplier."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "maxMultBps",
+            "docs": [
+              "The most a prediction may pay, in bps of its stake (e.g. 100_000 = 10x)."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "volBps",
+            "docs": [
+              "Per coin: the standard deviation of its 60-second return, in bps. 0 means no predictions on that coin."
+            ],
+            "type": {
+              "array": [
+                "u32",
+                8
+              ]
+            }
+          },
+          {
+            "name": "coverLocked",
+            "docs": [
+              "USDC the house has locked in open trades (their maximum win)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "openTrades",
+            "type": "u32"
+          },
+          {
+            "name": "trades",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
       "name": "duel",
       "docs": [
         "A 1v1 knockout duel. Stakes sit in the `vault` PDA on Solana; the duel itself is",
@@ -10755,6 +12102,145 @@ export type Clashy = {
           {
             "name": "rake",
             "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "gameTrade",
+      "docs": [
+        "One game round's real position (seeds [GTRADE_SEED, player, nonce]); its vault holds the stake plus the house cover."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "game",
+            "docs": [
+              "Which game opened it (an index in the app's catalog), for the receipt and stats."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "coin",
+            "type": "u8"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "lev",
+            "type": "u16"
+          },
+          {
+            "name": "offsetBps",
+            "type": "i32"
+          },
+          {
+            "name": "bandBps",
+            "type": "u32"
+          },
+          {
+            "name": "stake",
+            "type": "u64"
+          },
+          {
+            "name": "cover",
+            "docs": [
+              "What the house locked into the vault: the trade's maximum win."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "multBps",
+            "docs": [
+              "Prediction payout on a win, in bps of the stake (0 for perps)."
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "lenSecs",
+            "type": "u32"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "entryPrice",
+            "type": "u64"
+          },
+          {
+            "name": "exitPrice",
+            "type": "u64"
+          },
+          {
+            "name": "strikeLo",
+            "type": "u64"
+          },
+          {
+            "name": "strikeHi",
+            "type": "u64"
+          },
+          {
+            "name": "openedAt",
+            "type": "i64"
+          },
+          {
+            "name": "startTs",
+            "type": "i64"
+          },
+          {
+            "name": "endTs",
+            "type": "i64"
+          },
+          {
+            "name": "pnlBps",
+            "type": "i64"
+          },
+          {
+            "name": "payout",
+            "docs": [
+              "What the player is paid at settlement (after the fee)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "ko",
+            "type": "bool"
+          },
+          {
+            "name": "voided",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vaultBump",
+            "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "type": "pubkey"
           }
         ]
       }
@@ -11540,6 +13026,90 @@ export type Clashy = {
           },
           {
             "name": "fee",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tradeFinished",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trade",
+            "type": "pubkey"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "game",
+            "type": "u16"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "coin",
+            "type": "u8"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "entryPrice",
+            "type": "u64"
+          },
+          {
+            "name": "exitPrice",
+            "type": "u64"
+          },
+          {
+            "name": "pnlBps",
+            "type": "i64"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "ko",
+            "type": "bool"
+          },
+          {
+            "name": "voided",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tradeSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "trade",
+            "type": "pubkey"
+          },
+          {
+            "name": "player",
+            "type": "pubkey"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "toHouse",
             "type": "u64"
           }
         ]
