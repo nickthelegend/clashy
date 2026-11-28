@@ -1,0 +1,131 @@
+{
+  "at": "2026-11-28T20:28:42.818Z",
+  "rpc": "https://api.mainnet-beta.solana.com",
+  "program": "FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS",
+  "programBytes": 1758680,
+  "programSha256": "251aec852eab53aeed5f3d3e1bb5b4004659cfde6f469d53a45ee3af62e16494",
+  "programRentLamports": 8934973240,
+  "solUsd": 70.535,
+  "markets": {
+    "live": [
+      "SOL",
+      "BTC",
+      "ETH",
+      "AAPL",
+      "AAVE",
+      "ADA",
+      "AVAX",
+      "BNB",
+      "BONK",
+      "DOGE",
+      "ENA",
+      "FARTCOIN",
+      "HYPE",
+      "JUP",
+      "LINK",
+      "LTC",
+      "NEAR",
+      "NVDA",
+      "ONDO",
+      "PENGU",
+      "PEPE",
+      "RENDER",
+      "SHIB",
+      "SUI",
+      "TAO",
+      "TRUMP",
+      "TSLA",
+      "UNI",
+      "USELESS",
+      "WIF",
+      "XAG",
+      "XAU",
+      "XRP",
+      "ZEC"
+    ],
+    "stale": [],
+    "missing": [],
+    "clashy": [
+      "SPY",
+      "GOOGL"
+    ]
+  },
+  "rows": [
+    {
+      "check": "Clashy program id is free on mainnet",
+      "ok": true,
+      "detail": "FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS has no account yet (the deploy creates it)"
+    },
+    {
+      "check": "Program rent at mainnet rates",
+      "ok": true,
+      "detail": "1758680 bytes (sha256 251aec852eab53ae…): 8.9350 SOL for the program data"
+    },
+    {
+      "check": "MagicBlock delegation program",
+      "ok": true,
+      "detail": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh is executable on mainnet",
+      "source": "https://docs.magicblock.gg/pages/get-started/how-integrate-your-program/local-setup"
+    },
+    {
+      "check": "MagicBlock VRF program",
+      "ok": true,
+      "detail": "Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz is executable on mainnet",
+      "source": "https://docs.magicblock.gg/pages/verifiable-randomness-functions-vrfs/introduction/technical-details"
+    },
+    {
+      "check": "Session keys program",
+      "ok": true,
+      "detail": "KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5 is executable on mainnet",
+      "source": "https://docs.magicblock.gg/pages/tools/session-keys/introduction"
+    },
+    {
+      "check": "VRF base queue served on mainnet",
+      "ok": true,
+      "detail": "Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh exists; last request 2026-11-28T20:13:23.000Z",
+      "source": "https://docs.magicblock.gg/pages/verifiable-randomness-functions-vrfs/introduction/technical-details"
+    },
+    {
+      "check": "USDC mint",
+      "ok": true,
+      "detail": "EPjFWdd5…Dt1v, 6 decimals",
+      "source": "https://solscan.io/token/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+    },
+    {
+      "check": "Rollup mainnet-tee.magicblock.app",
+      "ok": true,
+      "detail": "identity MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo, core 1.1.1",
+      "source": "https://docs.magicblock.gg/pages/private-ephemeral-rollups-pers/how-to-guide/quickstart"
+    },
+    {
+      "check": "Rollup as.magicblock.app",
+      "ok": true,
+      "detail": "identity MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57, core 1.1.1",
+      "source": "https://docs.magicblock.gg/pages/get-started/how-integrate-your-program/local-setup"
+    },
+    {
+      "check": "Rollup eu.magicblock.app",
+      "ok": true,
+      "detail": "identity MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e, core 1.1.1",
+      "source": "https://docs.magicblock.gg/pages/get-started/how-integrate-your-program/local-setup"
+    },
+    {
+      "check": "Rollup us.magicblock.app",
+      "ok": true,
+      "detail": "identity MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd, core 1.1.1",
+      "source": "https://docs.magicblock.gg/pages/get-started/how-integrate-your-program/local-setup"
+    },
+    {
+      "check": "MagicBlock oracle feeds live on mainnet-tee",
+      "ok": true,
+      "detail": "34 updating (SOL BTC ETH AAPL AAVE ADA AVAX BNB BONK DOGE ENA FARTCOIN HYPE JUP LINK LTC NEAR NVDA ONDO PENGU PEPE RENDER SHIB SUI TAO TRUMP TSLA UNI USELESS WIF XAG XAU XRP ZEC); 0 unchanged in 3 s (none); 0 missing (none); 2 Clashy feeds made at deploy (SPY GOOGL)",
+      "source": "https://docs.magicblock.gg/pages/tools/oracle/implementation"
+    },
+    {
+      "check": "SOL price",
+      "ok": true,
+      "detail": "$70.535 (Coinbase spot)",
+      "source": "https://api.coinbase.com/v2/prices/SOL-USD/spot"
+    }
+  ]
+}
