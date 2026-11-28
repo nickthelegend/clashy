@@ -413,6 +413,6 @@ export { BN, Keypair, LAMPORTS_PER_SOL, PublicKey };
  *  mainnet deploy, so it must say "Setup required" instead of failing on every call). */
 export async function programDeployed(): Promise<boolean> {
   const info = await base.getAccountInfo(PROGRAM_ID).catch(() => undefined);
-  if (info === undefined) throw new Error(`Could not reach ${NET.label} RPC`);
+  if (info === undefined) throw new Error(`The ${NET.label} RPC (${new URL(NET.base).host}) refused this app. A mainnet build needs a paid RPC key that allows this domain (app/env/mainnet.env)`);
   return !!info?.executable;
 }

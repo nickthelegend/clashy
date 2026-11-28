@@ -32,6 +32,16 @@ function NameStep({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState(0);
   useEffect(() => { if (me && hasProfile) onDone(); }, [me?.toBase58(), hasProfile]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a build whose network isn't ready (the mainnet build before the mainnet deploy, or no Privy app id) says so plainly
+  if (wallet.status === 'setup') {
+    return (
+      <View style={{ alignItems: 'center', paddingHorizontal: S.gutter }}>
+        <ClayLoop name="stash" size={200} style={{ borderRadius: 32 }} />
+        <Txt v="title" style={{ marginTop: 20, fontSize: 30, textAlign: 'center' }}>Setup required</Txt>
+        <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>{(wallet.error ?? 'This build is not connected to a network yet.').replace(/^Setup required:\s*/, '')}</Txt>
+      </View>
+    );
+  }
   if (wallet.status === 'out') {
     return (
       <View style={{ alignItems: 'center', paddingHorizontal: S.gutter }}>
