@@ -219,7 +219,7 @@ export const faucetUsdc = async (owner: PublicKey, signer?: { authToken?: () => 
 /** True when this build plays on the local fork (test USDC from the faucet; no real money). */
 export const IS_LOCAL_NET = /127\.0\.0\.1|localhost/.test(NET.base);
 /** True on Solana mainnet. */
-export const IS_MAINNET = /mainnet/.test(NET.base);
+export const IS_MAINNET = process.env.EXPO_PUBLIC_CLASHY_NET === 'mainnet' || /mainnet/.test(NET.base);
 /**
  * Real money (buying USDC, real stakes) is switched on only for a mainnet build made with
  * EXPO_PUBLIC_CLASHY_REAL_MONEY=1, which needs Nick's go (lawyer, geofence, audit fixes). The public beta is practice
@@ -408,3 +408,11 @@ export async function priceOf(prog: Program<Clashy>, coin: number): Promise<numb
 }
 
 export { BN, Keypair, LAMPORTS_PER_SOL, PublicKey };
+
+/** Null while checking, else whether the Clashy program exists on this network (a mainnet build ships before the
+ *  mainnet deploy, so it must say "Setup required" instead of failing on every call). */
+export async function programDeployed(): Promise<boolean> {
+  const info = await base.getAccountInfo(PROGRAM_ID).catch(() => undefined);
+  if (info === undefined) throw new Error(`Could not reach ${NET.label} RPC`);
+  return !!info?.executable;
+}

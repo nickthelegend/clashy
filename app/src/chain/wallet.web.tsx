@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { PrivyProvider, usePrivy } from '@privy-io/react-auth';
 import { useExportWallet, useFundWallet, useSignTransaction, useWallets } from '@privy-io/react-auth/solana';
 import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit';
-import { IS_LOCAL_NET, NET, PublicKey, REAL_MONEY, type WalletSigner } from './client';
+import { IS_LOCAL_NET, IS_MAINNET, NET, PROGRAM_ID, PublicKey, REAL_MONEY, programDeployed, type WalletSigner } from './client';
 import { Transaction } from '@solana/web3.js';
 import { DeviceWallet, WalletCtx, useWallet, type WalletState } from './walletCore';
 
@@ -48,8 +48,8 @@ function Bridge({ children }: { children: ReactNode }) {
   return <WalletCtx.Provider value={state}>{children}</WalletCtx.Provider>;
 }
 
-function Missing({ children }: { children: ReactNode }) {
-  const value: WalletState = { status: 'setup', signer: null, error: 'Setup required: EXPO_PUBLIC_PRIVY_APP_ID (the Clashy app in the Privy dashboard)' };
+function Missing({ children, error = 'Setup required: EXPO_PUBLIC_PRIVY_APP_ID (the Clashy app in the Privy dashboard)' }: { children: ReactNode; error?: string }) {
+  const value: WalletState = { status: 'setup', signer: null, error };
   return <WalletCtx.Provider value={value}>{children}</WalletCtx.Provider>;
 }
 
@@ -62,13 +62,18 @@ export function ClashyWallet({ children }: { children: ReactNode }) {
   // Privy only runs in the browser: rendering it in Expo's server render throws, and symbolicating that error
   // against the full source map ran Metro out of memory. Mount it after hydration instead.
   const [mounted, setMounted] = useState(false);
+  // a mainnet build is live before the mainnet deploy: until the program exists there, every wallet screen says so
+  const [deployed, setDeployed] = useState<boolean | string | null>(IS_MAINNET ? null : true);
   useEffect(() => {
+    if (IS_MAINNET) programDeployed().then(setDeployed, (e: Error) => setDeployed(e.message));
     setMounted(true);
     if (DEV) console.info('Clashy: device test wallet (EXPO_PUBLIC_CLASHY_DEV_WALLET=1)');
   }, []);
   if (DEV) return <DeviceWallet>{children}</DeviceWallet>;
   if (!APP_ID) return <Missing>{children}</Missing>;
-  if (!mounted) return <Loading>{children}</Loading>;
+  if (typeof deployed === 'string') return <Missing error={`Setup required: ${deployed}`}>{children}</Missing>;
+  if (deployed === false) return <Missing error={`Setup required: Clashy isn't deployed on Solana mainnet yet (program ${PROGRAM_ID.toBase58()})`}>{children}</Missing>;
+  if (!mounted || deployed === null) return <Loading>{children}</Loading>;
   const ws = NET.base.replace(/^http/, 'ws').replace(/:(\d+)$/, (_, p) => `:${Number(p) + 1}`);
   return (
     <PrivyProvider
