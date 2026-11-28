@@ -173,5 +173,8 @@ faucet answers 410 and the CLI airdrop is rate-limited. Then, from `chain/` with
 1. `solana program extend FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS 200000 --url devnet` (the program is now 1,760,000 bytes, 154,760 more than the 1,605,240 on devnet; this leaves headroom; it grew 143,544 at first
    bytes), then upgrade with the same command as the Nov 25 upgrades.
 2. `CLASHY_ROLE=admin npx tsx scripts/desk-setup.ts`, which opens the desk, sets the volatility and funds the house
-   with test USDC.
+   with test USDC. Since Nov 28 the test-USDC mint authority is the hosted server's faucet key (`BFExriE5…`, in
+   `/opt/hk/clashy/keys` on the VPS; see HOSTING.md), so the house top-up runs there:
+   `docker compose -f compose.vps.yml run --rm -e CLASHY_ROLE=admin ... relay npx tsx scripts/desk-setup.ts` with the
+   admin key mounted read-only for that one run, or mint to the house vault with the faucet key on the server.
 3. `npx tsx --test --test-concurrency=1 tests/trades.test.ts`.
