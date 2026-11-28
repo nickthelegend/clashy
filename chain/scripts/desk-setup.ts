@@ -4,8 +4,8 @@
 // Volatility is the standard deviation of a coin's 60 s return in bps, measured from Coinbase 1 m candles (the last
 // 24 h) by this script; a coin whose candles can't be read gets 0, which turns predictions off for it (perps stay on).
 import { readFileSync } from 'node:fs';
-import { mintTo } from '@solana/spl-token';
-import { IS_LOCAL, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, faucetAuthority, sponsor, tokenBalance } from '../tests/common.ts';
+import { getAssociatedTokenAddressSync, mintTo, transfer } from '@solana/spl-token';
+import { IS_LOCAL, IS_MAINNET, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, faucetAuthority, sponsor, tokenBalance } from '../tests/common.ts';
 
 const EDGE_BPS = 300;
 const MAX_MULT_BPS = 100_000;
@@ -42,8 +42,15 @@ for (const [i, m] of markets.entries()) {
 console.log(`edge ${EDGE_BPS} bps · cap ${MAX_MULT_BPS / 10_000}x · ${markets.length} markets, 60 s volatility in bps ('-' = perps only): ${set.join(', ')}`);
 const want = Number(process.argv[2] ?? 2000) * USDC;
 const have = await tokenBalance(HOUSE);
-if (have < want) {
+if (have < want && IS_MAINNET) {
+  // mainnet: real USDC moves from the admin wallet's USDC account into the house vault; it is never minted
+  const from = getAssociatedTokenAddressSync(USDC_MINT, authority.publicKey);
+  const own = await tokenBalance(from);
+  if (own < want - have) throw new Error(`Setup required: the admin wallet ${authority.publicKey.toBase58()} holds ${own / USDC} USDC; the house needs ${(want - have) / USDC} more`);
+  const sig = await transfer(base, sponsor, from, HOUSE, authority, want - have, [], { commitment: 'confirmed' });
+  console.log(`house funded with ${(want - have) / USDC} USDC from the admin wallet (${sig})`);
+} else if (have < want) {
   if (!IS_LOCAL && !faucetAuthority) throw new Error('Setup required: CLASHY_FAUCET (the test USDC mint authority) to fund the house vault');
   await mintTo(base, sponsor, USDC_MINT, HOUSE, IS_LOCAL ? authority : faucetAuthority!, want - have, [], { commitment: 'confirmed' });
 }
-console.log(`house vault holds ${(await tokenBalance(HOUSE)) / USDC} test USDC`);
+console.log(`house vault holds ${(await tokenBalance(HOUSE)) / USDC} ${IS_MAINNET ? '' : 'test '}USDC`);

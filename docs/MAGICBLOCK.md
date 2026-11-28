@@ -89,7 +89,7 @@ failed because the duel had left the rollup.
 ### Real-time pricing oracle
 - SOL, BTC and ETH read MagicBlock's Pyth Lazer feeds on the rollup (accounts owned by `PriCems5…`; on devnet SOL
   `ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu`, BTC `71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr`, ETH
-  `5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG`; feed ids 6, 1 and 2 per `chain/scripts/devnet-magicblock.ts`).
+  `5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG`; feed ids 6, 1 and 2 per `chain/scripts/magicblock-setup.ts`).
   `read_price` (`price.rs`) checks owner, discriminator, positive price and freshness (15 s on the rollup).
 - MagicBlock's account stores the exponent as a positive decimal count (+8); `oracle_exponent` reads it as decimals.
   The sign is inferred from the value, not read as a sign; this was checked against the live devnet account only.

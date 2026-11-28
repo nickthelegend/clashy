@@ -1,4 +1,5 @@
-// One-time devnet migration to the full MagicBlock stack (run after upgrading the program, with the admin key).
+// MagicBlock setup for devnet or mainnet (admin key): the one-time devnet migration to the full MagicBlock stack, and
+// the same steps 2-4 for a fresh mainnet deploy (scripts/mainnet-deploy.sh runs it; OLD_ER unset skips step 1).
 //
 //   1. Brings every Clashy price feed, calls board and squad channel home from the old rollup (OLD_ER, a regional
 //      validator 2.0 endpoint) with admin_undelegate.
@@ -9,16 +10,16 @@
 // Every step checks the chain first, so running it again only does what is still missing.
 //
 //   source .devnet.env && CLASHY_ROLE=admin CLASHY_ER=https://devnet-tee.magicblock.app \
-//     CLASHY_ER_VALIDATOR=MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo OLD_ER=https://devnet-as.magicblock.app npx tsx scripts/devnet-magicblock.ts
+//     CLASHY_ER_VALIDATOR=MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo OLD_ER=https://devnet-as.magicblock.app npx tsx scripts/magicblock-setup.ts
 import * as anchor from '@coral-xyz/anchor';
 import { Program } from '@coral-xyz/anchor';
 import { Connection, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
 import { createTopUpEscrowInstruction, escrowPdaFromEscrowAuthority } from '@magicblock-labs/ephemeral-rollups-sdk';
 import idl from '../target/idl/clashy.json' with { type: 'json' };
 import type { Clashy } from '../target/types/clashy.ts';
-import { BN, IS_LOCAL, LOCAL_ER_VALIDATOR, P, PublicKey, authority, base, baseProgram, crank, ensureSetup, er, programId, sleep, sponsor, until } from '../tests/common.ts';
+import { BN, IS_FORK, IS_LOCAL, LOCAL_ER_VALIDATOR, P, PublicKey, authority, base, baseProgram, crank, ensureSetup, er, programId, sleep, sponsor, until } from '../tests/common.ts';
 
-if (IS_LOCAL) throw new Error('devnet-magicblock.ts is for devnet; the local stack is set up by the tests');
+if (IS_LOCAL) throw new Error('magicblock-setup.ts is for devnet or mainnet; the local stack is set up by the tests');
 const OLD_ER = process.env.OLD_ER;
 const KEEPER = PublicKey.findProgramAddressSync([Buffer.from('keeper')], programId)[0];
 const KEEPER_SOL = Number(process.env.KEEPER_SOL ?? '0.05');
@@ -97,7 +98,9 @@ if ((await base.getAccountInfo(KEEPER))!.owner.equals(programId)) {
   await baseProgram.methods.delegateKeeper().accountsPartial({ authority: authority.publicKey, keeper: KEEPER }).rpc();
   log('keeper delegated to the TEE rollup');
 }
-await until('keeper on the rollup', 60_000, () => er.getAccountInfo(KEEPER));
+// a mainnet fork's delegations never reach the real rollup, so the rehearsal stops waiting here
+if (IS_FORK) log('fork: skipped the wait for the keeper on the rollup (needs the real mainnet rollup)');
+else await until('keeper on the rollup', 60_000, () => er.getAccountInfo(KEEPER));
 const escrow = escrowPdaFromEscrowAuthority(KEEPER, 255);
 const have = await base.getBalance(escrow);
 if (have < (ESCROW_SOL * 1e9) / 2) {

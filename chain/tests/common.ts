@@ -20,7 +20,10 @@ const LOCAL_HOSTS = ['127.0.0.1', 'localhost', 'host.docker.internal', 'chain'];
 if (process.env.CLASHY_LOCAL === '1' && !LOCAL_HOSTS.includes(BASE_HOST)) {
   throw new Error(`CLASHY_LOCAL=1 but ${BASE_HOST || BASE_URL} is not a local chain: refusing local rules (test faucet, local keys) against a real network`);
 }
-export const IS_LOCAL = BASE_HOST === '127.0.0.1' || BASE_HOST === 'localhost' || (process.env.CLASHY_LOCAL === '1' && LOCAL_HOSTS.includes(BASE_HOST));
+/** CLASHY_FORK=mainnet: a local validator cloning mainnet (scripts/mainnet-fork.sh) that runs mainnet's rules, not the
+ *  local stack's (VRF required on the base queue, real key files, no faucet), so the mainnet deploy can be rehearsed. */
+export const IS_FORK = process.env.CLASHY_FORK === 'mainnet';
+export const IS_LOCAL = !IS_FORK && (BASE_HOST === '127.0.0.1' || BASE_HOST === 'localhost' || (process.env.CLASHY_LOCAL === '1' && LOCAL_HOSTS.includes(BASE_HOST)));
 function setupRequired(name: string, what: string): never {
   throw new Error(`Setup required: set ${name} (${what}) to run against ${BASE_URL}`);
 }
@@ -88,7 +91,7 @@ export const sponsor = !holds('sponsor') ? noKey('sponsor')
 export const USDC_MINT = new PublicKey(process.env.CLASHY_USDC_MINT ?? 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
 export const USDC = 1_000_000;
 /** Mainnet never gets a test faucet, whatever the environment says. */
-export const IS_MAINNET = /mainnet/.test(BASE_HOST) || process.env.CLASHY_NET === 'mainnet';
+export const IS_MAINNET = /mainnet/.test(BASE_HOST) || process.env.CLASHY_NET === 'mainnet' || IS_FORK;
 /** Devnet test-USDC: our own mint (CLASHY_USDC_MINT) whose mint authority is CLASHY_FAUCET (a keypair file path, never
  *  printed). Circle's devnet USDC can't be minted by us, so the public beta uses this one and labels it test money. */
 export const faucetAuthority = !IS_LOCAL && !IS_MAINNET && process.env.CLASHY_FAUCET ? fromFile(process.env.CLASHY_FAUCET) : null;
