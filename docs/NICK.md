@@ -1,4 +1,38 @@
-# Nick: Clashy submission, Solana Blitz v10
+# Nick: Clashy next steps (Nov 29, 2026): Perps & PM, then mainnet
+
+Only these steps need you. Run each command from `projects/clashy/chain` unless it says otherwise. Earlier notes
+(Blitz v10) start further down.
+
+1. **Ask the Perps & PM organizers two things** (their Discord or Telegram). Is code written before Dec 1 allowed if
+   only the game-trade layer is new? And is the deadline one week or 14 days after launch? The event page doesn't say
+   either ([HACKATHON_SUBMISSION_FORM-perps-pm.md](../HACKATHON_SUBMISSION_FORM-perps-pm.md)).
+2. **Send about 3 devnet SOL** to the admin key `6XdpT4cYBZBMMNXnxzoRYWMxtQk3FuooB98bAp79nYbe` from faucet.solana.com
+   (GitHub sign-in). It holds 7.02, and the upgrade needs about 10 up front, most of which comes back. Then any
+   session can do the devnet upgrade, desk setup, `tests/trades.test.ts` on devnet and the film (the steps are under
+   "Game trades" below).
+3. **Mainnet, only when you decide to.** Real money: read [MAINNET.md](MAINNET.md) first (lawyer, geofence, the
+   budget).
+   ```bash
+   bash scripts/mainnet-keys.sh          # makes 3 keypairs in .keys/ and prints the ONE address to fund
+   ```
+   Fund that address with the SOL and USDC in [MAINNET.md](MAINNET.md), then:
+   ```bash
+   export CLASHY_AUTHORITY=.keys/mainnet-admin.json CLASHY_SPONSOR=.keys/mainnet-sponsor.json CLASHY_CRANK=.keys/mainnet-crank.json
+   export CLASHY_TREASURY=<your USDC wallet for the 3% rake> CLASHY_BASE=<paid mainnet RPC URL> CLASHY_SWEEP_TO=<your wallet>
+   CLASHY_MAINNET_GO=yes bash scripts/mainnet-deploy.sh --real-money
+   ```
+   It deploys, sets up MagicBlock (TEE rollup, oracle, keeper), opens the desk with the house USDC, writes
+   `docs/proof/mainnet.json`, fills the README table and sweeps the leftover SOL back to you. Then:
+   - Move the upgrade authority to a Squads multisig (the command is printed at the end).
+   - Copy `.keys/mainnet-sponsor.json` and `.keys/mainnet-crank.json` (never the admin key) to the VPS. Fill
+     `deploy/mainnet.env` there and run `bash deploy/up.sh mainnet`.
+   - From `app/`: `NETWORK=mainnet bash scripts/build-web.sh`, then deploy `dist-mainnet` to Vercel. In the Privy
+     dashboard, add the mainnet web origin.
+   - Real stakes stay off until you build with `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`.
+
+---
+
+# Earlier: Clashy submission, Solana Blitz v10
 
 **Deadline: Fri Nov 27, 2026 14:00 UTC (19:30 IST).** Form: https://build.magicblock.app/?stage=blitz#submit
 (Telegram login). Paste-ready answers: [HACKATHON_SUBMISSION_FORM.md](../HACKATHON_SUBMISSION_FORM.md). Film plan:
