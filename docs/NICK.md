@@ -165,8 +165,10 @@ Orak Solana; XORR v2 was not named for this event. Building starts now, not Dec 
   submitted to MagicBlock Blitz v10) may enter with its new work. The README and the form list exactly what is new for
   this event, with dates and commits.
 
-**Game trades: BLOCKED on devnet SOL.** Send about 6 devnet SOL to the Clashy admin key
-`6XdpT4cYBZBMMNXnxzoRYWMxtQk3FuooB98bAp79nYbe`: faucet.solana.com, signed in with GitHub, two requests of 5 SOL. The RPC
+**Game trades: BLOCKED on devnet SOL.** The Clashy admin key `6XdpT4cYBZBMMNXnxzoRYWMxtQk3FuooB98bAp79nYbe` holds
+7.02 devnet SOL (Nov 29). The upgrade needs about 10 SOL up front: 1.02 to extend the program by 200,000 bytes, and
+8.94 for the upgrade buffer of the 1.76 MB build, which comes back when the upgrade lands (`solana rent`). Send about
+3 more devnet SOL: faucet.solana.com, signed in with GitHub. The RPC
 faucet answers 410 and the CLI airdrop is rate-limited. Then, from `chain/` with `.devnet.env` sourced:
 1. `solana program extend FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS 200000 --url devnet` (the program is now 1,760,000 bytes, 154,760 more than the 1,605,240 on devnet; this leaves headroom; it grew 143,544 at first
    bytes), then upgrade with the same command as the Nov 25 upgrades.
