@@ -1417,6 +1417,14 @@ pub mod clashy {
         Ok(())
     }
 
+    /// Solana, admin: takes free USDC out of the house vault (to any USDC account). Safe while trades are open: each
+    /// open trade's stake and the house's cover for it sit in that trade's own vault, never in the house vault.
+    pub fn withdraw_house(ctx: Context<WithdrawHouse>, amount: u64) -> Result<()> {
+        require!(amount > 0 && amount <= ctx.accounts.house.amount, ClashyError::HouseShort);
+        let bump = ctx.accounts.config.auth_bump;
+        pay_out(&ctx.accounts.token_program.to_account_info(), &ctx.accounts.house.to_account_info(), &ctx.accounts.to.to_account_info(), &ctx.accounts.auth.to_account_info(), bump, amount)
+    }
+
     /// Solana, the player: opens a game round's position. The stake goes into the trade's vault and the house locks
     /// the maximum win next to it.
     #[allow(clippy::too_many_arguments)]
@@ -3846,6 +3854,23 @@ pub struct SetDesk<'info> {
     pub config: Box<Account<'info, Config>>,
     #[account(mut, seeds = [DESK_SEED], bump = desk.bump)]
     pub desk: Box<Account<'info, Desk>>,
+}
+
+#[derive(Accounts)]
+pub struct WithdrawHouse<'info> {
+    pub authority: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = authority @ ClashyError::Unauthorized)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(seeds = [DESK_SEED], bump = desk.bump)]
+    pub desk: Box<Account<'info, Desk>>,
+    #[account(mut, seeds = [HOUSE_SEED], bump = desk.house_bump)]
+    pub house: Box<Account<'info, TokenAccount>>,
+    /// CHECK: vault owner PDA.
+    #[account(seeds = [AUTH_SEED], bump = config.auth_bump)]
+    pub auth: UncheckedAccount<'info>,
+    #[account(mut, token::mint = config.usdc_mint)]
+    pub to: Box<Account<'info, TokenAccount>>,
+    pub token_program: Program<'info, Token>,
 }
 
 #[derive(Accounts)]

@@ -205,4 +205,17 @@ describe('game trades', () => {
       .accountsPartial({ player: p.publicKey, ...pay, trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), usdcMint: USDC_MINT, house: T.house }).rpc();
     await assert.rejects(sponsorProgram.methods.cancelTrade().accountsPartial({ trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), house: T.house, rentPayer: sponsor.publicKey }).rpc(), /NotExpired/);
   });
+
+  test('the admin can take free USDC out of the house; nobody else can, and never more than it holds', async () => {
+    const p = await newPlayer();
+    const to = usdcAta(p.publicKey);
+    const before = await tokenBalance(T.house);
+    const acc = { house: T.house, to };
+    await assert.rejects(programFor(p).methods.withdrawHouse(new BN(USDC)).accountsPartial({ authority: p.publicKey, ...acc }).rpc(), /Unauthorized|ConstraintHasOne|has_one/i, 'a player is refused');
+    await assert.rejects(baseProgram.methods.withdrawHouse(new BN(before + 1)).accountsPartial({ authority: authority.publicKey, ...acc }).rpc(), /HouseShort/, 'more than the house holds');
+    const got = await usdcOf(p.publicKey);
+    await baseProgram.methods.withdrawHouse(new BN(USDC)).accountsPartial({ authority: authority.publicKey, ...acc }).rpc();
+    assert.equal(await tokenBalance(T.house), before - USDC);
+    assert.equal(await usdcOf(p.publicKey), got + USDC);
+  });
 });

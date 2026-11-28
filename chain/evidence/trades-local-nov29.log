@@ -1,20 +1,21 @@
-(node:60272) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:8520) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
-  perp SOL 10x long: entry 70480000 exit 70460000 pnl -28 bps payout 4986000 fee 0 (magic action)
+  perp SOL 10x long: entry 70360000 exit 70350000 pnl -14 bps payout 4993000 fee 0 (magic action)
 ▶ game trades
-  ✔ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (15138.164583ms)
-  above-no SOL: strike 70460000 exit 70470000 payout 0 (magic action)
-  ✔ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (13725.414708ms)
-  inside BTC ±10 bps: [59209571160, 59328108840] exit 59278840000 payout 7103500 (magic action)
-  ✔ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (18098.4285ms)
-  ✔ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1011.452833ms)
-  ✔ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1370.58125ms)
-✔ game trades (53514.255958ms)
-ℹ tests 5
+  ✔ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (15145.031834ms)
+  above-no SOL: strike 70370000 exit 70380000 payout 0 (magic action)
+  ✔ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (13749.861041ms)
+  inside BTC ±10 bps: [59133437370, 59251822630] exit 59194060000 payout 7103500 (magic action)
+  ✔ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (18325.657834ms)
+  ✔ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1012.818667ms)
+  ✔ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1385.8735ms)
+  ✔ the admin can take free USDC out of the house; nobody else can, and never more than it holds (1439.5315ms)
+✔ game trades (69940.191125ms)
+ℹ tests 6
 ℹ suites 1
-ℹ pass 5
+ℹ pass 6
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 55463.7075
+ℹ duration_ms 71911.68875
