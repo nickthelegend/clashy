@@ -3,7 +3,7 @@
 // settlement the Magic Action pays on Solana. Every step is a real, sponsored transaction; nothing here is simulated.
 import type { Program } from '@coral-xyz/anchor';
 import { PublicKey, type Transaction } from '@solana/web3.js';
-import { BN, NET, P, PROGRAM_ID, USDC, base, er, usdcAta } from './client';
+import { BN, NET, P, PROGRAM_ID, USDC, USDC_MINT, base, er, usdcAta } from './client';
 import type { Clashy } from './idl-types';
 import { coinIndex, type Desk, type TradeCall } from '@/games/kit/trade-call';
 
@@ -86,7 +86,7 @@ export async function openTrade(env: TradeEnv, call: TradeCall, game: number, st
   const band = call.kind === 'inside' ? call.bandBps : 0;
   await env.onBase('Open the trade on Solana', () => progs.base.methods
     .openTrade(new BN(nonce), game, KIND[call.kind], coin, sideOf(call), lev, offset, band, Math.round(lenSecs), new BN(Math.round(stakeUsdc * USDC)))
-    .accountsPartial({ player: wallet, payer: sponsor, trade, vault: TP.vault(trade), playerUsdc: usdcAta(wallet), house: TP.house })
+    .accountsPartial({ player: wallet, payer: sponsor, trade, vault: TP.vault(trade), playerUsdc: usdcAta(wallet), usdcMint: USDC_MINT, house: TP.house })
     .rpc());
   await env.onBase('Hand the trade to the rollup', () => progs.base.methods.delegateTrade(wallet, new BN(nonce))
     .accountsPartial({ payer: sponsor, trade }).remainingAccounts([{ pubkey: NET.erValidator, isSigner: false, isWritable: false }]).rpc());

@@ -79,7 +79,7 @@ async function openAndStart(p: Keypair, o: { kind: Kind; coin?: number; side: 1 
   const trade = T.trade(p.publicKey, nonce);
   const coin = o.coin ?? 0;
   await programFor(p).methods.openTrade(new BN(nonce), 7, o.kind, coin, o.side, o.lev ?? 1, o.offset ?? 0, o.band ?? 0, o.secs, new BN(o.stake ?? STAKE))
-    .accountsPartial({ player: p.publicKey, ...pay, trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), house: T.house }).rpc();
+    .accountsPartial({ player: p.publicKey, ...pay, trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), usdcMint: USDC_MINT, house: T.house }).rpc();
   await sponsorProgram.methods.delegateTrade(p.publicKey, new BN(nonce)).accountsPartial({ ...pay, trade }).remainingAccounts(validatorMeta(validator)).rpc();
   await until('trade on the rollup', 30_000, () => er.getAccountInfo(trade));
   const price = await marketFeed(coin);
@@ -182,7 +182,7 @@ describe('game trades', () => {
       const nonce = 1 + Math.floor(Math.random() * 1e9);
       const trade = T.trade(p.publicKey, nonce);
       return programFor(p).methods.openTrade(new BN(nonce), 1, o.kind, o.coin ?? 0, o.side ?? 1, o.lev ?? 1, o.offset ?? 0, o.band ?? 0, o.secs ?? 30, new BN(o.stake ?? STAKE))
-        .accountsPartial({ player: p.publicKey, ...pay, trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), house: T.house }).rpc();
+        .accountsPartial({ player: p.publicKey, ...pay, trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), usdcMint: USDC_MINT, house: T.house }).rpc();
     };
     await assert.rejects(open({ kind: 0, lev: 101 }), /BadTrade/, '101x');
     await assert.rejects(open({ kind: 0, lev: 10, secs: 5 }), /BadLength/, '5 s');
@@ -202,7 +202,7 @@ describe('game trades', () => {
     const nonce = 1 + Math.floor(Math.random() * 1e9);
     const trade = T.trade(p.publicKey, nonce);
     await programFor(p).methods.openTrade(new BN(nonce), 1, 0, 0, 1, 5, 0, 0, 30, new BN(STAKE))
-      .accountsPartial({ player: p.publicKey, ...pay, trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), house: T.house }).rpc();
+      .accountsPartial({ player: p.publicKey, ...pay, trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), usdcMint: USDC_MINT, house: T.house }).rpc();
     await assert.rejects(sponsorProgram.methods.cancelTrade().accountsPartial({ trade, vault: T.vault(trade), playerUsdc: usdcAta(p.publicKey), house: T.house, rentPayer: sponsor.publicKey }).rpc(), /NotExpired/);
   });
 });
