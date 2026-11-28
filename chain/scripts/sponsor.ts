@@ -469,7 +469,10 @@ function ipLimit(ip: string) {
 }
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', ORIGIN);
+  // CLASHY_APP_ORIGIN may list several exact origins, comma separated (the custom domain and its vercel.app alias)
+  const origin = req.headers.origin;
+  if (ORIGIN === '*') res.setHeader('Access-Control-Allow-Origin', '*');
+  else if (origin && ORIGIN.split(',').includes(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
   res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
