@@ -14,7 +14,7 @@
 | Session keys | `KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5`, executable | [session keys](https://docs.magicblock.gg/pages/tools/session-keys/introduction) |
 | Magic Actions | **Unverified on mainnet.** The magic program exists on the mainnet rollups, but no doc names a network. If an action doesn't land, the app and the crank settle by hand | [magic actions](https://docs.magicblock.gg/pages/ephemeral-rollups-ers/magic-actions/overview) |
 | USDC | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`, 6 decimals | [Solscan](https://solscan.io/token/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v) |
-| Solana RPC | A paid plan: Helius / Triton, or OrbitFlare's free Developer week for Perps & PM participants. MagicBlock's `rpc.magicblock.app/mainnet` is access-restricted | curl |
+| Solana RPC | A paid plan: Helius / Triton, or OrbitFlare's free Developer week for Perps & PM participants. The public `api.mainnet-beta.solana.com` answers browsers with 403 (checked Nov 29 from the web build), so the web app needs a key that allows its domain. MagicBlock's `rpc.magicblock.app/mainnet` is access-restricted | curl, browser |
 
 ## Budget (SOL at $70.40, Coinbase spot, 2026-11-28 20:30 UTC)
 **Fund one address**, the admin key that `bash chain/scripts/mainnet-keys.sh` prints, with the SOL and USDC below. The

@@ -26,7 +26,8 @@ Only these steps need you. Run each command from `projects/clashy/chain` unless 
    - Move the upgrade authority to a Squads multisig (the command is printed at the end).
    - Copy `.keys/mainnet-sponsor.json` and `.keys/mainnet-crank.json` (never the admin key) to the VPS. Fill
      `deploy/mainnet.env` there and run `bash deploy/up.sh mainnet`.
-   - From `app/`: `NETWORK=mainnet bash scripts/build-web.sh`, then deploy `dist-mainnet` to Vercel. In the Privy
+   - Put a paid RPC URL that allows the web domain in `app/env/mainnet.env` (`EXPO_PUBLIC_CLASHY_BASE`); the public one
+     answers browsers with 403. From `app/`: `NETWORK=mainnet bash scripts/build-web.sh`, then deploy `dist-mainnet` to Vercel. In the Privy
      dashboard, add the mainnet web origin.
    - Real stakes stay off until you build with `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`.
 
