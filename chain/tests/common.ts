@@ -401,7 +401,8 @@ export async function ensureSetup(treasuryOwner: PublicKey) {
       await baseProgram.methods.delegateBoard(id).accountsPartial({ authority: authority.publicKey, board: P.board(id) }).remainingAccounts([{ pubkey: LOCAL_ER_VALIDATOR, isSigner: false, isWritable: false }]).rpc();
     }
   }
-  // the rollup clones delegated feeds on first use
+  // the rollup clones delegated feeds on first use (a mainnet fork's delegations never reach the real rollup)
+  if (IS_FORK) return (await baseProgram.account.config.fetch(P.config));
   for (let i = 0; i < COINS.length; i++) await until(`feed ${i} on the rollup`, 30_000, () => er.getAccountInfo(P.feed(i)));
   await until('the calls board on the rollup', 30_000, () => er.getAccountInfo(P.board(FEED_BOARD)));
   await until('the test board on the rollup', 30_000, () => er.getAccountInfo(P.board(TEST_BOARD)));
