@@ -3895,12 +3895,12 @@ pub struct DelegateTrade<'info> {
 pub struct RunTrade<'info> {
     pub signer: Signer<'info>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
     /// Names the trade's price account; the desk stays on Solana and is cloned read-only into the rollup.
     #[account(seeds = [DESK_SEED], bump = desk.bump)]
-    pub desk: Account<'info, Desk>,
+    pub desk: Box<Account<'info, Desk>>,
     #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
-    pub trade: Account<'info, GameTrade>,
+    pub trade: Box<Account<'info, GameTrade>>,
     /// CHECK: validated against the desk's price account for the trade's market.
     pub price: UncheckedAccount<'info>,
 }
@@ -3911,12 +3911,12 @@ pub struct CheckTrade<'info> {
     #[account(mut)]
     pub payer: Signer<'info>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
     /// The edge and the trade's price account; the desk stays on Solana and is cloned read-only into the rollup.
     #[account(seeds = [DESK_SEED], bump = desk.bump)]
-    pub desk: Account<'info, Desk>,
+    pub desk: Box<Account<'info, Desk>>,
     #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
-    pub trade: Account<'info, GameTrade>,
+    pub trade: Box<Account<'info, GameTrade>>,
     /// CHECK: validated against the desk's price account for the trade's market.
     pub price: UncheckedAccount<'info>,
 }
@@ -3927,9 +3927,9 @@ pub struct VoidTrade<'info> {
     #[account(mut)]
     pub payer: Signer<'info>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
     #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
-    pub trade: Account<'info, GameTrade>,
+    pub trade: Box<Account<'info, GameTrade>>,
 }
 
 #[derive(Accounts)]
