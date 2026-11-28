@@ -115,7 +115,7 @@ settled on Solana by a Magic Action. See [docs/GAME-TRADES.md](docs/GAME-TRADES.
 | Program instructions | `init_desk`, `set_desk`, `open_trade`, `delegate_trade`, `start_trade`, `check_trade`, `void_trade`, `settle_trade`, `cancel_trade`, `set_market` (local commits from `4d9a7ff`) |
 | Devnet | **Not deployed.** The upgrade needs about 6 more devnet SOL on the admin key (the RPC faucet is closed). The program on devnet is still the Nov 25 build below. |
 | Games that trade | 36 of 151 on every round, 34 on some rounds, across 36 markets (34 MagicBlock oracle feeds plus 2 Clashy feeds). In 80, no single position matches the game's call; those say so on screen. |
-| Tests | 19/19 program unit tests and 5/5 app pricing tests pass. The 5 on-chain trade tests are written and **not run yet** ([TESTING.md](TESTING.md)) |
+| Tests | 19/19 program unit tests and 5/5 app pricing tests pass. The 5 on-chain trade tests pass on the local MagicBlock stack (Nov 29); devnet waits on the upgrade ([TESTING.md](TESTING.md)) |
 
 ### Devnet deployment
 

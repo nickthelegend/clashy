@@ -36,7 +36,7 @@ The crank is the backup: it checks, settles, voids or cancels anything an app le
 |---|---|
 | Program | Written and unit-tested (19/19). **Not yet on devnet**: the upgrade is blocked on devnet SOL |
 | App | Every engine passes its call; the app's pricing matches the program (5/5 tests); the app type check is clean |
-| On-chain tests | `chain/tests/trades.test.ts` (5) written, **not run yet** |
+| On-chain tests | `chain/tests/trades.test.ts`: **5/5 pass on the local MagicBlock stack** (Nov 29, `chain/evidence/trades-local-nov29.log`); the first run found two bugs, both fixed (the app and tests never passed the USDC mint to `open_trade`; `start_trade`/`check_trade` overflowed the stack until their accounts were boxed). Not yet run on devnet |
 | Coverage | 36 of 151 games trade on every round and 34 on some rounds, across 36 markets (34 MagicBlock oracle feeds plus 2 Clashy feeds); 80 have no single matching position ([docs/GAME-TRADES.md](docs/GAME-TRADES.md)) |
 | Deployment table | Fill in after the devnet upgrade: program upgrade tx, desk and house vault, one settled trade of each kind |
 | Demo video | Not recorded. Script draft: [docs/FILM-PERPS-PM.md](docs/FILM-PERPS-PM.md) |
