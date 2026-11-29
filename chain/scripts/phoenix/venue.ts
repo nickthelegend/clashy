@@ -5,8 +5,7 @@
  * Everything here reads Phoenix's public API or BUILDS unsigned instructions. Nothing signs or sends: the hedger
  * (scripts/phoenix-hedger.ts) signs with the Phoenix trader key in live mode, and the proof tool
  * (scripts/phoenix-sim.ts) runs the built transactions through simulateTransaction on mainnet with signature checks
- * off. Phoenix cannot run on a local fork ("Global configuration must be active"), so simulation against mainnet is
- * the dry run.
+ * off, and scripts/phoenix-fork/run.sh runs them as real transactions on a local mainnet fork (two documented patches).
  *
  * Built on the Rise SDK (@ellipsis-labs/rise) and Phoenix's REST API (perp-api.phoenix.trade), docs.phoenix.trade.
  */

@@ -1,0 +1,53 @@
+{
+  "kind": "Phoenix perps on a local mainnet fork: the house hedge of a real game trade, as real transactions (no real money)",
+  "at": "2026-11-29T09:45:28.877Z",
+  "forkedFromSlot": 475312404,
+  "hedge": {
+    "symbol": "SOL",
+    "side": "long",
+    "notionalUsd": 50,
+    "lots": "71"
+  },
+  "trader": "D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA",
+  "traderPda": "6fn8Wk3z2edBZCnMzTFTR5KZqbUjdxkKLQC7yq4RgYK7",
+  "patches": [
+    "global configuration acknowledged restart slot -> 0 (local LastRestartSlot sysvar)",
+    "Phoenix onboarder Permission copied to a throwaway onboarder key"
+  ],
+  "steps": [
+    {
+      "step": "register",
+      "ok": true,
+      "err": null,
+      "signature": "4VCiNdbWtr4MBgQKP2PUE3VueH2DLcETVPbBiNBRoM9uj8HZEx1Q7qZAGN85x6h5SX6VPci1vrXgLfGgtubmFi7s",
+      "computeUnits": 24782,
+      "slot": 5
+    },
+    {
+      "step": "deposit 50 USDC",
+      "ok": true,
+      "err": null,
+      "signature": "4Vm1T7yfWEKDXDP9smVZuyZMD77JAFFnMcxRq1UoLPAFfrr36gGeieWxc2bYJLsXz9m9FQT45p1mD7XUN17t9td5",
+      "computeUnits": 35236,
+      "slot": 6
+    },
+    {
+      "step": "market buy SOL",
+      "ok": true,
+      "err": null,
+      "signature": "4VeDhbbrUoCWPY46wEMoqMZgGhciG9Vxg8t4tQvWbWjoScpX9pQxX3sRkSLkGdtB2MLFxoqSgrkKMJFZkR1BZPyT",
+      "computeUnits": 172625,
+      "slot": 7
+    },
+    {
+      "step": "reduce-only close",
+      "ok": true,
+      "err": null,
+      "signature": "446egmrDDb1Gwg3ycw7TnQZJwH5YDSEmEQMxs6pBbSrryBYBMrApf5mQsmXmKzajPacFvnVf9LtexkQHzpJM1jgb",
+      "computeUnits": 178830,
+      "slot": 8
+    }
+  ],
+  "finalTrader": "{\"authority\":\"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA\",\"collateralQuoteLots\":\"49958360\",\"flags\":62,\"positions\":[]}",
+  "walletUsdc": "0"
+}

@@ -1,0 +1,91 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+/**
+ * Phoenix on a LOCAL mainnet fork, step 1 of 2 (run by scripts/phoenix-fork/run.sh): read the live mainnet accounts the
+ * house trader's flows touch (read-only), patch two things so Phoenix runs on a local validator, and write them as
+ * --account files plus the instructions (flows.json):
+ *   - the global configuration's acknowledged restart slot (u64 at byte 1096) is set to 0: Phoenix only counts the
+ *     exchange as active when it equals the LastRestartSlot sysvar, which is 0 on a local validator;
+ *   - onboarding needs Phoenix's onboarder signature: its Permission account is copied to the address for our own
+ *     throwaway onboarder key (the delegated key patched in the bytes), and the register instruction re-pointed at it.
+ * The trader is a throwaway key with 50 USDC written into its token account. Its order size is the house hedge of a
+ * real game trade (scripts/phoenix/hedge.ts): a 10x SOL long on a 5 USDC stake.
+ */
+import fs from 'node:fs';
+process.chdir(process.env.PHOENIX_FORK_DIR!);
+import { Connection, Keypair, PublicKey, TransactionInstruction } from '@solana/web3.js';
+import * as R from '@ellipsis-labs/rise';
+import * as V from '../phoenix/venue.ts';
+import { readFileSync } from 'node:fs';
+import { hedgeFor, KIND, SIDE } from '../phoenix/hedge.ts';
+if (!process.env.CLASHY_PHOENIX_RPC) throw new Error('Setup required: CLASHY_PHOENIX_RPC (a mainnet RPC, read-only here)');
+const c = new Connection(process.env.CLASHY_PHOENIX_RPC, 'confirmed');
+const kp = (f: string) => { if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify([...Keypair.generate().secretKey])); return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(f, 'utf8')))); };
+const trader = kp('trader.json'), onb = kp('onboarder.json');
+const T = trader.publicKey.toBase58();
+const ACK = BigInt(process.env.ACK ?? '0');
+
+const reg = await V.buildRegister(T);
+// The onboarding ix: signer = Phoenix onboarder, writable permission PDA. Decode it and re-point at our own onboarder.
+const ix2 = reg.instructions[1];
+const realOnb = ix2.keys.find(k => k.isSigner)!.pubkey;
+const realPermKey = ix2.keys.find(k => k.isWritable && !k.pubkey.equals(new PublicKey(reg.traderPda)))!.pubkey;
+const permAcc = (await c.getAccountInfo(realPermKey))!;
+const perm: any = R.decodePermission(permAcc.data);
+console.log('onboarder', realOnb.toBase58(), 'perm', realPermKey.toBase58(), JSON.stringify(perm, (_k, v) => typeof v === 'bigint' ? v.toString() : v));
+const myPerm = new PublicKey(await R.getPhoenixPermissionAddress(perm.permissionAuthority, onb.publicKey.toBase58() as any));
+const permData = Buffer.from(permAcc.data);
+const off = permData.indexOf(realOnb.toBuffer()); if (off < 0) throw new Error('delegatedKey not found in permission bytes');
+onb.publicKey.toBuffer().copy(permData, off);
+console.log('permission delegatedKey offset', off, '-> our PDA', myPerm.toBase58());
+const swap = (ix: TransactionInstruction) => new TransactionInstruction({ programId: ix.programId, data: ix.data,
+  keys: ix.keys.map(k => k.pubkey.equals(realOnb) ? { ...k, pubkey: onb.publicKey } : k.pubkey.equals(realPermKey) ? { ...k, pubkey: myPerm } : k) });
+const register = reg.instructions.map(swap);
+
+const deposit = await V.depositInstructions(T, 50);
+const DESK = JSON.parse(readFileSync(`${process.env.PHOENIX_FORK_DIR}/../markets.json`, 'utf8')).markets;
+const h = hedgeFor({ kind: KIND.PERP, side: SIDE.LONG, lev: 10, stake: 5_000_000, multBps: 0, offsetBps: 0, lenSecs: 60, market: DESK.findIndex((m: any) => m.sym === 'SOL') }, DESK, (await V.perpMarkets()) as any);
+if (!h.hedge) throw new Error('no hedge for the sample trade');
+const { lots: hedgeLots } = await V.lotsFor(h.symbol, h.notionalUsd);
+console.log(`hedge of a 10x SOL long on 5 USDC: ${h.side} ${h.notionalUsd} USD = ${hedgeLots} lots`);
+const buy = await V.marketOrder({ authority: T, market: 'SOL', side: 'long', lots: process.env.LOTS ? BigInt(process.env.LOTS) : hedgeLots });
+const close = await V.marketOrder({ authority: T, market: 'SOL', side: 'short', lots: process.env.LOTS ? BigInt(process.env.LOTS) : hedgeLots, reduceOnly: true });
+console.log('buy', buy.lots, 'lots =', buy.baseUnits, 'SOL @~', buy.entryPrice.toFixed(3), 'limit', buy.limitPrice.toFixed(3), 'close limit', close.limitPrice.toFixed(3));
+const flows = { register, deposit, buy: [buy.instruction], close: [close.instruction] };
+const ser = (ixs: TransactionInstruction[]) => ixs.map(i => ({ programId: i.programId.toBase58(), data: Buffer.from(i.data).toString('base64'), keys: i.keys.map(k => ({ ...k, pubkey: k.pubkey.toBase58() })) }));
+fs.writeFileSync('flows.json', JSON.stringify(Object.fromEntries(Object.entries(flows).map(([k, v]) => [k, ser(v)])), null, 1));
+
+// every account the flows touch (minus our fresh keys / PDAs that don't exist yet)
+const keys = new Set<string>();
+for (const ixs of Object.values(flows)) for (const ix of ixs) { keys.add(ix.programId.toBase58()); ix.keys.forEach(k => keys.add(k.pubkey.toBase58())); }
+for (const s of ['SysvarLastRestartS1ot1111111111111111111111', T, onb.publicKey.toBase58(), myPerm.toBase58()]) keys.delete(s);
+const list = [...keys].map(k => new PublicKey(k));
+const infos: any[] = [];
+for (let i = 0; i < list.length; i += 100) infos.push(...await c.getMultipleAccountsInfo(list.slice(i, i + 100)));
+fs.rmSync('accounts', { recursive: true, force: true }); fs.mkdirSync('accounts');
+const BUILTIN = new Set(['11111111111111111111111111111111', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', 'ComputeBudget111111111111111111111111111111', 'Sysvar1nstructions1111111111111111111111111', 'SysvarRent111111111111111111111111111111111', 'SysvarC1ock11111111111111111111111111111111']);
+const programs: string[] = []; let missing: string[] = [], bytes = 0;
+const write = (pk: string, a: { lamports: number; data: Buffer; owner: string; executable: boolean }) => {
+  bytes += a.data.length;
+  fs.writeFileSync(`accounts/${pk}.json`, JSON.stringify({ pubkey: pk, account: { lamports: a.lamports, data: [a.data.toString('base64'), 'base64'], owner: a.owner, executable: a.executable, rentEpoch: 0, space: a.data.length } }));
+};
+for (let i = 0; i < list.length; i++) {
+  const pk = list[i].toBase58(), a = infos[i];
+  if (BUILTIN.has(pk)) continue;
+  if (!a) { missing.push(pk); continue; }
+  if (a.executable) { // upgradeable program: dump the ELF, load it with --bpf-program
+    const pd = new PublicKey(a.data.subarray(4, 36)); const pda = (await c.getAccountInfo(pd))!;
+    fs.writeFileSync(`accounts/${pk}.so`, pda.data.subarray(45)); programs.push(pk); continue;
+  }
+  let data = Buffer.from(a.data);
+  if (pk === '2zskx2iyCvb6Stg7RBZkt1f6MrF4dpYtMG3yMvKwqtUZ') { console.log('global config ackRestart', data.readBigUInt64LE(1096), '->', ACK); data.writeBigUInt64LE(ACK, 1096); }
+  write(pk, { lamports: a.lamports, data, owner: a.owner.toBase58(), executable: false });
+}
+write(myPerm.toBase58(), { lamports: permAcc.lamports, data: permData, owner: permAcc.owner.toBase58(), executable: false });
+// 50 USDC in the trader's ATA (an SPL token account written directly)
+const USDC = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'), TOK = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
+const ata = PublicKey.findProgramAddressSync([trader.publicKey.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
+const t = Buffer.alloc(165); USDC.toBuffer().copy(t, 0); trader.publicKey.toBuffer().copy(t, 32); t.writeBigUInt64LE(50_000_000n, 64); t[108] = 1;
+write(ata.toBase58(), { lamports: 2039280, data: t, owner: TOK.toBase58(), executable: false });
+const slot = await c.getSlot('confirmed');
+fs.writeFileSync('meta.json', JSON.stringify({ hedge: { symbol: h.symbol, side: h.side, notionalUsd: h.notionalUsd, lots: hedgeLots.toString() }, trader: T, onboarder: onb.publicKey.toBase58(), traderPda: reg.traderPda, ata: ata.toBase58(), programs, missing, slot }, null, 1));
+console.log('accounts', list.length, 'written', fs.readdirSync('accounts').length, 'MB', (bytes / 1e6).toFixed(1), 'programs', programs, 'missing (created by the flows?)', missing, 'slot', slot);
