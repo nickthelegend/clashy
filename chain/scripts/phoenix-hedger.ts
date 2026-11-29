@@ -140,6 +140,17 @@ async function send(instructions: Awaited<ReturnType<typeof phx.marketOrder>>['i
   return { simulated: false, ok: !r.value.err, err: r.value.err, sig, slot: undefined, units: null };
 }
 
+/** A Jupiter spot step, retried with a fresh quote and wider slippage when the route's price moved before it ran
+ * (Jupiter's 6001 SlippageToleranceExceeded): memes can move between the quote and the fill. */
+async function spotRetry<T extends { ok: boolean; err?: unknown }>(attempt: (slippageBps: number) => Promise<T>): Promise<T & { attempts: number }> {
+  let r!: T;
+  for (let i = 0; i < 3; i++) {
+    r = await attempt(200 + i * 100);
+    if (r.ok || !JSON.stringify(r.err ?? '').includes('6001')) return { ...r, attempts: i + 1 };
+  }
+  return { ...r, attempts: 3 };
+}
+
 /** A Jupiter-built v0 transaction: simulated in simulate mode, signed by the house trader and sent in live mode. */
 async function sendTx(tx: any, latest: { blockhash: string; lastValidBlockHeight: number }, who: string) {
   if (MODE === 'simulate') {
@@ -216,8 +227,11 @@ async function tick() {
             basis: route.basis, reason: r.ok ? undefined : String(r.err), open: { ...r, entryPrice: q.avgPrice } };
         } else if (route.venue === 'jupiter-spot') {
           const who = MODE === 'live' ? trader!.publicKey.toBase58() : USDC_SIM_AS;
-          const sw = await jup.spotSwap({ connection: conn!, taker: who, inputMint: jup.USDC_MINT, outputMint: route.mint, amount: BigInt(Math.round(route.notionalUsd * 1e6)), slippageBps: 200 });
-          const r = await sendTx(sw.tx, sw.latest, who);
+          let sw!: Awaited<ReturnType<typeof jup.spotSwap>>;
+          const r = await spotRetry(async (slippageBps) => {
+            sw = await jup.spotSwap({ connection: conn!, taker: who, inputMint: jup.USDC_MINT, outputMint: route.mint, amount: BigInt(Math.round(route.notionalUsd * 1e6)), slippageBps });
+            return sendTx(sw.tx, sw.latest, who);
+          });
           journal[key] = { ...base, venue: route.venue, state: r.ok ? 'open' : 'failed', symbol: route.symbol, side: 'long', mint: route.mint, notionalUsd: route.notionalUsd,
             boughtMin: sw.outAmount.toString(), approx: route.approx, basis: route.basis, open: { ...r, entryPrice: route.notionalUsd / Number(sw.outAmount) } };
         } else {
@@ -284,13 +298,19 @@ async function tick() {
         const who = MODE === 'live' ? trader!.publicKey.toBase58() : USDC_SIM_AS;
         if (MODE === 'simulate') {
           // nothing was really bought, so the close is proven as buy + sell back in one simulated transaction
-          const rt = await jup.spotRoundTrip({ connection: conn!, taker: who, mint: e.mint!, usdc: BigInt(Math.round(e.notionalUsd! * 1e6)), slippageBps: 200 });
-          const s = await phx.simulate(conn!, rt.tx);
+          let rt!: Awaited<ReturnType<typeof jup.spotRoundTrip>>;
+          const s = await spotRetry(async (slippageBps) => {
+            rt = await jup.spotRoundTrip({ connection: conn!, taker: who, mint: e.mint!, usdc: BigInt(Math.round(e.notionalUsd! * 1e6)), slippageBps });
+            return phx.simulate(conn!, rt.tx);
+          });
           e.close = { simulated: true, ok: s.ok, err: s.err, units: s.unitsConsumed, slot: s.slot, as: who, exitPrice: Number(rt.sellOutUsdc) / Number(rt.boughtMin) };
           e.pnlUsd = Number(rt.sellOutUsdc) / 1e6 * Number(rt.buyOut) / Number(rt.boughtMin) - e.notionalUsd!;
         } else {
-          const sw = await jup.spotSwap({ connection: conn!, taker: who, inputMint: e.mint!, outputMint: jup.USDC_MINT, amount: BigInt(e.boughtMin!), slippageBps: 200 });
-          const r = await sendTx(sw.tx, sw.latest, who);
+          let sw!: Awaited<ReturnType<typeof jup.spotSwap>>;
+          const r = await spotRetry(async (slippageBps) => {
+            sw = await jup.spotSwap({ connection: conn!, taker: who, inputMint: e.mint!, outputMint: jup.USDC_MINT, amount: BigInt(e.boughtMin!), slippageBps });
+            return sendTx(sw.tx, sw.latest, who);
+          });
           e.close = { ...r, exitPrice: Number(sw.outAmount) / Number(e.boughtMin) };
           e.pnlUsd = Number(sw.outAmount) / 1e6 - e.notionalUsd!;
         }
