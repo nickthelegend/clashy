@@ -114,10 +114,13 @@ describe('every route, end to end on the cluster', () => {
 
   test('a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up"', { timeout: 15 * 60_000 }, async () => {
     const p = await newPlayer();
-    const { trade, price } = await open(p, { kind: 1, market: mkt('BTC'), side: 1, secs: 300 });
-    // start exactly on the next 5-minute boundary, when the next Up/Down round opens
-    const next = Math.ceil(Date.now() / 300_000) * 300_000;
+    // start exactly on the next 5-minute boundary, when the next Up/Down round opens. Open the trade only about a minute
+    // before it: the crank cancels a trade that isn't started within 120 s of opening (crank.ts TRADE_SETUP_SECS).
+    let next = Math.ceil(Date.now() / 300_000) * 300_000;
+    if (next - Date.now() < 75_000) next += 300_000;
     console.log(`  waiting ${Math.round((next - Date.now()) / 1000)} s for the ${new Date(next).toISOString()} window`);
+    await sleep(Math.max(0, next - Date.now() - 60_000));
+    const { trade, price } = await open(p, { kind: 1, market: mkt('BTC'), side: 1, secs: 300 });
     await sleep(Math.max(0, next - Date.now()) + 3000);
     await start(p, trade, price);
     const h = await hedgeState(trade, ['open', 'failed', 'skipped'], 120_000);
