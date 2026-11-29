@@ -11,6 +11,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Connection, PublicKey } from '@solana/web3.js';
 import * as jup from './venues/jupiter.ts';
+import * as pac from './venues/pacifica.ts';
+import { Keypair } from '@solana/web3.js';
 import { MAINNET_GENESIS } from './phoenix/venue.ts';
 
 const rpc = process.env.CLASHY_PHOENIX_RPC;
@@ -42,7 +44,7 @@ async function step(name: string, fn: () => Promise<any>) {
 // 1. Jupiter spot: a 5 USDC stake at 5x is 25 USDC of the meme, bought then sold back in one transaction
 for (const [sym, mint] of Object.entries(spotMints as Record<string, string>)) {
   await step(`spot hedge round trip: 25 USDC -> ${sym} -> USDC in one transaction (Jupiter /swap/v2/build, as ${USDC_HOLDER.slice(0, 6)}…)`, async () => {
-    const s = await jup.spotRoundTrip({ connection: conn, taker: USDC_HOLDER, mint, usdc: 25_000_000n, slippageBps: 100 });
+    const s = await jup.spotRoundTrip({ connection: conn, taker: USDC_HOLDER, mint, usdc: 25_000_000n, slippageBps: 200 });
     return { ...(await sim(s.tx)), symbol: sym, mint, txBytes: s.size, boughtAtLeast: s.boughtMin.toString(), soldBackForUsdc: Number(s.sellOutUsdc) / 1e6,
       // the sell spends only the buy's guaranteed minimum, so the slippage buffer of tokens is kept, not lost
       keptTokens: (s.buyOut - s.boughtMin).toString(), usdcNotSoldBack: +(25 - Number(s.sellOutUsdc) / 1e6).toFixed(6),
@@ -60,6 +62,28 @@ await step('prediction: buy 5 USDC of "Up" in the open BTC Up/Down round (Jupite
   const o = await jup.predictionOrder({ owner: USDC_HOLDER, marketId: btc.upOutcome, depositUsd: 5 });
   return { ...(await sim(o.tx)), round: btc.title, minutes: btc.minutes, marketId: btc.upOutcome, upPriceUsd: btc.upPriceUsd, executionModel: o.executionModel,
     note: o.executionModel ? 'atomic' : 'keeper-filled: the transaction creates the order and its escrow; Jupiter\'s keeper fills it on the venue', contractsMicro: o.order?.contractsMicro ?? null, actor: USDC_HOLDER };
+});
+
+// 3. Pacifica (shorts on memes Phoenix doesn't list; gold and silver): the hedge priced on the live book, and the order
+// signing checked against Pacifica's testnet API (a throwaway wallet: a correct signature gets past verification and is
+// stopped only by "first deposit"; a forged one is refused)
+const pm = await pac.markets();
+for (const [sym, side, usd] of [['WIF', 'short', 25], ['TRUMP', 'short', 25], ['PENGU', 'short', 25], ['USELESS', 'short', 25], ['XAU', 'long', 50], ['XAG', 'long', 50]] as const) {
+  await step(`pacifica: ${side} ${usd} USD of ${sym}, priced on the live book`, async () => {
+    const m = pm.find((x) => x.symbol === sym);
+    if (!m) throw new Error(`Pacifica doesn't list ${sym}`);
+    const q = await pac.quote(sym, side, usd, m.lotSize);
+    return { ok: true, venue: 'pacifica', symbol: sym, side, amount: q.amount, avgPrice: q.avgPrice, worstPrice: q.worstPrice, notionalUsd: q.notionalUsd, minOrderUsd: m.minOrderUsd, maxLeverage: m.maxLeverage };
+  });
+}
+await step('pacifica: order signing accepted by the testnet API (stopped only at "first deposit"); a forged signature refused', async () => {
+  const kp = Keypair.generate();
+  const testnet = 'https://test-api.pacifica.fi';
+  const post = (body: any) => fetch(`${testnet}/api/v1/orders/create_market`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
+  const good = await post(pac.signed(kp, 'create_market_order', { symbol: 'WIF', amount: '200', side: 'ask', slippage_percent: '1', reduce_only: false, client_order_id: crypto.randomUUID() }));
+  const forged = await post({ ...pac.signed(kp, 'create_market_order', { symbol: 'WIF', amount: '200', side: 'ask', slippage_percent: '1', reduce_only: false, client_order_id: crypto.randomUUID() }), amount: '201' });
+  const ok = good.status === 403 && /first deposit/i.test(good.body.error ?? '') && forged.status === 400 && /signature/i.test(forged.body.error ?? '');
+  return { ok, testnet, signedOrder: { status: good.status, error: good.body.error }, tamperedOrder: { status: forged.status, error: forged.body.error } };
 });
 
 out.finished = new Date().toISOString();

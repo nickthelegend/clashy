@@ -1,8 +1,9 @@
 // MIT · Copyright (c) 2026 Nivesh Gajengi
 // End to end: real game trades on the cluster (devnet: Solana + MagicBlock's TEE rollup + oracle + Magic Actions) while
 // the hedger (scripts/phoenix-hedger.ts, started separately on :8792) routes each live trade to its real Solana venue.
-// One trade per route: Phoenix perps, Jupiter spot, Jupiter Prediction (a 5-minute "BTC ends above its start" call
-// opened on the Up/Down round's clock window), and paper (a short on a spot-only meme, an inside-the-band call).
+// One trade per route: Phoenix perps, Jupiter spot, Pacifica perps (a short on a meme Phoenix doesn't list), a dynamic
+// Phoenix delta hedge (an inside-the-band call), and Jupiter Prediction (a 5-minute "BTC ends above its start" call
+// opened on the Up/Down round's clock window).
 //   source .devnet.env && CLASHY_TEST_USDC_FROM=... npx tsx --test --test-concurrency=1 tests/venues-e2e.test.ts
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -92,16 +93,23 @@ describe('every route, end to end on the cluster', () => {
     assert.equal(c.state, 'closed');
   });
 
-  test('a WIF short and a BTC inside-the-band call -> paper, with the reason', async () => {
+  test('a WIF short -> Pacifica perps; a BTC inside-the-band call -> a dynamic delta hedge on Phoenix', async () => {
     const p = await newPlayer();
-    const a = await open(p, { kind: 0, market: mkt('WIF'), side: 2, lev: 5, secs: 15 });
+    const a = await open(p, { kind: 0, market: mkt('WIF'), side: 2, lev: 5, secs: 20 });
     await start(p, a.trade, a.price);
     const b = await open(p, { kind: 2, market: mkt('BTC'), side: 1, band: 5, secs: 60 });
     await start(p, b.trade, b.price);
-    const ha = await hedgeState(a.trade, ['skipped']); const hb = await hedgeState(b.trade, ['skipped']);
-    console.log(`  WIF short: ${ha.venue} (${ha.reason})\n  BTC inside: ${hb.venue} (${hb.reason})`);
-    assert.equal(ha.venue, 'paper'); assert.equal(hb.venue, 'paper');
+    const ha = await hedgeState(a.trade, ['open', 'closed', 'failed']); const hb = await hedgeState(b.trade, ['open', 'closed', 'failed']);
+    console.log(`  WIF short: ${ha.venue} ${ha.state} ${ha.side} ${ha.amount} ${ha.symbol} @ ${ha.open?.entryPrice} (${ha.open?.as ?? ''})`);
+    console.log(`  BTC inside: ${hb.venue} ${hb.state} payout ${hb.payoutUsd} cap ${hb.capUsd}`);
+    assert.equal(ha.venue, 'pacifica-perp'); assert.ok(ha.open.ok);
+    assert.equal(hb.venue, 'phoenix-delta'); assert.ok(hb.open.ok);
     await settle(a.trade, a.price); await settle(b.trade, b.price);
+    const ca = await hedgeState(a.trade, ['closed', 'failed']); const cb = await hedgeState(b.trade, ['closed', 'failed']);
+    console.log(`  WIF short closed: ${ca.close?.ok} exit ${ca.close?.exitPrice} pnl ${ca.pnlUsd}`);
+    console.log(`  BTC inside closed: ${cb.state}, ${cb.rebalances?.length ?? 0} rebalances: ${(cb.rebalances ?? []).map((r: any) => `${r.fromLots}->${r.toLots} (${r.targetUsd} USD, ${r.ok ? 'ok' : 'failed'})`).join(', ')}`);
+    assert.equal(ca.state, 'closed'); assert.equal(cb.state, 'closed');
+    assert.ok((cb.rebalances ?? []).every((r: any) => r.ok), 'every rebalance order simulated OK');
   });
 
   test('a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up"', { timeout: 15 * 60_000 }, async () => {

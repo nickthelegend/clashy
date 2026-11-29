@@ -1,7 +1,14 @@
-PASS spot hedge round trip: 25 USDC -> WIF -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…) 130283 
-PASS spot hedge round trip: 25 USDC -> TRUMP -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…) 207465 
-PASS spot hedge round trip: 25 USDC -> PENGU -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…) 227175 
-PASS spot hedge round trip: 25 USDC -> USELESS -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…) 113080 
-live Up/Down rounds: 4 (BTC 15m, ETH 15m, ETH 5m, BTC 5m)
-PASS prediction: buy 5 USDC of "Up" in the open BTC Up/Down round (Jupiter /prediction/v1/orders) 94979 
-5/5 simulated OK -> docs/proof/venues-sim.json
+PASS spot hedge round trip: 25 USDC -> WIF -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…) 211520 
+PASS spot hedge round trip: 25 USDC -> TRUMP -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…) 230176 
+PASS spot hedge round trip: 25 USDC -> PENGU -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…) 227126 
+PASS spot hedge round trip: 25 USDC -> USELESS -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…) 113067 
+live Up/Down rounds: 4 (BTC 15m, BTC 5m, ETH 5m, ETH 15m)
+PASS prediction: buy 5 USDC of "Up" in the open BTC Up/Down round (Jupiter /prediction/v1/orders) 82920 
+PASS pacifica: short 25 USD of WIF, priced on the live book  
+PASS pacifica: short 25 USD of TRUMP, priced on the live book  
+PASS pacifica: short 25 USD of PENGU, priced on the live book  
+PASS pacifica: short 25 USD of USELESS, priced on the live book  
+PASS pacifica: long 50 USD of XAU, priced on the live book  
+PASS pacifica: long 50 USD of XAG, priced on the live book  
+PASS pacifica: order signing accepted by the testnet API (stopped only at "first deposit"); a forged signature refused  
+12/12 simulated OK -> docs/proof/venues-sim.json
