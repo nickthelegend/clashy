@@ -84,11 +84,15 @@ export function useGameTrade() {
 }
 
 type Hedge = {
+  venue?: 'phoenix-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
+  prediction?: { outcome: 'up' | 'down'; shares: number; depositUsd: number };
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting' | 'unknown'; reason?: string; setupRequired?: string | null;
   symbol?: string; side?: 'long' | 'short'; baseUnits?: number; notionalUsd?: number; approx?: boolean; pnlUsd?: number;
   open?: { simulated?: boolean; ok: boolean; entryPrice?: number; sig?: string }; close?: { simulated?: boolean; ok: boolean; exitPrice?: number; sig?: string };
 };
-/** The house's mirror position for this trade on Phoenix's perps order book (Solana mainnet), read from the hedger. */
+const VENUE: Record<string, string> = { 'phoenix-perp': 'Phoenix perps', 'jupiter-spot': 'Jupiter spot', 'jupiter-prediction': 'Jupiter Prediction', paper: 'Paper' };
+/** The house's mirror position for this trade on a real Solana venue (Phoenix perps, Jupiter spot or Jupiter
+ * Prediction, routed by chain/scripts/venues/route.ts), read from the hedger. */
 function PhoenixLine({ trade, done }: { trade: PublicKey; done: boolean }) {
   const [h, setH] = useState<Hedge | null | 'offline'>(null);
   useEffect(() => {
@@ -101,15 +105,19 @@ function PhoenixLine({ trade, done }: { trade: PublicKey; done: boolean }) {
   if (!h) return null;
   let text: string, color: string = C.muted, link: string | undefined;
   const fmt = (n?: number) => (n == null ? '?' : n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : n.toPrecision(4));
-  if (h === 'offline') text = 'Phoenix hedge: Setup required (the hedger is not running on this network)';
-  else if (h.state === 'unknown' || h.state === 'waiting') text = h.reason ?? (h.setupRequired ? `Phoenix hedge: Setup required: ${h.setupRequired}` : done ? 'Phoenix hedge: none for this round' : 'Phoenix hedge: placing…');
-  else if (h.state === 'skipped') text = `Phoenix: no order (${h.reason})`;
-  else if (h.state === 'failed') { text = `Phoenix order failed: ${h.reason ?? 'see the hedger log'}`; color = C.down; }
+  const v = h !== 'offline' && h.venue ? VENUE[h.venue] : 'Real venue';
+  if (h === 'offline') text = 'Real venue: Setup required (the hedger is not running on this network)';
+  else if (h.state === 'unknown' || h.state === 'waiting') text = h.reason ?? (h.setupRequired ? `${v}: Setup required: ${h.setupRequired}` : done ? `${v}: none for this round` : `${v}: placing…`);
+  else if (h.state === 'skipped') text = `${v}: ${h.reason}`;
+  else if (h.state === 'failed') { text = `${v} order failed: ${h.reason ?? 'see the hedger log'}`; color = C.down; }
   else {
     const sim = h.open?.simulated ? ' · simulated on mainnet, nothing sent' : '';
-    const size = `${h.side} ${fmt(h.baseUnits)} ${h.symbol}-PERP${h.approx ? ' ≈' : ''}`;
-    text = h.state === 'open' ? `Phoenix: ${size} @ ${fmt(h.open?.entryPrice)}${sim}`
-      : `Phoenix: ${size} ${fmt(h.open?.entryPrice)} → ${fmt(h.close?.exitPrice)}, ${(h.pnlUsd ?? 0) >= 0 ? '+' : '−'}$${Math.abs(h.pnlUsd ?? 0).toFixed(4)}${sim}`;
+    const size = h.venue === 'jupiter-prediction' ? `${h.prediction?.outcome === 'up' ? 'Up' : 'Down'} ${fmt(h.prediction?.shares)} shares in ${h.symbol}`
+      : h.venue === 'jupiter-spot' ? `bought $${fmt(h.notionalUsd)} of ${h.symbol}${h.approx ? ' ≈' : ''}`
+      : `${h.side} ${fmt(h.baseUnits)} ${h.symbol}-PERP${h.approx ? ' ≈' : ''}`;
+    const at = h.venue === 'phoenix-perp' && h.open?.entryPrice != null ? ` @ ${fmt(h.open.entryPrice)}` : '';
+    text = h.state === 'open' || h.venue === 'jupiter-prediction' ? `${v}: ${size}${at}${sim}`
+      : `${v}: ${size}, ${(h.pnlUsd ?? 0) >= 0 ? '+' : '−'}$${Math.abs(h.pnlUsd ?? 0).toFixed(4)}${sim}`;
     color = C.ink;
     link = h.close?.sig ?? h.open?.sig;
   }
