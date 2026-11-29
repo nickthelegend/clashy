@@ -1,0 +1,25 @@
+== 2026-11-29T08:34:32Z devnet upgrade: game trades (sha256 51d4259745ec5649…, 1767536 bytes)
+12.021166915 SOL
+
+Extended Program Id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS by 200000 bytes
+
+Data Length: 1805240 (0x1b8bb8) bytes
+Program Id: FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS
+Signature: 4CC8FbvdehadXHnK9uin7EgSQtFKz5J198nDeJ8kAdW3XASCGoSDh8UEBBY3yTEcpRdn1YyhDqj7Hn8WDueyQqh6
+Authority: 6XdpT4cYBZBMMNXnxzoRYWMxtQk3FuooB98bAp79nYbe
+Last Deployed In Slot: 527528893
+Data Length: 1805240 (0x1b8bb8) bytes
+10.995837336 SOL
+
+desk opened: 9KMvJYYvbCixTwVDjcrFk5MX7RkxDdFMhrna9Hibcav3 · house vault ruiBKq1jngEVyRDxDCi2A3vuFAAmhew46hYQN4WSHw1
+edge 300 bps · cap 10x · 36 markets, 60 s volatility in bps ('-' = perps only): SOL 9, BTC 6, ETH 9, AAPL -, AAVE 11, ADA 8, AVAX 9, BNB 6, BONK 30, DOGE 8, ENA 16, FARTCOIN 37, HYPE 12, JUP 197, LINK 11, LTC 7, NEAR 11, NVDA -, ONDO 14, PENGU 13, PEPE 23, RENDER 12, SHIB 19, SUI 9, TAO 9, TRUMP 19, TSLA -, UNI 12, USELESS 15, WIF 17, XAG -, XAU -, XRP 7, ZEC 18, SPY -, GOOGL -
+house vault holds 0 test USDC
+clashy-chain-services:latest
+clashy-social:latest
+}
+
+Node.js v24.22.3
+bigint: Failed to load bindings, pure JS will be used (try npm run rebuild?)
+minted 2000 test USDC to the house vault: 4RtAmT3BKboviHoePN3iN1BCKcs7fUdwvBJWJ2BQKwFVhUi45VJNg6xhHqZMNqKQCwoSCVN8g2NkA5j7jULNU7PE
+house vault 2000 test USDC
+minted 1000 test USDC to the admin wallet for the devnet test players: 5Epv88cLPpjK94rWEbTojEZQ4SRbqXqztDA3m8UASjaTDfKghkcd3qbPVLPskkxNEq69scxgFU8aHhKdzotmc5V

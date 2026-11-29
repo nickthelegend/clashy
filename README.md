@@ -105,7 +105,7 @@ transactions). Every evidence file is listed in [docs/README.md](docs/README.md#
 > written after kickoff, on Nov 24-25 (from Nov 24 20:29 UTC). The commit ranges are in [Before and after kickoff](#before-and-after-kickoff).
 > Check the event rules before submitting.
 
-### Game trades (Nov 27, 2026): written, not deployed yet
+### Game trades: live on Solana devnet since Nov 29, 2026 (upgrade at slot 527528893)
 Every mini-game round can now open a real position matching the player's call. The program side is a perp or a yes/no
 prediction against a fully covered house desk. It is scored on the MagicBlock rollup against MagicBlock's oracle and
 settled on Solana by a Magic Action. See [docs/GAME-TRADES.md](docs/GAME-TRADES.md).
@@ -113,9 +113,9 @@ settled on Solana by a Magic Action. See [docs/GAME-TRADES.md](docs/GAME-TRADES.
 | | |
 |---|---|
 | Program instructions | `init_desk`, `set_desk`, `open_trade`, `delegate_trade`, `start_trade`, `check_trade`, `void_trade`, `settle_trade`, `cancel_trade`, `set_market` (local commits from `4d9a7ff`) |
-| Devnet | **Not deployed.** The upgrade needs about 6 more devnet SOL on the admin key (the RPC faucet is closed). The program on devnet is still the Nov 25 build below. |
+| Devnet | **Deployed Nov 29** (program extended to 1,805,240 bytes and upgraded, [upgrade tx](https://explorer.solana.com/tx/4CC8FbvdehadXHnK9uin7EgSQtFKz5J198nDeJ8kAdW3XASCGoSDh8UEBBY3yTEcpRdn1YyhDqj7Hn8WDueyQqh6?cluster=devnet)); desk `9KMvJYYv…` with 36 markets and a 2,000 test-USDC house. The change is additive: two new account types, no existing account changed, and the devnet live check passes after it. Desk transactions: [docs/proof/devnet-trades-nov29.json](docs/proof/devnet-trades-nov29.json) |
 | Games that trade | 36 of 151 on every round, 34 on some rounds, across 36 markets (34 MagicBlock oracle feeds plus 2 Clashy feeds). In 80, no single position matches the game's call; those say so on screen. |
-| Tests | 19/19 program unit tests and 5/5 app pricing tests pass. The 6 on-chain trade tests pass on the local MagicBlock stack (Nov 29); devnet waits on the upgrade ([TESTING.md](TESTING.md)) |
+| Tests | 19/19 program unit tests and 5/5 app pricing tests pass. The 6 on-chain trade tests pass **on devnet** against MagicBlock's TEE rollup and oracle, settled by Magic Actions (Nov 29, e.g. a 10x SOL long +0.68% paid 5.033 USDC on 5), and on the local MagicBlock stack ([TESTING.md](TESTING.md)) |
 | **Real order book (Nov 29)** | Every live game trade is mirrored on **Phoenix perps** (Solana mainnet's on-chain order book) by the house hedger: stake × leverage for a perp, the delta for a yes/no call, closed reduce-only at the bell. Each round's strip shows the Phoenix order. Mainnet dry run: register, deposit, seven real game-trade hedges (SOL, BTC, ETH, NVDA, FARTCOIN, kBONK, a yes/no call) and withdraw, **10/10 simulated OK on mainnet** with nothing sent ([docs/proof/phoenix-sim.json](docs/proof/phoenix-sim.json)). Live mode waits on a funded Phoenix trader: "Setup required" until then ([docs/SYSTEM-DESIGN.md §7](docs/SYSTEM-DESIGN.md)) |
 
 ### Mainnet: ready, not deployed (Nick's step)

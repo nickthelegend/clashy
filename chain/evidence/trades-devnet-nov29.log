@@ -1,0 +1,19 @@
+  perp SOL 10x long: entry 6987500000 exit 6992306327 pnl 68 bps payout 5032980 fee 1020 (magic action)
+▶ game trades
+  ✔ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (20012.250167ms)
+  above-no SOL: strike 6990435849 exit 6991307212 payout 0 (magic action)
+  ✔ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (19221.681375ms)
+  inside BTC ±10 bps: [5863102029000, 5874839971000] exit 5868143500989 payout 7103500 (magic action)
+  ✔ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (23599.764209ms)
+  ✔ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (4909.154166ms)
+  ✔ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (4779.297083ms)
+  ✔ the admin can take free USDC out of the house; nobody else can, and never more than it holds (5179.59175ms)
+✔ game trades (85710.367417ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90765.938917

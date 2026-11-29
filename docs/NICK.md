@@ -3,13 +3,10 @@
 Only these steps need you. Run each command from `projects/clashy/chain` unless it says otherwise. Earlier notes
 (Blitz v10) start further down.
 
-1. **Ask the Perps & PM organizers two things** (their Discord or Telegram). Is code written before Dec 1 allowed if
-   only the game-trade layer is new? And is the deadline one week or 14 days after launch? The event page doesn't say
-   either ([HACKATHON_SUBMISSION_FORM-perps-pm.md](../HACKATHON_SUBMISSION_FORM-perps-pm.md)).
-2. **Send about 3 devnet SOL** to the admin key `6XdpT4cYBZBMMNXnxzoRYWMxtQk3FuooB98bAp79nYbe` from faucet.solana.com
-   (GitHub sign-in). It holds 7.02, and the upgrade needs about 10 up front, most of which comes back. Then any
-   session can do the devnet upgrade, desk setup, `tests/trades.test.ts` on devnet and the film (the steps are under
-   "Game trades" below).
+1. ~~Prior code~~ **Allowed** (you confirmed with the organizers, Nov 29). Still open: is the deadline one week or 14
+   days after launch ([HACKATHON_SUBMISSION_FORM-perps-pm.md](../HACKATHON_SUBMISSION_FORM-perps-pm.md))?
+2. ~~Send devnet SOL~~ **Done Nov 29** (you sent 5): the program is upgraded on devnet, the desk is open with a 2,000
+   test-USDC house, and the game-trade suite passes 6/6 on devnet. The admin key keeps about 10.4 devnet SOL.
 3. **Mainnet, only when you decide to.** Real money: read [MAINNET.md](MAINNET.md) first (lawyer, geofence, the
    budget).
    ```bash
