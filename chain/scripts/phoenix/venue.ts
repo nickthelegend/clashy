@@ -9,6 +9,7 @@
  *
  * Built on the Rise SDK (@ellipsis-labs/rise) and Phoenix's REST API (perp-api.phoenix.trade), docs.phoenix.trade.
  */
+import * as R from '@ellipsis-labs/rise';
 import { createPhoenixClient, Side, OrderFlags, baseLotsToBaseUnits, baseUnitsToBaseLotsWithMarketParams } from '@ellipsis-labs/rise';
 import {
   ComputeBudgetProgram, Connection, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction,
@@ -20,14 +21,18 @@ export const MAINNET_GENESIS = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 export const USDC_DECIMALS = 6;
 
 type Client = ReturnType<typeof createPhoenixClient>;
-function client(): Client {
+/** Phoenix Flight (builder codes): orders routed with Clashy's builder authority pay Clashy its builder fee on top of
+ *  Phoenix's fee, in the fill transaction (docs.phoenix.trade/builder-codes). */
+export type Flight = { builderAuthority: string; feeBpsOverride?: bigint | null };
+function client(flight?: Flight): Client {
   return createPhoenixClient({
     apiUrl: API, phoenixEnv: 'prod', programAddress: PROGRAM.toBase58(), auth: false, ws: false,
     exchangeMetadata: { stream: false, rpc: { enabled: false } }, timeout: 20000, rateLimitRetry: false, rateLimitCooldown: false,
+    ...(flight ? { flight: { builderAuthority: flight.builderAuthority, feeBpsOverride: flight.feeBpsOverride ?? null } } : {}),
   } as any);
 }
-async function using<T>(fn: (c: Client) => Promise<T>): Promise<T> {
-  const c = client();
+async function using<T>(fn: (c: Client) => Promise<T>, flight?: Flight): Promise<T> {
+  const c = client(flight);
   try { return await fn(c); } finally { c.dispose(); }
 }
 
@@ -94,10 +99,12 @@ export async function lotsFor(symbol: string, notionalUsd: number): Promise<{ lo
   return { lots, baseUnits: baseLotsToBaseUnits(lots, m.baseLotsDecimals) as number, market: m };
 }
 
-const ALLOWED = new Set([PROGRAM.toBase58(), 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
+/** Phoenix Flight, the builder-code proxy program (wraps Phoenix orders routed with a builder). */
+export const FLIGHT_PROGRAM = new PublicKey('F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W');
+const ALLOWED = new Set([PROGRAM.toBase58(), FLIGHT_PROGRAM.toBase58(), 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',
   '11111111111111111111111111111111', 'ComputeBudget111111111111111111111111111111']);
 /** Kit-style (programAddress, accounts[role]) or legacy (programId, keys) instruction to web3.js. Only Phoenix, Ember
- * (Phoenix's USDC converter) and the SPL / ATA / system programs pass, so a changed API can't slip another program in. */
+ * (Phoenix's USDC converter), Flight (builder codes) and the SPL / ATA / system programs pass, so a changed API can't slip another program in. */
 export function web3(ix: any, ember?: string | null): TransactionInstruction {
   const programId = ix.programAddress ?? ix.programId;
   if (!ALLOWED.has(String(programId)) && String(programId) !== ember) throw new Error(`unexpected program in a Phoenix instruction: ${programId}`);
@@ -167,7 +174,7 @@ export type Order = {
   limitPrice: number; entryPrice: number; notionalUsd: number; takerFeeUsd: number; reduceOnly: boolean;
 };
 /** One immediate-or-cancel market order for `lots` base lots, with a price limit from the live book plus slippage. */
-export async function marketOrder(p: { authority: string; market: string; side: 'long' | 'short'; lots: bigint; reduceOnly?: boolean; slippageBps?: number }): Promise<Order> {
+export async function marketOrder(p: { authority: string; market: string; side: 'long' | 'short'; lots: bigint; reduceOnly?: boolean; slippageBps?: number; flight?: Flight }): Promise<Order> {
   const m = await marketOf(p.market);
   if (m.status !== 'active') throw new Error(`Phoenix ${m.market} is ${m.status}`);
   if (m.isolatedOnly) throw new Error(`Phoenix ${m.market} trades in an isolated subaccount only`);
@@ -183,9 +190,16 @@ export async function marketOrder(p: { authority: string; market: string; side: 
     const orderPacket = await c.orderPackets.buildMarketOrderPacket({ symbol: m.market, side: p.side === 'long' ? Side.Bid : Side.Ask,
       baseUnits: size, priceLimitUsd: String(limitPrice), orderFlags: p.reduceOnly ? OrderFlags.ReduceOnly : OrderFlags.None });
     return web3(await c.ixs.buildPlaceMarketOrder({ authority: new PublicKey(p.authority).toBase58(), symbol: m.market, traderPdaIndex: 0, traderSubaccountIndex: 0, orderPacket }));
-  });
+  }, p.flight);
   return { instruction, market: m.market, side: p.side, lots: p.lots.toString(), baseUnits: units, limitPrice, entryPrice: fill.entryPrice,
     notionalUsd: fill.notionalUsd, takerFeeUsd: fill.notionalUsd * m.takerFeeRate, reduceOnly: !!p.reduceOnly };
+}
+
+/** Register Clashy as a Flight builder: ties `authority` (whose own Phoenix trader account collects the fees) to a
+ *  builder fee in bps, charged on top of Phoenix's fee on every order routed with it. One-time, signed by `authority`. */
+export async function registerBuilder(authority: string, feeBps: number): Promise<TransactionInstruction> {
+  if (!Number.isInteger(feeBps) || feeBps < 1 || feeBps > 100) throw new Error('feeBps must be a whole number from 1 to 100');
+  return web3(await (R as any).flight.buildRegisterBuilderIx({ traderAuthority: new PublicKey(authority).toBase58(), feeBps: BigInt(feeBps), phoenixEnv: 'prod' }));
 }
 
 /** A trader's Phoenix state: registered or not, collateral (USD) and open positions (signed base lots). */

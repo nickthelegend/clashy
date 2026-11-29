@@ -10,15 +10,15 @@ const URL = 'http://127.0.0.1:8960';
 const c = new Connection(URL, 'confirmed');
 if ((await c.getGenesisHash()) === '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d') throw new Error('refusing: this is mainnet');
 const kp = (f: string) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(f, 'utf8'))));
-const trader = kp('trader.json'), onb = kp('onboarder.json');
+const trader = kp('trader.json'), onb = kp('onboarder.json'), player = kp('player.json');
 const meta = JSON.parse(fs.readFileSync('meta.json', 'utf8'));
 const flows = JSON.parse(fs.readFileSync('flows.json', 'utf8'));
 const de = (ixs: any[]) => ixs.map(i => new TransactionInstruction({ programId: new PublicKey(i.programId), data: Buffer.from(i.data, 'base64'), keys: i.keys.map((k: any) => ({ ...k, pubkey: new PublicKey(k.pubkey) })) }));
 const lrs = await c.getAccountInfo(new PublicKey('SysvarLastRestartS1ot1111111111111111111111'));
 console.log('fork slot', await c.getSlot(), 'LastRestartSlot sysvar', lrs ? Buffer.from(lrs.data).readBigUInt64LE(0) : 'none');
-for (const k of [trader.publicKey, onb.publicKey]) { const s = await c.requestAirdrop(k, 2e9); await c.confirmTransaction(s, 'confirmed'); }
-const traderState = async () => {
-  const a = await c.getAccountInfo(new PublicKey(meta.traderPda)); if (!a) return 'no trader account';
+for (const k of [trader.publicKey, onb.publicKey, player.publicKey]) { const s = await c.requestAirdrop(k, 2e9); await c.confirmTransaction(s, 'confirmed'); }
+const traderState = async (pda = meta.traderPda) => {
+  const a = await c.getAccountInfo(new PublicKey(pda)); if (!a) return 'no trader account';
   const t: any = R.decodeTrader(a.data);
   return JSON.stringify({ authority: t.authority, collateralQuoteLots: t.state.quoteLotCollateral, flags: t.state.flags, positions: t.positions.entries }, (_k, v) => typeof v === 'bigint' ? v.toString() : v);
 };
@@ -40,17 +40,25 @@ async function step(name: string, ixs: TransactionInstruction[], signers: Keypai
 }
 const steps: any[] = [];
 const only = process.argv[2];
-const order: [string, any[], Keypair[]][] = [['register', flows.register, [trader, onb]], ['deposit 50 USDC', flows.deposit, [trader]], ['market buy SOL', flows.buy, [trader]], ['reduce-only close', flows.close, [trader]]];
+const order: [string, any[], Keypair[]][] = [['register', flows.register, [trader, onb]], ['deposit 50 USDC', flows.deposit, [trader]], ['market buy SOL', flows.buy, [trader]], ['reduce-only close', flows.close, [trader]],
+  ['register Clashy as a Flight builder', flows.registerBuilder, [trader]], ['register a player', flows.registerPlayer, [trader, player, onb]], ['player deposits 50 USDC', flows.depositPlayer, [trader, player]],
+  ['player buys SOL through Flight', flows.flightBuy, [trader, player]], ['player closes through Flight', flows.flightClose, [trader, player]]];
+const collateral = async () => { const a = await c.getAccountInfo(new PublicKey(meta.traderPda)); return a ? BigInt((R.decodeTrader(a.data) as any).state.quoteLotCollateral) : null; };
+const builderFees: any[] = [];
 for (const [n, ixs, s] of order) {
   if (only && !n.startsWith(only)) continue;
+  const before = await collateral();
   const ok = await step(n, de(ixs), s);
+  const after = await collateral();
+  if (n.includes('through Flight') && before !== null && after !== null) { builderFees.push({ step: n, builderCollateralBefore: before.toString(), builderCollateralAfter: after.toString(), feeQuoteLots: (after - before).toString() }); console.log(`  builder (house trader) collateral ${before} -> ${after} quote lots (+${after - before})`); }
   console.log('  trader:', await traderState(), '| wallet USDC', await usdc());
+  if (n.startsWith('player')) console.log('  player:', await traderState(meta.playerTraderPda));
   if (!ok && !process.env.KEEP_GOING) break;
 }
 
-const proof = { kind: 'Phoenix perps on a local mainnet fork: the house hedge of a real game trade, as real transactions (no real money)',
+const proof = { kind: 'Phoenix perps on a local mainnet fork: the house hedge of a real game trade, and a player order through Flight that pays Clashy its builder fee, as real transactions (no real money)',
   at: new Date().toISOString(), forkedFromSlot: meta.slot, hedge: meta.hedge, trader: meta.trader, traderPda: meta.traderPda,
-  patches: ['global configuration acknowledged restart slot -> 0 (local LastRestartSlot sysvar)', 'Phoenix onboarder Permission copied to a throwaway onboarder key'],
-  steps, finalTrader: await traderState(), walletUsdc: await usdc() };
+  patches: ['global configuration acknowledged restart slot -> 0 (local LastRestartSlot sysvar)', 'Phoenix onboarder Permission copied to a throwaway onboarder key', 'house and player USDC token accounts written with 50 USDC each'],
+  steps, flight: { ...meta.flight, builder: meta.trader, builderFees }, finalTrader: await traderState(), finalPlayer: await traderState(meta.playerTraderPda), walletUsdc: await usdc() };
 fs.writeFileSync(PROOF, JSON.stringify(proof, null, 2) + '\n');
 console.log(`\n${steps.filter((s) => s.ok).length}/${steps.length} OK -> docs/proof/phoenix-fork.json`);

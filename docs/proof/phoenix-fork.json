@@ -1,53 +1,114 @@
 {
-  "kind": "Phoenix perps on a local mainnet fork: the house hedge of a real game trade, as real transactions (no real money)",
-  "at": "2026-11-29T09:45:28.877Z",
-  "forkedFromSlot": 475312404,
+  "kind": "Phoenix perps on a local mainnet fork: the house hedge of a real game trade, and a player order through Flight that pays Clashy its builder fee, as real transactions (no real money)",
+  "at": "2026-11-29T20:46:17.091Z",
+  "forkedFromSlot": 475497782,
   "hedge": {
     "symbol": "SOL",
     "side": "long",
     "notionalUsd": 50,
-    "lots": "71"
+    "lots": "69"
   },
   "trader": "D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA",
   "traderPda": "6fn8Wk3z2edBZCnMzTFTR5KZqbUjdxkKLQC7yq4RgYK7",
   "patches": [
     "global configuration acknowledged restart slot -> 0 (local LastRestartSlot sysvar)",
-    "Phoenix onboarder Permission copied to a throwaway onboarder key"
+    "Phoenix onboarder Permission copied to a throwaway onboarder key",
+    "house and player USDC token accounts written with 50 USDC each"
   ],
   "steps": [
     {
       "step": "register",
       "ok": true,
       "err": null,
-      "signature": "4VCiNdbWtr4MBgQKP2PUE3VueH2DLcETVPbBiNBRoM9uj8HZEx1Q7qZAGN85x6h5SX6VPci1vrXgLfGgtubmFi7s",
-      "computeUnits": 24782,
-      "slot": 5
+      "signature": "4kSRhVWu4w1frQXiPLBrFCdpwkXhrXFVM46Zg6WGCyDzLA5paA1B8JHMSFxLgYBHuCKKVfXDMeDaJVmy5cRnZtFb",
+      "computeUnits": 24783,
+      "slot": 7
     },
     {
       "step": "deposit 50 USDC",
       "ok": true,
       "err": null,
-      "signature": "4Vm1T7yfWEKDXDP9smVZuyZMD77JAFFnMcxRq1UoLPAFfrr36gGeieWxc2bYJLsXz9m9FQT45p1mD7XUN17t9td5",
-      "computeUnits": 35236,
-      "slot": 6
+      "signature": "4njUVzW9zV7rjhg5Qth7YKg4A7tvyphtwdMzJMFKwJ9qxbcmgzwwg6NJLUkMcx6QBwNAqJQQcXo1RisAXrKqSxkj",
+      "computeUnits": 35237,
+      "slot": 8
     },
     {
       "step": "market buy SOL",
       "ok": true,
       "err": null,
-      "signature": "4VeDhbbrUoCWPY46wEMoqMZgGhciG9Vxg8t4tQvWbWjoScpX9pQxX3sRkSLkGdtB2MLFxoqSgrkKMJFZkR1BZPyT",
-      "computeUnits": 172625,
-      "slot": 7
+      "signature": "5bZqGyAAdGSi4jKakNE4DQMKpeLbcNS3AwL8TkZfhyKfif89MJuR1WCEq9EokVd2iXrj4jj5trCSHXus9sWhaaAE",
+      "computeUnits": 167298,
+      "slot": 9
     },
     {
       "step": "reduce-only close",
       "ok": true,
       "err": null,
-      "signature": "446egmrDDb1Gwg3ycw7TnQZJwH5YDSEmEQMxs6pBbSrryBYBMrApf5mQsmXmKzajPacFvnVf9LtexkQHzpJM1jgb",
-      "computeUnits": 178830,
-      "slot": 8
+      "signature": "5Apz5juC9rKUTUWUxi2TfRuEdA3gqc4CNg4CYKEaE6kRB9DCQWZR4tnqjoT8iJRPbZgPSzHVzqmFbArjR2iuPYPY",
+      "computeUnits": 175405,
+      "slot": 10
+    },
+    {
+      "step": "register Clashy as a Flight builder",
+      "ok": true,
+      "err": null,
+      "signature": "2dfBsjaDE1Vj7gepUTShvc4ukCKgwsKwHpCLbYLjVmQNBA4Rn8LMtjLhza9aGqLu6BwCP8d2qDCE7deDhDHsoqz8",
+      "computeUnits": 22924,
+      "slot": 11
+    },
+    {
+      "step": "register a player",
+      "ok": true,
+      "err": null,
+      "signature": "645Eqc3zFsodXhK3Xy3QHiU814CVU9ujt6CTMFppyt1tLdtBJsRSH9RdANH1eQLRWNqXpURbpF55WkDENPqYp7T7",
+      "computeUnits": 24783,
+      "slot": 12
+    },
+    {
+      "step": "player deposits 50 USDC",
+      "ok": true,
+      "err": null,
+      "signature": "42XRbU1vFfS1C1UdKFtzk8rq6aMyKqn2NgCxm8ne38wQxoMzWj8hrCcusMFzLkYotR5BbskLxMW6QumAsc382BA4",
+      "computeUnits": 35237,
+      "slot": 13
+    },
+    {
+      "step": "player buys SOL through Flight",
+      "ok": true,
+      "err": null,
+      "signature": "2ifv3qUKiKvS6RyintbDPQ5c6b14S4KC9WVodUZJPDNgwF7yKr39xHK9N5czKn4w52Y1ExiiKGEvpzTAyH4XASsD",
+      "computeUnits": 237420,
+      "slot": 14
+    },
+    {
+      "step": "player closes through Flight",
+      "ok": true,
+      "err": null,
+      "signature": "4gtwHu3HLsSg1PRkhnH1fAK9fY5o3b2M2qwuLDtzETqDdT9JBa8AwczVD28uvQ19FYYXbjTo4YQRWBfcVrU8sb4x",
+      "computeUnits": 237189,
+      "slot": 15
     }
   ],
-  "finalTrader": "{\"authority\":\"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA\",\"collateralQuoteLots\":\"49958360\",\"flags\":62,\"positions\":[]}",
+  "flight": {
+    "builderFeeBps": 5,
+    "playerOrderUsd": 49.611,
+    "builder": "D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA",
+    "builderFees": [
+      {
+        "step": "player buys SOL through Flight",
+        "builderCollateralBefore": "49958374",
+        "builderCollateralAfter": "49983188",
+        "feeQuoteLots": "24814"
+      },
+      {
+        "step": "player closes through Flight",
+        "builderCollateralBefore": "49983188",
+        "builderCollateralAfter": "50007981",
+        "feeQuoteLots": "24793"
+      }
+    ]
+  },
+  "finalTrader": "{\"authority\":\"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA\",\"collateralQuoteLots\":\"50007981\",\"flags\":62,\"positions\":[]}",
+  "finalPlayer": "{\"authority\":\"jAGNXjRxi54rmE5xNzBsiexjmrh9cWNikXcj6NFrvSN\",\"collateralQuoteLots\":\"49908767\",\"flags\":62,\"positions\":[]}",
   "walletUsdc": "0"
 }

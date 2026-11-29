@@ -18,6 +18,13 @@ Hyperliquid.
 Every one of the desk's 36 markets reaches a real venue for a 5x perp, long and short (`tests/venues-route.test.ts`).
 Paper remains only for sizes under a venue's minimum, and is always labelled with the reason.
 
+## How Clashy earns on routed flow (builder codes)
+`chain/scripts/phoenix/venue.ts` routes any Phoenix order through **Flight** with `marketOrder({ …, flight: { builderAuthority } })`.
+Flight is Phoenix's builder-code proxy (`F1ightu9…`). The builder fee (bps, set once with `registerBuilder(authority, feeBps)`)
+is added on top of Phoenix's taker fee and paid straight into the builder's own Phoenix trader account, in the same
+transaction as a market-order fill. Proven on the mainnet fork: 5 bps on a $49.61 order = $0.0248, on the open and again
+on the close. Pacifica (builder codes, the user approves a maximum fee) and Jupiter (referral fee) are the next to wire in.
+
 ## Venues looked at and not used (yet)
 | Venue | Status (Nov 29) | Why not now |
 |---|---|---|
@@ -32,7 +39,7 @@ Paper remains only for sizes under a venue's minimum, and is always labelled wit
 |---|---|---|
 | Phoenix | Register, deposit, seven real game-trade hedges opened and closed, withdraw, all through `simulateTransaction` on mainnet ([proof/phoenix-sim.json](proof/phoenix-sim.json)) | 10/10 |
 | Jupiter spot + Prediction, Pacifica | WIF, TRUMP, PENGU, USELESS hedges bought and sold back in one transaction each; a 5 USDC "Up" order in the live BTC round; Pacifica's live book pricing the meme shorts and gold/silver; Pacifica's testnet accepting our signed order (stopped only at "first deposit") and refusing a tampered one ([proof/venues-sim.json](proof/venues-sim.json)) | 12/12 |
-| Phoenix on a local mainnet fork | Register, deposit, the hedge of a 10x SOL game trade bought and closed reduce-only, as real transactions on a validator loaded with mainnet's accounts ([proof/phoenix-fork.json](proof/phoenix-fork.json); `chain/scripts/phoenix-fork/run.sh`) | see TESTING.md |
+| Phoenix on a local mainnet fork | Register, deposit, the hedge of a 10x SOL game trade bought and closed reduce-only; then Clashy registered as a Flight builder and a player's order routed through Flight, paying Clashy 5 bps on each fill. Real transactions on a validator loaded with mainnet's accounts ([proof/phoenix-fork.json](proof/phoenix-fork.json); `chain/scripts/phoenix-fork/run.sh`) | 9/9 |
 | All routes, end to end | Real game trades on Solana devnet + MagicBlock's TEE rollup while the hedger routes each one ([proof/venues-e2e-devnet.json](proof/venues-e2e-devnet.json)) | see TESTING.md |
 
 Phoenix runs on a local mainnet fork after two documented patches (its global config's acknowledged restart slot, which

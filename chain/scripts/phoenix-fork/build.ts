@@ -20,7 +20,8 @@ import { hedgeFor, KIND, SIDE } from '../phoenix/hedge.ts';
 if (!process.env.CLASHY_PHOENIX_RPC) throw new Error('Setup required: CLASHY_PHOENIX_RPC (a mainnet RPC, read-only here)');
 const c = new Connection(process.env.CLASHY_PHOENIX_RPC, 'confirmed');
 const kp = (f: string) => { if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify([...Keypair.generate().secretKey])); return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(f, 'utf8')))); };
-const trader = kp('trader.json'), onb = kp('onboarder.json');
+const trader = kp('trader.json'), onb = kp('onboarder.json'), player = kp('player.json');
+const FLIGHT_BPS = Number(process.env.FLIGHT_BPS ?? 5);
 const T = trader.publicKey.toBase58();
 const ACK = BigInt(process.env.ACK ?? '0');
 
@@ -42,6 +43,13 @@ const swap = (ix: TransactionInstruction) => new TransactionInstruction({ progra
 const register = reg.instructions.map(swap);
 
 const deposit = await V.depositInstructions(T, 50);
+// Flight (builder codes): the house trader registers as Clashy's builder; a separate player registers, deposits and
+// trades through Flight, so the builder fee lands in the house trader's Phoenix account (docs.phoenix.trade/builder-codes).
+const P = player.publicKey.toBase58();
+const regP = await V.buildRegister(P);
+const registerPlayer = regP.instructions.map(swap);
+const depositPlayer = await V.depositInstructions(P, 50);
+const registerBuilder = [await V.registerBuilder(T, FLIGHT_BPS)];
 const DESK = JSON.parse(readFileSync(`${process.env.PHOENIX_FORK_DIR}/../markets.json`, 'utf8')).markets;
 const h = hedgeFor({ kind: KIND.PERP, side: SIDE.LONG, lev: 10, stake: 5_000_000, multBps: 0, offsetBps: 0, lenSecs: 60, market: DESK.findIndex((m: any) => m.sym === 'SOL') }, DESK, (await V.perpMarkets()) as any);
 if (!h.hedge) throw new Error('no hedge for the sample trade');
@@ -50,14 +58,17 @@ console.log(`hedge of a 10x SOL long on 5 USDC: ${h.side} ${h.notionalUsd} USD =
 const buy = await V.marketOrder({ authority: T, market: 'SOL', side: 'long', lots: process.env.LOTS ? BigInt(process.env.LOTS) : hedgeLots });
 const close = await V.marketOrder({ authority: T, market: 'SOL', side: 'short', lots: process.env.LOTS ? BigInt(process.env.LOTS) : hedgeLots, reduceOnly: true });
 console.log('buy', buy.lots, 'lots =', buy.baseUnits, 'SOL @~', buy.entryPrice.toFixed(3), 'limit', buy.limitPrice.toFixed(3), 'close limit', close.limitPrice.toFixed(3));
-const flows = { register, deposit, buy: [buy.instruction], close: [close.instruction] };
+const flight = { builderAuthority: T };
+const pBuy = await V.marketOrder({ authority: P, market: 'SOL', side: 'long', lots: hedgeLots, flight });
+const pClose = await V.marketOrder({ authority: P, market: 'SOL', side: 'short', lots: hedgeLots, reduceOnly: true, flight });
+const flows = { register, deposit, buy: [buy.instruction], close: [close.instruction], registerBuilder, registerPlayer, depositPlayer, flightBuy: [pBuy.instruction], flightClose: [pClose.instruction] };
 const ser = (ixs: TransactionInstruction[]) => ixs.map(i => ({ programId: i.programId.toBase58(), data: Buffer.from(i.data).toString('base64'), keys: i.keys.map(k => ({ ...k, pubkey: k.pubkey.toBase58() })) }));
 fs.writeFileSync('flows.json', JSON.stringify(Object.fromEntries(Object.entries(flows).map(([k, v]) => [k, ser(v)])), null, 1));
 
 // every account the flows touch (minus our fresh keys / PDAs that don't exist yet)
 const keys = new Set<string>();
 for (const ixs of Object.values(flows)) for (const ix of ixs) { keys.add(ix.programId.toBase58()); ix.keys.forEach(k => keys.add(k.pubkey.toBase58())); }
-for (const s of ['SysvarLastRestartS1ot1111111111111111111111', T, onb.publicKey.toBase58(), myPerm.toBase58()]) keys.delete(s);
+for (const s of ['SysvarLastRestartS1ot1111111111111111111111', T, P, onb.publicKey.toBase58(), myPerm.toBase58()]) keys.delete(s);
 const list = [...keys].map(k => new PublicKey(k));
 const infos: any[] = [];
 for (let i = 0; i < list.length; i += 100) infos.push(...await c.getMultipleAccountsInfo(list.slice(i, i + 100)));
@@ -86,6 +97,9 @@ const USDC = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'), TOK 
 const ata = PublicKey.findProgramAddressSync([trader.publicKey.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
 const t = Buffer.alloc(165); USDC.toBuffer().copy(t, 0); trader.publicKey.toBuffer().copy(t, 32); t.writeBigUInt64LE(50_000_000n, 64); t[108] = 1;
 write(ata.toBase58(), { lamports: 2039280, data: t, owner: TOK.toBase58(), executable: false });
+const ataP = PublicKey.findProgramAddressSync([player.publicKey.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
+const tp = Buffer.from(t); player.publicKey.toBuffer().copy(tp, 32);
+write(ataP.toBase58(), { lamports: 2039280, data: tp, owner: TOK.toBase58(), executable: false });
 const slot = await c.getSlot('confirmed');
-fs.writeFileSync('meta.json', JSON.stringify({ hedge: { symbol: h.symbol, side: h.side, notionalUsd: h.notionalUsd, lots: hedgeLots.toString() }, trader: T, onboarder: onb.publicKey.toBase58(), traderPda: reg.traderPda, ata: ata.toBase58(), programs, missing, slot }, null, 1));
+fs.writeFileSync('meta.json', JSON.stringify({ hedge: { symbol: h.symbol, side: h.side, notionalUsd: h.notionalUsd, lots: hedgeLots.toString() }, trader: T, onboarder: onb.publicKey.toBase58(), traderPda: reg.traderPda, ata: ata.toBase58(), player: P, playerTraderPda: regP.traderPda, playerAta: ataP.toBase58(), flight: { builderFeeBps: FLIGHT_BPS, playerOrderUsd: pBuy.notionalUsd }, programs, missing, slot }, null, 1));
 console.log('accounts', list.length, 'written', fs.readdirSync('accounts').length, 'MB', (bytes / 1e6).toFixed(1), 'programs', programs, 'missing (created by the flows?)', missing, 'slot', slot);

@@ -1,0 +1,173 @@
+== 2026-11-29T20:45:55Z reading mainnet state (read-only) and patching it for the fork
+onboarder EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z perm 6UCimUpRW2CGh3ESJm3S59c4WcCaVLYcpPPbbrfX2nzr {"permissionAuthority":"8wTcJdg4Xw3wnvmBu7Sokn3c2UnnHUhuB5g9sfeCMidR","delegatedKey":"EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z","permission":"16","expiresAtTimestamp":"0","allowedSignerActions":"95918"}
+permission delegatedKey offset 40 -> our PDA FcRJaBXHmi2BsHeUTMtvRE9ZrM38upYHcMcveFsmKexi
+hedge of a 10x SOL long on 5 USDC: long 50 USD = 69 lots
+buy 69 lots = 0.69 SOL @~ 71.900 limit 72.619 close limit 71.171
+global config ackRestart 246464040n -> 0n
+accounts 26 written 18 MB 2.9 programs [
+  'EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih',
+  'EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy',
+  'F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W'
+] missing (created by the flows?) [
+  'GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS',
+  '6fn8Wk3z2edBZCnMzTFTR5KZqbUjdxkKLQC7yq4RgYK7',
+  'CWtme6fpUzBJYpVxKaKBdpbXxWTsupzn4PBQH77JuHMM',
+  'Cg9jKXz2HBWyyuJs5iy8ZvKL83YyQEmQBT9amM2i62V8',
+  'DDFRSDE1v8QpVWKm1FXBEMP48mSnjy6vXQgmS4N3DVAK',
+  '6ptykUinweLSpyhaBoDafKHTuM7wQ4kdgZY7EHHpwdNm',
+  'WrMH73v7DkZ4MeRpDNS8UJv3SWEp4x7v8XcSGxecMpU',
+  'j9r5avYPWbxUsNTusWzMzjyasJC6mUrjfHvuWJgtc7D'
+] slot 475497782
+== fork up on :8960 (pid 60519)
+fork slot 3 LastRestartSlot sysvar 0n
+
+== register: OK sig 4kSRhVWu4w1frQXiPLBrFCdpwkXhrXFVM46Zg6WGCyDzLA5paA1B8JHMSFxLgYBHuCKKVfXDMeDaJVmy5cRnZtFb CU 24783
+  Program log: Capability toggle applied: PlaceLimitOrder -> enabled
+  Program log: Capability toggle applied: PlaceMarketOrder -> enabled
+  Program log: Capability toggle applied: RiskReducingTrade -> enabled
+  Program log: Capability toggle applied: RiskIncreasingTrade -> enabled
+  Program log: Capability toggle applied: DepositCollateral -> enabled
+  Program log: Capability toggle applied: WithdrawCollateral -> enabled
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 620 of 977440 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 466 of 975814 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 11491 of 986708 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  trader: {"authority":"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA","collateralQuoteLots":"0","flags":62,"positions":[]} | wallet USDC 50
+
+== deposit 50 USDC: OK sig 4njUVzW9zV7rjhg5Qth7YKg4A7tvyphtwdMzJMFKwJ9qxbcmgzwwg6NJLUkMcx6QBwNAqJQQcXo1RisAXrKqSxkj CU 35237
+  Program EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [1]
+  Program log: Phoenix Eternal: DepositFunds
+  Program log: Transferring 50000000 tokens to global vault
+  Program log: Updating global configuration
+  Program log: Deposit completed successfully
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 620 of 966986 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 466 of 965360 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 11447 of 976210 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  trader: {"authority":"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA","collateralQuoteLots":"50000000","flags":62,"positions":[]} | wallet USDC 0
+
+== market buy SOL: OK sig 5bZqGyAAdGSi4jKakNE4DQMKpeLbcNS3AwL8TkZfhyKfif89MJuR1WCEq9EokVd2iXrj4jj5trCSHXus9sWhaaAE CU 167298
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [1]
+  Program log: Phoenix Eternal: Place Market Order
+  Program log: Attempting to add position to trader
+  Program log: 6fn8Wk3z2edBZCnMzTFTR5KZqbUjdxkKLQC7yq4RgYK7
+  Program log: Successfully added position to selected trader
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 620 of 835032 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 466 of 833404 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 167148 of 999850 compute units
+  Program return: EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih AAAAAAAAAAAAAAAAAAAAAMxE9QIAAAAAAAAAAAAAAAAAAAAAAAAAAEUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  trader: {"authority":"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA","collateralQuoteLots":"49982636","flags":62,"positions":[{"key":"0","value":{"baseLotPosition":"69","virtualQuoteLotPosition":"-49611000","cumulativeFundingSnapshot":"50945","positionSequenceNumber":1,"accumulatedFundingForActivePosition":"0"}}]} | wallet USDC 0
+
+== reduce-only close: OK sig 5Apz5juC9rKUTUWUxi2TfRuEdA3gqc4CNg4CYKEaE6kRB9DCQWZR4tnqjoT8iJRPbZgPSzHVzqmFbArjR2iuPYPY CU 175405
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [1]
+  Program log: Phoenix Eternal: Place Market Order
+  Program log: Attempting to add position to trader
+  Program log: 6fn8Wk3z2edBZCnMzTFTR5KZqbUjdxkKLQC7yq4RgYK7
+  Program log: Successfully added position to selected trader
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 620 of 826926 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 466 of 825297 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 175255 of 999850 compute units
+  Program return: EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQAAAAAAAAAyovQCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  trader: {"authority":"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA","collateralQuoteLots":"49958374","flags":62,"positions":[]} | wallet USDC 0
+
+== register Clashy as a Flight builder: OK sig 2dfBsjaDE1Vj7gepUTShvc4ukCKgwsKwHpCLbYLjVmQNBA4Rn8LMtjLhza9aGqLu6BwCP8d2qDCE7deDhDHsoqz8 CU 22924
+  Program F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W invoke [1]
+  Program log: Phoenix Flight: Register Builder
+  Program F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W consumed 22774 of 999850 compute units
+  Program F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W success
+  trader: {"authority":"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA","collateralQuoteLots":"49958374","flags":62,"positions":[]} | wallet USDC 0
+
+== register a player: OK sig 645Eqc3zFsodXhK3Xy3QHiU814CVU9ujt6CTMFppyt1tLdtBJsRSH9RdANH1eQLRWNqXpURbpF55WkDENPqYp7T7 CU 24783
+  Program log: Capability toggle applied: PlaceLimitOrder -> enabled
+  Program log: Capability toggle applied: PlaceMarketOrder -> enabled
+  Program log: Capability toggle applied: RiskReducingTrade -> enabled
+  Program log: Capability toggle applied: RiskIncreasingTrade -> enabled
+  Program log: Capability toggle applied: DepositCollateral -> enabled
+  Program log: Capability toggle applied: WithdrawCollateral -> enabled
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 620 of 977440 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 466 of 975814 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 11491 of 986708 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  trader: {"authority":"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA","collateralQuoteLots":"49958374","flags":62,"positions":[]} | wallet USDC 0
+
+== player deposits 50 USDC: OK sig 42XRbU1vFfS1C1UdKFtzk8rq6aMyKqn2NgCxm8ne38wQxoMzWj8hrCcusMFzLkYotR5BbskLxMW6QumAsc382BA4 CU 35237
+  Program EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [1]
+  Program log: Phoenix Eternal: DepositFunds
+  Program log: Transferring 50000000 tokens to global vault
+  Program log: Updating global configuration
+  Program log: Deposit completed successfully
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 620 of 966986 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 466 of 965360 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 11447 of 976210 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  trader: {"authority":"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA","collateralQuoteLots":"49958374","flags":62,"positions":[]} | wallet USDC 0
+  player: {"authority":"jAGNXjRxi54rmE5xNzBsiexjmrh9cWNikXcj6NFrvSN","collateralQuoteLots":"50000000","flags":62,"positions":[]}
+
+== player buys SOL through Flight: OK sig 2ifv3qUKiKvS6RyintbDPQ5c6b14S4KC9WVodUZJPDNgwF7yKr39xHK9N5czKn4w52Y1ExiiKGEvpzTAyH4XASsD CU 237420
+  Program log: Phoenix Eternal: Transfer Collateral
+  Program log: after settle funding
+  Program log: after settle funding
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [3]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 620 of 765584 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [3]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 466 of 763958 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 26728 of 790089 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program log: Found trade amount 49628364, collected fee: 24814
+  Program F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W consumed 237270 of 999850 compute units
+  Program F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W success
+  builder (house trader) collateral 49958374 -> 49983188 quote lots (+24814)
+  trader: {"authority":"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA","collateralQuoteLots":"49983188","flags":62,"positions":[]} | wallet USDC 0
+  player: {"authority":"jAGNXjRxi54rmE5xNzBsiexjmrh9cWNikXcj6NFrvSN","collateralQuoteLots":"49957822","flags":62,"positions":[{"key":"0","value":{"baseLotPosition":"69","virtualQuoteLotPosition":"-49611000","cumulativeFundingSnapshot":"50945","positionSequenceNumber":1,"accumulatedFundingForActivePosition":"0"}}]}
+
+== player closes through Flight: OK sig 4gtwHu3HLsSg1PRkhnH1fAK9fY5o3b2M2qwuLDtzETqDdT9JBa8AwczVD28uvQ19FYYXbjTo4YQRWBfcVrU8sb4x CU 237189
+  Program log: Phoenix Eternal: Transfer Collateral
+  Program log: after settle funding
+  Program log: after settle funding
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [3]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 620 of 765815 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [3]
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 466 of 764189 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 18435 of 782027 compute units
+  Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success
+  Program log: Found trade amount 49586738, collected fee: 24793
+  Program F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W consumed 237039 of 999850 compute units
+  Program F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W success
+  builder (house trader) collateral 49983188 -> 50007981 quote lots (+24793)
+  trader: {"authority":"D76UkBx97TCTJDv9xDVnPzJcWjuVaPzCYoA5xTAKKupA","collateralQuoteLots":"50007981","flags":62,"positions":[]} | wallet USDC 0
+  player: {"authority":"jAGNXjRxi54rmE5xNzBsiexjmrh9cWNikXcj6NFrvSN","collateralQuoteLots":"49908767","flags":62,"positions":[]}
+
+9/9 OK -> docs/proof/phoenix-fork.json
+exit 0
