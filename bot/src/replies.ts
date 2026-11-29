@@ -5,7 +5,7 @@ import type { Knockout, Live, Player, Price } from './chain.ts';
 import { esc, type Reply } from './telegram.ts';
 
 export const APP = process.env.CLASHY_APP_URL ?? 'https://play.clashy.fun';
-export const SITE = process.env.CLASHY_SITE_URL ?? 'https://clashy.fun';
+export const SITE = process.env.CLASHY_SITE_URL ?? 'https://www.clashy.fun'; // www: the apex redirects, and Telegram fetches photos directly
 export const NET_LABEL = process.env.CLASHY_NET_LABEL ?? 'Solana devnet · test USDC';
 const CLUSTER = process.env.CLASHY_EXPLORER_CLUSTER ?? 'devnet'; // '' on mainnet
 const play: Reply['buttons'] = [[{ text: '⚔️ Play free', url: APP }], [{ text: '📄 White paper', url: `${SITE}/whitepaper` }]];
@@ -77,7 +77,8 @@ export function knockout(k: Knockout, name: Record<string, string>): Reply {
   const head = k.draw ? `🤝 <b>Draw</b> on ${k.coin}` : k.ko ? `💥 <b>KNOCKOUT!</b> ${w} KO'd ${l} on ${k.coin}` : `⚔️ <b>${w}</b> beat ${l} on ${k.coin}`;
   return {
     text: [head, `${w} ${pct(k.winnerPnlBps)} vs ${l} ${pct(k.loserPnlBps)} · ${k.stakeUsd.toFixed(2)} USDC each`, `<a href="https://explorer.solana.com/address/${k.key}${CLUSTER ? `?cluster=${CLUSTER}` : ''}">On-chain receipt</a>`].join('\n'),
-    buttons: [[{ text: '⚔️ Clash back', url: `${APP}/onchain` }]],
+    photo: `${SITE}/api/ko-card?d=${k.key}`,
+    buttons: [[{ text: '⚔️ Clash back', url: `${APP}/onchain` }, { text: '🔗 Share', url: `${SITE}/ko/${k.key}` }]],
   };
 }
 

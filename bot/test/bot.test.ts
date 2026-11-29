@@ -24,6 +24,10 @@ test('settled duels come back newest first with a winner, loser and receipt link
   assert.notEqual(k.winner, k.loser);
   const r = say.knockout(k, await chain.names([k.winner, k.loser]));
   assert.match(r.text, /explorer\.solana\.com\/address\/[1-9A-HJ-NP-Za-km-z]{32,44}\?cluster=devnet/);
+  // the share card the feed posts is served live by clashy.fun for this exact duel
+  const card = await fetch(r.photo!);
+  assert.equal(card.status, 200);
+  assert.equal(card.headers.get('content-type'), 'image/png');
   console.log(`  ${list.length} settled duels; newest: ${r.text.split('\n')[0]}`);
 });
 

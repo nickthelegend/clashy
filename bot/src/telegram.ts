@@ -3,7 +3,7 @@
 // Every API error is thrown with Telegram's own description; nothing is retried silently.
 
 export type Button = { text: string; url: string };
-export type Reply = { text: string; buttons?: Button[][] };
+export type Reply = { text: string; buttons?: Button[][]; photo?: string };
 export type Message = {
   message_id: number; chat: { id: number; type: string; title?: string }; from?: { id: number; username?: string; first_name?: string; is_bot?: boolean };
   text?: string; new_chat_members?: { id: number; username?: string; first_name?: string; is_bot?: boolean }[];
@@ -29,6 +29,11 @@ export class Telegram {
   setCommands(commands: { command: string; description: string }[]) { return this.call('setMyCommands', { commands }); }
 
   send(chatId: number | string, reply: Reply, replyTo?: number) {
+    if (reply.photo) return this.call<Message>('sendPhoto', {
+      chat_id: chatId, photo: reply.photo, caption: reply.text, parse_mode: 'HTML',
+      ...(reply.buttons ? { reply_markup: { inline_keyboard: reply.buttons } } : {}),
+      ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}),
+    });
     return this.call<Message>('sendMessage', {
       chat_id: chatId, text: reply.text, parse_mode: 'HTML', link_preview_options: { is_disabled: true },
       ...(reply.buttons ? { reply_markup: { inline_keyboard: reply.buttons } } : {}),
