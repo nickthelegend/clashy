@@ -93,3 +93,13 @@ export async function predictionOrder(p: { owner: string; marketId: string; depo
     depositAmount: String(Math.round(p.depositUsd * 1e6)), depositMint: USDC_MINT }) });
   return { tx: VersionedTransaction.deserialize(Buffer.from(r.transaction, 'base64')), order: r.order, executionModel: r.executionModel ?? null, execution: r.execution ?? null };
 }
+
+/** Send a signed prediction order through Jupiter (it relays to the venue). */
+export async function predictionExecute(signed: VersionedTransaction, context: unknown) {
+  return jup('/prediction/v1/execute', { method: 'POST', body: JSON.stringify({ signedTransaction: Buffer.from(signed.serialize()).toString('base64'), context }) });
+}
+/** After the round resolves: the claim transaction for a winning position (sent through our own RPC). */
+export async function predictionClaim(owner: string, positionPubkey: string) {
+  const r = await jup(`/prediction/v1/positions/${positionPubkey}/claim`, { method: 'POST', body: JSON.stringify({ ownerPubkey: owner }) });
+  return VersionedTransaction.deserialize(Buffer.from(r.transaction, 'base64'));
+}
