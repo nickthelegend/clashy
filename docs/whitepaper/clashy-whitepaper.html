@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clashy White Paper v0.1</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#000; --ink:#121216; --soft:#4a4a55; --mute:#8a8a96; --line:#e7e5ee; --you:#5b6cff; --opp:#f0468c; --gold:#ffc94a; --up:#1fa64a; --cream:#fff3df; --lav:#c9c2ff; }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: var(--ink); font: 10.2pt/1.55 Inter, system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1, h2, h3, .display { font-family: 'Readex Pro', Inter, sans-serif; letter-spacing: -0.01em; }
+  .page { width: 210mm; min-height: 297mm; padding: 20mm 20mm 18mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+  .foot { position: absolute; left: 20mm; right: 20mm; bottom: 9mm; display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--mute); }
+  /* cover */
+  .cover { background: #000; color: #f5f5f7; padding: 22mm 20mm; }
+  .cover .brand { display: flex; align-items: center; gap: 10px; font: 700 15pt 'Readex Pro'; }
+  .cover .brand i { width: 12px; height: 12px; border-radius: 50%; background: var(--you); box-shadow: 14px 0 0 var(--opp); margin-right: 18px; }
+  .cover h1 { font-size: 40pt; line-height: 1.02; margin: 26mm 0 6mm; font-weight: 700; }
+  .cover h1 em { font-style: normal; color: var(--gold); }
+  .cover p.lede { font-size: 13pt; color: #c9c9d2; max-width: 140mm; margin: 0; }
+  .cover img.hero { width: 150mm; display: block; margin: 16mm auto 0; }
+  .cover .meta { position: absolute; left: 20mm; right: 20mm; bottom: 16mm; display: flex; justify-content: space-between; color: #8a8a96; font-size: 9pt; }
+  /* body */
+  h2 { font-size: 19pt; margin: 0 0 4mm; font-weight: 700; }
+  h2 .n { color: var(--you); margin-right: 6px; }
+  h3 { font-size: 11.5pt; margin: 6mm 0 2mm; font-weight: 600; }
+  p { margin: 0 0 3mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin: 0 0 1.2mm; }
+  .kicker { font: 600 8pt Inter; letter-spacing: .14em; text-transform: uppercase; color: var(--opp); margin-bottom: 2mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; font-size: 9pt; }
+  th { text-align: left; font-weight: 600; color: var(--soft); border-bottom: 1.5px solid var(--ink); padding: 2mm 2mm 1.5mm 0; }
+  td { border-bottom: 1px solid var(--line); padding: 1.8mm 2mm 1.8mm 0; vertical-align: top; }
+  .callout { background: var(--cream); border-radius: 10px; padding: 4mm 5mm; margin: 3mm 0 5mm; }
+  .callout.dark { background: #0d0d10; color: #f5f5f7; }
+  .callout.dark b { color: var(--gold); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin: 3mm 0 5mm; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 3.5mm 4mm; }
+  .card b { display: block; font-family: 'Readex Pro'; font-size: 10.5pt; margin-bottom: 1mm; }
+  .big { font: 700 22pt 'Readex Pro'; color: var(--you); line-height: 1; }
+  .phones { display: flex; gap: 6mm; justify-content: center; margin: 4mm 0; }
+  .phones img { height: 92mm; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.18); }
+  .flow { counter-reset: s; list-style: none; padding: 0; }
+  .flow li { counter-increment: s; position: relative; padding-left: 9mm; margin-bottom: 2.4mm; }
+  .flow li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 6mm; height: 6mm; border-radius: 50%; background: var(--you); color: #fff; font: 600 8pt/6mm Inter; text-align: center; }
+  code, .mono { font-family: ui-monospace, Menlo, monospace; font-size: 8.4pt; }
+  .tag { display: inline-block; font-size: 7.5pt; font-weight: 600; padding: .4mm 2mm; border-radius: 99px; }
+  .tag.live { background: #dff5e6; color: #13733a; }
+  .tag.next { background: #eceaff; color: #3d3fb0; }
+  .tag.later { background: #ffe6f0; color: #a3245a; }
+  .tight td { padding-top: 1mm; padding-bottom: 1mm; }
+  .tight { padding-top: 16mm; }
+  .tight .flow li { margin-bottom: 1.6mm; }
+  .tight h3 { margin-top: 3mm; }
+  .small { font-size: 8.4pt; color: var(--soft); }
+  img.float { float: right; width: 52mm; margin: 0 0 3mm 5mm; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<section class="page cover">
+  <div class="brand"><i></i>Clashy</div>
+  <h1>Trading,<br>played as a <em>game</em>.</h1>
+  <p class="lede">Sixty-second PvP rounds, squads and clan wars, where every call is a real order on Solana's own markets. White paper v0.1.</p>
+  <img class="hero" src="img/hero-duo.webp" alt="Two clay players facing off over a rising chart">
+  <div class="meta"><span>clashy.fun · play.clashy.fun</span><span>November 30, 2026</span></div>
+</section>
+
+<!-- 1. ABSTRACT + PROBLEM -->
+<section class="page">
+  <div class="kicker">Summary</div>
+  <h2><span class="n">1</span>Abstract</h2>
+  <p>Clashy turns trading into a short, social game. Two players, or two squads, are matched on the same coin. Each picks long or short, and the better return after the bell wins the pot. There are more than 150 game formats built on the same core, from one-minute knockouts to day-long Royales and clan wars.</p>
+  <p>Under the game sits real market infrastructure. Stakes are USDC held in program-owned escrow on Solana. Rounds run on MagicBlock Ephemeral Rollups for sub-second, gasless play, with verifiable randomness (VRF) for coin rolls and a trusted execution environment (TEE) for sealed picks. A venue router sends each call to the right Solana market: Phoenix perps, Jupiter spot and Jupiter Prediction, or Pacifica perps.</p>
+  <p>Clashy earns builder and referral fees on the order flow it routes, sponsorship from communities that host seasons, and later a rake on real-money duels where they are legal. It needs no balance sheet and holds no customer funds outside on-chain escrow. <b>Clashy has no token.</b></p>
+
+  <div class="kicker" style="margin-top:8mm">Why</div>
+  <h2><span class="n">2</span>The problem</h2>
+  <p>Perpetual futures and prediction markets are now the largest products in crypto, and Solana has deep, fast venues for both. But the front-ends are built for professionals: order books, margin maths, funding rates and a dozen tabs. Most new users arrive from games and meme communities. They want something fast, social and fun, and they leave when the only feedback loop is their P&amp;L.</p>
+  <div class="grid3">
+    <div class="card"><b>Pro tools, not play</b>Terminals and in-wallet perps assume you already trade.</div>
+    <div class="card"><b>Markets, no game</b>Prediction markets list outcomes but give you no rival, no round, no season.</div>
+    <div class="card"><b>House games, no truth</b>Knockout apps often play against a house pool, with prices nobody can check.</div>
+  </div>
+  <p>The commercial signal is clear. Trading front-ends are among the most profitable apps on Solana. Axiom passed $100M in revenue four months after launch on a 1% swap fee (The Block), and Phantom earned $20.6M from Hyperliquid builder fees (Solana Compass). Users pay for a better way to trade. None of these products offers a game loop: rivals, squads, seasons and reasons to return after a loss.</p>
+  <div class="callout"><b>Clashy's thesis:</b> retail already treats memecoins and perps as a game. Build the game properly, on real markets, with fair rules anyone can verify, and let communities compete with one another.</div>
+  <div class="foot"><span>Clashy White Paper v0.1</span><span>2</span></div>
+</section>
+
+<!-- 3. PRODUCT -->
+<section class="page">
+  <div class="kicker">Product</div>
+  <h2><span class="n">3</span>What players do</h2>
+  <div class="phones"><img src="img/clash-live.webp" alt="A live clash in the Clashy app"><img src="img/clash-won.webp" alt="A won clash in the Clashy app"></div>
+  <table>
+    <tr><th style="width:28%">Mode</th><th>How it plays</th><th style="width:16%">Status</th></tr>
+    <tr><td><b>Knockout duel</b></td><td>Quick match. VRF rolls one coin for both players; each picks long or short with leverage; best return in 60 s wins. Liquidation means a knockout.</td><td><span class="tag live">devnet</span></td></tr>
+    <tr><td><b>Coin clash</b></td><td>Each player picks their own coin; the better percentage move wins.</td><td><span class="tag live">devnet</span></td></tr>
+    <tr><td><b>Royale</b></td><td>Many players, one entry fee, one day; the top 20% are paid on a fixed curve. Under 5 entries, everyone is refunded.</td><td><span class="tag live">devnet</span></td></tr>
+    <tr><td><b>Squads and clan wars</b></td><td>Members pool USDC in a shared chest, vote on trades weighted by deposit, and war other squads. Cash-out is pro-rata.</td><td><span class="tag live">devnet</span></td></tr>
+    <tr><td><b>150+ games</b></td><td>Short formats on live prices (call the next candle, draw the line, survive the liquidation line, meme wars), built from one reusable game kit.</td><td><span class="tag live">practice</span></td></tr>
+    <tr><td><b>Social</b></td><td>Chats, profiles, ranks, rematches and spectating.</td><td><span class="tag live">beta</span></td></tr>
+  </table>
+  <p class="small">“devnet” means the mode runs on Clashy's program on Solana devnet with test USDC today; “practice” means live prices with no money at stake. Mainnet launches later, with small caps (section 11).</p>
+  <div class="foot"><span>Clashy White Paper v0.1</span><span>3</span></div>
+</section>
+
+<!-- 4. ROUND LIFECYCLE + ARCHITECTURE -->
+<section class="page tight">
+  <div class="kicker">Mechanics</div>
+  <h2><span class="n">4</span>Life of a round</h2>
+  <ol class="flow">
+    <li><b>Open.</b> A player opens or joins a match. Each stake moves into a USDC escrow account owned by the Clashy program, never by Clashy the company.</li>
+    <li><b>Roll.</b> MagicBlock VRF picks the coin. Any other randomness source is refused when VRF is required.</li>
+    <li><b>Sealed picks.</b> Long or short and leverage are locked inside MagicBlock's TEE rollup, so neither side can copy the other.</li>
+    <li><b>Live.</b> The round runs on the Ephemeral Rollup with sub-second updates. Players hold USDC only; a sponsor pays every network fee.</li>
+    <li><b>Route.</b> The venue router places the matching position on a real Solana market (section 5).</li>
+    <li><b>Bell and settle.</b> A Magic Action commits the result back to Solana, pays the winner, takes the rake and updates ratings. A crank and a keeper finish any round nobody else does.</li>
+    <li><b>Safety nets.</b> An unmatched challenge refunds in full. A round left unfinished past its grace period is voided and both stakes are refunded with no rake.</li>
+  </ol>
+
+  <div class="kicker" style="margin-top:4mm">Stack</div>
+  <h2><span class="n">5</span>Architecture</h2>
+  <table>
+    <tr><th style="width:26%">Layer</th><th>What it does</th></tr>
+    <tr><td><b>Solana program</b> (Anchor)</td><td>Escrowed duels, Royale, clan chests and wars, rake, Elo, game trades. Devnet program <span class="mono">FQKy8fTD…gwdS</span>.</td></tr>
+    <tr><td><b>MagicBlock Ephemeral Rollups</b></td><td>Gasless, sub-second rounds; VRF coin rolls; TEE sealed picks; cranks and Magic Actions settle back to Solana.</td></tr>
+    <tr><td><b>Sponsor relay</b></td><td>Co-signs only Clashy's own instructions and pays fees and rent, so players never need SOL.</td></tr>
+    <tr><td><b>Wallets and app</b></td><td>Email or Google sign-in with an embedded Solana wallet (Privy); one Expo app for web, Android and iOS.</td></tr>
+    <tr><td><b>Venue router</b></td><td>Chooses a real market for every call; all 36 desk markets reach a venue, long and short.</td></tr>
+  </table>
+  <h3>Venue routing</h3>
+  <table>
+    <tr><th style="width:42%">Call</th><th>Venue</th></tr>
+    <tr><td>Perp on a market Phoenix lists (30 of 36)</td><td>Phoenix perps (on-chain order book)</td></tr>
+    <tr><td>Long on WIF, TRUMP, PENGU, USELESS</td><td>Jupiter spot (buy, sell at the bell)</td></tr>
+    <tr><td>Short on those memes; gold and silver</td><td>Pacifica perps</td></tr>
+    <tr><td>BTC/ETH “ends above its start”, 5 or 15 min</td><td>Jupiter Prediction Up/Down rounds</td></tr>
+    <tr><td>Band and other short binaries</td><td>Replicated with a delta hedge on Phoenix</td></tr>
+  </table>
+  <div class="foot"><span>Clashy White Paper v0.1</span><span>4</span></div>
+</section>
+
+<!-- 6. FAIRNESS + 7. BUSINESS -->
+<section class="page">
+  <div class="kicker">Trust</div>
+  <h2><span class="n">6</span>Fairness and safety</h2>
+  <div class="grid2">
+    <div>
+      <h3>Rules anyone can check</h3>
+      <ul>
+        <li>Stakes sit in program-owned escrow; refunds can only go back to the payer.</li>
+        <li>Coins are rolled by VRF; picks are sealed in a TEE.</li>
+        <li>Every result, payout and rake is an on-chain transaction with a receipt.</li>
+        <li>Real fills: money games trade on real venues, not on a house price.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Abuse controls (enforced before mainnet money)</h3>
+      <ul>
+        <li>Self-dueling: rank points fall for repeat pairs, and wallets funded from one source are flagged. The rake makes it a losing trade.</li>
+        <li>Practice leaderboards carry no prizes until results are checked on chain.</li>
+        <li>Per-player and per-round caps on routed size, and a switch that stops all routing.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="small">An internal audit is published in the repository (docs/AUDIT.md). An independent audit comes before any mainnet money (section 11).</p>
+
+  <div class="kicker" style="margin-top:6mm">Business</div>
+  <h2><span class="n">7</span>Business model</h2>
+  <p>A three-person team needs a model with no balance sheet, no custody and no sales team. In priority order:</p>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:30%">Stream</th><th>How it works</th></tr>
+    <tr><td>1</td><td><b>Builder fees on routed flow</b></td><td>Each game call becomes the player's own order on the venue with Clashy's builder code: Phoenix Flight (our bps on top of its 3.5 bps taker fee), Pacifica builder codes (the user approves a maximum fee), and Jupiter referral fees on swaps. Fees are paid on chain on every fill.</td></tr>
+    <tr><td>2</td><td><b>Sponsored seasons</b></td><td>Token communities and venues pay to host a meme war or clan season: a prize pool plus a fee.</td></tr>
+    <tr><td>3</td><td><b>Duel rake</b></td><td>3% of each real-money pot (2% Clashy, 1% to the clan or server host), region by region after legal review.</td></tr>
+    <tr><td>4</td><td><b>Cosmetics</b></td><td>Clay outfits, knockout frames and stickers.</td></tr>
+  </table>
+  <div class="callout dark"><b>Path to $10M a year.</b> A 60-second 10x round on a $20 stake routes $400 of notional. An engaged player who plays 20 rounds a day (an assumption) routes about $8,000 a day, or $4 a day in fees at 5 bps. $10M a year is about 7,000 such daily players, fewer once meme spot routes are counted. Seasons and rake add to this without new users.</div>
+  <div class="foot"><span>Clashy White Paper v0.1</span><span>5</span></div>
+</section>
+
+<!-- 8. TOKEN, COMPLIANCE, STATUS -->
+<section class="page">
+  <div class="kicker">Policy</div>
+  <h2><span class="n">8</span>No token</h2>
+  <p>Clashy has no token, no presale and no airdrop. Any token claiming to be Clashy's is not ours. If that changes, it will be announced only on clashy.fun and our official channels, with a legal review first.</p>
+
+  <h2 style="margin-top:6mm"><span class="n">9</span>Compliance and responsible play</h2>
+  <ul>
+    <li><b>Practice first.</b> Every game can be played free on live prices.</li>
+    <li><b>Real money in stages.</b> It launches region by region, after legal review, behind a geofence and an 18+ check.</li>
+    <li><b>Limits.</b> Before real money: deposit and loss limits, cool-off periods and self-exclusion.</li>
+    <li><b>Non-custodial.</b> Players' funds stay in their own wallets or in program escrow; venues handle margin and liquidation.</li>
+    <li><b>Plain records.</b> Terms, privacy and responsible-play pages are linked from every screen.</li>
+  </ul>
+
+  <h2 style="margin-top:6mm"><span class="n">10</span>Where we are (November 30, 2026)</h2>
+  <table>
+    <tr><th style="width:40%">Area</th><th>State</th></tr>
+    <tr><td>Public beta</td><td><b>play.clashy.fun</b>, on Solana devnet with test USDC and MagicBlock's devnet TEE rollup</td></tr>
+    <tr><td>Program tests</td><td>56 local tests pass against real validators (MagicBlock stack, live prices); no mocked chains</td></tr>
+    <tr><td>Venue routing</td><td>Router 6/6 (36/36 markets, long and short); Phoenix mainnet simulation 10/10; venue dry run 12/12</td></tr>
+    <tr><td>Mainnet rehearsal</td><td>Phoenix as real transactions on a local copy of mainnet: 4/4</td></tr>
+    <tr><td>End to end</td><td>Every route exercised by real game trades on devnet</td></tr>
+    <tr><td>Users and revenue</td><td>None yet. We have not launched on mainnet.</td></tr>
+  </table>
+  <div class="foot"><span>Clashy White Paper v0.1</span><span>6</span></div>
+</section>
+
+<!-- 11. ROADMAP, TEAM, RISKS -->
+<section class="page">
+  <div class="kicker">Next</div>
+  <h2><span class="n">11</span>Roadmap</h2>
+  <table>
+    <tr><th style="width:22%">When</th><th>What</th></tr>
+    <tr><td>Weeks 1–2</td><td>Builder accounts on Phoenix, Pacifica and Jupiter; game calls become players' own venue orders; Telegram and X community live</td></tr>
+    <tr><td>Weeks 3–6</td><td>Independent audit; mainnet with small caps and a geofence; Seeker (Solana Mobile) dApp Store release</td></tr>
+    <tr><td>Weeks 5–8</td><td>First sponsored community season; share cards for every knockout</td></tr>
+    <tr><td>Weeks 8–12</td><td>Real-money duels in regions that allow them; season 1 with a venue co-sponsor</td></tr>
+  </table>
+
+  <h2 style="margin-top:6mm"><span class="n">12</span>Team</h2>
+  <div class="grid3">
+    <div class="card"><b>Nivesh “Nick” Gajengi</b>Founder and CEO. Product, the Solana program, MagicBlock rollups, the app. Built XORR (xorr.finance), which won at Stocklana.</div>
+    <div class="card"><b>Co-founder</b>Engineering and finance. Venue integrations, treasury and risk, legal, fundraising.</div>
+    <div class="card"><b>Co-founder</b>Growth. Community, creators, partnerships and seasons.</div>
+  </div>
+
+  <h2 style="margin-top:6mm"><span class="n">13</span>Risks</h2>
+  <ul>
+    <li><b>Regulation.</b> Real-money skill games and leveraged trading are regulated differently by region. Mitigation: practice first, legal review, geofencing.</li>
+    <li><b>Smart-contract and rollup risk.</b> Mitigation: escrow-only design, audits, caps, staged rollout.</li>
+    <li><b>Venue dependency.</b> Fees and markets depend on third-party venues. Mitigation: several venues behind one router.</li>
+    <li><b>Market risk.</b> Leverage can lose a whole stake quickly. The game shows the liquidation line at all times.</li>
+  </ul>
+  <p class="small" style="margin-top:6mm">This document describes software under development and is for information only. It is not an offer of securities, investment advice or a solicitation. Figures marked as assumptions are not forecasts. Sources: The Block (Axiom revenue), DeFiLlama, Solana Compass (Phantom builder fees), docs.phoenix.trade, Pacifica and Jupiter developer documentation. MIT-licensed code: github.com/nickthelegend/clashy.</p>
+  <div class="foot"><span>Clashy White Paper v0.1 · clashy.fun</span><span>7</span></div>
+</section>
+
+</body>
+</html>
