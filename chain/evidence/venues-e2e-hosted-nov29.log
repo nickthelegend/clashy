@@ -1,0 +1,101 @@
+== 2026-11-29T22:08:31Z devnet game trades; hedger = the hosted VPS service (simulate on mainnet)
+  hedger: simulate, setupRequired=null, simulateAs=BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
+▶ every route, end to end on the cluster
+  ✔ hedger is up (94.476917ms)
+  phoenix-perp: open long 70 lots SOL @ 70.73
+  closed: true reduceOnly=false pnl -0.04865280000000716
+  ✔ a 10x SOL long perp -> Phoenix SOL-PERP, opened when the trade goes live, closed when it settles (30496.729334ms)
+  jupiter-spot: open buy 25 USD of WIF (EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm)
+  closed: true pnl -0.031503135683379924
+  ✔ a 5x WIF long perp (no Phoenix market) -> Jupiter spot buy, sold back when it settles (33249.759208ms)
+  WIF short: pacifica-perp open short 185 WIF @ 0.13505 (Pacifica live book (orders match off-chain, so the dry run prices the fill))
+  BTC inside: phoenix-delta open payout 8.156 cap 81.56
+  WIF short closed: true exit 0.13471 pnl 0.06290000000000129
+  BTC inside closed: closed, 2 rebalances: 0->13 (81.56 USD, ok), 13->0 (0 USD, ok)
+  ✔ a WIF short -> Pacifica perps; a BTC inside-the-band call -> a dynamic delta hedge on Phoenix (70545.886083ms)
+✔ every route, end to end on the cluster (134387.566458ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 135337.181875
+  hedger: simulate, setupRequired=null, simulateAs=BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
+▶ every route, end to end on the cluster
+  ✔ hedger is up (88.634958ms)
+  ✖ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (40630.497ms)
+✖ every route, end to end on the cluster (40721.11975ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41971.545125
+
+✖ failing tests:
+
+test at .phoenix-run/venues-e2e.test.mjs:301:3
+✖ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (40630.497ms)
+  Error [TransactionExpiredBlockheightExceededError]: Signature 4jh2X1tfWW6x77YRf13UeHG97VuMkG4iJdgT1iA9hwd5M5bdxGJ2BnDhCSW1QahynAUHP7hVRez6cqUFTyUvZVJ7 has expired: block height exceeded.
+      at Connection.confirmTransactionUsingBlockHeightExceedanceStrategy (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:6700:15)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.confirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:6528:14)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:2276:15)
+      at async createAssociatedTokenAccountIdempotent (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/lib/esm/actions/createAssociatedTokenAccountIdempotent.js:23:5)
+      at async giveUsdc (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:120:15)
+      at async usdcPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:130:3)
+      at async newPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:206:14)
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:302:15)
+      at async Test.run (node:internal/test_runner/test:1389:7) {
+    signature: '4jh2X1tfWW6x77YRf13UeHG97VuMkG4iJdgT1iA9hwd5M5bdxGJ2BnDhCSW1QahynAUHP7hVRez6cqUFTyUvZVJ7'
+  }
+== 2026-11-29T22:11:51Z retry: the run above expired on a devnet setup transaction (giving the test player USDC), before any trade
+  hedger: simulate, setupRequired=null, simulateAs=BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
+▶ every route, end to end on the cluster
+  ✔ hedger is up (86.722542ms)
+  waiting 182 s for the 2026-11-29T22:15:00.000Z window
+  ✖ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (191176.780125ms)
+✖ every route, end to end on the cluster (191264.534958ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 191747.919
+
+✖ failing tests:
+
+test at .phoenix-run/venues-e2e.test.mjs:301:3
+✖ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (191176.780125ms)
+  Error: rollup rejected the transaction: Simulation failed. 
+  Message: transaction verification error: Error processing Instruction 0: custom program error: 0x177b. 
+  
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+  
+      at sendEr (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:176:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:307:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+== 2026-11-29T22:15:36Z retry 2: run 2 failed WrongStatus at start because the hosted crank cancelled the trade (opened, not started within 120 s); the test now opens the trade a minute before the window
+  hedger: simulate, setupRequired=null, simulateAs=BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
+▶ every route, end to end on the cluster
+  ✔ hedger is up (123.2155ms)
+  waiting 259 s for the 2026-11-29T22:20:00.000Z window
+  jupiter-prediction: open up 9.7 shares in "Bitcoin Up or Down - November 29, 5:20PM-5:25PM ET" deposit 5.04 USDC  ""
+  ✔ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (568321.742791ms)
+✔ every route, end to end on the cluster (568446.068792ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 569244.754375
