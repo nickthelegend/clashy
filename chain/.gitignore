@@ -10,3 +10,4 @@ test-ledger/
 .phoenix/
 .phoenix-sim.log
 .phoenix-run/
+.venues-sim.log

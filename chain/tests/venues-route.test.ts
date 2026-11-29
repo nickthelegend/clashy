@@ -12,8 +12,8 @@ const desk = JSON.parse(readFileSync(new URL('../markets.json', import.meta.url)
 const { spotMints } = JSON.parse(readFileSync(new URL('../venues.json', import.meta.url), 'utf8'));
 const phoenix = (await perpMarkets()) as any;
 const now = Date.now();
-const ctx: RouteContext = { desk, phoenix, spotMints, sigma60Bps: 9, now,
-  rounds: [{ market: 'btc-5m', asset: 'BTC', minutes: 5, closesAt: now + 240_000, upOutcome: 'UP', downOutcome: 'DOWN' }] };
+const ctx: RouteContext = { desk, phoenix, spotMints, sigma60Bps: 9, now, startedAt: now - 55_000,
+  rounds: [{ market: 'btc-5m', asset: 'BTC', minutes: 5, opensAt: now - 60_000, closesAt: now + 240_000, upOutcome: 'UP', downOutcome: 'DOWN' }] };
 const at = (sym: string) => desk.findIndex((m: any) => m.sym === sym);
 const t = (sym: string, kind: number, side: number, lev = 1, stakeUsd = 5, extra: any = {}) =>
   ({ kind, side, lev, stake: stakeUsd * 1e6, multBps: extra.multBps ?? 0, offsetBps: extra.offsetBps ?? 0, lenSecs: extra.lenSecs ?? 60, market: at(sym) });
@@ -45,6 +45,8 @@ test('a 5-minute "BTC ends above its start" call buys the same outcome in the li
   // a 60-second round or an offset strike has no matching market: Phoenix delta hedge
   assert.equal(routeFor(t('BTC', KIND.ABOVE, SIDE.LONG, 1, 5, { multBps: 19400, lenSecs: 60 }), { ...ctx, sigma60Bps: 6 }).venue, 'phoenix-perp');
   assert.equal(routeFor(t('BTC', KIND.ABOVE, SIDE.LONG, 1, 5, { multBps: 21000, offsetBps: 5, lenSecs: 300 }), { ...ctx, sigma60Bps: 6 }).venue, 'phoenix-perp');
+  // a game round that didn't start with the window is a different bet (different strike)
+  assert.equal(routeFor(t('BTC', KIND.ABOVE, SIDE.LONG, 1, 5, { multBps: 19400, lenSecs: 300 }), { ...ctx, startedAt: now, sigma60Bps: 6 }).venue, 'phoenix-perp');
   // a round that is about to close is not used
   const late = { ...ctx, rounds: [{ ...ctx.rounds[0], closesAt: now + 10_000 }], sigma60Bps: 6 };
   assert.equal(routeFor(t('BTC', KIND.ABOVE, SIDE.LONG, 1, 5, { multBps: 19400, lenSecs: 300 }), late).venue, 'phoenix-perp');

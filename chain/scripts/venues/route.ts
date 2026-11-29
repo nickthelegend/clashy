@@ -8,7 +8,8 @@
  *   perp long, a token Phoenix doesn't     Jupiter spot: buy the notional  paper
  *   perp short, a token Phoenix doesn't    paper (no Solana venue shorts it)
  *   "above entry" yes/no, BTC/ETH, 5 or    Jupiter Prediction: buy the     Phoenix delta hedge
- *     15 minutes (a live Up/Down round)      same outcome, shares = payout
+ *     15 minutes, started with a live         same outcome, shares = payout
+ *     Up/Down round's window
  *   "above X" yes/no, any other            Phoenix delta hedge             Jupiter spot delta (yes only), paper
  *   "inside the band"                      paper (no Solana venue lists band markets)
  *
@@ -17,7 +18,7 @@
  */
 import { KIND, SIDE, hedgeFor, phoenixSymbol, type DeskMarket, type PhoenixRow, type TradeShape } from '../phoenix/hedge.ts';
 
-export type PredictionRound = { market: string; asset: 'BTC' | 'ETH'; minutes: 5 | 15; closesAt: number; upOutcome: string; downOutcome: string };
+export type PredictionRound = { market: string; asset: 'BTC' | 'ETH'; minutes: 5 | 15; opensAt: number; closesAt: number; upOutcome: string; downOutcome: string };
 export type Route =
   | { venue: 'phoenix-perp'; symbol: string; side: 'long' | 'short'; notionalUsd: number; approx: boolean; basis: string }
   | { venue: 'jupiter-spot'; mint: string; symbol: string; side: 'buy'; notionalUsd: number; approx: boolean; basis: string }
@@ -34,6 +35,8 @@ export type RouteContext = {
   sigma60Bps?: number;
   maxNotionalUsd?: number;
   now?: number;
+  /** when the game trade started (ms); a prediction round is the same bet only if it opened at the same moment */
+  startedAt?: number;
 };
 
 export function routeFor(t: TradeShape, ctx: RouteContext): Route {
@@ -47,7 +50,10 @@ export function routeFor(t: TradeShape, ctx: RouteContext): Route {
     // a live Up/Down round of the same length is the same bet: "ends above the price at the start"
     const minutes = Math.round(t.lenSecs / 60);
     const now = ctx.now ?? Date.now();
-    const r = ctx.rounds.find((x) => x.asset === m.sym && x.minutes === minutes && x.closesAt > now + 30_000);
+    // Up/Down rounds run on fixed clock windows and settle on Chainlink's price at the window's start, so only a game
+    // round that started within 20 s of that window's open is the same bet (the app can align 5/15-minute games to it)
+    const start = ctx.startedAt ?? now;
+    const r = ctx.rounds.find((x) => x.asset === m.sym && x.minutes === minutes && x.closesAt > now + 30_000 && Math.abs(x.opensAt - start) <= 20_000);
     if (r && t.lenSecs % 60 === 0) {
       const up = t.side === SIDE.LONG;
       const payoutUsd = stakeUsd * t.multBps / 1e4;

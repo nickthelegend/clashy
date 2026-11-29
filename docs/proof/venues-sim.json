@@ -1,0 +1,185 @@
+{
+  "kind": "Jupiter spot and Jupiter Prediction for the Clashy venue router, simulated on Solana mainnet (sigVerify off; nothing signed or sent)",
+  "rpc": "api.xorr.finance",
+  "started": "2026-11-29T08:50:15.941Z",
+  "usdcHolder": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
+  "rounds": [
+    {
+      "title": "Bitcoin Up or Down - November 29, 3:45AM-4:00AM ET",
+      "asset": "BTC",
+      "minutes": 15,
+      "opensAt": "2026-11-29T08:45:00.000Z",
+      "closesAt": "2026-11-29T09:00:00.000Z",
+      "upPriceUsd": 0.33,
+      "downPriceUsd": 0.68
+    },
+    {
+      "title": "Ethereum Up or Down - November 29, 3:45AM-4:00AM ET",
+      "asset": "ETH",
+      "minutes": 15,
+      "opensAt": "2026-11-29T08:45:00.000Z",
+      "closesAt": "2026-11-29T09:00:00.000Z",
+      "upPriceUsd": 0.31,
+      "downPriceUsd": 0.7
+    },
+    {
+      "title": "Ethereum Up or Down - November 29, 3:50AM-3:55AM ET",
+      "asset": "ETH",
+      "minutes": 5,
+      "opensAt": "2026-11-29T08:50:00.000Z",
+      "closesAt": "2026-11-29T08:55:00.000Z",
+      "upPriceUsd": 0.33,
+      "downPriceUsd": 0.68
+    },
+    {
+      "title": "Bitcoin Up or Down - November 29, 3:50AM-3:55AM ET",
+      "asset": "BTC",
+      "minutes": 5,
+      "opensAt": "2026-11-29T08:50:00.000Z",
+      "closesAt": "2026-11-29T08:55:00.000Z",
+      "upPriceUsd": 0.27,
+      "downPriceUsd": 0.75
+    }
+  ],
+  "steps": [
+    {
+      "step": "spot hedge round trip: 25 USDC -> WIF -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…)",
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 130283,
+      "slot": 475296855,
+      "logTail": [
+        "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 2Gh2AQAAAAA=",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+        "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+        "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 118 of 1269835 compute units",
+        "Log truncated"
+      ],
+      "symbol": "WIF",
+      "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "txBytes": 922,
+      "boughtAtLeast": "187080471",
+      "soldBackForUsdc": 24.722167,
+      "keptTokens": "1889701",
+      "usdcNotSoldBack": 0.277833,
+      "estimatedRoundTripCostUsdc": 0.028114,
+      "route": [
+        "Manifest",
+        "Raydium",
+        "Whirlpool",
+        "Manifest"
+      ],
+      "actor": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba"
+    },
+    {
+      "step": "spot hedge round trip: 25 USDC -> TRUMP -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…)",
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 207465,
+      "slot": 475296877,
+      "logTail": [
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 92 of 1193107 compute units",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 107425 of 1299960 compute units",
+        "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 DIh5AQAAAAA=",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success"
+      ],
+      "symbol": "TRUMP",
+      "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "txBytes": 907,
+      "boughtAtLeast": "33158224",
+      "soldBackForUsdc": 24.7419,
+      "keptTokens": "334931",
+      "usdcNotSoldBack": 0.2581,
+      "estimatedRoundTripCostUsdc": 0.008182,
+      "route": [
+        "Phoenix",
+        "Whirlpool",
+        "Scorch"
+      ],
+      "actor": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba"
+    },
+    {
+      "step": "spot hedge round trip: 25 USDC -> PENGU -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…)",
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 227175,
+      "slot": 475296897,
+      "logTail": [
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 92 of 1173397 compute units",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 102282 of 1275107 compute units",
+        "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 vHN5AQAAAAA=",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success"
+      ],
+      "symbol": "PENGU",
+      "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "txBytes": 654,
+      "boughtAtLeast": "5900093100",
+      "soldBackForUsdc": 24.7367,
+      "keptTokens": "59596900",
+      "usdcNotSoldBack": 0.2633,
+      "estimatedRoundTripCostUsdc": 0.013434,
+      "route": [
+        "Scorch",
+        "Scorch"
+      ],
+      "actor": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba"
+    },
+    {
+      "step": "spot hedge round trip: 25 USDC -> USELESS -> USDC in one transaction (Jupiter /swap/v2/build, as 1imt7z…)",
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 113080,
+      "slot": 475296919,
+      "logTail": [
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 92 of 1287504 compute units",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 46763 of 1333683 compute units",
+        "Program return: JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 wtt4AQAAAAA=",
+        "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success"
+      ],
+      "symbol": "USELESS",
+      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "txBytes": 592,
+      "boughtAtLeast": "367702562",
+      "soldBackForUsdc": 24.70324,
+      "keptTokens": "3714167",
+      "usdcNotSoldBack": 0.29676,
+      "estimatedRoundTripCostUsdc": 0.047232,
+      "route": [
+        "Hadron",
+        "Hadron"
+      ],
+      "actor": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba"
+    },
+    {
+      "step": "prediction: buy 5 USDC of \"Up\" in the open BTC Up/Down round (Jupiter /prediction/v1/orders)",
+      "ok": true,
+      "err": null,
+      "unitsConsumed": 94979,
+      "slot": 475296940,
+      "logTail": [
+        "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 76 of 659494 compute units",
+        "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+        "Program data: 4AHlP/48vp83EWraYs8XTnw6dVC1JgPmA98JNNQDAd+On0UlDP3tByAAAAA4YWNkMTY5NWFhYTEwMWIyYTczNWM1Y2M2OTMyYmZmMwAvO9qt51z3TMMK/cOLrR1A6sU21dFKd67iDsz/RHuhACAAAAA3YzlhNDlkMzQ5MjA0ZDI5YjQwMjcwM2Y4YTRiMzE2MQEBUOAKAQAAAACwHgQAAAAAAB09TAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABc5wtrAAAAAA==",
+        "Program 3ZZuTbwC6aJbvteyVxXUS7gtFYdf7AuXeitx6VyvjvUp consumed 61799 of 716820 compute units",
+        "Program 3ZZuTbwC6aJbvteyVxXUS7gtFYdf7AuXeitx6VyvjvUp success"
+      ],
+      "round": "Bitcoin Up or Down - November 29, 3:50AM-3:55AM ET",
+      "minutes": 5,
+      "marketId": "POLY-7415362-0",
+      "upPriceUsd": 0.27,
+      "executionModel": null,
+      "note": "keeper-filled: the transaction creates the order and its escrow; Jupiter's keeper fills it on the venue",
+      "contractsMicro": "17490000",
+      "actor": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba"
+    }
+  ],
+  "summary": {
+    "simulated": 5,
+    "passed": 5,
+    "partial": false
+  },
+  "finished": "2026-11-29T08:50:36.589Z"
+}
