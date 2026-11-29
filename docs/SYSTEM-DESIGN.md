@@ -221,8 +221,10 @@ real order book: Phoenix perps by Ellipsis Labs, Solana mainnet (`EtrnLzgb…`, 
 **Modes:** `live` needs Clashy on mainnet plus a registered Phoenix trader holding USDC collateral
 (`CLASHY_PHOENIX_TRADER`); until then each hedge waits with "Setup required: …". `simulate` (default, and the only mode
 on devnet: a devnet stake can't back a mainnet position) runs each order through `simulateTransaction` on mainnet as a
-public Phoenix trader, nothing signed or sent. Phoenix can't run on a local fork ("Global configuration must be
-active"), so `chain/scripts/phoenix-sim.ts` is the dry run: [docs/proof/phoenix-sim.json](proof/phoenix-sim.json).
+public Phoenix trader, nothing signed or sent ([docs/proof/phoenix-sim.json](proof/phoenix-sim.json)). Phoenix also runs on
+a local mainnet fork (`chain/scripts/phoenix-fork/run.sh`: register, deposit, the hedge bought and closed as real
+transactions; [docs/proof/phoenix-fork.json](proof/phoenix-fork.json)). Routing to Jupiter spot, Jupiter Prediction,
+Pacifica and the dynamic delta hedge: [docs/VENUES.md](VENUES.md).
 
 **Failure modes:**
 | Failure | What happens |

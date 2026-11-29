@@ -1,114 +1,127 @@
-== 2026-11-29T08:56:01Z devnet, hedger simulate as None
-  hedger: simulate, setupRequired=null, simulateAs=BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
+== 2026-11-29T09:34:52Z devnet, hedger simulate as None
+  hedger: simulate, setupRequired=null, simulateAs=null
 ▶ every route, end to end on the cluster
-  ✔ hedger is up (6.471875ms)
-  phoenix-perp: open long 71 lots SOL @ 69.74
-  closed: true reduceOnly=true pnl -0.04885580999999717
-  ✔ a 10x SOL long perp -> Phoenix SOL-PERP, opened when the trade goes live, closed when it settles (30269.419625ms)
-  jupiter-spot: open buy 25 USD of WIF (EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm)
-  closed: true pnl -0.02905316886320719
-  ✔ a 5x WIF long perp (no Phoenix market) -> Jupiter spot buy, sold back when it settles (33285.486958ms)
-  ✖ a WIF short and a BTC inside-the-band call -> paper, with the reason (1102.275959ms)
-  ✖ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (890.556542ms)
-✖ every route, end to end on the cluster (65555.547083ms)
+  ✔ hedger is up (4.842209ms)
+  phoenix-perp: open long 71 lots SOL @ 69.72
+  closed: true reduceOnly=true pnl -0.07013841499999797
+  ✔ a 10x SOL long perp -> Phoenix SOL-PERP, opened when the trade goes live, closed when it settles (33907.726625ms)
+  ✖ a 5x WIF long perp (no Phoenix market) -> Jupiter spot buy, sold back when it settles (37347.288958ms)
+  WIF short: pacifica-perp open short 189 WIF @ 0.13174 (Pacifica live book (orders match off-chain, so the dry run prices the fill))
+  BTC inside: phoenix-delta open payout 8.156 cap 81.56
+  WIF short closed: true exit 0.1319 pnl -0.030239999999998768
+  BTC inside closed: closed, 2 rebalances: 0->-13 (-81.56 USD, ok), -13->0 (0.24 USD, ok)
+  ✔ a WIF short -> Pacifica perps; a BTC inside-the-band call -> a dynamic delta hedge on Phoenix (72312.490042ms)
+  waiting 158 s for the 2026-11-29T09:40:00.000Z window
+  jupiter-prediction: open up 9.7 shares in "Bitcoin Up or Down - November 29, 4:40AM-4:45AM ET" deposit 6.5 USDC  ""
+  ✔ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (469699.868917ms)
+✖ every route, end to end on the cluster (613273.197209ms)
 ℹ tests 5
 ℹ suites 1
-ℹ pass 3
-ℹ fail 2
+ℹ pass 4
+ℹ fail 1
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 66638.343875
+ℹ duration_ms 613722.674916
 
 ✖ failing tests:
 
-test at .phoenix-run/venues-e2e.test.mjs:277:3
-✖ a WIF short and a BTC inside-the-band call -> paper, with the reason (1102.275959ms)
-  Error: Simulation failed. 
-  Message: Transaction simulation failed. 
-  Logs: 
-  [
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
-    "Program log: Error: insufficient funds",
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
-  ]. 
-  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
-      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)
+test at .phoenix-run/venues-e2e.test.mjs:264:3
+✖ a 5x WIF long perp (no Phoenix market) -> Jupiter spot buy, sold back when it settles (37347.288958ms)
+  Error [TransactionExpiredBlockheightExceededError]: Signature 51hohVDzU3AmETxQ2VNJsXCqYfGFUFixEpi2m2PiKgWwPNdzm64aJdqUNKUJgcP1wrmmaramJVwDP3vuQvoGL41n has expired: block height exceeded.
+      at Connection.confirmTransactionUsingBlockHeightExceedanceStrategy (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:6700:15)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)
-      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8164:12)
-      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:2273:21)
-      at async transfer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/lib/esm/actions/transfer.js:23:12)
-      at async giveUsdc (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:122:5)
+      at async Connection.confirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:6528:14)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:2276:15)
+      at async createAssociatedTokenAccountIdempotent (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/lib/esm/actions/createAssociatedTokenAccountIdempotent.js:23:5)
+      at async giveUsdc (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:120:15)
       at async usdcPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:130:3)
       at async newPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:206:14)
-      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:278:15) {
-    signature: '',
-    transactionMessage: 'Transaction simulation failed',
-    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
-  }
-
-test at .phoenix-run/venues-e2e.test.mjs:292:3
-✖ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (890.556542ms)
-  Error: Simulation failed. 
-  Message: Transaction simulation failed. 
-  Logs: 
-  [
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
-    "Program log: Error: insufficient funds",
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
-    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
-  ]. 
-  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
-      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)
-      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
-      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)
-      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8164:12)
-      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:2273:21)
-      at async transfer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/lib/esm/actions/transfer.js:23:12)
-      at async giveUsdc (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:122:5)
-      at async usdcPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:130:3)
-      at async newPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:206:14)
-      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:293:15) {
-    signature: '',
-    transactionMessage: 'Transaction simulation failed',
-    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:265:15)
+      at async Test.run (node:internal/test_runner/test:1389:7) {
+    signature: '51hohVDzU3AmETxQ2VNJsXCqYfGFUFixEpi2m2PiKgWwPNdzm64aJdqUNKUJgcP1wrmmaramJVwDP3vuQvoGL41n'
   }
 !! suite exited non-zero
-venues: {'phoenix-perp': 1, 'jupiter-spot': 2, 'jupiter-prediction': 1, 'paper': 1} states: {'closed': 2, 'open': 2, 'skipped': 1, 'failed': 0, 'waiting': 0}
-  HbZFzcac jupiter-prediction open Bitcoin Up or Down - November 29, 3:55AM-4:00AM ET long 
-  FfpppxZm paper skipped None None Phoenix doesn't list WIF; spot can only mirror a long
+venues: {'phoenix-perp': 2, 'jupiter-spot': 1, 'jupiter-prediction': 1, 'paper': 0} states: {'closed': 3, 'open': 4, 'skipped': 0, 'failed': 0, 'waiting': 0}
+  HbZFzcac phoenix-perp open BTC long 
+  FfpppxZm pacifica-perp open WIF short 
   G9d9iRnB jupiter-spot open WIF long 
-  8JzRa9c1 phoenix-perp closed SOL long 
-  FbqKeVjX jupiter-spot closed WIF long 
-== done 2026-11-29T08:57:16Z
-== 2026-11-29T08:57:58Z devnet, hedger simulate as BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
+  2GxpA7AH phoenix-perp closed SOL long 
+  AjjSUZzb pacifica-perp closed WIF short 
+  3MfbwkVX phoenix-delta closed BTC long 
+  Bw9SbQVb jupiter-prediction open Bitcoin Up or Down - November 29, 4:40AM-4:45AM ET long 
+== done 2026-11-29T09:45:14Z
+== 2026-11-29T09:45:34Z devnet, hedger simulate as BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
   hedger: simulate, setupRequired=null, simulateAs=BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
 ▶ every route, end to end on the cluster
-  ✔ hedger is up (4.437458ms)
-  WIF short: paper (Phoenix doesn't list WIF; spot can only mirror a long)
-  BTC inside: paper (no Solana venue lists "inside a band" markets)
-  ✔ a WIF short and a BTC inside-the-band call -> paper, with the reason (70760.723667ms)
-  waiting 44 s for the 2026-11-29T09:00:00.000Z window
-  jupiter-prediction: open up 9.7 shares in "Bitcoin Up or Down - November 29, 4:00AM-4:05AM ET" deposit 5.14 USDC  ""
-  ✔ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (356873.466791ms)
-✔ every route, end to end on the cluster (427639.269291ms)
-ℹ tests 3
+  ✔ hedger is up (6.436042ms)
+  jupiter-spot: open buy 25 USD of WIF (EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm)
+  closed: false pnl -0.036970531386046446
+  ✖ a 5x WIF long perp (no Phoenix market) -> Jupiter spot buy, sold back when it settles (33531.484333ms)
+✖ every route, end to end on the cluster (33538.761625ms)
+ℹ tests 2
 ℹ suites 1
-ℹ pass 3
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33972.0315
+
+✖ failing tests:
+
+test at .phoenix-run/venues-e2e.test.mjs:264:3
+✖ a 5x WIF long perp (no Phoenix market) -> Jupiter spot buy, sold back when it settles (33531.484333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'failed' !== 'closed'
+  
+      at TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:275:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'closed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+!! suite exited non-zero
+venues: {'phoenix-perp': 2, 'jupiter-spot': 2, 'jupiter-prediction': 1, 'paper': 0} states: {'closed': 3, 'open': 4, 'skipped': 0, 'failed': 1, 'waiting': 0}
+  HbZFzcac phoenix-perp open BTC long 
+  FfpppxZm pacifica-perp open WIF short 
+  G9d9iRnB jupiter-spot open WIF long 
+  2GxpA7AH phoenix-perp closed SOL long 
+  AjjSUZzb pacifica-perp closed WIF short 
+  3MfbwkVX phoenix-delta closed BTC long 
+  Bw9SbQVb jupiter-prediction open Bitcoin Up or Down - November 29, 4:40AM-4:45AM ET long 
+  Bfw2jspz jupiter-spot failed WIF long 
+== done 2026-11-29T09:46:16Z
+== 2026-11-29T09:46:48Z devnet, hedger simulate as BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
+  hedger: simulate, setupRequired=null, simulateAs=BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
+▶ every route, end to end on the cluster
+  ✔ hedger is up (5.601208ms)
+  jupiter-spot: open buy 25 USD of WIF (EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm)
+  closed: true pnl -0.036233804730208874
+  ✔ a 5x WIF long perp (no Phoenix market) -> Jupiter spot buy, sold back when it settles (32371.953792ms)
+✔ every route, end to end on the cluster (32378.758792ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 428177.103167
-venues: {'phoenix-perp': 1, 'jupiter-spot': 2, 'jupiter-prediction': 2, 'paper': 3} states: {'closed': 3, 'open': 2, 'skipped': 3, 'failed': 0, 'waiting': 0}
-  HbZFzcac jupiter-prediction closed Bitcoin Up or Down - November 29, 3:55AM-4:00AM ET long 
-  FfpppxZm paper skipped None None Phoenix doesn't list WIF; spot can only mirror a long
+ℹ duration_ms 32827.430958
+venues: {'phoenix-perp': 2, 'jupiter-spot': 3, 'jupiter-prediction': 1, 'paper': 0} states: {'closed': 5, 'open': 3, 'skipped': 0, 'failed': 1, 'waiting': 0}
+  HbZFzcac phoenix-perp open BTC long 
+  FfpppxZm pacifica-perp open WIF short 
   G9d9iRnB jupiter-spot open WIF long 
-  8JzRa9c1 phoenix-perp closed SOL long 
-  FbqKeVjX jupiter-spot closed WIF long 
-  HbyNSHk7 paper skipped None None Phoenix doesn't list WIF; spot can only mirror a long
-  HWb8Q5Rw paper skipped None None no Solana venue lists "inside a band" markets
-  5Kh7dAxR jupiter-prediction open Bitcoin Up or Down - November 29, 4:00AM-4:05AM ET long 
-== done 2026-11-29T09:05:15Z
+  2GxpA7AH phoenix-perp closed SOL long 
+  AjjSUZzb pacifica-perp closed WIF short 
+  3MfbwkVX phoenix-delta closed BTC long 
+  Bw9SbQVb jupiter-prediction closed Bitcoin Up or Down - November 29, 4:40AM-4:45AM ET long 
+  Bfw2jspz jupiter-spot failed WIF long 
+  rdHu9NaN jupiter-spot closed WIF long 
+== done 2026-11-29T09:47:29Z

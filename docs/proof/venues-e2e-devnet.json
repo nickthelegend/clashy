@@ -1,20 +1,20 @@
 {
   "kind": "Every venue route end to end: real game trades on Solana devnet + MagicBlock TEE rollup; each routed order simulated on Solana mainnet (nothing sent)",
-  "at": "2026-11-29T09:05:14.997076+00:00",
+  "at": "2026-11-29T09:47:29.904091+00:00",
   "mode": "simulate",
   "rpc": "api.xorr.finance",
   "simulateAs": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
   "byVenue": {
-    "phoenix-perp": 1,
-    "jupiter-spot": 2,
-    "jupiter-prediction": 2,
-    "paper": 3
+    "phoenix-perp": 2,
+    "jupiter-spot": 3,
+    "jupiter-prediction": 1,
+    "paper": 0
   },
   "byState": {
-    "closed": 3,
-    "open": 2,
-    "skipped": 3,
-    "failed": 0,
+    "closed": 5,
+    "open": 3,
+    "skipped": 0,
+    "failed": 1,
     "waiting": 0
   },
   "hedges": [
@@ -24,34 +24,25 @@
       "game": 7,
       "kind": 1,
       "market": "BTC",
-      "at": "2026-11-29T08:56:02.644Z",
-      "state": "closed",
-      "venue": "jupiter-prediction",
-      "symbol": "Bitcoin Up or Down - November 29, 3:55AM-4:00AM ET",
+      "at": "2026-11-29T09:34:55.398Z",
+      "state": "open",
+      "venue": "phoenix-perp",
+      "symbol": "BTC",
       "side": "long",
-      "basis": "the 5-minute BTC Up/Down round, 9.70 shares = the call's payout",
-      "prediction": {
-        "marketId": "POLY-7415377-0",
-        "outcome": "up",
-        "shares": 9.7,
-        "depositUsd": 5,
-        "orderPubkey": "DLFrkU3pJh3Fu6h9RFf8Fa8JVzWTWF31fHgKPbAsfagQ",
-        "positionPubkey": "8v5ZXd3ngzrv6K7RYAEeWB6xJp85HxUmPFnnCZV12NFz",
-        "closesAt": 1795942800000
-      },
+      "notionalUsd": 93.9456,
+      "lots": "16",
+      "baseUnits": 0.0016,
+      "approx": true,
+      "basis": "delta of a 9.70 USDC binary at sigma 0.134%, capped at 10x the payout",
       "open": {
         "simulated": true,
         "ok": true,
         "err": null,
-        "units": 84419,
-        "slot": 475298488,
-        "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
-        "entryPrice": 0.48
-      },
-      "close": {
-        "simulated": true,
-        "ok": true,
-        "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba"
+        "units": 473280,
+        "slot": 475309446,
+        "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+        "entryPrice": 58716,
+        "feeUsd": 0.03288096
       }
     },
     {
@@ -60,10 +51,21 @@
       "game": 7,
       "kind": 0,
       "market": "WIF",
-      "at": "2026-11-29T08:56:05.918Z",
-      "state": "skipped",
-      "venue": "paper",
-      "reason": "Phoenix doesn't list WIF; spot can only mirror a long"
+      "at": "2026-11-29T09:34:57.564Z",
+      "state": "open",
+      "venue": "pacifica-perp",
+      "symbol": "WIF",
+      "side": "short",
+      "notionalUsd": 24.93666,
+      "amount": 189,
+      "approx": false,
+      "basis": "stake 5 x 5x (Phoenix doesn't list WIF)",
+      "open": {
+        "simulated": true,
+        "ok": true,
+        "as": "Pacifica live book (orders match off-chain, so the dry run prices the fill)",
+        "entryPrice": 0.13194
+      }
     },
     {
       "trade": "G9d9iRnB3Hwq1AMgWT7GvvZbdRYnedEb1GEYE15vnAoY",
@@ -71,38 +73,38 @@
       "game": 7,
       "kind": 0,
       "market": "WIF",
-      "at": "2026-11-29T08:56:05.919Z",
+      "at": "2026-11-29T09:34:57.732Z",
       "state": "open",
       "venue": "jupiter-spot",
       "symbol": "WIF",
       "side": "long",
       "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
       "notionalUsd": 25,
-      "boughtMin": "189380586",
+      "boughtMin": "188966961",
       "approx": false,
       "basis": "spot worth stake 5 x 5x (Phoenix has no perp)",
       "open": {
         "simulated": true,
         "ok": true,
         "err": null,
-        "units": 128136,
-        "slot": 475298499,
+        "units": 121511,
+        "slot": 475309452,
         "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
-        "entryPrice": 1.3200930743766944e-07
+        "entryPrice": 1.3229825927083624e-07
       }
     },
     {
-      "trade": "8JzRa9c1kJvxTy2kyZQWub6Zw2xEvJocgNTVk65L2Kvv",
-      "player": "5k9QJcxa45qDCXX1fi2f6srr6mjyVghsgcCuXY7csB9Q",
+      "trade": "2GxpA7AHNxVr9JrzRwXaj1BGKX5FQoo1rh7exRhbxwZs",
+      "player": "76DsxJijGzDzWC2ANBRhW9MQ5XwXujSBHTUTZ2CbCdr1",
       "game": 7,
       "kind": 0,
       "market": "SOL",
-      "at": "2026-11-29T08:56:11.414Z",
+      "at": "2026-11-29T09:35:02.050Z",
       "state": "closed",
       "venue": "phoenix-perp",
       "symbol": "SOL",
       "side": "long",
-      "notionalUsd": 49.51539999999999,
+      "notionalUsd": 49.5012,
       "lots": "71",
       "baseUnits": 0.71,
       "approx": false,
@@ -111,113 +113,215 @@
         "simulated": true,
         "ok": true,
         "err": null,
-        "units": 497898,
-        "slot": 475298526,
+        "units": 499882,
+        "slot": 475309475,
         "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
-        "entryPrice": 69.74,
-        "feeUsd": 0.017330389999999998
+        "entryPrice": 69.72,
+        "feeUsd": 0.017325419999999998
       },
       "close": {
         "simulated": true,
         "ok": true,
         "err": null,
-        "units": 901649,
-        "slot": 475298614,
+        "units": 926178,
+        "slot": 475309582,
         "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
-        "exitPrice": 69.72,
-        "feeUsd": 0.017325419999999998,
+        "exitPrice": 69.67,
+        "feeUsd": 0.017312994999999998,
         "reduceOnly": true
       },
-      "pnlUsd": -0.04885580999999717
+      "pnlUsd": -0.07013841499999797
     },
     {
-      "trade": "FbqKeVjXMPJz4rTdytzYgJCDJTsYPnewNk1EjcWRn6pv",
-      "player": "Cr2tt52wEUJNBRvVWUhFPYyu5ZB6gCsGP5sMrDG2ow99",
+      "trade": "AjjSUZzbvsMTZTBGANUuu2HodAqKt7zTm25esXRT1Eio",
+      "player": "2T3V1SvpXo8xaKPXNodUeZ5zC14S94xNjhACDaTGBaca",
       "game": 7,
       "kind": 0,
       "market": "WIF",
-      "at": "2026-11-29T08:56:39.641Z",
+      "at": "2026-11-29T09:36:12.195Z",
       "state": "closed",
+      "venue": "pacifica-perp",
+      "symbol": "WIF",
+      "side": "short",
+      "notionalUsd": 24.89886,
+      "amount": 189,
+      "approx": false,
+      "basis": "stake 5 x 5x (Phoenix doesn't list WIF)",
+      "open": {
+        "simulated": true,
+        "ok": true,
+        "as": "Pacifica live book (orders match off-chain, so the dry run prices the fill)",
+        "entryPrice": 0.13174
+      },
+      "close": {
+        "simulated": true,
+        "ok": true,
+        "exitPrice": 0.1319,
+        "as": "Pacifica live book"
+      },
+      "pnlUsd": -0.030239999999998768
+    },
+    {
+      "trade": "3MfbwkVX3M2D7Bxap3bLf1QnghPtQ97sXmyCgjEhvuWZ",
+      "player": "2T3V1SvpXo8xaKPXNodUeZ5zC14S94xNjhACDaTGBaca",
+      "game": 7,
+      "kind": 2,
+      "market": "BTC",
+      "at": "2026-11-29T09:36:15.984Z",
+      "state": "closed",
+      "venue": "phoenix-delta",
+      "symbol": "BTC",
+      "side": "long",
+      "lots": "0",
+      "payoutUsd": 8.156,
+      "capUsd": 81.56,
+      "basis": "the band call's delta on Phoenix BTC, rebalanced through the round (payout 8.16 USDC)",
+      "approx": true,
+      "rebalances": [
+        {
+          "at": "2026-11-29T09:36:37.962Z",
+          "targetUsd": -81.56,
+          "fromLots": "0",
+          "toLots": "-13",
+          "ok": true,
+          "simulated": true
+        },
+        {
+          "at": "2026-11-29T09:37:12.506Z",
+          "targetUsd": 0.24,
+          "fromLots": "-13",
+          "toLots": "0",
+          "ok": true,
+          "simulated": true
+        }
+      ],
+      "open": {
+        "ok": true,
+        "simulated": true,
+        "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+        "entryPrice": 58660
+      },
+      "close": {
+        "ok": true,
+        "simulated": true,
+        "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA"
+      }
+    },
+    {
+      "trade": "Bw9SbQVbvgAMw8qUeRftgLQgbwcpAPstqAGFxj4iGCaw",
+      "player": "FNVsaWZsMMN1axa7w8AZ5dzhPZEnmQzABgVRc7o9Q6fd",
+      "game": 7,
+      "kind": 1,
+      "market": "BTC",
+      "at": "2026-11-29T09:40:03.735Z",
+      "state": "closed",
+      "venue": "jupiter-prediction",
+      "symbol": "Bitcoin Up or Down - November 29, 4:40AM-4:45AM ET",
+      "side": "long",
+      "basis": "the 5-minute BTC Up/Down round, 9.70 shares = the call's payout",
+      "prediction": {
+        "marketId": "POLY-7415666-0",
+        "outcome": "up",
+        "shares": 9.7,
+        "depositUsd": 6.5,
+        "orderPubkey": "EbZAvpDUp8693jTP5ov2uypoon5RKsCLM6L5uNW4dPF7",
+        "positionPubkey": "EpyjFut6X2z8amwA41sWBrPdkPWzaUQ7yNo2F4D1LiYF",
+        "closesAt": 1795945500000
+      },
+      "open": {
+        "simulated": true,
+        "ok": true,
+        "err": null,
+        "units": 82864,
+        "slot": 475310905,
+        "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
+        "entryPrice": 0.67
+      },
+      "close": {
+        "simulated": true,
+        "ok": true,
+        "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba"
+      }
+    },
+    {
+      "trade": "Bfw2jspzTLUMxBDk24nUNbRzYvMfiqrga81DBCu1XRAn",
+      "player": "CxDYdB5qfDko6hY3u5BeheXJE7m7NaxBf7er27TzSnYP",
+      "game": 7,
+      "kind": 0,
+      "market": "WIF",
+      "at": "2026-11-29T09:45:41.669Z",
+      "state": "failed",
       "venue": "jupiter-spot",
       "symbol": "WIF",
       "side": "long",
       "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
       "notionalUsd": 25,
-      "boughtMin": "189337764",
+      "boughtMin": "190091286",
       "approx": false,
       "basis": "spot worth stake 5 x 5x (Phoenix has no perp)",
       "open": {
         "simulated": true,
         "ok": true,
         "err": null,
-        "units": 219022,
-        "slot": 475298661,
+        "units": 142737,
+        "slot": 475312496,
         "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
-        "entryPrice": 1.3203916361872744e-07
+        "entryPrice": 1.3151576027530268e-07
+      },
+      "close": {
+        "simulated": true,
+        "ok": false,
+        "err": {
+          "InstructionError": [
+            4,
+            {
+              "Custom": 6001
+            }
+          ]
+        },
+        "units": 96300,
+        "slot": 475312603,
+        "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
+        "exitPrice": 0.1312590505362257
+      },
+      "pnlUsd": -0.036970531386046446
+    },
+    {
+      "trade": "rdHu9NaNBSXWCFqQj9TgDttdZFy8HNAemHfFSmthQUs",
+      "player": "5BZTPzi5Q7x1XvRwebxWbqmBQxM8UPBwpEKRthAHv3um",
+      "game": 7,
+      "kind": 0,
+      "market": "WIF",
+      "at": "2026-11-29T09:46:58.590Z",
+      "state": "closed",
+      "venue": "jupiter-spot",
+      "symbol": "WIF",
+      "side": "long",
+      "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "notionalUsd": 25,
+      "boughtMin": "189809005",
+      "approx": false,
+      "basis": "spot worth stake 5 x 5x (Phoenix has no perp)",
+      "open": {
+        "simulated": true,
+        "ok": true,
+        "err": null,
+        "units": 87925,
+        "slot": 475312857,
+        "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
+        "attempts": 1,
+        "entryPrice": 1.317113484684249e-07
       },
       "close": {
         "simulated": true,
         "ok": true,
         "err": null,
-        "units": 199522,
-        "slot": 475298768,
+        "units": 198897,
+        "slot": 475312947,
         "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
-        "exitPrice": 0.13185742486846994
+        "exitPrice": 0.1312608172041963
       },
-      "pnlUsd": -0.02905316886320719
-    },
-    {
-      "trade": "HbyNSHk7WbdBMt3ZWBU1ajjztwrbR7fasLL51Au3himg",
-      "player": "46e1ygiTJ1WDXbgwLWgaK6Xypkqs2TaTKMt91CS6NXJs",
-      "game": 7,
-      "kind": 0,
-      "market": "WIF",
-      "at": "2026-11-29T08:58:05.719Z",
-      "state": "skipped",
-      "venue": "paper",
-      "reason": "Phoenix doesn't list WIF; spot can only mirror a long"
-    },
-    {
-      "trade": "HWb8Q5RwDtKgnwmAjEXKmpDftYsMMw1RqnChsH79QDdr",
-      "player": "46e1ygiTJ1WDXbgwLWgaK6Xypkqs2TaTKMt91CS6NXJs",
-      "game": 7,
-      "kind": 2,
-      "market": "BTC",
-      "at": "2026-11-29T08:58:09.371Z",
-      "state": "skipped",
-      "venue": "paper",
-      "reason": "no Solana venue lists \"inside a band\" markets"
-    },
-    {
-      "trade": "5Kh7dAxRco41zc8Bcpcytc6vfuxqgX2wufa3rccy2AfT",
-      "player": "4uxjojCawvpPLXR1LZGqG2xRgMN4VXDyjjGwLtEkgDn8",
-      "game": 7,
-      "kind": 1,
-      "market": "BTC",
-      "at": "2026-11-29T09:00:07.960Z",
-      "state": "open",
-      "venue": "jupiter-prediction",
-      "symbol": "Bitcoin Up or Down - November 29, 4:00AM-4:05AM ET",
-      "side": "long",
-      "basis": "the 5-minute BTC Up/Down round, 9.70 shares = the call's payout",
-      "prediction": {
-        "marketId": "POLY-7415405-0",
-        "outcome": "up",
-        "shares": 9.7,
-        "depositUsd": 5.14,
-        "orderPubkey": "GDUMGWFShKdJ3zXg56f1GBV1ma84UqdqAAr26gvTqtSm",
-        "positionPubkey": "8wxhtBtVW1cy4jUVFaCH3kVyqrieBsNa7fFHQe57XFsz",
-        "closesAt": 1795943100000
-      },
-      "open": {
-        "simulated": true,
-        "ok": true,
-        "err": null,
-        "units": 96420,
-        "slot": 475299634,
-        "as": "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba",
-        "entryPrice": 0.53
-      }
+      "pnlUsd": -0.036233804730208874
     }
   ]
 }
