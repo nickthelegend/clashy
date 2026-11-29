@@ -26,10 +26,22 @@ Only these steps need you. Run each command from `projects/clashy/chain` unless 
    - Move the upgrade authority to a Squads multisig (the command is printed at the end).
    - Copy `.keys/mainnet-sponsor.json` and `.keys/mainnet-crank.json` (never the admin key) to the VPS. Fill
      `deploy/mainnet.env` there and run `bash deploy/up.sh mainnet`.
-   - Put a paid RPC URL that allows the web domain in `app/env/mainnet.env` (`EXPO_PUBLIC_CLASHY_BASE`); the public one
-     answers browsers with 403. From `app/`: `NETWORK=mainnet bash scripts/build-web.sh`, then deploy `dist-mainnet` to Vercel. In the Privy
-     dashboard, add the mainnet web origin.
+   - The mainnet web build already uses XORR's RPC proxy (`app/env/mainnet.env`, serves any origin). From `app/`:
+     `NETWORK=mainnet bash scripts/build-web.sh`, then deploy `dist-mainnet` to Vercel. Privy allows every origin
+     today (its allowed-origins list is empty); if you lock that list, add the mainnet web origin.
    - Real stakes stay off until you build with `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`.
+4. **The Phoenix hedge (real order book behind every game trade), after step 3.** Make the house's Phoenix trader, fund
+   it with 0.1 SOL and 100 USDC, register and deposit (each transaction is simulated first):
+   ```bash
+   solana-keygen new --no-bip39-passphrase -o .keys/mainnet-phoenix.json
+   export CLASHY_PHOENIX_RPC=<mainnet RPC> CLASHY_PHOENIX_TRADER=.keys/mainnet-phoenix.json
+   CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts register
+   CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts deposit 100
+   ```
+   Then set `CLASHY_PHOENIX_MODE=live` with those two variables in `deploy/mainnet.env` on the VPS and rerun
+   `bash deploy/up.sh mainnet`. Until then the hedger simulates every order on mainnet and the app says "Setup required".
+   Note: the Phoenix module is adapted from xorrpad's (your MIT code); the Nov 15 REAL-TRADES note kept XORR's adapters
+   out of Clashy until you decided, and your Nov 29 order (every game takes a real Phoenix trade) is taken as that decision.
 
 ---
 

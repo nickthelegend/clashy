@@ -14,7 +14,8 @@
 | Session keys | `KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5`, executable | [session keys](https://docs.magicblock.gg/pages/tools/session-keys/introduction) |
 | Magic Actions | **Unverified on mainnet.** The magic program exists on the mainnet rollups, but no doc names a network. If an action doesn't land, the app and the crank settle by hand | [magic actions](https://docs.magicblock.gg/pages/ephemeral-rollups-ers/magic-actions/overview) |
 | USDC | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`, 6 decimals | [Solscan](https://solscan.io/token/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v) |
-| Solana RPC | A paid plan: Helius / Triton, or OrbitFlare's free Developer week for Perps & PM participants. The public `api.mainnet-beta.solana.com` answers browsers with 403 (checked Nov 29 from the web build), so the web app needs a key that allows its domain. MagicBlock's `rpc.magicblock.app/mainnet` is access-restricted | curl, browser |
+| Solana RPC | **XORR's own mainnet RPC proxy** (`api.xorr.finance`; the provider key stays on that server): serves mainnet to any origin, used by the mainnet web build (`app/env/mainnet.env`) and the Phoenix tools (checked Nov 29). The public `api.mainnet-beta.solana.com` answers browsers with 403, and MagicBlock's `rpc.magicblock.app/mainnet` is access-restricted | `getGenesisHash` with `Origin: https://play.clashy.fun` |
+| Phoenix perps (the house hedge) | Program `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih`, API `perp-api.phoenix.trade`, Rise SDK 0.7.10; 110 markets, 32 of the desk's 36 listed (gold is isolated-only, so skipped). Every hedge transaction simulated OK on mainnet: [proof/phoenix-sim.json](proof/phoenix-sim.json) | [docs.phoenix.trade](https://docs.phoenix.trade/llms.txt) |
 
 ## Budget (SOL at $70.40, Coinbase spot, 2026-11-28 20:30 UTC)
 **Fund one address**, the admin key that `bash chain/scripts/mainnet-keys.sh` prints, with the SOL and USDC below. The
@@ -29,6 +30,9 @@ deploy tops up the sponsor and crank from it and can sweep what's left back to y
 | Crank float (price pushes, backup keeper) | 0.30 | $21 | Spent | `CLASHY_CRANK_SOL` |
 | **Fund the admin address with** | **10.3 SOL** ($725) | | The deploy refuses to start below this (rent + floats + 0.3 for fees); `CLASHY_SWEEP_TO` returns about 0.3 | `mainnet-deploy.sh` step 1 |
 | House bankroll for game trades | 100 USDC | $100 | Yes: `withdraw_house` (admin) | `CLASHY_HOUSE_USDC` |
+| Phoenix house trader: account rent at registration | 0.0382 SOL | $2.71 | Locked while the trader account exists | measured: a live Phoenix trader account is 5,360 bytes, 38,196,480 lamports (Nov 29) |
+| Phoenix collateral for the hedge | 100 USDC | $100 | Yes: `phoenix-trader.ts withdraw` | covers the default 250 USD per-hedge cap at a few x leverage; raise with volume |
+| Phoenix trader SOL for fees | 0.05 SOL | $3.55 | Spent | about 5,000 lamports + priority fee per order, two orders per round |
 
 ### Running costs
 | Line | Cost | Source |
@@ -36,6 +40,7 @@ deploy tops up the sponsor and crank from it and can sweep what's left back to y
 | A new player (player, profile, handle, USDC account rent, paid by the sponsor) | 0.0054 SOL ($0.38), not refundable | measured on devnet: 0.001123 + 0.001361 + 0.000859 + 0.00204 |
 | A duel: MagicBlock session fee 0.003 SOL per delegation + VRF 0.0005–0.0008 SOL + fees | about 0.004 SOL ($0.28) | [MagicBlock fees](https://docs.magicblock.gg/pages/ephemeral-rollups-ers/introduction/fees-and-commit-economics), [pricing](https://docs.magicblock.gg/pages/overview/additional-information/pricing) |
 | A game trade: session fee 0.003 SOL + fees (the trade's rent comes back at settlement) | about 0.0035 SOL ($0.25) | same |
+| Its Phoenix hedge: taker fee in and out | about 0.07% of the notional: $0.035 on a 10x perp of 5 USDC (50 USD), measured in the simulation (`roundTripFeesUsd`) | [proof/phoenix-sim.json](proof/phoenix-sim.json) |
 | Crank price pushes | about 0.09 SOL/day ($6), measured on devnet | docs/NICK.md devnet check |
 | RPC | $49/month (Helius Developer), or OrbitFlare's free week | provider pages |
 | Hosting (relay, crank, social, indexer) | the existing VPS | HOSTING.md |
@@ -50,6 +55,14 @@ session fee to the player.
 - Move the upgrade authority to a Squads multisig (the deploy prints the command).
 - Run one mainnet game trade with the 100 USDC house before scaling it, to confirm Magic Action settlement.
 - The app keeps real money off until a build sets `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`.
+
+## The Phoenix hedge on mainnet (Nick's steps, after the deploy)
+1. `solana-keygen new --no-bip39-passphrase -o chain/.keys/mainnet-phoenix.json` (its own key; never the admin key),
+   fund it with 0.1 SOL and 100 USDC.
+2. `cd chain && CLASHY_PHOENIX_RPC=<mainnet RPC> CLASHY_PHOENIX_TRADER=.keys/mainnet-phoenix.json CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts register`
+   then `... phoenix-trader.ts deposit 100`.
+3. On the server: `CLASHY_PHOENIX_MODE=live`, `CLASHY_PHOENIX_RPC`, `CLASHY_PHOENIX_TRADER` in `deploy/mainnet.env`, then
+   `bash deploy/up.sh mainnet` (the `phoenix` service). Until step 2 is done, every hedge shows "Setup required".
 
 ## Commands
 ```bash

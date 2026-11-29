@@ -116,6 +116,7 @@ settled on Solana by a Magic Action. See [docs/GAME-TRADES.md](docs/GAME-TRADES.
 | Devnet | **Not deployed.** The upgrade needs about 6 more devnet SOL on the admin key (the RPC faucet is closed). The program on devnet is still the Nov 25 build below. |
 | Games that trade | 36 of 151 on every round, 34 on some rounds, across 36 markets (34 MagicBlock oracle feeds plus 2 Clashy feeds). In 80, no single position matches the game's call; those say so on screen. |
 | Tests | 19/19 program unit tests and 5/5 app pricing tests pass. The 6 on-chain trade tests pass on the local MagicBlock stack (Nov 29); devnet waits on the upgrade ([TESTING.md](TESTING.md)) |
+| **Real order book (Nov 29)** | Every live game trade is mirrored on **Phoenix perps** (Solana mainnet's on-chain order book) by the house hedger: stake × leverage for a perp, the delta for a yes/no call, closed reduce-only at the bell. Each round's strip shows the Phoenix order. Mainnet dry run: register, deposit, seven real game-trade hedges (SOL, BTC, ETH, NVDA, FARTCOIN, kBONK, a yes/no call) and withdraw, **10/10 simulated OK on mainnet** with nothing sent ([docs/proof/phoenix-sim.json](docs/proof/phoenix-sim.json)). Live mode waits on a funded Phoenix trader: "Setup required" until then ([docs/SYSTEM-DESIGN.md §7](docs/SYSTEM-DESIGN.md)) |
 
 ### Mainnet: ready, not deployed (Nick's step)
 Clashy is ready for Solana mainnet on MagicBlock's mainnet Private Ephemeral Rollup (`mainnet-tee.magicblock.app`,
