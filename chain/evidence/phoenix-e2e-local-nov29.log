@@ -1,0 +1,58 @@
+== 2026-11-29T07:53:43Z local MagicBlock stack
+local USDC mint EPjFWd… (6 decimals, local mint authority) → /Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/.localnet/usdc-mint.json
+(node:63919) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+base layer: solana-test-validator 4.5.0-beta.0 (src:ef54b258; feat:5ee01731, client:Agave)
+starting base on :8999
+==================================================================================
+Recover the intermediate account's ephemeral keypair file with
+`solana-keygen recover` and the following 12-word seed phrase:
+==================================================================================
+elephant vanish execute scatter harsh caution fresh maid trust decorate roof sweet
+==================================================================================
+To resume a deploy, pass the recovered keypair as the
+[BUFFER_SIGNER] to `solana program deploy` or `solana program write-buffer'.
+Or to recover the account's lamports, use:
+==================================================================================
+solana program close GXay22QH9eTHs2g6Lxr7ij9H8qwJ4647Tpd7EvbCowmS
+==================================================================================
+deployed clashy FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS
+starting rollup on :7799
+starting vrf-oracle
+base :8999  rollup :7799  vrf-oracle  ready
+== hedger (simulate mode) on :8792
+hedger: simulate setupRequired= None simulateAs= None
+== game trades on chain
+  perp SOL 10x long: entry 70730000 exit 70730000 pnl 0 bps payout 5000000 fee 0 (magic action)
+▶ game trades
+  ✔ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (15239.483625ms)
+  above-no SOL: strike 70730000 exit 70730000 payout 5000000 (magic action)
+  ✔ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (13638.885209ms)
+  inside BTC ±10 bps: [59287862790, 59406557210] exit 59355000000 payout 7103500 (magic action)
+  ✔ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (18325.863208ms)
+  ✔ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1066.009375ms)
+  ✔ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1329.114292ms)
+  ✔ the admin can take free USDC out of the house; nobody else can, and never more than it holds (1447.100541ms)
+✔ game trades (55281.071625ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 57468.249458
+== letting the hedger close the finished trades
+<stdin>:6: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+hedges: {'closed': 2, 'open': 0, 'skipped': 1, 'failed': 0, 'waiting': 0}
+  MxXFpHw4 closed SOL long 70  open ok close ok
+  CWUas1RL closed SOL short 137  open ok close ok
+  BpY4v7Jb skipped None None None an "inside the band" call has no direction to hedge at entry  
+[phoenix] simulate hedger on :8792
+[phoenix] ready (simulate as BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA)
+[phoenix] open MxXFpH SOL long 70 
+[phoenix] closed MxXFpH SOL pnl -0.0417
+[phoenix] open CWUas1 SOL short 137 
+[phoenix] closed CWUas1 SOL pnl -0.0815
+== done 2026-11-29T07:55:06Z
+scripts/phoenix-e2e-local.sh: line 20: 71614 Terminated: 15          CLASHY_PHOENIX_MODE=simulate node .phoenix-run/hedger.mjs > .phoenix-run/hedger.log 2>&1

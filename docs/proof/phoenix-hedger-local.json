@@ -1,0 +1,102 @@
+{
+  "kind": "Phoenix hedge of real game trades on the local MagicBlock stack (orders simulated on Solana mainnet, nothing sent)",
+  "at": "2026-11-29T07:55:06.771032Z",
+  "mode": "simulate",
+  "simulateAs": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+  "rpc": "api.xorr.finance",
+  "summary": {
+    "closed": 2,
+    "open": 0,
+    "skipped": 1,
+    "failed": 0,
+    "waiting": 0
+  },
+  "hedges": [
+    {
+      "trade": "MxXFpHw4rK1oefXgDJr9APQ9qPY2HQTs6YYJcDeNdbD",
+      "player": "47YgsTEk4NGLs48bv1RFw56q7Me5mwjagv4w37ojUfPN",
+      "game": 7,
+      "kind": 0,
+      "market": "SOL",
+      "at": "2026-11-29T07:54:16.441Z",
+      "state": "closed",
+      "symbol": "SOL",
+      "side": "long",
+      "notionalUsd": 49.538999999999994,
+      "lots": "70",
+      "baseUnits": 0.7,
+      "approx": false,
+      "basis": "stake 5 x 10x",
+      "open": {
+        "simulated": true,
+        "ok": true,
+        "err": null,
+        "units": 488871,
+        "slot": 475281064,
+        "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+        "entryPrice": 70.77,
+        "feeUsd": 0.017338649999999997
+      },
+      "close": {
+        "simulated": true,
+        "ok": true,
+        "err": null,
+        "units": 944644,
+        "slot": 475281137,
+        "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+        "exitPrice": 70.76,
+        "feeUsd": 0.0173362,
+        "reduceOnly": true
+      },
+      "pnlUsd": -0.04167484999999363
+    },
+    {
+      "trade": "CWUas1RLdjvmNjwc5muxpt261tp2vyvAeYzHN5V6859e",
+      "player": "Bg6WWYj8GMsMbU2oVBKtyx6FPTYxyU9nVHmani5yX9ZP",
+      "game": 7,
+      "kind": 1,
+      "market": "SOL",
+      "at": "2026-11-29T07:54:36.358Z",
+      "state": "closed",
+      "symbol": "SOL",
+      "side": "short",
+      "notionalUsd": 96.9138,
+      "lots": "137",
+      "baseUnits": 1.37,
+      "approx": true,
+      "basis": "delta of a 9.70 USDC binary at sigma 0.082%, capped at 10x the payout",
+      "open": {
+        "simulated": true,
+        "ok": true,
+        "err": null,
+        "units": 496964,
+        "slot": 475281159,
+        "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+        "entryPrice": 70.74,
+        "feeUsd": 0.03391983
+      },
+      "close": {
+        "simulated": true,
+        "ok": true,
+        "err": null,
+        "units": 935663,
+        "slot": 475281182,
+        "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+        "exitPrice": 70.75,
+        "feeUsd": 0.033924625,
+        "reduceOnly": false
+      },
+      "pnlUsd": -0.08154445500000701
+    },
+    {
+      "trade": "BpY4v7JbaWfdsY7aQ845aZqw9z4DRscDThd5ZmU92TDK",
+      "player": "FonXFniXSeHK85rk3pncJKcUsBYgHQVswig5Cx7TCuwq",
+      "game": 7,
+      "kind": 2,
+      "market": "BTC",
+      "at": "2026-11-29T07:54:46.798Z",
+      "state": "skipped",
+      "reason": "an \"inside the band\" call has no direction to hedge at entry"
+    }
+  ]
+}
