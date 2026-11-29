@@ -11,16 +11,17 @@ const LINKS: [string, string][] = [
   ['Arena', '#arena'],
 ]
 
-export function TopNav() {
+// base: '/' on other pages (like /download) so the section links lead back to the home page
+export function TopNav({ base = '' }: { base?: string }) {
   return (
     <header className="topnav">
       <div className="wrap topnav-in">
-        <a href="#top" className="brand" aria-label="clashy home">
+        <a href={base ? '/' : '#top'} className="brand" aria-label="clashy home">
           <Wordmark size={26} />
         </a>
         <nav className="topnav-links" aria-label="Sections">
           {LINKS.map(([l, h]) => (
-            <a key={l} href={h}>
+            <a key={l} href={base + h}>
               {l}
             </a>
           ))}
