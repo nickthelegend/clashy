@@ -1,1 +1,11 @@
-{ "rewrites": [{ "source": "/download", "destination": "/index.html" }], "redirects": [{ "source": "/whitepaper", "destination": "/clashy-whitepaper.pdf", "permanent": false }] }
+{
+  "rewrites": [
+    { "source": "/download", "destination": "/index.html" },
+    { "source": "/ko/:duel", "destination": "/api/ko?d=:duel" }
+  ],
+  "redirects": [{ "source": "/whitepaper", "destination": "/clashy-whitepaper.pdf", "permanent": false }],
+  "functions": {
+    "api/ko-card.ts": { "includeFiles": "api/**/*.{ttf,png,json}" },
+    "api/ko.ts": { "includeFiles": "api/_idl.json" }
+  }
+}

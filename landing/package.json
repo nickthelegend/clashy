@@ -10,9 +10,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@solana/kit": "^8.6.0",
     "framer-motion": "^14.14.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "satori": "^0.18.3"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.0",
