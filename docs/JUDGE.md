@@ -1,4 +1,4 @@
-# Clashy: judged against the Solana Perps & Prediction Markets rubric (self-review, Nov 29, 2026)
+# Clashy: judged against the Solana Perps & Prediction Markets rubric (self-review, Nov 29, 2026; round 2 at 07:40 UTC)
 
 **The rubric.** The event publishes no main-track criteria. Solana Foundation judges "score 1 to 10"
 (https://hackathons.solana.com/how-it-works), and the submission fields show what they look at: repo, a live demo on
@@ -8,16 +8,19 @@ to the track's theme ("build perpetuals and prediction markets on Solana"). Each
 
 | Area | Score | Why | What raises it |
 |---|---|---|---|
-| Fit to the track | 6 | Every mini-game round can open a real position: a perp (1–100x, P&L capped at ±100%) or a yes/no prediction priced on chain from volatility. But the counterparty is a house desk and rounds last 60 s, so a judge may read it as gamified binary bets, not a perps or prediction market with an order book or AMM | Lead the pitch with the instruments and the pricing (fair odds less a 3% edge, 5–95% refusal), show the desk is fully backed per trade, and keep the 80 no-trade games honest on screen |
-| Technical depth (Solana + MagicBlock) | 8 | One Anchor program: delegation to MagicBlock's TEE rollup, oracle-priced start and check, Magic Action settlement, VRF, built-in cranks, session keys and a sponsor relay. The trade layer found and fixed two real bugs on the local MagicBlock stack (Nov 29) | The same suite on devnet, then on mainnet |
+| Fit to the track | 7 | Every mini-game round can open a real position: a perp (1–100x, P&L capped at ±100%) or a yes/no prediction priced on chain from volatility. **Round 2:** the house no longer keeps that risk; it mirrors every live trade on **Phoenix perps, Solana's on-chain order book** (perps at stake × leverage, yes/no calls by their delta), so each round's P&L is made on a real book. Held back from 8 because the Phoenix leg is proven by mainnet simulation only (no funded trader yet) and rounds are 60 s | A funded Phoenix trader and one live hedged round on mainnet; lead the film with the round → Phoenix order |
+| Technical depth (Solana + MagicBlock + Phoenix) | 8.5 | One Anchor program: delegation to MagicBlock's TEE rollup, oracle-priced start and check, Magic Action settlement, VRF, built-in cranks, session keys and a sponsor relay. Plus the Phoenix hedger (Rise SDK): register, deposit, seven real game-trade hedges and withdraw, **10/10 simulated OK on mainnet** ([proof/phoenix-sim.json](proof/phoenix-sim.json)) | The same suites on devnet, then mainnet |
 | Live deployment | 4 | Duels, squads and Royale are live on devnet. **Game trades are not deployed yet**: the devnet upgrade needs about 3 more devnet SOL. Mainnet is ready (one command, a fork dry run, a budget) but not deployed | Devnet upgrade + `tests/trades.test.ts` on devnet + `e2e-game-trades.ts` in the real app. Mainnet with a small house (Nick) |
 | Demo video | 2 | No Perps & PM film yet. The script is drafted in [FILM-PERPS-PM.md](FILM-PERPS-PM.md) | Record it live on devnet after the upgrade: under 3:00, opening on the product |
-| Repo and tests | 8 | Real tests with no mocked chain: 56 on-chain (earlier suites), 6 game-trade tests on the local MagicBlock stack, 19 program unit tests and 5 app pricing tests. TESTING.md has the counts and logs; the proof table has devnet transactions | Devnet logs for the trade suite |
+| Repo and tests | 8.5 | Real tests with no mocked chain: 56 on-chain (earlier suites), 6 game-trade tests on the local MagicBlock stack, 19 program unit tests, 5 app pricing tests, 5 hedge-sizing tests against Phoenix's live markets, the 10-step mainnet simulation. Every service in one `docker compose up`, SYSTEM-DESIGN §7 for the hedge | Devnet logs for the trade suite |
 | Product polish | 8 | The approved clay game look, 151 games, a web app and an Android APK, honest "Setup required" and no-trade states | Unchanged; don't restyle |
 
-**Overall today: 5.5/10.** The engineering is strong, but the game-trade feature this event cares about is not live
-anywhere public and has no video. **After the devnet upgrade, the trade e2e on devnet and the film: about 7.5.**
-With a small-cap mainnet launch (house of 100 USDC, real stakes geofenced): about 8.
+**Overall today: 6/10** (5.5 before round 2). The real order book behind every round lifts fit and depth, but the
+event's own fields still score low: the game trades are not live anywhere public (the devnet upgrade waits on about 3
+devnet SOL) and there is no Perps & PM film. **After the devnet upgrade, the trade e2e on devnet and the film: about
+7.5–8.** With a small mainnet launch (100 USDC house, a funded Phoenix trader, one recorded hedged round): about 8.5.
+**9 is not reachable without Nick:** it needs devnet SOL (faucet sign-in + CAPTCHA) or mainnet funds, then a film
+recorded live. Everything else on the list is done.
 
 ## Fixed in this pass (Nov 29)
 - `open_trade` was never given the USDC mint by the app or the tests, so every trade would have failed. Fixed in
@@ -31,7 +34,17 @@ With a small-cap mainnet launch (house of 100 USDC, real stakes geofenced): abou
   dry run on a mainnet fork, a budget, and a `NETWORK=mainnet` web build that says "Setup required" until the program
   is on mainnet.
 
+## Round 2 (Nov 29, 07:00–08:00 UTC)
+- Phoenix perps behind every game trade: venue module, hedge sizing (5 tests on live markets), hedger service with
+  live and simulate modes, the app strip line, `phoenix-trader.ts` for Nick, and the mainnet simulation (10/10).
+- The mainnet web build reads XORR's RPC proxy, which ends the "public RPC answers 403" blocker.
+- Docker: the hedger is a compose service; SYSTEM-DESIGN §7 covers its data flow, failure modes and scaling.
+- Found while building: a 60-second binary's delta is many times its stake (a 5 USDC "above" call near the money has a
+  delta of thousands of USD), so yes/no hedges are capped at 10x the payout and the rest stays in the house cover.
+
 ## Risks a judge (or Nick) should know
+- **Basis risk:** the player is paid on MagicBlock's oracle, the hedge fills on Phoenix's book. Over 60 s on liquid
+  markets the gap is small, and each hedge records its own `pnlUsd` so it can be watched.
 - **Real money:** PvP stakes plus a house desk on mainnet are a regulated activity in many places. The app keeps real
   money off (`EXPO_PUBLIC_CLASHY_REAL_MONEY`) until Nick decides, after a lawyer's read and a geofence
   ([LAUNCH-PLAN.md](LAUNCH-PLAN.md)).
