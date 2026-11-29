@@ -1,0 +1,17 @@
+{
+  "name": "clashy-bot",
+  "private": true,
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "ClashyBot: Clashy's Telegram bot (live on-chain leaderboard, knockout feed, prices, call-outs, scam warnings)",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.32.1",
+    "@solana/web3.js": "1.98.4"
+  }
+}
