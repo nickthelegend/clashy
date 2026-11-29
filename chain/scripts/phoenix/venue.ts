@@ -177,7 +177,8 @@ export async function marketOrder(p: { authority: string; market: string; side: 
   const units = baseLotsToBaseUnits(p.lots, m.baseLotsDecimals) as number;
   const fill = walk(await book(m.market), p.side, units);
   const limitPrice = fill.worstPrice * (1 + (p.side === 'long' ? 1 : -1) * slippage / 10000);
-  const size = units.toFixed(m.baseLotsDecimals);
+  // k-markets (kBONK, kPEPE…) have negative lot decimals: whole units then
+  const size = m.baseLotsDecimals > 0 ? units.toFixed(m.baseLotsDecimals) : String(Math.round(units));
   const instruction = await using(async (c: any) => {
     await c.exchange.ready();
     const orderPacket = await c.orderPackets.buildMarketOrderPacket({ symbol: m.market, side: p.side === 'long' ? Side.Bid : Side.Ask,

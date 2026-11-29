@@ -1,0 +1,17 @@
+actors {"register":{"address":"kkUbnzG1DZxyEHZ9uwMgcZAL1PC7R4xKCEyBjBX7JNX","sol":2.553377496,"why":"has SOL, no Phoenix trader yet"},"deposit":{"address":"1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba","usdcInWallet":150000.0001,"why":"registered, holds USDC in its wallet"},"trade":{"address":"1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba","collateralUsd":365001.948507,"why":"registered, holds collateral"}}
+PASS register the house trader (build-register-ixs, no referral) 24594 
+PASS deposit 50 USDC of collateral (Ember USDC -> Phoenix collateral) 56181 
+PASS hedge: Coin Clash: SOL perp long 10x, 5 USDC -> Phoenix SOL long, open + reduce-only close in one transaction 891133 
+PASS hedge: BTC perp short 5x, 5 USDC -> Phoenix BTC short, open + reduce-only close in one transaction 1305051 
+PASS hedge: ETH perp long 25x, 2 USDC -> Phoenix ETH long, open + reduce-only close in one transaction 1284748 
+PASS hedge: NVDA perp long 3x, 10 USDC (a stock perp) -> Phoenix NVDA long, open + reduce-only close in one transaction 914082 
+SKIP Gold (XAU -> Phoenix GOLD) perp short 10x, 5 USDC - Phoenix GOLD is isolated-margin only
+FAIL hedge: FARTCOIN perp short 5x, 5 USDC (a meme) -> Phoenix FARTCOIN short, open + reduce-only close in one transaction 791849 {"InstructionError":[3,{"Custom":24578}]}
+PASS hedge: FARTCOIN perp short 5x, 5 USDC (a meme) -> Phoenix FARTCOIN short, open + reduce-only close in one transaction 881419 
+PASS hedge: BONK (-> Phoenix kBONK) perp long 5x, 5 USDC -> Phoenix kBONK long, open + reduce-only close in one transaction 1168750 
+PASS hedge: Tap Grid: "SOL ends above +0.05% in 60 s" yes, 5 USDC at 2.1x -> Phoenix SOL long, open + plain (not reduce-only) close in one transaction 1256596 
+SKIP Draw the Line: "BTC ends inside +/-0.1%" yes, 5 USDC - an "inside the band" call has no direction to hedge at entry
+FAIL withdraw 50 USDC (Phoenix collateral -> Ember -> USDC) 36082 {"InstructionError":[5,{"Custom":20484}]}
+FAIL withdraw 50 USDC (Phoenix collateral -> Ember -> USDC) 246029 {"InstructionError":[5,{"Custom":20484}]}
+PASS withdraw 50 USDC (Phoenix collateral -> Ember -> USDC) 373058 
+10/10 simulated OK, 2 skipped by design -> docs/proof/phoenix-sim.json

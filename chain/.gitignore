@@ -9,3 +9,4 @@ test-ledger/
 .mainnet-fork-keys/
 .phoenix/
 .phoenix-sim.log
+.phoenix-run/
