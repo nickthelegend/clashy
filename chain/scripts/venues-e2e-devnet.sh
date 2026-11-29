@@ -12,14 +12,14 @@ LOG="evidence/venues-e2e-devnet-$(date -u +%b%d | tr 'A-Z' 'a-z').log"
 mkdir -p .phoenix-run .phoenix
 node_modules/.bin/esbuild scripts/phoenix-hedger.ts --bundle --platform=node --format=esm --packages=external --outfile=.phoenix-run/hedger.mjs --log-level=warning
 node_modules/.bin/esbuild tests/venues-e2e.test.ts --bundle --platform=node --format=esm --packages=external --outfile=.phoenix-run/venues-e2e.test.mjs --log-level=warning
-mv -f .phoenix/hedges.json ".phoenix/hedges-$(date +%s).json" 2>/dev/null || true
+[ -n "${KEEP_JOURNAL:-}" ] || mv -f .phoenix/hedges.json ".phoenix/hedges-$(date +%s).json" 2>/dev/null || true
 CLASHY_PHOENIX_MODE=simulate node .phoenix-run/hedger.mjs > .phoenix-run/hedger-devnet.log 2>&1 &
 HEDGER=$!
 trap 'kill $HEDGER 2>/dev/null || true' EXIT
 for i in $(seq 1 90); do curl -sf localhost:8792/status | grep -q '"setupRequired":null' && break; sleep 2; done
-exec > >(tee "$LOG") 2>&1
+exec > >(tee -a "$LOG") 2>&1
 echo "== $(date -u +%FT%TZ) devnet, hedger $(curl -s localhost:8792/status | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["mode"],"as",d["simulateAs"])')"
-node --test --test-concurrency=1 .phoenix-run/venues-e2e.test.mjs || echo "!! suite exited non-zero"
+node --test --test-concurrency=1 ${E2E_ONLY:+--test-name-pattern="$E2E_ONLY"} .phoenix-run/venues-e2e.test.mjs || echo "!! suite exited non-zero"
 sleep 8
 python3 - <<'PY'
 import json, urllib.request, datetime

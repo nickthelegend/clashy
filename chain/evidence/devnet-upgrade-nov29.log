@@ -23,3 +23,4 @@ bigint: Failed to load bindings, pure JS will be used (try npm run rebuild?)
 minted 2000 test USDC to the house vault: 4RtAmT3BKboviHoePN3iN1BCKcs7fUdwvBJWJ2BQKwFVhUi45VJNg6xhHqZMNqKQCwoSCVN8g2NkA5j7jULNU7PE
 house vault 2000 test USDC
 minted 1000 test USDC to the admin wallet for the devnet test players: 5Epv88cLPpjK94rWEbTojEZQ4SRbqXqztDA3m8UASjaTDfKghkcd3qbPVLPskkxNEq69scxgFU8aHhKdzotmc5V
+minted 1000 test USDC to the admin wallet: 4GM3Gjb1vcuWHHMBM8iAKSzZqnA8RaxE9AKNXW6GdpGePx4u7QEYSr5xQUZi6cXGt6KK67aXUjio65jLpcbkuusE
