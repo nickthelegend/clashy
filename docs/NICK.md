@@ -1,4 +1,4 @@
-# Nick: Clashy next steps (Nov 29, 2026): Perps & PM, then mainnet
+# Nick: Clashy next steps (Nov 30, 2026): Perps & PM, then mainnet
 
 Only these steps need you. Run each command from `projects/clashy/chain` unless it says otherwise. Earlier notes
 (Blitz v10) start further down.
@@ -9,10 +9,13 @@ Only these steps need you. Run each command from `projects/clashy/chain` unless 
    test-USDC house, and the game-trade suite passes 6/6 on devnet. The admin key keeps about 10.4 devnet SOL.
 3. **Mainnet, only when you decide to.** Real money: read [MAINNET.md](MAINNET.md) first (lawyer, geofence, the
    budget).
-   ```bash
-   bash scripts/mainnet-keys.sh          # makes 3 keypairs in .keys/ and prints the ONE address to fund
-   ```
-   Fund that address with the SOL and USDC in [MAINNET.md](MAINNET.md), then:
+   **Keys are made (Nov 30, `bash scripts/mainnet-keys.sh`; only the public addresses were printed).** Back up the four
+   `chain/.keys/mainnet-*.json` files somewhere off this SSD before funding anything.
+   - Admin (fund this one with **10.3 SOL + 100 USDC**): `F6YPB7FGV9e1DgbDutadk65MxEtKG5rh6MPNfLzgVxvm`
+   - Sponsor `4R2a1hcATnFYff8ps8yz5GLYPzRLz19pQ34vvWi1PvKE` and crank `FZ3R8VpXMtz4x3jba4i3MqDjkoZMzTNiDEQZGjAUdAqm`: topped up from the admin key by the deploy
+   - Phoenix house trader + Flight builder (fund with **0.1 SOL + 100 USDC**): `58GaY4jUG5KAnJs8LvnYE9TLEEQGFrtnrg2dzjyGYKij`
+
+   About 9 of the 10.3 SOL is program rent, which comes back if the program is ever closed. Then:
    ```bash
    export CLASHY_AUTHORITY=.keys/mainnet-admin.json CLASHY_SPONSOR=.keys/mainnet-sponsor.json CLASHY_CRANK=.keys/mainnet-crank.json
    export CLASHY_TREASURY=<your USDC wallet for the 3% rake> CLASHY_BASE=<paid mainnet RPC URL> CLASHY_SWEEP_TO=<your wallet>
@@ -30,10 +33,10 @@ Only these steps need you. Run each command from `projects/clashy/chain` unless 
 4. **The Phoenix hedge (real order book behind every game trade), after step 3.** Make the house's Phoenix trader, fund
    it with 0.1 SOL and 100 USDC, register and deposit (each transaction is simulated first):
    ```bash
-   solana-keygen new --no-bip39-passphrase -o .keys/mainnet-phoenix.json
    export CLASHY_PHOENIX_RPC=<mainnet RPC> CLASHY_PHOENIX_TRADER=.keys/mainnet-phoenix.json
    CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts register
    CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts deposit 100
+   CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts builder 5   # Clashy's Flight builder code: 5 bps on routed player orders
    ```
    Then set `CLASHY_PHOENIX_MODE=live` with those two variables in `deploy/mainnet.env` on the VPS and rerun
    `bash deploy/up.sh mainnet`. Until then the hedger simulates every order on mainnet and the app says "Setup required".

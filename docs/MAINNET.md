@@ -1,6 +1,7 @@
 # Clashy on mainnet: what it runs on, what it costs, how to launch
 
-**Status (Nov 29, 2026): ready, not deployed.** Deploying is Nick's step ([NICK.md](NICK.md), step 3).
+**Status (Nov 30, 2026): ready, not deployed; keys made, waiting for funding.** The hosted devnet stack already routes
+every game trade to its mainnet venue in simulation (`chain/evidence/venues-e2e-hosted-nov29.log`). Deploying is Nick's step ([NICK.md](NICK.md), step 3).
 
 ## What runs where (checked read-only on Nov 29: [proof/mainnet-checks.json](proof/mainnet-checks.json), 13/13 pass)
 | Piece | Mainnet | Source |
@@ -57,10 +58,10 @@ session fee to the player.
 - The app keeps real money off until a build sets `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`.
 
 ## The Phoenix hedge on mainnet (Nick's steps, after the deploy)
-1. `solana-keygen new --no-bip39-passphrase -o chain/.keys/mainnet-phoenix.json` (its own key; never the admin key),
-   fund it with 0.1 SOL and 100 USDC.
+1. `chain/.keys/mainnet-phoenix.json` (its own key, never the admin key; `mainnet-keys.sh` makes it, address
+   `58GaY4jUG5KAnJs8LvnYE9TLEEQGFrtnrg2dzjyGYKij`): fund it with 0.1 SOL and 100 USDC.
 2. `cd chain && CLASHY_PHOENIX_RPC=<mainnet RPC> CLASHY_PHOENIX_TRADER=.keys/mainnet-phoenix.json CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts register`
-   then `... phoenix-trader.ts deposit 100`.
+   then `... phoenix-trader.ts deposit 100` and `... phoenix-trader.ts builder 5` (Clashy's Flight builder code).
 3. On the server: `CLASHY_PHOENIX_MODE=live`, `CLASHY_PHOENIX_RPC`, `CLASHY_PHOENIX_TRADER` in `deploy/mainnet.env`, then
    `bash deploy/up.sh mainnet` (the `phoenix` service). Until step 2 is done, every hedge shows "Setup required".
 

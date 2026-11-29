@@ -1,11 +1,11 @@
 {
-  "at": "2026-11-28T20:28:42.818Z",
+  "at": "2026-11-29T22:07:59.578Z",
   "rpc": "https://api.mainnet-beta.solana.com",
   "program": "FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS",
-  "programBytes": 1758680,
-  "programSha256": "251aec852eab53aeed5f3d3e1bb5b4004659cfde6f469d53a45ee3af62e16494",
-  "programRentLamports": 8934973240,
-  "solUsd": 70.535,
+  "programBytes": 1767536,
+  "programSha256": "51d4259745ec564902bee20a16fb81ce8342f9e9637a5123c087f47773b8df63",
+  "programRentLamports": 8979961720,
+  "solUsd": 70.645,
   "markets": {
     "live": [
       "SOL",
@@ -59,7 +59,7 @@
     {
       "check": "Program rent at mainnet rates",
       "ok": true,
-      "detail": "1758680 bytes (sha256 251aec852eab53ae…): 8.9350 SOL for the program data"
+      "detail": "1767536 bytes (sha256 51d4259745ec5649…): 8.9800 SOL for the program data"
     },
     {
       "check": "MagicBlock delegation program",
@@ -82,7 +82,7 @@
     {
       "check": "VRF base queue served on mainnet",
       "ok": true,
-      "detail": "Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh exists; last request 2026-11-28T20:13:23.000Z",
+      "detail": "Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh exists; last request 2026-11-29T21:53:34.000Z",
       "source": "https://docs.magicblock.gg/pages/verifiable-randomness-functions-vrfs/introduction/technical-details"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "SOL price",
       "ok": true,
-      "detail": "$70.535 (Coinbase spot)",
+      "detail": "$70.645 (Coinbase spot)",
       "source": "https://api.coinbase.com/v2/prices/SOL-USD/spot"
     }
   ]
