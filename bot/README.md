@@ -50,3 +50,14 @@ Docker: `docker build -f bot/Dockerfile -t clashy-bot .` from the repo root. On 
 5. replies, escaping and the scam filter.
 
 A sixth test calls Telegram's `getMe` and `setMyCommands` and runs only when `CLASHY_TELEGRAM_TOKEN` is set.
+
+## Watchdog (`src/watch.ts`)
+Every minute it checks:
+- the price crank: every feed written in the last 60 s;
+- stuck rounds: duels or game trades more than 5 min past their bell;
+- hot-wallet SOL: `CLASHY_WATCH_WALLETS`, alerts below `CLASHY_WATCH_MIN_SOL`;
+- the app, site, relay, social server and hedger.
+
+It sends one alert when a check fails and one when it recovers, to `CLASHY_TG_OPS_CHAT` (the founders' private group,
+using the bot's token). It logs only until both are set, and writes the latest results to `/data/watch.json`. It is
+read-only and signs nothing. On the hosted stack it is the `watch` service: `node src/watch.ts`.

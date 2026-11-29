@@ -31,3 +31,31 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm test
+
+  venue-routing-tests:
+    name: Venue router + Phoenix hedge sizing (live Phoenix and Pacifica market lists)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - run: npx tsx --test tests/venues-route.test.ts tests/phoenix-hedge.test.ts
+
+  telegram-bot-tests:
+    name: ClashyBot (reads the Clashy program on Solana devnet)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm test
