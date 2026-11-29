@@ -28,8 +28,9 @@ import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { IS_FORK, IS_MAINNET, baseProgram, erProgram, loadKeypair, sleep } from '../tests/common.ts';
 import * as phx from './phoenix/venue.ts';
 import * as jup from './venues/jupiter.ts';
+import * as pac from './venues/pacifica.ts';
 import { STATUS, type DeskMarket } from './phoenix/hedge.ts';
-import { routeFor, type PredictionRound } from './venues/route.ts';
+import { insideDelta, routeFor, type PredictionRound } from './venues/route.ts';
 
 const MODE = (process.env.CLASHY_PHOENIX_MODE ?? 'simulate') as 'live' | 'simulate';
 const MAX_USD = Number(process.env.CLASHY_PHOENIX_MAX_USD ?? 250);
@@ -41,6 +42,14 @@ const SPOT_MINTS = JSON.parse(readFileSync(new URL('../venues.json', import.meta
 // simulate mode: a public wallet holding USDC stands in for the house on Jupiter (spot buys, prediction orders)
 const USDC_SIM_AS = process.env.CLASHY_USDC_SIM_AS ?? '1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba';
 let roundsCache: { at: number; rounds: PredictionRound[] } = { at: 0, rounds: [] };
+let pacCache: { at: number; markets: pac.PacificaMarket[] } = { at: 0, markets: [] };
+async function pacificaMarkets() {
+  if (Date.now() - pacCache.at > 300_000) pacCache = { at: Date.now(), markets: await pac.markets().catch(() => pacCache.markets) };
+  return pacCache.markets;
+}
+// live Pacifica orders: a wallet that has made its first deposit on Pacifica (CLASHY_PACIFICA_TRADER keypair file)
+const pacTrader = process.env.CLASHY_PACIFICA_TRADER && existsSync(process.env.CLASHY_PACIFICA_TRADER) ? loadKeypair(process.env.CLASHY_PACIFICA_TRADER) : null;
+const RAW_EXPO = Object.fromEntries(DESK.map((m: any, i: number) => [i, m.expo ?? -6]));
 async function liveRounds() {
   if (Date.now() - roundsCache.at > 20_000) roundsCache = { at: Date.now(), rounds: await jup.upDownRounds().catch(() => roundsCache.rounds) };
   return roundsCache.rounds;
@@ -48,7 +57,8 @@ async function liveRounds() {
 
 type Entry = {
   trade: string; player: string; game: number; kind: number; market: string; at: string;
-  venue?: 'phoenix-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
+  venue?: 'phoenix-perp' | 'phoenix-delta' | 'pacifica-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
+  amount?: number; payoutUsd?: number; capUsd?: number; rebalances?: { at: string; targetUsd: number; fromLots: string; toLots: string; ok: boolean; simulated?: boolean; err?: unknown; sig?: string }[];
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting';
   mint?: string; boughtMin?: string; prediction?: { marketId: string; outcome: 'up' | 'down'; shares: number; depositUsd: number; orderPubkey?: string; positionPubkey?: string; closesAt?: number };
   reason?: string; symbol?: string; side?: 'long' | 'short'; notionalUsd?: number; lots?: string; baseUnits?: number; approx?: boolean; basis?: string;
@@ -158,15 +168,20 @@ async function tick() {
   const all = await trades();
   const desk: any = await (baseProgram.account as any).desk.fetchNullable(deskPda).catch(() => null);
   const rows = await phx.perpMarkets();
-  for (const [key, t] of all) {
-    const done = [STATUS.FINISHED, STATUS.SETTLED, STATUS.CANCELLED].includes(t.status);
+  // every trade on chain, plus every open hedge whose trade is gone (settlement closes the trade account, so a hedge
+  // whose round finished between two ticks is still closed)
+  const keys = new Set([...all.keys(), ...Object.values(journal).filter((x) => x.state === 'open').map((x) => x.trade)]);
+  for (const key of keys) {
+    const t: any = all.get(key);
+    const done = !t || [STATUS.FINISHED, STATUS.SETTLED, STATUS.CANCELLED].includes(t.status);
     const e = journal[key];
     if (!e) {
+      if (!t) continue;
       if (done) continue; // finished before the hedger saw it
       if (t.status !== STATUS.LIVE) continue; // hedge from the entry (start_trade), not from the open
       const base: Entry = { trade: key, player: t.player.toBase58(), game: t.game, kind: t.kind, market: DESK[t.market]?.sym ?? String(t.market), at: new Date().toISOString(), state: 'waiting' };
       const shape = { kind: t.kind, side: t.side, lev: t.lev, stake: Number(t.stake), multBps: t.multBps, offsetBps: t.offsetBps, lenSecs: t.lenSecs, market: t.market };
-      const route = routeFor(shape, { desk: DESK, phoenix: rows as any, spotMints: SPOT_MINTS, rounds: await liveRounds(), sigma60Bps: desk?.volBps?.[t.market],
+      const route = routeFor(shape, { desk: DESK, phoenix: rows as any, spotMints: SPOT_MINTS, rounds: await liveRounds(), pacifica: await pacificaMarkets(), sigma60Bps: desk?.volBps?.[t.market],
         maxNotionalUsd: MAX_USD, startedAt: Number(t.startTs) * 1000 });
       // a call that matches a prediction round's shape, seen just after a window opened: Jupiter's live list can lag the
       // new round by a few seconds, so wait (up to 45 s after the start) rather than fall back to the delta hedge
@@ -186,6 +201,19 @@ async function tick() {
           const r = await send([o.instruction]);
           journal[key] = { ...base, venue: h.venue, state: r.ok ? 'open' : 'failed', symbol: h.symbol, side: h.side, notionalUsd: o.notionalUsd, lots: o.lots, baseUnits: o.baseUnits, approx: h.approx, basis: h.basis,
             open: { ...r, entryPrice: o.entryPrice, feeUsd: o.takerFeeUsd } };
+        } else if (route.venue === 'phoenix-delta') {
+          // replicated band call: no order at entry (its delta is about 0); the rebalance branch below follows the price
+          journal[key] = { ...base, venue: route.venue, state: 'open', symbol: route.symbol, side: 'long', lots: '0', payoutUsd: route.payoutUsd, capUsd: route.capUsd,
+            basis: route.basis, approx: true, rebalances: [], open: { ok: true, simulated: MODE === 'simulate', as: state.simulateAs ?? undefined } };
+        } else if (route.venue === 'pacifica-perp') {
+          const m = (await pacificaMarkets()).find((x) => x.symbol === route.symbol)!;
+          const q = await pac.quote(route.symbol, route.side, route.notionalUsd, m.lotSize);
+          let r: any;
+          if (MODE === 'simulate') r = { simulated: true, ok: true, as: 'Pacifica live book (orders match off-chain, so the dry run prices the fill)' };
+          else if (!pacTrader || !(await pac.account(pacTrader.publicKey.toBase58()))) r = { ok: false, err: 'Setup required: CLASHY_PACIFICA_TRADER (a wallet that has made its first Pacifica deposit)' };
+          else { const o = await pac.marketOrder(pacTrader, { symbol: route.symbol, side: route.side, amount: q.amount }); r = { simulated: false, ok: o.ok, err: o.error, sig: o.orderId ? `pacifica-order-${o.orderId}` : undefined }; }
+          journal[key] = { ...base, venue: route.venue, state: r.ok ? 'open' : 'failed', symbol: route.symbol, side: route.side, notionalUsd: q.notionalUsd, amount: q.amount, approx: route.approx,
+            basis: route.basis, reason: r.ok ? undefined : String(r.err), open: { ...r, entryPrice: q.avgPrice } };
         } else if (route.venue === 'jupiter-spot') {
           const who = MODE === 'live' ? trader!.publicKey.toBase58() : USDC_SIM_AS;
           const sw = await jup.spotSwap({ connection: conn!, taker: who, inputMint: jup.USDC_MINT, outputMint: route.mint, amount: BigInt(Math.round(route.notionalUsd * 1e6)), slippageBps: 200 });
@@ -208,6 +236,49 @@ async function tick() {
       } catch (err: any) { journal[key] = { ...base, venue: route.venue, state: 'failed', reason: err.message.slice(0, 300) }; }
       save();
       console.log(`[phoenix] ${journal[key].state} ${key.slice(0, 6)} ${journal[key].symbol ?? ''} ${journal[key].side ?? ''} ${journal[key].lots ?? ''} ${journal[key].reason ?? ''}`);
+    } else if (e.state === 'open' && e.venue === 'phoenix-delta') {
+      // dynamic delta hedge of a band call: rebalance toward its delta while live, flatten when it finishes
+      try {
+        const cur = BigInt(e.lots ?? '0');
+        let targetUsd = 0;
+        if (!done && all.has(key)) {
+          const row = rows.find((r) => r.market === e.symbol);
+          const scale = 10 ** RAW_EXPO[t.market];
+          const lo = Number(t.strikeLo) * scale, hi = Number(t.strikeHi) * scale, oracleEntry = Number(t.entryPrice) * scale;
+          // Phoenix's mark, rebased to the oracle's entry so the band is read in the trade's own price units
+          const s = row?.markPrice && e.open?.entryPrice ? oracleEntry * row.markPrice / e.open.entryPrice : oracleEntry;
+          if (!e.open!.entryPrice && row?.markPrice) e.open!.entryPrice = row.markPrice;
+          const left = Math.max(1, Number(t.startTs) + t.lenSecs - Date.now() / 1000);
+          const sigma = (desk?.volBps?.[t.market] ?? 0) / 1e4 * Math.sqrt(left / 60);
+          targetUsd = Math.max(-e.capUsd!, Math.min(e.capUsd!, insideDelta(e.payoutUsd!, s, lo, hi, sigma)));
+        }
+        const { lots: abs } = targetUsd ? await phx.lotsFor(e.symbol!, Math.abs(targetUsd)) : { lots: 0n };
+        const target = targetUsd < 0 ? -abs : abs;
+        const diff = target - cur;
+        const mag = diff < 0n ? -diff : diff, tgtMag = target < 0n ? -target : target;
+        if (mag > 0n && (done || !all.has(key) || mag * 4n >= tgtMag || tgtMag === 0n)) {
+          const authority = MODE === 'live' ? trader!.publicKey.toBase58() : state.simulateAs!;
+          const o = await phx.marketOrder({ authority, market: e.symbol!, side: diff > 0n ? 'long' : 'short', lots: mag, reduceOnly: MODE === 'live' && tgtMag < (cur < 0n ? -cur : cur) });
+          const r = await send([o.instruction]);
+          e.rebalances!.push({ at: new Date().toISOString(), targetUsd: +targetUsd.toFixed(2), fromLots: cur.toString(), toLots: target.toString(), ok: r.ok, simulated: r.simulated, err: r.err ?? undefined, sig: (r as any).sig });
+          if (r.ok) e.lots = target.toString();
+          console.log(`[venues] delta ${key.slice(0, 6)} ${e.symbol} ${cur} -> ${target} lots (target ${targetUsd.toFixed(2)} USD) ${r.ok ? 'ok' : 'FAILED'}`);
+        }
+        if ((done || !all.has(key)) && BigInt(e.lots ?? '0') === 0n) { e.state = 'closed'; e.close = { ok: true, simulated: MODE === 'simulate', as: state.simulateAs ?? undefined }; }
+      } catch (err: any) { e.reason = `rebalance: ${err.message.slice(0, 200)}`; }
+      save();
+    } else if (e.state === 'open' && (done || !all.has(key)) && e.venue === 'pacifica-perp') {
+      try {
+        const m = (await pacificaMarkets()).find((x) => x.symbol === e.symbol)!;
+        const close = e.side === 'long' ? 'short' : 'long';
+        const q = await pac.quote(e.symbol!, close, e.notionalUsd!, m.lotSize);
+        if (MODE === 'simulate') e.close = { simulated: true, ok: true, exitPrice: q.avgPrice, as: 'Pacifica live book' };
+        else { const o = await pac.marketOrder(pacTrader!, { symbol: e.symbol!, side: close, amount: e.amount!, reduceOnly: true }); e.close = { simulated: false, ok: o.ok, err: o.error, exitPrice: q.avgPrice, sig: o.orderId ? `pacifica-order-${o.orderId}` : undefined }; }
+        e.pnlUsd = (e.side === 'long' ? 1 : -1) * (q.avgPrice - e.open!.entryPrice!) * e.amount!;
+        e.state = e.close.ok ? 'closed' : 'failed';
+      } catch (err: any) { e.state = 'failed'; e.reason = `close: ${err.message.slice(0, 300)}`; }
+      save();
+      console.log(`[venues] ${e.state} ${key.slice(0, 6)} pacifica ${e.symbol} pnl ${e.pnlUsd?.toFixed(4)}`);
     } else if (e.state === 'open' && (done || !all.has(key)) && e.venue === 'jupiter-spot') {
       try {
         const who = MODE === 'live' ? trader!.publicKey.toBase58() : USDC_SIM_AS;

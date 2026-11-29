@@ -6,13 +6,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { perpMarkets } from '../scripts/phoenix/venue.ts';
 import { KIND, SIDE } from '../scripts/phoenix/hedge.ts';
-import { routeFor, type RouteContext } from '../scripts/venues/route.ts';
+import { insideDelta, routeFor, type RouteContext } from '../scripts/venues/route.ts';
+import { markets as pacificaMarkets } from '../scripts/venues/pacifica.ts';
 
 const desk = JSON.parse(readFileSync(new URL('../markets.json', import.meta.url), 'utf8')).markets;
 const { spotMints } = JSON.parse(readFileSync(new URL('../venues.json', import.meta.url), 'utf8'));
 const phoenix = (await perpMarkets()) as any;
+const pacifica = await pacificaMarkets();
 const now = Date.now();
-const ctx: RouteContext = { desk, phoenix, spotMints, sigma60Bps: 9, now, startedAt: now - 55_000,
+const ctx: RouteContext = { desk, phoenix, pacifica, spotMints, sigma60Bps: 9, now, startedAt: now - 55_000,
   rounds: [{ market: 'btc-5m', asset: 'BTC', minutes: 5, opensAt: now - 60_000, closesAt: now + 240_000, upOutcome: 'UP', downOutcome: 'DOWN' }] };
 const at = (sym: string) => desk.findIndex((m: any) => m.sym === sym);
 const t = (sym: string, kind: number, side: number, lev = 1, stakeUsd = 5, extra: any = {}) =>
@@ -25,14 +27,17 @@ test('perps on markets Phoenix lists go to the Phoenix order book', () => {
   assert.equal(routeFor(t('NVDA', KIND.PERP, SIDE.SHORT, 3), ctx).venue, 'phoenix-perp');
 });
 
-test('a long on a meme Phoenix does not list is bought as spot on Jupiter; the short stays paper', () => {
+test('a meme Phoenix does not list: the long is bought as spot on Jupiter, the short goes to Pacifica perps', () => {
   for (const sym of ['WIF', 'TRUMP', 'PENGU', 'USELESS']) {
     const r = routeFor(t(sym, KIND.PERP, SIDE.LONG, 5), ctx);
     assert.equal(r.venue, 'jupiter-spot', sym);
     if (r.venue === 'jupiter-spot') { assert.equal(r.mint, spotMints[sym]); assert.equal(r.notionalUsd, 25); }
     const s = routeFor(t(sym, KIND.PERP, SIDE.SHORT, 5), ctx);
-    assert.equal(s.venue, 'paper');
-    if (s.venue === 'paper') assert.match(s.reason, /spot can only mirror a long/);
+    assert.equal(s.venue, 'pacifica-perp', sym);
+    if (s.venue === 'pacifica-perp') { assert.equal(s.side, 'short'); assert.equal(s.notionalUsd, 25); }
+    // under Pacifica's 10 USD minimum order: paper, with the reason
+    const tiny = routeFor(t(sym, KIND.PERP, SIDE.SHORT, 1, 5), ctx);
+    assert.ok(tiny.venue === 'paper' && /minimum/.test(tiny.reason));
   }
 });
 
@@ -52,15 +57,28 @@ test('a 5-minute "BTC ends above its start" call buys the same outcome in the li
   assert.equal(routeFor(t('BTC', KIND.ABOVE, SIDE.LONG, 1, 5, { multBps: 19400, lenSecs: 300 }), late).venue, 'phoenix-perp');
 });
 
-test('inside-the-band calls and isolated-only metals stay paper, with the reason', () => {
+test('inside-the-band calls get a dynamic Phoenix delta hedge; gold and silver go to Pacifica', () => {
   const r = routeFor(t('BTC', KIND.INSIDE, SIDE.LONG, 1, 5, { multBps: 19000 }), ctx);
-  assert.ok(r.venue === 'paper' && /band/.test(r.reason));
-  const g = routeFor(t('XAU', KIND.PERP, SIDE.LONG, 10), ctx);
-  assert.ok(g.venue === 'paper' && /isolated/.test(g.reason));
+  assert.equal(r.venue, 'phoenix-delta');
+  if (r.venue === 'phoenix-delta') { assert.equal(r.symbol, 'BTC'); assert.equal(r.payoutUsd, 9.5); assert.equal(r.capUsd, 95); }
+  for (const [sym, pac] of [['XAU', 'XAU'], ['XAG', 'XAG']]) {
+    const g = routeFor(t(sym, KIND.PERP, SIDE.LONG, 10), ctx);
+    assert.ok(g.venue === 'pacifica-perp' && g.symbol === pac, `${sym}: ${JSON.stringify(g)}`);
+  }
 });
 
-test('every desk market has a route for a 5x long perp, and most go to a real venue', () => {
-  const real = desk.filter((_: any, i: number) => routeFor({ ...t('SOL', KIND.PERP, SIDE.LONG, 5), market: i }, ctx).venue !== 'paper').length;
-  console.log(`desk markets with a real venue for a long perp: ${real}/${desk.length}`);
-  assert.ok(real >= 34);
+test('the band call\'s delta: zero in the middle, long below it, short above it, fading far outside', () => {
+  const [lo, hi, sigma] = [99.9, 100.1, 0.001];
+  assert.ok(Math.abs(insideDelta(10, 100, lo, hi, sigma)) < 1e-9);
+  assert.ok(insideDelta(10, 99.95, lo, hi, sigma) > 0);
+  assert.ok(insideDelta(10, 100.05, lo, hi, sigma) < 0);
+  assert.ok(Math.abs(insideDelta(10, 105, lo, hi, sigma)) < 1e-6);
+});
+
+test('every desk market reaches a real Solana venue, long and short', () => {
+  for (const side of [SIDE.LONG, SIDE.SHORT]) {
+    const paper = desk.filter((_: any, i: number) => routeFor({ ...t('SOL', KIND.PERP, side, 5), market: i }, ctx).venue === 'paper').map((m: any) => m.sym);
+    console.log(`${side === SIDE.LONG ? 'long' : 'short'} 5x perp: ${desk.length - paper.length}/${desk.length} on a real venue${paper.length ? `; paper: ${paper.join(', ')}` : ''}`);
+    assert.deepEqual(paper, []);
+  }
 });
