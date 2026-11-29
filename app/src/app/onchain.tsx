@@ -15,7 +15,7 @@ import { reader } from '@/chain/reads';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
 import { ClayLoop } from '@/ui/clay';
 import { FX, Fill, Hit } from '@/ui/fx';
-import { WinExtras } from '@/ui/result';
+import { WinExtras, shareKo } from '@/ui/result';
 import { Sheet } from '@/ui/sheet';
 import { ProfileAvatar } from '@/ui/feed';
 import { useProfiles } from '@/chain/social';
@@ -409,6 +409,8 @@ export default function OnChainDuel() {
                 <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>{coinName(sym2)} {duel.entryPrice.toFixed(2)} → {duel.exitPrice.toFixed(2)} · you {koMe ? 'liquidated' : `${myPnl >= 0 ? '+' : ''}${myPnl.toFixed(2)}%`}{duel.lev[me] > 1 ? ` at ${duel.lev[me]}×` : ''} · {rivalProf?.name ?? 'rival'} {koThem ? 'liquidated' : `${theirPnl >= 0 ? '+' : ''}${theirPnl.toFixed(2)}%`}{duel.lev[1 - me] > 1 ? ` at ${duel.lev[1 - me]}×` : ''}</Txt>
                 {won && active ? <WinExtras chain={chain} duel={active} winnings={(duel.stake * 2 - Math.floor((duel.stake * 2 * 300) / 10_000)) / USDC} /> : null}
                 <Btn title="Clash again" kind="white" h={56} style={{ marginTop: 14, alignSelf: 'stretch', borderRadius: 20 }} onPress={() => setActiveDuel(null)} />
+                {active ? <Btn title={won ? 'Share the KO card' : 'Share the result'} kind="ghost" h={48} style={{ marginTop: 8, alignSelf: 'stretch', borderRadius: 20 }}
+                  onPress={() => shareKo(active, won ? (koThem ? `I just knocked out ${rivalProf?.name ?? 'my rival'} on ${coinName(sym2)} in Clashy ⚔️` : `I beat ${rivalProf?.name ?? 'my rival'} on ${coinName(sym2)} in Clashy ⚔️`) : `Clash on ${coinName(sym2)} in Clashy ⚔️ Rematch me`)} /> : null}
                 {mbSteps.length ? <View style={{ alignSelf: 'stretch', marginTop: 16 }}><MagicBlockTrack steps={mbSteps} title="How this clash ran" /></View> : null}
               </Animated.View>
             ) : duel && duel.status === 6 ? (

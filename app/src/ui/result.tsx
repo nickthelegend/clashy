@@ -2,7 +2,7 @@
 // on chain, or with one tap), see where the result put you in your clan, and share it to the calls feed.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Platform, Share, View } from 'react-native';
 import { PublicKey } from '@solana/web3.js';
 import { BN, FEED_BOARD, NO_REPLY, P, USDC, usdcAta } from '@/chain/client';
 import { errText, type useChain } from '@/chain/useChain';
@@ -109,3 +109,16 @@ export function WinExtras({ chain, duel, winnings }: { chain: Chain; duel: Publi
   );
 }
 
+
+/** The public share page of a finished duel: clashy.fun/ko/<duel> unfurls on X, Telegram and Discord as its KO card,
+ *  drawn from the on-chain result. Uses the system share sheet where there is one, else opens a post on X. */
+export const koLink = (duel: PublicKey) => `https://www.clashy.fun/ko/${duel.toBase58()}`;
+export async function shareKo(duel: PublicKey, text: string) {
+  const url = koLink(duel);
+  const nav = Platform.OS === 'web' && typeof navigator !== 'undefined' ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void> }) : null;
+  try {
+    if (nav?.share) return await nav.share({ text, url });
+    if (Platform.OS !== 'web') return void (await Share.share({ message: `${text} ${url}`, url }));
+  } catch { return; } // the player closed the share sheet
+  await Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`);
+}

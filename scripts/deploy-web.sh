@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Build the Clashy web app for a network and deploy it to Vercel (project clashy-play → play.clashy.fun).
+#   bash scripts/deploy-web.sh [devnet|mainnet]     (default devnet; needs `vercel login` on this machine)
+# Vercel drops any folder named node_modules from uploads, so Expo's assets/node_modules (fonts, router assets) is
+# renamed to assets/nm and the bundle paths rewritten, or the fonts 404.
+set -euo pipefail
+NET="${1:-devnet}"
+cd "$(dirname "$0")/../app"
+[ -f "env/$NET.env" ] || { echo "no app/env/$NET.env" >&2; exit 1; }
+[ "$NET" != mainnet ] || [ "${CLASHY_MAINNET_GO:-}" = yes ] || { echo "refusing mainnet without CLASHY_MAINNET_GO=yes" >&2; exit 1; }
+OUT="$(mktemp -d)/clashy-web"
+(set -a; . "env/$NET.env"; set +a; npx expo export -p web --output-dir "$OUT")
+cd "$OUT"
+if [ -d assets/node_modules ]; then
+  mv assets/node_modules assets/nm
+  grep -rl "assets/node_modules/" _expo index.html | while read -r f; do sed -i.bak 's#assets/node_modules/#assets/nm/#g' "$f" && rm "$f.bak"; done
+fi
+mkdir -p .vercel
+echo '{"projectId":"prj_PmjjdKFgBtM6WC2sD1U3X9gtHaJE","orgId":"team_gwapD8j8P5T3NxIU746NjNxe","projectName":"clashy-play"}' > .vercel/project.json
+echo '{"cleanUrls":false,"rewrites":[{"source":"/((?!_expo/|assets/|favicon|manifest|apple-touch).*)","destination":"/index.html"}]}' > vercel.json
+vercel deploy --prod --yes --scope team_gwapD8j8P5T3NxIU746NjNxe
+echo "deployed $NET build from $OUT"
