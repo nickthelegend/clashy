@@ -1,6 +1,6 @@
 # Clashy's backend in Docker. See docs/SYSTEM-DESIGN.md for how the pieces fit and docker/README.md for how to run it.
 #
-#   docker compose up -d                       relay + crank + social + web, against a chain on the host (Mac dev:
+#   docker compose up -d                       relay + crank + social + indexer + phoenix + web, against a chain on the host (Mac dev:
 #                                              chain/scripts/localnet.sh runs natively; set CHAIN_HOST=chain on Linux)
 #   docker compose --profile chain up -d       + the local chain itself: Solana test validator with MagicBlock's
 #                                              delegation program, the MagicBlock Ephemeral Rollup and VRF oracle
@@ -84,6 +84,27 @@ services:
     restart: unless-stopped
     mem_limit: 256m
 
+  # the house hedge: mirrors every live game trade on Phoenix perps (Solana mainnet); simulate mode unless
+  # CLASHY_PHOENIX_MODE=live with a registered, funded CLASHY_PHOENIX_TRADER (docs/SYSTEM-DESIGN.md section 7)
+  phoenix:
+    image: clashy-chain-services
+    depends_on: [relay]
+    command: ["npx", "tsx", "scripts/phoenix-hedger.ts"]
+    environment:
+      <<: *chain-env
+      CLASHY_PHOENIX_MODE: ${CLASHY_PHOENIX_MODE:-simulate}
+      CLASHY_PHOENIX_RPC: ${CLASHY_PHOENIX_RPC:-}
+      CLASHY_PHOENIX_MAX_USD: ${CLASHY_PHOENIX_MAX_USD:-250}
+      CLASHY_PHOENIX_BIND: 0.0.0.0
+    env_file: [{ path: chain/.env, required: false }, { path: "${CLASHY_DEPLOY_ENV:-deploy/none.env}", required: false }]
+    volumes:
+      - ./chain/.keys:/app/chain/.keys:ro
+      - phoenix-data:/app/chain/.phoenix
+    ports: ["127.0.0.1:8792:8792"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+    mem_limit: 256m
+
   web:
     image: nginx:1.27-alpine
     volumes:
@@ -121,5 +142,6 @@ services:
     mem_limit: 96m
 
 volumes:
+  phoenix-data:
   social-data:
   caddy-data:

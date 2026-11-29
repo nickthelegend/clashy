@@ -40,6 +40,8 @@ key, balance and endpoint.
                          │   social    DMs, follows, follow requests, notifications, bios, and the public archive │
                          │             of calls and squad chat (SQLite on testnet, Supabase Postgres on mainnet)    │
                          │   indexer   copies the rollup's calls board and squad channels into the archive        │
+                         │   phoenix   house hedge: mirrors every live game trade on Phoenix's perps order book     │
+                         │             (Solana mainnet), closes it when the round ends; simulate mode on devnet    │
                          └───────┬────────────────────────────┬────────────────────────────────────────────────────┘
                                  │                            │
                ┌─────────────────▼───────────┐   ┌────────────▼─────────────────────────────────────┐
@@ -198,7 +200,45 @@ Status as of Nov 25, 2026. "Devnet" means proven on Solana devnet with MagicBloc
 | Session keys | No wallet pop-ups for in-game moves | `lock_pick_session`, `call_round_session` **deployed on devnet**; the devnet Royale test used them, and the app signs private picks and Royale calls with a 6-hour device session key (relay-checked) |
 | SDK version | `ephemeral-rollups-sdk` `=0.18.0` (`anchor-compat`, `vrf`, `crank`, `access-control`) | 0.20 needs Anchor 1.2 (`chain/programs/clashy/Cargo.toml`); the program stays on Anchor 0.32.1 for now |
 
-## 7. Run it
+## 7. Phoenix house hedge (added Nov 29)
+
+Every game round can open a real position (docs/GAME-TRADES.md): the player trades against Clashy's house desk, which
+locks the player's maximum win as cover. The `phoenix` service (`chain/scripts/phoenix-hedger.ts`) puts that risk on a
+real order book: Phoenix perps by Ellipsis Labs, Solana mainnet (`EtrnLzgb…`, Rise SDK, perp-api.phoenix.trade).
+
+**Data flow:**
+1. A game trade goes LIVE on the rollup (`start_trade` sets the entry from MagicBlock's oracle).
+2. The hedger sees it (it reads every `GameTrade` on Solana and on the rollup every 3 s) and sizes the mirror order with
+   `chain/scripts/phoenix/hedge.ts`:
+   - perp: the player's side, stake × leverage of notional;
+   - "above" yes/no: the binary's delta (payout × φ(d) / σ, the program's own zero-drift model), at most 10× the payout;
+   - "inside" calls and markets Phoenix doesn't list (4 of the desk's 36): no order, with the reason.
+3. It places an immediate-or-cancel market order on Phoenix with a price limit from the live book (1% slippage), signed
+   by the house's Phoenix trader key.
+4. When the trade finishes, settles or is cancelled, it closes the same size reduce-only.
+5. Every step goes to `chain/.phoenix/hedges.json` and `GET :8792/status` / `GET :8792/hedge/<trade>`.
+
+**Modes:** `live` needs Clashy on mainnet plus a registered Phoenix trader holding USDC collateral
+(`CLASHY_PHOENIX_TRADER`); until then each hedge waits with "Setup required: …". `simulate` (default, and the only mode
+on devnet: a devnet stake can't back a mainnet position) runs each order through `simulateTransaction` on mainnet as a
+public Phoenix trader, nothing signed or sent. Phoenix can't run on a local fork ("Global configuration must be
+active"), so `chain/scripts/phoenix-sim.ts` is the dry run: [docs/proof/phoenix-sim.json](proof/phoenix-sim.json).
+
+**Failure modes:**
+| Failure | What happens |
+|---|---|
+| Phoenix API or mainnet RPC down | The order isn't placed; the trade still settles on Clashy's own oracle and vault (fully backed by the cover). The journal marks it failed; the desk carries that one round unhedged |
+| Order book too thin for the size | Refused before sending ("not enough live depth"); same as above |
+| Hedger restarts mid-round | The journal is on disk; open hedges are closed when their trade is seen finished, or found gone |
+| Trade finished before the hedger saw it | No order (never opens a hedge for a finished round) |
+| Clashy oracle and Phoenix mark differ | The player is paid on Clashy's oracle; the house keeps or pays the basis between the two (small over 60 s on liquid markets; tracked per trade as `pnlUsd`) |
+| Phoenix liquidates the house trader | Hedges are sized per trade and capped (`CLASHY_PHOENIX_MAX_USD`, default 250); keep collateral well above the open notional / max leverage |
+
+**Scaling:** one order per trade at open and one at close. At 100 rounds a minute that is about 3 Phoenix transactions a
+second, inside Phoenix's documented rate limits for a single trader; past that, net the open trades per market each
+second and send one order per market (the journal already groups by symbol).
+
+## 8. Run it
 
 Commands are in [docker/README.md](../docker/README.md).
 - On a Mac (Apple Silicon): the chain runs natively (`chain/scripts/localnet.sh`); relay, crank, social and web run
