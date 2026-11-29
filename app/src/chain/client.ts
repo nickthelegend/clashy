@@ -24,6 +24,8 @@ export const NET = {
   erValidator: new PublicKey(process.env.EXPO_PUBLIC_CLASHY_ER_VALIDATOR ?? 'mAGicPQYBMvcYveUZA5F5UNNwyHvfYh5xkLS2Fr1mev'),
   /** The sponsor relay that pays fees and rent (chain/scripts/sponsor.ts). */
   sponsor: process.env.EXPO_PUBLIC_CLASHY_SPONSOR ?? 'http://127.0.0.1:8790',
+  /** The Phoenix hedger's status server (chain/scripts/phoenix-hedger.ts): each game trade's order on Phoenix perps. */
+  phoenix: process.env.EXPO_PUBLIC_CLASHY_PHOENIX ?? 'http://127.0.0.1:8792',
 };
 /** MagicBlock pieces the app passes explicitly (the IDL resolves the rest: magic program, context, vault). */
 export const MB = {

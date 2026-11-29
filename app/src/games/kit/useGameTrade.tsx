@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import type { PublicKey } from '@solana/web3.js';
 import { TRADE_COINS, describe, priceOf, quote, type Desk, type NoTrade, type TradeCall } from './trade-call';
-import { USDC } from '@/chain/client';
+import { NET, USDC } from '@/chain/client';
 import { finishTrade, openTrade, readDesk, type TradeView } from '@/chain/game-trade';
 import { errText, explorer, short, useChain, type Tx } from '@/chain/useChain';
 import { Row, Txt } from '@/ui/kit';
@@ -83,6 +83,41 @@ export function useGameTrade() {
   return { st, start, finish, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
 }
 
+type Hedge = {
+  state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting' | 'unknown'; reason?: string; setupRequired?: string | null;
+  symbol?: string; side?: 'long' | 'short'; baseUnits?: number; notionalUsd?: number; approx?: boolean; pnlUsd?: number;
+  open?: { simulated?: boolean; ok: boolean; entryPrice?: number; sig?: string }; close?: { simulated?: boolean; ok: boolean; exitPrice?: number; sig?: string };
+};
+/** The house's mirror position for this trade on Phoenix's perps order book (Solana mainnet), read from the hedger. */
+function PhoenixLine({ trade, done }: { trade: PublicKey; done: boolean }) {
+  const [h, setH] = useState<Hedge | null | 'offline'>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = () => fetch(`${NET.phoenix}/hedge/${trade.toBase58()}`).then((r) => r.json()).then((x) => { if (alive) setH(x); }).catch(() => { if (alive) setH('offline'); });
+    read();
+    const t = setInterval(read, 3000);
+    return () => { alive = false; clearInterval(t); };
+  }, [trade]);
+  if (!h) return null;
+  let text: string, color: string = C.muted, link: string | undefined;
+  const fmt = (n?: number) => (n == null ? '?' : n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : n.toPrecision(4));
+  if (h === 'offline') text = 'Phoenix hedge: Setup required (the hedger is not running on this network)';
+  else if (h.state === 'unknown' || h.state === 'waiting') text = h.reason ?? (h.setupRequired ? `Phoenix hedge: Setup required: ${h.setupRequired}` : done ? 'Phoenix hedge: none for this round' : 'Phoenix hedge: placing…');
+  else if (h.state === 'skipped') text = `Phoenix: no order (${h.reason})`;
+  else if (h.state === 'failed') { text = `Phoenix order failed: ${h.reason ?? 'see the hedger log'}`; color = C.down; }
+  else {
+    const sim = h.open?.simulated ? ' · simulated on mainnet, nothing sent' : '';
+    const size = `${h.side} ${fmt(h.baseUnits)} ${h.symbol}-PERP${h.approx ? ' ≈' : ''}`;
+    text = h.state === 'open' ? `Phoenix: ${size} @ ${fmt(h.open?.entryPrice)}${sim}`
+      : `Phoenix: ${size} ${fmt(h.open?.entryPrice)} → ${fmt(h.close?.exitPrice)}, ${(h.pnlUsd ?? 0) >= 0 ? '+' : '−'}$${Math.abs(h.pnlUsd ?? 0).toFixed(4)}${sim}`;
+    color = C.ink;
+    link = h.close?.sig ?? h.open?.sig;
+  }
+  return link
+    ? <Pressable onPress={() => Linking.openURL(`https://solscan.io/tx/${link}`)} accessibilityRole="link" hitSlop={4}><Txt v="small" color={C.brandSoft} lines={2}>{text} ↗</Txt></Pressable>
+    : <Txt v="small" color={color} lines={2}>{text}</Txt>;
+}
+
 const pxOf = (market: number, raw: number) => { const v = priceOf(market, raw); return v >= 1 ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : v.toPrecision(4); };
 const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 
@@ -126,6 +161,7 @@ export function TradeStrip({ st, txs }: { st: TradeState; txs: Tx[] }) {
     <View style={{ marginTop: 12, borderRadius: 18, backgroundColor: C.s2, padding: 12, gap: 8 }}>
       <Txt v="small" color={C.muted} style={{ ...FONT.bold, letterSpacing: 1 }}>{head}</Txt>
       {body}
+      {'key' in st && st.key ? <PhoenixLine trade={st.key} done={st.s === 'settled'} /> : null}
       {mine.length ? (
         <View style={{ gap: 4 }}>
           {mine.map((t) => (
