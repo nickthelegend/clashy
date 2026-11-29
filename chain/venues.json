@@ -1,0 +1,9 @@
+{
+  "note": "Real Solana venues behind game trades (scripts/venues/route.ts, docs/VENUES.md). spotMints: desk markets Phoenix doesn't list as a cross-margin perp, mirrored on the long side by buying the token through Jupiter. Mints read from Jupiter's verified token list (lite-api.jup.ag/tokens/v2/search) on Nov 29, 2026.",
+  "spotMints": {
+    "WIF": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "TRUMP": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+    "PENGU": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "USELESS": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk"
+  }
+}
