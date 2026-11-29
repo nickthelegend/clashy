@@ -5,7 +5,7 @@
 import * as anchor from '@coral-xyz/anchor';
 import { BN, Program } from '@coral-xyz/anchor';
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction, sendAndConfirmTransaction } from '@solana/web3.js';
-import { createAssociatedTokenAccountIdempotent, getAssociatedTokenAddressSync, mintTo } from '@solana/spl-token';
+import { createAssociatedTokenAccountIdempotent, getAssociatedTokenAddressSync, mintTo, transfer } from '@solana/spl-token';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Clashy } from '../target/types/clashy.ts';
@@ -96,7 +96,10 @@ export const IS_MAINNET = /mainnet/.test(BASE_HOST) || process.env.CLASHY_NET ==
  *  printed). Circle's devnet USDC can't be minted by us, so the public beta uses this one and labels it test money. */
 export const faucetAuthority = !IS_LOCAL && !IS_MAINNET && process.env.CLASHY_FAUCET ? fromFile(process.env.CLASHY_FAUCET) : null;
 /** Whether this process can hand out test USDC: the local fork, or devnet with the test mint's authority. */
-export const TEST_FAUCET = IS_LOCAL || !!faucetAuthority;
+/** Devnet alternative since the test mint's authority moved to the hosted server (Nov 28): test USDC is TRANSFERRED to test
+ * players from this wallet (CLASHY_TEST_USDC_FROM, a keypair file holding test USDC; the admin key in practice). */
+const testUsdcBank = !IS_LOCAL && !IS_MAINNET && process.env.CLASHY_TEST_USDC_FROM ? fromFile(process.env.CLASHY_TEST_USDC_FROM) : null;
+export const TEST_FAUCET = IS_LOCAL || !!faucetAuthority || !!testUsdcBank;
 export const base = new Connection(BASE_URL, 'confirmed');
 /** MagicBlock's Private Ephemeral Rollup (TEE) only accepts requests that carry an auth token: a signed challenge from a
  *  key this process holds (tokens last 30 days). Regional and local rollups need none. */
@@ -226,6 +229,10 @@ export const usdcOf = (owner: PublicKey) => tokenBalance(usdcAta(owner));
 export async function giveUsdc(owner: PublicKey, amount: number) {
   if (!TEST_FAUCET) throw new Error(`Setup required: test USDC is minted only on the local fork or on devnet with CLASHY_FAUCET (the test mint's authority), not ${BASE_URL}`);
   const ata = await createAssociatedTokenAccountIdempotent(base, sponsor, USDC_MINT, owner, { commitment: 'confirmed' });
+  if (testUsdcBank && !faucetAuthority) {
+    await transfer(base, sponsor, usdcAta(testUsdcBank.publicKey), ata, testUsdcBank, amount, [], { commitment: 'confirmed' });
+    return ata;
+  }
   await mintTo(base, sponsor, USDC_MINT, ata, IS_LOCAL ? authority : faucetAuthority!, amount, [], { commitment: 'confirmed' });
   return ata;
 }
