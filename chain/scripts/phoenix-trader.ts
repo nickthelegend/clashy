@@ -8,6 +8,9 @@
  *   ... CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts register        (about 0.04 SOL of account rent)
  *   ... CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts deposit 100     (USDC from the trader's wallet)
  *   ... CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts withdraw 100
+ *   ... CLASHY_MAINNET_GO=yes npx tsx scripts/phoenix-trader.ts builder 5     (registers this trader as Clashy's Flight
+ *       builder at 5 bps: every player order sent through Flight with this builder pays the fee into this account;
+ *       proven on a mainnet fork, docs/proof/phoenix-fork.json "flight")
  * Every transaction is simulated on mainnet first and not sent if the simulation fails.
  */
 import { existsSync } from 'node:fs';
@@ -46,6 +49,14 @@ if (cmd === 'register') {
   // Phoenix co-signs as onboarder, then sends (rise example 10)
   const res = await phx.sendRegister(Buffer.from(tx.serialize()).toString('base64'), me, 32);
   console.log('registered:', JSON.stringify(res));
+} else if (cmd === 'builder') {
+  const bps = Number(amount ?? 5);
+  if (!st.registered) throw new Error('register first: the builder fee is paid into this trader account');
+  const { tx, latest } = await run([await phx.registerBuilder(me, bps)]);
+  const sig = await conn.sendTransaction(tx, { maxRetries: 3 });
+  const c = await conn.confirmTransaction({ signature: sig, ...latest }, 'confirmed');
+  if (c.value.err) throw new Error(`builder registration failed on chain: ${JSON.stringify(c.value.err)} (${sig})`);
+  console.log(`Flight builder ${me} at ${bps} bps: https://solscan.io/tx/${sig}`);
 } else if (cmd === 'deposit' || cmd === 'withdraw') {
   const usd = Number(amount);
   if (!(usd > 0)) throw new Error(`usage: ${cmd} <USDC amount>`);
@@ -56,6 +67,6 @@ if (cmd === 'register') {
   const c = await conn.confirmTransaction({ signature: sig, ...latest }, 'confirmed');
   if (c.value.err) throw new Error(`${cmd} failed on chain: ${JSON.stringify(c.value.err)} (${sig})`);
   console.log(`${cmd} ${usd} USDC: https://solscan.io/tx/${sig}`);
-} else throw new Error('usage: status | register | deposit <usd> | withdraw <usd>');
+} else throw new Error('usage: status | register | deposit <usd> | withdraw <usd> | builder <bps>');
 const after = await phx.traderStatus(me);
 console.log(`now: Phoenix ${after.state} · collateral ${after.collateralUsd.toFixed(2)} USD`);
