@@ -41,7 +41,7 @@ type Entry = {
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting';
   reason?: string; symbol?: string; side?: 'long' | 'short'; notionalUsd?: number; lots?: string; baseUnits?: number; approx?: boolean; basis?: string;
   open?: { sig?: string; simulated?: boolean; ok: boolean; entryPrice?: number; feeUsd?: number; slot?: number; units?: number | null; err?: unknown; as?: string };
-  close?: { sig?: string; simulated?: boolean; ok: boolean; exitPrice?: number; feeUsd?: number; slot?: number; units?: number | null; err?: unknown; as?: string };
+  close?: { sig?: string; simulated?: boolean; ok: boolean; reduceOnly?: boolean; exitPrice?: number; feeUsd?: number; slot?: number; units?: number | null; err?: unknown; as?: string };
   pnlUsd?: number;
 };
 const journal: Record<string, Entry> = existsSync(JOURNAL) ? JSON.parse(readFileSync(JOURNAL, 'utf8')) : {};
@@ -160,15 +160,20 @@ async function tick() {
         const authority = MODE === 'live' ? trader!.publicKey.toBase58() : e.open!.as!;
         const c = await phx.marketOrder({ authority, market: e.symbol!, side: close, lots: BigInt(e.lots!), reduceOnly: MODE === 'live' });
         let instructions = [c.instruction];
+        let reduceOnly = MODE === 'live';
         if (MODE === 'simulate') {
-          // nothing was really opened, so the close is proven as open + reduce-only close in one simulated transaction
+          // nothing was really opened, so the close is proven as open + close in one simulated transaction. It is
+          // reduce-only when the stand-in trader is flat or on the hedge's side in this market; otherwise Phoenix would
+          // refuse a reduce-only order that adds to that trader's own position (0x600c), so it is a plain market order.
+          const pos = (await phx.traderStatus(authority)).positions.find((p) => p.market === e.symbol)?.baseLots ?? 0n;
+          reduceOnly = e.side === 'long' ? pos >= 0n : pos <= 0n;
           const o = await phx.marketOrder({ authority, market: e.symbol!, side: e.side!, lots: BigInt(e.lots!) });
-          const rc = await phx.marketOrder({ authority, market: e.symbol!, side: close, lots: BigInt(e.lots!), reduceOnly: true });
+          const rc = await phx.marketOrder({ authority, market: e.symbol!, side: close, lots: BigInt(e.lots!), reduceOnly });
           instructions = [o.instruction, rc.instruction];
         }
         const r = await send(instructions);
         const dir = e.side === 'long' ? 1 : -1;
-        e.close = { ...r, exitPrice: c.entryPrice, feeUsd: c.takerFeeUsd };
+        e.close = { ...r, exitPrice: c.entryPrice, feeUsd: c.takerFeeUsd, reduceOnly };
         // realized on the book: direction x (exit fill - entry fill) x size, less both taker fees
         e.pnlUsd = dir * (c.entryPrice - e.open!.entryPrice!) * e.baseUnits! - (e.open!.feeUsd ?? 0) - c.takerFeeUsd;
         e.state = r.ok ? 'closed' : 'failed';
