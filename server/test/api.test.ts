@@ -138,3 +138,26 @@ test('archive: only the indexer writes; posts are public; squad history is for m
   assert.equal((await call('GET', `/v1/chat/${clan}/0`)).status, 401);
   assert.equal((await call('GET', '/v1/posts/999999999999')).status, 404);
 });
+
+test('waitlist: join, referral moves the referrer up, no emails leak, per-network cap', async () => {
+  const a = await call('POST', '/v1/waitlist', undefined, { email: 'First@Example.com' });
+  assert.equal(a.status, 200);
+  assert.match(a.json.code, /^[a-z2-9]{8}$/);
+  assert.equal(a.json.email, 'fi***@example.com', 'only a masked email comes back');
+  const again = await call('POST', '/v1/waitlist', undefined, { email: 'first@example.com ' });
+  assert.equal(again.json.already, true);
+  assert.equal(again.json.code, a.json.code, 'the same email gets the same place, not a second entry');
+  assert.equal((await call('POST', '/v1/waitlist', undefined, { email: 'nope' })).status, 400);
+  const b = await call('POST', '/v1/waitlist', undefined, { email: 'second@example.com' });
+  const c = await call('POST', '/v1/waitlist', undefined, { email: 'third@example.com', ref: b.json.code });
+  assert.equal(c.status, 200);
+  const bAfter = await call('GET', `/v1/waitlist/${b.json.code}`);
+  assert.equal(bAfter.json.referrals, 1);
+  assert.equal(bAfter.json.place, 1, 'one referral (25 places) moves #2 ahead of #1');
+  assert.equal((await call('GET', `/v1/waitlist/${a.json.code}`)).json.place, 2);
+  assert.equal((await call('GET', '/v1/waitlist/stats')).json.total, 3);
+  assert.equal((await call('GET', '/v1/waitlist/zzzzzzzz')).status, 404);
+  await call('POST', '/v1/waitlist', undefined, { email: 'fourth@example.com' });
+  await call('POST', '/v1/waitlist', undefined, { email: 'fifth@example.com' });
+  assert.equal((await call('POST', '/v1/waitlist', undefined, { email: 'sixth@example.com' })).status, 429, 'five sign-ups per network per day');
+});

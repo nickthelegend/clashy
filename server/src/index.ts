@@ -16,6 +16,7 @@
 //   POST /v1/notifications/read
 //   GET  /v1/posts?before=&author=&replyTo=&limit=   GET /v1/posts/:seq      the archive of calls (public)
 //   GET  /v1/chat/:clan/:ch?before=&limit=           a squad's history (members, signed in)
+//   POST /v1/waitlist {email, ref?}  GET /v1/waitlist/:code  GET /v1/waitlist/stats   the mainnet waitlist (referrals move you up)
 //   POST /internal/archive {posts, chat, members}     the indexer only (x-clashy-indexer: CLASHY_INDEXER_SECRET)
 //
 // Env: PORT (8791), CLASHY_DATA (./data, SQLite), CLASHY_DATABASE_URL (Postgres / Supabase instead of SQLite),
@@ -116,6 +117,11 @@ async function route(c: Ctx): Promise<unknown> {
     return { ok: true, posts: x.posts.length, chat: x.chat.length, clans: x.members.length };
   }
   if (v !== 'v1') throw new HttpError(404, 'Not found');
+  if (a === 'waitlist') {
+    if (m === 'POST' && !b) { const x = await body(c.req, 2_000); return store.joinWaitlist(x.email, x.ref, ipOf(c.req)); }
+    if (m === 'GET' && b === 'stats') return { total: await store.waitlistTotal() };
+    if (m === 'GET' && b) return store.waitlistStatus(b);
+  }
   if (m === 'POST' && a === 'auth' && b === 'challenge') return challenge(String((await body(req)).wallet ?? ''));
   if (m === 'POST' && a === 'auth' && b === 'verify') {
     const x = await body(req);

@@ -94,6 +94,10 @@ export class Store {
         clan TEXT NOT NULL, ch INTEGER NOT NULL, i BIGINT NOT NULL, author TEXT NOT NULL, ts BIGINT NOT NULL,
         kind INTEGER NOT NULL, refkey TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (clan, ch, i));
       CREATE TABLE IF NOT EXISTS clan_members (clan TEXT NOT NULL, wallet TEXT NOT NULL, PRIMARY KEY (clan, wallet));
+      CREATE TABLE IF NOT EXISTS waitlist (
+        id ${id}, email TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, ref TEXT, referrals INTEGER NOT NULL DEFAULT 0,
+        ip TEXT NOT NULL DEFAULT '', created_at BIGINT NOT NULL);
+      CREATE INDEX IF NOT EXISTS waitlist_ip ON waitlist (ip, created_at);
     `);
   }
 
@@ -101,6 +105,42 @@ export class Store {
     const c = async (t: string) => n(await this.sql.q<{ n: number }>(`SELECT CAST(COUNT(*) AS INTEGER) AS n FROM ${t}`));
     return { messages: await c('messages'), follows: await c('follows'), profiles: await c('profiles'), posts: await c('posts'), chat: await c('chat') };
   }
+
+  /* ---------- mainnet waitlist ---------- */
+  // Dropbox-style: you join in order, and every friend who joins with your link moves you up WAITLIST_BOOST places.
+  // Emails are never returned by the API: only your own code, place, referrals and a masked email.
+  static WAITLIST_BOOST = 25;
+  private async waitRow(where: string, v: unknown) {
+    const [r] = await this.sql.q<{ id: number; email: string; code: string; referrals: number; created_at: number }>(
+      `SELECT id, email, code, referrals, created_at FROM waitlist WHERE ${where} = ?`, [v]);
+    return r;
+  }
+  async waitlistStatus(code: string) {
+    const r = await this.waitRow('code', code);
+    if (!r) throw new HttpError(404, 'No waitlist entry with that code');
+    const B = Store.WAITLIST_BOOST, score = Number(r.id) - B * Number(r.referrals);
+    const ahead = n(await this.sql.q<{ n: number }>(
+      `SELECT CAST(COUNT(*) AS INTEGER) AS n FROM waitlist WHERE (id - ${B} * referrals) < ? OR ((id - ${B} * referrals) = ? AND id < ?)`, [score, score, r.id]));
+    const total = n(await this.sql.q<{ n: number }>('SELECT CAST(COUNT(*) AS INTEGER) AS n FROM waitlist'));
+    const [user, domain] = r.email.split('@');
+    return { code: r.code, place: ahead + 1, total, referrals: Number(r.referrals), boostPerReferral: B, email: `${user.slice(0, 2)}***@${domain}`, joinedAt: Number(r.created_at) };
+  }
+  async joinWaitlist(emailIn: unknown, refIn: unknown, ip: string) {
+    const email = String(emailIn ?? '').trim().toLowerCase();
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) throw new HttpError(400, 'Enter a valid email');
+    const existing = await this.waitRow('email', email);
+    if (existing) return { ...(await this.waitlistStatus(existing.code)), already: true };
+    const day = Date.now() - 86_400_000;
+    if (n(await this.sql.q<{ n: number }>('SELECT CAST(COUNT(*) AS INTEGER) AS n FROM waitlist WHERE ip = ? AND created_at > ?', [ip, day])) >= 5)
+      throw new HttpError(429, 'Too many sign-ups from this network today');
+    const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => alphabet[b % alphabet.length]).join('');
+    const ref = typeof refIn === 'string' && /^[a-z2-9]{8}$/.test(refIn) && (await this.waitRow('code', refIn)) ? refIn : null;
+    await this.sql.q('INSERT INTO waitlist (email, code, ref, ip, created_at) VALUES (?, ?, ?, ?, ?)', [email, code, ref, ip, Date.now()]);
+    if (ref) await this.sql.q('UPDATE waitlist SET referrals = referrals + 1 WHERE code = ?', [ref]);
+    return { ...(await this.waitlistStatus(code)), already: false };
+  }
+  async waitlistTotal() { return n(await this.sql.q<{ n: number }>('SELECT CAST(COUNT(*) AS INTEGER) AS n FROM waitlist')); }
 
   /* ---------- profiles ---------- */
   async profile(owner: string, viewer: string | null) {
