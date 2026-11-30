@@ -64,6 +64,8 @@ export async function spotSwap(p: { connection: Connection; taker: string; input
   const { blockhash, lastValidBlockHeight } = await p.connection.getLatestBlockhash('confirmed');
   const message = new TransactionMessage({ payerKey: new PublicKey(p.taker), recentBlockhash: blockhash, instructions }).compileToV0Message(luts);
   return { tx: new VersionedTransaction(message), latest: { blockhash, lastValidBlockHeight }, inAmount: BigInt(b.inAmount), outAmount: BigInt(b.outAmount),
+    // the least the swap can deliver at this slippage (Jupiter's otherAmountThreshold): safe to sell back later
+    minOut: BigInt(b.otherAmountThreshold ?? b.outAmount),
     priceImpactPct: Number(b.priceImpactPct ?? 0), route: (b.routePlan ?? []).map((r: any) => r.swapInfo?.label ?? r.label).filter(Boolean) };
 }
 

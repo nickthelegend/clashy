@@ -233,7 +233,8 @@ async function tick() {
             return sendTx(sw.tx, sw.latest, who);
           });
           journal[key] = { ...base, venue: route.venue, state: r.ok ? 'open' : 'failed', symbol: route.symbol, side: 'long', mint: route.mint, notionalUsd: route.notionalUsd,
-            boughtMin: sw.outAmount.toString(), approx: route.approx, basis: route.basis, open: { ...r, entryPrice: route.notionalUsd / Number(sw.outAmount) } };
+            // live: record the guaranteed minimum, so the close never tries to sell more than the buy delivered
+            boughtMin: (MODE === 'live' ? sw.minOut : sw.outAmount).toString(), approx: route.approx, basis: route.basis, open: { ...r, entryPrice: route.notionalUsd / Number(sw.outAmount) } };
         } else {
           const who = MODE === 'live' ? trader!.publicKey.toBase58() : USDC_SIM_AS;
           const round = (await liveRounds()).find((x) => x.upOutcome === route.outcome || x.downOutcome === route.outcome);
