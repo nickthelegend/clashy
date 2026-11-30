@@ -125,26 +125,32 @@ Two players each stake 5 USDC on a duel. The coin comes up SOL; one locks long a
 A draw or a voided duel refunds 5 USDC to each player, with no rake. The sponsor relay pays every network fee and
 rent along the way (about 0.004 SOL per duel on MagicBlock's pricing), so neither player needs SOL.
 
-## Each call is also a real venue order
+## Who wins when both players lose
 
-The pot only changes hands between the two players, so a duel needs no house hedge. But each player's call is a real
-trading position, so the [hedger](/trading/the-hedger/) also routes **each side of a live duel** to a Solana venue as
-that player's own order: stake × leverage on the duel's coin, picked by the [venue router](/trading/venue-router/).
+The market is the scoreboard, not the counterparty. The stakes never go to the market: the 10 USDC pot only moves
+between the two players (`finish_duel` in `lib.rs`).
 
-| Side | Call | Venue order (5 USDC stake) |
-|---|---|---|
-| Creator | SOL long 10x | Phoenix SOL-PERP long, 50 USD notional |
-| Joiner | SOL short 5x | Phoenix SOL-PERP short, 25 USD notional |
+| Both called | SOL moves | Returns | Result |
+|---|---|---|---|
+| Long 10x and long 5x | −1% | −10% and −5% | the 5x player lost less, so wins 9.70 USDC |
+| Long 10x and long 10x | −1% | −10% and −10% | exact tie: a draw, both get 5 USDC back, no rake |
+| Long 10x and short 5x | −1% | −10% and +5% | the short wins 9.70 USDC |
+| Long 10x and long 5x | −10% | −100% (knocked out) and −50% | the 5x player wins 9.70 USDC |
 
-Both orders open when the duel goes live and close when it finishes. The duel screen shows them under
-"Real orders" (the app reads `GET /duel/<duel>` on the hedger). Coins Phoenix doesn't list go to Jupiter spot or
-Pacifica, as in [game trades](/game/game-trades/).
+So players can't both lose money to the market in a duel: one wins the pot, or both are refunded.
 
-<Aside type="caution" title="Simulated today">
-On devnet each leg is built and run through `simulateTransaction` on Solana mainnet; nothing is signed or sent. On
-mainnet the legs become each player's own signed order carrying Clashy's [builder code](/trading/flight-builder-codes/),
-which is where Clashy earns on duels beyond the rake. That signing flow is planned; until it exists, a mainnet hedger
-marks duel legs "Setup required".
+## Each call on a real market (preview)
+
+The duel screen also shows how each call would fill on a real Solana venue: stake × leverage on the duel's coin,
+routed by the [venue router](/trading/venue-router/) (for example Phoenix BTC-PERP long and short, about 50 USD each).
+The [hedger](/trading/the-hedger/) builds both orders when the duel goes live, simulates them on Solana mainnet, and
+closes them at the finish (`GET /duel/<duel>`).
+
+<Aside type="caution" title="A preview, not your stake">
+These orders are never funded from the duel pot. On devnet they are simulated and nothing is sent. On mainnet,
+backing your call with a real position is a planned **opt-in**: the player opens their own Phoenix position with
+their own margin, carrying Clashy's [builder code](/trading/flight-builder-codes/), and keeps that market profit or
+loss on top of the duel. Until that signing flow exists, a mainnet hedger marks duel legs "Setup required".
 </Aside>
 
 ## Refunds and voids

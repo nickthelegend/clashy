@@ -72,7 +72,8 @@ the duel's coin, with the duel's stake, routed exactly like a game trade (`duelL
 `chain/scripts/phoenix-hedger.ts`). The legs open when the duel goes live and close when it finishes, settles or is
 cancelled.
 
-A duel leg is not a house hedge: the duel pot only moves between the two players. It is the player's own position,
+A duel leg is not a house hedge and is never funded from the pot: the duel pot only moves between the two players.
+It previews the player's call on a real market; on mainnet it becomes an opt-in position the player funds and signs,
 the order flow a builder code earns on. In simulate mode the legs are simulated on mainnet like any hedge; in live
 mode they wait with "Setup required" until players sign their own venue orders (planned), because the house must not
 trade with its own money for a player-vs-player game.

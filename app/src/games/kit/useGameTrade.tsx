@@ -135,8 +135,9 @@ function VenueText({ text, color, link }: { text: string; color: string; link?: 
     : <Txt v="small" color={color} lines={2}>{text}</Txt>;
 }
 
-/** A live duel's two calls as orders on real Solana venues (each player's own side, stake x leverage on the duel's
- * coin), read from the hedger's GET /duel/<duel>. On devnet they are simulated on mainnet; nothing is sent. */
+/** A live duel's two calls as they would fill on real Solana venues (each player's side, stake x leverage on the
+ * duel's coin), read from the hedger's GET /duel/<duel>. A preview: the duel's stakes stay in the pot, and the orders
+ * are simulated on mainnet (nothing is sent). Backing a call with a real position is a planned opt-in. */
 export function DuelVenues({ duel, me, done }: { duel: PublicKey; me: 0 | 1; done: boolean }) {
   const [legs, setLegs] = useState<(Hedge | 'offline')[] | null>(null);
   useEffect(() => {
@@ -160,7 +161,7 @@ export function DuelVenues({ duel, me, done }: { duel: PublicKey; me: 0 | 1; don
   };
   return (
     <View style={{ marginTop: 14, backgroundColor: '#0E0E13', borderRadius: 20, paddingVertical: 12, paddingHorizontal: 16, gap: 8 }}>
-      <Txt v="small" color={C.muted} style={{ ...FONT.semi, letterSpacing: 1 }}>REAL ORDERS · EACH CALL ON A SOLANA VENUE</Txt>
+      <Txt v="small" color={C.muted} style={{ ...FONT.semi, letterSpacing: 1 }}>YOUR CALLS ON REAL MARKETS · PREVIEW, NOT YOUR STAKE</Txt>
       {row('You', legs[me])}
       {row('Rival', legs[1 - me])}
     </View>
