@@ -65,6 +65,7 @@ type Entry = {
   open?: { sig?: string; simulated?: boolean; ok: boolean; entryPrice?: number; feeUsd?: number; slot?: number; units?: number | null; err?: unknown; as?: string };
   close?: { sig?: string; simulated?: boolean; ok: boolean; reduceOnly?: boolean; exitPrice?: number; feeUsd?: number; slot?: number; units?: number | null; err?: unknown; as?: string };
   pnlUsd?: number;
+  duel?: string; seat?: 0 | 1;
 };
 const journal: Record<string, Entry> = existsSync(JOURNAL) ? JSON.parse(readFileSync(JOURNAL, 'utf8')) : {};
 function save() {
@@ -163,12 +164,35 @@ async function sendTx(tx: any, latest: { blockhash: string; lastValidBlockHeight
   return { simulated: false, ok: !r.value.err, err: r.value.err, sig, units: null };
 }
 
-/** Every game trade on Solana and on the rollup (a delegated trade lives on the rollup until it goes home). */
+// Duel legs: each side of a live PvP duel is also a real venue order of that player's own call (stake x leverage on
+// the duel's coin), keyed "<duel>:<seat>". A duel's pot only changes hands between the players, so these are not house
+// hedges: they are the players' own positions, the order flow Clashy's builder code earns on. Simulate mode builds and
+// simulates them on mainnet like the hedges; live mode needs players to sign their own orders (planned), so live
+// duel legs wait with "Setup required".
+const DUEL_COINS = ['SOL', 'BTC', 'ETH', 'NVDA', 'TSLA', 'AAPL', 'SPY', 'GOOGL'];
+const DUEL_STATUS = { LIVE: 3, FINISHED: 4, SETTLED: 5, CANCELLED: 6 };
+export const DUEL_GAME = 0xffff; // marks a duel leg in the journal's game field
+const deskIndex = (sym: string) => DESK.findIndex((m) => m.sym === sym);
+function duelLegs(key: string, d: any): [string, any][] {
+  const status = d.status === DUEL_STATUS.LIVE ? STATUS.LIVE : d.status === DUEL_STATUS.FINISHED ? STATUS.FINISHED
+    : d.status === DUEL_STATUS.SETTLED ? STATUS.SETTLED : d.status === DUEL_STATUS.CANCELLED ? STATUS.CANCELLED : null;
+  const market = deskIndex(DUEL_COINS[d.coin] ?? '');
+  if (status === null || market < 0) return [];
+  return [0, 1].filter((seat) => d.side[seat] === 1 || d.side[seat] === 2).map((seat) => [`${key}:${seat}`, {
+    player: seat === 0 ? d.creator : d.joiner, game: DUEL_GAME, kind: 0, market, side: d.side[seat], lev: d.lev[seat], stake: d.stake,
+    multBps: 0, offsetBps: 0, lenSecs: d.lenSecs, startTs: d.startTs, status, duel: key, seat }]);
+}
+
+/** Every game trade and every live duel's two legs, on Solana and on the rollup (a delegated account lives on the
+ * rollup until it goes home). */
 async function trades() {
   const out = new Map<string, any>();
   // the rollup first, then Solana: .all() on Solana only returns trades that are home (not delegated), and those are the truth
   for (const prog of [erProgram, baseProgram]) {
     for (const t of await (prog.account as any).gameTrade.all().catch(() => [])) out.set(t.publicKey.toBase58(), t.account);
+    for (const d of await (prog.account as any).duel.all().catch(() => [])) {
+      for (const [k, leg] of duelLegs(d.publicKey.toBase58(), d.account)) out.set(k, leg);
+    }
   }
   return out;
 }
@@ -190,7 +214,11 @@ async function tick() {
       if (!t) continue;
       if (done) continue; // finished before the hedger saw it
       if (t.status !== STATUS.LIVE) continue; // hedge from the entry (start_trade), not from the open
-      const base: Entry = { trade: key, player: t.player.toBase58(), game: t.game, kind: t.kind, market: DESK[t.market]?.sym ?? String(t.market), at: new Date().toISOString(), state: 'waiting' };
+      const base: Entry = { trade: key, player: t.player.toBase58(), game: t.game, kind: t.kind, market: DESK[t.market]?.sym ?? String(t.market), at: new Date().toISOString(), state: 'waiting',
+        ...(t.duel ? { duel: t.duel, seat: t.seat } : {}) };
+      if (t.duel && MODE === 'live') {
+        journal[key] = { ...base, reason: 'Setup required: duel legs are the players\' own venue orders, signed by each player (planned)' }; save(); continue;
+      }
       const shape = { kind: t.kind, side: t.side, lev: t.lev, stake: Number(t.stake), multBps: t.multBps, offsetBps: t.offsetBps, lenSecs: t.lenSecs, market: t.market };
       const route = routeFor(shape, { desk: DESK, phoenix: rows as any, spotMints: SPOT_MINTS, rounds: await liveRounds(), pacifica: await pacificaMarkets(), sigma60Bps: desk?.volBps?.[t.market],
         maxNotionalUsd: MAX_USD, startedAt: Number(t.startTs) * 1000 });
@@ -374,6 +402,9 @@ const server = http.createServer((req, res) => {
   }
   const m = url.pathname.match(/^\/hedge\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
   if (m) return res.end(JSON.stringify(journal[m[1]] ?? { trade: m[1], state: 'unknown', setupRequired: state.setupRequired }));
+  const dm = url.pathname.match(/^\/duel\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
+  if (dm) return res.end(JSON.stringify({ duel: dm[1], mode: state.mode, setupRequired: state.setupRequired,
+    legs: [0, 1].map((seat) => journal[`${dm[1]}:${seat}`] ?? { trade: `${dm[1]}:${seat}`, state: 'unknown' }) }));
   res.statusCode = 404; res.end('{"error":"not found"}');
 });
 

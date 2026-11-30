@@ -1,0 +1,118 @@
+== 2026-11-30T08:33:47Z a cranked devnet duel (MagicBlock TEE rollup) while the hosted hedger routes each side as a venue order (simulated on mainnet)
+  keeper TRpZrvYjB4nBqpq36kEzoghkG7RMipuMZirFbXBwyPK · action escrow FxRMULTCDTT4xXbiwdacGDPtn5J9cM9jK2hqq8Jj13nE holds 0.05065024 SOL
+▶ MagicBlock crank + keeper + Magic Action settlement
+  ✖ a cranked duel finishes and pays out on Solana with no transaction after the start (79928.598875ms)
+✖ MagicBlock crank + keeper + Magic Action settlement (84961.842625ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88210.024541
+
+✖ failing tests:
+
+test at tests/magicblock.test.ts:1:6255
+✖ a cranked duel finishes and pays out on Solana with no transaction after the start (79928.598875ms)
+  Error: timed out after 30000 ms waiting for the finishing tick cancelled the crank
+      at until (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:157:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async assertCrankCancelled (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:109:21)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:152:25)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+== hosted hedger GET /duel/HTr6TMenzFB91b4jCuV4VWJDuYX7jWdA88RyPZDZ3cAM (2026-11-30T08:35:33Z)
+{
+ "duel": "HTr6TMenzFB91b4jCuV4VWJDuYX7jWdA88RyPZDZ3cAM",
+ "mode": "simulate",
+ "legs": [
+  {
+   "trade": "HTr6TMenzFB91b4jCuV4VWJDuYX7jWdA88RyPZDZ3cAM:0",
+   "player": "CKnEyWctwGqRYVhcge2bGFT68zWK5vTa5JMc4eBMoSUv",
+   "game": 65535,
+   "kind": 0,
+   "market": "BTC",
+   "at": "2026-11-30T08:34:15.735Z",
+   "state": "closed",
+   "duel": "HTr6TMenzFB91b4jCuV4VWJDuYX7jWdA88RyPZDZ3cAM",
+   "seat": 0,
+   "venue": "phoenix-perp",
+   "symbol": "BTC",
+   "side": "long",
+   "notionalUsd": 47.623200000000004,
+   "lots": "8",
+   "baseUnits": 0.0008,
+   "approx": false,
+   "basis": "stake 5 x 10x",
+   "open": {
+    "simulated": true,
+    "ok": true,
+    "err": null,
+    "units": 452019,
+    "slot": 475696367,
+    "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+    "entryPrice": 59529,
+    "feeUsd": 0.01666812
+   },
+   "close": {
+    "simulated": true,
+    "ok": true,
+    "err": null,
+    "units": 902870,
+    "slot": 475696507,
+    "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+    "exitPrice": 59543,
+    "feeUsd": 0.01667204,
+    "reduceOnly": true
+   },
+   "pnlUsd": -0.02214016
+  },
+  {
+   "trade": "HTr6TMenzFB91b4jCuV4VWJDuYX7jWdA88RyPZDZ3cAM:1",
+   "player": "2kgKTvYQYknnKbkQJgE7Ncd4Gq6HaL7dgqG58iWp8Tev",
+   "game": 65535,
+   "kind": 0,
+   "market": "BTC",
+   "at": "2026-11-30T08:34:19.607Z",
+   "state": "closed",
+   "duel": "HTr6TMenzFB91b4jCuV4VWJDuYX7jWdA88RyPZDZ3cAM",
+   "seat": 1,
+   "venue": "phoenix-perp",
+   "symbol": "BTC",
+   "side": "short",
+   "notionalUsd": 47.6184,
+   "lots": "8",
+   "baseUnits": 0.0008,
+   "approx": false,
+   "basis": "stake 5 x 10x",
+   "open": {
+    "simulated": true,
+    "ok": true,
+    "err": null,
+    "units": 515407,
+    "slot": 475696373,
+    "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+    "entryPrice": 59523,
+    "feeUsd": 0.01666644
+   },
+   "close": {
+    "simulated": true,
+    "ok": true,
+    "err": null,
+    "units": 920415,
+    "slot": 475696521,
+    "as": "BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA",
+    "exitPrice": 59554,
+    "feeUsd": 0.01667512,
+    "reduceOnly": false
+   },
+   "pnlUsd": -0.05814156000000001
+  }
+ ]
+}
+== note: the duel settled on Solana by the Magic Action (the settlement asserts before line 152 passed); the last check, seeing MagicBlock's crank cancel itself within 30 s, timed out on devnet
+== confirmed: clashy.fun/ko/HTr6TMenzFB91b4jCuV4VWJDuYX7jWdA88RyPZDZ3cAM serves the settled result (m_ckneywctwg beat m_2kgktvyqyk on BTC)
