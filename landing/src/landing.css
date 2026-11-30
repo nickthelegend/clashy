@@ -1882,3 +1882,25 @@
     top: 90px;
   }
 }
+
+/* mainnet waitlist (sections/Waitlist.tsx): the film beside an email box, then your place and invite link */
+.waitlist { padding: 110px 0; border-top: 1px solid var(--line); }
+.waitlist-in { display: grid; grid-template-columns: 1.25fr 1fr; gap: 48px; align-items: center; }
+.waitlist-film video { width: 100%; aspect-ratio: 16 / 9; border-radius: 22px; background: var(--s1); display: block; }
+.waitlist-side { display: grid; gap: 16px; justify-items: start; }
+.waitlist-side h2 { font-size: clamp(36px, 4.4vw, 60px); }
+.waitlist-side p { color: var(--muted); }
+.waitlist .kicker { font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--opp); }
+.waitlist-form { display: grid; gap: 12px; width: 100%; max-width: 440px; }
+.waitlist-form input, .spot-link input { min-height: 52px; padding: 0 18px; border-radius: 16px; border: 1px solid var(--line2); background: var(--s1); color: var(--ink); font: inherit; width: 100%; }
+.waitlist-form input:focus-visible, .spot-link input:focus-visible { outline: 2px solid var(--you-hi); outline-offset: 2px; }
+.waitlist-err { color: #ff6b6b; font-size: 14px; }
+.spot { display: grid; gap: 14px; width: 100%; max-width: 460px; }
+.spot-place { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.spot-place b { font-family: var(--display); font-size: 56px; line-height: 1; color: var(--gold); }
+.spot-place span, .spot-email { color: var(--muted); }
+.spot-link { display: flex; gap: 8px; }
+.spot-link input { flex: 1; min-width: 0; font-size: 14px; }
+.spot-share { display: flex; gap: 10px; flex-wrap: wrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 900px) { .waitlist-in { grid-template-columns: 1fr; } .waitlist { padding: 72px 0; } }
