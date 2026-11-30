@@ -84,13 +84,13 @@ export function useGameTrade() {
 }
 
 type Hedge = {
-  venue?: 'phoenix-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
+  venue?: 'phoenix-perp' | 'phoenix-delta' | 'pacifica-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
   prediction?: { outcome: 'up' | 'down'; shares: number; depositUsd: number };
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting' | 'unknown'; reason?: string; setupRequired?: string | null;
   symbol?: string; side?: 'long' | 'short'; baseUnits?: number; notionalUsd?: number; approx?: boolean; pnlUsd?: number;
   open?: { simulated?: boolean; ok: boolean; entryPrice?: number; sig?: string }; close?: { simulated?: boolean; ok: boolean; exitPrice?: number; sig?: string };
 };
-const VENUE: Record<string, string> = { 'phoenix-perp': 'Phoenix perps', 'jupiter-spot': 'Jupiter spot', 'jupiter-prediction': 'Jupiter Prediction', paper: 'Paper' };
+const VENUE: Record<string, string> = { 'phoenix-perp': 'Phoenix perps', 'phoenix-delta': 'Phoenix delta hedge', 'pacifica-perp': 'Pacifica perps', 'jupiter-spot': 'Jupiter spot', 'jupiter-prediction': 'Jupiter Prediction', paper: 'Paper' };
 /** The house's mirror position for this trade on a real Solana venue (Phoenix perps, Jupiter spot or Jupiter
  * Prediction, routed by chain/scripts/venues/route.ts), read from the hedger. */
 function PhoenixLine({ trade, done }: { trade: PublicKey; done: boolean }) {
@@ -103,6 +103,11 @@ function PhoenixLine({ trade, done }: { trade: PublicKey; done: boolean }) {
     return () => { alive = false; clearInterval(t); };
   }, [trade]);
   if (!h) return null;
+  return <VenueText {...venueText(h, done)} />;
+}
+
+/** One venue position as a line of text: what was ordered where, or why nothing was. */
+function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: string; link?: string } {
   let text: string, color: string = C.muted, link: string | undefined;
   const fmt = (n?: number) => (n == null ? '?' : n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : n.toPrecision(4));
   const v = h !== 'offline' && h.venue ? VENUE[h.venue] : 'Real venue';
@@ -121,9 +126,45 @@ function PhoenixLine({ trade, done }: { trade: PublicKey; done: boolean }) {
     color = C.ink;
     link = h.close?.sig ?? h.open?.sig;
   }
+  return { text, color, link };
+}
+
+function VenueText({ text, color, link }: { text: string; color: string; link?: string }) {
   return link
     ? <Pressable onPress={() => Linking.openURL(`https://solscan.io/tx/${link}`)} accessibilityRole="link" hitSlop={4}><Txt v="small" color={C.brandSoft} lines={2}>{text} ↗</Txt></Pressable>
     : <Txt v="small" color={color} lines={2}>{text}</Txt>;
+}
+
+/** A live duel's two calls as orders on real Solana venues (each player's own side, stake x leverage on the duel's
+ * coin), read from the hedger's GET /duel/<duel>. On devnet they are simulated on mainnet; nothing is sent. */
+export function DuelVenues({ duel, me, done }: { duel: PublicKey; me: 0 | 1; done: boolean }) {
+  const [legs, setLegs] = useState<(Hedge | 'offline')[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = () => fetch(`${NET.phoenix}/duel/${duel.toBase58()}`).then((r) => r.json())
+      .then((x) => { if (alive) setLegs((x.legs as Hedge[]).map((l) => (l.state === 'unknown' && x.setupRequired ? { ...l, setupRequired: x.setupRequired } : l))); })
+      .catch(() => { if (alive) setLegs(['offline', 'offline']); });
+    read();
+    const t = setInterval(read, 3000);
+    return () => { alive = false; clearInterval(t); };
+  }, [duel]);
+  if (!legs) return null;
+  const row = (who: string, h: Hedge | 'offline') => {
+    const v = venueText(h, done);
+    return (
+      <Row key={who} style={{ gap: 10, alignItems: 'flex-start' }}>
+        <Txt v="small" style={{ ...FONT.semi, width: 52 }}>{who}</Txt>
+        <View style={{ flex: 1 }}><VenueText {...v} /></View>
+      </Row>
+    );
+  };
+  return (
+    <View style={{ marginTop: 14, backgroundColor: '#0E0E13', borderRadius: 20, paddingVertical: 12, paddingHorizontal: 16, gap: 8 }}>
+      <Txt v="small" color={C.muted} style={{ ...FONT.semi, letterSpacing: 1 }}>REAL ORDERS · EACH CALL ON A SOLANA VENUE</Txt>
+      {row('You', legs[me])}
+      {row('Rival', legs[1 - me])}
+    </View>
+  );
 }
 
 const pxOf = (market: number, raw: number) => { const v = priceOf(market, raw); return v >= 1 ? v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : v.toPrecision(4); };

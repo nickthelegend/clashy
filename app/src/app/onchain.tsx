@@ -16,6 +16,7 @@ import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain'
 import { ClayLoop } from '@/ui/clay';
 import { FX, Fill, Hit } from '@/ui/fx';
 import { WinExtras, shareKo } from '@/ui/result';
+import { DuelVenues } from '@/games/kit/useGameTrade';
 import { Sheet } from '@/ui/sheet';
 import { ProfileAvatar } from '@/ui/feed';
 import { useProfiles } from '@/chain/social';
@@ -569,6 +570,7 @@ export default function OnChainDuel() {
               <>
                 <LiveBoard me={meProf} rival={rivalProf} myPnl={myPnl} theirPnl={theirPnl} myCall={duel.side[me]} theirCall={duel.side[1 - me]} sym={sym2} price={price} entry={duel.entryPrice} left={left} onRollup={duel.status === 3}
                   perps={perps || duel.lev.some((l) => l > 1) ? { myLev: duel.lev[me] || duelLev, theirLev: duel.lev[1 - me] || duelLev, myKo: koMe, theirKo: koThem } : undefined} />
+                {(duel.status === 3 || duel.status === 4) && active && me >= 0 ? <DuelVenues duel={active} me={me as 0 | 1} done={duel.status === 4} /> : null}
                 {duel.status === 3 || duel.status === 4 ? <Taunts rival={rivalKey && !rivalKey.equals(PublicKey.default) ? rivalKey : null} since={duel.startTs || duel.matchedAt} rivalName={rivalProf?.name ?? 'your rival'} /> : null}
                 {price !== null ? (
                   <View style={{ marginTop: 18, backgroundColor: '#0E0E13', borderRadius: 24, paddingVertical: 10, overflow: 'hidden' }}>
