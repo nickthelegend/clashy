@@ -1,0 +1,15 @@
+== 2026-11-30T08:57:33Z real mode (scripts/real/orders.ts) against live Phoenix on Solana mainnet, run in the hosted hedger container; every order simulated, nothing signed or sent. The stand-in player is a public Phoenix trader (CLASHY_PHOENIX_SIM_AS).
+  BdHBxJ… collateral 89.31 USD · SOL long 0.27 @ 71.63 (19.34 USD, taker fee 0.0068) · simulated OK, 413345 CU · builder none set
+✔ a registered player: account, limits and a real SOL-PERP long that simulates OK on mainnet (3379.489545ms)
+✔ a short on another market also simulates OK (1685.930398ms)
+✔ the rails refuse oversize orders, bad input and players who are not set up (794.143874ms)
+  registration for a new wallet: 2 instructions; simulation ok=false (unfunded wallet)
+✔ a new player gets an unsigned Phoenix registration to sign (2187.62868ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8061.647837
