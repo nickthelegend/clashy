@@ -1,0 +1,110 @@
+---
+title: Delta hedging
+description: How yes/no calls that no venue lists, such as "ends inside the band", are replicated with a dynamic delta hedge on Phoenix perps.
+sidebar:
+  order: 7
+---
+import { Aside } from '@astrojs/starlight/components';
+
+No Solana venue lists "BTC ends inside ±0.1% in 60 seconds", or 60-second "above X" binaries. Clashy still puts the
+risk on a real market by **replicating** the call: it holds the call's delta on Phoenix perps and adjusts it as the price
+moves. The **delta** is how much the call's value changes for a small move in the coin, expressed here as a USD notional.
+
+<Aside type="caution">
+Rebalance orders are simulated on mainnet today, nothing sent. The house desk's cover, not the hedge, backs the
+player's full payout either way.
+</Aside>
+
+## Two kinds of delta hedge
+
+| Call | Hedge | Rebalanced? |
+|---|---|---|
+| "Ends above entry + offset" (on Phoenix; the same size goes to Pacifica, or to Jupiter spot for a "yes", on coins Phoenix doesn't list) | Delta at entry: payout × φ(d) / σ, with d = −offset / σ, at most 10× the payout | No: opened at the start, closed at the bell |
+| "Ends inside entry ± band" | **Dynamic**: about 0 at entry, rebalanced through the round, flattened at the bell | Yes |
+
+φ is the standard normal density and σ is the coin's 60-second volatility scaled to the time involved:
+σ = `volBps` / 10⁴ × √(seconds / 60). It is the same zero-drift normal model the program prices calls with
+(`chain/programs/clashy/src/math.rs`), using the desk's per-coin `volBps`.
+
+## The band call's delta
+
+A band call pays a fixed amount if the price ends between `lo` and `hi`. Its value is highest in the middle of the band
+and falls toward each edge, so:
+
+- in the middle, the delta is zero (no direction);
+- below the middle, a rise helps, so the delta is **long**;
+- above the middle, a fall helps, so the delta is **short**;
+- far outside the band, the call is nearly worthless either way and the delta fades to zero.
+
+`insideDelta` in `chain/scripts/venues/route.ts`:
+
+```ts
+/** payout x (phi(d_lo) - phi(d_hi)) / sigma, d = (strike - s) / (s x sigma). Positive below the band's middle. */
+export function insideDelta(payoutUsd: number, s: number, lo: number, hi: number, sigma: number) {
+  if (!(sigma > 0) || !(s > 0)) return 0;
+  const phi = (x: number) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  return payoutUsd * (phi((lo - s) / (s * sigma)) - phi((hi - s) / (s * sigma))) / sigma;
+}
+```
+
+The unit tests check all four properties above (`chain/tests/venues-route.test.ts`).
+
+## Payout and cap
+
+At routing time, a band call on a coin with an active cross-margin Phoenix perp and a known volatility becomes
+`phoenix-delta` with:
+
+- **payout** = stake × `multBps` / 10⁴ (for example 9.5 USDC on a 5 USDC stake at 1.9x);
+- **cap** = the smaller of `CLASHY_PHOENIX_MAX_USD` (default 250) and 10× the payout.
+
+Near a band edge late in a round, σ is small and the raw delta can be many times the payout. The cap limits the hedge;
+the rest of that risk stays with the house cover, which already backs the full payout.
+
+## Rebalancing
+
+The hedger opens no order at entry (its journal entry starts at 0 lots). Every tick (3 s) while the trade is live:
+
+1. Read Phoenix's mark and rebase it to the trade's oracle entry price, so the band edges (`strikeLo`, `strikeHi`) are
+   read in the trade's own price units.
+2. Compute σ over the **time left** in the round.
+3. Target = `insideDelta(payout, price, lo, hi, σ)`, clamped to ±cap, converted to whole Phoenix lots.
+4. Trade the difference only if it is at least 25% of the target, or the target is zero, so the hedge doesn't churn on
+   tiny moves.
+5. In live mode, an order that shrinks the position is reduce-only.
+
+When the trade finishes, settles or is cancelled, the target becomes 0 and the position is flattened. The entry is
+marked closed once it is back to 0 lots. Each rebalance is journaled with its time, target USD, lots from and to, and
+whether it succeeded.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Flat: trade goes live (0 lots)
+  Flat --> Hedged: price nears an edge
+  Hedged --> Hedged: rebalance (move ≥ 25%)
+  Hedged --> Flat: back to the middle
+  Hedged --> Closed: bell, flatten to 0
+  Flat --> Closed: bell
+  Closed --> [*]
+```
+
+## Example: the hosted run
+
+`chain/evidence/venues-e2e-hosted-nov29.log`, Nov 29, hedger on the VPS in simulate mode. A BTC "ends inside the band"
+yes went live on devnet:
+
+| Step | Lots | Target | Result |
+|---|---|---|---|
+| Route | 0 | payout 8.156 USDC, cap 81.56 USD | `phoenix-delta` |
+| Rebalance 1 | 0 → 13 | 81.56 USD (at the cap) | simulated OK |
+| Rebalance 2, at the bell | 13 → 0 | 0 USD | simulated OK |
+
+The earlier devnet run (`chain/evidence/venues-e2e-devnet-nov29.log`) went 0 → −13 → 0 lots: the same pattern on the
+short side.
+
+## Limits
+
+- The player is paid on Clashy's oracle; the hedge trades Phoenix's mark. The house keeps or pays the difference
+  (basis).
+- A 3-second tick is coarse for a 60-second round. The hedge is an approximation, marked "≈" in the app.
+- Markets without a Phoenix cross-margin perp (four memes, gold, silver) can't be replicated, so their band calls stay
+  on paper.

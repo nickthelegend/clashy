@@ -1,0 +1,113 @@
+---
+title: Ranks and rake
+description: How Clashy ranks players (Elo, rank points, ten tiers), which leaderboards exist, how the 3% rake and other fees are taken on chain, and which anti-abuse rules are built versus planned.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every settled duel moves two numbers on each player's on-chain `Player` account: a hidden **Elo rating** and visible
+**rank points (RP)**. Every settled pot pays a **rake** to the treasury. Both are set in the program, so no app can
+change them for one player.
+
+## What a result does to your record
+
+`settle_duel` calls `update_players` (`chain/programs/clashy/src/lib.rs`) with the duel's winner.
+
+| Result | Elo | RP | Record |
+|---|---|---|---|
+| Win | up, by the Elo formula | **+25** (`RP_WIN`) | wins +1, streak +1, best streak kept |
+| Loss | down, by the same amount | **-15** (`RP_LOSS`), never below 0 | losses +1, streak reset |
+| Tie or void (refund) | treated as a draw: the two ratings move toward each other | no change | no change |
+
+**Elo.** Everyone starts at 1,000 (`ELO_START`) with K = 32 (`ELO_K`). The expected score comes from a fixed table at
+50-point steps with linear interpolation, so the program needs no floating point (`math::elo`). The change is
+symmetric: what one player gains, the other loses.
+
+RP and Elo move only on **duels**. A Royale or a squad war pays out but does not change `Player` accounts; a squad war
+adds a win or a loss to each squad's `Clan` account. A duel ended by `abort_duel` (a forfeit) pays the pot but leaves
+both records alone.
+
+## The ten tiers
+
+The app shows a tier from RP (`RANKS` in `app/src/ui/kit.tsx`):
+
+| Tier | RP from |
+|---|---|
+| 1. Rookie | 0 |
+| 2. Saver | 100 |
+| 3. Starter | 250 |
+| 4. Steady | 450 |
+| 5. Investor | 700 |
+| 6. Analyst | 1,000 |
+| 7. Long-Term | 1,400 |
+| 8. Strategist | 1,900 |
+| 9. Expert | 2,500 |
+| 10. Legend | 3,300 |
+
+Because a win is +25 and a loss -15, RP grows for anyone who wins more than 37.5% of their duels. Pot size never
+changes RP, so a bigger stake cannot buy rank.
+
+## Leaderboards
+
+All three are read from program accounts; nothing is entered by hand.
+
+| Board | Ranked by | Source |
+|---|---|---|
+| **Leaderboard** (players) | RP, then Elo, then wins; only players with at least one settled duel and a name | every `Player` account (`readLeaderboard` in `app/src/chain/reads.ts`) |
+| **Squads** | real P&L: the chest's realised trading score (`score_pnl`) plus members' Stash stock positions, then chest size | `Clan` accounts and Stash holdings (`app/src/chain/squads.ts`) |
+| **Weekly Cup** | duel winnings settled this week plus Stash stock profit; resets Monday 00:00 UTC | settled `Duel` accounts and holdings (`app/src/app/cup.tsx`) |
+
+The Weekly Cup's stock part is not limited to the week, because holdings keep no buy dates. Test accounts from the
+automated runs are filtered out of the public boards. ClashyBot posts the top 10 by RP on Telegram.
+
+## The rake
+
+| Where | Rate | Taken from | Paid to |
+|---|---|---|---|
+| Duel | 3% | the whole pot (both stakes), winner only | treasury |
+| Royale | 3% | the pot, before it is split among the survivors | treasury |
+| Squad war | 3% | the war pot, before it goes into the winning chest | treasury |
+| Forfeit in `abort_duel` | 3% | the pot | treasury |
+| Tie, void, cancel, refund | 0% | | |
+
+The rate is `Config.rake_bps = 300`. The admin can change it, up to 10% (`MAX_RAKE_BPS`), with `update_config`. The rake
+is read at settlement, not when the duel opens (audit finding P8, open).
+
+Example: two 5 USDC stakes make a 10 USDC pot; the rake is 0.30 and the winner receives 9.70.
+
+<Aside type="note" title="The 2% / 1% split is planned">
+The design splits the 3% rake into 2% for Clashy and 1% for the clan or server creator
+([`docs/GAME-DESIGN.md`](https://github.com/nickthelegend/clashy/blob/main/docs/GAME-DESIGN.md)). **The program does not
+do this today:** `settle_duel`, `settle_tournament` and `settle_war` send the whole rake to the single treasury account
+in `Config`.
+</Aside>
+
+**Other fees in the program:**
+- **Game trades:** a 3% edge (`Desk.edge_bps = 300` on devnet), taken from a perp's profit only and priced into a yes/no
+  call's multiplier. See [Game trades](/game/game-trades/).
+- **Stash stock trades:** 0.5% (`STASH_FEE_BPS = 50`) on each buy and sell through Orca, to the treasury.
+
+On devnet all of these are paid in test USDC, so Clashy has no revenue.
+
+## Anti-abuse
+
+**Built (enforced on chain):**
+- A wallet cannot join its own duel (`SelfJoin`).
+- Each player's daily stake limit (50 USDC by default) and self-imposed breaks are checked on every stake: duels,
+  Royale entries and game trades. A player can lower the limit at once; raising it waits 24 hours.
+- RP does not depend on stake size.
+- A squad captain needs more than half the chest's shares to declare or accept a war, and a war stake is at most half
+  the chest, so a captain cannot stake members' money on a staged war.
+
+**Planned, not built** (from `docs/GAME-DESIGN.md`):
+- RP for a repeated pair of players dropping sharply within 24 hours (full, then 50%, then 0).
+- Flagging wallets funded from the same source, and keeping their games off rank and leaderboards.
+- A rookie pool for a player's first 10 money games, Glicko-2 per game family, placement games and monthly seasons.
+- Profit and streak leaderboards.
+
+<Aside type="caution">
+Two wallets owned by one person can still play each other. Today the main defences are the rake (taking both sides of
+a pot loses 3%) and the daily limit.
+</Aside>

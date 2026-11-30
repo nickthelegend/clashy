@@ -1,0 +1,88 @@
+---
+title: Indexer and social server
+description: Where Clashy's chats, profiles, ranks, match history and price history live - which parts are on chain, what the archive indexer copies off the rollup, and what the social server stores.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Everything that decides a game or moves money is on Solana or the MagicBlock rollup. The social server (`server/src`) keeps only what a game does not need: bios, follows, direct messages, notifications, and a full archive of public calls and squad chat that the indexer (`chain/scripts/indexer.ts`) copies off the rollup. It never holds money or keys.
+
+## Where each piece of data lives
+
+| Data | Source of truth | Read by the app from |
+|---|---|---|
+| Name, avatar, daily limit, breaks | `Profile` account on Solana | Solana |
+| Rank: Elo rating, rank points (RP), wins, losses, streaks | `Player` account on Solana, updated by `settle_duel` | Solana (`readLeaderboard` in `app/src/chain/reads.ts`) |
+| Squads, members, chests, wars | `Clan`, `Member`, `War` accounts on Solana | Solana |
+| Match history and P&L line | Settled `Duel` accounts | Solana (`app/src/chain/history.ts`) |
+| Calls board (last 24 posts) | `Board` ring on the rollup | Rollup, then the archive for older posts |
+| Squad chat (last 24 messages per channel) | `Channel` ring on the rollup | Rollup, then the archive for older messages |
+| Bio, link, private flag, follows, DMs, notifications | Social server database | Social server |
+| Price history (1 h, 24 h, 7 d) | `chain/.localnet/price-history.jsonl`, written by the crank | Sponsor relay `GET /history` |
+
+Ranks are computed on chain: a win adds 25 RP (`RP_WIN`), a loss takes 15 (`RP_LOSS`), and the Elo rating starts at 1,000 with K = 32. The bot's `/top` and the app's leaderboard both sort `Player` accounts by RP, then rating, then wins.
+
+## The archive indexer
+
+The calls board and each squad channel are rings of 24 entries on the rollup (`BOARD_POSTS`, `CHAT_MSGS`), so older posts roll off. Every 5 seconds (`CLASHY_INDEX_EVERY`) the indexer:
+
+1. reads the public calls board, from the rollup while it is delegated, else from Solana;
+2. reads every squad's `#general` and `#trades` channels the same way, keeping a cursor per channel so only new messages are sent;
+3. reads every squad's members from Solana;
+4. posts the batch to the social server at `POST /internal/archive` with the header `x-clashy-indexer: CLASHY_INDEXER_SECRET`.
+
+```mermaid
+flowchart LR
+  ER[Rollup: Board, Channels] --> I[indexer.ts]
+  SOL[Solana: Clan, Member] --> I
+  I -->|POST /internal/archive| S[Social server]
+  S --> DB[(SQLite or Postgres)]
+  App --> S
+```
+
+The indexer is read-only on chain. It uses a throwaway keypair only because Anchor's provider wants one; it never signs. It refuses to start without a secret of at least 32 characters. On the server, `indexerOk` compares the secret in constant time and fails closed (503 when unset, 401 when wrong), and `archiveBatch` checks every field (wallet addresses, sizes, text up to 600 characters) before anything is stored.
+
+## The social server
+
+`server/src/index.ts` is a plain Node HTTP server with two storage backends behind one set of queries (`server/src/db.ts`): SQLite (Node's built-in driver, WAL) on one small box for testnet, or Postgres when `CLASHY_DATABASE_URL` is set (Supabase is the mainnet plan).
+
+| Route | Auth | What it does |
+|---|---|---|
+| `GET /health` | none | Liveness, backend kind, row counts |
+| `POST /v1/auth/challenge`, `POST /v1/auth/verify` | none | Wallet sign-in (below) |
+| `GET /v1/profile/:owner` | optional | Bio, link, private, follower and following counts |
+| `PUT /v1/me/profile` | signed in | Edit your bio, link and private flag |
+| `POST` or `DELETE /v1/follow/:owner`, `POST /v1/requests/:owner/accept\|decline` | signed in | Follows, with requests for private accounts |
+| `GET /v1/followers/:owner`, `GET /v1/following/:owner` | optional | Lists; a private account's lists are for its accepted followers only |
+| `GET /v1/inbox`, `GET/POST /v1/dm/:peer`, `POST /v1/dm/:peer/read` | signed in | DMs with read receipts; a thread from someone you don't follow waits in Requests until you reply |
+| `GET /v1/posts`, `GET /v1/posts/:seq` | none | The public archive of calls |
+| `GET /v1/chat/:clan/:ch` | signed in, member | A squad's history; members only, using the membership the indexer copied from chain |
+
+### Wallet sign-in
+
+The server issues a one-time nonce (valid 5 minutes). The wallet signs a transaction that contains `Sign in to Clashy`, the wallet and the nonce in a Memo instruction, with an all-zero blockhash so it can never be sent. `verifySignIn` checks the payer is the claimed wallet, refuses the eight small-order ed25519 keys, requires the zero blockhash and the exact text, and verifies the signature. The session is an HMAC-SHA256 token `v1.<wallet>.<expiry>.<mac>` valid for 7 days, compared in constant time. Privy wallets and device test wallets both sign this silently.
+
+### Limits and hardening
+
+- Signed in: 60 writes and 600 reads a minute per wallet. Before sign-in, per IP: 600 writes and 1,200 reads a minute. Behind Caddy (`CLASHY_TRUST_PROXY=1`) the IP is the first `X-Forwarded-For` entry.
+- DMs are at most 1,000 characters; request bodies at most 16 KB (the archive batch 4 MB).
+- Outside the local stack it refuses to start without `CLASHY_SOCIAL_SECRET` (at least 32 characters) and an exact `CLASHY_APP_ORIGIN` (never `*`).
+- SQL is fully parameterised; DMs are keyed by the session's wallet.
+
+<Aside type="note">
+What the social server stores can't change a game. If it is down, duels, squads, calls and payouts still work; only DMs, follows and history older than the last 24 entries are unavailable.
+</Aside>
+
+## Price history, shared through a volume
+
+The crank appends one sample a minute to `chain/.localnet/price-history.jsonl`, and the relay reads the same file to answer `GET /history?range=1h|24h|7d` with at most 300 downsampled points. In `docker-compose.yml` both the `relay` and `crank` services mount `./chain/.localnet:/app/chain/.localnet`, which is how one process writes and the other serves. If the file does not exist yet, the relay answers 503 with "No price history yet" rather than an empty chart. See [price crank](/infrastructure/price-crank/#price-history).
+
+## Running them
+
+```bash
+cd server && npm start                                   # PORT 8791, SQLite in ./data
+CLASHY_INDEXER_SECRET=… npx tsx chain/scripts/indexer.ts # CLASHY_BASE, CLASHY_ER, CLASHY_SOCIAL
+cd server && npm test                                    # 4 end-to-end tests with real signatures
+```

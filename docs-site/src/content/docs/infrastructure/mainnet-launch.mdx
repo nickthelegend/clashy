@@ -1,0 +1,105 @@
+---
+title: Mainnet launch
+description: What Clashy needs to run on Solana mainnet with MagicBlock's mainnet TEE rollup - the pieces, the budget, the key and deploy scripts, the read-only checks and the guards - and where it stands today.
+sidebar:
+  order: 8
+---
+
+import { Aside, Badge, Steps } from '@astrojs/starlight/components';
+
+<Badge text="Not on mainnet" variant="caution" /> Clashy is ready to deploy to mainnet but is not deployed. The mainnet keys are made, and the launch waits on outside funding for the deploy and the house capital. Until then the public beta stays on devnet. Source: `docs/MAINNET.md`.
+
+## What mainnet runs on
+
+Checked read-only on Nov 29, 2026 by `chain/scripts/mainnet-check.ts` (13/13 pass, `docs/proof/mainnet-checks.json`):
+
+| Piece | Mainnet |
+|---|---|
+| Clashy program | `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`, free on mainnet (the same keypair as devnet) |
+| Rollup | MagicBlock Private Ephemeral Rollup `https://mainnet-tee.magicblock.app`, validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo`, core 1.1.1 (the same identity as devnet-tee) |
+| Delegation program | `DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh` |
+| VRF | Program `Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz`, base queue `Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh` (served) |
+| Session keys | `KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5` |
+| Pricing oracle | All 34 MagicBlock oracle markets used by game trades update on mainnet-tee; SPY and GOOGL are Clashy crank feeds created at deploy |
+| USDC | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`, 6 decimals |
+| Solana RPC | A paid mainnet RPC (`CLASHY_BASE`, never printed) |
+| Magic Actions | **Unverified on mainnet.** If an action doesn't land, the app and the crank settle by hand |
+
+## Budget
+
+SOL priced at $70.40 (Coinbase spot, Nov 28, 2026, 20:30 UTC), from `docs/MAINNET.md`:
+
+| Line | SOL | USD | Refundable? |
+|---|---|---|---|
+| Program data rent (1,767,536 bytes) | 8.98 | $632 | Only by closing the program |
+| Deploy and setup: 102 transactions, config, 8 + 8 price feeds, 2 boards, keeper, desk, house and treasury token accounts, delegation deposits, the keeper's 0.05 SOL | 0.21 | $15 | Mostly locked as rent |
+| Sponsor float (fees and rent for new players) | 0.50 | $35 | Spent |
+| Crank float (price pushes, backup keeper) | 0.30 | $21 | Spent |
+| **Fund the admin address with** | **10.3** | **$725** | The deploy refuses to start below this |
+| House bankroll for game trades | | 100 USDC | Yes, `withdraw_house` |
+| Phoenix house trader: account rent 0.0382 SOL plus 0.05 SOL for fees (its own key, funded with 0.1 SOL), and hedge collateral | 0.0882 | 100 USDC | The collateral, with `phoenix-trader.ts withdraw` |
+
+Running costs from the same file: a new player costs the sponsor about 0.0054 SOL of rent; a duel about 0.004 SOL (MagicBlock's 0.003 SOL session fee per delegation plus VRF and fees); a game trade about 0.0035 SOL; the crank about 0.09 SOL a day.
+
+<Aside type="caution" title="Unit economics">
+At the 1 USDC minimum stake, the 3% rake on a 2 USDC pot is $0.06 while the duel costs about $0.28 in SOL. Small rounds lose money for the sponsor. `docs/MAINNET.md` sets a fix before real money: a higher mainnet minimum stake (at least 10 USDC a side) or charging the session fee to the player.
+</Aside>
+
+## The scripts
+
+All run from `chain/`.
+
+| Command | What it does | Money |
+|---|---|---|
+| `npx tsx scripts/mainnet-check.ts` | The 13 read-only checks below | none, no keys |
+| `bash scripts/mainnet-keys.sh` | Makes `.keys/mainnet-admin.json`, `-sponsor`, `-crank` and `-phoenix` if missing (never overwrites), prints only their public addresses | none |
+| `bash scripts/mainnet-deploy.sh --dry-run` | The whole deploy on a local validator that clones mainnet, with throwaway keys; writes `docs/proof/mainnet-dryrun.json` | none |
+| `CLASHY_MAINNET_GO=yes bash scripts/mainnet-deploy.sh --real-money` | The real deploy | real SOL and USDC |
+
+`mainnet-deploy.sh` runs seven steps, and each one reads the chain first so a rerun does only what's left:
+
+<Steps>
+1. **Build check.** The `.so` exists, the program keypair matches the IDL address, and the admin holds enough lamports (program rent + sponsor, crank and keeper floats + 0.3 SOL for fees).
+2. **Program deploy** with `--max-len` set to the exact size (rent once), or an upgrade through a buffer.
+3. **Fund the sponsor and crank** from the admin key.
+4. **Config, coins, Clashy price feeds and boards** (`crank.ts --setup-only`).
+5. **MagicBlock:** pin the TEE rollup, put SOL, BTC and ETH on MagicBlock's oracle, create the keeper and its Magic Action escrow (`magicblock-setup.ts`).
+6. **Game-trade desk** with 36 markets and the house USDC (`desk-setup.ts`).
+7. **Record** `docs/proof/mainnet.json` (and the README table on a real deploy), then optionally sweep the admin key's leftover SOL above 0.05 to `CLASHY_SWEEP_TO`.
+</Steps>
+
+The dry run passed on Nov 29: deploy, config, oracle coins, keeper and escrow, desk with 36 markets, a 100 USDC house (`chain/evidence/mainnet-dryrun-nov29.log`). It runs with mainnet's rules: VRF required, USDC moved by transfer and never minted.
+
+## Guards
+
+- **`CLASHY_MAINNET_GO=yes`.** `--real-money` refuses to start without it. So do `scripts/deploy-web.sh mainnet` and every `phoenix-trader.ts` command on mainnet.
+- **Required settings.** The real deploy stops with "Setup required" unless `CLASHY_AUTHORITY`, `CLASHY_SPONSOR`, `CLASHY_CRANK`, `CLASHY_TREASURY` and `CLASHY_BASE` are set, and refuses a `CLASHY_BASE` that looks like devnet, testnet or localhost.
+- **Separate crank.** It refuses when the crank key is the admin key; the program refuses it too (`CrankIsAdmin`).
+- **No key output.** The scripts print addresses only.
+- **Real money off in the app.** A mainnet web build offers real stakes only when built with `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`.
+
+## The 13 read-only checks
+
+| # | Check |
+|---|---|
+| 1 | The Clashy program id has no account on mainnet yet |
+| 2 | Program rent at mainnet rates (8.98 SOL for 1,767,536 bytes) |
+| 3 | MagicBlock delegation program is executable |
+| 4 | MagicBlock VRF program is executable |
+| 5 | Session keys program is executable |
+| 6 | The VRF base queue exists and is serving requests |
+| 7 | The USDC mint, 6 decimals |
+| 8–11 | Rollup identities: mainnet-tee, and the as, eu and us regional rollups (core 1.1.1) |
+| 12 | 34 MagicBlock oracle feeds updating on mainnet-tee (two reads 3 s apart) |
+| 13 | The SOL price (Coinbase spot) |
+
+## After the deploy
+
+- Move the upgrade authority to a **Squads multisig**; the deploy prints the `solana program set-upgrade-authority` command.
+- Copy only the sponsor and crank keys to the VPS and run `bash deploy/up.sh mainnet`.
+- Register and fund the house's Phoenix trader (`58GaY4jUG5KAnJs8LvnYE9TLEEQGFrtnrg2dzjyGYKij`, its own key), register Clashy's [Flight builder code](/trading/flight-builder-codes/) at 5 bps, then set `CLASHY_PHOENIX_MODE=live`. Until then every hedge shows "Setup required".
+- Run one mainnet game trade with the 100 USDC house before scaling it, to confirm Magic Action settlement.
+
+## Before real money
+
+From `docs/MAINNET.md` and `docs/AUDIT.md`: a lawyer's read and a geofence, the open High and Medium audit findings fixed and re-audited, and a paid independent audit. See [compliance](/trust/compliance/) and [security and audit](/trust/security-and-audit/).

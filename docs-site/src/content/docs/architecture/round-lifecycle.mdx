@@ -1,0 +1,143 @@
+---
+title: Round lifecycle
+description: The state machines of a Clashy duel, game trade, Royale and squad war, with the instruction behind each transition and every timeout from the code and the crank.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every game account carries a `status` byte. This page shows each state machine with the instruction that moves it,
+and the timeouts that let anyone unstick a game. Values come from `chain/programs/clashy/src/state.rs`; timeouts from
+`constants.rs` and `chain/scripts/crank.ts`.
+
+## Duel
+
+| Value | Status | Meaning |
+|---|---|---|
+| 0 | `OPEN` | Creator's stake escrowed, waiting for a rival |
+| 1 | `MATCHED` | Both stakes in; coin not rolled yet |
+| 2 | `ROLLED` | Coin set; picks being sealed |
+| 3 | `LIVE` | On the rollup, scored against the live price |
+| 4 | `FINISHED` | Result fixed (winner, or 0 for a voided draw); waiting for payout |
+| 5 | `SETTLED` | Paid out |
+| 6 | `CANCELLED` | Refunded before it started |
+
+A voided duel does not get its own status: `void_duel`, a stalled `tick_duel` and `abandon_private_duel` set
+`FINISHED` with `winner = 0`, and `settle_duel` then refunds both stakes with no rake and marks it `SETTLED`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> OPEN: open_duel
+  OPEN --> MATCHED: join_duel
+  OPEN --> CANCELLED: cancel_duel
+  MATCHED --> ROLLED: coin_roll_callback (VRF)
+  MATCHED --> CANCELLED: abort_duel (refund)
+  ROLLED --> CANCELLED: abort_duel (refund)
+  ROLLED --> SETTLED: abort_duel (forfeit)
+  ROLLED --> LIVE: start_private_duel / start_duel_cranked
+  ROLLED --> FINISHED: abandon_private_duel
+  LIVE --> FINISHED: tick_duel / check_duel / void_duel
+  FINISHED --> SETTLED: settle_duel
+  SETTLED --> [*]: close_duel
+  CANCELLED --> [*]: close_duel
+```
+
+What happens inside `ROLLED` depends on how picks are sealed:
+
+- **Private picks (the app's path).** `open_private_picks` (from `MATCHED` or `ROLLED`) creates both `Pick` accounts,
+  `delegate_private_duel` sends the duel and both picks to the TEE rollup, each player calls `lock_pick`, and
+  `start_private_duel` starts the duel. See [Private picks](/magicblock/private-picks-tee/).
+- **Commit-reveal on Solana.** Each player calls `commit_pick` with the sha256 of duel, player, side, leverage
+  (`u16` LE) and a 32-byte salt, then `reveal_pick`. Binding the duel and player stops a rival copying the hash. Once both are revealed, `delegate_duel` sends the duel to the rollup and `start_duel` or
+  `start_duel_cranked` starts it.
+
+On a local stack without a VRF oracle, `reveal_seed` (both players) can move `MATCHED` to `ROLLED`; with
+`vrf_required = true` it is refused.
+
+During `LIVE`, `tick_duel` (the MagicBlock crank, every second) or `check_duel` (anyone) scores both sides. A
+knockout (a side's P&L at -100%) or the bell finishes the duel; the same transaction commits and undelegates it with a
+Magic Action that runs `settle_duel` on Solana.
+
+## Game trade
+
+| Value | Status | Meaning |
+|---|---|---|
+| 0 | `OPEN` | Stake and house cover in the trade vault; not started |
+| 1 | `LIVE` | Entry price set from the oracle; clock running |
+| 2 | `FINISHED` | Payout fixed (or voided: full refund) |
+| 3 | `SETTLED` | Paid out |
+| 4 | `CANCELLED` | Never reached the rollup; refunded on Solana |
+
+```mermaid
+stateDiagram-v2
+  [*] --> OPEN: open_trade
+  OPEN --> OPEN: delegate_trade
+  OPEN --> LIVE: start_trade
+  OPEN --> FINISHED: void_trade (never started)
+  OPEN --> CANCELLED: cancel_trade (never delegated)
+  LIVE --> FINISHED: check_trade / void_trade
+  FINISHED --> SETTLED: settle_trade
+```
+
+`check_trade` finishes a perp at its bell or on a knockout, and a yes/no prediction at its bell. Game trades are not
+scheduled on a MagicBlock crank: the player's app sends `check_trade` at the bell, and the Clashy crank is the backup
+(it checks a trade left 10 s past its bell, voids one stuck 120 s past it, settles one the Magic Action missed after
+30 s, and cancels one that never reached the rollup).
+
+## Royale (tournament)
+
+| Value | Status | Meaning |
+|---|---|---|
+| 0 | `OPEN` | Lobby: players join and escrow entries; the coin is rolled |
+| 1 | `LIVE` | Rounds running on the rollup |
+| 2 | `FINISHED` | Last player standing, or the last round ended |
+| 3 | `SETTLED` | Survivors paid |
+| 4 | `CANCELLED` | Lobby cancelled; every entry refunded |
+
+```mermaid
+stateDiagram-v2
+  [*] --> OPEN: create_tournament
+  OPEN --> OPEN: join_tournament / tournament_coin_callback
+  OPEN --> CANCELLED: cancel_tournament
+  OPEN --> LIVE: start_tournament / start_tournament_cranked
+  LIVE --> LIVE: call_round / tick_round (next round)
+  LIVE --> FINISHED: tick_round / resolve_round / void_tournament
+  FINISHED --> SETTLED: settle_tournament
+```
+
+`delegate_tournament` needs an open lobby with its coin rolled and at least two players, sent by the creator. Each
+round, players call up or down (`call_round` or `call_round_session`) until the bell. At the bell, a wrong or missing
+call loses a life. If everyone falls in the same round, the players who survived the previous round share the win.
+
+## Squad war
+
+Wars stay on Solana. `declare_war` moves the stake from clan A's chest (`DECLARED` = 0), `accept_war` moves clan B's
+and starts the window (`LIVE` = 1), `settle_war` pays after the window (`SETTLED` = 2), and `cancel_war` returns an
+unaccepted stake (`CANCELLED` = 3).
+
+## Timeouts
+
+| Constant | Value | What it allows |
+|---|---|---|
+| `MAX_CHALLENGE_SECS` | 7 days | Longest expiry of an open duel; after expiry anyone can `cancel_duel` |
+| `DUEL_SETUP_SECS` | 600 s | Picks must be committed within 10 min of the match. After it, anyone can `abort_duel` a duel that never reached the rollup |
+| `DUEL_REVEAL_SECS` | 300 s | Extra time to reveal (or `lock_pick`) after setup; `abort_duel` waits for it when both picks are committed, and `abandon_private_duel` waits for setup plus reveal (900 s after the match) |
+| `VOID_GRACE_SECS` | 120 s | A live duel, game trade or Royale round nobody finished this long after its bell can be voided by anyone |
+| `TRADE_SETUP_SECS` | 120 s | A game trade not started within 2 min of opening is voided (on the rollup) or cancelled (on Solana) |
+| `TOUR_LOBBY_SECS` | 3,600 s | After an hour, anyone can cancel or start a Royale lobby, so entries cannot be held hostage |
+| `DUEL_KEEP_SECS` | 14 days | A settled or cancelled duel stays for match pages and history, then anyone can `close_duel` |
+| `MIN_DUEL_SECS` / `MAX_DUEL_SECS` | 30 s / 86,400 s | Duel length |
+| `MIN_TRADE_SECS` / `MAX_TRADE_SECS` | 10 s / 3,600 s | Game trade length |
+| `MIN_ROUND_SECS` / `MAX_ROUND_SECS` | 5 s / 600 s | Royale round length, up to `MAX_ROUNDS` = 100 rounds |
+| `TICK_MILLIS` | 1,000 ms | MagicBlock crank interval |
+
+The MagicBlock crank is scheduled for long enough to cover the bell and the void grace: `(len_secs + 120 + 5)` ticks
+for a duel, `(max_rounds × (round_secs + 2) + 120 + 5)` for a Royale. The Clashy crank (`crank.ts`) adds a backup
+loop: it steps in 10 s after a bell the MagicBlock crank missed, voids past the 120 s grace, and once an hour closes
+settled duels older than 14 days, up to 8 per transaction.
+
+<Aside type="tip">
+Every stuck state has an exit that anyone can trigger and that refunds or pays in full. That is the point of the
+timeouts: no game can leave money stranded on the rollup or in a vault.
+</Aside>

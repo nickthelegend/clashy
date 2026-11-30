@@ -1,0 +1,62 @@
+---
+title: Sponsored seasons (planned)
+description: The planned sponsored seasons - token communities and venues fund a meme war or clan season's prize pool and pay Clashy a hosting fee.
+sidebar:
+  order: 3
+---
+import { Aside, Badge } from '@astrojs/starlight/components';
+
+<Badge text="Planned" variant="caution" /> A sponsored season is a meme war or clan season that a token community or a
+venue pays to host. The sponsor funds the prize pool and pays Clashy a hosting fee. It is Clashy's second planned revenue
+stream, after builder fees.
+
+<Aside type="caution" title="Not live">
+No season has been sold or run. The on-chain pieces a season would use (squad chests, squad wars, program escrow) run on
+devnet with test USDC. The season format itself, its escrow and its scoring rules are not built or specified yet.
+</Aside>
+
+## Why seasons
+
+Meme-coin communities on Telegram and X already trade as a team sport, have admins who organise them, and want a public
+way to beat rival communities. A season gives them a scoreboard with real markets behind it. For a sponsor, the war is
+the marketing. For Clashy, each season is its own content, and a clan war needs a rival clan, so every community
+recruits its competitor.
+
+The economics are simple: the sponsor funds the prizes, so Clashy's cost per season is low and the hosting fee is margin
+([business model](/business/model/#unit-economics-honestly)).
+
+## What a season is made of
+
+| Piece | Status |
+|---|---|
+| **Squads**: members pool USDC in a shared chest, vote on trades weighted by chest shares, cash out pro-rata | Built, on devnet (`create_clan`, `deposit_chest`, `propose`, `vote`, `execute_proposal`) |
+| **Squad wars**: chest against chest; the better return takes both stakes | Built, on devnet (`declare_war`, `accept_war`, `settle_war`) |
+| **Escrow**: stakes held in accounts owned by the Clashy program, never by the company | Built for duels, Royales and wars |
+| **Share cards** for knockouts at `clashy.fun/ko/<duel>` | Live |
+| **Sponsor prize pool** held in escrow and paid to winners | Planned |
+| **Season scoring by clan** over many wars | Planned |
+| **Season recap** for the sponsor and the community | Planned |
+
+The program details are in the [instruction reference](/reference/instructions/).
+
+## The planned shape
+
+So far the plan fixes only the outline: a sponsor funds a meme war or clan season's prize pool and pays a hosting fee; clans
+play it on live markets; the season becomes content. How the prize pool is escrowed, how a season's standings are scored
+across wars, and what the recap contains are open design questions. They will be documented here when they are built.
+Until results are checked on chain, practice leaderboards carry no prizes.
+
+## Timeline
+
+| Stage | Season plan |
+|---|---|
+| Practice | A Meme War "season 0" on practice money, with outreach to meme communities (`docs/LAUNCH-PLAN.md`) |
+| Open beta (public mainnet, higher caps) | The first sponsored season |
+| Weeks 4–8 after funding | The first two sponsored community seasons |
+| Weeks 8–12 | Season 1 with a venue co-sponsor |
+
+The growth plan aims to sign two meme communities to a sponsored meme war per month. One marketer sells them.
+
+## What will be measured
+
+Players per sponsored season: whether a season brings its own audience, rather than only reshuffling existing players.

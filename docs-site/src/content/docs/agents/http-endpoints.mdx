@@ -1,0 +1,137 @@
+---
+title: HTTP endpoints
+description: The public HTTP endpoints Clashy serves today - share cards and pages, the white paper, the sponsor relay's /info and /history, and the Phoenix hedger's /status and /hedge - with their response shapes taken from the code.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+These are the public, read-only HTTP endpoints that exist today. All of them serve the devnet beta. None needs a key. Response shapes below come from the code, not from a spec, and the code is the source of truth.
+
+The backend hosts follow the pattern `clashy-relay.<vps>.sslip.io`, `clashy-social.<vps>.sslip.io` and `clashy-phoenix.<vps>.sslip.io`. The devnet web build's `app/env/devnet.env` and the defaults in `bot/src/watch.ts` name the exact hosts. Below they are called "the relay host" and "the hedger host".
+
+## Share cards
+
+### `GET https://www.clashy.fun/api/ko-card?d=<duel>`
+
+A 1200×630 PNG of a finished duel, drawn from its on-chain result (`landing/api/ko-card.ts`).
+
+| Status | Body | `cache-control` |
+|---|---|---|
+| 200 | `image/png` | `public, max-age=86400, immutable` |
+| 404 | `text/plain`: "Not a duel address", "No Clashy duel at this address (it may still be live on the rollup)" or "This duel has not finished yet" | `no-store` |
+| 502 | `text/plain`: the RPC error | `no-store` |
+
+### `GET https://www.clashy.fun/ko/<duel>`
+
+An HTML share page (`landing/api/ko.ts`, reached through a rewrite to `/api/ko?d=<duel>`). It carries Open Graph and Twitter card tags so links unfurl as the card:
+
+| Tag | Value |
+|---|---|
+| `og:title` | "`<winner>` beat `<loser>` on `<coin>`", "`<winner>` KO'd `<loser>` on `<coin>`", or "Draw on `<coin>`" |
+| `og:description` | both players' returns, the coin and the stake |
+| `og:image` | `https://www.clashy.fun/api/ko-card?d=<duel>`, 1200 × 630 |
+| `twitter:card` | `summary_large_image` |
+
+The page links "Clash back" to `https://play.clashy.fun/onchain` and "On-chain receipt" to Solana Explorer. It is cached for 300 s. Errors return the same statuses as the card, as a small HTML page. How cards are built: [share cards](/infrastructure/share-cards/).
+
+The apex `clashy.fun` redirects to `www.clashy.fun`; use `www` when a client doesn't follow redirects (Telegram fetches photos directly).
+
+## White paper
+
+### `GET https://www.clashy.fun/whitepaper`
+
+A temporary redirect (307) to `/clashy-whitepaper.pdf` (`landing/vercel.json`).
+
+## Relay
+
+The sponsor relay (`chain/scripts/sponsor.ts`). CORS is limited to the app's origin, so call these from a server or a script, not from another site's browser page.
+
+### `GET /info`
+
+```json
+{
+  "sponsor": "<the relay's fee-payer public key>",
+  "usdcMint": "8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN",
+  "faucet": true,
+  "base": "rpc.magicblock.app",
+  "er": "devnet-tee.magicblock.app",
+  "privy": true,
+  "authRequired": true
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `sponsor` | The key that pays every fee and rent; the app sets it as each transaction's fee payer |
+| `usdcMint` | The stake currency the relay serves (devnet test USDC above) |
+| `faucet` | Whether `POST /faucet` hands out test USDC (local stack and devnet only) |
+| `base`, `er` | Hostnames of the Solana RPC and the rollup the relay sends to; never full URLs, which could carry API keys |
+| `privy` | Whether Privy sign-in checks are configured |
+| `authRequired` | Whether `POST /relay` and `POST /faucet` require a Privy access token |
+
+The values shown are what the hosted devnet relay returned on Nov 30, 2026, apart from the sponsor key.
+
+### `GET /history?range=1h|24h|7d`
+
+The prices the crank recorded, one sample a minute, kept 7 days, downsampled to at most 300 points, oldest first.
+
+```json
+{
+  "range": "1h",
+  "every": 60,
+  "first": 1795983051,
+  "last": 1796026484,
+  "count": 59,
+  "points": [{ "t": 1796022961, "p": { "SOL": 71.99, "BTC": 59945.44, "ETH": 1670.64, "NVDA": 151.484943 } }]
+}
+```
+
+`first` and `last` are the oldest and newest samples kept (unix seconds) across all ranges, `count` the samples in this range, `every` the seconds between samples. The example's `p` is cut to four coins; real points carry all eight (SOL, BTC, ETH, NVDA, TSLA, AAPL, SPY, GOOGL). A bad `range` is a 400; before the crank's first sample it is a 503 "No price history yet".
+
+### Writes
+
+`POST /relay` and `POST /faucet` exist but are not for agents: they need a Privy access token whose wallets signed the transaction. See [sponsor relay](/infrastructure/sponsor-relay/).
+
+## Hedger
+
+The Phoenix hedger (`chain/scripts/phoenix-hedger.ts`) mirrors each live game trade on a real venue ([the hedger](/trading/the-hedger/)). On devnet it runs in **simulate** mode: every order is built and simulated on Solana mainnet, and nothing is signed or sent. CORS is open (`*`).
+
+### `GET /status`
+
+| Field | Meaning |
+|---|---|
+| `mode` | `simulate` or `live` |
+| `rpc` | Hostname of the mainnet RPC it simulates against |
+| `trader`, `registered`, `collateralUsd` | The house's Phoenix trader in live mode (`null`, `false`, `0` in simulate mode) |
+| `simulateAs` | The public Phoenix trader used as the signer in simulations |
+| `setupRequired` | `null`, or the exact thing missing (for example the mainnet RPC or a funded trader) |
+| `lastError` | `null`, or the last failed tick |
+| `checkedAt` | When the trader was last checked (live mode) |
+| `hedges`, `open` | How many trades it has journaled, and how many are open now |
+| `recent` | The 25 newest journal entries (shape below) |
+
+### `GET /hedge/<trade>`
+
+One game trade's journal entry, or `{ "trade": "<trade>", "state": "unknown", "setupRequired": … }` if the hedger has not seen it. Main fields:
+
+| Field | Meaning |
+|---|---|
+| `trade`, `player`, `game`, `kind`, `market`, `at` | The game trade it follows (kind 0 perp, 1 "above", 2 "inside") |
+| `state` | `waiting`, `open`, `closed`, `skipped` or `failed` |
+| `venue` | `phoenix-perp`, `phoenix-delta`, `pacifica-perp`, `jupiter-spot`, `jupiter-prediction` or `paper` |
+| `reason` | Why it was skipped, is waiting, or went to paper |
+| `symbol`, `side`, `notionalUsd`, `lots` or `amount`, `basis` | What was ordered and how it was sized (for example "stake 5 x 10x") |
+| `open`, `close` | Each leg: `simulated`, `ok`, `err`, `slot`, `units`, `entryPrice` or `exitPrice`, `feeUsd`, `reduceOnly`, `sig` (live only) |
+| `prediction` | For Jupiter Prediction: `marketId`, `outcome`, `shares`, `depositUsd` |
+| `rebalances` | For a dynamic delta hedge: each rebalance's target and lots |
+| `pnlUsd` | The hedge's P&L once closed |
+
+<Aside type="note">
+`simulated: true` on a leg means the transaction passed mainnet simulation only. No order was placed. Live orders start only after the mainnet launch and the house trader's registration; see [mainnet launch](/infrastructure/mainnet-launch/#after-the-deploy).
+</Aside>
+
+## Social server
+
+The social server's public reads are `GET /health` and the archive of calls, `GET /v1/posts` and `GET /v1/posts/:seq`, on the social host. Everything else needs a wallet sign-in. Routes: [indexer and social](/infrastructure/indexer-and-social/#the-social-server).

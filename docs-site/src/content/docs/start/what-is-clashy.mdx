@@ -1,0 +1,103 @@
+---
+title: What is Clashy
+description: Clashy is a PvP trading game on Solana. Clashy runs the game, real Solana venues run the trade, and a router links the two. Live on devnet with test USDC, no token.
+sidebar:
+  order: 1
+---
+
+import { Aside, Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Clashy is a mobile-first PvP trading game on Solana. Two players, or two squads, call the same coin; the better call
+takes the pot. Short rounds run on a MagicBlock Ephemeral Rollup, and the money is held and paid out in USDC on Solana.
+
+<Aside type="caution" title="Status, Nov 30, 2026">
+Clashy is a public beta on **Solana devnet** with **test USDC** (no value) and MagicBlock's devnet TEE rollup, at
+play.clashy.fun. It is **not on mainnet**. There is **no token**. There are no users or revenue yet, and the code has
+not been independently audited.
+</Aside>
+
+## What you can do in it
+
+- **1v1 clash.** Two players stake USDC. MagicBlock VRF rolls one coin for both. Each player calls up or down in
+  secret, the round is scored every second for 60 seconds, and the better call takes the pot minus a 3% rake.
+- **Perps clash.** The same duel with leverage (up to 50x in the app). Losing your whole stake is a knockout.
+- **Royale.** Up to 16 players on one coin, a call every round, a heart lost on each wrong call.
+- **Squads and squad wars.** Members pool USDC in one chest, vote on trades weighted by their share, and stake part of
+  the chest against a rival squad.
+- **151 short games** on live prices with practice money. On devnet, a round can also open a real test-USDC position
+  that matches the player's call.
+
+The details are in [Modes](/game/modes/) and [The game kit](/game/game-kit/).
+
+## Game, trade, link
+
+Clashy splits the product into three jobs and keeps them apart.
+
+<CardGrid>
+  <Card title="Clashy owns the game" icon="puzzle">
+    Matchmaking, the VRF coin roll, sealed picks, the clock, scoring, knockouts, rake, rank points and the share card.
+    This is the Anchor program `clashy` plus the MagicBlock rollup.
+  </Card>
+  <Card title="Venues own the trade" icon="seti:graphql">
+    Phoenix perps, Pacifica perps, Jupiter spot and Jupiter Prediction own matching, custody of collateral and
+    liquidation. Clashy does not run an exchange.
+  </Card>
+  <Card title="The router links them" icon="random">
+    `chain/scripts/venues/route.ts` picks the venue for each game call (for example Phoenix for a listed perp, Jupiter
+    spot for a meme long Phoenix does not list) and sizes the order.
+  </Card>
+</CardGrid>
+
+How far each part is built today:
+
+| Part | Today | Planned |
+|---|---|---|
+| Game | Live on devnet: duels, perps clashes, Royale, squads, squad wars, game trades | Mainnet, after funding |
+| Trade | Each game trade is a position against Clashy's house desk on devnet. A hedger builds the matching venue order and runs it through `simulateTransaction` on mainnet; nothing is sent. Phoenix ran as real transactions only on a local mainnet fork | A perp or spot call becomes the player's own order on the venue, by default |
+| Link | The router covers all 36 desk markets, long and short (`chain/tests/venues-route.test.ts`) | Builder fees on Pacifica and Jupiter; Phoenix's Flight builder code is proven on the fork only |
+
+## Who it is for
+
+- **Traders** who want a 60-second contest with a friend or a rival instead of a chart alone.
+- **Squads and communities**, such as a meme coin's holders, who want to trade one shared chest and fight other groups.
+- **Developers** who want a worked example of MagicBlock's stack: delegation, VRF, the Private Ephemeral Rollup (TEE),
+  cranks, session keys and Magic Actions, all in one Anchor program.
+
+Players never hold SOL. A sponsor relay pays every Solana fee and rent, so a wallet only needs USDC.
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  P[Player app<br/>web, Privy wallet] --> R[Sponsor relay<br/>pays fees]
+  R --> S[Solana program<br/>escrow, settle]
+  R --> ER[MagicBlock TEE rollup<br/>picks, crank, oracle]
+  S -- delegate --> ER
+  ER -- commit + Magic Action --> S
+  V[MagicBlock VRF] --> S
+  S --> H[Hedger + router]
+  H -.simulated.-> X[Phoenix / Pacifica / Jupiter]
+```
+
+- **Solana** holds the money: every stake sits in a USDC token account owned by the program's `auth` PDA (a program
+  derived address, an account only the program can sign for).
+- **The rollup** runs the live part: an *ephemeral rollup* is a short-lived execution layer that takes temporary
+  ownership of delegated Solana accounts, runs transactions on them for free and fast, then commits the result back.
+- **Settlement** comes home through a *Magic Action*: an instruction the rollup runs on Solana right after it commits
+  and undelegates a finished game.
+
+The full picture is in [Architecture overview](/architecture/overview/), and one duel step by step is in
+[How a round works](/start/how-a-round-works/).
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `chain/programs/clashy/src/` | The Anchor program, `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` |
+| `chain/scripts/` | Crank, sponsor relay, hedger, router, indexer, deploy scripts |
+| `app/src/` | The Expo app (web build is the public beta) |
+| `server/src/` | Social server: DMs, follows, notifications |
+| `bot/` | ClashyBot for Telegram |
+
+<LinkCard title="Quickstart: play your first clash" href="/start/quickstart/" />
+<LinkCard title="FAQ" href="/start/faq/" />

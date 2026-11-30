@@ -1,0 +1,83 @@
+---
+title: Testing and proofs
+description: Every Clashy test suite with its command, result and evidence file - program tests on real MagicBlock validators, devnet runs, venue routing, the hosted stack, Phoenix simulations, the mainnet fork, mainnet checks and the bot - with no mocked chains.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Nothing that touches a chain is mocked. On-chain suites run the real Clashy program against MagicBlock's own validator (`@magicblock-labs/ephemeral-validator` 1.1.1) as the rollup, MagicBlock's delegation program and `vrf-oracle`, on an Agave 4.5.0-beta.0 test validator that copies devnet's feature set (`chain/scripts/localnet.sh`). Prices are live, from MagicBlock oracle accounts or Coinbase through the crank. The one staged value is the 50x liquidation test's price drop, written on chain with the crank key. Every test player holds USDC and 0 SOL; the sponsor pays all fees and rent.
+
+Source: [`TESTING.md`](https://github.com/nickthelegend/clashy/blob/main/TESTING.md). Raw output is in `chain/evidence/` and `docs/proof/`.
+
+## Program and local MagicBlock stack
+
+Re-run on Nov 26, 2026: 56 tests in 10 suites, 56 pass. Commands from `chain/` unless noted.
+
+| Suite | Command | Result | Log |
+|---|---|---|---|
+| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account) | `cargo test -p clashy --lib` | 19 pass (Nov 27; 13 on Nov 26) | `chain/evidence/unit-nov27-trades.log` |
+| MagicBlock: cranks, keeper, Magic Actions, private picks, keeper abuse | `npx tsx --test --test-concurrency=1 tests/magicblock.test.ts` | 4 pass | `chain/evidence/suite-magicblock-nov26.log` |
+| End to end: duel, challenge board, VRF, clans and wars, Royale | `npx tsx --test --test-concurrency=1 tests/clashy.test.ts` | 5 pass | `chain/evidence/suite-clashy-nov26.log` |
+| Perps: 25x vs 25x, 50x liquidation, leverage cap | `npx tsx --test --test-concurrency=1 tests/perps.test.ts` | 3 pass | `chain/evidence/suite-perps-nov26.log` |
+| Names, limits, Stash, calls and chat, squads | `npx tsx --test --test-concurrency=1 tests/brief.test.ts` | 9 pass | `chain/evidence/suite-brief-nov26.log` |
+| Void: a live duel nobody finishes refunds both stakes | `npx tsx --test tests/void.test.ts` | 1 pass | `chain/evidence/suite-void-nov26.log` |
+| Sponsor relay: refusals, withdrawals, forged Privy token, a real 0-SOL sponsored `init_player` | `npx tsx --test tests/sponsor.test.ts` | 5 pass | `chain/evidence/suite-sponsor-nov26.log` |
+| Practice clash vs Clashy Bot (rules and live rollup feeds) | `npx tsx --test tests/practice-clash.test.ts` | 5 pass | `chain/evidence/suite-practice-nov26.log` |
+| Practice order-book perps on live Phoenix and Pacifica books | `npx tsx --test tests/markets.test.ts` | 7 pass | `chain/evidence/suite-markets-nov26.log` |
+| Social server (DMs, follows, archive), SQLite | `cd server && npm test` | 4 pass | `chain/evidence/social-nov26.log` |
+
+## Devnet and the TEE rollup
+
+| Run | Command | Result | Evidence |
+|---|---|---|---|
+| MagicBlock suite on devnet-tee | `tests/magicblock.test.ts` against devnet | 4/4 in one run (Nov 25): cranked BTC duel settled 31.6 s after the start, cranked Royale paid 5.82 USDC, A sees side 1 and B sees nothing, keeper abuse refused | `chain/evidence/devnet-mb-cancel.log` |
+| Game trades on devnet | `npx tsx --test --test-concurrency=1 tests/trades.test.ts` | 6/6 (Nov 29, after the upgrade); also 6/6 locally | `chain/evidence/trades-devnet-nov29.log`, `docs/proof/devnet-trades-nov29.json` |
+| Games through the app (device test wallets, 0 SOL) | recorded runs, not suites | Nov 25: a private ETH duel, 100 transactions (88 on the rollup). Nov 26 and Nov 27: duels, Royales and squad wars | `chain/evidence/devnet-proof.txt`, `devnet-proof-nov26.md`, `devnet-proof-nov27-*.txt` |
+
+## Venue routing and the hedger
+
+| Suite | Command | Result | Evidence |
+|---|---|---|---|
+| Venue router against live markets: perps to Phoenix, meme longs to Jupiter spot, 5/15-minute "above its start" calls to Jupiter Prediction, the rest to paper with the reason | `npx tsx --test tests/venues-route.test.ts` | 6/6 (Nov 29); all 36 desk markets reach a real venue for a 5x perp | commit `50683e4` |
+| Phoenix hedge sizing against Phoenix's live market list | `npx tsx --test tests/phoenix-hedge.test.ts` | 5/5 (Nov 29) | commit `59909ed` message |
+| Every route end to end on devnet: real game trades on devnet and the TEE rollup while the hedger routes each one (orders simulated on mainnet) | `bash scripts/venues-e2e-devnet.sh` | 6 cases pass (Nov 29) | `chain/evidence/venues-e2e-devnet-nov29.log`, `docs/proof/venues-e2e-devnet.json` |
+| Every route through the **hosted** stack: the hedger and crank running on the VPS | `node --test .phoenix-run/venues-e2e.test.mjs` with `CLASHY_PHOENIX_STATUS` set to the hosted hedger | 5/5 routes (Nov 29, 22:08–22:25 UTC). Two earlier failed runs are kept in the log | `chain/evidence/venues-e2e-hosted-nov29.log` |
+| Phoenix hedge end to end on the local stack | `bash scripts/phoenix-e2e-local.sh` | 6/6 trade tests; 2 hedges opened and closed, 1 skipped by design | `chain/evidence/phoenix-e2e-local-nov29.log`, `docs/proof/phoenix-hedger-local.json` |
+
+## Mainnet, without real money
+
+| Suite | Command | Result | Evidence |
+|---|---|---|---|
+| Phoenix on mainnet, simulated (signature checks off, nothing sent): register, deposit, seven hedge shapes opened and closed, withdraw | `npx tsx scripts/phoenix-sim.ts` | 10/10 OK, 2 skipped by design (Nov 29) | `chain/evidence/phoenix-sim-nov29.log`, `docs/proof/phoenix-sim.json` |
+| Jupiter spot and Prediction on mainnet, simulated; Pacifica priced on its live book | `npx tsx scripts/venues-sim.ts` | 12/12 OK (Nov 29) | `chain/evidence/venues-sim-nov29.log`, `docs/proof/venues-sim.json` |
+| Phoenix on a **local mainnet fork**, real transactions: register, deposit, hedge a 10x SOL trade (69 lots), close reduce-only; register Clashy as a Flight builder at 5 bps and route a player's buy and close through Flight | `bash scripts/phoenix-fork/run.sh` | 9/9 (Nov 30): builder fee of 24,814 and 24,793 quote lots on a $49.61 order, 5.0 bps | `chain/evidence/phoenix-fork-flight-nov30.log`, `docs/proof/phoenix-fork.json` |
+| Mainnet readiness, read-only | `npx tsx scripts/mainnet-check.ts` | 13/13 (Nov 29) | `docs/proof/mainnet-checks.json` |
+| Mainnet deploy rehearsal on a local fork of mainnet | `bash scripts/mainnet-deploy.sh --dry-run` | 7 steps pass (Nov 29) | `chain/evidence/mainnet-dryrun-nov29.log`, `docs/proof/mainnet-dryrun.json` |
+
+The mainnet commands that need an RPC take `CLASHY_PHOENIX_RPC=<mainnet RPC>`.
+
+<Aside type="note">
+"Simulated" means the exact transaction is built and run through `simulateTransaction` on mainnet with signature verification off, as a public account that holds the funds. Nothing is signed or sent. A fork run sends real transactions, but to a local validator that cloned mainnet's accounts.
+</Aside>
+
+## ClashyBot and the app
+
+| Suite | Command | Result |
+|---|---|---|
+| ClashyBot against the real program on devnet: leaderboard, settled duels with receipt links and a live share card, fresh crank feeds, live counts, replies and the scam filter | `cd bot && npm test` | 5 pass on devnet; the Telegram API test is skipped without a token |
+| App pricing mirror (the program's trade pricing cases) | `cd app && node --test --experimental-strip-types tests/trade-call.test.ts` | 5 pass (Nov 27) |
+| App type check | `cd app && npx tsc --noEmit -p .` | clean (Nov 27) |
+| Website | `cd web && npm run build && npm run lint` | clean |
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request: the program unit tests, the social server tests on Node 24, the venue router and Phoenix hedge sizing tests (against live Phoenix and Pacifica market lists), and the ClashyBot tests on devnet. Suites that need MagicBlock's validator stack are not in CI.
+
+## Not tested
+
+- The app has no automated UI test suite; app changes are covered by the devnet trails and the demo film.
+- The 151 practice games have no per-game test.
+- `chain/scripts/close-war-trades.ts` has no test and no stored run log.
+- An app end-to-end test of one game per engine on devnet is not written yet.

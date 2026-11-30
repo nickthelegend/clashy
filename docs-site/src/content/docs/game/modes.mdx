@@ -1,0 +1,119 @@
+---
+title: Modes
+description: Clashy's staked modes - knockout duels (crypto, perps, stocks), private TEE duels, Royale, squads and squad wars - with their rules, payouts, minimums and what runs on devnet.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every staked mode is an on-chain game in the `clashy` program on Solana devnet, played with test USDC. Limits below
+come from `chain/programs/clashy/src/constants.rs`; app defaults come from the screens in `app/src/app/`. Where the app
+uses a narrower range than the program allows, both are given.
+
+| Mode | Players | Live part runs on | Devnet |
+|---|---|---|---|
+| Knockout duel (crypto, perps, stocks) | 2 | MagicBlock TEE rollup | Live |
+| Royale | 2 to 16 | MagicBlock rollup | Live |
+| Squads (chest trades) | any | Solana | Live |
+| Squad war | 2 squads | Solana | Live |
+| Coin Clash (each player picks their own coin), Bus, Challenge Board with Stand-ins, Daily Cup | | | Planned |
+
+## Knockout duel
+
+The core 1v1. One coin is rolled for both players by MagicBlock VRF; each makes a sealed call; the better P&L at the
+bell takes the pot. The duel is the same account and the same instructions in all three app modes; only the coin pool,
+length and leverage change.
+
+| App mode | Coins | Length | Leverage |
+|---|---|---|---|
+| Crypto | SOL, BTC, ETH (MagicBlock oracle) | 60 s | 1x: an up or down call |
+| Perps | SOL, BTC, ETH | 60 s | 2x, 5x, 10x, 25x or 50x, set when the duel opens; both sides play at it |
+| Stocks | NVDA, TSLA, AAPL, SPY, GOOGL (Clashy crank feeds) | 1 hour | 1x |
+
+**Rules (program):**
+- Stake: at least **1 USDC** (`MIN_STAKE`). The app offers **5, 10 or 25 USDC**; a challenge posted in squad chat is 5 USDC.
+- Length: 30 s to 1 day. Leverage: 1x to 100x (`MAX_LEVERAGE`); the app caps perps at 50x.
+- An open challenge can wait up to 7 days. App challenges expire after 15 minutes, chat challenges after 30.
+- P&L = leverage x the price move, in basis points, floored at -100%. At -100% you are **knocked out** and lose,
+  even if the bell has not rung.
+- Winner: the side not knocked out; otherwise the higher P&L. Equal P&L is a tie.
+
+**Payout:** the winner gets both stakes minus a **3% rake**: on a 5 USDC duel, 9.70 USDC (net +4.70). A tie, a void or
+an unmatched challenge returns every stake in full with no rake.
+
+### Private duel (sealed in the TEE)
+
+"Private" describes the calls, not who may join. On devnet the app plays every duel as a private duel: each call is
+locked in a `Pick` account inside MagicBlock's Private Ephemeral Rollup, readable only by its player until both are
+locked (`lock_pick_session`). The rival cannot copy or fade your call. The program also keeps a commit-reveal path on
+Solana (`commit_pick`, `reveal_pick`) for rollups without a TEE.
+
+A challenge is not invite-only: any player can join an open duel from the board, or from a squad chat challenge card.
+
+## Royale
+
+A table of up to 16 players on one VRF-rolled coin, with lives (hearts).
+
+- **Entry:** at least 1 USDC in the program; the app uses **2 USDC**.
+- **Table:** 2, 4, 8 or 16 seats in the app (program: 2 to 16). **Lives:** 1, 2 or 3.
+- **Rounds:** the app runs up to 10 rounds of 10 seconds (program: 1 to 100 rounds of 5 to 600 s).
+- Each round, every player still alive calls up or down. At the round's bell a crank resolves it: a wrong call, or no
+  call, costs a life. A flat round is safe for everyone who called.
+- The Royale ends when one player (or none) is left, or after the last round.
+- **Payout:** the players on the most lives split the pot minus the 3% rake. If everyone falls in the same round, the
+  players alive before that round share it.
+
+The coin is rolled by VRF from all the program's coins, so a Royale can land on a stock. Round calls are signed by a
+session key on the rollup (`call_round_session`), and a lobby that is never started can be cancelled by anyone after one
+hour, with every entry refunded.
+
+<Aside type="caution">
+A Royale call can be changed until the round's bell while the price is visible (audit finding M-M2, open). Closing
+calls at mid-round is planned.
+</Aside>
+
+## Squads
+
+A squad (a `Clan` account) pools USDC in one shared chest and trades it by vote.
+
+- **Chest shares.** A deposit mints chest shares at the chest's current value; the first deposit mints 1:1.
+  Withdrawing redeems shares for their part of the chest, so gains and losses are shared whatever order members leave.
+- **Proposals.** Any member holding shares proposes a trade: a coin, up or down, leverage **1x to 20x** (app: 1x, 5x,
+  10x, 20x) and a size of 1% to 100% of the chest (app: 25%, 50%, 100%).
+- **Votes** are weighted by chest shares, one vote per member. The vote window is 30 s to 7 days (app: 60 s).
+- **Passing:** more yes than no, and either the window has closed or yes holds more than half of all shares.
+- **Execution:** the captain opens the position at Clashy's crank-pushed Solana price feed and later closes it. The
+  P&L adds to the squad's score (`score_pnl`). These are scored positions on the chest's value; no venue order is sent.
+
+Squads run on Solana, not on the rollup. Their `#general` and `#trades` chat channels do live on the MagicBlock
+rollup, members only. A player can be in any number of squads.
+
+## Squad war
+
+Chest against chest over a time window.
+
+1. A captain declares war on another squad with a stake from the chest (`declare_war`). The rival captain accepts
+   with the same stake (`accept_war`). The app stakes **5 USDC** and offers windows of 2 minutes, 1 hour or 1 day
+   (program: at least 1 USDC, 60 s to 14 days).
+2. Both squads trade by vote during the window. Only trades opened during the war count; both squads must start with
+   no open positions.
+3. After the window every position must be closed. Once the window is over, anyone may close a squad's positions so the
+   war can always settle (`chain/scripts/close-war-trades.ts` does this).
+4. `settle_war` compares each squad's return on its starting chest. The better return takes both stakes, minus the
+   3% rake, into its chest. A tie refunds both.
+
+**Guards (program):** a stake may be at most half the chest (`WarStakeTooBig`), and declaring or accepting needs a
+captain who holds more than half the chest's shares (`NeedsMajority`), so a captain cannot stake other members' money.
+No deposits or withdrawals while at war.
+
+## Planned, not built
+
+From [`docs/GAME-DESIGN.md`](https://github.com/nickthelegend/clashy/blob/main/docs/GAME-DESIGN.md) and
+[`docs/MINI-GAMES.md`](https://github.com/nickthelegend/clashy/blob/main/docs/MINI-GAMES.md), not in the program today:
+pot-range matchmaking with a widening search, rookie pools, Rematch and Revenge, the Bus (lobbies on a timetable),
+Stand-ins (player market makers), the Daily Cup (async paid runs), Coin Clash with each player's own coin, Launch Snipe
+and other meme-launch games, spectator pools and share-weighted war votes.
+
+See [How a round works](/start/how-a-round-works/) for the duel's instructions and
+[Ranks and rake](/game/ranks-and-rake/) for what a result does to your rank.

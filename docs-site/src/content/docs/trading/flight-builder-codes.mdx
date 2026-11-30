@@ -1,0 +1,99 @@
+---
+title: Flight builder codes
+description: How Phoenix Flight builder codes pay Clashy a fee inside each fill, and the mainnet-fork rehearsal that proved it.
+sidebar:
+  order: 3
+---
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+A **builder code** is a tag a front-end attaches to an order so the venue pays that front-end a fee. Phoenix's version is
+**Flight**, a proxy program that wraps Phoenix orders: program `F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W`.
+
+<Aside type="caution">
+Proven on a local mainnet fork only. Clashy is not registered as a builder on mainnet yet, and today's game calls are
+house-desk positions, not players' own Phoenix orders. Routing players' own orders through Flight by default is planned.
+</Aside>
+
+## How the fee works
+
+1. The builder registers once with `registerBuilder(authority, feeBps)`. The fee in basis points is tied to
+   `authority`, and that wallet's own Phoenix trader account collects it.
+2. A front-end builds orders with Flight set on the Rise client: `marketOrder({ ..., flight: { builderAuthority } })`.
+   Rise then returns a Flight proxy instruction instead of a bare Phoenix one.
+3. When the order fills, Flight adds the builder fee on top of Phoenix's own taker fee (3.5 bps) and pays it into the
+   builder's trader account **in the same transaction**. There is no invoice, claim or off-chain ledger.
+
+```mermaid
+sequenceDiagram
+  participant P as Player wallet
+  participant F as Flight (F1ightu9…)
+  participant X as Phoenix (EtrnLzgb…)
+  participant B as Clashy trader account
+  P->>F: market order + builderAuthority
+  F->>X: place market order
+  X-->>F: fill
+  F->>B: builder fee (bps of the fill)
+  F-->>P: position opened
+```
+
+## In the code
+
+`chain/scripts/phoenix/venue.ts`:
+
+```ts
+export const FLIGHT_PROGRAM = new PublicKey('F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W');
+export type Flight = { builderAuthority: string; feeBpsOverride?: bigint | null };
+
+// one-time, signed by the builder; feeBps must be a whole number from 1 to 100
+const ix = await registerBuilder(builderAuthority, 5);
+
+// any order routed with Clashy's builder authority pays Clashy's fee in the fill
+const order = await marketOrder({ authority: player, market: 'SOL', side: 'long', lots, flight: { builderAuthority } });
+```
+
+`feeBpsOverride` exists in the type for routes that want a fee other than the registered one; Clashy's code passes
+`null` (the registered fee).
+
+## The mainnet-fork rehearsal: 9/9
+
+`chain/scripts/phoenix-fork/run.sh` loads mainnet's Phoenix, Ember and Flight programs and the accounts they touch into
+a local validator (forked from mainnet slot 475,497,782), patches two things so Phoenix runs locally, and sends every
+step as a real transaction. Run on Nov 29, 2026 at 20:46 UTC:
+
+<Steps>
+1. Register the house trader, deposit 50 USDC, buy the hedge of a 10x SOL trade (69 lots), close it reduce-only.
+2. **Register Clashy as a Flight builder at 5 bps** (22,924 CU).
+3. Register a separate player and deposit 50 USDC.
+4. The player buys 69 SOL lots through Flight: the builder's collateral goes from 49,958,374 to 49,983,188 quote lots,
+   **+24,814** (Phoenix's log: "Found trade amount 49628364, collected fee: 24814").
+5. The player closes reduce-only through Flight: 49,983,188 to 50,007,981, **+24,793**.
+</Steps>
+
+A quote lot here is one millionth of a USDC, so each fee is about $0.0248 on a $49.61 order: 5.0 bps, as registered.
+A Flight order used about 237,000 CU against 167,000 for a bare Phoenix buy.
+
+Sources: `docs/proof/phoenix-fork.json` (`flight.builderFees`) and `chain/evidence/phoenix-fork-flight-nov30.log`.
+
+## Registering on mainnet
+
+The house trader becomes Clashy's builder with one command, after `register` and `deposit`
+([Phoenix perps](/trading/phoenix-perps/#the-house-trader-cli)):
+
+```bash
+CLASHY_PHOENIX_RPC=<mainnet RPC> CLASHY_PHOENIX_TRADER=<keypair file> CLASHY_MAINNET_GO=yes \
+  npx tsx scripts/phoenix-trader.ts builder 5
+```
+
+It refuses to run if the trader is not registered (the fee is paid into that account), simulates on mainnet first, and
+prints the Solscan link of the transaction. This step has not been run on mainnet.
+
+## Why this is the business model
+
+Builder fees let a front-end earn on volume without holding funds, matching orders or carrying risk. The venue does
+matching, margin, liquidation and custody; Clashy is paid on-chain in every fill. That is the core of
+[the business model](/business/model/).
+
+The plan flips who places the order. Today the house desk is the player's counterparty and the hedger trades as the
+house, so a builder fee on those orders would only pay Clashy from its own account. When game calls become **players'
+own venue orders** (planned), each player's order carries Clashy's builder code and the fee is real revenue. Pacifica
+builder codes and Jupiter referral fees are next in line; neither is wired in yet.

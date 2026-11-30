@@ -1,0 +1,62 @@
+---
+title: Compliance
+description: Clashy's approach to regulation - practice money first, real money staged region by region after legal review, a geofence and 18+ check, on-chain play limits, and a non-custodial design - with what is built and what is planned.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Real-money skill games and leveraged trading are regulated differently in each region. Clashy's answer is to start with no real money at all, and add it only in stages, region by region, after a lawyer's review. This page separates what the code does today from what is planned.
+
+<Aside type="note">
+Today (Nov 30, 2026) Clashy is a public beta on Solana devnet. Practice games use paper money; on-chain duels use a Clashy test USDC with no value. There are no deposits, real stakes or prizes. There is no Clashy token.
+</Aside>
+
+## Practice first
+
+| Rule | Enforcement today |
+|---|---|
+| No way to put real money in | `REAL_MONEY` in `app/src/chain/client.ts` is true only for a mainnet build made with `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`. Privy's USDC funding flow is wired only behind it |
+| Test USDC only on devnet | The stake currency is Clashy's own test mint `8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN`, labelled test money everywhere |
+| No prizes in the beta | The Terms say leaderboards and cups are for bragging rights only (`app/src/data/legal.ts`) |
+| No token | Stated in the white paper, the Terms, and every ClashyBot welcome and scam warning |
+
+## Real money, in stages
+
+The white paper (`docs/whitepaper/clashy-whitepaper.html`) lays out the launch stages. Each later stage is planned:
+
+| Stage | What it adds | Gate |
+|---|---|---|
+| A. Practice live | Every game on live prices, devnet test USDC, share cards | Players return on day 2 (live today) |
+| B. Invite beta | Mainnet, invite codes, routed perps and spot, a $10 per-round cap | No incident for 14 days |
+| C. Open beta | Public mainnet, higher caps, the first sponsored season | Independent audit and a legal read |
+| D. Real-money duels | USDC duels and Royales in regions that allow them, geofenced, 18+ | Counsel per region |
+
+`docs/MAINNET.md` lists what must happen before real money: a lawyer's read and a geofence, the open audit findings fixed, and the upgrade authority moved to a multisig.
+
+## Age and location
+
+- **18+.** The sign-in screen says "18+ only", and the welcome screen says that by continuing the player confirms they are 18 or older; the Terms say a higher local age applies where the law sets one. This is a self-confirmation today. An 18+ check at real-money launch is planned.
+- **Geofence.** Planned, not built. `docs/LAUNCH-PLAN.md` lists geofencing by country at sign-in before mainnet.
+- **Legal pages.** Terms, Privacy and Responsible play exist in the app as drafts for the practice beta. A lawyer reviews all three before any real-money play; the operator's legal name and the governing law are still to be filled in.
+
+## Responsible play
+
+Some limits are already enforced by the program on chain, so a player's own settings hold even against themselves:
+
+| Control | How it works | Status |
+|---|---|---|
+| Daily stake limit | Default 50 USDC a UTC day. Lowering applies at once; a raise waits 24 h (`LIMIT_RAISE_DELAY`). `check_stake` refuses a stake over it (`DailyLimit`) | Built (`set_limits`) |
+| Breaks | No staking until a chosen time, up to 30 days (`MAX_BREAK_SECS`); `check_stake` refuses with `OnBreak` | Built (`take_break`) |
+| Limits on squad chest deposits and wars | Not yet checked there (audit P6) | Open |
+| Deposit and loss limits, cool-off periods, self-exclusion | Before real money | Planned (white paper) |
+
+## Non-custodial design
+
+- **Players hold their own keys.** Each player's Solana wallet is a Privy embedded wallet that signs inside Privy's frame. Clashy's servers never hold a player's key. See [wallets and sign-in](/infrastructure/wallets-and-sign-in/).
+- **Funds are in wallets or program escrow.** Stakes sit in program-owned vaults that only the program's settlement rules can move; refunds go back to the payer. See [fairness](/trust/fairness/#money-sits-only-in-escrow).
+- **The relay pays, it doesn't hold.** The sponsor relay pays fees and rent and can never be a source of a player's funds.
+- **Venues hold venue collateral.** In the planned model the venues (Phoenix, Pacifica, Jupiter) handle matching, margin, liquidation and custody of collateral, and players sign their own orders. Today only the house's hedges are routed, and on mainnet they are simulated.
+
+The house desk's bankroll and the rake treasury are Clashy's own funds, controlled by the admin key; moving the treasury and upgrade authority to a Squads multisig is planned before the first real dollar.

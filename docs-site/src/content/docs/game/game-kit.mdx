@@ -1,0 +1,144 @@
+---
+title: The game kit
+description: How Clashy's 151 short games are built - 33 engines on one reusable kit, a one-line catalog entry per game, the round API every engine uses, and which games can open a real trade.
+sidebar:
+  order: 2
+---
+
+import { Aside, FileTree } from '@astrojs/starlight/components';
+
+Clashy has **151 short games on 33 engines**, counted from `app/src/games/catalog.ts` and `app/src/games/engines/`.
+An *engine* is a way to play (call up or down, race a lineup, cash out a multiplier, tap a price grid). A *game* is one
+engine plus its markets, clock and settings, written as one line in the catalog. Every game runs in the app with
+**practice money on live prices**; on devnet a round can also open a matching on-chain trade
+([Game trades](/game/game-trades/)).
+
+## Where the code is
+
+<FileTree>
+- app/src/games/
+  - types.ts `GameDef`, `EngineId`, categories
+  - catalog.ts the 151 games (`SPECS`)
+  - feed.ts one shared live price feed, pools, names, logos
+  - odds.ts volatility from ticks, touch and stay odds, `payoutFor`
+  - engines/
+    - _template.tsx a complete small engine to copy
+    - index.ts the 33 registered engines
+    - updown.tsx, race.tsx, tapgrid.tsx, … one file per engine
+  - kit/ tokens, the round API, markets, candles, charts, UI and screen pieces
+- app/src/app/games/
+  - index.tsx the Games page (categories, search)
+  - [id].tsx one game: hero, engine, result card, How to play, tour
+  - kit.tsx /games/kit, every kit piece shown live
+</FileTree>
+
+## Prices and opponents
+
+- **Prices:** one shared stream of Phoenix and Pacifica perp mark prices (about 110 markets on Nov 20: crypto, memecoins,
+  US stocks, gold, oil, FX), plus Jupiter data for pump.fun coins. Replay games use real past candles.
+- **Opponents:** each game is against **Clashy Bot**, solo with a fixed payout, or against seven bots (party games).
+  In up/down-style games the bot always takes the other side; in some engines (race, guess, snipe, royale) it picks at
+  random. There are no fake human players.
+- **Payouts** for solo games are priced from the market's live volatility: `payoutFor(p)` pays 97% of fair odds,
+  from 1.01x to 50x.
+- **Categories:** Memes, Perps, Stocks, Crypto and Party.
+
+## How a game is defined
+
+Adding a game is one line in `SPECS`. The fields are: id, name, a one-line hook, engine, category, market pool, round
+length in seconds (0 for instant games), tint and engine settings (`p`). From `docs/GAME-KIT.md`:
+
+```ts
+// app/src/games/catalog.ts
+['gold-grid', 'Gold Grid', 'Tap the gold tape.', 'tapgrid', 'perps', 'commodities', 30, T.gold, { cols: 5, colSecs: 5 }],
+```
+
+How to play, the card, hero, first-visit tour, result card and stats all come from the engine and its settings.
+
+## The round API
+
+The game screen renders one engine and hands it a `GameApi` (`app/src/games/kit/api.ts`). A new round remounts the
+engine, so plain `useState` is the round state.
+
+```ts
+export type GameApi = {
+  def: GameDef; feed: Feed; stake: number; balance: number;
+  phase: 'setup' | 'live' | 'done';
+  /** Takes the stake and starts the round; `call` is the player's call as a real position. */
+  begin: (endsAt?: number, call?: TradeCall | NoTrade) => Promise<boolean>;
+  /** Pays stake x mult (0 lost, 1 push, 2 a win against Clashy Bot) with a verdict and receipt lines. */
+  end: (mult: number, verdict: string, lines: Line[]) => void;
+  /** No fair way to settle (the feed went quiet): the stake comes back. */
+  abandon: (why: string) => void;
+  // … fail, round, stakeRow, width
+};
+```
+
+The rules every engine follows (`docs/GAMES.md`):
+- Read the entry price before `begin`, and refuse to start on a stale price.
+- Settle on the **first price tick at or after the bell**, once.
+- If no fresh price arrives within 15 s of the bell, call `abandon`: the stake comes back.
+- Every number on screen comes from the feed, the catalog or the bot's random pick. The receipt lists real prices.
+
+To add an engine: add its id to `EngineId`, copy `_template.tsx`, register it in `engines/index.ts`, give it clay art,
+How to play text and two tour lines.
+
+## The kit
+
+One import gives a game everything it draws with:
+
+```ts
+import { Panel, Choice, Go, PxChart, Clock, useRolled, useClock, bellPrice, pTouch, payoutFor, type GameApi } from '../kit';
+```
+
+| Part | File | What |
+|---|---|---|
+| Round helpers | `kit/round.ts` | `useClock`, `bellPrice` (the first price after the bell, or `'quiet'` after 15 s), path capture |
+| Markets | `kit/markets.ts` | `useRolled` (roll a moving market from the pool, with the slot-machine moment), side helpers |
+| Candles | `kit/candles.ts` | the last closed Phoenix (or Pacifica) mark candles, random hidden windows for replays |
+| Charts | `kit/chart.tsx` | `PxChart` (live line, levels, bands, tap dots), `CandleChart` (real OHLC with a curtain) |
+| Controls | `kit/ui.tsx` | `Clock`, `Panel`, `Choice`, `Go`, `Slider`, `Sides`, `StakeRow`, `BotSays` and more |
+| Screens | `kit/screen.tsx` | game cards, hero, the result card with receipt, How to play sheet, market-closed banner |
+| Tokens | `kit/tokens.ts` | colours (`GT`), shapes and sizes (`GS`), 14 game tints |
+| Trades | `kit/trade-call.ts`, `kit/useGameTrade.tsx` | quote a call exactly as the program would, open and settle the real trade |
+
+The look rules: near-black clay arcade, one tint per game, green and red only for up/down or profit/loss, you in
+lavender and Clashy Bot in pink, every control at least 44 px tall.
+
+## The engines
+
+Some examples from the 33 (full settings table in `docs/GAMES.md`):
+
+| Engine | Play |
+|---|---|
+| `updown` | one market, up or down; the bot takes the other side; 2x |
+| `ko` | leveraged 1v1 against the bot at the same leverage; first liquidated loses |
+| `tapgrid` | tap time x price cells ahead of the live line; a cell pays if the price passes through it |
+| `picks` | More or Less on two to five lines; all must hit (or one miss on Flex) |
+| `range` | stay inside a band, or which edge breaks first |
+| `cashout` | ride a leveraged multiplier and cash out before it busts |
+| `royale` | you and seven bots, 3 hearts each, a call every few seconds |
+| `rewind` | real past candles with what came next hidden |
+| `drawline` | draw the next 30 s; more touches of the live price than the bot wins 2x |
+
+## Which games can take a real trade
+
+A round opens a real position only when **both** hold: its engine has a matching position (a perp or a yes/no call),
+and its market is one of the desk's 36 markets. Computed from the catalog on Nov 27 (`docs/GAME-TRADES.md`):
+
+| | Games |
+|---|---|
+| Trade on every round | 36 |
+| Trade on some rounds (the pool mixes covered and uncovered markets) | 34 |
+| Engine matches, but no covered market | 1 |
+| No single matching position (rankings, several markets, past data, touches within a window) | 80 |
+| **Total** | **151** |
+
+Engines with no matching position include `race`, `podium`, `draft`, `bracket`, `bingo`, `mines`, `rewind`,
+`whochart`, `candle`, `snipe`, `royale` and `drawline`. Their result screen says why the round has no trade.
+
+<Aside type="note">
+Some trades only approximate the game (a touch before the bell, an early cash-out, a flip, or leverage over 100x that
+falls back to an up/down call). The receipt marks those with "≈". Exact matches include `updown`, `range` at the bell,
+`guess`, the first floor of `tower`, the first call of `streak` and a single `picks` line.
+</Aside>

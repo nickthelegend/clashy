@@ -1,0 +1,89 @@
+---
+title: Fairness
+description: How Clashy keeps games fair, rule by rule - VRF coin rolls, sealed picks, escrow-only funds, on-chain receipts, voids and refunds, venue routing and abuse controls - and where each rule is enforced in code.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Each fairness claim below names the code that enforces it. Where a rule is planned and not built, the page says so. Program code is in `chain/programs/clashy/src/lib.rs` unless noted.
+
+## The coin is rolled by VRF
+
+Neither player picks the coin. After both stakes are in, `request_coin_roll` asks MagicBlock's VRF (verifiable random function: an oracle returns randomness together with a proof that it was computed correctly, so nobody can choose the result) for randomness. Only the callback can set the coin.
+
+| Rule | Enforcement |
+|---|---|
+| Only MagicBlock's VRF can answer | `CoinRollCallback` requires the signer `vrf_program_identity` at `address = VRF_IDENTITY`, the VRF program's identity scoped to Clashy |
+| One answer per duel | The callback requires `status == MATCHED && vrf_pending`, then clears `vrf_pending` |
+| The roll uses the right queue | `request_coin_roll` requires `oracle_queue == config.vrf_queue` |
+| No fallback on devnet or mainnet | `reveal_seed` (a commit-reveal fallback for local runs) fails with `VrfRequired` when `vrf_required` is true, as it is on devnet |
+
+Royales use the same pattern (`request_tournament_coin`, `tournament_coin_callback`). More in [VRF](/magicblock/vrf/).
+
+## Picks are sealed
+
+Your rival can't see your call before the clash starts. There are two ways a duel seals picks.
+
+**Commit-reveal.** `commit_pick` stores `sha256(duel, player, side, leverage, salt)` (`math::pick_preimage`). `reveal_pick` checks the preimage against it and only works once both players have committed (`CommitsPending`). Binding the duel and the player into the hash means a commitment can't be copied across duels or players.
+
+**Private picks in the TEE.** On MagicBlock's Private Ephemeral Rollup (a rollup that runs inside a trusted execution environment, hardware that keeps memory hidden even from the machine's operator), `lock_pick` writes side and leverage into a `Pick` account and creates its MagicBlock permission with `is_private: true` and the player as the only member. On the devnet TEE, player A's authenticated connection read A's pick and player B's read nothing (`chain/evidence/devnet-private.log`). A second lock is refused (`AlreadyDone`). More in [private picks in the TEE](/magicblock/private-picks-tee/).
+
+Deadlines stop a player from waiting out the other (audit P1): commits close at `matched_at + DUEL_SETUP_SECS` (10 min), reveals and private locks 5 minutes later (`DUEL_REVEAL_SECS`), and once both picks are in an abort is allowed only after the reveal window.
+
+## Money sits only in escrow
+
+| Rule | Enforcement |
+|---|---|
+| Stakes go into a program-owned vault per duel, Royale, squad chest or game trade | Token-account PDAs such as `["vault", duel]`, whose authority is the program's `auth` PDA; only program instructions can move them |
+| Payouts follow the result, not the caller | `settle_duel` pays the pot minus rake to the recorded `winner`, or splits it on a tie; the destination accounts are the players' own |
+| The house can't touch open trades | Each open game trade's stake and the house's cover sit in that trade's own vault; `withdraw_house` can only take free USDC from the house vault |
+| Rent goes back to whoever paid it | `close_vault` and `close_duel` refund the recorded `rent_payer` |
+| The rake is capped | 3% today (300 bps), at most 10% (`MAX_RAKE_BPS`), changeable only by the admin with `update_config` |
+
+The sponsor relay never holds player funds: it signs only as the fee payer and as the payer of new accounts. See [sponsor relay](/infrastructure/sponsor-relay/).
+
+## Every result has a receipt
+
+Each step of a game is a Solana or rollup transaction. Settlement emits `DuelSettled { duel, winner, paid, rake }`, and the duel account keeps the entry and exit prices, both players' returns (`pnl_bps`), the knockout mask and the winner for 14 days. ClashyBot and the [share card](/infrastructure/share-cards/) link the account on Solana Explorer. The devnet runs keep explorer links for every transaction, for example `chain/evidence/devnet-proof.txt`.
+
+## Prices and venues
+
+Duels and Royales are scored against MagicBlock's real-time oracle accounts on the rollup (SOL, BTC and ETH on devnet) or Clashy's crank-pushed feeds (the stocks). Only the config's crank key can push a feed, and zero prices are rejected.
+
+Game trades (each mini-game round's call as a position) are scored on the rollup against MagicBlock's oracle, with the house desk on the other side. The Phoenix hedger mirrors each live trade on a real venue so the desk stays flat. **Today every venue order is simulated on mainnet, and nothing is sent**, except the Phoenix rehearsal on a local mainnet fork. Players placing their own venue orders by default is planned, not built.
+
+<Aside type="caution">
+Open price findings from `docs/AUDIT.md`: the exit price is whatever is live when the check runs (M-H1, mitigated by a MagicBlock crank that ticks every second), pushed prices have no per-update bound (M-M1), and Royale calls can be changed until the bell with the price visible (M-M2).
+</Aside>
+
+## Voids and refunds
+
+A game that can't finish never locks money:
+
+| Case | What happens | Code |
+|---|---|---|
+| Live duel nobody finishes | 120 s after the bell anyone can `void_duel`: a draw, both stakes refunded, no rake | `VOID_GRACE_SECS`, `tests/void.test.ts` |
+| Live Royale nobody finishes | `void_tournament` pays the players on the most lives | same |
+| Royale lobby never started | Anyone can `start_tournament` after `TOUR_LOBBY_SECS` (1 h) | audit P3 |
+| Game trade opened but never started | Cancelled after `TRADE_SETUP_SECS` (120 s), refunded in full | `cancel_trade`, `void_trade` |
+| Open duel nobody joins | The creator can cancel at any time, anyone after it expires; the stake is refunded with no rake | `cancel_duel` |
+| Matched duel that never reaches the rollup | After `DUEL_SETUP_SECS` anyone can abort: both refunded, or if only one player revealed, the revealer takes the pot minus rake | `abort_duel` |
+
+The [crank's backup keeper](/infrastructure/price-crank/#backup-keeper) sends these automatically.
+
+## Abuse controls
+
+| Control | Status |
+|---|---|
+| Daily stake limit per player (default 50 USDC); a raise waits 24 h, a cut applies at once | Built: `check_stake`, `set_limits` |
+| Breaks: no staking until a chosen time, up to 30 days | Built: `take_break` |
+| A captain can't stake the squad's chest in a war without holding more than half its shares | Built: `NeedsMajority` (audit P2) |
+| Sponsor drain: fee caps, per-wallet rate limits, daily account quotas | Built in the relay |
+| Leverage at most 100x | Built: `MAX_LEVERAGE` |
+| Practice leaderboards carry no prizes | Policy in the beta (`app/src/data/legal.ts`) |
+| Rank points fall for repeat pairs; wallets funded from one source are flagged | Planned (white paper) |
+| Per-player and per-round caps on routed size, and a switch that stops all routing | Planned (white paper); the hedger has a 250 USD per-hedge cap today |
+
+Daily limits and breaks are not yet checked on squad chest deposits or wars (audit P6, open).

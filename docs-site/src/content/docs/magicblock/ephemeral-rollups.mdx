@@ -1,0 +1,111 @@
+---
+title: Ephemeral Rollups
+description: What a MagicBlock Ephemeral Rollup is, how Clashy delegates, commits and undelegates its game accounts, which accounts go to the rollup and why, the pinned TEE validator, and what it costs.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+An **Ephemeral Rollup** (ER) is a short-lived, high-speed execution layer run by a MagicBlock validator. A Solana
+program hands chosen accounts to it; transactions on those accounts then run in milliseconds with no per-transaction
+fee, and the final state is written back to Solana. Clashy runs every live game there and keeps all money on Solana.
+
+## Delegation, commit, undelegate
+
+- **Delegation** moves an account to the rollup. On Solana, the account's owner becomes MagicBlock's delegation
+  program (`DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh`), which locks it there; the rollup validator now runs
+  transactions against it.
+- **Commit** writes the rollup's current state of the account back to Solana.
+- **Undelegate** commits and hands ownership back to the Clashy program on Solana (the program's
+  `process_undelegation` callback, added by MagicBlock's `#[ephemeral]` macro, restores it).
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant S as Solana (Clashy)
+  participant D as Delegation program
+  participant R as Rollup (TEE)
+  App->>S: delegate_private_duel
+  S->>D: duel + both Picks locked
+  D-->>R: accounts cloned to the pinned validator
+  App->>R: lock_pick (each player)
+  App->>R: start_private_duel
+  R->>R: tick_duel every 1 s
+  R->>D: commit and undelegate (at KO or bell)
+  D->>S: duel home, then settle_duel (Magic Action)
+```
+
+In code, delegating contexts carry MagicBlock's `#[delegate]` attribute and mark the account `del`. Finishing
+instructions build a `MagicIntentBundleBuilder` with `.commit_and_undelegate(...)`, usually followed by
+`.add_post_undelegate_actions(...)` (see [Magic Actions](/magicblock/magic-actions-and-keeper/)).
+
+## What Clashy delegates, and why
+
+| Account | Delegated by | Why it is on the rollup | Sent home by |
+|---|---|---|---|
+| `Duel` | `delegate_duel` or `delegate_private_duel` (a player) | Scored every second against the live price, for free | `check_duel`, `tick_duel`, `void_duel`, `abandon_private_duel` |
+| `Pick` (two per private duel) | `delegate_private_duel` | Sealed sides inside the TEE | `start_private_duel`, `abandon_private_duel` |
+| `Tournament` | `delegate_tournament` (the creator) | Royale calls and round resolution | `resolve_round`, `tick_round`, `void_tournament` |
+| `GameTrade` | `delegate_trade` (anyone, while `OPEN`) | Entry and exit at MagicBlock's oracle price | `check_trade`, `void_trade` |
+| `PriceFeed` (`"feed"`) | `delegate_feed` (admin) | The crank writes it every second at no fee | `admin_undelegate` only |
+| `Board`, `Channel` | `delegate_board` (admin), `delegate_channel` (a member) | Calls and squad chat are fast and free to write | `admin_undelegate` only |
+| `Keeper` | `delegate_keeper` (admin, once) | A delegated fee payer that signs crank commits | not sent home |
+
+**Never delegated:** the vaults and the house (money stays on Solana), `Config` and `Desk` (cloned read-only into the
+rollup when an instruction reads them), the Solana base feeds (`"bfeed"`), and player records.
+
+The rollup feeds are never committed back. Code comments note that MagicBlock sponsors only a few commits per
+delegated account, so the crank writes a separate, never-delegated base feed on Solana for Solana-side reads.
+
+`admin_undelegate` brings home only a `PriceFeed`, `Board` or `Channel` (checked by discriminator). Games and money
+are refused: only the program's own flows send those home. It exists so a deployment can move to another validator;
+on Nov 25 the devnet feeds, boards and squad channel moved from `devnet-as` to the TEE this way
+(`chain/evidence/devnet-migrate.log`, `devnet-migrate2.log`).
+
+## The pinned validator
+
+Every delegation passes `DelegateConfig { validator: Some(config.er_validator) }`. The admin sets it once with
+`set_er_validator`; a player can never choose it, and with none set, delegation fails with `NoValidator`. The keeper's
+magic fee vault is derived from the same validator.
+
+| Network | Rollup endpoint | Validator identity | Status |
+|---|---|---|---|
+| Devnet | `https://devnet-tee.magicblock.app` (Private Ephemeral Rollup, TEE) | `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo`, validator 1.1.1 | Live since Nov 25, 2026 (before that `devnet-as.magicblock.app`) |
+| Mainnet | `https://mainnet-tee.magicblock.app` | `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` (same identity), core 1.1.1 | Checked read-only Nov 29; Clashy is **not deployed** |
+| Local | `http://127.0.0.1:7799` (`@magicblock-labs/ephemeral-validator` 1.1.1) | `mAGicPQYBMvcYveUZA5F5UNNwyHvfYh5xkLS2Fr1mev` | Used by the test suites |
+
+The TEE rollup accepts transactions only with an **auth token**: a signed challenge from the sender's key, valid
+30 days, appended to the RPC URL as `?token=`. The test harness gets one with the SDK's `getAuthToken`
+(`chain/tests/common.ts`). Public reads need none.
+
+MagicBlock's regional rollups (`as`, `eu`, `us` `.magicblock.app`) and the Magic Router are not used. Mainnet
+readiness, including all 34 oracle markets updating on mainnet-tee, is in `docs/proof/mainnet-checks.json`
+(13 of 13 checks pass) and `docs/MAINNET.md`.
+
+## Costs
+
+| Item | Cost | Source |
+|---|---|---|
+| A transaction on the rollup | 0 | MagicBlock pricing page, via `docs/SYSTEM-DESIGN.md` |
+| Session fee per delegation | 0.003 SOL | `docs/MAINNET.md`, MagicBlock fees page |
+| Each commit after the first | 0.001 SOL | `docs/SYSTEM-DESIGN.md`, MagicBlock pricing page |
+| A duel in total (session fee, VRF, Solana fees) | about 0.004 SOL | `docs/MAINNET.md` estimate, not measured on this stack |
+| A game trade in total | about 0.0035 SOL | `docs/MAINNET.md` estimate |
+
+The sponsor pays these, not the player. On devnet the rollup is free.
+
+<Aside type="caution">
+These per-game costs are estimates from MagicBlock's published prices; they have not been measured on mainnet. At
+the 1 USDC minimum stake a duel costs the sponsor more in SOL than the 3% rake earns, so `docs/MAINNET.md` calls for
+a higher mainnet minimum (at least 10 USDC per side for duels) or charging the session fee to the player before real
+money. "One rollup session per play session" (fewer
+delegations) is planned, not built.
+</Aside>
+
+## Evidence
+
+- Local MagicBlock stack, 4/4: `chain/evidence/suite-magicblock.log`, `suite-magicblock-cancel.log`.
+- Devnet TEE, 4/4 in one run after the crank-cancel upgrade: `chain/evidence/devnet-mb-cancel.log`.
+- Through the app on devnet: `chain/evidence/devnet-proof.txt` (private ETH duel, 100 transactions, 88 on the
+  rollup), `devnet-proof-nov26.md`, `devnet-proof-nov27-*.txt`.

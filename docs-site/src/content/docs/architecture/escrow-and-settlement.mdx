@@ -1,0 +1,125 @@
+---
+title: Escrow and settlement
+description: How USDC moves through Clashy's vaults, how duels, Royales, wars and game trades pay out, where the rake goes, how refunds and rent returns work, and who may call each step.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Players only ever hold USDC. Every stake moves from the player's own USDC account into a vault the program controls,
+and every payout moves out of that vault by a rule in the program. The sponsor pays SOL for fees and rent and gets the
+rent back when vaults close.
+
+## The vaults
+
+Every vault is a USDC token account at a PDA, with the `auth` PDA (seeds `["auth"]`) as its token authority. Only the
+program can sign for `auth`, so only program instructions can move money out.
+
+| Vault | Seeds | Holds | Closed by |
+|---|---|---|---|
+| Duel vault | `"vault"`, duel | Both stakes | `settle_duel`, `cancel_duel`, `abort_duel` |
+| Tournament vault | `"vault"`, tournament | Every entry | `settle_tournament`, `cancel_tournament` |
+| War vault | `"vault"`, war | Both clans' war stakes | `settle_war`, `cancel_war` |
+| Clan chest | `"chest"`, clan | Members' deposits | not closed |
+| Stash vault | `"stashv"`, owner | A player's savings | not closed |
+| House vault | `"house"` | House USDC that backs game trades | not closed |
+| Trade vault | `"gtvault"`, trade | The stake plus the house's cover | `settle_trade`, `cancel_trade` |
+
+```mermaid
+flowchart LR
+  A[Player A USDC] -->|open_duel| V[Duel vault]
+  B[Player B USDC] -->|join_duel| V
+  V -->|pot minus rake| W[Winner USDC]
+  V -->|rake| T[Treasury]
+  V -.->|vault rent| S[Sponsor]
+```
+
+## Duels
+
+1. `open_duel` moves the creator's stake (at least 1 USDC) into the duel vault; `join_duel` moves the same amount
+   from the joiner. Both pass `check_stake` first, so a player's break and daily limit are enforced on chain.
+2. The game runs on the rollup. Money never leaves Solana: the vault is not delegated.
+3. `settle_duel` runs on Solana once the duel is `FINISHED`, normally as a Magic Action right after the duel comes home
+   (see [Magic Actions](/magicblock/magic-actions-and-keeper/)). It reads the vault's balance as the pot:
+   - a winner (1 or 2) gets the pot minus the rake; the rake goes to `Config.treasury`;
+   - a tie (3) or a voided duel (0) splits the pot in halves, no rake;
+   - it closes the vault, sends its rent to `rent_payer` and updates both players' Elo, rank points and streaks.
+
+Example from the devnet trail (`chain/evidence/devnet-proof.txt`): two 5 USDC stakes make a 10 USDC pot; at the 3%
+rake the treasury gets 0.30 and the winner 9.70 USDC.
+
+**Refunds and forfeits.**
+- `cancel_duel`: an unmatched duel back to the creator, by the creator at any time or by anyone after expiry.
+- `abort_duel`: a matched duel that never reached the rollup, by anyone after the setup window (10 min, plus 5 min
+  when both picks are committed). Both stakes come back, unless both committed and only one revealed: then the
+  revealer takes the pot minus the rake.
+- `void_duel` / `abandon_private_duel` on the rollup end the duel as a draw; `settle_duel` refunds it.
+
+## Royale
+
+`join_tournament` moves each entry into the tournament vault. `settle_tournament` takes every player's USDC account,
+in join order, as remaining accounts, and checks each one belongs to that player (so the list cannot be reshuffled).
+The players left with the most lives split the pot minus the rake; the last winner gets the rounding remainder.
+`cancel_tournament` refunds every entry: by the creator at any time, by anyone after the 1 h lobby limit.
+
+## Squad wars
+
+`declare_war` and `accept_war` move the same stake out of each clan's chest (at most half a chest, and only by a
+captain holding most of the chest's shares). After the window, `settle_war` pays the pot minus the rake into the
+winning clan's chest; a tie splits it back. `cancel_war` returns an unaccepted stake to clan A's chest.
+
+## Game trades
+
+Here the house desk is the counterparty, so the program locks the house's side up front.
+
+1. `open_trade` moves the player's stake into the trade vault, then moves the **cover** (the trade's maximum win) from
+   the house vault into the same vault. A perp's cover equals the stake (P&L is capped at plus or minus 100%). A
+   prediction's cover is `stake × (multiplier - 1)`. If the house vault holds less than the cover, the trade is refused
+   (`HouseShort`). `Desk.cover_locked` and `open_trades` go up.
+2. The trade is scored on the rollup (see [Round lifecycle](/architecture/round-lifecycle/)).
+3. `settle_trade` pays, from the vault's balance:
+   - **player:** the payout. For a perp, `stake × (1 + P&L)` minus the fee, and the fee is `edge_bps` of the profit
+     only. For a prediction, `stake × multiplier` on a win, the stake back on a push, nothing on a loss;
+   - **treasury:** the fee;
+   - **house:** everything left (unused cover, or the lost stake);
+   - then it closes the vault (rent to `rent_payer`) and lowers `cover_locked`.
+4. `void_trade` (rollup) sets the payout to the full stake, so the house gets its whole cover back at settlement.
+   `cancel_trade` (Solana, never delegated) returns the stake to the player and the rest to the house.
+
+`withdraw_house` (admin only) can take free USDC out of the house vault at any time. It is safe while trades are
+open, because each open trade's stake and cover sit in that trade's own vault.
+
+## Rent back
+
+The sponsor pays rent for game accounts and vaults through the `payer` signer, and each account records
+`rent_payer`.
+
+| Account | Rent returned when | By |
+|---|---|---|
+| Duel, tournament, war and trade vaults | The vault closes at settle, cancel or abort | The same instruction |
+| `Duel` | 14 days after it ended (`DUEL_KEEP_SECS`) | `close_duel`, anyone; the Clashy crank sweeps these hourly |
+| `Pick` | After its duel is settled or cancelled | `close_pick`, anyone; rent to the duel's `rent_payer` |
+| `Member` | The member leaves | `leave_clan` |
+
+`Player`, `Profile`, `Proposal`, `Vote`, `ClanPosition` and `GameTrade` records are not closed by any instruction;
+their rent stays locked.
+
+## Who can call what
+
+| Step | Signer |
+|---|---|
+| Stake in: `open_duel`, `join_duel`, `join_tournament`, `open_trade` | The player (plus the sponsor as `payer`) |
+| `cancel_duel` | The creator, or anyone after expiry |
+| `abort_duel`, `close_duel`, `close_pick` | Anyone, after their windows |
+| `void_duel`, `void_tournament`, `void_trade`, `abandon_private_duel` | Anyone on the rollup, after their windows |
+| `settle_duel`, `settle_tournament`, `settle_war`, `settle_trade`, `cancel_trade` | Anyone (normally a Magic Action or the crank); the rules decide where money goes, not the caller |
+| `cancel_tournament` | The creator, or anyone after 1 h |
+| `declare_war`, `accept_war`, `cancel_war` | A captain |
+| `stash_withdraw`, `withdraw_chest` | The owner or member |
+| `withdraw_house` | The admin |
+
+<Aside type="note">
+Payout destinations are checked, not trusted: winners' accounts must be USDC accounts owned by the right player,
+the treasury must equal `Config.treasury`, and `rent_payer` must equal the address the account recorded.
+</Aside>

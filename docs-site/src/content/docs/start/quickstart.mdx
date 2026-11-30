@@ -1,0 +1,91 @@
+---
+title: Quickstart
+description: Play your first Clashy clash on devnet at play.clashy.fun - sign in with email or Google, get test USDC, find a rival, make a sealed call and share the result. No SOL needed.
+sidebar:
+  order: 2
+---
+
+import { Aside, Steps, LinkCard } from '@astrojs/starlight/components';
+
+This walks through your first 1v1 clash in the web app at **play.clashy.fun**. It runs on Solana devnet with test USDC,
+so nothing here costs real money, and you never need SOL.
+
+<Aside type="note">
+Every screen and button name below is taken from the app code in `app/src/app/`. A clash needs a second player: a
+friend in another browser, or anyone waiting on the Open clashes list.
+</Aside>
+
+## Play your first clash
+
+<Steps>
+
+1. **Open play.clashy.fun.** First run shows four onboarding slides. Tap **Next** through them, or **Skip**, then
+   **Get started**. A spotlight tour may also walk you round the tabs; you can replay it later from Settings.
+
+2. **Sign in with email or Google.** Sign-in uses Privy (`app/src/chain/wallet.web.tsx`). Privy creates an
+   *embedded wallet*, a Solana wallet held for you inside the app: no seed phrase, no browser extension, and it signs
+   game moves without a pop-up. By signing in you confirm you are 18 or older and accept the Terms.
+
+3. **Pick your name and look.** Choose a handle of 3 to 16 characters (`a-z`, `0-9` and `_`) and one of the clay
+   avatars, then tap **Join as @yourname**. This sends three sponsored Solana transactions: your `Player` account (rank
+   and record), your `Profile` (name, avatar, limits) and your Stash. If your wallet holds less than 1 test USDC, the app
+   first claims **100 test USDC** from the relay's faucet for you.
+
+4. **Top up when you need to.** Open your balance pill (top right of the Play tab) to reach the wallet, then tap
+   **Test USDC** for another 100. The faucet gives one claim per wallet a day, a few per IP address an hour, and refuses a
+   wallet that already holds 500 or more (`chain/scripts/sponsor.ts`). Test USDC (mint `8Jb66Cfu…`) has no value.
+
+5. **Go to Play and open Clash.** Tap the **Play** tab, then the big **Clash** card (**Find a rival · from $5**). Pick a
+   game:
+   - **Crypto**: 60 seconds on SOL, BTC or ETH, up or down.
+   - **Perps**: 60 seconds with leverage. Choose **2x, 5x, 10x, 25x or 50x**; the screen shows how big a move against
+     you liquidates you.
+   - **Stocks**: one hour on NVIDIA, Tesla, Apple, the S&P 500 or Alphabet.
+
+6. **Pick a stake and find a rival.** Choose **$5, $10 or $25**. The box under it shows what you put in and what the
+   winner takes (both stakes minus the 3% rake). Then either:
+   - tap **Find a rival · $5** to open a challenge. Your stake goes into an escrow account on Solana and the screen
+     says **Finding a rival**. The first player to join takes you on. **Cancel and get it back** refunds you at any
+     time; or
+   - tap **Join** on a challenge under **Open clashes** to take someone else's.
+
+7. **Watch the coin roll.** Once a rival joins, both of you see the face-off and a slot-reel coin roll. The coin comes
+   from MagicBlock's VRF (a verifiable random function: an oracle returns randomness with a proof the program checks),
+   so neither player picks it.
+
+8. **Make your call.** The pick screen shows the rolled coin's price and its recent chart. Tap **UP** or **DOWN**
+   (**Long** or **Short** in Perps). Your call is locked inside MagicBlock's private rollup (TEE) where your rival cannot
+   read it until you both have locked. The first time, the app creates a 6-hour MagicBlock session key on your device
+   with one wallet signature, so later calls need no prompt. If you both make the same call in a plain clash, it is a
+   tie and both stakes come back with no fee.
+
+9. **Watch the round.** Both calls open at the start. A MagicBlock crank scores the duel every second against the live
+   price while the screen shows both P&Ls, the chart and a **How this clash ran** track (VRF, sealed calls, live on the
+   rollup, paid by a Magic Action). In Perps, a position that loses its whole stake is liquidated and loses on the spot.
+
+10. **Get the result and share it.** At the bell (or the knockout) the rollup sends the duel home and a Magic Action
+    pays the winner on Solana. You see **You won**, **You lost**, **Liquidated** or **Dead heat**, the amount and the
+    entry and exit prices. **Share the KO card** (or **Share the result**) shares a link of the form
+    `clashy.fun/ko/<duel address>`, which unfurls as a 1200x630 card drawn from the on-chain result (`landing/api/`).
+    **Clash again** takes you back to the lobby.
+
+</Steps>
+
+## If something goes wrong
+
+| What you see | What it means |
+|---|---|
+| **Set up your wallet** instead of Find a rival | You are signed out, have no player account yet, or hold less than the stake |
+| Nobody joins | Tap **Cancel and get it back**. App challenges expire after 15 minutes; after that anyone can send the refund |
+| The round never starts | Any player can abort a matched duel that never reached the rollup within 10 minutes; both stakes come back |
+| The round never finishes | Two minutes after the bell the app (or Clashy's crank) voids it and both stakes come back, no rake |
+| **Setup required** | The build is not connected to a ready network. It never pretends to work |
+
+These rules are enforced by the program, not the app. See [How a round works](/start/how-a-round-works/) for each one.
+
+## Before you stake: try it free
+
+The Play tab also has **vs Clashy Bot**, a free practice clash on live prices with practice money, and 151 practice
+games. See [Practice and real money](/game/practice-and-real-money/).
+
+<LinkCard title="How a round works, end to end" href="/start/how-a-round-works/" />

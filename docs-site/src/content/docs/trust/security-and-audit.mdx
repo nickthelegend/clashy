@@ -1,0 +1,86 @@
+---
+title: Security and audit
+description: Clashy's internal security audit (docs/AUDIT.md) - what was found and fixed, what is open - plus the key roles, the relay allow-list, the caps, and the independent audit planned before any mainnet money.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Not independently audited">
+Clashy's code has had an internal audit only (`docs/AUDIT.md`, Nov 19, 2026). A paid third-party audit is planned before any real money. The MagicBlock code added on Nov 25 (cranks, keeper, Magic Actions, private picks, session keys, oracle reads, `admin_undelegate`, the Stash fee) is not covered by any audit yet.
+</Aside>
+
+## The internal audit
+
+**Scope:** the Anchor program, the MagicBlock links (delegation, commits, VRF, price feeds, crank), the sponsor relay, the social server, Docker and deploy files, and the app's wallet and session handling.
+
+**Method:** Trail of Bits' public `skills` checklists (Solana vulnerability scanner, entry-point analyzer, insecure defaults, sharp edges), used as checklists only. Three independent read-only reviewers with no access to keys or `.env` files took money paths, MagicBlock links and off-chain services. Each finding was re-checked against the code before fixing.
+
+| Severity | Found | Fixed | Mitigated | Open |
+|---|---|---|---|---|
+| Critical | 4 | 4 | 0 | 0 |
+| High | 6 | 3 | 3 | 0 (the 3 mitigated have follow-ups) |
+| Medium | 12 | 6 | 2 | 4 |
+| Low / Info | 20+ | 6 | 2 | the rest |
+
+**Gate for mainnet:** every Open finding at High or Medium is fixed and re-audited, plus a paid external audit.
+
+## The four critical findings, all fixed
+
+| # | Finding | Fix |
+|---|---|---|
+| P1 | Picks had no deadline: an attacker could commit, reveal and abort in one transaction after the timeout and take the forfeit pot | Commits close at `matched_at + DUEL_SETUP_SECS`, reveals 5 minutes later; once both picks are in, abort waits for the reveal window |
+| M-C1 | The crank's always-online key was also the admin and upgrade key | The program refuses `crank == authority` (`CrankIsAdmin`); role-based key loading (`CLASHY_ROLE`) so each process holds one key |
+| R-C1 | One transaction of only compute-budget instructions could empty the sponsor | Only a capped unit limit (1.4M) and price (100,000 micro-lamports); compute-only transactions refused; the network's fee quote must be under 250,000 lamports |
+| R-C2 | Rent farming: the sponsor created USDC accounts for any owner, who closed them and kept the rent | Only the owner's own associated account, which the owner signs for or receives USDC into; daily quotas |
+
+## Open and mitigated findings worth knowing
+
+| # | Severity | Status |
+|---|---|---|
+| P2 | High | A captain needs a majority of chest shares to declare or accept a war (`NeedsMajority`). Open: share-weighted war votes, one position per coin per squad, liquidation at -100% |
+| M-H1 | High | The caller picks the exit price. Mitigated: MagicBlock cranks tick every second, the backup checks 10 s after the bell. Open: a price sampled at the bell |
+| R-H1 | High | Squads and channels are permanent rent sinks. Mitigated: the relay's daily quotas. Open: an on-chain cap or fee |
+| P5, P6, M-M1, M-M2 | Medium | Unaccepted wars freeze withdrawals; limits not checked on chest deposits and wars; price feeds not sanity-checked; Royale calls can wait for the price |
+| P7 | Medium | Mitigated by delegation, not by code; open: a LIVE-on-Solana timeout refund |
+
+The full table, including the "checked and sound" lists, is in [`docs/AUDIT.md`](https://github.com/nickthelegend/clashy/blob/main/docs/AUDIT.md).
+
+## Roles and keys
+
+| Role | What it can do | Where it lives |
+|---|---|---|
+| Admin (upgrade authority) | Upgrade the program; `update_config` (rake up to 10%, treasury, crank, `vrf_required`); set up the desk and markets; `withdraw_house` | Off every server. On devnet the deployer key `6XdpT4…nYbe` on the builder's machine; on mainnet `.keys/mainnet-admin.json`, to be moved to a Squads multisig after deploy |
+| Crank | Push prices; run the backup keeper's checks, voids and sweeps | The VPS, mounted read-only; the program refuses it as admin |
+| Sponsor | Pay fees and rent for vetted player transactions | The VPS, used only by the relay |
+| Treasury | Receives the 3% rake in USDC | Only its public key is on the server |
+| Test-USDC faucet (devnet) | Mint test USDC with no value | The VPS |
+| Phoenix house trader (mainnet) | Place the house's hedges on Phoenix | Its own key, never the admin key |
+
+Players can't change a game's coin, prices or payout. The admin still can change the rules within the program's caps, and the program is upgradeable by one key today; the multisig is the mainnet plan, not done.
+
+## The relay allow-list
+
+The sponsor relay signs only Clashy player instructions (an explicit list; never admin, feed, delegation-callback or VRF-callback instructions), capped Compute Budget, a USDC transfer out of the signer's own account, creating the owner's own token account, and Clashy-only session keys. The sponsor can appear only as fee payer or `payer` / `rent_payer`. Full rules: [sponsor relay](/infrastructure/sponsor-relay/#what-the-relay-will-sign).
+
+## Caps
+
+| Cap | Value | Where |
+|---|---|---|
+| Rake | 3% today, at most 10% | `MAX_RAKE_BPS` |
+| Leverage | at most 100x | `MAX_LEVERAGE` |
+| Minimum stake | 1 USDC | `MIN_STAKE` |
+| Daily stake limit per player | 50 USDC by default; raises wait 24 h | `DEFAULT_DAILY_LIMIT`, `LIMIT_RAISE_DELAY` |
+| Desk edge | at most 10% | `MAX_EDGE_BPS` |
+| Prediction odds | only between 5% and 95% win probability | `MIN_WIN_PPM`, `MAX_WIN_PPM` |
+| One house hedge | 250 USD notional | `CLASHY_PHOENIX_MAX_USD` |
+| Sponsored fee per transaction | 250,000 lamports | relay `MAX_FEE` |
+
+**Kill switch:** planned. `docs/LAUNCH-PLAN.md` lists "a kill switch on the relay" before mainnet, and the white paper a switch that stops all routing. Neither is built today. In live mode the hedger places no order while it reports "Setup required", and live mode refuses to run anywhere but mainnet.
+
+## Secrets
+
+- No secrets are in images or in git (`docs/AUDIT.md`, checked and sound). Key files live in gitignored folders such as `chain/.keys`, and the deploy scripts print addresses only.
+- `GET /info` exposes RPC hostnames only, never URLs that can carry API keys (R-M5).
+- The Telegram client never includes its request URL (which holds the token) in errors.

@@ -1,0 +1,167 @@
+---
+title: Game trades
+description: How a mini-game round's call becomes a real on-chain position - the Desk and GameTrade accounts, perp and yes/no kinds, 36 markets, the house edge and cover, scoring on the MagicBlock rollup and Magic Action settlement.
+sidebar:
+  order: 3
+---
+
+import { Aside, LinkCard } from '@astrojs/starlight/components';
+
+Every mini-game round can open a real position that matches the player's call: a leveraged **perp**, or a **yes/no**
+call on where the price ends. Clashy's house **desk** takes the other side and locks the trade's maximum win up front,
+so every payout is fully backed. The trade is scored on the MagicBlock rollup against MagicBlock's oracle and settles on
+Solana by a Magic Action. Code: the game-trade section of `chain/programs/clashy/src/lib.rs`, `math.rs` and
+`app/src/chain/game-trade.ts`.
+
+<Aside type="note" title="Status">
+Live on Solana devnet since the Nov 29 upgrade (slot 527528893), with test USDC. The six on-chain trade tests pass on
+devnet against MagicBlock's TEE rollup and oracle (`chain/evidence/trades-devnet-nov29.log`). The hosted app at
+play.clashy.fun shows each round's routed order from the hosted hedger (simulated on mainnet).
+</Aside>
+
+## The accounts
+
+| Account | Seeds | Holds |
+|---|---|---|
+| `Desk` | `["desk"]` | the edge, the payout cap, up to 48 market price accounts with each market's 60-second volatility, cover locked, open and total trade counts |
+| House vault | `["house"]` | the house's USDC (a token account owned by `auth`) |
+| `GameTrade` | `["gtrade", player, nonce]` | one round's position: game index, kind, market, side, leverage, offset or band, stake, cover, multiplier, prices, strikes, P&L, payout, fee, status |
+| Trade vault | `["gtvault", trade]` | that trade's stake plus the house's cover |
+
+On devnet the desk is `9KMvJYYvbCixTwVDjcrFk5MX7RkxDdFMhrna9Hibcav3` with 36 markets and a 2,000 test-USDC house
+(`docs/proof/devnet-trades-nov29.json`). The desk was set with a 300 bps edge and a 10x payout cap
+(`chain/scripts/desk-setup.ts`).
+
+## Kinds of call
+
+| Kind | Value | The call | Settles |
+|---|---|---|---|
+| `PERP` | 0 | long or short, leverage 1x to 100x | payout = stake x (1 + P&L), P&L capped at plus or minus 100% |
+| `ABOVE` | 1 | yes or no: "the price ends above entry + offset" | a win pays the fixed multiplier; ending exactly on the strike is a push |
+| `INSIDE` | 2 | yes or no: "the price ends within entry plus or minus a band" | a win pays the fixed multiplier |
+
+In the app, an engine passes its call to `g.begin(endsAt, call)`. For example, `updown` sends an `ABOVE` call with a
+zero offset: "SOL ends up from the entry". Rounds run 10 s to 1 hour (`MIN_TRADE_SECS`, `MAX_TRADE_SECS`).
+
+## The life of a trade
+
+```mermaid
+stateDiagram-v2
+  [*] --> Open: open_trade (Solana)
+  Open --> Open: delegate_trade
+  Open --> Live: start_trade (rollup, oracle entry)
+  Live --> Finished: check_trade at the bell or a perp KO
+  Live --> Finished: void_trade (120 s past the bell)
+  Open --> Finished: void_trade (never started)
+  Open --> Cancelled: cancel_trade (120 s, never delegated)
+  Finished --> Settled: settle_trade (Magic Action)
+  Settled --> [*]
+  Cancelled --> [*]
+```
+
+1. **`open_trade`** (Solana, the player signs; the sponsor pays). The stake moves into the trade vault and the house
+   moves the **cover**, the trade's maximum win, next to it. The stake counts toward the player's on-chain daily limit.
+2. **`delegate_trade`** hands the trade to the pinned rollup validator.
+3. **`start_trade`** (rollup) reads the entry from the desk's price account for that market and starts the clock. A
+   yes/no call's strikes are fixed here, relative to the entry.
+4. **`check_trade`** (rollup) at the bell scores it. The player's app sends it; Clashy's crank script checks any trade
+   the app left 10 s after its bell. Unlike duels, trades do not schedule a MagicBlock crank.
+5. When it is finished, the trade is committed and undelegated with a **Magic Action** that runs **`settle_trade`** on
+   Solana: the player gets the payout, the fee goes to the treasury, and the rest of the vault goes back to the house.
+   If the action does not land, the app settles by hand after 8 s, and the crank backs that up.
+
+`void_trade` (anyone, on the rollup) refunds a trade stuck 120 s past its bell, or one that never started. `cancel_trade`
+(anyone, on Solana) refunds a trade that was never delegated, 120 s after it opened. Both return the stake in full and
+the cover to the house.
+
+```ts
+// app/src/chain/game-trade.ts (trimmed)
+await progs.base.methods
+  .openTrade(new BN(nonce), game, KIND[call.kind], coin, sideOf(call), lev, offset, band, Math.round(lenSecs), new BN(stake))
+  .accountsPartial({ player: wallet, payer: sponsor, trade, vault: TP.vault(trade), playerUsdc: usdcAta(wallet), usdcMint: USDC_MINT, house: TP.house })
+  .rpc();
+await progs.base.methods.delegateTrade(wallet, new BN(nonce)).accountsPartial({ payer: sponsor, trade }).rpc();
+await progs.er.methods.startTrade().accountsPartial({ signer: wallet, trade, price }); // on the rollup
+```
+
+## Pricing and the edge
+
+All of this is integer math on chain (`math.rs`), mirrored exactly in `app/src/games/kit/trade-call.ts` so the app can
+quote a trade, or refuse it, before sending it.
+
+**Perp.** Cover = the stake (the most a capped perp can win). P&L = leverage x the move, capped at plus or minus 100%.
+The **fee is the edge (3%) on profit only**: a losing or flat perp pays no fee.
+
+**Yes/no.** The win chance `p` comes from a zero-drift normal model. The desk stores each market's 60-second volatility
+σ, measured from Coinbase 1-minute candles by `desk-setup.ts`, and scales it by the square root of the round length.
+- `ABOVE`: p(yes) = Φ(-offset / σ). `INSIDE`: p(yes) = 2Φ(band / σ) - 1.
+- The multiplier is the fair 1/p less the edge, capped at the desk's maximum (10x on devnet), and at least 1x.
+- Calls with a win chance outside 5% to 95% are refused (`BadOdds`), so a far-off strike is never sold cheap.
+- Cover = stake x (multiplier - 1).
+- A market with no measured volatility refuses yes/no calls (`NoVol`); perps still trade there.
+
+`open_trade` also refuses a trade the house vault cannot cover (`HouseShort`). The admin can take free USDC out with
+`withdraw_house`; open trades are safe because each one's stake and cover sit in its own vault.
+
+## The 36 markets
+
+`chain/markets.json` lists them in desk order (a trade names its market by index):
+- **34 MagicBlock oracle feeds** on the rollup (Pyth Lazer), each the PDA of `["price_feed", "pyth-lazer", <id>]` under
+  `PriCems5…`: SOL, BTC, ETH, AAPL, AAVE, ADA, AVAX, BNB, BONK, DOGE, ENA, FARTCOIN, HYPE, JUP, LINK, LTC, NEAR, NVDA,
+  ONDO, PENGU, PEPE, RENDER, SHIB, SUI, TAO, TRUMP, TSLA, UNI, USELESS, WIF, XAG, XAU, XRP, ZEC.
+- **2 Clashy crank feeds:** SPY and GOOGL.
+
+Trades store each feed's raw price mantissa. P&L and strikes are relative, so a coin priced in millionths of a dollar
+keeps full precision; the app scales prices for display with each market's exponent. Game symbols map onto desk
+markets (kBONK is the same relative move as BONK, GOLD is XAU).
+
+## Settlement happens on the rollup
+
+The trade lives on the rollup from `start_trade` to the finishing `check_trade`, so the entry, the bell price and any
+knockout are read from MagicBlock's oracle there, for free and without the player online. Only the money moves on
+Solana: once at `open_trade` and once at `settle_trade`. Every trade emits `TradeFinished` (prices, P&L, payout,
+knockout, voided) and `TradeSettled` (payout, fee, amount back to the house) for the receipt.
+
+## A worked example: 5 USDC, SOL long at 10x, 60 seconds
+
+Numbers follow `perp_payout` in `math.rs` (edge 300 bps) and the hedge sizing in `chain/scripts/phoenix/hedge.ts`
+(notional = stake x leverage). SOL is at 70.70 USD at the start.
+
+| Step | Player | Trade vault | House | Venue leg (Phoenix) |
+|---|---|---|---|---|
+| `open_trade` | pays 5 | 10 (5 stake + 5 cover) | locks 5 cover | · |
+| `start_trade` (live) | · | 10 | · | hedger buys 50 USD of SOL-PERP long, 70 lots of 0.01 SOL |
+| Bell: SOL **+1%** | P&L +10%: gross 5.50, fee 3% of the 0.50 profit = 0.015, **receives 5.485** | emptied | gets 4.515 back, so −0.485 on the trade | the long closes at +0.50 |
+| Bell: SOL **−1%** | P&L −10%, **receives 4.50**, no fee | emptied | gets 5.50 back, +0.50 | the long closes at −0.50 |
+| SOL **−10%** (knockout) | P&L −100%, **receives 0** | emptied | gets 10 back, +5 | the long closes at −5 |
+
+In every row the house's result on the trade and the venue leg cancel, so the house stays flat. What is left is the
+3% fee on winning trades, minus Phoenix's taker fees on the hedge (about 0.07% of notional in and out: about 0.035
+USD on 50 USD, `docs/proof/phoenix-sim.json`) and the MagicBlock session fee the sponsor pays. On small trades that
+margin is thin or negative; see [Business model](/business/model/) for why players' own venue orders with a builder
+code are the planned default.
+
+## The venue leg
+
+After a trade goes live, the hedger (`chain/scripts/phoenix-hedger.ts`) builds the matching order on a real Solana
+venue, chosen by `chain/scripts/venues/route.ts`: Phoenix perps for listed markets, Jupiter spot for meme longs Phoenix
+does not list, Pacifica for their shorts and for gold and silver, Jupiter Prediction for 5 and 15-minute BTC/ETH
+up/down rounds, and a Phoenix delta hedge for other yes/no calls.
+
+<Aside type="caution">
+On devnet the hedger runs in **simulate** mode: it builds each venue order and runs it through `simulateTransaction`
+on mainnet; nothing is signed or sent. Live mode needs a funded Phoenix trader on mainnet and shows "Setup required"
+until then. Making a call the player's own venue order by default is planned.
+</Aside>
+
+## Tests
+
+| Suite | Result |
+|---|---|
+| Program unit tests, including trade pricing, payouts and the 5 to 95% refusal | 19/19 pass |
+| App pricing mirror (`app/tests/trade-call.test.ts`) | 5/5 pass |
+| On-chain trades (`chain/tests/trades.test.ts`): a 10x perp with exact P&L and fee, an ends-above call at 1.94x, a band priced from volatility, refusals, no early cancel, the house withdrawal | 6/6 on devnet and on the local MagicBlock stack (Nov 29) |
+
+Source: [`TESTING.md`](https://github.com/nickthelegend/clashy/blob/main/TESTING.md).
+
+<LinkCard title="Which games can take a trade" href="/game/game-kit/#which-games-can-take-a-real-trade" />

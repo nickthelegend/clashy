@@ -1,0 +1,81 @@
+---
+title: Jupiter Prediction
+description: How a 5 or 15 minute "BTC/ETH ends above its start" call buys the same outcome in a live Jupiter Prediction Up/Down round.
+sidebar:
+  order: 5
+---
+import { Aside } from '@astrojs/starlight/components';
+
+Jupiter Prediction lists live crypto "Up or Down" rounds for BTC and ETH on 5 and 15 minute clock windows (Polymarket
+markets, IDs like `POLY-7415617-0`). A Clashy call "BTC ends above its start in 5 minutes" is the same bet as buying
+"Up" in the round that opens at the same moment, so the hedger buys that outcome instead of approximating it.
+
+<Aside type="caution">
+Orders are simulated on mainnet; none has been sent. In live mode the code also claims winning positions, which has
+not run.
+</Aside>
+
+## When a call routes here
+
+`routeFor` (`chain/scripts/venues/route.ts`) picks `jupiter-prediction` only when every condition holds:
+
+| Condition | Why |
+|---|---|
+| Kind is "ends above", offset 0 | The round's question is "above the price at the start" |
+| Market is BTC or ETH | The only assets with Up/Down rounds the router reads |
+| Length is a whole number of minutes, and a live round has the same length (5 or 15) | Same horizon |
+| The round opened within **20 s** of the game round's start | Same strike: rounds settle on Chainlink's price at the window's start |
+| The round closes more than 30 s from now | Time to fill |
+
+The side maps directly: a "yes" buys **Up**, a "no" buys **Down**. The number of shares is the call's payout
+(stake × multiplier), capped at `CLASHY_PHOENIX_MAX_USD`, because one winning share pays one dollar. Anything that misses a
+condition (a 60-second round, an offset strike, a game round that started off the window, a window about to close) falls
+back to the [Phoenix delta hedge](/trading/phoenix-perps/).
+
+## Aligning a call to a window
+
+Rounds run on fixed clock windows (for 5 minutes: :00, :05, :10…). A game round is only the same bet if it starts on
+the window's open. The end-to-end test shows how:
+
+1. Compute the next 5-minute boundary.
+2. Open the game trade (`open_trade`) about a minute before it. Not earlier: the crank cancels a trade that is not
+   started within 120 s of opening (`TRADE_SETUP_SECS` in `chain/scripts/crank.ts`).
+3. Call `start_trade` just after the boundary, so the entry price is taken on the window's open.
+
+Jupiter's live list can lag a new round by a few seconds. When the hedger sees a call with the prediction shape that
+doesn't match a round yet, it waits up to 45 s after the start, refreshing the list, before falling back.
+
+Today only the end-to-end test aligns its rounds this way. Scheduling 5 and 15 minute games on the window in the app
+is possible with the same rule but is not built.
+
+## Reading rounds and placing the order
+
+`chain/scripts/venues/jupiter.ts`:
+
+- `upDownRounds()` reads `/prediction/v1/events?filter=live&category=crypto&includeMarkets=true`, keeps events titled
+  "Bitcoin … Up or Down" or "Ethereum … Up or Down" with a `5m` or `15m` tag, and returns each round's open and close
+  times, the Up and Down market IDs and their prices.
+- `predictionOrder()` posts to `/prediction/v1/orders` to buy YES shares of the chosen outcome with USDC. Jupiter returns
+  an unsigned transaction that creates the order and its escrow; Jupiter's keeper then fills it on the venue.
+- The deposit is shares × the outcome's price, with Jupiter's 5 USDC minimum.
+- In live mode the signed order goes through `/prediction/v1/execute`. Two minutes after the window closes, the hedger
+  requests a claim transaction (`/prediction/v1/positions/<position>/claim`) and sends it. A losing position has
+  nothing to claim and is closed in the journal.
+
+In simulate mode the order transaction runs through `simulateTransaction` as the
+[simulate-as wallet](/trading/jupiter-spot/#the-simulate-as-wallet).
+
+## The hosted run
+
+From `chain/evidence/venues-e2e-hosted-nov29.log` (Nov 29, hedger on the VPS, simulate mode):
+
+- A 5 USDC "BTC ends above its start" yes, 5 minutes, at a 1.94x multiplier: payout 9.70 USDC.
+- The test waited for the 22:20 UTC window, opened the trade a minute before it, started it on the boundary.
+- The hedger bought **9.7 Up shares** in "Bitcoin Up or Down - November 29, 5:20PM-5:25PM ET", deposit **5.04 USDC**.
+  The order simulated OK.
+
+Two earlier attempts in the same log failed before any order: a devnet setup transaction expired, then the hosted crank
+correctly cancelled a trade the test had opened more than 120 s before starting it. Both are kept in the log, and the
+second is why the test now opens the trade only a minute ahead.
+
+The earlier dry run (`docs/proof/venues-sim.json`) bought 5 USDC of "Up" in the 4:35–4:40 AM ET BTC round, simulated OK.

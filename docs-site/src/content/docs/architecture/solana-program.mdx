@@ -1,0 +1,137 @@
+---
+title: The Solana program
+description: What the Clashy Anchor program owns, how its source is laid out, the design choices behind it, its pinned SDK versions, and how to build and test it.
+sidebar:
+  order: 2
+---
+
+import { Aside, FileTree } from '@astrojs/starlight/components';
+
+The `clashy` program (`FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`) is one Anchor 0.32.1 program with 95
+instructions and 23 account types. It holds every USDC escrow, runs settlement, and carries the MagicBlock hooks
+(delegation, commits, cranks, VRF, private picks, session keys) that let a game run on the rollup.
+
+## What it owns
+
+| Area | Accounts | Instructions (examples) |
+|---|---|---|
+| Admin and prices | `Config`, `PriceFeed` (rollup and base copies), `Keeper` | `initialize`, `update_config`, `set_coin`, `set_er_validator`, `push_price`, `push_base_price` |
+| Players | `Player` (Elo, rank points, streaks), `Profile` (handle, limits, day streak), `Handle`, `Registry` | `init_player`, `create_profile`, `set_limits`, `take_break` |
+| Knockout duels | `Duel`, `Pick`, the duel's USDC vault | `open_duel`, `join_duel`, `request_coin_roll`, `lock_pick`, `start_private_duel`, `tick_duel`, `settle_duel` |
+| Royale | `Tournament` and its vault | `create_tournament`, `call_round`, `tick_round`, `settle_tournament` |
+| Squads and wars | `Clan`, `Member`, `Proposal`, `Vote`, `ClanPosition`, `War`, the clan chest | `create_clan`, `propose`, `vote`, `declare_war`, `settle_war` |
+| Game trades | `Desk`, the house vault, `GameTrade` and its vault | `open_trade`, `start_trade`, `check_trade`, `settle_trade` |
+| Social on the rollup | `Board` (calls feed), `Channel` (squad chat) | `post`, `like`, `post_message` |
+| Savings | `Stash`, `Holding`, the Stash vault | `stash_save`, `stash_withdraw`, `stash_invest`, `stash_sell` |
+
+Every instruction, with its accounts and arguments, is on [Instructions](/reference/instructions/). Every account
+layout is on [Accounts](/reference/accounts/). PDA seeds are on [Accounts and PDAs](/architecture/accounts-and-pdas/).
+
+## Source layout
+
+<FileTree>
+- chain/programs/clashy/
+  - Cargo.toml
+  - src/
+    - lib.rs instructions, account contexts and helpers (about 4,000 lines)
+    - state.rs account structs and status constants
+    - constants.rs seeds, limits, timeouts, MagicBlock program ids
+    - error.rs `ClashyError`
+    - math.rs P&L, rake split, Elo, coin pick, prediction odds
+    - price.rs reads Clashy feeds and MagicBlock oracle accounts
+</FileTree>
+
+`lib.rs` is marked `#[ephemeral]` (MagicBlock's macro, which adds the `process_undelegation` callback) on top of
+`#[program]`. Account contexts that delegate carry `#[delegate]` and mark the delegated account with `del`; contexts
+that commit carry `#[commit]`, which appends the `magic_program` and `magic_context` accounts.
+
+## Design choices
+
+**Escrow only.** The program holds stakes and pays them out by rule; it never decides a result off chain. In a duel,
+a Royale or a war, the players' own stakes form the pot. In a game trade the house desk is the counterparty, but its
+side is not a promise: `open_trade` moves the trade's maximum win from the house vault into the trade's own vault
+before the round starts, so every payout is fully covered.
+
+**PDA-owned vaults.** Every escrow, chest, pot and the house vault is a USDC token account whose authority is one PDA,
+`auth` (seeds `["auth"]`). Only the program can sign for it (`pay_out` and `close_vault` sign with `["auth", bump]`).
+Payouts sweep the vault's actual balance on the final move, so a stray deposit cannot block a refund.
+
+**The payer is never the source of a stake.** Instructions take a separate `payer` signer (the sponsor in the app)
+for rent and fees. Stakes always come from the player's own USDC token account, signed by the player. Each escrow
+records its `rent_payer`, and its rent goes back to that key when the vault closes.
+
+**Admin role.** `Config.authority` is the admin. Only it can run `initialize`, `update_config`, `set_coin`,
+`set_er_validator`, `set_vrf_queue`, the feed and board setup and delegation, the desk setup (`init_desk`, `set_desk`,
+`set_market`), `withdraw_house`, `init_keeper`, `delegate_keeper` and `admin_undelegate`. `update_config` can change
+the rake (up to 10%), the treasury, the crank key and `vrf_required`. The program is upgradeable by one deployer key;
+a Squads multisig is the mainnet plan and is not done.
+
+**Crank role.** `Config.crank` is a separate key that can only call `push_price` (rollup feeds) and `push_base_price`
+(Solana feeds). `initialize` and `update_config` refuse a crank key equal to the admin (`CrankIsAdmin`), so the
+always-on crank process never holds the admin key.
+
+**Rake.** `Config.rake_bps` is capped at `MAX_RAKE_BPS` = 1,000 (10%). Devnet runs 300 (3%). The rake is taken from
+the pot when a duel, war or Royale has a winner (and on a forfeit in `abort_duel`); ties and voided games are refunded
+with no rake. Game trades use the desk's `edge_bps` instead (also capped at 10%; 300 on devnet), taken from a perp's
+profit and priced into a prediction's multiplier.
+
+**`vrf_required`.** When true (devnet, mainnet), coins are rolled only by MagicBlock VRF: `reveal_seed` (the
+commit-reveal fallback) and a Royale with a fixed coin are refused with `VrfRequired`. When false (a local stack
+without a VRF oracle) the two-seed commit-reveal roll is allowed. See [VRF](/magicblock/vrf/).
+
+**Pinned rollup validator.** Every delegation goes to `Config.er_validator`, set by the admin with
+`set_er_validator`. A player can never pick the validator (`NoValidator` if none is pinned).
+
+**Player limits on chain.** Every stake passes `check_stake`: the player's self-imposed break, their daily limit
+(50 USDC by default; lowering applies at once, raising waits a day) and the day streak. No app can stake past them.
+
+## SDK versions
+
+| Dependency | Version | Note |
+|---|---|---|
+| `anchor-lang`, `anchor-spl` | 0.32.1 | `init-if-needed`; SPL Token and Token-2022 |
+| `ephemeral-rollups-sdk` | `=0.18.0` with `anchor-compat`, `vrf`, `crank`, `access-control` | Pinned exactly |
+| `session-keys` | `=3.1.1` (`no-entrypoint`) | MagicBlock session keys (`gpl_session`) |
+| Rust toolchain | 1.89.0 | `chain/rust-toolchain.toml` |
+| TypeScript | `@coral-xyz/anchor` 0.32.1, `@magicblock-labs/ephemeral-rollups-sdk` 0.18.0 | `chain/package.json` |
+
+**Why 0.18.0 is pinned.** It is the last `ephemeral-rollups-sdk` release that keeps `anchor-compat` (Anchor 0.32)
+and runs on MagicBlock validator 1.x (mainnet and the devnet TEE) and 2.0. Version 0.20 needs Anchor 1.2 and drops
+`anchor-compat`, so moving to it means moving the whole program to Anchor 1.2 first.
+
+<Aside type="note">
+SDK 0.18 has one known trap, fixed in Clashy's code: its `#[vrf_callback]` macro evaluated a const fn at run time,
+which cost over 200,000 compute units and made every callback fail. The program declares a compile-time
+`VRF_IDENTITY` instead. Details on [VRF](/magicblock/vrf/).
+</Aside>
+
+## Build and test
+
+```bash
+cd chain
+npm install
+anchor build                                   # chain/target/deploy/clashy.so and target/idl/clashy.json
+cargo test -p clashy --lib                     # program unit tests: math, odds, payouts, a real oracle account
+bash scripts/localnet.sh                       # base :8999 + MagicBlock rollup :7799 + vrf-oracle; deploys the program
+npx tsx scripts/crank.ts                       # live prices (needed by most suites)
+npx tsx --test --test-concurrency=1 tests/clashy.test.ts
+npx tsx --test --test-concurrency=1 tests/magicblock.test.ts
+npx tsx --test --test-concurrency=1 tests/trades.test.ts
+```
+
+The on-chain suites run the real program against MagicBlock's own validator (1.1.1) as the rollup, the delegation
+program and `vrf-oracle`, on an Agave 4.5.0-beta.0 test validator with devnet's feature set. Nothing on chain is
+mocked; test players hold USDC and 0 SOL. The Nov 26 run was 56 tests in 10 suites, all passing; the Nov 27 unit
+suite has 19 tests. Results and logs are in `TESTING.md` and `chain/evidence/`.
+
+CI (`.github/workflows/ci.yml`) runs the program unit tests and the social server tests on every push to `main`. The
+on-chain suites need the MagicBlock validator stack and are not in CI.
+
+**Size and deploy cost.** The current build is 1,767,536 bytes; at mainnet rent its program data account needs
+8.98 SOL (`docs/proof/mainnet-checks.json`). `scripts/deploy.sh devnet|mainnet` checks the admin balance, deploys and
+runs first-time setup with VRF required; mainnet also needs `CLASHY_MAINNET_GO=yes`.
+
+<Aside type="caution">
+The program has had an internal review of its fund paths (`docs/AUDIT.md`), not an independent audit. The crank,
+keeper, Magic Action, TEE and session-key code added on Nov 25 has not been reviewed yet.
+</Aside>

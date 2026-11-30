@@ -1,0 +1,100 @@
+---
+title: Practice and real money
+description: The three kinds of money in Clashy today - practice money on live prices, devnet test USDC in on-chain rounds, and real money, which stays switched off behind a mainnet-only build flag until legal, geofence and audit gates are met.
+sidebar:
+  order: 5
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Clashy has three kinds of money, and the beta uses only the first two. **Practice money** plays the games on live
+prices and never touches a chain. **Test USDC** plays the real program on Solana devnet and has no value. **Real
+money** exists only in a mainnet build that sets a flag by hand, and no such build is live.
+
+| | Practice money | Test USDC (devnet) | Real USDC (mainnet) |
+|---|---|---|---|
+| Where it lives | on your device | your Privy wallet, the program's escrow accounts | same, on mainnet |
+| Value | none | none | real |
+| On chain | nothing is sent | every stake, move and payout | every stake, move and payout |
+| Used by | 151 games, Practice trading, the bot clash | duels, Royale, squads, wars, game trades | nothing yet |
+| Status | live | live at play.clashy.fun | **off** |
+
+## Practice: live prices, paper money
+
+- **The 151 games** run against Clashy Bot, seven bots or solo, on one shared stream of Phoenix and Pacifica mark
+  prices plus Jupiter data for pump.fun coins ([The game kit](/game/game-kit/)).
+- **vs Clashy Bot** (`/practice/clash`) is the real 60-second clash with practice money: SOL, BTC or ETH, a classic
+  clash or perps at 5x to 50x, stakes of 5 to 100. Its live price is the same rollup feed real clashes settle on, and the
+  bot takes the other side of your call.
+- **Practice trading** is paper trading on live markets: tokenized stocks, crypto, pump.fun memes and perps on Jupiter
+  Perps, Phoenix and Pacifica. Order-book trades fill level by level against the real book, with live fees and funding.
+
+The practice book starts at **$10,000** and is stored on the device (AsyncStorage), one per wallet, or one per device
+when signed out (`app/src/chain/practice.ts`). Because results are worked out on the device, practice results carry no
+prizes.
+
+## Test USDC: the real program, no value
+
+The on-chain modes use a test SPL token on devnet, mint `8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN`, 6 decimals.
+- You get **100 test USDC** from the sponsor relay's faucet when you join (if your balance is under 1), and from the
+  **Test USDC** button in the wallet after that.
+- Limits (`chain/scripts/sponsor.ts`): signed-in users only, one claim per wallet a day, five per IP address an hour,
+  refused once a wallet holds 500 or more. Each first claim makes the sponsor pay for a token account, so an open
+  faucet could drain it.
+- Everything else is real: the escrow, the VRF roll, the TEE picks, the crank, the Magic Action payout and the rake all
+  run exactly as they would on mainnet.
+
+<Aside type="note" title="A game round can do both">
+In a mini-game, the round's own result uses practice money. If you are signed in with a name and hold enough test USDC,
+the game screen also opens a matching **game trade** on devnet with the same stake, shown in the real-trade strip
+under the game. It counts toward your daily stake limit. See [Game trades](/game/game-trades/).
+</Aside>
+
+## How real money is gated
+
+Real money is off in code, not just in policy (`app/src/chain/client.ts`):
+
+```ts
+export const IS_MAINNET = process.env.EXPO_PUBLIC_CLASHY_NET === 'mainnet' || /mainnet/.test(NET.base);
+export const REAL_MONEY = IS_MAINNET && process.env.EXPO_PUBLIC_CLASHY_REAL_MONEY === '1';
+```
+
+- `REAL_MONEY` is true only for a **mainnet** build made with `EXPO_PUBLIC_CLASHY_REAL_MONEY=1` set by hand. A devnet
+  build can never turn it on.
+- Only when it is true does the wallet offer **Add funds** (buying USDC through Privy), and the copy switch from
+  practice to real stakes.
+- `app/env/mainnet.env` and `app/scripts/build-web.sh` leave it off by default; the build script prints a note when it
+  is on.
+- Until the program is deployed on mainnet, a mainnet build shows **Setup required** instead of pretending to work.
+
+**Player protection already in the program:** every stake goes through `check_stake`, which enforces the player's own
+daily limit (50 USDC by default; lowering takes effect at once, raising waits 24 hours) and self-imposed breaks of up to
+30 days that can be extended but never shortened. No app, Clashy's included, can stake past them.
+
+**At sign-in:** the player confirms they are 18 or older and accepts the Terms. The Terms add that a higher local age
+applies where the law sets one.
+
+**Planned before real money:** a geofence by country at sign-in, a lawyer's read on PvP stakes and the house desk,
+fixes for the open audit findings and a paid external audit, a Squads multisig for the upgrade and admin keys, stake
+caps, and a higher minimum stake on mainnet (at least 10 USDC a side is recommended in `docs/MAINNET.md`, because a
+small duel's 3% rake does not cover its SOL costs).
+
+## The staged launch
+
+<Steps>
+
+1. **Public beta on practice money.** All 151 games, Practice trading, chats, squads and the bot clash. Live.
+
+2. **Devnet on-chain showcase.** Duels, Royale, squads, squad wars and game trades on the real program with test USDC
+   and MagicBlock's devnet TEE rollup. Live at play.clashy.fun.
+
+3. **Mainnet deploy, real money still off.** Ready but not deployed: one command after funding one admin address with
+   about 10.4 SOL (mostly program rent) and the house capital. It waits on outside funding.
+
+4. **Real money, small and region by region.** A mainnet build with `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`, only after the
+   gates above. Real-money duels are planned, not built as a product.
+
+</Steps>
+
+Venue orders follow the same rule: on devnet every game trade's venue order is **simulated on mainnet** and never
+sent. The only real venue transactions so far were Phoenix orders on a local fork of mainnet.

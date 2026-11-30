@@ -1,0 +1,156 @@
+---
+title: The hedger
+description: The phoenix-hedger service that watches every game trade, opens its venue position when the round goes live, closes it at the bell and serves the journal over HTTP.
+sidebar:
+  order: 8
+---
+import { Aside } from '@astrojs/starlight/components';
+
+`chain/scripts/phoenix-hedger.ts` is the long-running service that turns game trades into venue positions. It watches
+every `GameTrade` account, asks the [venue router](/trading/venue-router/) where each one goes, opens the position when
+the round goes live, closes it when the round ends, and writes every step to a journal the app reads.
+
+<Aside type="caution">
+The hosted hedger runs in **simulate** mode: orders are built and simulated on mainnet, nothing is sent. Live mode needs
+Clashy on mainnet and a funded Phoenix trader.
+</Aside>
+
+## The loop
+
+Every 3 seconds, `tick()`:
+
+1. Reads every `GameTrade` on the MagicBlock rollup, then on Solana. A delegated trade lives on the rollup until it is
+   committed home; a trade read on Solana is home, so that copy wins.
+2. Reads the desk (for each coin's `volBps`) and Phoenix's live markets.
+3. For a trade with no journal entry: hedges only if it is **live** (`start_trade` has set the entry). A trade still open,
+   or already finished before the hedger saw it, gets no order.
+4. For an open hedge whose trade is finished, settled, cancelled or gone: closes it. Settlement closes the trade account,
+   so a hedge whose trade disappeared between two ticks is still closed.
+5. Band calls get a rebalance check every tick ([delta hedging](/trading/delta-hedging/)).
+
+```mermaid
+sequenceDiagram
+  participant A as App
+  participant R as Rollup / Solana
+  participant H as Hedger
+  participant V as Venue
+  A->>R: open_trade, delegate_trade, start_trade
+  H->>R: read GameTrade (every 3 s)
+  H->>H: routeFor(trade)
+  H->>V: open (simulated or sent)
+  H->>H: journal: open
+  A->>H: GET /hedge/:trade
+  A->>R: check_trade (bell)
+  H->>R: trade finished or gone
+  H->>V: close (reduce-only on Phoenix)
+  H->>H: journal: closed, P&L
+```
+
+## Per venue
+
+| Venue | Open | Close |
+|---|---|---|
+| `phoenix-perp` | IOC market order for the hedge's lots | Same lots, opposite side, reduce-only (live). Simulate mode proves open + close in one transaction |
+| `phoenix-delta` | No order (0 lots) | Rebalanced while live, flattened at the bell |
+| `jupiter-spot` | USDC → token, with the slippage retry | Token → USDC (simulate: one buy-and-sell-back transaction) |
+| `pacifica-perp` | Live: signed market order. Simulate: priced on the live book | Opposite side, reduce-only |
+| `jupiter-prediction` | Buy the outcome's shares | Two minutes after the window closes: claim if it won (live) |
+| `paper` | Journaled as `skipped` with the reason | – |
+
+Phoenix P&L is direction × (exit fill − entry fill) × size, less both taker fees.
+
+In simulate mode a Phoenix close can't always be reduce-only. The stand-in trader may hold its own opposite position in
+that market, and Phoenix refuses a reduce-only order that would add to it (`0x600c`). The hedger checks that trader's
+position and uses a plain order when needed; the journal records which. This is why the hosted SOL close shows
+`reduceOnly=false`.
+
+## Duel legs
+
+Besides game trades, the hedger reads every `Duel` account on the rollup and on Solana. When a duel is live, each
+side becomes a leg keyed `<duel>:<seat>` (0 = creator, 1 = joiner): a perp call of that player's side and leverage on
+the duel's coin, with the duel's stake, routed exactly like a game trade (`duelLegs` in
+`chain/scripts/phoenix-hedger.ts`). The legs open when the duel goes live and close when it finishes, settles or is
+cancelled.
+
+A duel leg is not a house hedge: the duel pot only moves between the two players. It is the player's own position,
+the order flow a builder code earns on. In simulate mode the legs are simulated on mainnet like any hedge; in live
+mode they wait with "Setup required" until players sign their own venue orders (planned), because the house must not
+trade with its own money for a player-vs-player game.
+
+## The journal
+
+Every step goes to `chain/.phoenix/hedges.json`, keyed by the trade's address. It is written to a temporary file and
+renamed, so a crash never leaves half a file. On restart the hedger reloads it and keeps closing open hedges. An entry
+holds the venue, state (`waiting`, `open`, `closed`, `failed`, `skipped`), symbol, side, size, basis, the open and close
+results (signature or simulation slot, fill price, fee, compute units, who it simulated as), rebalances, and P&L.
+
+## HTTP
+
+The status server listens on `CLASHY_PHOENIX_PORT` (default 8792), bound to `CLASHY_PHOENIX_BIND` (default
+`127.0.0.1`), with CORS open for the app.
+
+| Route | Returns |
+|---|---|
+| `GET /status` | Mode, RPC host, trader, registered, collateral, `setupRequired`, `simulateAs`, last check, last error, hedge counts, and the 25 most recent entries |
+| `GET /hedge/<trade>` | That trade's journal entry, or `{ state: "unknown", setupRequired }` |
+| `GET /duel/<duel>` | `{ duel, mode, setupRequired, legs: [creator, joiner] }`: the two duel legs below |
+
+The app's real-trade strip polls `/hedge/<trade>` (`app/src/games/kit/useGameTrade.tsx`, base URL
+`EXPO_PUBLIC_CLASHY_PHOENIX`).
+
+## Modes
+
+`CLASHY_PHOENIX_MODE`:
+
+- **simulate** (default, and the only mode on devnet, because a devnet stake can't back a mainnet position). Orders run
+  through `simulateTransaction` on mainnet. For Phoenix the hedger simulates as a public trader picked from Phoenix's
+  latest SOL, BTC and ETH fills that holds at least 500 USD of collateral and no position (or `CLASHY_PHOENIX_SIM_AS`).
+  For Jupiter it uses a public USDC holder (`CLASHY_USDC_SIM_AS`). It never signs for either.
+- **live**: signs with `CLASHY_PHOENIX_TRADER` and sends. Mainnet only.
+
+## Setup required
+
+Until its inputs are right, `/status` shows `setupRequired` and Phoenix hedges (or every hedge, in live mode) wait with
+`Setup required: …` instead of pretending. The hedger retries setup every tick.
+
+| `setupRequired` | Fix |
+|---|---|
+| `CLASHY_PHOENIX_RPC (a Solana mainnet RPC; …)` | Set a mainnet RPC |
+| `CLASHY_PHOENIX_RPC is not a mainnet RPC` | The genesis hash didn't match mainnet |
+| `Phoenix reports its exchange inactive` | Wait for Phoenix |
+| `live hedging needs Clashy on mainnet …` | Live mode on devnet or a fork |
+| `CLASHY_PHOENIX_TRADER (…)` | Provide the trader keypair file |
+| `Phoenix trader … is not registered …` | `phoenix-trader.ts register` |
+| `… holds X USD of collateral; deposit USDC first` | Under 10 USD: `phoenix-trader.ts deposit` |
+| `no public Phoenix trader with collateral found …` | Set `CLASHY_PHOENIX_SIM_AS` |
+
+Live Pacifica orders also need `CLASHY_PACIFICA_TRADER` ([Pacifica](/trading/pacifica/#live-trader-setup)).
+
+## Caps
+
+`CLASHY_PHOENIX_MAX_USD` (default 250) caps any one hedge's notional across all venues. A binary's delta hedge is also
+capped at 10× its payout. `docs/MAINNET.md` plans 100 USDC of Phoenix collateral at launch.
+
+## Running it
+
+Locally: `npx tsx scripts/phoenix-hedger.ts` from `chain/`, or `--once` for a single tick that prints the state. In
+`docker-compose.yml` it is the `phoenix` service: image `clashy-chain-services`, the journal on the `phoenix-data` volume,
+keys mounted read-only, port 8792 published on the host's loopback only. The hosted beta runs the same service on the VPS
+in simulate mode, next to the relay, crank and indexer.
+
+## The hosted end-to-end run: 5/5
+
+Real game trades on Solana devnet and MagicBlock's TEE rollup, routed by the VPS hedger while the hosted crank ran
+(Nov 29, 22:08–22:25 UTC, `chain/evidence/venues-e2e-hosted-nov29.log`, `TESTING.md`):
+
+| Game trade | Route | Result |
+|---|---|---|
+| SOL 10x long | Phoenix SOL, 70 lots @ 70.73 | Closed at settle |
+| WIF 5x long | Jupiter spot, 25 USD | Sold back at settle |
+| WIF short | Pacifica, 185 WIF @ 0.13505 | Closed at 0.13471 |
+| BTC inside the band | Phoenix delta, payout 8.156 | 0 → 13 → 0 lots, both rebalances OK |
+| BTC 5-minute "above its start" | Jupiter Prediction | 9.7 Up shares, 5.04 USDC |
+
+Two failed prediction attempts before the passing one are kept in the log (a devnet setup expiry, then a trade the
+crank correctly cancelled). The same suite also passed against a local hedger on devnet
+(`docs/proof/venues-e2e-devnet.json`).

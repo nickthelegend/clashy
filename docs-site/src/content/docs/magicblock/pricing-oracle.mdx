@@ -1,0 +1,106 @@
+---
+title: Pricing oracle and price feeds
+description: Where every Clashy price comes from, MagicBlock's real-time pricing oracle on the rollup and Clashy's own crank-pushed feeds, how the program reads and checks them, and the 34 markets live on mainnet-tee.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every Clashy result is a price move, so every price account the program reads is checked for identity, owner,
+layout and freshness. Prices come from two sources: **MagicBlock's real-time pricing oracle**, which republishes Pyth
+Lazer feeds on the rollup, and **Clashy's own `PriceFeed` accounts**, pushed by the Clashy crank for markets the
+oracle does not carry.
+
+## Two sources
+
+| Source | Owner program | Layout | Updated by |
+|---|---|---|---|
+| MagicBlock oracle | `PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd` | Pyth `PriceUpdateV2` (discriminator `[234, 161, 14, 36, 172, 239, 15, 232]`) | MagicBlock, on the rollup |
+| Clashy rollup feed | Clashy, seeds `["feed", [coin]]`, delegated | `PriceFeed { coin, price, updated_at, bump }`, 6 decimals | The Clashy crank, `push_price`, every 1 s |
+| Clashy base feed | Clashy, seeds `["bfeed", [coin]]`, never delegated | Same | The Clashy crank, `push_base_price`, every 5 s |
+
+The crank's inputs are public APIs: Coinbase Exchange's ticker for SOL, BTC and ETH, and Jupiter's price API for the
+tokenized stocks (the xStocks for NVDA, TSLA, AAPL, SPY and GOOGL, which trade on Solana around the clock). A Jupiter
+reading is reused for 5 s; on a rate-limit error the last reading is used only while it is under 30 s old, so stale
+prices are never pushed as fresh. Only `Config.crank` can push.
+
+## Which game reads what
+
+**Duels and Royales** pick a coin from the config's list (`MAX_COINS` = 8): SOL, BTC, ETH, NVDA, TSLA, AAPL, SPY,
+GOOGL. `set_coin` points each one at a price account. On devnet SOL, BTC and ETH point at MagicBlock's oracle
+(`scripts/magicblock-setup.ts`):
+
+| Coin | Devnet oracle account | Pyth Lazer id |
+|---|---|---|
+| SOL | `ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu` | 6 |
+| BTC | `71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr` | 1 |
+| ETH | `5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG` | 2 |
+
+The five stocks keep Clashy's crank-pushed feeds for duels.
+
+**Game trades** read the desk's own market list (`Desk.markets`, up to `MAX_MARKETS` = 48), mirrored in
+`chain/markets.json`: 36 markets, 34 on MagicBlock's oracle (including AAPL, NVDA and TSLA) and 2 on Clashy feeds
+(SPY, GOOGL). The oracle accounts are PDAs `["price_feed", "pyth-lazer", id]` of the oracle program.
+
+**Solana-side reads** (squad trades) use only the coin's base feed: one source, so a captain cannot choose
+whichever of two prices suits them.
+
+## How the program reads a price
+
+`price.rs` has two readers. Both check that the account is the expected one (`FeedMismatch`), that its owner is
+Clashy or the oracle program and its discriminator matches (`FeedInvalid`), that the price is positive
+(`PriceZero`), and that it is fresh (`PriceStale`).
+
+| Reader | Used by | Returns |
+|---|---|---|
+| `read_price` | Duels, Royales, Solana-side reads | The price scaled to `PRICE_SCALE` = 1,000,000 (USD with 6 decimals) |
+| `read_raw` | Game trades | The feed's raw mantissa. P&L and strikes are relative, so the exponent never matters and a coin priced in millionths of a dollar keeps full precision |
+
+**Freshness.**
+
+| Constant | Value | Where |
+|---|---|---|
+| `MAX_ER_PRICE_AGE` | 15 s | Reads on the rollup (duels, Royales, game trades) |
+| `MAX_BASE_PRICE_AGE` | 30 s | Reads on Solana (base feeds) |
+| Future skew | 5 s | A timestamp more than 5 s ahead of the clock is refused |
+
+**The oracle's exponent.** MagicBlock's accounts store the exponent as a positive count of decimals (+8 means
+value × 10^-8), while Pyth's own `PriceUpdateV2` uses a negative one. `oracle_exponent` reads a positive exponent as
+decimals, since no price is quoted in units of 10^8 USD. This was checked against live devnet accounts only, and a
+unit test decodes a real devnet SOL account (`price::tests::reads_a_real_magicblock_oracle_account`).
+
+```rust
+pub fn read_price(account: &AccountInfo, expected: &Pubkey, now: i64, max_age: i64) -> Result<u64> {
+    require_keys_eq!(account.key(), *expected, ClashyError::FeedMismatch);
+    // ... owner = Clashy (PriceFeed) or ORACLE_PROGRAM_ID (PriceUpdateV2) ...
+    require!(price > 0, ClashyError::PriceZero);
+    require!(now - ts <= max_age && ts - now <= 5, ClashyError::PriceStale);
+    Ok(price)
+}
+```
+
+## The 34 markets live on mainnet-tee
+
+`chain/scripts/mainnet-check.ts` read every oracle market twice, 3 s apart, on MagicBlock's mainnet TEE rollup on
+Nov 29, 2026 (`docs/proof/mainnet-checks.json`): **34 updating, 0 unchanged, 0 missing.**
+
+| Group | Markets |
+|---|---|
+| Crypto (29) | SOL, BTC, ETH, AAVE, ADA, AVAX, BNB, BONK, DOGE, ENA, FARTCOIN, HYPE, JUP, LINK, LTC, NEAR, ONDO, PENGU, PEPE, RENDER, SHIB, SUI, TAO, TRUMP, UNI, USELESS, WIF, XRP, ZEC |
+| Stocks (3) | AAPL, NVDA, TSLA |
+| Metals (2) | XAG (silver), XAU (gold) |
+
+SPY and GOOGL have no MagicBlock feed; they are Clashy feeds created at deploy.
+
+## Trust and cost
+
+<Aside type="caution">
+The crank key sets the prices of Clashy feeds (the stocks in duels, SPY and GOOGL in game trades), bounded only by
+the freshness checks. SOL, BTC and ETH come from MagicBlock's oracle. A duel's closing price is the feed at the
+first tick or check after the bell, up to 15 s old.
+</Aside>
+
+The rollup pushes cost nothing. The Solana base-feed pushes are about 0.09 SOL a day, measured on devnet
+(`docs/MAINNET.md`). The planned lever (`docs/SYSTEM-DESIGN.md`) is to read MagicBlock's oracle on the Solana side too
+and retire the base-feed crank; that is not built.

@@ -1,0 +1,114 @@
+---
+title: Addresses
+description: Every public program ID, account, mint and endpoint Clashy uses on Solana devnet, mainnet and the local stack, with the repo file each value comes from.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Public addresses only. Each value is copied from the repo (`docs/DEVNET.md`, `docs/MAINNET.md`, `docs/proof/*.json`, `chain/programs/clashy/src/constants.rs`, `chain/tests/common.ts`, the IDL) or read from the devnet `Config` account on Nov 30, 2026 where the table says so. Explorer links use `https://explorer.solana.com/address/<address>?cluster=devnet` for devnet.
+
+## Clashy program
+
+| | Address | Source |
+|---|---|---|
+| Program (devnet; the same keypair on mainnet, not deployed there yet) | `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` | IDL `address` |
+| IDL | [`/idl/clashy.json`](/idl/clashy.json) (IDL 0.1.0) | `chain/target/idl/clashy.json` |
+
+## Devnet
+
+| Account | Address | Source |
+|---|---|---|
+| Upgrade authority and admin (`Config.authority`) | `6XdpT4cYBZBMMNXnxzoRYWMxtQk3FuooB98bAp79nYbe` | `docs/DEPLOY-RUNBOOK.md`; devnet `Config` |
+| `Config` PDA (`["config"]`) | `2rn1LxUFUYfhxDGXPbeypHR4hsQUJDxivLWz5zQ3Twkg` | `docs/proof/mainnet-dryrun.json` (same PDA on every network) |
+| Crank (`Config.crank`) | `GJQkg2jqPj5wiwrXmusbA2uHfKhA8riV1Go9Y6qsfEty` | devnet `Config`, Nov 30 (`docs/DEVNET.md` shows an earlier crank, `GGeCjD…`) |
+| Treasury USDC account (`Config.treasury`) | `Csrpa8qRimY3E764C2JFCDW8H3bvXJFvYCJszN1Y5f1j` | devnet `Config`, Nov 30 (the rake wallet is `6scuHR…HV3n` in `docs/DEVNET.md`) |
+| Sponsor (fee payer) | `6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M` | the hosted relay's `GET /info`, Nov 30 (always check `/info`) |
+| Keeper PDA (`["keeper"]`) | `TRpZrvYjB4nBqpq36kEzoghkG7RMipuMZirFbXBwyPK` | `docs/DEVNET.md` |
+| Keeper's Magic Action escrow | `FxRMULTCDTT4xXbiwdacGDPtn5J9cM9jK2hqq8Jj13nE` | `docs/DEVNET.md` |
+| Game-trade desk (`["desk"]`) | `9KMvJYYvbCixTwVDjcrFk5MX7RkxDdFMhrna9Hibcav3` | `docs/proof/devnet-trades-nov29.json` |
+| House vault (`["house"]`) | `ruiBKq1jngEVyRDxDCi2A3vuFAAmhew46hYQN4WSHw1` | `docs/proof/devnet-trades-nov29.json` |
+| Test USDC mint (6 decimals, no value) | `8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN` | `docs/DEVNET.md`; `Config.usdc_mint` |
+| Rake | 300 bps (3%) | `Config.rake_bps` |
+| `vrf_required` | `true` | `Config` |
+
+## Price feeds
+
+Coin order is fixed: 0 SOL, 1 BTC, 2 ETH, 3 NVDA, 4 TSLA, 5 AAPL, 6 SPY, 7 GOOGL. The `Config` names one price account per coin, which duels and Royales score against on the rollup:
+
+| Coin | Scoring account | Kind |
+|---|---|---|
+| SOL | `ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu` | MagicBlock oracle |
+| BTC | `71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr` | MagicBlock oracle |
+| ETH | `5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG` | MagicBlock oracle |
+| NVDA | `HewkHvRAEWt8wCHLEEuy1xgCiX2nboJyPzA7u9ZA8FXp` | Clashy feed `["feed", 3]` |
+| TSLA | `AbS4ZkibohpPfiJ8opJKxNgwaufqphyhvc9bjCEBag9i` | Clashy feed `["feed", 4]` |
+| AAPL | `9vJT6HPBpv3LGqCGmXJdWipMb2VniX1JdkkhdEDDMjRm` | Clashy feed `["feed", 5]` |
+| SPY | `Ar7d8uhVZiKG1CxxGmyY3BdHYTiVWRQH6eKuAAWGavxg` | Clashy feed `["feed", 6]` |
+| GOOGL | `HYisc1bJ9WZEN8NrQHkt3o52Ps1TCQtYXz7a3BDYym74` | Clashy feed `["feed", 7]` |
+
+Source: `docs/DEVNET.md`, `docs/proof/mainnet-dryrun.json` and the devnet `Config`. The same mapping is set up on mainnet by the deploy.
+
+The crank also writes a never-delegated Solana base feed for every coin, `["bfeed", coin]`, which Solana-side reads and ClashyBot use:
+
+| Coin | Base feed |
+|---|---|
+| SOL | `5vUbKyPAD5BFoQhi26b4NvstCzMu88n8Gn3zPuofa7HL` |
+| BTC | `CUW786zjRqySMwLYVPuvR2L6J5dSiGQpMaku2YxAcbkj` |
+| ETH | `9ZfQCweSNVuV3VQKGj5AiBAhHUmnnUR8EFvkTVupcPBV` |
+| NVDA | `7GyikcE9mg6UUWe4mMgYD35RCm4HYf47teUGJix2DTu8` |
+| TSLA | `DqHnqtxZ9kRw1yEf8RNpnLpggEKAEf3BVhVf14i2Wuks` |
+| AAPL | `6AEYgg51semspYHu537XbrcT5xEgCb6JnC8bEst8RuRg` |
+| SPY | `Cd5oDUkUcjvugqa3kWZorUSfWQJh6GpzB1pMCPswYBHj` |
+| GOOGL | `EGhXtivcDBqesftCq7AuZTh88H7V9GCc8Gev2rDVmUhr` |
+
+These are PDAs derived from the program id and seeds (computed with `findProgramAddressSync`), so they are the same on every network. See [read a price feed](/agents/read-the-chain/#read-a-price-feed).
+
+The crank prices the stocks from these tokenized-stock (xStocks) mints on Solana mainnet (`COINS` in `chain/tests/common.ts`):
+
+| Coin | Mint |
+|---|---|
+| NVDA | `Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh` |
+| TSLA | `XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB` |
+| AAPL | `XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp` |
+| SPY | `XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W` |
+| GOOGL | `XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN` |
+
+## MagicBlock
+
+| Piece | Address | Networks | Source |
+|---|---|---|---|
+| Delegation program | `DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh` | devnet, mainnet | `constants.rs`; `docs/proof/mainnet-checks.json` |
+| TEE rollup validator identity | `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` | devnet-tee and mainnet-tee (same identity) | `docs/DEVNET.md`, `docs/MAINNET.md` |
+| VRF program | `Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz` | devnet, mainnet | `constants.rs` |
+| VRF base queue | `Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh` | devnet, mainnet | `constants.rs`; `Config.vrf_queue` |
+| Pricing oracle program | `PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd` | devnet, mainnet | `constants.rs` (`ORACLE_PROGRAM_ID`) |
+| Session keys program (`gpl_session`) | `KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5` | devnet, mainnet | `chain/scripts/sponsor.ts`; `docs/proof/mainnet-checks.json` |
+| Regional rollups (not used): as, eu, us | `MAS1Dt9qreoRMQ14YQuhg8UTZMMzDdKhmkZMECCzk57`, `MEUGGrYPxKk17hCr7wpT6s8dtNokZj5U2L57vjYMS8e`, `MUS3hc9TCw4cGC12vHNoYcCGzJG1txjgQLZWVoeNHNd` | mainnet | `docs/proof/mainnet-checks.json` |
+
+## Mainnet (not deployed)
+
+| Piece | Address | Source |
+|---|---|---|
+| USDC (6 decimals) | `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` | `docs/MAINNET.md` |
+| Phoenix perps program | `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih` | `docs/MAINNET.md`, `docs/proof/phoenix-sim.json` |
+| Phoenix Flight (builder-code proxy) | `F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W` | `chain/scripts/phoenix/venue.ts` |
+| Clashy's Phoenix house trader and Flight builder key | `58GaY4jUG5KAnJs8LvnYE9TLEEQGFrtnrg2dzjyGYKij` | `docs/MAINNET.md` |
+| Orca Whirlpool (Stash stock swaps) | `whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc` | `constants.rs` |
+
+The program's PDAs (config, keeper, desk, house, feeds) will have the same addresses on mainnet as on devnet once the deploy creates them. The mainnet program id has no account yet (`docs/proof/mainnet-checks.json`).
+
+## Endpoints
+
+| Network | Solana RPC | Rollup |
+|---|---|---|
+| Devnet | `https://rpc.magicblock.app/devnet` | `https://devnet-tee.magicblock.app` (transactions need an auth token; public reads don't) |
+| Mainnet | a paid mainnet RPC | `https://mainnet-tee.magicblock.app` |
+| Local stack | `http://127.0.0.1:8999` | `http://127.0.0.1:7799` |
+
+The local stack (`chain/scripts/localnet.sh`) uses MagicBlock's local rollup validator `mAGicPQYBMvcYveUZA5F5UNNwyHvfYh5xkLS2Fr1mev` and VRF test queue `GKE6d7iv8kCBrsxr78W3xVdjGLLLJnxsGiuzrsZCGEvb` (`chain/tests/common.ts`).
+
+<Aside type="note">
+Web addresses (the app, the landing, share cards, the relay and hedger hosts) are on [hosting and deploy](/infrastructure/hosting-and-deploy/) and [HTTP endpoints](/agents/http-endpoints/).
+</Aside>

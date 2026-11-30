@@ -1,0 +1,98 @@
+---
+title: Business model
+description: How Clashy plans to earn - builder fees on routed trades first, then sponsored seasons, rake and cosmetics - with honest unit economics and labelled assumptions.
+sidebar:
+  order: 1
+---
+import { Aside } from '@astrojs/starlight/components';
+
+Clashy owns the game; the venues own the trade. Clashy plans to earn mainly from builder fees on the orders it routes to
+Solana venues, so it needs no balance sheet, no custody and no risk desk.
+
+<Aside type="caution" title="Status, Nov 30, 2026">
+No users and no revenue yet. Clashy is a public beta on Solana devnet with test USDC. Everything on this page about
+revenue is a plan. Mainnet launches when outside funding covers the deploy (about 10.4 SOL) and house capital.
+</Aside>
+
+## Who does what
+
+| Layer | Run by | What it is |
+|---|---|---|
+| The game | Clashy | Rounds, duels, Royales, squads, clan wars, knockouts, ranks, share cards and the app. Scoring runs in Clashy's program on the MagicBlock rollup |
+| The trade | Phoenix, Pacifica, Jupiter | The real position: matching, margin, liquidation and custody of collateral |
+| The link | Clashy's [router](/trading/venue-router/) | Turns "SOL long, 10x, 60 s" into the right venue order and closes it at the bell |
+
+The split is deliberate for a three-person team: the venues already run the hard, regulated, capital-heavy parts.
+
+## Revenue streams, in launch order
+
+| # | Stream | How it works | When |
+|---|---|---|---|
+| 1 | **Builder fees** on routed flow | Each call is the player's own venue order carrying Clashy's builder code: Phoenix [Flight](/trading/flight-builder-codes/) (Clashy's bps on top of Phoenix's 3.5 bps taker fee, paid in the fill), Pacifica builder codes, Jupiter referral fees on swaps and prediction orders | Mainnet beta |
+| 2 | [Sponsored seasons](/business/seasons/) | Token communities and venues pay to host a meme war or clan season: a prize pool plus a hosting fee | Month 2 |
+| 3 | Duel and Royale rake | 3% of each real-money pot (2% Clashy, 1% to the clan or host), region by region | After legal review |
+| 4 | Cosmetics and season pass | Clay outfits, knockout frames, stickers | Later |
+
+What is built today: the Flight builder fee is proven on a local mainnet fork (9/9 transactions, 5 bps paid on a
+player's buy and close). The program already supports a rake (`rake_bps`, capped at 10% by `MAX_RAKE_BPS`), used on
+devnet with test USDC. Players' own venue orders by default, Pacifica and Jupiter fees, and referral payouts are
+**planned**, not built.
+
+## The house desk stays small
+
+Today every game call is a position against Clashy's house desk, which [the hedger](/trading/the-hedger/) mirrors on a
+venue. Under the plan, the default flips: a perp or spot call becomes the player's own venue order, and the desk stays
+only for calls no venue lists (inside-the-band and 60-second "above" binaries), under small caps. Being the counterparty
+needs risk capital and a risk desk, and raises a bookmaker-licence question, so it is not the business.
+
+## Why builder fees (the evidence)
+
+- Trading front-ends are among the most profitable apps on Solana. Axiom passed $100M revenue four months after launch
+  on a 1% swap fee ([The Block](https://www.theblock.co/post/355676/axiom-exchange-hits-100-million-in-revenue-just-four-months-after-launch)),
+  and runs at about $145M annualized revenue ([DeFiLlama](https://defillama.com/protocol/axiom)).
+- Phantom earned $20.6M from Hyperliquid builder fees alone
+  ([Solana Compass](https://solanacompass.com/news/phantom-tops-hyperliquids-builder-program-with-206m-in-fees)).
+- Solana venues pay front-ends this way: Phoenix Flight ([docs](https://docs.phoenix.trade/builder-codes.md)), Pacifica's
+  builder program ([docs](https://pacifica.gitbook.io/docs/programs/builder-program)) and Jupiter's referral program
+  ([docs](https://developers.jup.ag/docs/tool-kits/referral-program.md)).
+
+None of those front-ends has a game loop; their users stay while they win. Clashy's bet is that rounds, rivals and
+squads give players a reason to come back after a loss, and that each knockout share card markets itself.
+
+## Unit economics, honestly
+
+From the white paper (`docs/whitepaper/clashy-whitepaper.html`):
+
+| Round | Clashy earns | Clashy pays | Fix |
+|---|---|---|---|
+| Routed 60 s round, $20 stake at 10x ($400 notional in and out) | $0.20 at 5 bps | About $0.25 today: one MagicBlock rollup session per round (0.003 SOL) plus fees | One rollup session per player per play session, not per round (planned): cents per round |
+| USDC duel, $1 a side | $0.04 (2% of $2) | About $0.28 (session, VRF, fees) | A mainnet minimum of $10 a side: $0.40 earned |
+| Sponsored season | The hosting fee | Prizes are funded by the sponsor | None needed |
+
+Today a small round loses money. The fixes are a planned change to how rollup sessions are opened and a higher duel
+minimum.
+
+## The path to $10M a year (assumptions)
+
+Every input below is an **assumption**, not a forecast.
+
+- A 60-second 10x round on a $20 stake routes $200 in and $200 out: $400.
+- **Assumption:** an engaged player plays 20 rounds a day, so routes about $8,000 a day.
+- At an average **5 bps** builder fee (Phoenix and Pacifica perps) that is $4 per player per day.
+- $10M a year is about $27,400 a day, so about **7,000 daily players** at that intensity. Fewer if meme spot routes are in
+  the mix: at an assumed 0.5% fee they earn about ten times more per dollar.
+- Seasons and rake add to this without new users.
+
+What has to be true:
+
+- Day-30 retention above about 15%.
+- Each sponsored season brings its own players.
+- Venues keep builder fees open (all three run them today).
+
+## What Clashy does not build
+
+- No exchange, no own liquidity, no custody of player funds outside program escrow.
+- [No token](/business/no-token/).
+- No second chain: Clashy is Solana only.
+
+Sources: the team's business-model memo (Nov 29, 2026) and the white paper (`docs/whitepaper/clashy-whitepaper.pdf`).

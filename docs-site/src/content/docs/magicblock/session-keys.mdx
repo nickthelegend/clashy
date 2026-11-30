@@ -1,0 +1,102 @@
+---
+title: Session keys
+description: How Clashy uses MagicBlock session keys so a player's in-game moves are signed by a short-lived device key instead of their wallet, which instructions accept them, and how the program and relay check them.
+sidebar:
+  order: 7
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A **session key** is a throwaway keypair on the player's device that the player authorizes once, with one wallet
+signature, to act for them in one program for a limited time. Clashy uses MagicBlock's session keys (the
+`gpl_session` program `KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5`, Rust crate `session-keys` `=3.1.1`) so the wallet
+is not asked to sign in the middle of a clash.
+
+## Which instructions accept a session key
+
+| Instruction | Layer | Wallet version | What it does |
+|---|---|---|---|
+| `lock_pick_session` | TEE rollup | `lock_pick` | Locks the player's side and leverage in a private duel ([private picks](/magicblock/private-picks-tee/)) |
+| `call_round_session` | Rollup | `call_round` | Calls up or down for the current Royale round |
+
+These are the only two. Everything that moves money (opening or joining a duel, joining a Royale, opening a game
+trade, withdrawing) still needs the player's wallet signature.
+
+Both share their logic with the wallet versions (`lock_pick_inner`, `call_round_inner`); only the signer check
+differs. In the session versions `signer` is the session key and `player` is the wallet it acts for.
+
+## How the program checks a token
+
+```rust
+fn check_session(token: &SessionTokenV2, token_key: &Pubkey, player: &Pubkey, signer: &Pubkey) -> Result<()> {
+    let (expected, _) = Pubkey::find_program_address(
+        &[SessionTokenV2::SEED_PREFIX.as_bytes(), crate::ID.as_ref(), signer.as_ref(), player.as_ref()],
+        &session_keys::ID,
+    );
+    require_keys_eq!(*token_key, expected, ClashyError::BadSession);
+    require!(token.authority == *player && token.target_program == crate::ID && token.session_signer == *signer, ClashyError::BadSession);
+    require!(Clock::get()?.unix_timestamp < token.valid_until, ClashyError::BadSession);
+    Ok(())
+}
+```
+
+The token account must be owned by the session keys program, sit at the canonical PDA
+`["session_token_v2", Clashy program id, session signer, player]`, name this player as its authority and Clashy as its
+target program, name this signer, and be unexpired. Any mismatch fails with `BadSession`. For `lock_pick_session` the
+Pick's seeds also include `player`, so a session key can only lock its own player's pick.
+
+## How the app creates one
+
+`ensureSession` in `app/src/chain/client.ts`:
+
+1. Generates a fresh session keypair on the device.
+2. Builds a `create_session_v2` instruction for the token PDA above, with `valid_until` 6 hours ahead
+   (`SESSION_SECS`), no SOL top-up.
+3. The player's wallet signs once; the session key signs too; the sponsor pays the token's rent.
+4. The key is kept on the device. Private-duel pick locks and every Royale call are then signed by it.
+
+The sponsor relay pays for the session, but only within strict limits (`chain/scripts/sponsor.ts`):
+
+- only `create_session_v2`, made on Solana;
+- target program Clashy, paid by the sponsor, with the system program;
+- the player and the new session key both sign, and neither is the sponsor;
+- no SOL top-up, and at most one day (`MAX_SESSION_SECS` = 86,400);
+- for `lock_pick_session` and `call_round_session`, account 0 must be the session key and account 1 the player it
+  acts for, and the relay checks the token before co-signing.
+
+```mermaid
+sequenceDiagram
+  participant W as Player wallet
+  participant D as Device session key
+  participant Rl as Sponsor relay
+  participant S as Solana
+  participant R as Rollup
+  W->>Rl: create_session_v2 (signed once)
+  Rl->>S: co-sign as fee payer
+  D->>Rl: lock_pick_session / call_round_session
+  Rl->>R: co-sign, send
+```
+
+## Why
+
+On the web, Privy's embedded wallet already signs game transactions without a prompt. Session keys make the same true
+for any wallet that would prompt, and keep the player's main key out of the many rollup moves a Royale needs (a
+3-player devnet Royale made 21 `CallRoundSession` calls). The token's narrow scope (one program, one signer, a few
+hours) limits what a leaked device key could do: it can lock a pick or make a Royale call, and it cannot move USDC.
+
+<Aside type="note">
+The six-hour lifetime and the one-day relay cap are Clashy's choices, set in `client.ts` and `sponsor.ts`. The
+program itself enforces only `valid_until`.
+</Aside>
+
+## Evidence
+
+| Run | Result | Log |
+|---|---|---|
+| Devnet, cranked Royale test | Player 1's round calls made with a session key (the log does not print them) | `chain/evidence/devnet-mb-test.log` |
+| Devnet, through the app | Duel `3qa893zcqdm9WpPAGJMdjfxZqUXFvhr1U2A2ZdHwuT8t`: both picks landed as `LockPickSession` | `docs/MAGICBLOCK.md` |
+| Devnet, through the app, Nov 26 | 3-player Royale with 12 session-key calls | `chain/evidence/devnet-proof-nov26.md` |
+| Devnet, through the app, Nov 27 | 3-player Royale with 21 `CallRoundSession`; private SOL duel with 2 `LockPickSession` | `chain/evidence/devnet-proof-nov27-royale.txt`, `devnet-proof-nov27-ios-duel2.txt` |
+
+The session-key instructions were deployed on devnet in upgrade `2bfRV8kM…` (Nov 25). The session keys program is
+executable on mainnet (`docs/proof/mainnet-checks.json`).

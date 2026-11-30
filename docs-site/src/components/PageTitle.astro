@@ -1,0 +1,17 @@
+---
+// The page title plus two agent-friendly links: the page as raw Markdown, and the whole docs as one file.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+const id = Astro.locals.starlightRoute.id;
+const md = id === '' || id === 'index' ? '/index.md' : `/${id.replace(/\/$/, '')}.md`;
+---
+<Default />
+<div class="clashy-agent-links">
+  <a href={md}>View as Markdown</a>
+  <span aria-hidden="true">·</span>
+  <a href="/llms-full.txt">All docs for LLMs</a>
+</div>
+<style>
+  .clashy-agent-links { display: flex; gap: 0.5rem; align-items: center; margin-top: 0.75rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+  .clashy-agent-links a { color: var(--sl-color-gray-2); text-decoration: none; border-bottom: 1px dashed var(--sl-color-gray-4); }
+  .clashy-agent-links a:hover { color: var(--sl-color-white); }
+</style>

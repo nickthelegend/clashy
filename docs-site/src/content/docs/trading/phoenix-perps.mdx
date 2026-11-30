@@ -1,0 +1,122 @@
+---
+title: Phoenix perps
+description: How Clashy registers, funds and trades a Phoenix perps account with the Rise SDK, and how every order is proven without money.
+sidebar:
+  order: 2
+---
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Phoenix is Ellipsis Labs' on-chain perps order book on Solana mainnet (program `EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih`).
+It is Clashy's main venue: 30 of the desk's 36 markets route there. Clashy talks to it through the Rise SDK
+(`@ellipsis-labs/rise` 0.7.10) and Phoenix's REST API at `perp-api.phoenix.trade`.
+
+<Aside type="caution">
+No real Phoenix order has been sent. Every flow below has run through `simulateTransaction` on mainnet, and as real
+transactions on a local mainnet fork. Live mode waits on a funded house trader.
+</Aside>
+
+## One module, no signing
+
+`chain/scripts/phoenix/venue.ts` reads the API and **builds unsigned instructions**. It never signs or sends. Three
+callers sign or simulate what it builds:
+
+| Caller | What it does with the instructions |
+|---|---|
+| `chain/scripts/phoenix-hedger.ts` | Signs with the house trader key in live mode; simulates otherwise |
+| `chain/scripts/phoenix-sim.ts` | Simulates on mainnet with signature checks off |
+| `chain/scripts/phoenix-fork/run.sh` | Sends them as real transactions on a local mainnet fork |
+
+Every instruction passes an allow-list in `web3()`. Only Phoenix, Ember (Phoenix's USDC converter), Flight, SPL Token,
+the associated-token program, System and Compute Budget may appear. If the API ever returns another program, the build
+throws instead of signing it.
+
+## Register a trader
+
+Phoenix's exchange is gated: a trader account needs an onboarder's signature. Clashy uses Phoenix's **no-referral
+onboarding**:
+
+<Steps>
+1. `buildRegister(authority)` posts to `/v1/exchange/build-register-ixs` and gets back the register instructions and
+   the trader PDA (a program-derived address owned by Phoenix).
+2. The trader signs a transaction with those instructions.
+3. `sendRegister()` posts the signed transaction to `/v1/exchange/send-register-ixs`. Phoenix co-signs as onboarder
+   and sends it.
+</Steps>
+
+`docs/MAINNET.md` measured the rent of a live trader account at 0.0382 SOL (5,360 bytes), locked while the account exists.
+
+## Deposit and withdraw
+
+Phoenix's collateral is its own mint. `depositInstructions(authority, usd)` builds an Ember step that converts USDC 1:1
+into that collateral, then Phoenix's `DepositFunds`. `withdrawInstructions` runs the reverse: Phoenix collateral to Ember
+to USDC. Amounts are 6-decimal USDC base units.
+
+## Market orders
+
+`marketOrder()` builds one **immediate-or-cancel** order:
+
+- It walks the live order book for the size and takes the worst price level it touches.
+- It sets the price limit at that level plus slippage (100 bps by default), so a moved book makes the order fail rather
+  than fill badly.
+- The Rise packet builder sets `minBaseLotsToFill` to the full size, so the order is **all-or-nothing**: it fills
+  completely or not at all. Self-trades abort.
+- It refuses markets that are not `active` or are isolated-margin only, and sizes that round below one lot. If the book
+  is too thin it throws "not enough live Phoenix order-book depth".
+
+Sizes are in **base lots**. `lotsFor(symbol, usd)` converts a USD notional at the live mark into whole lots with each
+market's `baseLotsDecimals`. On SOL, 69 lots is 0.69 SOL (the fork run's 50 USD hedge). The k-markets (`kBONK`, `kPEPE`,
+`kSHIB`) have negative lot decimals, so their sizes are whole units.
+
+**Closes are reduce-only.** In live mode the hedger closes with `OrderFlags.ReduceOnly`, so a close can only shrink the
+position, never flip it.
+
+```ts
+import * as phx from './phoenix/venue.ts';
+
+const { lots } = await phx.lotsFor('SOL', 50);           // 50 USD at the live mark
+const open = await phx.marketOrder({ authority, market: 'SOL', side: 'long', lots });
+const close = await phx.marketOrder({ authority, market: 'SOL', side: 'short', lots, reduceOnly: true });
+```
+
+## Compute budget and fees
+
+`transaction()` builds a v0 transaction with a compute-unit limit (600,000 by default; the hedger asks for 1,400,000)
+and a priority fee. A simulated open and close in one transaction used up to 1,305,051 CU in `phoenix-sim.json`. The fee is the 75th percentile of
+`getRecentPrioritizationFees` on the transaction's writable accounts, clamped to 1,000–200,000 micro-lamports.
+
+Measured on the fork: register 24,783 CU, deposit 35,237 CU, a SOL market buy 167,298 CU, its reduce-only close 175,405 CU.
+Phoenix's taker fee is 3.5 bps (`docs/VENUES.md`).
+
+## Simulation mode
+
+`simulate()` first checks the RPC's genesis hash is mainnet's, then calls `simulateTransaction` with `sigVerify: false`
+and `replaceRecentBlockhash: true`. Phoenix's real program runs against live mainnet accounts and nothing is sent. To
+simulate as a trader with collateral, the hedger picks a public Phoenix trader seen in the latest fills (it never signs
+for that wallet). See [the hedger](/trading/the-hedger/#modes).
+
+## The house trader CLI
+
+`chain/scripts/phoenix-trader.ts` manages the house's own Phoenix account. It prints addresses and signatures only. Every
+transaction is simulated on mainnet first and not sent if the simulation fails. Anything that moves money needs
+`CLASHY_MAINNET_GO=yes`.
+
+| Command | Does |
+|---|---|
+| `status` | SOL balance, Phoenix state, collateral, open positions |
+| `register` | No-referral onboarding (about 0.04 SOL of rent) |
+| `deposit <usd>` / `withdraw <usd>` | Moves USDC collateral |
+| `builder <bps>` | Registers this trader as Clashy's [Flight builder](/trading/flight-builder-codes/) |
+
+```bash
+CLASHY_PHOENIX_RPC=<mainnet RPC> CLASHY_PHOENIX_TRADER=<keypair file> npx tsx scripts/phoenix-trader.ts status
+```
+
+## Proofs
+
+| Proof | Result |
+|---|---|
+| `docs/proof/phoenix-sim.json` (`chain/evidence/phoenix-sim-nov29.log`) | Mainnet simulation, Nov 29: register, deposit 50 USDC, seven game-trade hedges each opened and closed in one transaction (SOL 70 lots, BTC 4, ETH 30, NVDA 199, FARTCOIN 324, kBONK 121, a SOL yes/no at 147 lots), withdraw. **10/10**, plus 2 skipped by design (Phoenix GOLD is isolated-only; a band call has no direction at entry) |
+| `docs/proof/phoenix-fork.json` (`chain/evidence/phoenix-fork-flight-nov30.log`) | Local mainnet fork: register, deposit, buy the hedge of a 10x SOL trade (69 lots), close it reduce-only, then the [Flight](/trading/flight-builder-codes/) steps. **9/9** real transactions |
+
+The fork needs two documented patches: the global config's acknowledged restart slot is set to 0 to match the local
+validator's `LastRestartSlot` sysvar, and Phoenix's onboarder Permission account is copied to a throwaway onboarder key.

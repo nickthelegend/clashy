@@ -1,0 +1,101 @@
+---
+title: Private picks in the TEE
+description: How Clashy seals each player's long or short inside MagicBlock's Private Ephemeral Rollup with ephemeral permissions, and exactly what is and is not private.
+sidebar:
+  order: 2
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+In a duel both players call the same coin, so neither may see the other's side before the start. Clashy keeps each
+pick in its own `Pick` account inside MagicBlock's **Private Ephemeral Rollup** (PER): a rollup validator running in
+a TEE (trusted execution environment, hardware that runs code in isolation), which filters every read by the
+account's permission. Only the pick's owner can read it until `start_private_duel` makes both public.
+
+## The flow
+
+<Steps>
+
+1. **`open_private_picks`** (Solana, sponsor pays). For a `MATCHED` or `ROLLED` duel with no commit-reveal picks yet,
+   it creates `Pick` accounts at `["pick", duel, creator]` and `["pick", duel, joiner]`, and sends each one the rent
+   of its future permission account (`EphemeralPermission::size_of(1)`), so the Pick can pay for it on the rollup.
+
+2. **`delegate_private_duel`** (Solana, a player). A `ROLLED` duel and both Picks are delegated to the pinned TEE
+   validator in one instruction.
+
+3. **`lock_pick`** (TEE rollup, the player) or **`lock_pick_session`** (signed by the player's
+   [session key](/magicblock/session-keys/)). On the first lock it creates the Pick's ephemeral permission through
+   MagicBlock's permission program, `is_private: true`, with that player as the only member (flags
+   `AUTHORITY | TX_LOGS | TX_BALANCES | TX_MESSAGE`). Then it writes side (1 long, 2 short) and leverage (1 to 100)
+   and sets `locked`. A second lock is refused (`AlreadyDone`). The Pick's seeds include the signer, so a player can
+   only ever write their own Pick.
+
+4. **`start_private_duel`** (TEE rollup, either player or the sponsor). It refuses until both Picks are locked
+   (`CommitsPending`). Then it flips both permissions public (`is_private: false`, no members), copies both sides and
+   leverages into the duel, reads the entry price, sets the duel `LIVE`, schedules the
+   [crank](/magicblock/cranks/) that ticks it every second, and commits and undelegates both Picks (the keeper
+   signs). The duel stays on the rollup.
+
+5. **`close_pick`** (Solana, anyone). After the duel is `SETTLED` or `CANCELLED`, each Pick is closed and its rent
+   goes to the duel's `rent_payer`.
+
+</Steps>
+
+If a player never locks, **`abandon_private_duel`** (TEE rollup, anyone) ends a still-`ROLLED` duel 900 s after the
+match (setup plus reveal windows). It is a draw: the duel and both Picks go home, and the settlement Magic Action
+refunds both stakes with no rake.
+
+This replaces four Solana transactions (two commits, two reveals) with one instant, fee-free move per player.
+
+## Accounts a lock touches
+
+| Account | Address |
+|---|---|
+| Pick | `["pick", duel, player]` under Clashy |
+| Permission | `["permission:", pick]` under the permission program `ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1` |
+| Ephemeral vault | `MagicVau1t999999999999999999999999999999999` |
+| Magic program | `Magic11111111111111111111111111111111111111` |
+
+## Auth tokens
+
+The TEE rollup accepts a transaction only with an auth token: a challenge signed by the sender's key, valid 30 days,
+passed as `?token=` on the RPC URL. Reads go through the same check: a connection authenticated as player A sees what
+A's permissions allow. The harness builds one connection per player (`rollupAs(kp)` in `chain/tests/common.ts`):
+
+```ts
+const { getAuthToken } = await import('@magicblock-labs/ephemeral-rollups-sdk');
+const { token } = await getAuthToken(url, kp.publicKey, async (m: Uint8Array) => nacl.sign.detached(m, kp.secretKey));
+const conn = new Connection(`${url}?token=${token}`, 'confirmed');
+```
+
+## What is private, and from whom
+
+| Who | Can read a locked pick before the start? |
+|---|---|
+| The player who locked it | Yes |
+| The rival, reading the Pick account through the TEE | **No.** Checked on devnet: player A's connection read side 1, player B's read nothing (`chain/evidence/devnet-private.log`) |
+| Clashy's sponsor relay | **Yes.** The app's lock is co-signed by the relay, which pays the fee, so the relay sees side and leverage in the transaction |
+| Anyone, after `start_private_duel` | Yes: both picks are public and copied into the duel |
+
+<Aside type="caution" title="Private from the rival, not from Clashy">
+The pick is hidden from the other player until the start. It is not hidden from Clashy's relay. The test checks
+account reads only; it does not check whether the rival could fetch the lock transaction itself. On the local stack
+(not a TEE) the test only checks that the permission account exists.
+</Aside>
+
+## Tests and evidence
+
+`chain/tests/magicblock.test.ts`, "private duel", checks that a player cannot write the rival's Pick, that there is
+no start before both locks, that a locked pick cannot change, that picks are copied into the duel at the start, that
+the duel settles itself, and that the Picks close for their rent. On the TEE it also reads each Pick through each
+player's authenticated connection.
+
+| Run | Result | Log |
+|---|---|---|
+| Devnet TEE, Nov 25 | A sees side 1, B sees nothing | `chain/evidence/devnet-private.log` |
+| Devnet TEE, after the crank-cancel upgrade | 4/4 MagicBlock tests in one run, private duel included | `chain/evidence/devnet-mb-cancel.log` |
+| Through the app, Nov 25 | Private ETH duel: both picks locked in the TEE, B paid 9.70 USDC | `chain/evidence/devnet-proof.txt` |
+| Through the app, Nov 27 | Private SOL duel with 2 `LockPickSession` | `chain/evidence/devnet-proof-nov27-ios-duel2.txt` |
+
+The trails also show a few `StartPrivateDuel` attempts that failed because they were sent before the second lock
+landed; the retry a second later started the duel (`docs/DEVNET.md`).

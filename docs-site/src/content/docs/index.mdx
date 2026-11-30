@@ -1,0 +1,66 @@
+---
+title: Clashy Docs
+description: How Clashy works, from the 60-second round to MagicBlock rollups, Solana escrow and venue routing. Written for players, builders and AI agents.
+template: splash
+hero:
+  title: Trading, played as a game.
+  tagline: Clashy is PvP trading on Solana. Two players or two squads call the same coin, the round runs on MagicBlock’s rollup, it settles in USDC escrow on Solana, and every call can route to a real Solana market. These docs explain every piece.
+  image:
+    file: ../../assets/hero-duo.webp
+    alt: Two clay players facing off over a rising price chart
+  actions:
+    - text: How a round works
+      link: /start/how-a-round-works/
+      icon: right-arrow
+      variant: primary
+    - text: Play the beta
+      link: https://play.clashy.fun
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+
+<Aside type="note" title="Status, November 30, 2026">
+Clashy runs as a public beta on **Solana devnet** with test USDC and MagicBlock’s devnet TEE rollup. Mainnet launches when outside funding covers the deploy and house capital. Clashy has **no token**.
+</Aside>
+
+## The stack at a glance
+
+```mermaid
+flowchart LR
+  P[Player app] -->|signs moves| R[Sponsor relay]
+  R -->|pays fees| S[(Clashy program<br/>on Solana)]
+  S <-->|delegate / commit| MB[MagicBlock rollup<br/>TEE · VRF · cranks]
+  MB -->|Magic Action settle| S
+  S --> H[Hedger + router]
+  H --> V1[Phoenix perps]
+  H --> V2[Jupiter spot + Prediction]
+  H --> V3[Pacifica perps]
+```
+
+## Explore
+
+<CardGrid>
+  <Card title="The game" icon="rocket">
+    Duels, Royales, squads, clan wars and 150+ short games, all built on one engine. [Modes →](/game/modes/)
+  </Card>
+  <Card title="MagicBlock" icon="seti:rollup">
+    Ephemeral rollups, sealed picks in a TEE, VRF coin rolls, cranks and Magic Actions. [Rollups →](/magicblock/ephemeral-rollups/)
+  </Card>
+  <Card title="Trading and routing" icon="random">
+    How a game call becomes an order on Phoenix, Jupiter or Pacifica, and how builder codes pay. [Router →](/trading/venue-router/)
+  </Card>
+  <Card title="For AI agents" icon="seti:json">
+    `llms.txt`, every page as Markdown, the program IDL, and code to read game state on chain. [Agents →](/agents/overview/)
+  </Card>
+</CardGrid>
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="What is Clashy" href="/start/what-is-clashy/" description="The game, the trade and the link between them." />
+  <LinkCard title="Quickstart" href="/start/quickstart/" description="Play your first clash in two minutes, no SOL needed." />
+  <LinkCard title="Architecture overview" href="/architecture/overview/" description="Every component, what it does and where its code lives." />
+  <LinkCard title="Program reference" href="/reference/instructions/" description="All 95 instructions, generated from the IDL." />
+</CardGrid>

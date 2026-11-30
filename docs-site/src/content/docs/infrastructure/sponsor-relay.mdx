@@ -1,0 +1,115 @@
+---
+title: Sponsor relay
+description: How the sponsor relay makes Clashy gasless, co-signing only Clashy's own instructions and paying every fee and rent so a player's wallet holds USDC and nothing else.
+sidebar:
+  order: 1
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+A Clashy player never holds SOL. The sponsor relay (`chain/scripts/sponsor.ts`) is the fee payer of every transaction and the `payer` of every account the program creates, on Solana and on the MagicBlock rollup. It co-signs only transactions it has checked instruction by instruction, so its SOL can be spent on Clashy game actions and nothing else.
+
+## How a sponsored transaction flows
+
+The app builds the transaction with the sponsor as fee payer, the player's wallet signs it, and the relay vets it, adds its own signature and sends it.
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant Wallet as Player wallet (Privy)
+  participant Relay as Sponsor relay
+  participant Chain as Solana or rollup
+  App->>Relay: GET /info (sponsor key)
+  App->>Wallet: sign tx (feePayer = sponsor)
+  Wallet-->>App: partially signed tx
+  App->>Relay: POST /relay {tx, layer} + Privy token
+  Relay->>Relay: vet, authorize, rate limit, fee quote
+  Relay->>Chain: sponsor signs, sendRawTransaction
+  Chain-->>Relay: confirmed
+  Relay-->>App: {sig}
+```
+
+The app side is `sendSponsored` in `app/src/chain/client.ts`. It sets `tx.feePayer` to the sponsor key from `GET /info`, asks the wallet to sign only if the transaction needs the player's signature, and posts the base64 transaction with `layer: 'base'` or `layer: 'er'`.
+
+## What the relay will sign
+
+`vet()` refuses the whole transaction unless every instruction passes one of these rules:
+
+| Program | Allowed | Check |
+|---|---|---|
+| Clashy | Player instructions only (`PLAYER_IXS`: duels, Royales, squads, profiles, Stash, posts, game trades, private picks) | Matched by its 8-byte discriminator from the IDL. Admin, feed, delegation-callback and VRF-callback instructions are not on the list |
+| Clashy, per layer | Rollup-only instructions (`ER_IXS`, such as `start_duel`, `check_duel`, `lock_pick`, `post`) only with `layer: 'er'`; the rest only on Solana | Refused with "runs on the rollup" or "runs on Solana" |
+| Compute Budget | `SetComputeUnitLimit` up to 1,400,000 and `SetComputeUnitPrice` up to 100,000 micro-lamports | Anything else, including a heap request, is refused (audit R-C1) |
+| SPL Token | `TransferChecked` of USDC out of the signer's own USDC account | So a USDC-only wallet can always withdraw |
+| Associated Token | Create (or create-idempotent) the owner's own USDC account, or a tokenized-stock account under Token-2022 | The owner must sign, or receive USDC in the same transaction (audit R-C2) |
+| MagicBlock session keys | `create_session_v2` targeting Clashy, no SOL top-up, no lamports, an expiry at most 24 h away | See [wallets and sign-in](/infrastructure/wallets-and-sign-in/) |
+
+Other rules apply to the whole transaction:
+- The sponsor must be the fee payer.
+- It has 1 to 6 instructions, and not only Compute Budget ones.
+- The sponsor key may appear only as the fee payer, an instruction's `payer` or `rent_payer` account, or the funder of a token account. It can never be a source of funds.
+- Every other required signature must already be present and valid (`verifySignatures` after the sponsor signs).
+- On Solana, the network's own fee quote (`getFeeForMessage`) must be at most 250,000 lamports.
+- For session-key moves (`lock_pick_session`, `call_round_session`), the relay reads the session token on Solana and checks that it belongs to that player and key, targets Clashy and has not expired.
+
+## Sign-in check (Privy)
+
+With `CLASHY_PRIVY_APP_ID` and `CLASHY_PRIVY_APP_SECRET` set, each request must carry `Authorization: Bearer <Privy access token>`. The relay verifies the token, looks up that Privy user's linked wallets (cached for 5 minutes), and refuses with 403 if any wallet that signed the transaction is not one of them. So a signed-in user can only spend the sponsor's SOL on their own wallet's moves.
+
+Off the local stack this check is required (`authRequired: true`). If Privy is not configured there, the relay answers 503 `Setup required: CLASHY_PRIVY_APP_ID and CLASHY_PRIVY_APP_SECRET` instead of serving unauthenticated traffic.
+
+## Limits
+
+| Limit | Value | Why |
+|---|---|---|
+| Transactions per wallet | 40 per 10 s (200 for a transaction with no player signer) | A duel sends a few; a Royale round one per player |
+| New squads per player per day | 2 | Squads and channels are lasting rent (audit R-H1) |
+| New channels per player per day | 8 | Same |
+| New token accounts per player per day | 6 | Rent farming (audit R-C2) |
+| New session keys per player per day | 24 | Each one is sponsored rent |
+| Request body | 64,000 bytes | |
+| Market-data reads per IP | 900 a minute | Audit R-M2 |
+
+## Test-USDC faucet (devnet)
+
+`POST /faucet {owner}` sends 100 test USDC to a wallet. It runs only on the local stack or on devnet with the test mint (`TEST_FAUCET`), never on mainnet. On devnet:
+
+<Steps>
+1. The caller must be signed in, claiming for their own wallet.
+2. The owner must be a wallet on the ed25519 curve, not a program address.
+3. One claim per wallet per day, and at most five claims per IP per hour.
+4. A wallet that already holds 500 or more test USDC is refused.
+</Steps>
+
+These limits exist because each first claim makes the sponsor pay a token account's rent: an open faucet let a script drain the sponsor on devnet on Nov 22, 2026 (`docs/DEVNET.md`, "Fixed while deploying").
+
+## Dev-open mode
+
+`CLASHY_RELAY_DEV_OPEN=1` turns off the Privy requirement so automated browser tests can play with device test wallets. The relay refuses to start in this mode on mainnet, or when `CLASHY_RELAY_BIND` is anything other than `127.0.0.1`. The default bind is loopback; the Docker service sets `CLASHY_RELAY_BIND=0.0.0.0` and publishes the port only on `127.0.0.1` of the host, behind HTTPS.
+
+<Aside type="caution">
+Dev-open mode is for a loopback relay on devnet only. A public relay always requires a Privy token.
+</Aside>
+
+## Other routes
+
+| Route | What it serves |
+|---|---|
+| `GET /info` | `sponsor` (public key), `usdcMint`, `faucet` (bool), `base` and `er` (RPC **hostnames only**, never full URLs: audit R-M5), `privy` (bool), `authRequired` (bool) |
+| `GET /history?range=1h\|24h\|7d` | The prices the crank recorded, at most 300 points; see [price crank](/infrastructure/price-crank/) |
+| `GET /jup/…`, `GET /mkt/…` | A read-only, cached proxy for public market data (Jupiter prices and token lists, Jupiter Perps pool info, Phoenix and Pacifica books and candles, GeckoTerminal candles), so every Practice screen shares one stream instead of each browser hitting rate limits. Only allow-listed GET paths pass; a price older than a minute is never served |
+| `POST /relay` | The sponsored send described above |
+| `POST /faucet` | Test USDC (devnet and local only) |
+
+Errors come back as JSON `{ error, logs }`. A transaction the chain refused is 422 with its program logs; a refusal by the relay is 400 (or 401, 403, 429, 503 as above).
+
+A live `GET /info` from the hosted devnet relay returns `faucet: true`, `privy: true`, `authRequired: true`, `base: "rpc.magicblock.app"` and `er: "devnet-tee.magicblock.app"`. See [HTTP endpoints](/agents/http-endpoints/) for the full shape.
+
+## Running it
+
+```bash
+cd chain
+CLASHY_ROLE=relay CLASHY_SPONSOR_PORT=8790 CLASHY_APP_ORIGIN=https://play.clashy.fun npx tsx scripts/sponsor.ts
+```
+
+`CLASHY_ROLE=relay` makes the process load only the sponsor key, never the admin key (audit R-M1). `CLASHY_APP_ORIGIN` may list several exact origins, comma separated. Tests: `npx tsx --test tests/sponsor.test.ts` (5 tests: refusals, withdrawals, a forged Privy token, and a real 0-SOL sponsored `init_player`), see [testing and proofs](/trust/testing-and-proofs/).

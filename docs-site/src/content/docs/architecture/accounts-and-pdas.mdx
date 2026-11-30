@@ -1,0 +1,144 @@
+---
+title: Accounts and PDAs
+description: The Clashy program's main accounts, their PDA seeds as the IDL declares them, where each one lives, and how to derive one in TypeScript.
+sidebar:
+  order: 3
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Every Clashy account is a PDA (program derived address): an address computed from fixed "seeds" and the program id,
+with no private key. Anyone can recompute it, and only the program can sign for it. This page lists the seeds of
+each account, taken from the IDL (`chain/target/idl/clashy.json`) and the account contexts in `lib.rs`.
+
+## Notation
+
+- `"duel"` is the UTF-8 bytes of that string.
+- `creator`, `player`, `clan` … are 32-byte public keys.
+- `nonce` is a `u64` written as 8 little-endian bytes.
+- `[coin]`, `[id]` are a single `u8` byte.
+- All PDAs are derived under the Clashy program `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` unless the row says
+  otherwise.
+
+## Seeds
+
+| Account | Seeds | Lives | Notes |
+|---|---|---|---|
+| `Config` | `"config"` | Solana | One per deployment: admin, treasury, crank, rake, VRF queue, pinned validator, USDC mint, coins |
+| `auth` (no data) | `"auth"` | Solana | Authority of every vault token account |
+| `Player` | `"player"`, owner | Solana | Elo, rank points, wins, losses, streaks |
+| `Profile` | `"profile"`, owner | Solana | Handle, avatar, daily limit, break, day streak |
+| `Handle` | `"handle"`, name bytes | Solana | Reserves a handle (3 to 16 of `a-z`, `0-9`, `_`) |
+| `Registry` | `"registry"` | Solana | Counts profiles; each profile gets a number |
+| `Duel` | `"duel"`, creator, nonce | Solana, rollup while live | One knockout duel |
+| Duel vault (token) | `"vault"`, duel | Solana | Both stakes |
+| `Pick` | `"pick"`, duel, player | Solana, TEE rollup while picking | One player's sealed side and leverage |
+| `Tournament` | `"tour"`, creator, nonce | Solana, rollup while live | One Royale |
+| Tournament vault (token) | `"vault"`, tournament | Solana | All entries |
+| `Clan` | `"clan"`, name bytes | Solana | A squad |
+| Clan chest (token) | `"chest"`, clan | Solana | Members' deposits |
+| `Member` | `"member"`, clan, wallet | Solana | Chest shares of one member |
+| `Proposal` | `"proposal"`, clan, `clan.proposals` (u64 LE) | Solana | A voted trade |
+| `Vote` | `"vote"`, proposal, wallet | Solana | One member's vote |
+| `ClanPosition` | `"position"`, clan, `proposal.id` (u64 LE) | Solana | An executed squad trade |
+| `War` | `"war"`, clan_a, clan_b, nonce | Solana | A squad war |
+| War vault (token) | `"vault"`, war | Solana | Both clans' war stakes |
+| `Desk` | `"desk"` | Solana (cloned read-only into the rollup) | House edge, payout cap, market list, cover locked |
+| House vault (token) | `"house"` | Solana | House USDC that backs game trades |
+| `GameTrade` | `"gtrade"`, player, nonce | Solana, rollup while live | One game round's real position |
+| Trade vault (token) | `"gtvault"`, trade | Solana | Stake plus the house's cover |
+| `PriceFeed` (rollup) | `"feed"`, `[coin]` | Rollup (delegated) | Crank-pushed price, 6 decimals |
+| `PriceFeed` (base) | `"bfeed"`, `[coin]` | Solana, never delegated | Same price for Solana-side reads |
+| `Board` | `"board"`, `[id]` | Rollup (delegated) | The public calls feed, a ring of 24 posts |
+| `Channel` | `"chan"`, clan, `[id]` | Rollup (delegated) | Squad chat, a ring of 24 messages |
+| `Keeper` | `"keeper"` | Rollup (delegated) | Signs crank commits, counts ticks |
+| `Stash` | `"stash"`, owner | Solana | Savings jar |
+| Stash vault (token) | `"stashv"`, owner | Solana | The Stash's USDC |
+| `Holding` | `"hold"`, owner, stock mint | Solana | Cost basis of one tokenized stock |
+
+## MagicBlock-side addresses
+
+These are not Clashy accounts, but the program and the app derive them.
+
+| Address | Seeds | Program |
+|---|---|---|
+| Pick permission | `"permission:"`, pick | MagicBlock permission program `ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1` |
+| Delegation buffer | `"buffer"`, account | Clashy |
+| Delegation record | `"delegation"`, account | Delegation program `DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh` |
+| Delegation metadata | `"delegation-metadata"`, account | Delegation program |
+| Magic fee vault | `"magic-fee-vault"`, validator | Delegation program |
+| VRF program identity (signs requests) | `"identity"` | Clashy |
+| VRF callback identity (`VRF_IDENTITY`) | `"identity"`, Clashy program id | VRF program `Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz`; resolves to `EAAMAmEn2AtnTg1tbuEHCMDNXGiJX49YULfZxHyV9iMh` |
+| Session token | `"session_token_v2"`, Clashy program id, session signer, owner | Session keys `KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5` |
+| MagicBlock oracle feed | `"price_feed"`, `"pyth-lazer"`, feed id | Oracle `PriCems5tHihc6UDXDjzjeawomAwBduWMGAi8ZUjppd` (per `chain/markets.json`) |
+
+<Aside type="note">
+The program does not trust a PDA because the client says so. Anchor re-derives each one from its `seeds` constraint
+and checks the stored `bump`, so a wrong account fails before the handler runs.
+</Aside>
+
+## Derive one in TypeScript
+
+The app derives its PDAs the same way (`app/src/chain/game-trade.ts`, `app/src/chain/client.ts`).
+
+<Tabs>
+<TabItem label="@solana/web3.js">
+
+```ts
+import { PublicKey } from '@solana/web3.js';
+import BN from 'bn.js';
+
+const PROGRAM_ID = new PublicKey('FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS');
+const pda = (...seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds, PROGRAM_ID)[0];
+const le64 = (n: number | bigint) => new BN(n.toString()).toArrayLike(Buffer, 'le', 8);
+
+const duel = (creator: PublicKey, nonce: bigint) => pda(Buffer.from('duel'), creator.toBuffer(), le64(nonce));
+const vault = (game: PublicKey) => pda(Buffer.from('vault'), game.toBuffer());
+const pick = (duel: PublicKey, player: PublicKey) => pda(Buffer.from('pick'), duel.toBuffer(), player.toBuffer());
+const trade = (player: PublicKey, nonce: bigint) => pda(Buffer.from('gtrade'), player.toBuffer(), le64(nonce));
+const tradeVault = (t: PublicKey) => pda(Buffer.from('gtvault'), t.toBuffer());
+const feed = (coin: number) => pda(Buffer.from('feed'), Buffer.from([coin]));
+const keeper = pda(Buffer.from('keeper'));
+```
+
+</TabItem>
+<TabItem label="@solana/kit">
+
+```ts
+import { address, getAddressEncoder, getProgramDerivedAddress, getU64Encoder, type Address } from '@solana/kit';
+
+const programAddress = address('FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS');
+const enc = getAddressEncoder();
+const u64 = getU64Encoder(); // little-endian
+
+async function duelPda(creator: Address, nonce: bigint) {
+  const [pda] = await getProgramDerivedAddress({ programAddress, seeds: ['duel', enc.encode(creator), u64.encode(nonce)] });
+  return pda;
+}
+
+async function duelVault(duel: Address) {
+  const [pda] = await getProgramDerivedAddress({ programAddress, seeds: ['vault', enc.encode(duel)] });
+  return pda;
+}
+```
+
+</TabItem>
+</Tabs>
+
+With Anchor you rarely pass these by hand: the IDL carries the seeds, so `program.methods.joinDuel(...).accountsPartial({ duel })`
+resolves `config`, `player`, `profile` and `vault` itself. You still need the `Duel` address, which comes from the
+creator and the nonce they chose.
+
+## Reading an account on the right layer
+
+A delegated account is owned by the delegation program on Solana while it lives on the rollup, and its live state is
+on the rollup. Read the rollup first and fall back to Solana, as the indexer does (`chain/scripts/indexer.ts`):
+
+```ts
+async function live<T>(read: (p: Program<Clashy>) => Promise<T | null>): Promise<T | null> {
+  const onEr = await read(erProgram).catch(() => null);
+  return onEr ?? read(baseProgram);
+}
+```
+
+Field layouts and discriminators for every account are on [Accounts](/reference/accounts/).

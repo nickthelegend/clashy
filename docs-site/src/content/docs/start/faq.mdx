@@ -1,0 +1,109 @@
+---
+title: FAQ
+description: Honest answers about Clashy - gambling, tokens, mainnet, custody, stuck rounds, builder fees, playing without SOL, audits and privacy of picks.
+sidebar:
+  order: 9
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Short, honest answers. Where something is planned rather than built, it says so.
+
+## Is Clashy gambling?
+
+Staking money on the outcome of a price move against another person is regulated as gambling or skill gaming in many
+places. That is why the public beta has **no real money**: the games use practice money and the on-chain modes use
+devnet test USDC, which has no value. Real-money play stays switched off until a lawyer's read, a geofence and the
+open audit findings are done ([Practice and real money](/game/practice-and-real-money/)).
+
+## Is there a Clashy token?
+
+**No.** There is no token, presale or airdrop. ClashyBot on Telegram warns about this in every welcome message. Anyone
+offering a Clashy token is not Clashy.
+
+## Is it on mainnet?
+
+No. The program and the app run on **Solana devnet** with MagicBlock's devnet TEE rollup. Mainnet is prepared (a
+one-command deploy, a dry run on a local fork of mainnet, a read-only check that every MagicBlock piece it needs is live
+there) but not deployed. It launches when outside funding covers the deploy (about 10.4 SOL, mostly program rent) and
+the house capital.
+
+## Who holds my money?
+
+- **In your wallet:** you do. On the web app the wallet is a Privy embedded wallet tied to your email or Google
+  sign-in. You can send USDC out to any Solana address or export the key from the wallet screen.
+- **During a round:** the program. Stakes sit in a USDC token account owned by the program's `auth` PDA, which only
+  the program's own instructions can move, and only by its rules (pay the winner, refund, rake).
+
+<Aside type="caution">
+The program is upgradeable by one deployer key, and the admin can change the rake (up to 10%), the treasury and the
+VRF setting with `update_config`. Moving those keys to a Squads multisig is the mainnet plan; it is not done.
+</Aside>
+
+## What happens if a round gets stuck?
+
+Every stuck state has an exit anyone can trigger, so funds cannot be trapped on the rollup:
+- nobody joins: the creator cancels any time, anyone after expiry, full refund;
+- matched but never started (10 minutes): anyone aborts, both refunded;
+- live but never finished (2 minutes after the bell): anyone voids it, both refunded with no rake;
+- finished but the Magic Action payout did not land: anyone can call `settle_duel`; the app does after 8 seconds.
+
+The full table is in [How a round works](/start/how-a-round-works/#refunds-and-voids).
+
+## Can I play without SOL?
+
+Yes. A sponsor relay pays every Solana fee and every account's rent. It only co-signs Clashy player instructions, so it
+cannot be used to spend its SOL on anything else. Your wallet only ever needs USDC.
+
+## Can my rival see my call?
+
+Not before the start. In a private duel each call is locked in an account inside MagicBlock's TEE rollup that only you
+can read; it becomes public when both calls are in. Clashy's relay does see your call, because it co-signs the lock
+transaction.
+
+## Who picks the coin?
+
+MagicBlock's VRF oracle. The program accepts the coin only from the VRF program's callback, and on devnet the fallback
+roll is switched off, so neither player nor Clashy chooses it.
+
+## Is Clashy audited?
+
+Not independently. An internal review on Nov 19, 2026 used Trail of Bits' Solana and insecure-defaults checklists in
+three read-only passes ([`docs/AUDIT.md`](https://github.com/nickthelegend/clashy/blob/main/docs/AUDIT.md)). All four
+Critical findings are fixed; some Medium findings are open. That review predates the MagicBlock code (cranks, keeper,
+Magic Actions, TEE picks, session keys) and the game trades. A paid external audit is a gate for mainnet.
+
+## What is a builder fee?
+
+A *builder code* lets a front-end add its own small fee to an order it sends to a venue, paid on-chain in the same
+transaction as the fill. Phoenix calls its version Flight. Clashy registered a Flight builder code on a **local
+mainnet fork** and was paid 5 bps on each fill there. On a real network, Clashy earns no builder fees yet; Pacifica and
+Jupiter builder or referral fees are planned.
+
+## How does Clashy make money?
+
+Today it does not: no users, no revenue. The program already takes a 3% rake on settled duel, Royale and war pots, and
+a 0.5% fee on Stash stock trades, but on devnet that is test USDC. The plan ranks builder fees on routed orders first,
+then sponsored seasons, then rake on real-money PvP region by region.
+
+## Where are the prices from?
+
+SOL, BTC, ETH and 31 other markets read MagicBlock's real-time pricing oracle on the rollup (Pyth Lazer feeds). The
+five stocks in stock clashes, and SPY and GOOGL in game trades, use Clashy's own crank-pushed feeds. The practice games
+read Phoenix and Pacifica mark prices and Jupiter data.
+
+## Is there an iOS or Android app?
+
+Not in any store. The app is one Expo codebase; the public beta is its web build, which you can add to your phone's
+home screen. Nothing has been submitted to the App Store, Google Play or the Solana dApp Store.
+
+## Can I lose more than my stake?
+
+No. In a duel you can lose at most your stake; a knockout is -100%. A game trade's P&L is capped at plus or minus 100%
+of its stake, and the house locks the maximum win before the round starts.
+
+## Are the leaderboards real?
+
+The player leaderboard reads rank points from the on-chain `Player` accounts, which only change when a duel settles.
+Test accounts from automated runs are filtered out. Practice-game results are worked out on your device, so they carry
+no prizes.

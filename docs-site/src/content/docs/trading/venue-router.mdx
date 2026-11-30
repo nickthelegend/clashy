@@ -1,0 +1,107 @@
+---
+title: Venue router
+description: How Clashy picks a real Solana venue for each game call, with the full routing table for all 36 desk markets.
+sidebar:
+  order: 1
+---
+import { Aside, LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+Every live game call is a position against Clashy's house desk. The venue router decides which real Solana market
+mirrors that position, or says in plain words why the call stays on paper.
+
+<Aside type="caution" title="Status, Nov 30, 2026">
+Clashy runs on Solana devnet with test USDC. Venue orders are built and run through `simulateTransaction` on mainnet
+(nothing is sent), except the Phoenix rehearsal on a local mainnet fork. No real money has been routed yet.
+</Aside>
+
+## Where the code lives
+
+| File | Role |
+|---|---|
+| `chain/scripts/venues/route.ts` | `routeFor(trade, ctx)`: the rules. Pure, no network |
+| `chain/scripts/phoenix/hedge.ts` | `hedgeFor()`: Phoenix sizing (stake × leverage, or a binary's delta) |
+| `chain/markets.json` | The desk's 36 markets, in desk order (a trade's `market` field is the index) |
+| `chain/venues.json` | `spotMints`: SPL mints for the memes Phoenix doesn't list, read from Jupiter's verified token list |
+| `docs/VENUES.md` | The research behind the table, and the venues looked at and not used |
+
+`routeFor` is pure on purpose. The caller passes in Phoenix's live market rows, Pacifica's markets, the spot mints and
+the open Jupiter Prediction rounds. The same function runs in unit tests and inside [the hedger](/trading/the-hedger/).
+
+## The rules
+
+A game call has a **kind** (`0` perp, `1` "ends above", `2` "ends inside a band"), a side, leverage, stake, payout
+multiplier (`multBps`), strike offset (`offsetBps`), length and market. `routeFor` checks in this order:
+
+1. **Inside the band** → a [dynamic delta hedge](/trading/delta-hedging/) on Phoenix, if Phoenix has an active
+   cross-margin perp for the coin and the desk has a volatility for it. Otherwise paper.
+2. **"Ends above its start"** (offset 0) on BTC or ETH, 5 or 15 minutes → [Jupiter Prediction](/trading/jupiter-prediction/),
+   if a live Up/Down round of the same length opened within 20 seconds of the game round's start.
+3. **Anything Phoenix lists as an active cross-margin perp** → [Phoenix perps](/trading/phoenix-perps/), sized by `hedgeFor`.
+4. **A long on a token Phoenix doesn't list** → [Jupiter spot](/trading/jupiter-spot/): buy the token.
+5. **Everything else Pacifica lists** (meme shorts, gold, silver) → [Pacifica perps](/trading/pacifica/), if the size
+   clears Pacifica's minimum order (10 USD in the Nov 29 proof).
+6. **Otherwise paper**, with the reason (for example "under Pacifica's 10 USD minimum order").
+
+```mermaid
+flowchart TD
+  A[Game call] --> B{Inside a band?}
+  B -- yes --> C[Phoenix delta hedge]
+  B -- no --> D{BTC/ETH above start,<br/>5 or 15 min, on the window?}
+  D -- yes --> E[Jupiter Prediction]
+  D -- no --> F{Phoenix cross-margin perp?}
+  F -- yes --> G[Phoenix perps]
+  F -- no --> H{Long, with a spot mint?}
+  H -- yes --> I[Jupiter spot]
+  H -- no --> J{Pacifica lists it,<br/>over its minimum?}
+  J -- yes --> K[Pacifica perps]
+  J -- no --> L[Paper, with reason]
+```
+
+Every route carries a `basis` string, such as `stake 5 x 10x` or `delta of a 10.50 USDC binary at sigma 0.090%`, so the
+app's real-trade strip can show how the order was sized. Approximate sizes are flagged `approx: true` and shown with "≈".
+
+One hedge is capped at `CLASHY_PHOENIX_MAX_USD` (default 250 USD), and a binary's delta hedge is also capped at 10× its
+payout.
+
+## All 36 markets, long and short
+
+For a perp call. Phoenix's list is read live, so this is the table as of Nov 29, 2026 (`docs/VENUES.md`).
+
+| Desk markets | Long | Short |
+|---|---|---|
+| SOL, BTC, ETH, AAVE, ADA, AVAX, BNB, DOGE, ENA, HYPE, JUP, LINK, LTC, NEAR, ONDO, RENDER, SUI, TAO, UNI, XRP, ZEC | Phoenix perps | Phoenix perps |
+| BONK, PEPE, SHIB (Phoenix's `kBONK`, `kPEPE`, `kSHIB`), FARTCOIN | Phoenix perps | Phoenix perps |
+| NVDA, TSLA, AAPL, SPY, GOOGL | Phoenix perps | Phoenix perps |
+| WIF, TRUMP, PENGU, USELESS | Jupiter spot (buy the token) | Pacifica perps |
+| XAU (gold), XAG (silver) | Pacifica perps | Pacifica perps |
+
+That is 30 markets on Phoenix, 4 memes split between Jupiter and Pacifica, and the 2 metals on Pacifica. Phoenix does
+list gold and silver, but as isolated-margin only, which the house trader's cross-margin account can't use.
+
+Yes/no calls follow the same table for their venue, with two exceptions: BTC/ETH "above its start" on a 5 or 15 minute
+window goes to Jupiter Prediction, and every "inside the band" call goes to the Phoenix delta hedge. A "no" (short) on a
+Jupiter-spot meme can't be mirrored by spot, so it falls through to Pacifica. A band call on a market without a Phoenix
+cross-margin perp (the four memes, gold, silver) stays on paper, because the delta hedge needs one.
+
+## Tests
+
+`chain/tests/venues-route.test.ts` runs the rules against Phoenix's **live** market list and Pacifica's live markets, with
+no mocks. 6/6 pass (Nov 29, commit `50683e4`, see `TESTING.md`):
+
+- SOL 10x long and NVDA 3x short go to Phoenix (SOL notional 50 USD on a 5 USDC stake).
+- WIF, TRUMP, PENGU and USELESS: the 5x long is a 25 USD Jupiter spot buy, the 5x short a 25 USD Pacifica short, and a
+  1x short of 5 USD is paper with a "minimum" reason.
+- A 5-minute "BTC above its start" yes at 1.94x buys 9.7 "Up" shares; the "no" buys "Down". A 60-second round, an offset
+  strike, a round that didn't start on the window, or a window about to close all fall back to Phoenix.
+- A BTC band call routes to `phoenix-delta` with payout 9.5 and cap 95; gold and silver go to Pacifica.
+- `insideDelta` is zero in the band's middle, long below it, short above it, and fades far outside.
+- Every desk market reaches a real venue for a 5x perp, long and short: 36/36, no paper.
+
+```bash
+cd chain && npx tsx --test tests/venues-route.test.ts
+```
+
+<CardGrid>
+  <LinkCard title="Phoenix perps" href="/trading/phoenix-perps/" />
+  <LinkCard title="The hedger" href="/trading/the-hedger/" />
+</CardGrid>

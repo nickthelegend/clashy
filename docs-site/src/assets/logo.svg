@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 40" role="img" aria-label="Clashy Docs">
+  <circle cx="14" cy="20" r="10" fill="#5b6cff"/>
+  <circle cx="28" cy="20" r="10" fill="#f0468c"/>
+  <text x="46" y="27" font-family="Readex Pro, Inter, system-ui, sans-serif" font-weight="700" font-size="22" fill="currentColor">Clashy</text>
+  <text x="122" y="27" font-family="Inter, system-ui, sans-serif" font-weight="500" font-size="15" fill="#9a9aa6">Docs</text>
+</svg>

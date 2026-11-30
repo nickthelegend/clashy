@@ -1,0 +1,265 @@
+---
+title: Read the chain
+description: Runnable TypeScript for reading Clashy straight from Solana with @solana/kit and plain JSON-RPC - derive a Profile PDA, fetch and decode a Duel, list settled duels, read the leaderboard and read a price feed.
+sidebar:
+  order: 2
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Every number Clashy shows comes from a program account, so an agent can read it with no Clashy server at all. The examples below use `@solana/kit` for addresses, PDAs and base58, and plain `fetch` for JSON-RPC, the same approach as the share cards (`landing/api/_duel.ts`) and ClashyBot (`bot/src/chain.ts`). They were run against devnet on Nov 30, 2026.
+
+Devnet RPC: `https://rpc.magicblock.app/devnet`. Program: `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`.
+
+## Setup
+
+```bash
+npm install @solana/kit
+```
+
+Save this as `clashy-read.ts`. It loads the IDL from `https://docs.clashy.fun/idl/clashy.json` (the same file is `chain/target/idl/clashy.json` in the repo; read it from disk if you prefer) and decodes any fixed-size Clashy account by walking its fields in order. Node 23.6 or later runs `.ts` files directly.
+
+```ts title="clashy-read.ts"
+import {
+  address,
+  getAddressDecoder,
+  getAddressEncoder,
+  getBase58Decoder,
+  getProgramDerivedAddress,
+  type Address,
+} from '@solana/kit';
+
+export const RPC = 'https://rpc.magicblock.app/devnet';
+export const PROGRAM = address('FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS');
+export const PRICE_SCALE = 1_000_000;
+/** Coin index -> symbol, in the order the program config lists them. */
+export const COINS = ['SOL', 'BTC', 'ETH', 'NVDA', 'TSLA', 'AAPL', 'SPY', 'GOOGL'];
+
+type IdlType = string | { array: [IdlType, number] };
+type Idl = {
+  accounts: { name: string; discriminator: number[] }[];
+  types: { name: string; type: { fields?: { name: string; type: IdlType }[] } }[];
+};
+const idl: Idl = await (await fetch('https://docs.clashy.fun/idl/clashy.json')).json();
+
+/** One JSON-RPC call; an RPC error is thrown, never swallowed. */
+export async function rpc<T = any>(method: string, params: unknown[]): Promise<T> {
+  const r = await fetch(RPC, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
+  const j = await r.json();
+  if (j.error) throw new Error(`${method}: ${j.error.message}`);
+  return j.result as T;
+}
+
+export const fromBase64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const toAddress = getAddressDecoder();
+const base58 = getBase58Decoder();
+
+/** The 8-byte Anchor discriminator of an account type, from the IDL. */
+export const discriminator = (account: string) =>
+  Uint8Array.from(idl.accounts.find((a) => a.name === account)!.discriminator);
+
+/** Decodes a Clashy account by walking its IDL fields in order (fixed-size types only, little-endian). */
+export function decode(account: string, data: Uint8Array): Record<string, any> {
+  const disc = discriminator(account);
+  if (data.length < 8 || disc.some((b, i) => data[i] !== b)) throw new Error(`Not a Clashy ${account} account`);
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  let o = 8;
+  const read = (t: IdlType): any => {
+    if (typeof t === 'object') return Array.from({ length: t.array[1] }, () => read(t.array[0]));
+    switch (t) {
+      case 'u8': return data[o++];
+      case 'bool': return data[o++] !== 0;
+      case 'u16': o += 2; return view.getUint16(o - 2, true);
+      case 'u32': o += 4; return view.getUint32(o - 4, true);
+      case 'i32': o += 4; return view.getInt32(o - 4, true);
+      case 'u64': o += 8; return view.getBigUint64(o - 8, true);
+      case 'i64': o += 8; return view.getBigInt64(o - 8, true);
+      case 'pubkey': o += 32; return toAddress.decode(data.subarray(o - 32, o));
+      default: throw new Error(`unsupported IDL type ${JSON.stringify(t)}`);
+    }
+  };
+  const fields = idl.types.find((x) => x.name === account)!.type.fields!;
+  return Object.fromEntries(fields.map((f) => [f.name, read(f.type)]));
+}
+```
+
+Every Anchor account starts with an 8-byte discriminator; after that the fields follow in IDL order, Borsh-encoded, little-endian, with no padding. Field names in the IDL are snake_case (`pnl_bps`, `len_secs`). The full field lists are on [accounts](/reference/accounts/).
+
+## Derive a Profile PDA
+
+A PDA (program derived address) is an address computed from seeds and a program id, with no private key. A player's `Profile` (name, avatar, limits) is at seeds `["profile", owner]`.
+
+```ts
+import { address, getAddressEncoder, getProgramDerivedAddress } from '@solana/kit';
+import { PROGRAM, decode, fromBase64, rpc } from './clashy-read.ts';
+
+const seed = (s: string) => new TextEncoder().encode(s);
+
+export async function profilePda(owner: string) {
+  const [pda] = await getProgramDerivedAddress({
+    programAddress: PROGRAM,
+    seeds: [seed('profile'), getAddressEncoder().encode(address(owner))],
+  });
+  return pda;
+}
+
+/** The player's on-chain name, or null if they never made a profile. */
+export async function readName(owner: string): Promise<string | null> {
+  const acc = (await rpc('getAccountInfo', [await profilePda(owner), { encoding: 'base64' }])).value;
+  if (!acc || acc.owner !== PROGRAM) return null;
+  const p = decode('Profile', fromBase64(acc.data[0]));
+  return new TextDecoder().decode(Uint8Array.from((p.name as number[]).filter((b) => b !== 0)));
+}
+```
+
+Other seeds, from `app/src/chain/client.ts`:
+
+| Account | Seeds |
+|---|---|
+| `Player` (rank) | `["player", owner]` |
+| `Duel` | `["duel", creator, nonce as u64 LE]` |
+| Duel vault | `["vault", duel]` |
+| `Config` | `["config"]` |
+| Base price feed | `["bfeed", coin as u8]` |
+| Rollup price feed | `["feed", coin as u8]` |
+| `Clan` | `["clan", name]` |
+| `Board` | `["board", id as u8]` (the public calls feed is board 1) |
+| Keeper | `["keeper"]` |
+
+## Fetch and decode a Duel
+
+```ts
+import { COINS, PRICE_SCALE, PROGRAM, decode, fromBase64, rpc } from './clashy-read.ts';
+
+export async function readDuel(key: string) {
+  const acc = (await rpc('getAccountInfo', [key, { encoding: 'base64' }])).value;
+  if (!acc) throw new Error('No account at this address');
+  if (acc.owner !== PROGRAM) throw new Error(`Owned by ${acc.owner}: live on the rollup, or not a Clashy duel`);
+  const d = decode('Duel', fromBase64(acc.data[0]));
+  const w = d.winner === 2 ? 1 : 0; // winner: 1 creator, 2 joiner, 3 tie, 0 none yet
+  return {
+    status: d.status as number, // 0 open, 1 matched, 2 rolled, 3 live, 4 finished, 5 settled, 6 cancelled
+    coin: COINS[d.coin] ?? `#${d.coin}`,
+    stakeUsdc: Number(d.stake) / 1e6,
+    lenSecs: d.len_secs as number,
+    creator: d.creator as string,
+    joiner: d.joiner as string,
+    draw: d.winner === 3,
+    winner: d.winner === 1 || d.winner === 2 ? [d.creator, d.joiner][w] : null,
+    knockout: d.winner !== 3 && !!(d.ko & (1 << (1 - w))), // the loser's bit in the ko mask
+    pnlBps: (d.pnl_bps as bigint[]).map(Number), // each side's leveraged return, bps of stake
+    entryPrice: Number(d.entry_price) / PRICE_SCALE,
+    exitPrice: Number(d.exit_price) / PRICE_SCALE,
+    endTs: Number(d.end_ts),
+  };
+}
+```
+
+A devnet run printed, for a settled 60-second SOL duel at 5 USDC a side: `status: 5`, `coin: 'SOL'`, `entryPrice: 73.315001`, `exitPrice: 73.302374`, `pnlBps: [-1, 1]` and the joiner as winner.
+
+<Aside type="note">
+While a duel is live it is delegated to the rollup: on Solana its owner is the delegation program, so the owner check fails. To follow a live duel, send the same `getAccountInfo` to the rollup (`https://devnet-tee.magicblock.app` on devnet). Picks locked privately in the TEE can't be read by anyone but their owner until the start.
+</Aside>
+
+## List settled duels
+
+`getProgramAccounts` with two `memcmp` filters: the `Duel` discriminator at offset 0, and `status = 5` at offset 88. The offset is 8 (discriminator) + 32 (`creator`) + 32 (`joiner`) + 8 (`nonce`) + 8 (`stake`). `memcmp` bytes are base58 strings. Every `Duel` account is 429 bytes.
+
+```ts
+import { getBase58Decoder } from '@solana/kit';
+import { PROGRAM, decode, discriminator, fromBase64, rpc } from './clashy-read.ts';
+
+const b58 = getBase58Decoder();
+const STATUS_OFFSET = 88;
+const SETTLED = 5;
+
+export async function settledDuels() {
+  const list: { pubkey: string; account: { data: [string, string] } }[] = await rpc('getProgramAccounts', [
+    PROGRAM,
+    {
+      encoding: 'base64',
+      filters: [
+        { memcmp: { offset: 0, bytes: b58.decode(discriminator('Duel')) } },
+        { memcmp: { offset: STATUS_OFFSET, bytes: b58.decode(Uint8Array.of(SETTLED)) } },
+      ],
+    },
+  ]);
+  return list
+    .map(({ pubkey, account }) => ({ key: pubkey, ...decode('Duel', fromBase64(account.data[0])) }))
+    .sort((a, b) => Number(b.end_ts - a.end_ts)); // newest first
+}
+```
+
+ClashyBot's `settledDuels` in `bot/src/chain.ts` does the same with Anchor's `program.account.duel.all()`, which also filters on the discriminator, and then filters `status` in memory. On Nov 30 devnet returned 28 settled duels.
+
+## The leaderboard
+
+Ranks live in `Player` accounts: `rating` (Elo, starting at 1,000), `rp` (rank points: +25 a win, -15 a loss), wins, losses and streaks. The app and the bot rank by RP, then Elo, then wins, and skip players with no finished duel.
+
+```ts
+import { getBase58Decoder } from '@solana/kit';
+import { PROGRAM, decode, discriminator, fromBase64, rpc } from './clashy-read.ts';
+
+const b58 = getBase58Decoder();
+
+export async function leaderboard(limit = 10) {
+  const list: { account: { data: [string, string] } }[] = await rpc('getProgramAccounts', [
+    PROGRAM,
+    { encoding: 'base64', filters: [{ memcmp: { offset: 0, bytes: b58.decode(discriminator('Player')) } }] },
+  ]);
+  return list
+    .map(({ account }) => decode('Player', fromBase64(account.data[0])))
+    .filter((p) => p.wins + p.losses > 0)
+    .sort((a, b) => b.rp - a.rp || b.rating - a.rating || b.wins - a.wins)
+    .slice(0, limit)
+    .map((p) => ({ owner: p.owner, rp: p.rp, elo: p.rating, wins: p.wins, losses: p.losses }));
+}
+```
+
+Pair it with `readName` above to show names instead of wallets.
+
+## Read a price feed
+
+The crank writes every coin's price to a never-delegated Solana account, the base feed, at seeds `["bfeed", coin]`, every 5 seconds. A `PriceFeed` is `coin: u8`, `price: u64` (scaled by `PRICE_SCALE` = 1,000,000) and `updated_at: i64` (unix seconds).
+
+```ts
+import { getProgramDerivedAddress } from '@solana/kit';
+import { COINS, PRICE_SCALE, PROGRAM, decode, fromBase64, rpc } from './clashy-read.ts';
+
+export async function readPrice(symbol: string) {
+  const coin = COINS.indexOf(symbol);
+  if (coin < 0) throw new Error(`No Clashy feed for ${symbol}`);
+  const [feed] = await getProgramDerivedAddress({
+    programAddress: PROGRAM,
+    seeds: [new TextEncoder().encode('bfeed'), Uint8Array.of(coin)],
+  });
+  const acc = (await rpc('getAccountInfo', [feed, { encoding: 'base64' }])).value;
+  if (!acc) throw new Error(`Feed ${feed} does not exist`);
+  const f = decode('PriceFeed', fromBase64(acc.data[0]));
+  return {
+    symbol,
+    feed,
+    price: Number(f.price) / PRICE_SCALE,
+    ageSecs: Math.round(Date.now() / 1000 - Number(f.updated_at)),
+  };
+}
+```
+
+Check `ageSecs`: ClashyBot and the watchdog treat a feed older than 60 s as stale, which means the crank is down.
+
+<Aside type="caution">
+The base feeds are what Solana-side reads use. Duels and Royales on SOL, BTC and ETH are scored on the rollup against MagicBlock's oracle accounts named in the `Config` (see [addresses](/reference/addresses/#price-feeds)), so their exact scoring price can differ slightly from the base feed.
+</Aside>
+
+## Putting it together
+
+<Steps>
+1. `settledDuels()` for the newest results.
+2. `readDuel(key)` for one result in a friendly shape.
+3. `readName(winner)` for display names.
+4. `https://www.clashy.fun/api/ko-card?d=<key>` for the image, see [HTTP endpoints](/agents/http-endpoints/#share-cards).
+</Steps>

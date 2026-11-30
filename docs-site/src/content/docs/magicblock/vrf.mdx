@@ -1,0 +1,108 @@
+---
+title: VRF coin rolls
+description: How Clashy asks MagicBlock VRF to roll the coin for duels and Royales, how the callback is authenticated, what vrf_required refuses, and the SDK 0.18 callback bug and its fix.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Both players in a duel trade the same coin, and neither should pick it. Clashy asks **MagicBlock VRF** (a verifiable
+random function: an oracle returns randomness with a proof that it was not chosen) to roll it. Only the VRF program
+can deliver the answer.
+
+## Request and callback
+
+```mermaid
+sequenceDiagram
+  participant P as Player (app)
+  participant C as Clashy program
+  participant V as VRF program
+  participant O as MagicBlock oracle
+  P->>C: request_coin_roll(caller_seed)
+  C->>V: request randomness (base queue)
+  O->>V: randomness + proof
+  V->>C: coin_roll_callback(randomness)
+  C->>C: coin = pick_coin(randomness, pool_mask)
+```
+
+**`request_coin_roll`** (Solana). Signed by one of the duel's players; the sponsor pays.
+- The duel must be `MATCHED` with no roll in flight (`VrfInflight`), and the queue must equal `Config.vrf_queue`
+  (`InvalidQueue`).
+- It sets `vrf_pending` and builds the request with `create_request_randomness_ix`. The seed is
+  `sha256(caller_seed, duel, slot)`. The callback gets two accounts: `Config` (read) and the duel (writable).
+- MagicBlock's `#[vrf]` macro adds the accounts the request needs: the program's `program_identity` PDA
+  (`["identity"]` under Clashy, which signs the CPI), the VRF program `Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz`,
+  the slot hashes sysvar and the system program.
+
+**`coin_roll_callback`** (Solana, only the VRF program). It requires a `MATCHED` duel with `vrf_pending`, stores the
+randomness, picks one coin from the duel's `pool_mask` (a bitmask over the config's coins) and sets `ROLLED`.
+
+**Royale** uses the same pattern: `request_tournament_coin` (the creator, an `OPEN` lobby with no coin yet) and
+`tournament_coin_callback`, which picks from all configured coins.
+
+## Who may answer
+
+The callback's first account must be `vrf_program_identity`, a signer at a fixed address:
+
+```rust
+/// MagicBlock VRF's scoped identity for this program (PDA [b"identity", crate::ID] under the VRF program).
+pub const VRF_IDENTITY: Pubkey = Pubkey::new_from_array(
+    ephemeral_rollups_sdk::vrf::consts::scoped_vrf_identity_const(&crate::ID).0,
+);
+
+#[vrf_callback]
+#[derive(Accounts)]
+pub struct CoinRollCallback<'info> {
+    #[account(address = VRF_IDENTITY)]
+    pub vrf_program_identity: Signer<'info>,
+    // config, duel ...
+}
+```
+
+Only the VRF program can sign as that PDA, so a forged callback from any other key fails. For Clashy it resolves to
+`EAAMAmEn2AtnTg1tbuEHCMDNXGiJX49YULfZxHyV9iMh` (the IDL pins it).
+
+## The SDK 0.18 compute bug
+
+SDK 0.18's `#[vrf_callback]` evaluated `scoped_vrf_identity_const` inside the account check **at run time**. That
+cost over 200,000 compute units and made every callback fail on devnet (found Nov 25, 2026). The fix computes the
+identity once at compile time as the `VRF_IDENTITY` constant above and checks it with an `address` constraint. It
+shipped in devnet upgrade `jKQqVjuN…` on Nov 25 ([explorer](https://explorer.solana.com/tx/jKQqVjuN48xpkFaKwkAwkwui86jg3nnKEx6L6CYYPLReu8zBEwQ4WVmfJMVVREFFz9vGfhaVNriYSHo6axhqSnt?cluster=devnet)).
+
+## `vrf_required`
+
+`Config.vrf_required` decides whether anything other than VRF may roll a coin.
+
+| `vrf_required` | Where | Behaviour |
+|---|---|---|
+| `true` | Devnet, mainnet | Only VRF rolls. `reveal_seed` is refused with `VrfRequired`, and `create_tournament` with a fixed coin is refused too |
+| `false` | A local stack with no VRF oracle | Fallback: each player commits `sha256(seed)` at `open_duel` / `join_duel`, both call `reveal_seed`, and the coin comes from `sha256(seed_a, seed_b)` |
+
+The setup script sets `vrf_required = !IS_LOCAL`, so any non-local deployment refuses the fallback. The local test
+stack still runs MagicBlock's `vrf-oracle` on their test queue, so VRF is tested locally too.
+
+## Queues
+
+| Network | Queue | Set by |
+|---|---|---|
+| Devnet, mainnet | Base queue `Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh` (`VRF_BASE_QUEUE`, the `initialize` default) | `initialize` |
+| Local | MagicBlock's test queue `GKE6d7iv8kCBrsxr78W3xVdjGLLLJnxsGiuzrsZCGEvb`, answered by `vrf-oracle` | `set_vrf_queue` (admin; the queue must be owned by the VRF program) |
+
+The base queue was checked live on mainnet on Nov 29 (`docs/proof/mainnet-checks.json`).
+
+## Evidence
+
+| Run | Result | Log |
+|---|---|---|
+| Local stack | "MagicBlock VRF rolls the coin; with VRF required the commit-reveal roll and a forged callback are refused" passed; the roll took 1,083 ms | `chain/evidence/c-vrf.log` |
+| Devnet | Their devnet oracle answers in about 1 to 2 s (block-time granularity) | `docs/DEVNET.md` |
+| Devnet, through the app | Each trail shows 2 to 4 failed VRF-oracle transactions before the callback lands | `chain/evidence/devnet-proof.txt`, `devnet-proof-nov27-*.txt` |
+
+`chain/scripts/devnet-vrf-*.ts` are the read-only scripts used to inspect devnet VRF traffic: queue activity
+(`devnet-vrf-queue.ts`), Clashy's latest requests and whether they were answered (`devnet-vrf-peek.ts`,
+`devnet-vrf-ours.ts`), and failed oracle transactions (`devnet-vrf-fails.ts`).
+
+<Aside type="note">
+VRF is a cost on mainnet: `docs/MAINNET.md` estimates 0.0005 to 0.0008 SOL per roll, paid by the sponsor.
+</Aside>

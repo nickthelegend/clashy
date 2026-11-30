@@ -1,0 +1,89 @@
+---
+title: Jupiter spot
+description: How meme longs that Phoenix doesn't list are mirrored by buying the token through Jupiter, with quotes, slippage retries and the simulate-as wallet.
+sidebar:
+  order: 4
+---
+import { Aside } from '@astrojs/starlight/components';
+
+Phoenix doesn't list WIF, TRUMP, PENGU or USELESS. A **long** on those is mirrored exactly by owning the token, so the
+hedger buys it through Jupiter's swap router when the round starts and sells it at the bell. Shorts on them go to
+[Pacifica](/trading/pacifica/).
+
+<Aside type="caution">
+Simulated on mainnet so far: every buy and sell has run through `simulateTransaction`, nothing sent.
+</Aside>
+
+## What routes here
+
+`routeFor` sends a call to `jupiter-spot` when Phoenix can't take it, the call is a long ("yes" for an "above" call),
+and the coin has a mint in `chain/venues.json`:
+
+| Coin | Mint |
+|---|---|
+| WIF | `EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm` |
+| TRUMP | `6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN` |
+| PENGU | `2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv` |
+| USELESS | `Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk` |
+
+The mints were read from Jupiter's verified token list on Nov 29, 2026.
+
+Size: for a perp, stake × leverage in USDC, capped at `CLASHY_PHOENIX_MAX_USD` (default 250); a 5 USDC stake at 5x buys
+25 USDC of the token. For a "yes" on "ends above", it is the binary's delta notional, bought as spot and marked
+approximate.
+
+## Quotes and transactions
+
+`chain/scripts/venues/jupiter.ts` uses Jupiter's Swap API v2 **build** endpoint (`/swap/v2/build`). It returns a quote and
+the raw swap instructions (Metis routing, no Jupiter fee) rather than a finished transaction. Clashy assembles them into
+its own v0 transaction with the address lookup tables Jupiter names, and sends it through its own RPC. Because the
+instructions are raw, the same path can run on a forked mainnet.
+
+`spotSwap()` returns the transaction plus `inAmount`, `outAmount`, `priceImpactPct` and the route labels (for example
+Whirlpool, Scorch, Hadron in the Nov 29 proof). Without an API key, Jupiter allows about 0.5 requests a second, so calls
+are spaced 2.2 s apart; with `JUPITER_API_KEY` set, 250 ms.
+
+## Slippage retry
+
+Memes can move between the quote and the fill. When that happens, Jupiter's program fails with error **6001**
+(`SlippageToleranceExceeded`). The hedger's `spotRetry` handles it:
+
+1. First try at 200 bps slippage.
+2. On a 6001 only, fetch a **fresh quote** and retry at 300 bps, then at 400 bps (up to three attempts in all).
+3. Any other error, or a third failure, marks the hedge `failed` with the error in the journal.
+
+The number of attempts is stored on the hedge. The devnet end-to-end log keeps an earlier WIF run that failed on slippage
+before this retry existed (`chain/evidence/venues-e2e-devnet-nov29.log`).
+
+## Opening and closing
+
+| Mode | Open | Close |
+|---|---|---|
+| live | Swap USDC to the token, signed by the house trader | Swap the token back to USDC |
+| simulate | Simulate the USDC-to-token swap | Simulate a **round trip**: buy and sell back in one transaction |
+
+In simulate mode nothing was really bought, so a sell alone would fail for lack of tokens. `spotRoundTrip()` builds the
+buy, then a sell of the buy's guaranteed minimum output (`otherAmountThreshold`), into one transaction (capped at 24
+accounts per leg so it fits). The P&L is read from that round trip.
+
+## The simulate-as wallet
+
+A simulation still needs a real fee payer and a real USDC balance on mainnet. The hedger simulates as a public wallet
+that holds USDC: `1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba` by default, or `CLASHY_USDC_SIM_AS`. It never signs for
+that wallet; `simulateTransaction` runs with signature checks off. The same wallet stands in for
+[Jupiter Prediction](/trading/jupiter-prediction/) orders.
+
+## Proof
+
+`docs/proof/venues-sim.json` (Nov 29, part of 12/12): a 25 USDC round trip for each meme in one transaction.
+
+| Coin | Route | Sold back for | Round-trip cost estimate |
+|---|---|---|---|
+| WIF | BisonFi, Whirlpool | 24.4635 USDC | 0.0372 USDC |
+| TRUMP | Scorch | 24.4879 USDC | 0.0123 USDC |
+| PENGU | Scorch | 24.4876 USDC | 0.0127 USDC |
+| USELESS | Hadron | 24.4577 USDC | 0.0432 USDC |
+
+"Sold back for" is below 25 because only the guaranteed minimum is sold back; the rest stays as tokens. The hosted run
+(`chain/evidence/venues-e2e-hosted-nov29.log`) routed a 5x WIF long game trade on devnet to a 25 USD spot buy and sold it
+back when the trade settled, both simulated on mainnet: P&L −0.03 USD.

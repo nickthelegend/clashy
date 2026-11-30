@@ -1,0 +1,95 @@
+---
+title: System overview
+description: Every part of Clashy on one page, from the Expo app and Privy wallets to the Solana program, MagicBlock rollup, crank, social server, hedger and bots.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Clashy is one Anchor program on Solana, one MagicBlock Ephemeral Rollup, and a few small services around them. Money
+always stays in USDC escrow on Solana. The fast parts of a game (live scoring, Royale rounds, sealed picks) run on the
+rollup and are committed back to Solana when the game ends.
+
+<Aside type="caution" title="Status, Nov 30 2026">
+Clashy is a public beta on **Solana devnet** with test USDC and MagicBlock's devnet TEE rollup, at play.clashy.fun.
+It is **not on mainnet**. Venue orders are simulated on mainnet (nothing is sent). There is no token. The code has not
+been independently audited.
+</Aside>
+
+## The whole system
+
+```mermaid
+flowchart LR
+  App[Expo app<br/>web, iOS, Android] --> Privy[Privy wallet]
+  App --> Relay[Sponsor relay]
+  Relay --> Program[Clashy program<br/>Solana]
+  Relay --> ER[MagicBlock rollup<br/>TEE, cranks, oracle]
+  Program <-->|delegate / commit| ER
+  VRF[MagicBlock VRF] --> Program
+  Crank[Price crank] --> ER
+  Crank --> Program
+  Indexer --> Social[Social server]
+  ER --> Indexer
+  Hedger[Hedger] --> Venues[Phoenix, Jupiter,<br/>Pacifica]
+  Program --> Bots[ClashyBot, watchdog,<br/>share cards]
+```
+
+A player's wallet holds only USDC. The app builds each transaction with the sponsor as fee payer, the player's wallet
+signs it, and the relay checks it, adds the sponsor's signature and sends it to Solana or to the rollup.
+
+## Components
+
+| Component | What it does | Where the code is |
+|---|---|---|
+| App | Expo app for web, iOS and Android: games, squads, the calls board, the Stash, the on-chain client | `app/src/` (chain client: `app/src/chain/client.ts`, game trades: `app/src/chain/game-trade.ts`) |
+| Privy wallets | Web sign-in with email or Google. Privy creates an embedded Solana wallet and signs game transactions silently. Phones use a device test wallet on the local stack; Privy on phones needs a development build with `@privy-io/expo` | `app/src/chain/wallet.web.tsx`, `app/src/chain/wallet.tsx` |
+| Sponsor relay | Pays every fee and rent. Co-signs only Clashy player instructions, Compute Budget, USDC account creation, a player's own USDC withdrawal and Clashy session keys. Checks the Privy token, rate-limits per wallet, caches market data (Jupiter, Phoenix, Pacifica, GeckoTerminal) and serves price history at `GET /history`. Port 8790 | `chain/scripts/sponsor.ts` |
+| Solana program | Escrow, settlement, duels, Royale, squads (clans), wars, profiles, the Stash, the house desk for game trades | `chain/programs/clashy/src/` ([program page](/architecture/solana-program/)) |
+| MagicBlock Ephemeral Rollup | A fast, fee-free copy of selected accounts. Duels, Royales, game trades, price feeds, the calls board and squad chat run here while delegated. On devnet: the Private Ephemeral Rollup (TEE) at `devnet-tee.magicblock.app` | [Ephemeral Rollups](/magicblock/ephemeral-rollups/) |
+| Private picks (TEE) | Each player's long/short is a `Pick` account only that player can read until the duel starts | `lock_pick`, `start_private_duel` in `lib.rs` ([page](/magicblock/private-picks-tee/)) |
+| VRF | MagicBlock's verifiable randomness rolls the coin for duels and Royales | `request_coin_roll`, `coin_roll_callback` ([page](/magicblock/vrf/)) |
+| Oracle and Clashy feeds | MagicBlock's real-time pricing oracle (Pyth Lazer feeds) for crypto and most markets; Clashy's own crank-pushed feeds for the rest | `chain/programs/clashy/src/price.rs`, `chain/markets.json` ([page](/magicblock/pricing-oracle/)) |
+| MagicBlock cranks and keeper | Scheduled tasks on the rollup run `tick_duel` / `tick_round` every second; the `keeper` PDA signs the final commit and pays the settlement Magic Action | `schedule_ticks`, `tick_duel` in `lib.rs` ([cranks](/magicblock/cranks/), [Magic Actions](/magicblock/magic-actions-and-keeper/)) |
+| Price crank | Pushes live prices (Coinbase for SOL, BTC, ETH; Jupiter for the tokenized stocks) to the rollup feeds every 1 s and to the Solana base feeds every 5 s. Also the backup keeper for missed bells, and it closes old duels hourly for rent | `chain/scripts/crank.ts` |
+| Indexer | Reads the calls board and every squad's channels (24-entry rings on the rollup) every 5 s and posts new entries to the social server's archive. Holds no keys | `chain/scripts/indexer.ts` |
+| Social server | DMs, follows, follow requests, notifications, bios, and the public archive of calls and squad chat. SQLite, or Postgres with `CLASHY_DATABASE_URL`. Wallets sign in with a signed Memo transaction that can never be sent. Port 8791 | `server/src/` |
+| Hedger and venues | Watches every live game trade and routes the house's mirror position to a Solana venue: Phoenix perps, Jupiter spot, Jupiter Prediction or Pacifica. Default `simulate` mode runs each order through `simulateTransaction` on mainnet; nothing is signed or sent. Status on port 8792 | `chain/scripts/phoenix-hedger.ts`, `chain/scripts/venues/route.ts`, `chain/scripts/phoenix/hedge.ts` |
+| Watchdog | Every minute: crank freshness, rounds stuck more than 5 min past their bell, hot-wallet SOL, and the app, site, relay, social server and hedger. One Telegram alert on failure, one on recovery. Read-only | `bot/src/watch.ts` |
+| ClashyBot | Telegram bot: leaderboard, knockouts, prices, call-outs, scam warnings. Every number is read from the program on chain | `bot/src/main.ts` |
+| Share cards | `GET /api/ko-card?d=<duel>` draws a 1200×630 PNG of a finished duel from its on-chain result; `/ko/<duel>` is the share page that unfurls as that card | `landing/api/ko-card.ts`, `landing/api/ko.ts` |
+
+## What lives where
+
+| Data | Where | Why |
+|---|---|---|
+| Stakes, chests, pots, payouts | Solana, USDC token accounts owned by the program's `auth` PDA | Custody must be trustless and auditable |
+| Live game state: duel scoring, Royale rounds, game trades, price feeds | MagicBlock rollup while delegated | Updates in milliseconds with no per-transaction fee, then committed to Solana |
+| Calls board, squad chat | MagicBlock rollup | Public, fast and free to write |
+| Names, avatars, Elo, ranks, streaks, spending limits | Solana | Part of the player's record; other programs can read them |
+| DMs, follows, notifications, bios | Social server | Private and high-volume, and not money |
+| History of calls and squad chat | Social server archive, written by the indexer | The on-chain rings keep only the last 24 entries |
+| Market data, price history | Relay cache and crank files | Shared across players so upstream rate limits hold |
+
+## One duel through the system
+
+1. `open_duel` and `join_duel` escrow both stakes on Solana.
+2. MagicBlock VRF rolls the coin.
+3. The duel and both players' `Pick` accounts are delegated to the rollup; each player locks a side privately.
+4. `start_private_duel` starts the clock and schedules a MagicBlock crank.
+5. The crank scores the duel every second. At a knockout or the bell it commits and undelegates the duel.
+6. A Magic Action runs `settle_duel` on Solana in the same intent: the winner is paid, the rake goes to the treasury,
+   Elo moves.
+
+The details of each step are in [Round lifecycle](/architecture/round-lifecycle/) and
+[Escrow and settlement](/architecture/escrow-and-settlement/).
+
+## Running it
+
+All services share one `docker-compose.yml`: `social`, `relay`, `crank`, `indexer`, `phoenix` (the hedger), `web`,
+plus `chain` (profile `chain`, a local validator stack) and `caddy` (profile `prod`). `bash deploy/up.sh testnet` or
+`bash deploy/up.sh mainnet` builds the images, starts the stack and runs the read-only preflight. On the hosted stack
+ClashyBot and the watchdog run as the `bot` and `watch` services. On a Mac the chain runs natively with
+`chain/scripts/localnet.sh`.
+
+Sources: `docs/SYSTEM-DESIGN.md`, `docs/MAGICBLOCK.md`, `docs/DEVNET.md`.

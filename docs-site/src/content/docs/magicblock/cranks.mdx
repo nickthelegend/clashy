@@ -1,0 +1,114 @@
+---
+title: Cranks
+description: MagicBlock's scheduled tasks on the rollup that tick every live Clashy duel and Royale each second, how they start, stay idempotent and cancel themselves, and how they differ from Clashy's own price crank.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A **crank** is a process that sends transactions on a schedule so a program moves forward without a user. Clashy
+uses two different things with that name. MagicBlock's crank is a task scheduled **inside the rollup** that runs a
+Clashy instruction every second. Clashy's price crank is a **Node service** (`chain/scripts/crank.ts`) that pushes
+prices and backs up the games. This page explains both.
+
+## MagicBlock cranks (scheduled tasks on the rollup)
+
+Validator 1.1.1 (mainnet, the devnet TEE and the local stack) has a built-in scheduler. A program schedules a task
+with the SDK's `ScheduleCrankCpi`: an instruction, an interval and a number of runs. Clashy schedules one task per
+game when the game starts, so the game ends on time even if every player closes the app.
+
+```mermaid
+sequenceDiagram
+  participant P as Player or sponsor
+  participant R as Rollup (Clashy)
+  participant S as MagicBlock scheduler
+  P->>R: start_private_duel / start_duel_cranked
+  R->>S: ScheduleTask(tick_duel, 1000 ms, n runs)
+  loop every second
+    S->>R: tick_duel
+  end
+  R->>S: CancelTask (finishing tick)
+  R-->>R: commit + undelegate + settle action
+```
+
+**Starting.** Three instructions start a game and schedule its task:
+
+| Instruction | Game | Ticks |
+|---|---|---|
+| `start_duel_cranked` | Duel with commit-reveal picks | `tick_duel` |
+| `start_private_duel` | Duel with private picks | `tick_duel` |
+| `start_tournament_cranked` | Royale | `tick_round` |
+
+`schedule_ticks` builds the scheduled instruction with exactly the accounts `TickDuel` / `TickRound` expect: keeper,
+config, the game, its price account, the validator's magic fee vault, the magic program and magic context. The keeper
+PDA pays and signs (`invoke_signed` with `["keeper", bump]`), because a scheduled instruction carries no wallet
+signature.
+
+- **Interval:** `TICK_MILLIS` = 1,000 ms.
+- **Runs:** enough to pass the bell and the void grace: `(len_secs + 120 + 5)` for a duel,
+  `(max_rounds × (round_secs + 2) + 120 + 5)` for a Royale.
+- **Task id:** the first 8 bytes of the game's address. Task ids are shared by every program on a validator, and a
+  colliding id is accepted but never runs, so each game gets its own.
+
+**Ticking.** Both ticks are idempotent: a tick on a game that is not due returns OK and changes nothing.
+
+- `tick_duel` returns at once unless the duel is `LIVE`. It scores both sides at the live price; a knockout or the bell
+  finishes it. If the price cannot be read and the bell plus the 120 s grace has passed, it ends the duel as a draw
+  (refunded).
+- `tick_round` returns at once unless the Royale is `LIVE` and the round's bell has rung. It resolves the round, starts
+  the next, or finishes the Royale; past the grace with no price it ends with the current leaders.
+- Every tick adds one to `keeper.ticks`; a finishing tick also adds one to `keeper.finished`. The app's "Live on
+  MagicBlock" screen shows both.
+
+**Finishing and cancelling.** The tick that finishes a game calls `cancel_ticks` (MagicBlock's `CancelTask`, signed by
+the keeper, the task's authority), then commits and undelegates the game with the keeper as payer and a settlement
+[Magic Action](/magicblock/magic-actions-and-keeper/).
+
+Before this fix (devnet upgrade `3LJSPdfk…`, Nov 25 evening), the scheduler kept running the remaining ticks after
+the duel had gone home: 11 failed `TickDuel` retries in the first app trail. Now the finishing tick logs
+`Successfully added cancel request for task …`, and the tests check that no failed tick follows in the next 8 s. A few
+runs the scheduler had already queued can still land within about 3 s; each is stopped by the scheduler's own check
+(`InvalidAccountOwner`, fee 0) before Clashy's program runs (`chain/evidence/devnet-proof-nov26.md`).
+
+<Aside type="note">
+A game finished another way (a player's backup `check_duel`) does not cancel its task. Its remaining ticks fail
+quietly on the undelegated account until the scheduler drops it.
+</Aside>
+
+Game trades are not on a MagicBlock crank. The app sends `check_trade` at the bell; the Clashy crank is the backup.
+
+## The Clashy price crank (`chain/scripts/crank.ts`)
+
+A long-running Node process holding only the crank key (never the admin key). Every loop, once a second:
+
+| Job | How often | What it does |
+|---|---|---|
+| Rollup prices | every 1 s | `push_price` to each delegated `PriceFeed`: Coinbase Exchange for SOL, BTC, ETH; Jupiter's price API for the xStocks NVDA, TSLA, AAPL, SPY, GOOGL |
+| Solana prices | every 5 s | `push_base_price` for every coin in one transaction (the never-delegated base feeds) |
+| Backup keeper | every 2 s | Duels and Royales started with a MagicBlock crank are checked only 10 s after a bell it missed (`check_duel` / `resolve_round`), and voided 120 s after it (`void_duel` / `void_tournament`) |
+| Game trade backup | every 2 s | On the rollup: `check_trade` 10 s past the bell, `void_trade` 120 s past it or 120 s after an unstarted open. On Solana: `settle_trade` 30 s after a missed Magic Action, `cancel_trade` for one never delegated |
+| Rent sweep | hourly | `close_duel` on settled or cancelled duels older than 14 days, up to 8 per transaction; rent goes to the sponsor |
+| Price history | one sample a minute | Written to `chain/.localnet/price-history.jsonl` (last 7 days), served by the relay at `GET /history` |
+
+A keeper failure is logged once and never stops the price pushes. `scripts/sweep-trades.ts` runs one pass of the
+game-trade backup by hand.
+
+## Side by side
+
+| | MagicBlock crank | Clashy price crank |
+|---|---|---|
+| Runs | Inside the rollup validator's scheduler | A Node service in the Docker stack |
+| Signs with | The `keeper` PDA | The crank key (`Config.crank`) |
+| Main job | Tick live duels and Royales every second, finish and settle them | Push prices; back up missed bells; sweep rent |
+| Costs | No per-transaction fee on the rollup; the keeper pays for the final commit | Rollup pushes are free; Solana pushes are about 0.09 SOL a day (`docs/MAINNET.md`, measured on devnet) |
+| If it stops | The Clashy crank's backup loop finishes the games | Clashy feeds (the stocks) go stale after 15 s, and a duel on them ends as a refunded draw at bell + 120 s; oracle-priced coins are unaffected. The watchdog alerts when a feed is over 60 s old |
+
+## Evidence
+
+| Run | Result | Log |
+|---|---|---|
+| Local stack | Cranked duel settled 30.6 s after the start; keeper ticks 63 → 94 | `chain/evidence/suite-magicblock.log` |
+| Devnet TEE | Cranked BTC duel: 31 ticks, settled by the Magic Action 31.8 s after the start | `chain/evidence/devnet-mb-test.log` |
+| Devnet TEE, after the cancel fix | 4/4; no failed tick in the 8 s after any finish | `chain/evidence/devnet-mb-cancel.log` |
+| Through the app | `TickDuel` once a second for 60 s; 61 crank ticks in the Nov 27 duels | `chain/evidence/devnet-proof.txt`, `devnet-proof-nov27-*.txt` |

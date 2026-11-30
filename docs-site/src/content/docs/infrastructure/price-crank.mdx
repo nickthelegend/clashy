@@ -1,0 +1,90 @@
+---
+title: Price crank and backup keeper
+description: What chain/scripts/crank.ts does every second - pushing Clashy's price feeds, recording price history, backing up MagicBlock's cranks, voiding stuck rounds, cancelling unstarted trades and sweeping old duels.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`chain/scripts/crank.ts` is one always-on loop with one key, the crank key. It writes Clashy's own price feeds, records a price history, and acts as the backup keeper that finishes, voids or refunds any game MagicBlock's on-chain cranks missed.
+
+A *crank* here means a process or scheduled task that sends a transaction on a timer so that time-based state changes happen without a player acting.
+
+## The loop
+
+Each pass takes about one second.
+
+```mermaid
+flowchart TD
+  T[Every ~1 s] --> R[push_price to rollup feeds]
+  R --> B{every 5th pass}
+  B -->|yes| S[push_base_price, all coins, one Solana tx]
+  T --> H{a minute since last sample}
+  H -->|yes| J[append price-history.jsonl]
+  T --> K{every 2nd pass}
+  K -->|yes| P[backup keeper]
+  T --> W{an hour since last sweep}
+  W -->|yes| X[close old duels]
+```
+
+A failure in one step is logged once and never stops the price pushes.
+
+## Price pushes
+
+Clashy has eight coin slots, in this order: SOL, BTC, ETH, NVDA, TSLA, AAPL, SPY, GOOGL (`COINS` in `chain/tests/common.ts`). The crank reads live prices from Coinbase for SOL, BTC and ETH and from Jupiter's price API for the tokenized stocks (xStocks mints), scales them by `PRICE_SCALE` = 1,000,000, and writes them to two sets of `PriceFeed` accounts:
+
+| Feed | PDA seeds | Where | How often |
+|---|---|---|---|
+| Rollup feed | `["feed", coin]` | Delegated to the MagicBlock rollup | Every second, one `push_price` per coin |
+| Base feed | `["bfeed", coin]` | Solana, never delegated | Every 5 s, all coins in one transaction |
+
+Only the config's crank key can push, and zero prices are rejected. Rollup feeds are not committed back to Solana, because MagicBlock sponsors only a few commits per delegated account; Solana-side reads such as squad trades use the base feeds instead.
+
+On devnet the program config points SOL, BTC and ETH at MagicBlock's own oracle accounts, so duels on those coins do not depend on this crank at all. NVDA, TSLA, AAPL, SPY and GOOGL use Clashy's crank-pushed feeds (`docs/DEVNET.md`). See [addresses](/reference/addresses/#price-feeds).
+
+## Price history
+
+Once a minute the crank appends `{ "t": <unix s>, "p": { "SOL": …, … } }` to `chain/.localnet/price-history.jsonl` and keeps the last 7 days (trimmed at start-up and every hour). Nothing is backfilled or interpolated. The sponsor relay serves this file read-only at `GET /history`; in Docker both containers mount the same `chain/.localnet` folder.
+
+## Backup keeper
+
+Games started with `start_duel_cranked` or `start_tournament_cranked` are finished on chain by a MagicBlock crank: `tick_duel` or `tick_round` every 1,000 ms (`TICK_MILLIS`), and the keeper PDA commits the result home with the payout as a Magic Action. The script only steps in after that should have happened. How the on-chain side works: [cranks](/magicblock/cranks/) and [Magic Actions and the keeper](/magicblock/magic-actions-and-keeper/).
+
+| Situation | Action | Timing |
+|---|---|---|
+| Live cranked duel or Royale round past its bell | `check_duel` / `resolve_round` | `BACKUP_SECS` = 10 s after the bell |
+| Live duel or Royale without a MagicBlock crank | `check_duel` / `resolve_round` | from the bell, checked every 2 s |
+| Live game nobody could finish | `void_duel` / `void_tournament` | `VOID_GRACE_SECS` = 120 s after the bell |
+| Live game trade past its bell | `check_trade` | 10 s after the bell |
+| Game trade stuck live | `void_trade` | 120 s after the bell |
+| Game trade opened but never started on the rollup | `void_trade` on the rollup, `cancel_trade` on Solana | `TRADE_SETUP_SECS` = 120 s after `opened_at` |
+| Finished game trade the Magic Action did not settle | `settle_trade` | 30 s after `end_ts` |
+
+`void_duel` and `void_tournament` are permissionless in the program: after `VOID_GRACE_SECS` anyone can end the game and commit it back to Solana. A voided duel settles as a draw with both stakes refunded and no rake; a voided Royale pays the players on the most lives (audit M-H2). A cancelled or voided game trade refunds in full.
+
+<Aside type="note">
+The unstarted-trade cancel is real and visible: on Nov 29 the hosted crank cancelled a test trade that had been left unstarted for more than 120 s (`chain/evidence/venues-e2e-hosted-nov29.log`).
+</Aside>
+
+## Sweeping old duels
+
+Once an hour the crank closes settled or cancelled duels older than `DUEL_KEEP_SECS` (14 days, kept for match pages, history and the weekly cup), up to 8 per transaction, with `close_duel`. The crank pays the fee; each duel's rent (about 0.0028 SOL) goes back to whoever paid it, which is the sponsor.
+
+## Keys and setup
+
+The always-on crank holds only the crank key (`CLASHY_ROLE=crank`) and checks at start-up that it is the config's crank; otherwise it stops with "Setup required". The program refuses a config where the crank is the admin (`CrankIsAdmin`, audit M-C1). First-time setup (config, coins, feeds, boards) needs the admin key, so it runs only on the local stack or as a deploy step with `--setup-only`.
+
+```bash
+cd chain
+CLASHY_ROLE=crank npx tsx scripts/crank.ts            # the loop
+CLASHY_ROLE=admin npx tsx scripts/crank.ts --setup-only  # deploy step, needs CLASHY_TREASURY
+```
+
+## Costs
+
+Base price pushes cost about 0.09 SOL a day on devnet (`docs/MAINNET.md`, running costs). Rollup pushes cost nothing. The mainnet budget gives the crank a 0.30 SOL float (`CLASHY_CRANK_SOL`), see [mainnet launch](/infrastructure/mainnet-launch/).
+
+## Known gaps
+
+From `docs/AUDIT.md`, still open before mainnet: pushed prices have no per-update bound or source timestamp, and the rollup tolerates 15 s of staleness (M-M1); the bell price is whatever is live when the check runs, so a price sampled at the bell is planned (M-H1). The [watchdog](/infrastructure/watchdog-and-bot/) alerts if any feed is older than 60 s.

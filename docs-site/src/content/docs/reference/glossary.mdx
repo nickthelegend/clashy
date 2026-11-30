@@ -1,0 +1,86 @@
+---
+title: Glossary
+description: Short definitions of the Solana, MagicBlock, trading and game terms used across the Clashy docs, each linked to the page that explains it.
+sidebar:
+  order: 5
+---
+
+Terms are in alphabetical order. Each links to the page that explains it in full.
+
+**Base feed.** A Clashy `PriceFeed` account on Solana, at seeds `["bfeed", coin]`, that is never delegated. The crank writes all eight coins to it every 5 s for Solana-side reads. [Price crank](/infrastructure/price-crank/#price-pushes)
+
+**Bell.** The end of a round: `start_ts + len_secs`. Scoring, settlement and the crank's backup timers count from it. [Round lifecycle](/architecture/round-lifecycle/)
+
+**bps (basis points).** One hundredth of a percent: 300 bps = 3%. Clashy stores the rake, the desk edge and every return (`pnl_bps`) in bps. [Security and audit](/trust/security-and-audit/#caps)
+
+**Builder code.** A fee a front-end adds to orders it routes to a venue, paid to the front-end in the same fill. Clashy's is registered on Phoenix Flight at 5 bps, proven on a mainnet fork. [Flight builder codes](/trading/flight-builder-codes/)
+
+**Chest.** A squad's shared USDC vault. Members hold shares of it; a captain needs more than half the shares to stake it in a war. [Modes](/game/modes/)
+
+**Clan war.** Two squads stake from their chests and trade over a window; the squad with the better return takes the pot minus rake, and a tie refunds both. [Modes](/game/modes/)
+
+**Commit.** Writing a delegated account's state from the rollup back to Solana. [Ephemeral Rollups](/magicblock/ephemeral-rollups/)
+
+**Crank.** A process or scheduled task that sends a transaction on a timer, so time-based changes happen without a player. Clashy has its own price crank and uses MagicBlock's on-chain cranks to tick live games. [Cranks](/magicblock/cranks/) and [price crank](/infrastructure/price-crank/)
+
+**Delegation.** Handing a Solana account to a MagicBlock rollup validator so it can be changed there, fast and fee-free, until it is committed and undelegated. While delegated, its owner on Solana is the delegation program. [Ephemeral Rollups](/magicblock/ephemeral-rollups/)
+
+**Delta hedge.** Holding a position in the underlying asset sized to offset how a yes/no call's value moves with the price. The hedger uses it for "above" and "inside the band" calls that no venue lists directly. [Delta hedging](/trading/delta-hedging/)
+
+**Device test wallet.** A keypair kept in app storage, used instead of Privy on the local stack and in automated devnet tests. Refused on mainnet builds. [Wallets and sign-in](/infrastructure/wallets-and-sign-in/#device-test-wallets)
+
+**Discriminator.** The first 8 bytes of every Anchor account or instruction, identifying its type. Filtering `getProgramAccounts` on it lists every account of one type. [Read the chain](/agents/read-the-chain/#list-settled-duels)
+
+**Duel.** A 1v1 clash: both players stake USDC, VRF rolls one coin, each picks long or short with leverage, and the better return at the bell wins the pot minus rake. [Modes](/game/modes/)
+
+**Elo.** The skill rating in each `Player` account. It starts at 1,000 and moves after every settled duel with K = 32. [Ranks and rake](/game/ranks-and-rake/)
+
+**Embedded wallet.** The Solana wallet Privy creates for a player at sign-in with email or Google. It signs inside Privy's frame and holds only USDC. [Wallets and sign-in](/infrastructure/wallets-and-sign-in/)
+
+**Ephemeral rollup (ER).** A MagicBlock validator that runs delegated Solana accounts at low latency with no fees, then commits the results back to Solana. Clashy scores live games there. [Ephemeral Rollups](/magicblock/ephemeral-rollups/)
+
+**Escrow.** A program-owned USDC vault that holds a game's stakes until settlement, so no person or server holds the money. [Escrow and settlement](/architecture/escrow-and-settlement/)
+
+**Game trade.** A mini-game round's call opened as a real position (a perp, or a yes/no on where the price ends), with the house desk on the other side. Scored on the rollup and settled on Solana. [Game trades](/game/game-trades/)
+
+**House desk.** The program's counterparty for game trades. Each open trade locks its maximum win from the house vault into the trade's own vault, so every payout is covered. [Game trades](/game/game-trades/)
+
+**IDL.** The Anchor interface file that lists the program's instructions, accounts, types and errors. Published at `/idl/clashy.json`. [For AI agents](/agents/overview/)
+
+**IOC (immediate-or-cancel).** An order that fills at once, up to a price limit, and cancels whatever doesn't fill. The hedger's Phoenix orders are IOC with a limit taken from the live book. [Phoenix perps](/trading/phoenix-perps/)
+
+**Keeper.** Clashy's PDA on the rollup (`["keeper"]`) that commits finished games home and pays them out via a Magic Action. The crank script is its backup. [Magic Actions and the keeper](/magicblock/magic-actions-and-keeper/)
+
+**Knockout (KO).** A leveraged position losing its whole stake before the bell. The `ko` bitmask in a `Duel` records who was knocked out. [Share cards](/infrastructure/share-cards/#reading-the-duel-without-web3js)
+
+**Magic Action.** An instruction MagicBlock runs on Solana right after an account is committed and undelegated. Clashy uses one to call `settle_duel` or `settle_trade` in the same intent, so a game pays out with no further transaction. [Magic Actions and the keeper](/magicblock/magic-actions-and-keeper/)
+
+**PDA (program derived address).** An address computed from seeds and a program id, with no private key; only the program can sign for it. Every Clashy account is a PDA. [Accounts and PDAs](/architecture/accounts-and-pdas/)
+
+**PRICE_SCALE.** 1,000,000. Prices on chain are stored as integers multiplied by it. [Read the chain](/agents/read-the-chain/#read-a-price-feed)
+
+**Rake.** The share of a pot the program keeps on a decided duel or war: 3% (300 bps) today, at most 10%. A tie or void pays no rake. [Ranks and rake](/game/ranks-and-rake/)
+
+**Rank points (RP).** The leaderboard score in each `Player` account: +25 for a win, -15 for a loss. [Ranks and rake](/game/ranks-and-rake/)
+
+**Reduce-only.** An order that can only shrink an existing position, never open or flip one. The hedger closes every hedge reduce-only. [The hedger](/trading/the-hedger/)
+
+**Royale.** A many-player game on one coin: each round every player calls up or down, a wrong or missing call loses a life, and the survivors split the pot. [Modes](/game/modes/)
+
+**Sealed pick.** A player's side and leverage kept hidden until both are in: either a hash commitment or a private account in the TEE. [Private picks in the TEE](/magicblock/private-picks-tee/)
+
+**Session key.** A short-lived key on the player's device, authorized once by their wallet through MagicBlock's `gpl_session` program, that signs in-game moves without a wallet prompt. [Session keys](/magicblock/session-keys/)
+
+**Simulate mode.** The hedger's default: it builds each venue order and runs it through `simulateTransaction` on mainnet with signature checks off. Nothing is signed or sent. [The hedger](/trading/the-hedger/)
+
+**Sponsor relay.** The service that co-signs vetted player transactions as fee payer and pays every fee and rent, so players need no SOL. [Sponsor relay](/infrastructure/sponsor-relay/)
+
+**Squad.** Clashy's name for a clan: players who pool a chest, vote on trades and fight clan wars. [Modes](/game/modes/)
+
+**TEE (trusted execution environment).** Hardware that keeps a program's memory hidden even from the machine's operator. MagicBlock's Private Ephemeral Rollup runs in one, which is how Clashy keeps picks private. [Private picks in the TEE](/magicblock/private-picks-tee/)
+
+**Undelegate.** Returning a delegated account to Solana's ownership, usually together with a final commit. [Ephemeral Rollups](/magicblock/ephemeral-rollups/)
+
+**Void.** Ending a live game nobody could finish, 120 s after its bell. A voided duel refunds both stakes with no rake. [Price crank](/infrastructure/price-crank/#backup-keeper)
+
+**VRF (verifiable random function).** Randomness delivered with a proof it was computed correctly, so nobody can choose the result. MagicBlock's VRF rolls each duel's and Royale's coin. [VRF](/magicblock/vrf/)

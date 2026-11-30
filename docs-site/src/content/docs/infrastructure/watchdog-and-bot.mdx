@@ -1,0 +1,76 @@
+---
+title: Watchdog and ClashyBot
+description: The read-only watchdog that checks Clashy's production stack every minute and alerts on Telegram, and ClashyBot, the Telegram bot whose every number is read from the Clashy program on chain.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Both live in `bot/`. The watchdog (`bot/src/watch.ts`) checks production every minute and alerts the founders' ops chat when a check starts failing and when it recovers. ClashyBot (`bot/src/main.ts`) answers commands in Telegram and posts finished duels as share cards. Neither one signs anything: both read the Clashy program over plain RPC, and when the chain can't be read they say so instead of showing numbers.
+
+<Aside type="caution" title="Setup required">
+ClashyBot goes live once its BotFather token is set (`CLASHY_TELEGRAM_TOKEN`). Without it the bot exits with "Setup required: set CLASHY_TELEGRAM_TOKEN", and the watchdog runs in log-only mode.
+</Aside>
+
+## Watchdog checks
+
+| Check | Passes when | Source |
+|---|---|---|
+| Price crank | Every one of the 8 base feeds (`["bfeed", coin]`) was written less than 60 s ago | `chain.prices()` |
+| Stuck rounds | No duel or game trade is more than 5 min past its bell, and no game trade is unstarted more than 5 min after opening | `Duel` and `GameTrade` accounts |
+| Hot-wallet SOL | Each wallet in `CLASHY_WATCH_WALLETS` (for example crank and sponsor) holds at least `CLASHY_WATCH_MIN_SOL` (default 0.3) | `getBalance` |
+| Services | The app, the landing site, the relay `/info`, the social `/health` and the hedger `/status` answer 2xx; the hedger must also report no `setupRequired` and no `lastError` | `CLASHY_WATCH_URLS` |
+
+The 5-minute stuck threshold is deliberate: the [crank's backup](/infrastructure/price-crank/#backup-keeper) voids a stuck game 120 s after its bell, so anything past 5 minutes means the backup itself failed.
+
+```mermaid
+stateDiagram-v2
+  [*] --> OK
+  OK --> Down: check fails (alert)
+  Down --> Down: still failing (no repeat)
+  Down --> OK: check passes (recovered alert)
+```
+
+It alerts only on a change, never repeats while a check stays down, and writes the latest results to `data/watch.json`. Alerts go to `CLASHY_TG_OPS_CHAT` using the bot's token; with either unset it only logs.
+
+## ClashyBot commands
+
+| Command | Reply | Data |
+|---|---|---|
+| `/top` | Top 10 by rank points, with Elo and W/L | `Player` accounts, names from `Profile` |
+| `/kos` | The latest 8 finished duels (knockouts marked) | Settled `Duel` accounts |
+| `/live` | Open duels, open Royales, squads, players right now | `Duel`, `Tournament`, `Clan`, `Player` |
+| `/price [SYM]` | Prices from the crank's base feeds, with a warning if one is over 60 s old | `PriceFeed` (`bfeed`) |
+| `/clash @friend` | A call-out with an "Accept the clash" button to the duel lobby | none |
+| `/status` | Price crank freshness, relay and venue hedger health | Feeds, relay `/info`, hedger `/status` |
+| `/whitepaper` | A button to `clashy.fun/whitepaper` | none |
+| `/rules` | Group rules, including 18+ only and "Clashy has no token" | none |
+| `/start`, `/play`, `/help` | Welcome, Play free and white-paper buttons, the command list | none |
+
+Every number in a reply comes from a program account. The bot uses the same reads as the app (`bot/src/chain.ts` mirrors `app/src/chain/reads.ts`). The default RPC is `https://rpc.magicblock.app/devnet` (`CLASHY_BASE`), and replies are labelled "Solana devnet · test USDC".
+
+## The finished-duel feed
+
+With `CLASHY_TG_FEED_CHAT` set, the bot polls settled duels every 20 seconds. For each new one it posts the [share card](/infrastructure/share-cards/) image (`https://www.clashy.fun/api/ko-card?d=<duel>`) with the result line, an explorer link to the on-chain receipt, and "Clash back" and "Share" buttons. It posts at most 10 per poll, and keeps a cursor in `data/state.json` so a restart doesn't repost. Once a day, at `CLASHY_TG_LEADERBOARD_HOUR` UTC (default 18), it posts the top 10.
+
+## Scam filter and welcomes
+
+In groups the bot welcomes new members with the no-token warning. A message that matches common crypto-group scam phrases (airdrop, presale, whitelist spot, seed phrase, recovery phrase, private key, "DM me", "contact support", "claim your", "validate your wallet", "connect your wallet to") gets a public warning reply:
+
+> Clashy has no token. No presale, no airdrop. Admins never DM you first and never ask for a seed phrase.
+
+The bot never deletes messages or bans users.
+
+## Running and testing
+
+```bash
+cd bot && npm install
+CLASHY_TELEGRAM_TOKEN=… npm start   # the bot
+node src/watch.ts                   # the watchdog
+npm test                            # against the real program on devnet
+```
+
+`npm test` runs 5 tests against devnet: the leaderboard is read and sorted; settled duels come newest first with a receipt link, and the live share card for the newest one answers 200 `image/png`; every crank feed is present and fresh; live counts; replies, escaping and the scam filter. A sixth test calls Telegram's `getMe` and `setMyCommands` and is skipped with "Setup required" without a token. CI runs these on every push (`.github/workflows/ci.yml`, job `telegram-bot-tests`).
+
+On the hosted stack the bot is the `bot` service (compose profile `bot`) and the watchdog is the `watch` service; see [hosting and deploy](/infrastructure/hosting-and-deploy/).

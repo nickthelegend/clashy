@@ -1,0 +1,110 @@
+---
+title: Hosting and deploy
+description: Where Clashy runs today - the web app, landing, share cards and docs on Vercel, and the backend services in Docker on one VPS - and how each part is deployed.
+sidebar:
+  order: 7
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Clashy's public beta runs on Solana devnet and MagicBlock's devnet TEE rollup. The web pages are static or serverless on Vercel. The services that need keys or keep state run in Docker on one small VPS. The admin key (program upgrade authority) is never on either.
+
+## What runs where
+
+```mermaid
+flowchart LR
+  subgraph Vercel
+    A[play.clashy.fun app]
+    L[clashy.fun landing + share cards]
+    D[docs.clashy.fun]
+  end
+  subgraph VPS[VPS, docker compose]
+    R[relay] --- C[crank]
+    S[social] --- I[indexer]
+    P[phoenix hedger]
+    W[watch] --- B[bot]
+  end
+  A --> R
+  A --> S
+  A --> P
+  R --> SOL[(Solana devnet + TEE rollup)]
+  C --> SOL
+  I --> SOL
+```
+
+| Piece | Host | Source |
+|---|---|---|
+| Web app, `play.clashy.fun` | Vercel project `clashy-play` | `app/` (Expo web export), deployed by `scripts/deploy-web.sh` |
+| Landing, `clashy.fun` (the apex redirects to `www`) | Vercel | `landing/` (Vite), with `landing/vercel.json` |
+| Share cards, `/ko/<duel>` and `/api/ko-card` | Vercel functions on the landing project | `landing/api/` |
+| White paper, `/whitepaper` | Redirect to `/clashy-whitepaper.pdf` on the landing | `landing/vercel.json` |
+| Docs, `docs.clashy.fun` | Vercel | `docs-site/` (Astro Starlight) |
+| Relay, crank, social, indexer, Phoenix hedger, watchdog, bot | One VPS, Docker Compose | `docker-compose.yml`, `chain/`, `server/`, `bot/` |
+
+The backend is reached over HTTPS hostnames of the form `clashy-relay.<vps>.sslip.io`, `clashy-social.<vps>.sslip.io` and `clashy-phoenix.<vps>.sslip.io` (the defaults in `bot/src/watch.ts` and the hosted test command in `TESTING.md`). The devnet web build points at them in `app/env/devnet.env`, and the relay's CORS origin is `https://play.clashy.fun`.
+
+## The services
+
+The repo's `docker-compose.yml` defines the backend; the VPS runs the same services from its own compose file (`compose.vps.yml`, referenced in `bot/README.md`).
+
+| Service | Command | Port (host loopback) | Memory cap | Keys |
+|---|---|---|---|---|
+| `relay` | `scripts/sponsor.ts` | 8790 | 320 MB | sponsor only (`CLASHY_ROLE=relay`) |
+| `crank` | `scripts/crank.ts` | none | 320 MB | crank only (`CLASHY_ROLE=crank`) |
+| `social` | `server/src/index.ts` | 8791 | 160 MB | none (an HMAC secret) |
+| `indexer` | `scripts/indexer.ts` | none | 256 MB | none (read-only) |
+| `phoenix` | `scripts/phoenix-hedger.ts` | 8792 | 256 MB | none in simulate mode |
+| `watch` | `bot/src/watch.ts` | none | | none (read-only) |
+| `bot` (profile `bot`) | `bot/src/main.ts` | none | | the Telegram token |
+| `web` (optional) | nginx serving `app/dist` | 8080 | 64 MB | none |
+| `caddy` (profile `prod`) | automatic HTTPS in front | 80, 443 | 96 MB | none |
+
+Design rules that come from the audit (`docs/AUDIT.md`):
+- Keys never go into an image. The relay and crank read `chain/.keys`, mounted read-only.
+- Every service port binds to `127.0.0.1`, so only the HTTPS proxy is public (R-M3).
+- `CLASHY_LOCAL` defaults to 0, so a misconfigured box never turns on the local faucet or skips Privy (R-H2).
+- `relay` and `crank` share `chain/.localnet`, which is how the crank's price history reaches the relay's `GET /history`.
+- The hedger defaults to `CLASHY_PHOENIX_MODE=simulate` with a 250 USD per-hedge cap.
+
+## Deploying the backend
+
+`deploy/up.sh` is the one-command path on a VM. It refuses to run unless the env file exists and is mode 600, builds the images, starts the stack behind Caddy, and runs the preflight (`scripts/preflight.ts`) against the relay and social server.
+
+```bash
+cp deploy/testnet.env.example deploy/testnet.env   # fill it in, then:
+chmod 600 deploy/testnet.env
+bash deploy/up.sh testnet                          # or: bash deploy/up.sh mainnet
+```
+
+The full first-deploy runbook is `docs/DEPLOY-RUNBOOK.md`: server sizing (2 vCPU, 4 GB RAM, Docker), DNS, devnet SOL, Privy allowed origins, building, generating role keys, deploying the program, the env table, the checks and the rollback.
+
+<Aside type="caution">
+Only the sponsor and crank keys go to the server. The admin and upgrade key stays off it, and the treasury is used by its public key only. See [security and audit](/trust/security-and-audit/#roles-and-keys).
+</Aside>
+
+## Deploying the web app
+
+`scripts/deploy-web.sh` builds the Expo web app for one network and deploys it to Vercel in one command:
+
+<Steps>
+1. Load `app/env/<network>.env`, the public build settings (RPC, rollup, validator, USDC mint, relay, social and hedger URLs). No secrets: every value ships in the browser bundle.
+2. `npx expo export -p web`.
+3. Rename Expo's `assets/node_modules` folder to `assets/nm` and rewrite the bundle paths, because Vercel drops any folder named `node_modules` from uploads and the fonts would 404.
+4. Write a SPA rewrite (`vercel.json`) and run `vercel deploy --prod`.
+</Steps>
+
+```bash
+bash scripts/deploy-web.sh devnet                            # default
+CLASHY_MAINNET_GO=yes bash scripts/deploy-web.sh mainnet     # refused without the flag
+```
+
+## Checks after a deploy
+
+| Check | Expected |
+|---|---|
+| Relay `GET /info` | the sponsor key, `faucet`, `privy: true`, `authRequired: true` |
+| Social `GET /health` | `ok: true` with the backend and counts |
+| Hedger `GET /status` | `mode`, no `setupRequired`, no `lastError` |
+| The [watchdog](/infrastructure/watchdog-and-bot/) | all checks ok |
+
+Rollback for the backend is `docker compose --env-file deploy/testnet.env --profile prod down`. The devnet program can stay; it holds only test tokens.

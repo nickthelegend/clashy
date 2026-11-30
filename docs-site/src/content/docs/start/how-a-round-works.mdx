@@ -1,0 +1,180 @@
+---
+title: How a round works
+description: The full life of a Clashy duel - escrow on Solana, a VRF coin roll, delegation to MagicBlock's TEE rollup, sealed picks, a crank that scores every second, commit and undelegate, Magic Action settlement, rake, Elo and refunds.
+sidebar:
+  order: 3
+---
+
+import { Aside, LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+One duel touches Solana, MagicBlock's Private Ephemeral Rollup and MagicBlock's VRF oracle. After the start, no player
+sends another transaction: the rollup scores the duel, finishes it and pays it out on Solana by itself. This page
+follows the private-pick duel that the devnet app plays, instruction by instruction (`chain/programs/clashy/src/lib.rs`).
+
+## The whole round
+
+```mermaid
+sequenceDiagram
+  participant P as Player
+  participant A as App
+  participant R as Sponsor relay
+  participant S as Solana program
+  participant ER as MagicBlock rollup (TEE)
+  participant V as VRF oracle
+  P->>A: stake, Find a rival
+  A->>R: open_duel / join_duel (signed)
+  R->>S: co-sign and pay fee, USDC into escrow
+  A->>R: request_coin_roll
+  R->>S: forward
+  S->>V: randomness request
+  V->>S: coin_roll_callback (coin set)
+  A->>R: open_private_picks, delegate_private_duel
+  R->>S: duel + 2 Pick accounts to the rollup
+  P->>A: UP or DOWN
+  A->>ER: lock_pick_session (session key, relay co-signs)
+  A->>ER: start_private_duel
+  ER->>ER: crank runs tick_duel every 1,000 ms
+  ER->>S: commit + undelegate, Magic Action
+  S->>S: settle_duel pays, takes rake, moves Elo
+  A->>P: result and share card
+```
+
+## Step by step
+
+### 1. Stake into escrow (Solana)
+`open_duel` creates a `Duel` PDA (seeds `["duel", creator, nonce]`) and moves the creator's stake into a USDC vault
+(`["vault", duel]`) owned by the program's `auth` PDA. `join_duel` moves the same stake in from the joiner and sets the
+duel to `MATCHED`. Both calls check the player's own on-chain daily limit and break (`check_stake`), refuse a stake
+under 1 USDC (`MIN_STAKE`), and refuse joining your own duel (`SelfJoin`). The duel length must be 30 s to one day.
+
+Every transaction goes through the **sponsor relay** (`chain/scripts/sponsor.ts`). The player signs; the relay checks
+that it only contains Clashy player instructions, adds its signature as fee payer and sends it. That is why players
+hold 0 SOL.
+
+### 2. Roll the coin (VRF)
+`request_coin_roll` asks MagicBlock's VRF queue for randomness. Only the VRF program can call `coin_roll_callback`,
+which picks the coin from the duel's pool (SOL, BTC and ETH for crypto; five stocks for the stock pool) and sets the
+duel to `ROLLED`. On devnet `vrf_required = true`, so the commit-reveal fallback (`reveal_seed`) is refused. Details:
+[VRF](/magicblock/vrf/).
+
+### 3. Delegate to the rollup
+*Delegation* hands an account's write access to a rollup validator: on Solana the account is owned by MagicBlock's
+delegation program until it is committed back. `open_private_picks` creates one `Pick` account per player
+(`["pick", duel, player]`), and `delegate_private_duel` delegates the duel and both picks to the validator pinned in
+`Config.er_validator`. A player can never choose the validator.
+
+### 4. Seal the picks (TEE)
+The rollup is MagicBlock's **Private Ephemeral Rollup**, which runs inside a TEE (a trusted execution environment:
+hardware-isolated memory that the host cannot read). `lock_pick_session` writes side and leverage into the player's
+`Pick` and creates a MagicBlock permission that makes that account readable only by that player. A second lock is
+refused. It is signed by a **session key**: a short-lived key on the device, authorised once by the wallet for this
+program, so no wallet prompt appears mid-game.
+
+<Aside type="caution">
+The pick is private from the rival, not from Clashy: the relay co-signs the lock transaction, so it sees the side and
+leverage it pays for.
+</Aside>
+
+### 5. Start and schedule the crank
+`start_private_duel` refuses to run until both picks are locked. It then makes both picks public, copies them into the
+duel, reads the entry price, sets the duel `LIVE` and schedules a **crank**: a task MagicBlock's validator runs on a
+timer, here `tick_duel` every 1,000 ms (`TICK_MILLIS`) until the bell plus a grace period. The picks are sent home in
+the same step.
+
+### 6. Score every second
+Each `tick_duel` reads the price and computes both P&Ls in basis points: leverage times the move, floored at -100%.
+SOL, BTC and ETH come from MagicBlock's real-time oracle on the rollup (Pyth Lazer feeds); the stocks come from
+Clashy's crank-pushed feeds. A price older than 15 s is refused. Ticks are idempotent: a tick on a duel that is not live
+just returns.
+
+### 7. Knockout or bell
+The duel finishes when either side reaches -100% (a knockout) or the clock runs out:
+
+| Outcome | Winner |
+|---|---|
+| One side knocked out | The other side |
+| Both or neither knocked out | The higher P&L |
+| Equal P&L (for example the same call in a plain clash) | Tie: both stakes back, no rake |
+
+### 8. Commit, undelegate, Magic Action
+The finishing tick cancels its own crank, then the **keeper** PDA (`["keeper"]`, which signs because a scheduled
+instruction carries no wallet signature) commits and undelegates the duel. Attached to that intent is a post-undelegate
+**Magic Action**: `settle_duel` runs on Solana as soon as the duel is home. On devnet it lands as one transaction
+signed by MagicBlock's TEE validator: `ProcessUndelegation` then `SettleDuel`.
+
+### 9. Pay, rake and rank
+`settle_duel` pays the winner the pot minus the rake (3%, `rake_bps = 300`; the admin can set up to 10%) and sends the
+rake to the treasury. A tie or void splits the pot back with no rake. It then closes the vault (rent back to the
+sponsor) and updates both `Player` accounts: Elo (K = 32), rank points (+25 win, -15 loss), wins, losses and streaks.
+See [Ranks and rake](/game/ranks-and-rake/).
+
+Example from devnet (Nov 25, `chain/evidence/devnet-proof.txt`): ETH went 1,639.80 to 1,638.63, player B called down
+and was paid 9.70 USDC on a 5 USDC stake: the 10 USDC pot minus 0.30 rake.
+
+## A worked example: two $5 stakes
+
+Two players each stake 5 USDC on a duel. The coin comes up SOL; one locks long at 10x, the other short at 5x.
+
+| Moment | What moves | Where |
+|---|---|---|
+| Both stakes in | 10 USDC sits in the duel's escrow vault, owned by the program | Solana |
+| 60 s of play | No money moves. The crank scores both sides each second; if SOL rises 2%, long is at +20% and short at −10% | MagicBlock rollup |
+| The bell | The duel commits home and the Magic Action calls `settle_duel` | rollup → Solana |
+| Settlement | The winner receives 9.70 USDC; the treasury receives the 3% rake, 0.30 USDC; both ranks update | Solana |
+
+A draw or a voided duel refunds 5 USDC to each player, with no rake. The sponsor relay pays every network fee and
+rent along the way (about 0.004 SOL per duel on MagicBlock's pricing), so neither player needs SOL.
+
+## Each call is also a real venue order
+
+The pot only changes hands between the two players, so a duel needs no house hedge. But each player's call is a real
+trading position, so the [hedger](/trading/the-hedger/) also routes **each side of a live duel** to a Solana venue as
+that player's own order: stake × leverage on the duel's coin, picked by the [venue router](/trading/venue-router/).
+
+| Side | Call | Venue order (5 USDC stake) |
+|---|---|---|
+| Creator | SOL long 10x | Phoenix SOL-PERP long, 50 USD notional |
+| Joiner | SOL short 5x | Phoenix SOL-PERP short, 25 USD notional |
+
+Both orders open when the duel goes live and close when it finishes. The duel screen shows them under
+"Real orders" (the app reads `GET /duel/<duel>` on the hedger). Coins Phoenix doesn't list go to Jupiter spot or
+Pacifica, as in [game trades](/game/game-trades/).
+
+<Aside type="caution" title="Simulated today">
+On devnet each leg is built and run through `simulateTransaction` on Solana mainnet; nothing is signed or sent. On
+mainnet the legs become each player's own signed order carrying Clashy's [builder code](/trading/flight-builder-codes/),
+which is where Clashy earns on duels beyond the rake. That signing flow is planned; until it exists, a mainnet hedger
+marks duel legs "Setup required".
+</Aside>
+
+## Refunds and voids
+
+Money can never be stuck: every stalled state has a permissionless exit.
+
+| Stuck at | Who can act | Instruction | Result |
+|---|---|---|---|
+| Open, nobody joined | Creator any time; anyone after expiry | `cancel_duel` | Stake back in full |
+| Matched, never reached the rollup (10 min, `DUEL_SETUP_SECS`) | Anyone | `abort_duel` | Both stakes back (commit-reveal duels: a player who revealed when the other did not takes the pot minus rake) |
+| Picks never both locked (setup + 5 min reveal window) | Anyone, on the rollup | `abandon_private_duel` | Ends as a draw; the Magic Action refunds both, no rake |
+| Live, nobody finished it 120 s after the bell (`VOID_GRACE_SECS`) | Anyone, on the rollup | `void_duel` (or the crank's own tick) | Ends as a draw; both stakes back, no rake |
+| Home and finished, Magic Action did not land | Anyone | `settle_duel` | The app sends it after 8 s; Clashy's crank script is a backup |
+
+Magic Actions are not atomic with the commit. If one fails, the duel still arrives on Solana as `FINISHED` and anyone
+can settle it by hand.
+
+## Other variants
+
+- **Commit-reveal duel.** Without the TEE, each player sends `commit_pick` (a hash of duel, player, side, leverage and
+  a salt) and later `reveal_pick` on Solana, then the duel is delegated and started. The private flow replaces those
+  four Solana transactions with one free move per player.
+- **Royale and game trades** follow the same pattern: escrow on Solana, delegate, run on the rollup, Magic Action
+  home. See [Modes](/game/modes/) and [Game trades](/game/game-trades/).
+
+## Read more
+
+<CardGrid>
+  <LinkCard title="Architecture overview" href="/architecture/overview/" />
+  <LinkCard title="MagicBlock VRF" href="/magicblock/vrf/" />
+  <LinkCard title="Instruction reference" href="/reference/instructions/" />
+  <LinkCard title="Error codes" href="/reference/errors/" />
+</CardGrid>

@@ -1,0 +1,78 @@
+---
+title: Share cards
+description: How clashy.fun/ko/<duel> unfurls on X, Telegram and Discord as a 1200x630 card drawn from the finished duel's on-chain result, using satori and resvg with an IDL-driven decoder over plain JSON-RPC.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every finished duel has a share link, `https://www.clashy.fun/ko/<duel address>`. Posted on X, Telegram or Discord, it unfurls as a 1200×630 image showing who won, by how much, on which coin, and for what stake. Nothing on the card is typed in by a person: it is drawn from the duel account on Solana each time it is rendered.
+
+## The three files
+
+| File | Route | Returns |
+|---|---|---|
+| `landing/api/_duel.ts` | none (shared module) | `readDuel(id)`: one settled duel and both players' names |
+| `landing/api/ko-card.ts` | `GET /api/ko-card?d=<duel>` | The card as `image/png` |
+| `landing/api/ko.ts` | `GET /ko/<duel>`, rewritten to `/api/ko?d=<duel>` by `landing/vercel.json` | An HTML page with Open Graph and Twitter card tags pointing at the PNG |
+
+They run as Vercel functions next to the landing site. See [HTTP endpoints](/agents/http-endpoints/#share-cards) for the request and response details.
+
+```mermaid
+sequenceDiagram
+  participant X as X / Telegram
+  participant Ko as /ko/duel
+  participant Card as /api/ko-card
+  participant RPC as Solana RPC
+  X->>Ko: fetch link preview
+  Ko->>RPC: getAccountInfo(duel)
+  Ko-->>X: HTML with og:image
+  X->>Card: fetch og:image
+  Card->>RPC: getAccountInfo + getMultipleAccounts
+  Card-->>X: 1200x630 PNG
+```
+
+## Reading the duel without web3.js
+
+`@solana/web3.js` doesn't load in this serverless runtime, so `_duel.ts` uses plain JSON-RPC over `fetch` and a small decoder driven by the program's IDL (a copy at `landing/api/_idl.json`, identical to `chain/target/idl/clashy.json`):
+
+1. Parse the `d` parameter as an address with `@solana/kit`. A bad value is a 404 "Not a duel address".
+2. `getAccountInfo` with base64 encoding. The account must exist and be owned by the Clashy program, otherwise 404 "No Clashy duel at this address (it may still be live on the rollup)". A live duel is delegated, so on Solana its owner is the delegation program.
+3. Decode it: check the 8-byte `Duel` discriminator, then walk the IDL's field list in order, reading each fixed-size type (`u8`, `bool`, `u16`, `u32`, `u64`, `i64`, `pubkey`, and fixed arrays of them) little-endian.
+4. Require `status == 5` (settled), otherwise 404 "This duel has not finished yet".
+5. Derive both players' `Profile` PDAs (`["profile", wallet]`), fetch them in one `getMultipleAccounts`, and decode their 16-byte names. A missing profile falls back to a short wallet (`AbCd…WxYz`).
+
+The winner, draw and knockout come straight from the account: `winner` is 1 (creator), 2 (joiner) or 3 (tie); `ko` is a bitmask, and the loser was knocked out if their bit is set; `pnl_bps` holds each side's leveraged return in basis points of stake. The same decoder appears as a runnable example in [read the chain](/agents/read-the-chain/).
+
+## Drawing the card
+
+`ko-card.ts` builds a small element tree (plain objects, no React) and renders it with **satori**, which turns layout into SVG, then **resvg** (`@resvg/resvg-js`), which rasterises the SVG to PNG at 1200 px wide. Fonts (Readex Pro 700, Inter 500 and 700) and two art PNGs ship with the function from `landing/api/_fonts` and `landing/api/_art`; `vercel.json` includes them with `includeFiles`.
+
+The card shows:
+- a title: VICTORY, KNOCKOUT! or DRAW;
+- the coin, the duel length and the stake each side put in;
+- two player panels with name and return, green for positive and red for negative;
+- the footer "On-chain result · Solana devnet" (from `CLASHY_NET_LABEL`) and "Clash back at clashy.fun".
+
+## Caching
+
+| Response | `cache-control` set by the function |
+|---|---|
+| Card PNG (success) | `public, max-age=86400, immutable` |
+| Share page (success) | `public, max-age=300` |
+| Any error | `no-store` |
+
+A settled duel never changes, so its card can be cached for a day. Errors are never cached, so a duel that was still live a minute ago gets its card as soon as it settles. Errors return 404 for "not a finished Clashy duel" and 502 when the RPC fails.
+
+<Aside type="note">
+Settled duels are closed by the crank's sweep after 14 days (`DUEL_KEEP_SECS`) to return their rent. After that, a share link answers "No knockout here".
+</Aside>
+
+## Where cards are used
+
+- The app's Share button on a finished on-chain duel links `clashy.fun/ko/<duel>`.
+- [ClashyBot](/infrastructure/watchdog-and-bot/#the-finished-duel-feed) posts each finished duel with the card as its photo.
+- The share page has "Clash back" (to `play.clashy.fun/onchain`), "On-chain receipt" (Solana Explorer) and "What is Clashy?" buttons.
+
+The bot's test fetches the live card for the newest settled devnet duel and checks it returns 200 `image/png` (`bot/test/bot.test.ts`).

@@ -1,0 +1,68 @@
+---
+title: Wallets and sign-in
+description: How players sign in to Clashy with email or Google through Privy, get an embedded Solana wallet that holds only USDC, and sign moves without any Clashy server holding their keys.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Players sign in with email or Google. Privy creates an embedded Solana wallet for them on first login, and that wallet signs every move. Clashy's servers never see or store a player's private key: the sponsor relay only adds its own fee-payer signature, and the social server only checks signatures.
+
+## Three kinds of signer
+
+| Signer | Where | Used for |
+|---|---|---|
+| Privy embedded wallet | The web app (`app/src/chain/wallet.web.tsx`) | Real players on devnet today, and on mainnet |
+| Device test wallet | `app/src/chain/walletCore.tsx`, or the web build with `EXPO_PUBLIC_CLASHY_DEV_WALLET=1` | Local stack, automated browser tests and iOS Simulator runs on devnet |
+| MagicBlock session key | `ensureSession` in `app/src/chain/client.ts` | Fast in-game moves (`lock_pick_session`, `call_round_session`) without a wallet prompt |
+
+## Privy sign-in
+
+The `PrivyProvider` is configured with `loginMethods: ['email', 'google']`, Solana-only embedded wallets created for every user (`createOnLogin: 'all-users'`), no Ethereum wallet, and Privy's wallet UI hidden. The login screen says "18+ only" and that signing in accepts the Terms.
+
+The app uses the embedded wallet that Privy made for the user (its `walletClientType` is `privy`), never a browser extension's wallet. Signing goes through Privy's `useSignTransaction`: the app serializes the transaction, Privy signs it inside its own frame, and the app gets the signed bytes back. The key never reaches Clashy's code.
+
+```mermaid
+flowchart LR
+  A[Email or Google] --> B[Privy]
+  B --> C[Embedded Solana wallet]
+  C -->|signs inside Privy frame| D[App]
+  D -->|tx + Privy access token| E[Sponsor relay]
+  E -->|checks token owns signer| F[Solana or rollup]
+```
+
+Each sponsored request also carries the user's Privy access token (`getAccessToken()`). The relay verifies it and refuses if any signer of the transaction is not one of that user's linked wallets. See [sponsor relay](/infrastructure/sponsor-relay/#sign-in-check-privy).
+
+A player can export their wallet's private key with Privy's own export flow (`useExportWallet`); it is shown in Privy's frame, not in Clashy's app. Buying USDC through Privy's funding flow is wired only for a real-money mainnet build (`REAL_MONEY`), so the devnet beta never offers a way to put real money in.
+
+If `EXPO_PUBLIC_PRIVY_APP_ID` is missing, every wallet screen shows "Setup required: EXPO_PUBLIC_PRIVY_APP_ID". A mainnet build also checks that the program exists on mainnet and shows "Setup required" until it does.
+
+## Device test wallets
+
+On the local stack, and in automated devnet tests, a keypair generated on the device stands in for Privy. It is stored in app storage (`AsyncStorage`). `loadWallet()` refuses to run on a mainnet build ("the device test wallet is off on mainnet. Sign in with Privy."), which closes audit finding R-M4 for mainnet. On phones the key is still in plain app storage; moving it to `expo-secure-store` is open.
+
+The hosted relay requires a Privy token, so device wallets on devnet work only with a loopback relay in [dev-open mode](/infrastructure/sponsor-relay/#dev-open-mode).
+
+## Session keys
+
+Some moves need to be fast and free of prompts, such as locking a private pick or calling a Royale round. For these the app uses MagicBlock session keys (the `gpl_session` program `KeyspM2ssCJbqUhQ4k7sveSiY4WjnYsrXkC8oDbwde5`):
+
+1. The app generates a fresh keypair on the device.
+2. One transaction, signed by the player's wallet and the new key and sponsored by the relay, calls `create_session_v2`. The session token is a PDA of (Clashy, session key, player), valid for 6 hours, with no SOL top-up.
+3. Later moves are signed by the session key alone. The program's `check_session` requires the canonical token PDA, matching authority, target program and signer, and an unexpired `valid_until`.
+
+The program side is on [session keys](/magicblock/session-keys/). The relay refuses session tokens for other programs, with lamports or a top-up, or lasting more than a day, and allows 24 new ones per player per day.
+
+## Sign-in to the social server
+
+The social server (DMs, follows, bios) uses the same wallet, with no new wallet feature. It hands out a one-time nonce; the app signs a transaction that carries `Sign in to Clashy / Wallet / Nonce` in a Memo instruction and an all-zero blockhash, so it can never land on chain. The server verifies the ed25519 signature over that message, refuses small-order keys, and issues an HMAC session token (`v1.<wallet>.<expiry>.<mac>`) valid for 7 days. Details in [indexer and social](/infrastructure/indexer-and-social/).
+
+<Aside type="note">
+The wallet holds USDC only. Every fee and every account's rent is paid by the sponsor, so there is never any SOL to buy and no seed phrase to write down.
+</Aside>
+
+## What is not built
+
+- Privy sign-in on native phone builds needs `@privy-io/expo` in a development build; today Privy runs in the web app, and phones use the device test wallet on the local stack.
+- Players' own venue orders, signed by their embedded wallet with a per-round cap, are planned (see `docs/whitepaper/clashy-whitepaper.html`).

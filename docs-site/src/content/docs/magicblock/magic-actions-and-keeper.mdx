@@ -1,0 +1,115 @@
+---
+title: Magic Actions and the keeper
+description: How a finished Clashy game commits, undelegates and settles on Solana in one MagicBlock intent, how the keeper PDA pays for it, and what happens when an action does not land.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+When a game ends on the rollup, two things must happen on Solana: the game account comes home, and the pot is paid.
+A **Magic Action** is an instruction MagicBlock runs on Solana as part of a commit. Clashy attaches `settle_duel`,
+`settle_tournament` or `settle_trade` as a post-undelegate action, so the payout lands right after the account is
+back, with no further transaction from anyone.
+
+## One intent: commit, undelegate, settle
+
+```mermaid
+sequenceDiagram
+  participant K as Keeper PDA (or payer)
+  participant R as Rollup (Clashy)
+  participant V as TEE validator
+  participant S as Solana (Clashy)
+  K->>R: tick_duel (finishing tick)
+  R->>R: duel FINISHED, crank cancelled
+  R->>V: commit_and_undelegate(duel) + action
+  V->>S: ProcessUndelegation
+  V->>S: settle_duel (pay winner, rake, Elo)
+```
+
+The code, from `tick_duel`:
+
+```rust
+let action = settle_duel_action(&ctx.accounts.duel, duel_key, &ctx.accounts.config, keeper.clone());
+MagicIntentBundleBuilder::new(keeper, ctx.accounts.magic_context.to_account_info(), ctx.accounts.magic_program.to_account_info())
+    .magic_fee_vault(ctx.accounts.magic_fee_vault.to_account_info())
+    .commit_and_undelegate(&[ctx.accounts.duel.to_account_info()])
+    .add_post_undelegate_actions([action])
+    .build_and_invoke_signed(&[&[KEEPER_SEED, &[ctx.accounts.keeper.bump]]])?;
+```
+
+`settle_duel_action` builds a `CallHandler`: destination the Clashy program, the instruction data of `SettleDuel`,
+and every account `settle_duel` needs (config, duel, vault, `auth`, both players' USDC accounts, both `Player`
+records, treasury, rent payer, token program). It asks for `SETTLE_ACTION_CU` = 300,000 compute units, which the
+constants file prices at 0.05 lamports a unit (15,000 lamports). `settle_tournament_action` appends every player's
+USDC account in join order; `settle_trade_action` passes the desk, trade vault, player, house and treasury.
+
+## Where actions are attached
+
+| Instruction | Layer | Action | Escrow authority |
+|---|---|---|---|
+| `tick_duel` | Rollup, MagicBlock crank | `settle_duel` | Keeper |
+| `tick_round` | Rollup, MagicBlock crank | `settle_tournament` | Keeper |
+| `check_duel`, `void_duel`, `abandon_private_duel` | Rollup, anyone | `settle_duel` | The transaction's payer |
+| `resolve_round`, `void_tournament` | Rollup, anyone | `settle_tournament` | The transaction's payer |
+| `check_trade`, `void_trade` | Rollup, anyone | `settle_trade` | The transaction's payer |
+
+The escrow authority is the account whose MagicBlock escrow can be charged for the action. A void sets the result to a
+refund first, so the same settle instruction pays it back.
+
+On devnet an action lands as one version-1 Solana transaction signed by the TEE validator `MTEWGuqx…`:
+`ProcessUndelegation` then `SettleDuel` (duel `3TRqj5wU…`, Nov 25) or `SettleTournament` (Royale `KauWRCg6…`, Nov 26).
+
+## The keeper
+
+A scheduled crank instruction has no wallet signature, so something must sign the final commit. That is the
+**keeper**: a Clashy PDA at `["keeper"]`, delegated to the rollup once by the admin.
+
+| Part | What it is |
+|---|---|
+| `init_keeper(lamports)` | Admin only. Creates the keeper and funds it with SOL for Magic Action fees on the rollup |
+| `delegate_keeper` | Admin only, once. Delegates the keeper to the pinned validator |
+| Delegated fee payer | The keeper signs and pays the crank's commits, passing the validator's magic fee vault (`["magic-fee-vault", validator]` under the delegation program), which is how MagicBlock bills a delegated payer |
+| Action escrow | `["balance", keeper, 255]`: the account MagicBlock can charge for the keeper's Magic Actions. `scripts/magicblock-setup.ts` tops it up (`ESCROW_SOL`, default 0.05) |
+| Counters | `keeper.ticks` (crank ticks run) and `keeper.finished` (games sent home) |
+
+On devnet the keeper is `TRpZrvYjB4nBqpq36kEzoghkG7RMipuMZirFbXBwyPK` and its escrow
+`FxRMULTCDTT4xXbiwdacGDPtn5J9cM9jK2hqq8Jj13nE`. The escrow's balance did not change during the Nov 25 MagicBlock runs
+(0.05065024 SOL at the start of `devnet-mb-test.log` and of the later `devnet-mb-cancel.log`), so no Magic Action has
+been charged to it so far.
+
+The test "the keeper cannot be abused" (`chain/tests/magicblock.test.ts`) checks that only the admin can create or
+delegate the keeper. Whether paying for commits through the keeper avoids the limit of 10 sponsored commits seen on the
+local stack (Nov 18) has not been tested on devnet.
+
+## If an action does not land
+
+Magic Actions are **not atomic** with the commit. If the action fails, the game still comes home `FINISHED` on
+Solana, with its result recorded. Settlement instructions are permissionless, so anyone can finish the job:
+
+- **Duels and Royales:** the app calls `settle_duel` / `settle_tournament` by hand if the game is not settled 8 s
+  after it comes home (`docs/MAGICBLOCK.md`).
+- **Game trades:** the Clashy crank calls `settle_trade` for a `FINISHED` trade 30 s after its end, and the app
+  settles it too.
+- **Games stuck on the rollup:** `void_duel`, `void_trade` and `void_tournament` (anyone, 120 s after the bell) send
+  them home with a refund action; the Clashy crank sends these automatically.
+
+Money is never stuck: the vault stays on Solana the whole time, and the rules for paying it out do not depend on who
+calls settle.
+
+<Aside type="caution" title="Mainnet">
+Magic Actions are proven on devnet only. `docs/MAINNET.md` marks them **unverified on mainnet**: the magic program
+exists on the mainnet rollups, but no MagicBlock doc names a network. The plan is to run one mainnet game trade with a
+small house before scaling, to confirm action settlement. Until then the manual and crank fallbacks above apply.
+</Aside>
+
+## Tests
+
+| Test | What it asserts |
+|---|---|
+| `magicblock.test.ts` tests 1 to 3 (cranked duel, cranked Royale, private duel) | The Magic Action paid and no manual settle was sent; the finishing tick cancelled the crank |
+| `clashy.test.ts`, `perps.test.ts`, `void.test.ts` | `settledByAction` waits up to 30 s for the action, then settles by hand and still passes; the Nov 25 logs show "(settled magic action)" where the action paid |
+
+Results: local stack 4/4 (`chain/evidence/suite-magicblock.log`); devnet TEE 4/4 in one run
+(`chain/evidence/devnet-mb-cancel.log`), with the cranked BTC duel settled by the action 31.6 s after the start and the
+cranked Royale paying 5.82 USDC.

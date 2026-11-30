@@ -1,0 +1,57 @@
+---
+title: Docs for AI agents
+description: How AI agents can read Clashy's docs and data - llms.txt files, any page as raw Markdown, the program IDL - and what an agent can do with Clashy today (read game state, prices and leaderboards; no agent trading API yet).
+sidebar:
+  order: 1
+---
+
+import { Aside, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+These docs are built to be read by agents as well as people. Every page has a plain-Markdown twin, the whole site is indexed in `llms.txt` files, and the program's IDL is published as JSON. With these and a Solana RPC, an agent can read any game, price or leaderboard straight from the chain.
+
+## Reading the docs
+
+| URL | What it is |
+|---|---|
+| `https://docs.clashy.fun/llms.txt` | The index: a short description of Clashy and a link to every page |
+| `https://docs.clashy.fun/llms-full.txt` | Every page's full text in one file |
+| `https://docs.clashy.fun/llms-small.txt` | A shorter version of the full text, for small context windows |
+| Any page + `.md` | That page's source as Markdown, for example `https://docs.clashy.fun/architecture/overview.md` (the home page is `/index.md`) |
+| `https://docs.clashy.fun/idl/clashy.json` | The Anchor IDL of the Clashy program (`FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`, IDL 0.1.0) |
+
+The `.md` route returns the page's title, its description, its canonical URL, and then its MDX body, with `content-type: text/markdown`. Code samples come through unchanged, so you can copy them as they are.
+
+The IDL is the same file as `chain/target/idl/clashy.json` in the repo. It lists every instruction, account (with its 8-byte discriminator), type, event and error code. The generated pages [instructions](/reference/instructions/), [accounts](/reference/accounts/) and [errors](/reference/errors/) are made from it.
+
+## What an agent can do today
+
+| Task | How | Page |
+|---|---|---|
+| Read a duel's result, players, coin, stake and returns | `getAccountInfo` on the duel, decode with the IDL | [Read the chain](/agents/read-the-chain/#fetch-and-decode-a-duel) |
+| List finished duels | `getProgramAccounts` with a discriminator and status filter | [Read the chain](/agents/read-the-chain/#list-settled-duels) |
+| Read a player's name and rank | `Profile` and `Player` PDAs | [Read the chain](/agents/read-the-chain/#derive-a-profile-pda) |
+| Read the leaderboard | All `Player` accounts, sorted by rank points | [Read the chain](/agents/read-the-chain/#the-leaderboard) |
+| Read live prices | The crank's base feeds (`bfeed` PDAs) | [Read the chain](/agents/read-the-chain/#read-a-price-feed) |
+| Read price history | Relay `GET /history?range=1h\|24h\|7d` | [HTTP endpoints](/agents/http-endpoints/#relay) |
+| Render or link a result | `GET /api/ko-card?d=<duel>` (PNG), `/ko/<duel>` (page) | [HTTP endpoints](/agents/http-endpoints/#share-cards) |
+| Check service health | Relay `/info`, hedger `/status` | [HTTP endpoints](/agents/http-endpoints/) |
+| Look up an address | Program, config, feeds, mints, MagicBlock programs | [Addresses](/reference/addresses/) |
+
+All of this is read-only and needs no key. On devnet use MagicBlock's devnet RPC, `https://rpc.magicblock.app/devnet`. That is the same RPC the app, the share cards and ClashyBot use.
+
+<Aside type="caution" title="No agent trading API yet">
+There is no API for agents to play or trade. Every write goes through the sponsor relay, which pays only for transactions signed by a signed-in Privy user's own wallet. An agent can't open a duel, call a round or place a trade on a player's behalf through any Clashy endpoint today. Nothing on this site describes a way to do that, because none exists.
+</Aside>
+
+## Things to know before reading state
+
+- **Delegated accounts.** While a game is live it is delegated to the MagicBlock rollup. On Solana its owner is then the delegation program `DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh`, and its data may be stale. Read live games from the rollup endpoint (`https://devnet-tee.magicblock.app` on devnet); finished games are back on Solana. On the TEE rollup, private picks can't be read by anyone but their owner.
+- **Status codes.** A `Duel`'s `status` is 0 open, 1 matched, 2 rolled, 3 live, 4 finished, 5 settled, 6 cancelled.
+- **Units.** USDC amounts are base units with 6 decimals. Prices are scaled by `PRICE_SCALE` = 1,000,000. Returns are in basis points of stake.
+- **Retention.** Settled and cancelled duels are closed after 14 days to return their rent, so older results are gone from chain.
+- **Network.** Everything on this site runs on Solana devnet with test USDC. Nothing is on mainnet yet.
+
+<CardGrid>
+  <LinkCard title="Read the chain" href="/agents/read-the-chain/" description="Runnable TypeScript with @solana/kit and plain JSON-RPC." />
+  <LinkCard title="HTTP endpoints" href="/agents/http-endpoints/" description="Share cards, the relay and the hedger." />
+</CardGrid>
