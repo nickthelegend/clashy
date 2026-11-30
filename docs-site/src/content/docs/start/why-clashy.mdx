@@ -1,0 +1,63 @@
+---
+title: Why Clashy, not Phoenix directly?
+description: The honest answer to the first question every trader asks - what Clashy adds on top of Solana's order books, what it costs, and who it is for.
+sidebar:
+  order: 2
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+You can go to Phoenix and trade SOL-PERP yourself. In Clashy's real mode, the order you place is the same Phoenix
+order on the same order book, at the same fill price. So why Clashy?
+
+**Because Phoenix is where trades happen, and Clashy is why you make them.** Phoenix is an excellent order book. It
+gives you no rival, no round, no squad, no season and no reason to come back after a loss. Clashy turns the same real
+trade into a game you play with and against people.
+
+<CardGrid>
+  <Card title="A rival, not just a chart">
+    Every round is against someone: a 60-second duel, a Royale, a clan war. Beat them and you take the pot, even on a day the market goes against you both.
+  </Card>
+  <Card title="Defined risk in one tap">
+    Pick long or short and a size. The stake is the most you can lose, leverage is capped, and the position closes at the bell. No margin maths, no forgotten open positions.
+  </Card>
+  <Card title="No crypto setup">
+    Email or Google sign-in, an embedded wallet, no seed phrase, and no SOL for game moves. The first trade takes seconds, not a tutorial.
+  </Card>
+  <Card title="One app, every Solana venue">
+    The router picks the venue for each call: Phoenix perps, Jupiter spot and Prediction, Pacifica. You don't need four accounts and four UIs.
+  </Card>
+  <Card title="Proof, not screenshots">
+    Every result is an on-chain transaction. Leaderboards and knockout cards come from the chain, so bragging rights are real.
+  </Card>
+  <Card title="Your squad, your season">
+    Clans pool money, vote on calls and war other clans. Communities run seasons with prizes. Trading becomes a team sport.
+  </Card>
+</CardGrid>
+
+## The trade-off, honestly
+
+| | Phoenix directly | Clashy real mode |
+|---|---|---|
+| Where the order fills | Phoenix order book | the same Phoenix order book |
+| Fees | Phoenix taker fee | Phoenix taker fee + Clashy's builder fee (planned 5 bps, 0.05%) |
+| Custody | your wallet | your wallet (Clashy never holds keys or funds) |
+| Who it's for | traders who want a terminal | people who want trading to be a game, with friends and rivals |
+| Extras | none | duels, squads, seasons, prizes, share cards, referrals |
+
+Clashy costs a little more per trade than going direct. It is the same deal Phantom offers on Hyperliquid, where
+Phantom's in-wallet trading earned $20.6M in builder fees (Solana Compass): people pay a small fee for a better way to
+trade. Clashy's version of "better" is the game.
+
+<Aside type="note" title="Not a trading terminal">
+Clashy is not trying to beat Phoenix or Jupiter at being an exchange. It brings them new traders and pays them
+volume; they settle every trade. That makes the venues partners, not competitors.
+</Aside>
+
+## Who Clashy is for
+
+- **Meme and gaming communities** who already trade as a team sport and want to beat rival communities in public.
+- **New traders** who would never open an order book, but will play a 60-second round against a friend.
+- **Traders who want an audience**: their real P&L, proven on chain, on a leaderboard and a share card.
+
+See [How Clashy makes money](/business/model/) and [Real mode](/trading/real-mode/) for the mechanics.

@@ -31,7 +31,7 @@ export default defineConfig({
     starlight({
       title: 'Clashy Docs',
       description: 'How Clashy works: PvP trading rounds on Solana and MagicBlock, with every call routed to a real Solana market.',
-      logo: { src: './src/assets/logo.svg', replacesTitle: true },
+      logo: { dark: './src/assets/wordmark-white.svg', light: './src/assets/wordmark-black.svg', alt: 'Clashy', replacesTitle: true },
       favicon: '/favicon.svg',
       customCss: ['./src/styles/clashy.css'],
       head: [

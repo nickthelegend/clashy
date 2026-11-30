@@ -1,0 +1,85 @@
+---
+title: Real mode (your own orders)
+description: How a Clashy call becomes the player's own order on Phoenix's perps order book with Clashy's builder code - the order router API, signing, rails, fees and what is proven.
+sidebar:
+  order: 0
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+In real mode a player's call is not a bet against Clashy. It is the player's **own order on Phoenix's perps order
+book**, signed by the player's own wallet, carrying Clashy's **Flight builder code**. The player keeps the real
+profit or loss; Phoenix matches, margins and settles; Clashy earns its builder fee on every fill. Clashy never holds a
+key or the player's money.
+
+Code: `chain/scripts/real/orders.ts` (logic and rails) and `chain/scripts/real-router.ts` (the HTTP service).
+
+## How a real round runs
+
+```mermaid
+sequenceDiagram
+  participant P as Player (app + embedded wallet)
+  participant R as Clashy order router
+  participant PH as Phoenix (mainnet)
+  P->>R: POST /real/open {wallet, SOL, long, 20 USD}
+  R->>PH: read book, size the order, wrap it with the builder code
+  R->>R: simulate on mainnet
+  R-->>P: unsigned tx + simulation result
+  P->>PH: sign with own wallet, send
+  Note over P,PH: the round plays (60 s)
+  P->>R: POST /real/close {wallet, SOL}
+  R-->>P: unsigned reduce-only close of the whole position
+  P->>PH: sign, send: P&L is real, builder fee paid in the fill
+```
+
+<Steps>
+1. **Register once.** `POST /real/register` returns Phoenix's no-referral onboarding transaction (a trader account,
+   about 0.0084 SOL of rent). The player signs it and posts it to `/real/register/send`; Phoenix co-signs as
+   onboarder and sends it.
+2. **Deposit.** `POST /real/deposit { wallet, usd }` moves USDC into the player's Phoenix collateral.
+3. **Open at the round's start.** `POST /real/open { wallet, symbol, side, notionalUsd }`: notional is the game's
+   stake × leverage. The router sizes it in Phoenix lots from the live book and returns an immediate-or-cancel market
+   order wrapped by the Flight program with Clashy's builder authority.
+4. **Close at the bell.** `POST /real/close { wallet, symbol }`: a reduce-only order for the player's whole position,
+   sized from what Phoenix reports.
+</Steps>
+
+Every response carries the transaction (base64, unsigned), its mainnet simulation (`ok`, `err`, compute units,
+slot) and the builder in use. A refused call answers HTTP 400 with the reason.
+
+## Rails
+
+| Rule | Default | Why |
+|---|---|---|
+| Max notional per order | 250 USD (`CLASHY_REAL_MAX_USD`) | caps a round's size during the beta |
+| Max effective leverage | 10x collateral (`CLASHY_REAL_MAX_LEV`) | an order above 10x the player's Phoenix collateral is refused |
+| Markets | active, cross-margin Phoenix perps only | isolated-only markets need a subaccount |
+| Closing | reduce-only, the whole position | a close can never open a new position |
+| Signing | the player's wallet only | the router builds; it never signs or sends a player's order |
+
+## Fees
+
+| Who | What | Source |
+|---|---|---|
+| Phoenix | its taker fee on each fill (about 3.5 bps on SOL) | Phoenix market config, read live |
+| Clashy | builder fee on top, set at registration (5 bps planned) | Flight builder code |
+
+On a 60-second 10x round with a 20 USD stake, 200 USD goes in and 200 USD comes out: at 5 bps Clashy earns 0.20 USD
+for that round, paid by Phoenix in the fill. That is the order flow the [business model](/business/model/) is built on.
+
+## What is proven, and what is not yet
+
+| Claim | Evidence |
+|---|---|
+| A player's real orders build and simulate OK on Phoenix mainnet: a 20 USD SOL long, a 25 USD BTC short; the player's wallet is the only signer | `chain/tests/real-router.test.ts`, 4/4 on Nov 30 (`chain/evidence/real-router-mainnet-nov30.log`) |
+| The rails refuse oversize orders, bad input and unregistered players | same suite |
+| A player registered, deposited, bought and closed through Flight, and Clashy's builder account was paid (24,814 and 24,793 quote lots at 5 bps) | mainnet-fork rehearsal 9/9, `docs/proof/phoenix-fork.json` |
+| The router runs hosted | `GET /real/info` on the router host |
+
+<Aside type="caution" title="Not live with real money yet">
+Clashy's builder code isn't registered on mainnet yet (it needs the funded house trader, see
+[Mainnet launch](/infrastructure/mainnet-launch/)), so `/real/info` reports `builder: null` and orders built today carry
+no builder code. The in-app real-mode flow (register, deposit, open and close from the game, signed by the embedded
+wallet) is the next build. Closing a position when the player is offline needs a delegated signer with a
+reduce-only policy, which is planned; until then the app closes at the bell while it is open.
+</Aside>

@@ -135,3 +135,16 @@ One game trade's journal entry, or `{ "trade": "<trade>", "state": "unknown", "s
 ## Social server
 
 The social server's public reads are `GET /health` and the archive of calls, `GET /v1/posts` and `GET /v1/posts/:seq`, on the social host. Everything else needs a wallet sign-in. Routes: [indexer and social](/infrastructure/indexer-and-social/#the-social-server).
+
+## The order router (real mode)
+
+The router builds a player's own Phoenix orders with Clashy's builder code and returns them unsigned, with a mainnet
+simulation; an agent holding a player's wallet can sign and send them. It never signs or moves money itself. Routes:
+`GET /real/info`, `GET /real/account/<wallet>`, `POST /real/register`, `POST /real/register/send`, `POST /real/deposit`,
+`POST /real/withdraw`, `POST /real/open`, `POST /real/close`. Shapes, rails and fees: [Real mode](/trading/real-mode/).
+
+```bash
+curl -s -X POST "$ROUTER/real/open" -H 'content-type: application/json' \
+  -d '{"wallet":"<player wallet>","symbol":"SOL","side":"long","notionalUsd":20}'
+# → { tx: "<base64 unsigned v0 tx>", simulation: { ok, err, units, slot }, builder, order: { lots, entryPrice, notionalUsd, takerFeeUsd, … } }
+```
