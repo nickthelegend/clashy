@@ -114,7 +114,10 @@ function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean
   const filled = h !== 'offline' && !h.open?.simulated && h.open?.ok && h.marked && h.baseUnits != null
     ? Math.abs(h.baseUnits * h.marked.mark) : null;
   const venueLev = h !== 'offline' && !h.open?.simulated ? h.marked?.legLeverage : null;
-  return <View testID={h !== 'offline' && h.state === 'open' && !h.open?.simulated && h.marked?.entry ? 'confirmed-leg' : undefined} style={{ gap: 4 }}>
+  const statusId = h !== 'offline' && !h.open?.simulated && h.open?.ok
+    ? h.state === 'open' && h.marked?.entry ? 'confirmed-leg' : h.state === 'closed' && h.close?.ok ? 'flat-venue-round' : undefined
+    : undefined;
+  return <View testID={statusId} style={{ gap: 4 }}>
     <VenueText {...venueText(h, done)} />
     {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {venueLev != null ? `${venueLev.toFixed(2)}× venue (leg / account equity)` : 'Venue leverage unavailable'}{filled != null && stake > 0 ? ` · ${(filled / stake).toFixed(2)}× game stake` : ''}</Txt> : null}
   </View>;
@@ -141,6 +144,7 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
     text = h.state === 'open' || h.venue === 'jupiter-prediction' ? `${v}: ${size}${hedgeLabel}${at}${sim}`
       : `${v}: ${size}, ${h.pnlUsd == null ? 'P&L unavailable' : ((h.venue === 'phoenix-perp' || h.venue === 'pacifica-perp') ? 'estimated ' : '') + (h.pnlUsd >= 0 ? '+$' : '−$') + Math.abs(h.pnlUsd).toFixed(4)}${sim}`;
     if (h.state === 'open' && h.marked) text += ` · house mark ${fmt(h.marked.mark)}, unrealised $${fmt(h.marked.unrealisedPnlUsd)}`;
+    else if (h.state === 'closed' && h.marked?.entry != null) text += ` · entry ${fmt(h.marked.entry)} · last mark ${fmt(h.marked.mark)}`;
     else if (h.state === 'open' && h.markError) text += ' · ' + h.markError;
     color = C.ink;
     const signature = h.close?.sig ?? h.open?.sig;
@@ -256,6 +260,8 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
 export function VenueStrip({ round }: { round: import('./venue-round').VenueRound }) {
   return <View testID="venue-round" style={{ backgroundColor: C.s2, borderRadius: 18, padding: 12, gap: 8, marginTop: 12 }}>
     <Txt v="label">{IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · LOCAL FORK'}</Txt>
+    {round.legs.length > 0 && round.legs.every(l => ['closed', 'skipped'].includes(l.state)) && round.legs.some(l => l.closeSig) ?
+      <View testID="flat-venue-round"><Txt v="small">Venue positions closed</Txt></View> : null}
     {round.legs.map((leg, i) => <View key={i} testID={leg.state === 'open' && leg.mark?.entry ? 'confirmed-leg' : undefined}>
       <Txt v="label">{leg.window ? `Window ${leg.window} · ` : ''}Phoenix · {leg.symbol} · {leg.side} · {leg.replication}</Txt>
       <Txt v="small" color={C.ink}>{leg.state}{leg.mark?.entry != null ? ` · Entry ${leg.mark.entry.toPrecision(6)} · Mark ${leg.mark.mark.toPrecision(6)} · P&L $${(leg.realised ?? leg.mark.unrealisedPnlUsd).toFixed(4)}` : ''}{leg.error ? ' · ' + leg.error : ''}</Txt>

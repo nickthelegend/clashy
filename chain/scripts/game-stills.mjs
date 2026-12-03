@@ -220,15 +220,18 @@ try {
       if (!visible) throw new Error('Round trade strip is covered');
       if (!await live.count()) throw new Error('Round settled before live capture');
       await shot(game.id + '-live');
+      if (signed && game.eligible.length) {
+        await done.waitFor({timeout:(Math.max(120, game.secs) + 60) * 1000});
+        await page.getByTestId('flat-venue-round').waitFor({timeout:90000});
+      }
       if (signed && game.settings?.blind) {
-        await done.waitFor({timeout:(game.secs + 60) * 1000});
         await strip.scrollIntoViewIfNeeded();
         await shot(game.id + '-settled');
         publishSigned(game.id, ['before', 'live', 'settled']);
         console.log(game.id + ' signed local live/reveal');
         continue;
       }
-      if (!await live.count()) {
+      if (!signed && !await live.count()) {
         fs.rmSync(path.join(staging, game.id + '-live.png'), {force:true});
         throw new Error('Round settled during live capture');
       }
