@@ -81,8 +81,8 @@ export default function TabsLayout() {
       <>
         <Tabs style={{ flex: 1, flexDirection: 'row', backgroundColor: C.bg }}>
           <Sidebar collapsed={collapsed} onToggle={toggle} />
-          <View style={{ flex: 1 }}><TabFade><TabSlot style={{ flex: 1 }} /></TabFade></View>
-          {wide && !path.startsWith('/arena') ? <RightRail /> : null}
+          <View style={{ flex: 1, minWidth: 0 }}><TabFade><TabSlot style={{ flex: 1 }} /></TabFade></View>
+          {wide ? <RightRail /> : null}
           {routes}
         </Tabs>
       </>

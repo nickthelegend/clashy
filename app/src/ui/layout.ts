@@ -10,7 +10,7 @@ export function useLayout() {
 }
 
 /** Centers a page's content column on desktop; no-op on phones. */
-export function useDeskColumn(max = 760): ViewStyle {
+export function useDeskColumn(max = 1080): ViewStyle {
   const { desk } = useLayout();
   return desk ? { width: '100%', maxWidth: max, alignSelf: 'center' } : {};
 }

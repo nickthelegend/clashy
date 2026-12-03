@@ -92,9 +92,10 @@ function NameStep({ onDone }: { onDone: () => void }) {
 
 export default function Welcome() {
   const insets = useSafeAreaInsets();
-  const col = useDeskColumn(520);
+  const col = useDeskColumn(1000);
   const { width } = useWindowDimensions();
-  const w = Math.min(width, 520);
+  const w = Math.min(width, 1000);
+  const spread = w >= 760;
   const params = useLocalSearchParams<{ step?: string }>();
   const [i, setI] = useState(0);
   const [naming, setNaming] = useState(params.step === 'name');
@@ -125,10 +126,10 @@ export default function Welcome() {
             keyExtractor={(s) => s.title}
             getItemLayout={(_, k) => ({ length: w, offset: w * k, index: k })}
             renderItem={({ item }) => (
-              <View style={{ width: w, paddingHorizontal: S.gutter, justifyContent: 'center', alignItems: 'center' }}>
+              <View style={{ width: w, flexDirection: spread ? 'row' : 'column', gap: spread ? 50 : 0, paddingHorizontal: S.gutter, justifyContent: 'center', alignItems: 'center' }}>
                 <ClayLoop name={item.loop} width={Math.min(w - 80, 270)} height={Math.min(w - 80, 270) * (16 / 9)} cover={!!item.fill} style={{ borderRadius: 32 }} />
-                <Txt v="title" style={{ marginTop: 24, fontSize: 30, textAlign: 'center' }}>{item.title}</Txt>
-                <Txt v="body" color="#B9B9C2" style={{ marginTop: 10, textAlign: 'center', lineHeight: 21, maxWidth: 330 }}>{item.body}</Txt>
+                <View style={{ maxWidth: spread ? 380 : undefined, alignItems: 'center' }}><Txt v="title" style={{ marginTop: 24, fontSize: 30, textAlign: 'center' }}>{item.title}</Txt>
+                <Txt v="body" color="#B9B9C2" style={{ marginTop: 10, textAlign: 'center', lineHeight: 21, maxWidth: 330 }}>{item.body}</Txt></View>
               </View>
             )}
           />

@@ -6,6 +6,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { View } from 'react-native';
+import { Sidebar, RightRail } from '@/ui/desk';
+import { useLayout } from '@/ui/layout';
 import { ClashyWallet } from '@/chain/wallet';
 import { TourOverlay } from '@/tour';
 import { CreateProvider } from '@/ui/create';
@@ -44,6 +47,9 @@ export default function Root() {
     AsyncStorage.getItem(ONBOARDED_KEY).then((v) => setFirstOpen(!v)).catch(() => setFirstOpen(false)).finally(() => setChecked(true));
   }, []);
   const path = usePathname();
+  const { desk, wide } = useLayout();
+  const [collapsed, setCollapsed] = useState(false);
+  const sidebars = desk && ['/onchain', '/onchain-clan', '/onchain-royale', '/settings'].includes(path);
   useEffect(() => { if (loaded && checked) SplashScreen.hideAsync(); }, [loaded, checked]);
   // a legal page opened from a link (the landing's footer) shows itself on a first visit instead of the welcome slides;
   // the path is only read once, at that first check
@@ -55,6 +61,9 @@ export default function Root() {
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
         <CreateProvider>
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+        {sidebars && <Sidebar standalone collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />}
+        <View style={{ flex: 1, minWidth: 0 }}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
@@ -85,6 +94,9 @@ export default function Root() {
           <Stack.Screen name="dm/[peer]" />
           <Stack.Screen name="edit-profile" />
         </Stack>
+        </View>
+        {sidebars && wide && <RightRail />}
+        </View>
         <TourOverlay />
         </CreateProvider>
       </ThemeProvider>

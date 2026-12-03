@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 // Desktop shell pieces: collapsible sidebar (D1 full ↔ D2 icon rail) and the right rail.
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { TabTrigger } from 'expo-router/ui';
 import type { TabTriggerSlotProps } from 'expo-router/ui';
 import { ReactNode } from 'react';
@@ -36,7 +36,7 @@ const NAV: { name: string; label: string; tour: string; icon: (on: boolean) => R
   { name: 'profile', label: 'Profile', tour: 'tab-you', icon: (on) => <TabIcon name="you" on={on} size={26} /> },
 ];
 
-export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+export function Sidebar({ collapsed, onToggle, standalone }: { standalone?: boolean; collapsed: boolean; onToggle: () => void }) {
   return (
     <View style={{ width: collapsed ? 76 : 236, borderRightWidth: 1, borderRightColor: C.line, paddingVertical: 16, paddingHorizontal: collapsed ? 12 : 14 }}>
       <Row style={{ justifyContent: collapsed ? 'center' : 'space-between', marginBottom: 18, paddingHorizontal: collapsed ? 0 : 6 }}>
@@ -46,7 +46,10 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         </Pressable>
       </Row>
       <View style={{ gap: 4 }}>
-        {NAV.map((n) => (
+        {NAV.map((n) => standalone ? (
+          <NavItem key={n.name} label={n.label} icon={n.icon} collapsed={collapsed} tour={n.tour}
+            onPress={() => router.navigate((n.name === 'index' ? '/' : '/' + n.name) as Href)} />
+        ) : (
           <TabTrigger key={n.name} name={n.name} asChild>
             <NavItem label={n.label} icon={n.icon} collapsed={collapsed} tour={n.tour} />
           </TabTrigger>
