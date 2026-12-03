@@ -39,6 +39,44 @@ function record(run: any, result: any) {
   }
 }
 
+test('Quiz rows cannot generate venue orders from the published inventory', () => {
+  const inventory = JSON.parse(fs.readFileSync(new URL('../../docs/proof/game-perps.json', import.meta.url), 'utf8'));
+  const quiz = inventory.games.filter((g: any) => g.status === 'quiz');
+  assert.ok(quiz.length > 0);
+  assert.equal(new Set(quiz.map((g: any) => g.engine)).size, 13);
+  for (const g of quiz) {
+    assert.deepEqual(g.eligible, []);
+    assert.deepEqual(g.markets, []);
+    assert.equal(g.rehearsal?.length ?? 0, 0);
+  }
+  assert.deepEqual(groups({ games: quiz }), []);
+});
+
+test('the published player selections produce complete eligible legs with the correct per-side budget', () => {
+  const inventory = JSON.parse(fs.readFileSync(new URL('../../docs/proof/game-perps.json', import.meta.url), 'utf8'));
+  const games = inventory.games.filter((g: any) => g.rehearsal?.length);
+  assert.equal(new Set(games.map((g: any) => g.engine)).size, 7);
+  for (const g of games) {
+    const legs = g.rehearsal;
+    assert.ok(legs.every((l: any) => g.eligible.includes(l.symbol) && ['exact', 'approximate'].includes(l.replication)));
+    if (g.engine === 'royale') {
+      assert.ok(legs.every((l: any) => l.weight === 1));
+      assert.equal(new Set(legs.map((l: any) => l.symbol)).size, 1);
+    } else {
+      assert.ok(Math.abs(legs.reduce((sum: number, l: any) => sum + l.weight, 0) - 1) < 1e-9, g.id);
+    }
+    if (['race', 'leader', 'draft', 'elim'].includes(g.engine)) {
+      assert.equal(new Set(legs.map((l: any) => l.symbol)).size, legs.length);
+      for (const side of ['long', 'short']) {
+        const half = legs.filter((l: any) => l.side === side);
+        assert.ok(Math.abs(half.reduce((sum: number, l: any) => sum + l.weight, 0) - 0.5) < 1e-9, g.id);
+      }
+    }
+    if (g.engine === 'elim') assert.ok(legs.every((l: any) => l.replication === 'approximate'));
+    if (g.engine === 'snipe') assert.equal(legs[0].side, g.settings.side === 'sell' ? 'short' : 'long');
+  }
+});
+
 test('public venue game proofs', { skip: !dir && !process.env.CLASHY_PUBLIC_GAME_PROOFS && 'Run explicitly against live venues' }, async () => {
   const report = JSON.parse(fs.readFileSync(process.env.CLASHY_GAME_REPORT ?? new URL('../../docs/proof/game-perps.json', import.meta.url), 'utf8'));
   const rejected = [];
