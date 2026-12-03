@@ -34,7 +34,7 @@ function push(sym: string, p: number, t: number, ch24?: number) {
   if (prev && t <= prev.t) return;
   marks.set(sym, { p, t, ch24 });
   const h = hist.get(sym) ?? [];
-  if (!h.length || h[h.length - 1]!.p !== p || t - h[h.length - 1]!.t > 4000) h.push({ t, p });
+  if (!venueMarkets.has(sym) || !h.length || h[h.length - 1]!.p !== p || t - h[h.length - 1]!.t > 4000) h.push({ t, p });
   while (h.length && t - h[0]!.t > KEEP_MS) h.shift();
   hist.set(sym, h);
 }
@@ -42,6 +42,9 @@ function push(sym: string, p: number, t: number, ch24?: number) {
 async function updatePrices() {
   try {
     const rows = await getGameQuotes();
+    for (const sym of marks.keys()) {
+      if (!venueMarkets.has(sym) && !sym.startsWith('cg:') && !Object.hasOwn(rows, sym)) marks.delete(sym);
+    }
     for (const [sym, q] of Object.entries(rows)) push(sym, q.p, q.t, q.ch24);
     error = Object.keys(rows).length ? undefined : 'CoinGecko has no game quotes right now.';
   } catch (e) { error = (e as Error).message; }
@@ -57,7 +60,10 @@ async function updateFeatured() {
     }
     featuredByKey = active;
     featured = rows.filter((c) => c.featured);
-    for (const c of rows) if (c.quote) push(featureKey(c.id), c.quote.p, c.quote.t, c.quote.ch24);
+    for (const c of rows) {
+      if (c.quote) push(featureKey(c.id), c.quote.p, c.quote.t, c.quote.ch24);
+      else marks.delete(featureKey(c.id));
+    }
     featuredError = undefined;
   } catch (e) { featuredError = (e as Error).message; }
   emit();
@@ -111,7 +117,13 @@ export function useFeed(): Feed {
 export const feed = {
   mark: (sym: string) => marks.get(sym),
   price: (sym: string) => marks.get(sym)?.p,
-  fresh: (sym: string) => { const m = marks.get(sym); return !!m && Date.now() - m.t < (venueMarkets.has(sym) ? 8_000 : STALE_MS); },
+  fresh: (sym: string) => {
+    const m = marks.get(sym);
+    if (!m) return false;
+    if (venueMarkets.has(sym)) return Date.now() - m.t < 8_000;
+    const failure = sym.startsWith('cg:') ? featuredError : error;
+    return !failure && Date.now() - m.t < STALE_MS;
+  },
   /** Ticks since `from` (ms), oldest first. */
   since: (sym: string, from = 0) => (hist.get(sym) ?? []).filter((x) => x.t >= from),
   error: () => error,
