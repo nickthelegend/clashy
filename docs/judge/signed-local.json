@@ -70,5 +70,119 @@
       "live": "9b8fb1438daffaa1c76caa2bde04f77d39e6882945df47315760cb349ca1a151",
       "settled": "5755ab6bde3e7f6927401e53f249716acf13da3b105dc606d73422645162c2e6"
     }
+  },
+  "big-tech-royale": {
+    "capturedAt": "2026-12-03T20:22:04.678Z",
+    "wallet": "Ci6UmvFfiNBvYmNJiGj3WPBXrt7dwaz79EiremhGVeHz",
+    "forkedFromSlot": 477102897,
+    "outcome": "marked-position",
+    "livePositions": [
+      "Window 1 · Phoenix · HOOD · long · exact\nopen · Entry 73.1900 · Mark 73.1700 · P&L $-0.0027"
+    ],
+    "files": {
+      "before": "5fceb4c7bd6cf18b48fe794b5e6f470fe6bc53fb676a62af021def4a2964c087",
+      "live": "28b3c98a398ff52bea18ad3ca7a15ad73d2db4fa1fdc76a196a8d8746362b5a1"
+    }
+  },
+  "stock-picks": {
+    "capturedAt": "2026-12-03T20:24:08.816Z",
+    "wallet": "DFRGdLS9qmTCwbjk6cGgAVEn9bzM2RY8mc4RBbXB1GyM",
+    "forkedFromSlot": 477103378,
+    "outcome": "order-error",
+    "detail": "open · Entry 62.6500 · Mark 62.6300 · P&L $-0.0016 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · INTC · long · exact\nopen · Entry 62.6500 · Mark 62.6300 · P&L $-0.0016",
+      "Phoenix · ORCL · long · exact\nopen · Entry 108.500 · Mark 108.430 · P&L $-0.0032"
+    ],
+    "files": {
+      "before": "03be87721915f4b4175af075fa1e491e69cb0f725187b35555d458c90733bf28",
+      "live": "3fe5e394b6b4aaa3736905663997ae0f607e1a55bb73c1caf7271ad83d315e81",
+      "settled": "b1fd1e2d153169b42d1370e7b7b73ade4cf91dd3fc5c583a9fd4c48184d1f4ad"
+    }
+  },
+  "stock-timer": {
+    "capturedAt": "2026-12-03T20:26:14.770Z",
+    "wallet": "2Z7hMFCmbAPt5XubNntYaZqfPhSL4NsEoBU5xuHu5BA8",
+    "forkedFromSlot": 477103955,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 858 base \n100× game · 5.01× venue (leg / account equity) · 24.98× game stake",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 0.8580 GOOGL-PERP ≈ · entry 291.18 · house mark 291.13, unrealised $-0.04290 ↗\n100× game · 5.01× venue (leg / account equity) · 24.98× game stake"
+    ],
+    "files": {
+      "before": "b4ee4104ef21982427613ed61a7b3bf83612da8090664994c844c473a820c91e",
+      "live": "29a8b44064bb5d122e1f3e55a0d2bab7b974f265ec0e86413786fa8f080fc001",
+      "settled": "b70ba5a82893b1d5c3fd97b6da6c45191b26f7d9a1e55c961283c6c165d3ac26"
+    }
+  },
+  "chip-war": {
+    "capturedAt": "2026-12-03T20:31:47.086Z",
+    "wallet": "HTnUGoZbUqrudPEw4P7LKMcvEt3MPfDSvMNcBfYT3X3T",
+    "forkedFromSlot": 477104537,
+    "outcome": "order-error",
+    "detail": "open · Entry 490.440 · Mark 490.350 · P&L $-0.0009 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · AMD · long · exact\nopen · Entry 490.440 · Mark 490.350 · P&L $-0.0009",
+      "Phoenix · INTC · short · exact\nopen · Entry 62.5100 · Mark 62.5100 · P&L $0.0000"
+    ],
+    "files": {
+      "before": "de6e854c610af8684f2b213b7a07167503044d1c959feab41ff0e823afe59418",
+      "live": "8072da0f6d6439d20298a64d2f363ff89b796d0eaac496eb15d65a04b7cfb453",
+      "settled": "225c773e0aec23cf0f267933a3be5ca683533d1140aa5109334b3d572d548d2c"
+    }
+  },
+  "red-day": {
+    "capturedAt": "2026-12-03T20:37:24.706Z",
+    "wallet": "HcuLu31fCkSrchC5z5yAWB5JiYrrBDwGUBcXPMKcm42s",
+    "forkedFromSlot": 477106117,
+    "outcome": "order-error",
+    "detail": "open · Entry 259.050 · Mark 258.980 · P&L $-0.0013 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · AMZN · long · approximate\nopen · Entry 259.050 · Mark 258.980 · P&L $-0.0013",
+      "Phoenix · GOOGL · short · approximate\nopen · Entry 291.360 · Mark 291.350 · P&L $0.0002"
+    ],
+    "files": {
+      "before": "d31603a10a5e27e251474e5aa2a4d79c94fb447d890dc17cd8a96e2a8fdd6d05",
+      "live": "89ec82b76a62657415c3e96225fd3c0546c53b342d8b390d9a75f341c7aed09a",
+      "settled": "6771116066cca7e143779e2b96e3d84ac67c1736094194b4056c25aa65f8ffa8"
+    }
+  },
+  "wall-street-cut": {
+    "capturedAt": "2026-12-03T20:39:57.809Z",
+    "wallet": "Em4j9GnS8uMk9PU2NGZPvz6YAmE8MerZFChpYnSyNtYh",
+    "forkedFromSlot": 477107647,
+    "outcome": "order-error",
+    "detail": "open · Entry 71.0240 · Mark 70.9930 · P&L $-0.0022 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · MSTR · long · approximate\nopen · Entry 71.0240 · Mark 70.9930 · P&L $-0.0022",
+      "Phoenix · INTC · short · approximate\nopen · Entry 62.6300 · Mark 62.6200 · P&L $0.0008"
+    ],
+    "files": {
+      "before": "7fd4ae4a956d7371c21628e89add3d5074c1560360fd91292bf326e6c767d6f2",
+      "live": "18c42c724e8e700a54d61aba819ba039f9dfcd5227d46e74fdb6b7c651479439",
+      "settled": "c60b3c11cdc3984a55d6436f58e70eb20186fb3c6e20ba617c5b3fd2ec03d96d"
+    }
+  },
+  "index-edge": {
+    "capturedAt": "2026-12-03T20:51:53.819Z",
+    "wallet": "5Q9mZxHR91xg2eeBjTQYekXWmA8DRoS8A3847nGPkHrD",
+    "forkedFromSlot": 477108400,
+    "outcome": "order-error",
+    "detail": "open · Entry 259.210 · Mark 259.140 · P&L $-0.0013 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · AMZN · long · exact\nopen · Entry 259.210 · Mark 259.140 · P&L $-0.0013",
+      "Phoenix · QQQ · short · exact\nopen · Entry 672.130 · Mark 672.130 · P&L $0.0000"
+    ],
+    "files": {
+      "before": "a4e8ca5bb02e9edba5605168babcc2d3d1f7d2c4977c72ab091746d1f176541c",
+      "live": "99713538f3804ccce7008138a7a304e573bb12f0007cb9132ef15269c0fa3b1a",
+      "settled": "afa66fa591829a34089f59de8ba0fed921c355cbeb679e818ac18271887e5c2e"
+    }
   }
 }
