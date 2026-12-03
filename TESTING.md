@@ -1,5 +1,30 @@
 # Testing
 
+## December 3 game rehearsal
+
+The live inventory covers 151 games. It lists 54 with full perp coverage, 32 with partial coverage, 51 Quiz games and 14 additional practice-only games. The 33 multi-leg games count toward full or partial coverage. The seven new engine routes have 94 planned rehearsal legs across 38 games, including five single-leg tap games. [Coverage and per-leg replication](docs/GAME-PERPS.md)
+
+Round one produced nine confirmed opens, mark readbacks and closes. Its other 40 receipts record 35 Phoenix IOC minimum failures, four band deltas below one lot and one Pacifica off-chain quote. The December 3 Pacifica recheck returned a fresh quote and the same execution limit. Its original receipt is in `previousAttempts`. The shared chain lock held by `clashy-base-codex-r2` blocked fresh Phoenix proofs and signed venue stills during this pass. [Observed receipts and capture status](docs/judge/JUDGE-TABLE.md)
+
+From the repository root, with the read-only Phoenix source configured in the environment, run the historical retries and the current game plans separately. The harness creates an independent temporary genesis per game and preserves earlier receipts.
+
+```bash
+bash chain/scripts/with-rehearsal-locks.sh chain bash chain/scripts/phoenix-fork/game-rounds.sh --retry-failed
+bash chain/scripts/with-rehearsal-locks.sh chain bash chain/scripts/phoenix-fork/game-rounds.sh --plans
+```
+
+For signed stills, use the local MagicBlock base and rollup, funded house desk, sponsor and crank. Serve the local Expo export on `127.0.0.1:18964` with `EXPO_PUBLIC_CLASHY_DEV_WALLET=1` and `EXPO_PUBLIC_CLASHY_CAPTURE=1`. Set `work` to a private temporary directory for the Chrome profile. The capture reads only its public address through the wallet screen. The browser signs its own profile, Phoenix registration and deposit. The driver waits for confirmed venue positions and closes and publishes image digests with the signed captures.
+
+```bash
+export CLASHY_SIGNED_STILLS=1 CLASHY_CAPTURE_PROFILE="$work/chrome" CLASHY_CAPTURE_ADDRESS_FILE="$work/public-address"
+bash chain/scripts/with-rehearsal-locks.sh heavy node chain/scripts/game-stills.mjs --public-wallet
+export CLASHY_CAPTURE_WALLET="$(cat "$work/public-address")"
+CLASHY_GAME_IDS=coin-clash bash chain/scripts/with-rehearsal-locks.sh chain bash chain/scripts/phoenix-fork/game-rounds.sh --capture
+bash chain/scripts/with-rehearsal-locks.sh heavy python3 chain/scripts/game-judge.py
+```
+
+The judging table labels older guest evidence explicitly. All 51 Quiz games and 14 other practice games have fresh before/live captures. All ten screens have 390 px and 1440 px captures. [Judging table and contact sheets](docs/judge/JUDGE-TABLE.md)
+
 Every suite below was re-run on **Nov 26, 2026 (04:38–05:05 UTC)** on a Mac, unless the row says otherwise. The
 program, tests and server are unchanged since `9e0a58e` (later commits change the app, the landing page, the docs, the
 proof scripts and `chain/scripts/close-war-trades.ts`, and on Nov 27 seven tagline lines in `web/`, whose build and
