@@ -139,7 +139,12 @@ try {
       await nap(110);
       if (!await live.count()) throw new Error('Round settled before live capture');
       await shot(game.id + '-live');
+      if (!await live.count()) {
+        fs.rmSync(output + game.id + '-live.png', {force:true});
+        throw new Error('Round settled during live capture');
+      }
       fs.rmSync(output + game.id + '-blocked.png', {force:true});
+      fs.rmSync(output + game.id + '-settled.png', {force:true});
       console.log(game.id + ' before/live');
     } catch (e) {
       const settled = page.getByTestId('game-' + game.id + '-done');
