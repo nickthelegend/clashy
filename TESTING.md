@@ -1,6 +1,24 @@
 # Testing
 
-## December 3 game rehearsal
+## December 3 round-three fork proofs
+
+| Requested legs | Attempted | Closed with realised P&L | Failed |
+|---|---:|---:|---:|
+| Historical Phoenix retries | 39 | 15 | 24 |
+| Rehearsal plans across 38 games | 94 | 15 | 79 |
+| Total | 133 | 30 | 103 |
+
+Each game ran against a fresh Phoenix account snapshot on a local validator. A completed leg has an open signature, an account readback with entry, mark and unrealised P&L, a close signature, zero remaining lots and the realised change in collateral. The retries retain the original receipts in `previousAttempts`. [Per-game receipts](docs/proof/games) · [Append-only run evidence](chain/evidence/game-perps-dec03.log)
+
+Of the 39 retries, 20 opened and then failed to meet the immediate-or-cancel minimum on their reduce-only close. Four band hedges stayed below one tradable lot through the bell. Of the 94 planned legs, 67 hit the same minimum on close and three on open (`OrderIocMinimumNotMet`, Phoenix error 24578). Nine rounded below one base lot before submission. Twelve of the 77 exact legs and three of the 17 approximate legs closed. Big Tech Royale's second window originally expired during setup. A fresh fork reproduced the first window's close rejection and recorded a minimum-fill rejection on the second window's open. Both attempts are in its receipt. [Big Tech Royale](docs/proof/games/big-tech-royale.json)
+
+The current inventory has 142 receipt legs across 86 eligible games, with 38 closed and 104 failed. It includes nine earlier confirmed round trips and the Pacifica Gold Rush quote. Pacifica matches orders off-chain. The separately repeated quote supplied no unsigned Solana order to execute. The 39 historical retries also include Price Is Close, which now sits on the Quiz shelf. [Inventory and proof counts](docs/GAME-PERPS.md) · [Gold Rush](docs/proof/games/gold-rush.json)
+
+The signed capture used a separate local desk ledger (`CLASHY_LOCALNET_RUN_DIR`) with a 200,000-shred limit (`CLASHY_LOCALNET_LEDGER_SHREDS`). Set `CLASHY_LOCALNET_PRELOAD_PROGRAM=1` on a fresh ledger to load the built Clashy ELF in genesis. Its on-chain bytes matched SHA-256 `51d4259745ec564902bee20a16fb81ce8342f9e9637a5123c087f47773b8df63`. The local desk held 2,000 test USDC. The capture driver creates a device-signed player wallet and a separate Phoenix genesis per game.
+
+The local rollup lacked the 34 native MagicBlock price accounts. On this desk, run `node --import tsx scripts/signed-local-prices.ts` from `chain` with `CLASHY_LOCAL=1`, `CLASHY_SIGNED_STILLS=1` and `CLASHY_CAPTURE_ORACLE_RPC` set to the published devnet rollup in `app/env/devnet.env`. The relay checks account owner, format and publish time, then submits the raw price to the local crank program. The evidence log matches all 34 published mantissas to independent local account reads. The ordinary local crank supplies SPY and GOOGL. [Source and local readbacks](chain/evidence/game-perps-dec03.log)
+
+## December 3 round-two inventory and rerun commands
 
 The live inventory covers 151 games. It lists 54 with full perp coverage, 32 with partial coverage, 51 Quiz games and 14 additional practice-only games. The 33 multi-leg games count toward full or partial coverage. The seven new engine routes have 94 planned rehearsal legs across 38 games, including five single-leg tap games. [Coverage and per-leg replication](docs/GAME-PERPS.md)
 
@@ -13,14 +31,14 @@ bash chain/scripts/with-rehearsal-locks.sh chain bash chain/scripts/phoenix-fork
 bash chain/scripts/with-rehearsal-locks.sh chain bash chain/scripts/phoenix-fork/game-rounds.sh --plans
 ```
 
-For signed stills, use the local MagicBlock base and rollup, funded house desk, sponsor and crank. Serve the local Expo export on `127.0.0.1:18964` with `EXPO_PUBLIC_CLASHY_DEV_WALLET=1` and `EXPO_PUBLIC_CLASHY_CAPTURE=1`. Set `work` to a private temporary directory for the Chrome profile. The capture reads only its public address through the wallet screen. The browser signs its own profile, Phoenix registration and deposit. The driver waits for confirmed venue positions and closes and publishes image digests with the signed captures.
+For signed stills, use the local MagicBlock base and rollup, funded house desk, sponsor and crank. Serve the local Expo export on `127.0.0.1:18964` with `EXPO_PUBLIC_CLASHY_DEV_WALLET=1` and `EXPO_PUBLIC_CLASHY_CAPTURE=1`. Set `work` to a private temporary directory for the Chrome profile. The capture reads the public address through the wallet screen. The browser signs its own profile, Phoenix registration and deposit. The driver records confirmed marked positions, terminal errors and image digests.
 
 ```bash
 export CLASHY_SIGNED_STILLS=1 CLASHY_CAPTURE_PROFILE="$work/chrome" CLASHY_CAPTURE_ADDRESS_FILE="$work/public-address"
 bash chain/scripts/with-rehearsal-locks.sh heavy node chain/scripts/game-stills.mjs --public-wallet
 export CLASHY_CAPTURE_WALLET="$(cat "$work/public-address")"
 CLASHY_GAME_IDS=coin-clash bash chain/scripts/with-rehearsal-locks.sh chain bash chain/scripts/phoenix-fork/game-rounds.sh --capture
-bash chain/scripts/with-rehearsal-locks.sh heavy python3 chain/scripts/game-judge.py
+bash chain/scripts/with-rehearsal-locks.sh heavy python3 chain/scripts/game-judge.py --clear-game-feedback
 ```
 
 Browser measurements at 390 × 844 put the primary actions in view on all eight flagged engines. The last mine tile ended at y=767 and the Tower lane choices ended at y=391. The judging table labels older guest evidence explicitly. All 51 Quiz games and 14 other practice games have fresh before/live captures. All ten screens have 390 px and 1440 px captures. [Judging table and contact sheets](docs/judge/JUDGE-TABLE.md)

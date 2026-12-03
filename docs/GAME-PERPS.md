@@ -6,6 +6,19 @@ For a desk-backed game, a market qualifies when a playable call passes the desk 
 
 For pairs and baskets, exact describes the sign of the relative return before fees and lot rounding. Race variants scored by drop or absolute move, elimination, and snipe timing are approximate. Real-mode slips deal directional price lines. The signed wallet opens each Phoenix leg and closes its confirmed lots reduce-only. Realised P&L uses the isolated change in collateral across each confirmed order.
 
+## Recorded proof
+
+Per-game receipts cover 86 of 86 eligible games. Signed local stills cover 1 of 86. [Receipts and stills](judge/JUDGE-TABLE.md)
+
+| Scope | Receipt legs | Closed | Failed | Skipped |
+|---|---:|---:|---:|---:|
+| All currently eligible games | 142 | 38 | 104 | 0 |
+| Planned legs within that total | 94 | 15 | 79 | 0 |
+
+A closed leg has a confirmed open, a marked position, a confirmed flat close and realised P&L. [Historical retries and failure reasons](../TESTING.md)
+
+## Routing inventory
+
 [Market lists, per-market calls and routing rules](proof/game-perps.json)
 
 | Game | Engine | Quoted shape | Venue | Leg replication | Coverage | Eligible markets | Excluded markets |

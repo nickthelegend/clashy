@@ -1,6 +1,6 @@
 // MIT · Copyright (c) 2026 Nivesh Gajengi
 // From chain: node_modules/.bin/tsx scripts/game-perps.ts
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { BorshAccountsCoder } from '@coral-xyz/anchor';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { createRequire } from 'node:module';
@@ -222,8 +222,26 @@ function writeTable({ games, asOf, deskSlot }: { games: GameCoverage[]; asOf: st
    const venues = [...new Set(variants.map(v => v.route.venue + (v.call.kind === 'above' ? ' (delta)' : '')))].join(', ');
    return '| ' + [g.name, g.engine, shapes, venues || '—', [...new Set(variants.map(v => v.replication))].join(', ') || '—', g.status, g.eligible.join(', ') || '—', g.excluded.join(', ') || '—'].join(' | ') + ' |';
  });
+ const eligible = games.filter(g => g.eligible.length);
+ type Leg = { status: string };
+ const receipts = eligible.flatMap(g => {
+   const path = file(`../../docs/proof/games/${g.id}.json`);
+   if (!existsSync(path)) return [];
+   const receipt = JSON.parse(readFileSync(path, 'utf8')) as Leg & { legs?: Leg[] };
+   return [{ legs: receipt.legs ?? [receipt], plan: Boolean(g.rehearsal?.length && receipt.legs) }];
+ });
+ const counts = (label: string, legs: Leg[]) => '| ' + [label, legs.length, ...['closed', 'failed', 'skipped']
+   .map(status => legs.filter(leg => leg.status === status).length)].join(' | ') + ' |';
+ const index = file('../../docs/judge/signed-local.json');
+ const signed = existsSync(index) ? JSON.parse(readFileSync(index, 'utf8')) : {};
+ const proof = ['## Recorded proof', '',
+   `Per-game receipts cover ${receipts.length} of ${eligible.length} eligible games. Signed local stills cover ${eligible.filter(g => signed[g.id]).length} of ${eligible.length}. [Receipts and stills](judge/JUDGE-TABLE.md)`, '',
+   '| Scope | Receipt legs | Closed | Failed | Skipped |', '|---|---:|---:|---:|---:|',
+   counts('All currently eligible games', receipts.flatMap(r => r.legs)),
+   counts('Planned legs within that total', receipts.filter(r => r.plan).flatMap(r => r.legs)), '',
+   'A closed leg has a confirmed open, a marked position, a confirmed flat close and realised P&L. [Historical retries and failure reasons](../TESTING.md)', '', '## Routing inventory', ''];
  writeFileSync(file('../../docs/GAME-PERPS.md'), ['# Game perp coverage', '', asOf + ' · ' + games.length + ' games · live desk slot ' + deskSlot + '.', '',
   'For a desk-backed game, a market qualifies when a playable call passes the desk quote and routes to a perp. For a player-signed Phoenix game, the full selection must fit an eligible lineup of active cross-margin markets. The audit uses the initial $10 stake, the engine’s cold-start width and the configured $250 desk hedge cap. Choices, odds, available cover and order-book depth can change during play. The JSON includes sizes, rejected quotes and conditional no-trade choices. Spot and prediction shares do not count. A band starts with zero exposure and may finish without a fill.', '',
   'For pairs and baskets, exact describes the sign of the relative return before fees and lot rounding. Race variants scored by drop or absolute move, elimination, and snipe timing are approximate. Real-mode slips deal directional price lines. The signed wallet opens each Phoenix leg and closes its confirmed lots reduce-only. Realised P&L uses the isolated change in collateral across each confirmed order.', '',
-  '[Market lists, per-market calls and routing rules](proof/game-perps.json)', '', '| Game | Engine | Quoted shape | Venue | Leg replication | Coverage | Eligible markets | Excluded markets |', '|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n'));
+  ...proof, '[Market lists, per-market calls and routing rules](proof/game-perps.json)', '', '| Game | Engine | Quoted shape | Venue | Leg replication | Coverage | Eligible markets | Excluded markets |', '|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n'));
 }
