@@ -184,5 +184,43 @@
       "live": "99713538f3804ccce7008138a7a304e573bb12f0007cb9132ef15269c0fa3b1a",
       "settled": "afa66fa591829a34089f59de8ba0fed921c355cbeb679e818ac18271887e5c2e"
     }
+  },
+  "slow-grind": {
+    "capturedAt": "2026-12-03T21:04:03.267Z",
+    "wallet": "2XmN2NKJWaHdmLFx2WaV6QGUzMxLrDA1LeDvA4tsUTEh",
+    "forkedFromSlot": 477112135,
+    "outcome": "order-error",
+    "detail": "open · Entry 107.630 · Mark 107.590 · P&L $-0.0018 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · ORCL · long · exact\nopen · Entry 107.630 · Mark 107.590 · P&L $-0.0018",
+      "Phoenix · MU · short · exact\nopen · Entry 754.900 · Mark 754.900 · P&L $0.0000"
+    ],
+    "files": {
+      "before": "f0738e359a0fcea14967499baab1f1f8943889017bc1837c2b690178ba60b34e",
+      "live": "1111a1999fd32aebbc3c396e13f0860a2c5c082c627e90966fa18a1b391d1324",
+      "settled": "7e0783e13e123364f0978557a1627949239d49c5265f9a1ddb2f047faaeecd9b"
+    }
+  },
+  "sector-draft": {
+    "capturedAt": "2026-12-03T21:19:59.858Z",
+    "wallet": "A8eiXgAMshwZt9vriDEqcjtX3k8ixCgMcqq8D1C2gpK",
+    "forkedFromSlot": 477115151,
+    "outcome": "order-error",
+    "detail": "open · Entry 97.2700 · Mark 97.2400 · P&L $-0.0005 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · MU · long · exact\nopen · Entry 763.200 · Mark 762.300 · P&L $-0.0019",
+      "Phoenix · COIN · long · exact\nopen · Entry 97.2700 · Mark 97.2400 · P&L $-0.0005",
+      "Phoenix · META · long · exact\nopen · Entry 627.420 · Mark 626.960 · P&L $-0.0009",
+      "Phoenix · NVDA · short · exact\nopen · Entry 150.510 · Mark 150.510 · P&L $0.0000",
+      "Phoenix · MSFT · short · exact\nopen · Entry 467.200 · Mark 467.200 · P&L $0.0000",
+      "Phoenix · TSM · short · exact\nopen · Entry 376.110 · Mark 376.510 · P&L $-0.0016"
+    ],
+    "files": {
+      "before": "9f6dcfff6056ae47d2c8770d763e3f082d20582486ce57b4a9ec9bd52e661548",
+      "live": "8d90c631e8b8ee1fc33d0861141aa7a46208fbbf785df4c3a3a8f465c5c6a4ab",
+      "settled": "dc8ec7fb8d95f2f0ebd31cedfb12b81ae5456a2b6c7ea7e3ba57823eee5a64b7"
+    }
   }
 }
