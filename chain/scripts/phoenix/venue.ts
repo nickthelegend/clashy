@@ -219,7 +219,7 @@ export async function traderStatus(authority: string) {
   return {
     authority, state: state.snapshot.capabilities.state as string, registered: state.snapshot.capabilities.state !== 'uninitialized',
     collateralUsd: subs.reduce((n: number, s: any) => n + Number(s.collateral || 0), 0) / 1e6,
-    positions: subs.flatMap((s: any) => s.positions.filter((p: any) => BigInt(p.basePositionLots)).map((p: any) => ({ market: p.symbol as string, baseLots: BigInt(p.basePositionLots) }))),
+    positions: subs.flatMap((s: any) => s.positions.filter((p: any) => BigInt(p.basePositionLots)).map((p: any) => ({ market: p.symbol as string, baseLots: BigInt(p.basePositionLots), entry: p.entryPriceUsd == null ? null : Number(p.entryPriceUsd), signedSize: p.basePositionUnits == null ? null : Number(p.basePositionUnits) }))),
   };
 }
 

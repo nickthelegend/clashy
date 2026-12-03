@@ -67,3 +67,14 @@ export async function marketOrder(kp: Keypair, p: { symbol: string; side: 'long'
 export async function account(wallet: string) {
   try { return await get(`/api/v1/account?account=${wallet}`); } catch { return null; }
 }
+
+/** Venue account exposure at the current mark, before fees and funding. */
+export async function markedPosition(owner: string, symbol: string) {
+  const [positions, prices] = await Promise.all([get('/api/v1/positions?account=' + encodeURIComponent(owner)), get('/api/v1/info/prices')]);
+  const pos = positions.find((p: any) => p.symbol === symbol);
+  const mark = Number(prices.find((p: any) => p.symbol === symbol)?.mark);
+  if (!pos || !(mark > 0)) throw new Error('No marked Pacifica position for ' + symbol);
+  const signedSize = Number(pos.amount) * (pos.side === 'ask' ? -1 : 1);
+  const entry = Number(pos.entry_price);
+  return { entry, mark, unrealisedPnlUsd: signedSize * (mark - entry) };
+}

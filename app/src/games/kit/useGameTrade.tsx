@@ -85,6 +85,7 @@ export function useGameTrade() {
 
 type Hedge = {
   venue?: 'jupiter-perps' | 'phoenix-perp' | 'phoenix-delta' | 'pacifica-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
+  marked?: { mark: number; unrealisedPnlUsd: number }; markError?: string;
   basis?: string; lots?: string;
   prediction?: { outcome: 'up' | 'down'; shares: number; depositUsd: number };
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting' | 'unknown'; reason?: string; setupRequired?: string | null;
@@ -127,6 +128,8 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
     const at = h.venue === 'phoenix-perp' && h.open?.entryPrice != null ? ` @ ${fmt(h.open.entryPrice)}` : '';
     text = h.state === 'open' || h.venue === 'jupiter-prediction' ? `${v}: ${size}${hedgeLabel}${at}${sim}`
       : `${v}: ${size}, ${h.pnlUsd == null ? 'P&L unavailable' : (h.pnlUsd >= 0 ? '+$' : '−$') + Math.abs(h.pnlUsd).toFixed(4)}${sim}`;
+    if (h.state === 'open' && h.marked) text += ` · house mark ${fmt(h.marked.mark)}, unrealised $${fmt(h.marked.unrealisedPnlUsd)}`;
+    else if (h.state === 'open' && h.markError) text += ' · ' + h.markError;
     color = C.ink;
     const signature = h.close?.sig ?? h.open?.sig;
     if (signature && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature)) link = signature;

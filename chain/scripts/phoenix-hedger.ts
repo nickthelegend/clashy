@@ -70,6 +70,7 @@ type Entry = {
   position?: string; collateralUsd?: number;
   pending?: { leg: 'open' | 'close'; sig: string; lastValidBlockHeight: number; blockhash: string; request?: string };
   pnlUsd?: number;
+  marked?: { entry: number; mark: number; unrealisedPnlUsd: number }; markError?: string;
   duel?: string; seat?: 0 | 1;
 };
 const journal: Record<string, Entry> = existsSync(JOURNAL) ? JSON.parse(readFileSync(JOURNAL, 'utf8')) : {};
@@ -254,6 +255,21 @@ async function trades() {
   return out;
 }
 
+// The house may share a market across games. Label this as account exposure on the strip.
+async function readMarkedPosition(e: Entry) {
+  if (e.venue === 'pacifica-perp') return pac.markedPosition(pacTrader!.publicKey.toBase58(), e.symbol!);
+  if (e.venue === 'jupiter-perps') {
+    const p = (await perps.positions(state.trader!)).find(p => p.positionPubkey === e.position);
+    if (!p?.markPriceUsd || !p.entryPriceUsd || p.pnlBeforeFeesUsd == null) throw new Error('No marked Jupiter position');
+    return { entry: Number(p.entryPriceUsd) / 1e6, mark: Number(p.markPriceUsd) / 1e6, unrealisedPnlUsd: Number(p.pnlBeforeFeesUsd) / 1e6 };
+  }
+  const [account, market] = await Promise.all([phx.traderStatus(state.trader!), phx.marketOf(e.symbol!)]);
+  const p = account.positions.find((p: { market: string }) => p.market === e.symbol);
+  if (!market.markPrice || p?.entry == null) throw new Error('No marked Phoenix position');
+  const size = Number(p.baseLots) / 10 ** market.baseLotsDecimals;
+  return { entry: p.entry, mark: market.markPrice, unrealisedPnlUsd: size * (market.markPrice - p.entry) };
+}
+
 async function tick() {
   if (state.setupRequired || phoenixSetupRequired || !conn) { await setup().catch((e) => { state.setupRequired = `setup failed: ${e.message}`; }); }
   state.checkedAt = new Date().toISOString();
@@ -268,6 +284,10 @@ async function tick() {
     const t: any = all.get(key);
     const done = !t || [STATUS.FINISHED, STATUS.SETTLED, STATUS.CANCELLED].includes(t.status);
     const e = journal[key];
+    if (!done && e?.state === 'open' && MODE === 'live' && e.venue && ['phoenix-perp','phoenix-delta','pacifica-perp','jupiter-perps'].includes(e.venue)) {
+      try { e.marked = await readMarkedPosition(e); delete e.markError; }
+      catch (error) { delete e.marked; e.markError = (error as Error).message; }
+    }
     if (e?.pending) {
       if (conn) {
         try { await reconcilePerps(e); }

@@ -24,7 +24,7 @@ export type PerpsOrder = {
   owner: string; symbol: Asset; side: Side; position: string; tx: VersionedTransaction; quote: Quote;
   request?: string; action: 'increase-position' | 'decrease-position'; latest: { blockhash: string; lastValidBlockHeight: number };
 };
-export type Position = { asset: Asset; side: Side; positionPubkey: string; sizeUsd: string };
+export type Position = { asset: Asset; side: Side; positionPubkey: string; sizeUsd: string; entryPriceUsd?: string; markPriceUsd?: string; pnlBeforeFeesUsd?: string };
 
 async function request<T>(path: string, body?: object): Promise<T> {
   const r = await fetch(API + path, {
