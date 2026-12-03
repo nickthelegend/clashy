@@ -15,3 +15,5 @@ app/dist-*/
 
 # filled-in deploy settings hold secrets; only the .example files are tracked
 deploy/*.env
+
+!server/.env.example

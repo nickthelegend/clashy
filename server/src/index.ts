@@ -27,6 +27,7 @@ import { mkdirSync } from 'node:fs';
 import http from 'node:http';
 import { join, resolve } from 'node:path';
 import { challenge, HttpError, issueToken, loadSecret, readToken, verifySignIn } from './auth.ts';
+import { geckoRoute, GeckoLimit } from './coingecko.ts';
 import { isWallet } from './b58.ts';
 import { Store, type ArchivedChat, type ArchivedPost } from './db.ts';
 
@@ -117,6 +118,7 @@ async function route(c: Ctx): Promise<unknown> {
     return { ok: true, posts: x.posts.length, chat: x.chat.length, clans: x.members.length };
   }
   if (v !== 'v1') throw new HttpError(404, 'Not found');
+  if (m === 'GET' && a === 'coingecko') return geckoRoute(parts.slice(2));
   if (a === 'waitlist') {
     if (m === 'POST' && !b) { const x = await body(c.req, 2_000); return store.joinWaitlist(x.email, x.ref, ipOf(c.req)); }
     if (m === 'GET' && b === 'stats') return { total: await store.waitlistTotal() };
@@ -192,6 +194,7 @@ const server = http.createServer(async (req, res) => {
     send(200, await route({ req, parts, q: url.searchParams, me }));
   } catch (e) {
     const err = e as Error & { status?: number };
+    if (err instanceof GeckoLimit) res.setHeader('Retry-After', err.seconds);
     if (err instanceof HttpError) return send(err.status, { error: err.message });
     console.error('social:', err.message);
     send(500, { error: 'The server hit an error. Try again.' });
