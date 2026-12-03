@@ -32,7 +32,8 @@ function record(run: any, result: any) {
   for (const id of run.games) {
     const file = new URL(id + '.json', output);
     const previous = process.env.CLASHY_GAME_IDS && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
-    const previousAttempts = previous && [...(previous.previousAttempts ?? []), { time: previous.time, attemptedMethod: 'fork', error: previous.error }];
+    const { previousAttempts: history = [], ...lastAttempt } = previous ?? {};
+    const previousAttempts = previous && [...history, lastAttempt];
     fs.writeFileSync(file, JSON.stringify({ game: id, ...result, ...(previousAttempts ? { previousAttempts } : {}) }, null, 2) + '\n');
     console.log(id, result.status, result.error ?? ('realised USDC ' + result.realisedPnlUsd));
   }

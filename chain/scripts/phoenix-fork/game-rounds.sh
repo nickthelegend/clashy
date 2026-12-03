@@ -4,6 +4,19 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${CLASHY_PHOENIX_RPC:?Set the mainnet RPC environment variable}"
 export CLASHY_GAME_REPORT="$PWD/../docs/proof/game-perps.json" CLASHY_DESK_MARKETS="$PWD/markets.json"
+# A new genesis per failed game restores the two-sided book and oracle accounts.
+if [[ "${1:-}" == --retry-failed ]]; then
+  failed=0
+  while read -r id venue; do
+    if [[ "$venue" == phoenix-* ]]; then
+      CLASHY_GAME_IDS="$id" bash scripts/phoenix-fork/game-rounds.sh --fork-only || failed=1
+    else
+      CLASHY_GAME_IDS="$id" CLASHY_PUBLIC_GAME_PROOFS=1 node_modules/.bin/tsx --test --test-name-pattern='public venue game proofs' tests/game-perps.test.ts || failed=1
+    fi
+  done < <(node -e 'const fs=require("fs"), dir="../docs/proof/games/"; for(const name of fs.readdirSync(dir)){const r=JSON.parse(fs.readFileSync(dir+name)); if(r.status==="failed") console.log(r.game,r.venue)}')
+  exit "$failed"
+fi
+umask 077
 mkdir -p .phoenix-fork
 export PHOENIX_FORK_DIR="$(mktemp -d "$PWD/.phoenix-fork/game-rounds.XXXXXX")"
 validator=""

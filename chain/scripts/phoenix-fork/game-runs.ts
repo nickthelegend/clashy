@@ -6,6 +6,7 @@ import * as V from '../phoenix/venue.ts';
 export function groups(report: any) {
   const grouped = new Map<string, any>();
   for (const game of report.games) {
+    if (process.env.CLASHY_GAME_IDS && !process.env.CLASHY_GAME_IDS.split(',').includes(game.id)) continue;
     const market = game.markets.find((m: any) => m.variants.length);
     if (!market) continue;
     const { call, route, sigma60Bps } = market.variants[0];
