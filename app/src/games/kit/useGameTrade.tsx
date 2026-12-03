@@ -90,7 +90,7 @@ type Hedge = {
   prediction?: { outcome: 'up' | 'down'; shares: number; depositUsd: number };
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting' | 'unknown'; reason?: string; setupRequired?: string | null;
   symbol?: string; side?: 'long' | 'short'; baseUnits?: number; notionalUsd?: number; approx?: boolean; pnlUsd?: number;
-  open?: { simulated?: boolean; ok: boolean; entryPrice?: number; sig?: string }; close?: { simulated?: boolean; ok: boolean; exitPrice?: number; sig?: string };
+  open?: { simulated?: boolean; ok: boolean; err?: unknown; entryPrice?: number; sig?: string }; close?: { simulated?: boolean; ok: boolean; err?: unknown; exitPrice?: number; sig?: string };
 };
 const VENUE: Record<string, string> = { 'jupiter-perps': 'Jupiter Perps', 'phoenix-perp': 'Phoenix perps', 'phoenix-delta': 'Phoenix delta hedge', 'pacifica-perp': 'Pacifica perps', 'jupiter-spot': 'Jupiter spot', 'jupiter-prediction': 'Jupiter Prediction', paper: 'Paper' };
 /** The house's mirror position for this trade on a real Solana venue (Phoenix perps, Jupiter spot or Jupiter
@@ -116,7 +116,7 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
   if (h === 'offline') text = 'Real venue: Setup required (the hedger is not running on this network)';
   else if (h.state === 'unknown' || h.state === 'waiting') text = h.reason ?? (h.setupRequired ? `${v}: Setup required: ${h.setupRequired}` : done ? `${v}: none for this round` : `${v}: placing…`);
   else if (h.state === 'skipped') text = `${v}: ${h.reason}`;
-  else if (h.state === 'failed') { text = `${v} order failed: ${h.reason ?? 'see the hedger log'}`; color = C.down; }
+  else if (h.state === 'failed') { text = `${v} order failed: ${h.reason ?? JSON.stringify(h.close?.err ?? h.open?.err) ?? 'see the hedger log'}`; color = C.down; }
   else {
     const sim = h.open?.simulated ? h.venue === 'pacifica-perp' ? ' · book quote only' : ' · simulated, nothing sent' : '';
     const size = h.venue === 'jupiter-prediction' ? `${h.prediction?.outcome === 'up' ? 'Up' : 'Down'} ${fmt(h.prediction?.shares)} shares in ${h.symbol}`
@@ -127,7 +127,7 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
     const hedgeLabel = h.approx && h.venue?.endsWith('perp') && h.basis?.startsWith('delta of') ? ' · delta hedge' : '';
     const at = h.venue === 'phoenix-perp' && h.open?.entryPrice != null ? ` @ ${fmt(h.open.entryPrice)}` : '';
     text = h.state === 'open' || h.venue === 'jupiter-prediction' ? `${v}: ${size}${hedgeLabel}${at}${sim}`
-      : `${v}: ${size}, ${h.pnlUsd == null ? 'P&L unavailable' : (h.pnlUsd >= 0 ? '+$' : '−$') + Math.abs(h.pnlUsd).toFixed(4)}${sim}`;
+      : `${v}: ${size}, ${h.pnlUsd == null ? 'P&L unavailable' : ((h.venue === 'phoenix-perp' || h.venue === 'pacifica-perp') ? 'estimated ' : '') + (h.pnlUsd >= 0 ? '+$' : '−$') + Math.abs(h.pnlUsd).toFixed(4)}${sim}`;
     if (h.state === 'open' && h.marked) text += ` · house mark ${fmt(h.marked.mark)}, unrealised $${fmt(h.marked.unrealisedPnlUsd)}`;
     else if (h.state === 'open' && h.markError) text += ' · ' + h.markError;
     color = C.ink;

@@ -215,11 +215,13 @@ export async function registerBuilder(authority: string, feeBps: number): Promis
 /** A trader's Phoenix state: registered or not, collateral (USD) and open positions (signed base lots). */
 export async function traderStatus(authority: string) {
   const state: any = await using((c: any) => c.api.traders().getTraderStateSnapshot(new PublicKey(authority).toBase58(), { traderPdaIndex: 0 }));
-  const subs = state.snapshot.subaccounts || [];
+  const subs: { collateral?: string; positions: { symbol: string; basePositionLots: string; entryPriceUsd?: string }[] }[] = state.snapshot.subaccounts || [];
   return {
     authority, state: state.snapshot.capabilities.state as string, registered: state.snapshot.capabilities.state !== 'uninitialized',
     collateralUsd: subs.reduce((n: number, s: any) => n + Number(s.collateral || 0), 0) / 1e6,
-    positions: subs.flatMap((s: any) => s.positions.filter((p: any) => BigInt(p.basePositionLots)).map((p: any) => ({ market: p.symbol as string, baseLots: BigInt(p.basePositionLots), entry: p.entryPriceUsd == null ? null : Number(p.entryPriceUsd), signedSize: p.basePositionUnits == null ? null : Number(p.basePositionUnits) }))),
+    positions: subs.flatMap(s => s.positions.filter(p => BigInt(p.basePositionLots) !== 0n).map(p => ({
+      market: p.symbol, baseLots: BigInt(p.basePositionLots), entry: p.entryPriceUsd == null ? null : Number(p.entryPriceUsd),
+    }))),
   };
 }
 
