@@ -26,13 +26,13 @@ await context.route(origin + '/**', async route => {
 const page = await context.newPage();
 page.setDefaultTimeout(4000);
 const nap = ms => new Promise(ok => setTimeout(ok, ms));
-const tourSkip = page.getByRole('button', {name:'Skip the tour',exact:true}).last();
+const tourSkip = page.getByRole('button', {name:/^(Skip the tour|Got it)$/}).last();
 await page.addLocatorHandler(tourSkip, () => tourSkip.evaluate(button => button.click()));
 async function dismiss() {
   if (page.url().endsWith('/welcome')) return;
   await page.evaluate(() => {
     const buttons = Array.from(document.querySelectorAll('button,[role=button]'));
-    buttons.findLast(b => b.getClientRects().length && /^(Skip the tour|Skip|Look around)$/.test(b.getAttribute('aria-label') || b.textContent?.trim()))?.click();
+    buttons.findLast(b => b.getClientRects().length && /^(Skip the tour|Skip|Look around|Got it)$/.test(b.getAttribute('aria-label') || b.textContent?.trim()))?.click();
   });
 }
 async function navigate(route) {
@@ -49,7 +49,7 @@ async function shot(name) {
 }
 const role = ':is(button,[role=button],[tabindex="0"]):not([aria-disabled=true]):not([disabled])';
 const skipLabel = ':not([aria-label*="Roll"]):not([aria-label*="board"]):not([aria-label*="Board"]):not([aria-label*="stake" i])';
-async function start(game) {
+async function start(game, play = 0) {
   const pick = page.getByTestId('g-pick'), go = page.getByTestId('g-go');
   const choices = pick.locator(role + skipLabel);
   const choose = async (i = 0) => choices.nth(i).click({timeout:2500});
@@ -90,8 +90,9 @@ async function start(game) {
       await page.mouse.move(b.x+b.width*.98,b.y+b.height*.54,{steps:20}); await page.mouse.up(); break;
     }
     case 'touch': case 'timer': case 'path': case 'roulette': case 'race': case 'elim': await choose(); break;
-    case 'compare': case 'capguess': case 'mines': case 'whochart': await choose(); return;
-    case 'rewind': if (!await go.count()) { await choose(); return; } break;
+    case 'compare': case 'capguess': case 'mines': case 'whochart':
+      await choose(play % Math.max(1, await choices.count())); return;
+    case 'rewind': if (game.settings.mode === 'dir') { await choose(play % 2); return; } break;
   }
   const button = game.engine === 'picks' ? go.locator(role).last() : go.locator(role).first();
   await button.click({timeout:3000});
@@ -113,6 +114,7 @@ try {
   await page.setViewportSize({width:390,height:844});
   for (const game of catalog.filter(g => !selected.size || selected.has(g.id))) {
     try {
+      if (new URL(page.url()).pathname.startsWith('/games/')) await navigate('/games');
       await navigate('/games/' + game.id);
       const setup = page.getByTestId('game-' + game.id + '-setup');
       if (!await setup.count()) {
@@ -120,16 +122,22 @@ try {
         await navigate('/games/' + game.id);
       }
       await setup.waitFor({timeout:9000});
-      await setup.locator('[data-testid=g-pick], [data-testid=g-go]').first().waitFor({timeout:22000}).catch(() => {});
+      const controls = setup.locator('[data-testid=g-pick], [data-testid=g-go]').first();
+      for (let attempt=0; attempt<3; attempt++) {
+        if (await controls.waitFor({timeout:22000}).then(() => true, () => false)) break;
+        const again = setup.getByText(/^(Try again|Retry)$/i);
+        if (!await again.count() || attempt === 2) break;
+        await nap(30000); await again.first().click(); await dismiss();
+      }
       await dismiss();
       await shot(game.id + '-before');
       const live = page.getByTestId('game-' + game.id + '-live');
       const done = page.getByTestId('game-' + game.id + '-done');
       // An incorrect first guess can settle in the same React commit as begin().
       // Play again through the UI to photograph a genuinely live guest round.
-      for (let i=0; i<5; i++) {
+      for (let i=0; i<16; i++) {
         if (i) await page.getByRole('button', {name:'Play again', exact:true}).click();
-        await start(game);
+        await start(game, i);
         await live.or(done).first().waitFor({timeout:4000});
         if (await live.count() || !['compare','capguess','mines','whochart','rewind'].includes(game.engine)) break;
       }
