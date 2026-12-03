@@ -330,5 +330,164 @@
       "live": "0d336187f82e0afbafdc69f25ac888edc2d22d91d1ae14d91a7386aaf048ff5d",
       "settled": "c7d32593cde190087c1a90fdcd75cb43f2910a521990add4e52fc53c1a652201"
     }
+  },
+  "dip-sniper": {
+    "capturedAt": "2026-12-03T21:45:22.962Z",
+    "wallet": "6XFPCwKX8cJfMMkG7tPUJBgnbDT9RYno9yJyQCq519Ui",
+    "forkedFromSlot": 477126275,
+    "outcome": "order-error",
+    "detail": "open · Entry 0.00355400 · Mark 0.00355300 · P&L $-0.0028 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · kSHIB · long · approximate\nopen · Entry 0.00355400 · Mark 0.00355300 · P&L $-0.0028"
+    ],
+    "files": {
+      "before": "24c3c98adac3a01449b482dc0accc88662cfc087bc57bc5301e44bddcb47d08c",
+      "live": "07ecc9240ff31326c6223d96d0902f301bd328c201f645fcf93ca7db66dcc141",
+      "settled": "e1b09da903681be19af3616356787dd43684af64efbbb964648172cf737643cb"
+    }
+  },
+  "meme-mix": {
+    "capturedAt": "2026-12-03T22:02:03.831Z",
+    "wallet": "G7JYEcDoh3EwqtRJ48E3rgaTfswV3wiWYaHwWS2M22jT",
+    "forkedFromSlot": 477130289,
+    "outcome": "order-error",
+    "detail": "open · Entry 0.00206700 · Mark 0.00206400 · P&L $-0.0024 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · kBONK · long · exact\nopen · Entry 0.00206700 · Mark 0.00206400 · P&L $-0.0024",
+      "Phoenix · PUMP · long · exact\nopen · Entry 0.00260200 · Mark 0.00260200 · P&L $0.0000",
+      "Phoenix · kSHIB · long · exact\nopen · Entry 0.00353300 · Mark 0.00353300 · P&L $0.0000",
+      "Phoenix · FARTCOIN · short · exact\nopen · Entry 0.0816300 · Mark 0.0816500 · P&L $-0.0004",
+      "Phoenix · DOGE · short · exact\nopen · Entry 0.0567630 · Mark 0.0567630 · P&L $-0.0000",
+      "Phoenix · kPEPE · short · exact\nopen · Entry 0.00332700 · Mark 0.00332700 · P&L $0.0000"
+    ],
+    "files": {
+      "before": "d3956aa548eeb8e54e8f01baeb89a39e1d8caf35c3839aea1b85d9798a1af517",
+      "live": "5a555cfc9197375e37bd6fd3cb7ee33c33f1ff0bcbc8061a31532869564e0fd9",
+      "settled": "6c100d7ef58ca9e68afbfdc5ec93d55c8b4d0243c1901d550fb702bcf9130cba"
+    }
+  },
+  "vol-volley": {
+    "capturedAt": "2026-12-03T22:03:38.814Z",
+    "wallet": "9jMEH69LHjKHJAAjjtTxsfoyFLcoC1tSZLVLKekp3Hef",
+    "forkedFromSlot": 477131326,
+    "outcome": "order-error",
+    "detail": "FARTCOIN · 3057 lots still open. Close failed · Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix delta hedge: long FARTCOIN · 3057 lots · band delta · entry 0.08176 · house mark 0.08177, unrealised $-0.00001000"
+    ],
+    "files": {
+      "before": "6e19fb82e476dcb54b969714dac0d575c5c189d1f5af5e2a585f838bb98786c4",
+      "live": "2e07f4c6bd8cfee542a727cdc9e9e47204695b762435699757289eba0c0ebf0e",
+      "settled": "1f1e731e785e70d2e57876e1417abf74ea1503002b240c46eb1129bcab06b944"
+    }
+  },
+  "pump-or-dump": {
+    "capturedAt": "2026-12-03T22:05:21.153Z",
+    "wallet": "2tEBNya1DtHoPssSMydHeUS7GTALAs53nCATUsjSK81h",
+    "forkedFromSlot": 477131821,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 581 base ",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 58,100 kPEPE-PERP ≈ · delta hedge · entry 0.003345 · house mark 0.003344, unrealised $-0.05810 ↗"
+    ],
+    "files": {
+      "before": "98e0b5f613dd28fd4dc7e748a0a2f4c41bc8d20f938d15323e06b89f1a619c53",
+      "live": "3477424641b34e7337e9c4273174a651a0ef644a46e5c5b0805fb20ed22836f9",
+      "settled": "58f4638f08776aefbfb0549cd878e46c9d367f8bf8a5a24e3287349367dce1f9"
+    }
+  },
+  "mystery-meme": {
+    "capturedAt": "2026-12-03T22:05:59.022Z",
+    "wallet": "83NGBPWAyBNPTp5XLhG9P6T8yHKgHtu12V1ohT7oWkQG",
+    "forkedFromSlot": 477132251,
+    "outcome": "venue-unavailable",
+    "detail": "Pacifica perps: Venue unavailable on the Phoenix fork",
+    "errorMoment": "live",
+    "files": {
+      "before": "e26e2f4160668b223867da2d1dd773418ee7d8f872a9ace28467fa754b9af5c4",
+      "live": "f237d156b667eeac1b021566cb92cc0bc0919a55cf8916a37623b3defe2dee92"
+    }
+  },
+  "moon-touch": {
+    "capturedAt": "2026-12-03T22:07:31.506Z",
+    "wallet": "B5ECf2sP9b13MSUVuh4zSbiYrmXz9AX432BdFdRjnmgW",
+    "forkedFromSlot": 477132404,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 3057 base",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 3,057 FARTCOIN-PERP ≈ · delta hedge · entry 0.08183 · house mark 0.08179, unrealised $-0.1223 ↗"
+    ],
+    "files": {
+      "before": "60c2b64031328a6c42db4af6c9b8313150edb6c50c5155d4418b6331ea803907",
+      "live": "fc64cbaaeb514ce2c590b526fc0ca8c9924f0234c976f8e413d1bcae327344a6",
+      "settled": "549248eb7a700c4f4fd5cbf31d1216fce062cea9e8e1bab3d3c779cad57844d4"
+    }
+  },
+  "dump-dodge": {
+    "capturedAt": "2026-12-03T22:09:34.792Z",
+    "wallet": "9Hv5UeoFUvCFDiGHgRy3dNczxWpwruH7fowfs7qGd5rb",
+    "forkedFromSlot": 477132842,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1571 base\n400× game · 2.57× venue (leg / account equity) · 12.82× game stake",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 1,571 FARTCOIN-PERP ≈ · delta hedge · entry 0.08172 · house mark 0.08163, unrealised $-0.1414 ↗\n400× game · 2.57× venue (leg / account equity) · 12.82× game stake"
+    ],
+    "files": {
+      "before": "d29b04fc5aafae6f6ebed996fb8fc309f24f0967006a0061efafcd2d7c95d6f8",
+      "live": "b008607db668bf58c4d153586e104fc96f70b387d60ebcca2963ca8d6fd887fe",
+      "settled": "3e23a53f1b1b175d17da421b9efd72aeab1af5a5953b57dc6a6cf3d6fa2e0df5"
+    }
+  },
+  "last-meme": {
+    "capturedAt": "2026-12-03T22:11:03.435Z",
+    "wallet": "ACo8LFeUxLreuTCq6at8Y2MJo4uF79EKLcqvTEAweKU5",
+    "forkedFromSlot": 477133420,
+    "outcome": "order-error",
+    "detail": "open · Entry 0.0569680 · Mark 0.0569650 · P&L $-0.0003 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · DOGE · long · approximate\nopen · Entry 0.0569680 · Mark 0.0569650 · P&L $-0.0003",
+      "Phoenix · kPEPE · short · approximate\nopen · Entry 0.00333400 · Mark 0.00333400 · P&L $0.0000"
+    ],
+    "files": {
+      "before": "fd9d0940d7a2ee137830c21eb377feec9b8044075c9dd6e1848f5d924a647658",
+      "live": "7ed9cd97d2864fdceb6abd0f2c6ab803e2d3b9d64c00943c4a8aa51736e00e43",
+      "settled": "965d80f99386157db9f4ac8f7415961951b7edcbdf9182c3d469eb3c3e18147a"
+    }
+  },
+  "liq-line": {
+    "capturedAt": "2026-12-03T22:13:18.729Z",
+    "wallet": "CpRrfnLfBEK2f8BmqL8iduW4YZHGB5u59WvCPgAy7smx",
+    "forkedFromSlot": 477133864,
+    "outcome": "marked-position",
+    "livePositions": [
+      "Phoenix perps: long 0.004600 BTC-PERP ≈ · entry 53,569 · house mark 53,579, unrealised $0.04600 ↗\n250× game · 4.93× venue (leg / account equity) · 24.65× game stake"
+    ],
+    "files": {
+      "before": "4dd8c7c5ff5d5f74dec5b1cf878384478ac082c2c15c2adc600fdb38e4c28b02",
+      "live": "5679ecf5452a10d909ff534c61512652e04a222b85ca8f7dc020ffbb39612ba5"
+    }
+  },
+  "knockout": {
+    "capturedAt": "2026-12-03T22:16:05.584Z",
+    "wallet": "t3UfVBEnkXnGJTTRQrwR6wBijf6R3MARsipSR54ZbDS",
+    "forkedFromSlot": 477134493,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 118 base \n1000× game · 3.89× venue (leg / account equity) · 19.36× game stake",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 0.1180 ETH-PERP ≈ · delta hedge · entry 1,641.7 · house mark 1,640.9, unrealised $-0.09440 ↗\n1000× game · 3.89× venue (leg / account equity) · 19.36× game stake"
+    ],
+    "files": {
+      "before": "ec99f1a6006f9a3565077a351318a8ec66bf79224edc32e3c805d70ed4133436",
+      "live": "2f7480527b639a8833a3dc65f7fc479b58b38d75fb71fbd339d2066e888abff8",
+      "settled": "3959868524b231ac4b242369c964a797495b51d34a79b5b424503ee29b41b0a9"
+    }
   }
 }
