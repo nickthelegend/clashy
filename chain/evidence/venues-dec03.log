@@ -1,0 +1,109 @@
+Local venue tests, completed 2026-12-03T04:52:45+00:00. Public API builds and book quotes only. CLASHY_PHOENIX_RPC unset.
+
+SOL long open owner=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM position=G2J2cRLgHDuuFt9fYPxLKzUbAmxUawFNcDivnH4mjn6e microUSD=20000000 signers=3 attested=1
+▶ Jupiter Perps builds SOL long open
+  ﹣ mainnet simulation (0.312875ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds SOL long open (167.404292ms)
+SOL long reduce owner=HeuS6xaTwgQaRuoqBsextyFukXjKYjJfjmMBR94MeJaB position=53DueCV38NrL4arZC3whgn4tRZCgeAF2CGPyMpy3XEiu microUSD=20000000 signers=1 keeperRequest=8EiKjsR2AG7eoNuiYgpRrSCPAv9Kpdkz2WLoYtvWnoBy
+▶ Jupiter Perps builds SOL long reduce
+  ﹣ mainnet simulation (0.112084ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds SOL long reduce (200.515917ms)
+SOL long close owner=HeuS6xaTwgQaRuoqBsextyFukXjKYjJfjmMBR94MeJaB position=53DueCV38NrL4arZC3whgn4tRZCgeAF2CGPyMpy3XEiu microUSD=266648046249 signers=3 attested=1
+▶ Jupiter Perps builds SOL long close
+  ﹣ mainnet simulation (0.092875ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds SOL long close (121.098958ms)
+SOL short open owner=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM position=22pA2Dwfm55DoFAUjLdqSUBYrarjKmW1xx3FmWmtU3ce microUSD=20000000 signers=3 attested=1
+▶ Jupiter Perps builds SOL short open
+  ﹣ mainnet simulation (0.113375ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds SOL short open (74.573333ms)
+SOL short reduce owner=CQa8mZkgkeB2YgCcgbXTXqzGjXTnsVcEvdDKGjzhJyep position=5LZB12wyRudSqSSVVJ6iKiVGviZ7sAHL5onNAS7KYGBN microUSD=20000000 signers=3 attested=1
+▶ Jupiter Perps builds SOL short reduce
+  ﹣ mainnet simulation (0.1115ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds SOL short reduce (590.87825ms)
+SOL short close owner=CQa8mZkgkeB2YgCcgbXTXqzGjXTnsVcEvdDKGjzhJyep position=5LZB12wyRudSqSSVVJ6iKiVGviZ7sAHL5onNAS7KYGBN microUSD=57216948133 signers=3 attested=1
+▶ Jupiter Perps builds SOL short close
+  ﹣ mainnet simulation (0.107708ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds SOL short close (117.312667ms)
+ETH long open owner=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM position=BdLzXzkQmXwBvyn6cGGqFHFnrydMJUry3MpSWpLxh5Qn microUSD=20000000 signers=3 attested=1
+▶ Jupiter Perps builds ETH long open
+  ﹣ mainnet simulation (0.08625ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds ETH long open (81.913334ms)
+ETH long reduce owner=8dXAExL3ikQHZ753aeH2ygjert68r7LQ9NzZXFpgfSk6 position=5VYFefDKgewstKtRz5Ng6CnmkiaEhMCmtYgr1YPYuHLq microUSD=20000000 signers=1 keeperRequest=9H9tSKPKNincofXZMtcspCXgHntegwnasq7eP6PNBrqn
+▶ Jupiter Perps builds ETH long reduce
+  ﹣ mainnet simulation (0.076791ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds ETH long reduce (289.298ms)
+ETH long close owner=8dXAExL3ikQHZ753aeH2ygjert68r7LQ9NzZXFpgfSk6 position=5VYFefDKgewstKtRz5Ng6CnmkiaEhMCmtYgr1YPYuHLq microUSD=219571289400 signers=3 attested=1
+▶ Jupiter Perps builds ETH long close
+  ﹣ mainnet simulation (0.092667ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds ETH long close (78.475042ms)
+ETH short open owner=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM position=FUYL1CKoxqNVjRCFGyyTzj2Jxw6HVPud5dRxcCUmyUDQ microUSD=20000000 signers=3 attested=1
+▶ Jupiter Perps builds ETH short open
+  ﹣ mainnet simulation (0.123458ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds ETH short open (119.062875ms)
+ETH short reduce owner=BGFmgYtFXvJDqmW7JPTdixhVcnEEC4G32oEXsjAgVKqn position=DH9pUPk7azGR3swTLPjGuiMLLWu5ZPe34PnuF76Xez7D microUSD=20000000 signers=3 attested=1
+▶ Jupiter Perps builds ETH short reduce
+  ﹣ mainnet simulation (0.095292ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds ETH short reduce (1717.437417ms)
+ETH short close owner=BGFmgYtFXvJDqmW7JPTdixhVcnEEC4G32oEXsjAgVKqn position=DH9pUPk7azGR3swTLPjGuiMLLWu5ZPe34PnuF76Xez7D microUSD=315839292645 signers=3 attested=1
+▶ Jupiter Perps builds ETH short close
+  ﹣ mainnet simulation (0.085583ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds ETH short close (68.244958ms)
+BTC long open owner=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM position=EKwjRYoiK9mr953o7SYPkb4S4En1UfkfE1iMC3AWaPDu microUSD=20000000 signers=3 attested=1
+▶ Jupiter Perps builds BTC long open
+  ﹣ mainnet simulation (0.081ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds BTC long open (75.306375ms)
+BTC long reduce owner=H6bxd6e56pEhqPzXinAFdF46h9AVQgXF5XBzLHx2ocP1 position=EmCeNJs2j1FeqwJXqZik4Uv6ieAGW4BjHVsGo6GCwpPN microUSD=20000000 signers=1 keeperRequest=2FYYv4UJtajinPDN6nCEYBzWQN8tWM2SiWbNLdpz2YoW
+▶ Jupiter Perps builds BTC long reduce
+  ﹣ mainnet simulation (0.084ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds BTC long reduce (191.605292ms)
+BTC long close owner=H6bxd6e56pEhqPzXinAFdF46h9AVQgXF5XBzLHx2ocP1 position=EmCeNJs2j1FeqwJXqZik4Uv6ieAGW4BjHVsGo6GCwpPN microUSD=4658955610250 signers=3 attested=1
+▶ Jupiter Perps builds BTC long close
+  ﹣ mainnet simulation (0.082625ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds BTC long close (78.97725ms)
+BTC short open owner=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM position=ABYZUGHcdeZ3gaw385vc8M4ZtxAJ6oyZsnkzgeBoVBfr microUSD=20000000 signers=3 attested=1
+▶ Jupiter Perps builds BTC short open
+  ﹣ mainnet simulation (0.08375ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds BTC short open (69.663459ms)
+BTC short reduce owner=FMhNtruMsggW3UbVKLoYNRHfUV1gvSKCZcXJjS9GEcxg position=3HRmeWGuREp5ffJPeHDY6dsk6QgVWVptxqaDNeMNEYoq microUSD=20000000 signers=3 attested=1
+▶ Jupiter Perps builds BTC short reduce
+  ﹣ mainnet simulation (0.1005ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds BTC short reduce (2082.878084ms)
+BTC short close owner=FMhNtruMsggW3UbVKLoYNRHfUV1gvSKCZcXJjS9GEcxg position=3HRmeWGuREp5ffJPeHDY6dsk6QgVWVptxqaDNeMNEYoq microUSD=36112585368 signers=3 attested=1
+▶ Jupiter Perps builds BTC short close
+  ﹣ mainnet simulation (0.098333ms) # Setup required: CLASHY_PHOENIX_RPC
+✔ Jupiter Perps builds BTC short close (67.930709ms)
+﹣ player receives a Jupiter open and full close with the original attestation and relay instructions (0.023917ms) # Setup required: CLASHY_PHOENIX_RPC
+desk markets Phoenix lists: 32/36
+✔ Phoenix lists the majors, a stock, gold and the k-memes under their own names (0.576209ms)
+✔ a perp is mirrored at stake x leverage, on the player side (0.153083ms)
+✔ a yes/no "above" call is hedged by its delta, capped per trade (0.148833ms)
+✔ an "inside the band" call and an unlisted market place no order, with the reason (0.12025ms)
+✔ hedge sizes turn into whole Phoenix lots on the live mark (0.269292ms)
+﹣ a registered player: account, limits and a real SOL-PERP long that simulates OK on mainnet (0.381916ms) # Setup required: CLASHY_PHOENIX_RPC (mainnet) and CLASHY_PHOENIX_SIM_AS
+﹣ a short on another market also simulates OK (0.056459ms) # Setup required: CLASHY_PHOENIX_RPC (mainnet) and CLASHY_PHOENIX_SIM_AS
+﹣ the rails refuse oversize orders, bad input and players who are not set up (0.037958ms) # Setup required: CLASHY_PHOENIX_RPC (mainnet) and CLASHY_PHOENIX_SIM_AS
+﹣ a new player gets an unsigned Phoenix registration to sign (0.028375ms) # Setup required: CLASHY_PHOENIX_RPC (mainnet) and CLASHY_PHOENIX_SIM_AS
+﹣ Phoenix builds a SOL long and a reduce-only close in one mainnet simulation (0.304ms) # Setup required: CLASHY_PHOENIX_RPC
+﹣ Jupiter spot simulates a WIF buy and sell on mainnet (0.042917ms) # Setup required: CLASHY_PHOENIX_RPC
+﹣ Jupiter Prediction simulates a 5 USDC order in a live Up/Down round on mainnet (0.032917ms) # Setup required: CLASHY_PHOENIX_RPC
+Pacifica WIF short 180 at 0.13855
+Pacifica WIF long 180 at 0.13872
+✔ Pacifica prices both sides of a 25 USD WIF trade on its live book (716.256125ms)
+long 5x perp: 36/36 on a real venue
+short 5x perp: 36/36 on a real venue
+✔ perps on markets Phoenix lists go to the Phoenix order book (0.52525ms)
+✔ a meme Phoenix does not list: the long is bought as spot on Jupiter, the short goes to Pacifica perps (0.4005ms)
+✔ a 5-minute "BTC ends above its start" call buys the same outcome in the live Up/Down round (0.144167ms)
+✔ inside-the-band calls get a dynamic Phoenix delta hedge; gold and silver go to Pacifica (0.131833ms)
+✔ the band call's delta: zero in the middle, long below it, short above it, fading far outside (0.080542ms)
+✔ every desk market reaches a real Solana venue, long and short (0.734292ms)
+✔ SOL, ETH and BTC perps honor the Jupiter preference, stake and notional cap (0.400792ms)
+✔ live Phoenix bids and asks keep ordinary SOL orders and route sizes beyond the book to Jupiter (404.355291ms)
+ℹ tests 58
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 26
+ℹ todo 0
+ℹ duration_ms 11571.213375
