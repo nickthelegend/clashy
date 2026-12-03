@@ -185,6 +185,10 @@ export default function Royale({ g }: { g: GameApi }) {
   if (g.phase === 'setup') {
     return (
       <View style={{ gap: 14 }}>
+        {g.stakeRow}
+        <TourTarget id="g-go">
+          <CallButtons onUp={() => void call('up')} onDown={() => void call('down')} disabled={g.busy} />
+        </TourTarget>
         <TourTarget id="g-pick">
           <Panel style={{ gap: 14 }}>
             <Row style={{ gap: 12 }}>
@@ -202,10 +206,7 @@ export default function Royale({ g }: { g: GameApi }) {
           </Panel>
         </TourTarget>
         <MarketChart g={g} sym={sym} h={130} />
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <CallButtons onUp={() => void call('up')} onDown={() => void call('down')} disabled={g.busy} />
-        </TourTarget>
+
         <Note center>Your first call starts round 1. Then {callWin} s to call each round. Last one standing: {fmtX(pot)}.</Note>
       </View>
     );

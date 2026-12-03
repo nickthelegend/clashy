@@ -207,14 +207,15 @@ export default function Tower({ g }: { g: GameApi }) {
   if (g.phase === 'setup') {
     return (
       <View style={{ gap: 14 }}>
-        <RolledPanel g={g} sym={sym} shown={roll.shown} onReroll={reroll} sub={`${floors} floors of ${floorSecs} s`} />
-        {sym && m ? <PxChart g={g} sym={sym} h={140} color={def.tint} band={{ lo: m.p * (1 - previewB), hi: m.p * (1 + previewB), color: GT.sub }} levels={edges(m.p, previewB)} /> : null}
-        {tower}
         {g.stakeRow}
         <TourTarget id="g-go">
           <Go title="Climb" sub={picks.length === need ? `${lanesWord(picks)} · floor 1 · ${floorSecs} s` : hard ? 'Pick one lane first' : 'Pick two lanes first'}
             color={def.tint} ink={GT.onTint} onPress={() => void climb()} disabled={!sym || g.busy || picks.length !== need} />
         </TourTarget>
+        <RolledPanel g={g} sym={sym} shown={roll.shown} onReroll={reroll} sub={`${floors} floors of ${floorSecs} s`} />
+        {sym && m ? <PxChart g={g} sym={sym} h={140} color={def.tint} band={{ lo: m.p * (1 - previewB), hi: m.p * (1 + previewB), color: GT.sub }} levels={edges(m.p, previewB)} /> : null}
+        {tower}
+
         <Note center>{hard ? 'One lane a floor.' : 'Two lanes a floor.'} Cash out between floors. A miss and you fall.</Note>
       </View>
     );

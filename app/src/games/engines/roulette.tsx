@@ -121,6 +121,11 @@ export default function Roulette({ g }: { g: GameApi }) {
     const lines = wide ? [[0, 1, 2, 3, 4, 5]] : [[0, 1, 2], [3, 4, 5]];
     return (
       <View style={{ gap: 14 }}>
+        {g.stakeRow}
+        <TourTarget id="g-go">
+          <Go title="Spin" sub={placed ? `${placed} chip${placed === 1 ? '' : 's'} on the table` : 'Place a chip first'} onPress={() => void spin()}
+            disabled={!sym || !placed || g.busy || g.phase !== 'setup'} color={def.tint} ink={GT.onTint} />
+        </TourTarget>
         <RolledPanel g={g} sym={sym} shown={shown} onReroll={g.phase === 'setup' && !g.busy ? reroll : undefined} sub={`${def.secs} s round`} />
         <TourTarget id="g-pick">
           <View style={{ gap: 8 }}>
@@ -141,11 +146,7 @@ export default function Roulette({ g }: { g: GameApi }) {
           </View>
           <Pill label="Clear chips" onPress={() => setBets([0, 0, 0, 0, 0, 0])} disabled={!placed || g.busy || g.phase !== 'setup'} />
         </Row>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title="Spin" sub={placed ? `${placed} chip${placed === 1 ? '' : 's'} on the table` : 'Place a chip first'} onPress={() => void spin()}
-            disabled={!sym || !placed || g.busy || g.phase !== 'setup'} color={def.tint} ink={GT.onTint} />
-        </TourTarget>
+
         <Note center>Unused chips come back.</Note>
       </View>
     );

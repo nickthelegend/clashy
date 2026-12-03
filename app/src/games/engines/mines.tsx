@@ -173,6 +173,7 @@ export default function Mines({ g }: { g: GameApi }) {
         {g.phase === 'setup' ? <Pill label="New board" onPress={fresh} disabled={g.busy} /> : null}
       </Row>
       {g.phase === 'setup' ? g.stakeRow : null}
+      <PotBar g={g} mult={pot} streak={k} streakLabel="Safe flips" canCash={k > 0 && g.phase === 'live' && boom === null} onCash={cashOut} />
       <TourTarget id="g-pick" style={{ alignItems: 'center' }}>
         <Animated.View style={[{ width: boardW, flexDirection: 'row', flexWrap: 'wrap', gap }, shakeStyle]}>
           {board.tiles.map((t, i) => {
@@ -196,7 +197,7 @@ export default function Mines({ g }: { g: GameApi }) {
           <Animated.View key={k} entering={FadeIn.duration(220)}><Txt v="small">Next safe flip: <Text style={{ ...FONT.bold, color: def.tint }}>{fmtX(nextX)}</Text></Txt></Animated.View>
         ) : null}
       </View>
-      <PotBar g={g} mult={pot} streak={k} streakLabel="Safe flips" canCash={k > 0 && g.phase === 'live' && boom === null} onCash={cashOut} />
+
     </View>
   );
 }

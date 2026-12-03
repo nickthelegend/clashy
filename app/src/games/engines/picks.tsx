@@ -216,6 +216,16 @@ export default function Picks({ g }: { g: GameApi }) {
   if (g.phase === 'setup' || !locked) {
     return (
       <View style={{ gap: 14 }}>
+        {g.stakeRow}
+        <TourTarget id="g-go">
+          <View style={{ gap: 12 }}>
+            {flexOK ? <ModeToggle mode={play} canFlex={count >= 3} onChange={setMode} tint={def.tint} disabled={g.busy} /> : null}
+            <PayPanel mode={play} count={count} n={n} min={min} tint={def.tint} />
+            <Go title={count >= min ? `Lock ${count} picks · ${fx(top)}` : `Pick ${min - count} more`}
+              sub={count >= min ? `${usd(g.stake)} pays ${play === 'flex' ? 'up to ' : ''}${usd(g.stake * top)} · ${lengthLabel(def.secs)}` : `${lengthLabel(def.secs)} round`}
+              onPress={() => void go()} disabled={count < min || g.busy} color={def.tint} ink={GT.onTint} />
+          </View>
+        </TourTarget>
         <TourTarget id="g-pick">
           <View style={{ gap: 10 }}>
             <Row style={{ justifyContent: 'space-between', gap: 10 }}>
@@ -240,16 +250,7 @@ export default function Picks({ g }: { g: GameApi }) {
             })}
           </View>
         </TourTarget>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <View style={{ gap: 12 }}>
-            {flexOK ? <ModeToggle mode={play} canFlex={count >= 3} onChange={setMode} tint={def.tint} disabled={g.busy} /> : null}
-            <PayPanel mode={play} count={count} n={n} min={min} tint={def.tint} />
-            <Go title={count >= min ? `Lock ${count} picks · ${fx(top)}` : `Pick ${min - count} more`}
-              sub={count >= min ? `${usd(g.stake)} pays ${play === 'flex' ? 'up to ' : ''}${usd(g.stake * top)} · ${lengthLabel(def.secs)}` : `${lengthLabel(def.secs)} round`}
-              onPress={() => void go()} disabled={count < min || g.busy} color={def.tint} ink={GT.onTint} />
-          </View>
-        </TourTarget>
+
         <Note center>A pick that lands exactly on its number is dropped.</Note>
       </View>
     );

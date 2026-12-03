@@ -130,16 +130,17 @@ export default function Streak({ g }: { g: GameApi }) {
   if (g.phase === 'setup') {
     return (
       <View style={{ gap: 14 }}>
+        {g.stakeRow}
+        <TourTarget id="g-go">
+          <CallButtons onUp={() => void startCall('up')} onDown={() => void startCall('down')} disabled={!sym || g.busy} />
+        </TourTarget>
         <TourTarget id="g-pick">{picker}</TourTarget>
         {sym ? <PxChart g={g} sym={sym} h={140} color={def.tint} /> : null}
         <Row style={{ gap: 8 }}>
           <StatTile k="Right call" v={`Pot ×${step}`} />
           {gauntlet ? <StatTile k={`All ${rounds} right`} v={fmtX(Math.pow(step, rounds))} /> : <StatTile k="Each call" v={`${roundSecs} s`} />}
         </Row>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <CallButtons onUp={() => void startCall('up')} onDown={() => void startCall('down')} disabled={!sym || g.busy} />
-        </TourTarget>
+
         <Note center>{gauntlet ? `${rounds} right calls in a row pays ${fmtX(Math.pow(step, rounds))}. One miss loses it.` : 'Cash out between calls. One miss loses the pot.'}</Note>
       </View>
     );
