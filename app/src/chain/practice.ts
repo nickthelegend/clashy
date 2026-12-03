@@ -7,6 +7,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NET } from './client';
+import { isPump, clean } from './pump-tokens';
 import { STOCKS } from './stocks';
 import {
   VENUES, isBookVenue, loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, readBook, type BookVenue, type Venue, type VenueMarket,
@@ -138,7 +139,6 @@ const tokenFacts = (t?: JupToken): Partial<Market> => (t ? {
   createdAt: t.firstPool?.createdAt ?? t.createdAt, organic: t.organicScoreLabel, price: t.usdPrice, change24h: t.stats24h?.priceChange,
 } : {});
 const isXStock = (t: JupToken) => !!t.tags?.includes('xstocks') && (!!t.tags?.includes('verified') || !!t.isVerified) && /x$/.test(t.symbol);
-import { isPump, clean } from './pump-tokens';
 const stockFrom = (t: JupToken): Market => ({ ...tokenFacts(t), id: t.id, kind: 'stock', symbol: t.symbol.replace(/x$/, ''), name: t.name.replace(/\s*xStock$/i, ''), mint: t.id, maxLev: 1 });
 const memeFrom = (t: JupToken): Market => ({ ...tokenFacts(t), id: t.id, kind: 'meme', symbol: t.symbol, name: t.name, mint: t.id, maxLev: 1 });
 const spotFrom = (t: JupToken): Market => ({ ...tokenFacts(t), id: t.id, kind: 'crypto', symbol: t.symbol, name: t.name, mint: t.id, maxLev: 1 });

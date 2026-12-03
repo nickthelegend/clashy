@@ -341,7 +341,8 @@ async function tick() {
         } else if (route.venue === 'phoenix-delta') {
           // replicated band call: no order at entry (its delta is about 0); the rebalance branch below follows the price
           journal[key] = { ...base, venue: route.venue, state: 'open', symbol: route.symbol, side: 'long', lots: '0', payoutUsd: route.payoutUsd, capUsd: route.capUsd,
-            basis: route.basis, approx: true, rebalances: [], open: { ok: true, simulated: MODE === 'simulate', as: state.simulateAs ?? undefined } };
+            basis: route.basis, approx: true, rebalances: [], open: { ok: true, simulated: MODE === 'simulate', as: state.simulateAs ?? undefined,
+              entryPrice: (await phoenixRows()).find(r => r.market === route.symbol)?.markPrice ?? undefined } };
         } else if (route.venue === 'pacifica-perp') {
           const m = (await pacificaMarkets()).find((x) => x.symbol === route.symbol)!;
           const q = await pac.quote(route.symbol, route.side, route.notionalUsd, m.lotSize);
@@ -416,13 +417,22 @@ async function tick() {
         const mag = diff < 0n ? -diff : diff, tgtMag = target < 0n ? -target : target;
         if (mag > 0n && (done || !all.has(key) || mag * 4n >= tgtMag || tgtMag === 0n)) {
           const authority = MODE === 'live' ? trader!.publicKey.toBase58() : state.simulateAs!;
-          const o = await phx.marketOrder({ authority, market: e.symbol!, side: diff > 0n ? 'long' : 'short', lots: mag, reduceOnly: MODE === 'live' && tgtMag < (cur < 0n ? -cur : cur) });
+          const o = await phx.marketOrder({ authority, market: e.symbol!, side: diff > 0n ? 'long' : 'short', lots: mag, reduceOnly: MODE === 'live' && (target === 0n || (target * cur > 0n && tgtMag < (cur < 0n ? -cur : cur))) });
           const r = await send([o.instruction]);
           e.rebalances!.push({ at: new Date().toISOString(), targetUsd: +targetUsd.toFixed(2), fromLots: cur.toString(), toLots: target.toString(), ok: r.ok, simulated: r.simulated, err: r.err ?? undefined, sig: (r as any).sig });
           if (r.ok) e.lots = target.toString();
           console.log(`[venues] delta ${key.slice(0, 6)} ${e.symbol} ${cur} -> ${target} lots (target ${targetUsd.toFixed(2)} USD) ${r.ok ? 'ok' : 'FAILED'}`);
         }
-        if ((done || !all.has(key)) && BigInt(e.lots ?? '0') === 0n) { e.state = 'closed'; e.close = { ok: true, simulated: MODE === 'simulate', as: state.simulateAs ?? undefined }; }
+        if (done && BigInt(e.lots ?? '0') === 0n) {
+          const last = e.rebalances?.at(-1);
+          if (!last || !e.rebalances!.some(r => r.ok)) {
+            e.state = last ? 'failed' : 'skipped';
+            e.reason = last ? 'Band rebalance failed: ' + JSON.stringify(last.err) : 'Band delta stayed below one Phoenix lot. No position opened before the bell.';
+          } else {
+            e.state = 'closed';
+            e.close = { ok: last.ok, simulated: last.simulated, sig: last.sig };
+          }
+        }
       } catch (err: any) { e.reason = `rebalance: ${err.message.slice(0, 200)}`; }
       save();
     } else if (e.state === 'open' && (done || !all.has(key)) && e.venue === 'pacifica-perp') {
