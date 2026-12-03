@@ -110,7 +110,7 @@ async function send(ixs: TransactionInstruction[], keys: Keypair[]) {
   const msg = new TransactionMessage({ payerKey: keys[0].publicKey, recentBlockhash: latest.blockhash,
     instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }), ...ixs] }).compileToV0Message();
   const tx = new VersionedTransaction(msg); tx.sign(keys);
-  const signature = await fork.sendTransaction(tx, { skipPreflight: true, maxRetries: 0 });
+  const signature = await fork.sendTransaction(tx, { skipPreflight: true, maxRetries: 3 });
   const confirmation = await fork.confirmTransaction({ ...latest, signature }, 'confirmed');
   const txInfo = await fork.getTransaction(signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
   if (confirmation.value.err || !txInfo?.meta || txInfo.meta.err) throw new Error(JSON.stringify({ signature, error: confirmation.value.err ?? txInfo?.meta?.err ?? 'no transaction metadata', logs: txInfo?.meta?.logMessages?.filter(l => l.includes('log:')).slice(-6) }));
