@@ -130,7 +130,7 @@ for (const game of GAMES) {
       if (seen.has(identity)) continue;
       seen.add(identity);
       const q = quote(call, stakeUsd * 1e6, secs, desk);
-      if (!q.ok) { reasons.add(q.why); continue; }
+      if (q.ok === false) { reasons.add(q.why); continue; }
       const shape = { market: q.coin, kind: KIND[call.kind.toUpperCase() as keyof typeof KIND], side: call.side === 'yes' || call.side === 'long' ? SIDE.LONG : SIDE.SHORT,
         lenSecs: secs, lev: call.kind === 'perp' ? call.lev : 1, stake: stakeUsd * 1e6, multBps: q.multBps ?? 0, offsetBps: call.kind === 'above' ? call.offsetBps : 0 };
       const ctx = { desk: TRADE_MARKETS, phoenix, pacifica, rounds: [], spotMints, sigma60Bps: desk.volBps[q.coin] };

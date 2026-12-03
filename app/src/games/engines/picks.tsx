@@ -126,7 +126,7 @@ export default function Picks({ g }: { g: GameApi }) {
   const settled = useRef(false);
   const bell = useRef<Record<string, number>>({});
 
-  const dealBoard = (markets: string[]): Prop[] => g.def.p?.directionalLines
+  const dealBoard = (markets: string[]): Prop[] | null => g.def.p?.directionalLines
     ? sample(markets, n).map(sym => ({ sym, kind: 'price' })) : deal(g.feed, markets, n);
 
   // deal once enough markets have been watched (no deps: it waits on the feed)

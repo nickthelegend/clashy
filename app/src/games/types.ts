@@ -1,7 +1,7 @@
 // What a game is (Nov 20). Every game is one of a handful of engines (a way to play: a call, a race, a cash-out…) set
 // up with its own markets, clock and rules. The catalog (./catalog.ts) lists them; the game screen (app/games/[id])
 // runs the engine. Every game is played with practice money on live prices, against Clashy Bot or on your own.
-import type { PoolKey } from './feed';
+import type { PoolKey } from './pools';
 
 export type EngineId =
   | 'updown' // call up or down on one market; Clashy Bot takes the other side

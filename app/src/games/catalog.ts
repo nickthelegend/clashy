@@ -3,7 +3,7 @@
 // "How to play" is written from those settings by `rules()`, so it always matches what the game really does.
 // Leverage here is game leverage on practice money, sized to each market's volatility so a round can bust or pay in
 // seconds (a real 100× position on BTC barely moves in a minute); the real-money Perps clash stays at real venue caps.
-import type { PoolKey } from './feed';
+import type { PoolKey } from './pools';
 import type { Category, EngineId, GameDef } from './types';
 
 const T = {
