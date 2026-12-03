@@ -26,9 +26,14 @@ await context.route(origin + '/**', async route => {
 const page = await context.newPage();
 page.setDefaultTimeout(4000);
 const nap = ms => new Promise(ok => setTimeout(ok, ms));
+const tourSkip = page.getByRole('button', {name:'Skip the tour',exact:true}).last();
+await page.addLocatorHandler(tourSkip, () => tourSkip.evaluate(button => button.click()));
 async function dismiss() {
-  const skip = page.getByRole('button', { name: /^(Skip the tour|Skip|Look around)$/ });
-  if (await skip.count() && !page.url().endsWith('/welcome')) await skip.last().evaluate(button => button.click());
+  if (page.url().endsWith('/welcome')) return;
+  await page.evaluate(() => {
+    const buttons = Array.from(document.querySelectorAll('button,[role=button]'));
+    buttons.findLast(b => b.getClientRects().length && /^(Skip the tour|Skip|Look around)$/.test(b.getAttribute('aria-label') || b.textContent?.trim()))?.click();
+  });
 }
 async function navigate(route) {
   // A same-document history navigation exercises the real Expo Router. Preserve the guest's real paper book.
