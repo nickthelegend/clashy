@@ -93,8 +93,9 @@ for game in games:
         source = "R1 guest" if eligible else "practice"
         if k in capture.get("files", {}):
             source = "signed local"
-            if k == capture.get("errorMoment") and capture.get("outcome") == "order-error":
-                source += " · order error"
+            if k == capture.get("errorMoment"):
+                labels = {"order-error": "order error", "venue-unavailable": "venue unavailable", "below-one-lot": "below one lot"}
+                source += " · " + labels.get(capture["outcome"], "leg error")
             elif k == "live" and (game.get("settings") or {}).get("blind") and capture.get("livePositions"):
                 source += " · local proof reveal"
             elif k == "settled" and capture.get("outcome") == "mystery-reveal":

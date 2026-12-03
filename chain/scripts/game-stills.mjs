@@ -86,6 +86,8 @@ function publishSigned(id, moments, outcome, detail, errorMoment, livePositions)
   const dir = process.env.PHOENIX_FORK_DIR;
   const fork = dir ? JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8')) : undefined;
   if (fork && (fork.captureOwner !== wallet || !Number.isSafeInteger(fork.slot) || fork.slot <= 0)) throw new Error('Signed still differs from its fork wallet or snapshot');
+  if (outcome === 'order-error' && detail?.includes('Venue unavailable on the Phoenix fork')) outcome = 'venue-unavailable';
+  if (outcome === 'order-error' && /below one (?:base |Phoenix )?.*lot/i.test(detail)) outcome = 'below-one-lot';
   index[id] = { capturedAt: new Date().toISOString(), wallet, forkedFromSlot: fork?.slot, outcome, detail, errorMoment, livePositions, files: {} };
   for (const moment of moments) {
     const name = id + '-' + moment + '.png';
@@ -306,7 +308,7 @@ try {
         const moment = await live.count() ? 'live' : 'settled';
         await shot(game.id + '-' + moment);
         publishSigned(game.id, ['before', moment], outcome, detail, moment);
-        console.log(game.id + ' signed local order error: ' + detail);
+        console.log(game.id + ' signed local leg error: ' + detail);
         if (await strip.getByTestId('confirmed-leg').count() || await strip.getByText(/^closing\b/i).count())
           await strip.getByTestId('flat-venue-round').waitFor({timeout:(game.secs + 90) * 1000});
         continue;
