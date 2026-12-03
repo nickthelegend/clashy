@@ -8,10 +8,21 @@ import { chromium } from 'playwright';
 const catalog = JSON.parse(fs.readFileSync(new URL('../../docs/proof/game-perps.json', import.meta.url))).games;
 const output = fileURLToPath(new URL('../../docs/judge/stills/', import.meta.url));
 fs.mkdirSync(output, { recursive: true });
-const origin = 'http://127.0.0.1:18964';
+const origin = 'https://play.clashy.fun';
+const localBuild = 'http://127.0.0.1:18964';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const screens = { home: '/', play: '/arena', chats: '/chats', squads: '/clans', you: '/profile', duel: '/onchain', royale: '/onchain-royale', 'squad-war': '/onchain-clan', settings: '/settings', onboarding: '/welcome' };
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+// Serve only our exported frontend under its configured web origin. The deployed relay
+// allows this origin. All API, price and chain requests go directly to their real servers.
+await context.route(origin + '/**', async route => {
+  const req = route.request(), url = new URL(req.url());
+  const local = url.pathname === '/welcome' || url.pathname.startsWith('/_expo/') ||
+    url.pathname.startsWith('/assets/') || url.pathname === '/favicon.ico';
+  if (req.method() !== 'GET' || !local) return route.continue();
+  const response = await context.request.get(localBuild + url.pathname + url.search);
+  try { await route.fulfill({ response }); } finally { await response.dispose(); }
+});
 const page = await context.newPage();
 page.setDefaultTimeout(4000);
 const nap = ms => new Promise(ok => setTimeout(ok, ms));
@@ -93,6 +104,10 @@ try {
     try {
       await navigate('/games/' + game.id);
       const setup = page.getByTestId('game-' + game.id + '-setup');
+      if (!await setup.count()) {
+        await navigate('/games');
+        await navigate('/games/' + game.id);
+      }
       await setup.waitFor({timeout:9000});
       await setup.locator('[data-testid=g-pick], [data-testid=g-go]').first().waitFor({timeout:22000}).catch(() => {});
       await dismiss();
@@ -113,6 +128,7 @@ try {
       await nap(110);
       if (!await live.count()) throw new Error('Round settled before live capture');
       await shot(game.id + '-live');
+      fs.rmSync(output + game.id + '-blocked.png', {force:true});
       console.log(game.id + ' before/live');
     } catch (e) {
       const settled = page.getByTestId('game-' + game.id + '-done');
