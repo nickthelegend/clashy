@@ -23,7 +23,7 @@ CLASHY_GAME_IDS=coin-clash bash chain/scripts/with-rehearsal-locks.sh chain bash
 bash chain/scripts/with-rehearsal-locks.sh heavy python3 chain/scripts/game-judge.py
 ```
 
-The judging table labels older guest evidence explicitly. All 51 Quiz games and 14 other practice games have fresh before/live captures. All ten screens have 390 px and 1440 px captures. [Judging table and contact sheets](docs/judge/JUDGE-TABLE.md)
+Browser measurements at 390 × 844 put the primary actions in view on all eight flagged engines. The last mine tile ended at y=767 and the Tower lane choices ended at y=391. The judging table labels older guest evidence explicitly. All 51 Quiz games and 14 other practice games have fresh before/live captures. All ten screens have 390 px and 1440 px captures. [Judging table and contact sheets](docs/judge/JUDGE-TABLE.md)
 
 Every suite below was re-run on **Nov 26, 2026 (04:38–05:05 UTC)** on a Mac, unless the row says otherwise. The
 program, tests and server are unchanged since `9e0a58e` (later commits change the app, the landing page, the docs, the
