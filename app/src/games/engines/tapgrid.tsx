@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { Easing, ZoomIn, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { ZoomIn, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
@@ -391,7 +391,7 @@ function lookOf(st: State, tint: string): { bg: string; bc: string; bw: number; 
  * its right sliding left as the seconds pass (the whole world layer moves on the UI thread, so it glides). The grid
  * fits the width at the start; at the end it slides back so the whole round shows.
  */
-function GridView({ w, rows, cols, colSecs, gr, mode, endsAt, now, path, cells, tint, onTap, pitch = PITCH, visCols }: {
+function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, onTap, pitch = PITCH, visCols }: {
   w: number; rows: number; cols: number; colSecs: number; gr: Grid; mode: Mode; endsAt: number | null; now: number;
   path: Tick[]; cells: Cell[]; tint: string; onTap: (i: number, r: number, mult: number) => void;
   /** Row height (the full-screen grid uses the whole phone). */
@@ -415,27 +415,16 @@ function GridView({ w, rows, cols, colSecs, gr, mode, endsAt, now, path, cells, 
   /** Narrow cells (short columns on a phone) drop the × so the multiplier never cuts off. */
   const narrow = colW < 34;
   const shown = (label: string) => (narrow ? label.replace('×', '') : label);
-  const t0 = gr.t0;
   const gid = `tg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
-  const off = useSharedValue(0);
-  useEffect(() => {
-    cancelAnimation(off);
-    if (mode === 'live' && endsAt) {
-      const until = endsAt + QUIET_MS;
-      off.value = -(Date.now() - t0) * ppm;
-      off.value = withTiming(-(until - t0) * ppm, { duration: Math.max(1, until - Date.now()), easing: Easing.linear });
-    } else if (mode === 'done') {
-      const centre = nowX + ((colSecs * 1000 + span) / 2) * ppm;
-      off.value = withTiming((w - GUT) / 2 - centre, { duration: 700, easing: Easing.out(Easing.cubic) });
-    } else off.value = 0;
-  }, [mode, endsAt, t0, ppm, w, nowX, colSecs, span, off]);
+  // Board position is game time. Reduced-motion preferences must never advance it to the bell.
+  const shift = mode === 'done' ? (w - GUT) / 2 - nowX - (colSecs * 1000 + span) * ppm / 2
+    : mode === 'live' ? -Math.max(0, now - gr.t0) * ppm : 0;
   const pulse = useSharedValue(1);
   useEffect(() => {
     pulse.value = withRepeat(withTiming(2.4, { duration: 1100 }), -1, false);
-    return () => { cancelAnimation(pulse); cancelAnimation(off); };
-  }, [pulse, off]);
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: off.value }] }));
+    return () => { cancelAnimation(pulse); };
+  }, [pulse]);
   const ring = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }], opacity: 1.4 - pulse.value / 2 }));
 
   const pts = path.map((x) => `${X(x.t).toFixed(1)},${Y(x.p).toFixed(1)}`);
@@ -454,7 +443,7 @@ function GridView({ w, rows, cols, colSecs, gr, mode, endsAt, now, path, cells, 
       </View>
 
       {/* the world: cells, column labels and the price line, all in the grid's own time; it slides left */}
-      <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, top: 0, width: worldW, height: H }, slide]}>
+      <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, top: 0, width: worldW, height: H }, { transform: [{ translateX: shift }] }]}>
         {cells.map((c) => {
           const { ws } = windowOf(gr, colSecs, c.i);
           const lk = lookOf(c.st, tint);
