@@ -199,13 +199,21 @@ const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 
 /** One line under the game while the trade runs, and its settlement when it's done. */
 export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hidden?: boolean; st: TradeState; txs: Tx[] }) {
+  const [revealed, setRevealed] = useState<string | null>(null);
   if (st.s === 'idle') return null;
-  if (hidden) return <View testID="round-strip" style={{ marginTop: 12, backgroundColor: C.s2, borderRadius: 18, padding: 12 }}>
-    <Txt v="label">Mystery market</Txt>
-    {st.s === 'failed' ? <View testID="failed-leg"><Txt v="small" color={C.down}>{st.why}</Txt></View> :
-      <Txt v="small">{st.s === 'setup' || st.s === 'none' ? 'No venue position.' : 'Market and prices revealed at the bell.'}</Txt>}
-    {'key' in st && st.key ? <PhoenixLine trade={st.key} done={false} stake={stake} hidden /> : null}
-  </View>;
+  if (hidden) {
+    const key = 'key' in st && st.key ? st.key : null;
+    const audit = IS_LOCAL_NET && process.env.EXPO_PUBLIC_CLASHY_CAPTURE === '1';
+    const shown = Boolean(audit && key && revealed === key.toBase58());
+    return <View testID="round-strip" style={{ marginTop: 12, backgroundColor: C.s2, borderRadius: 18, padding: 12 }}>
+      <Txt v="label">Mystery market</Txt>
+      {st.s === 'failed' ? <View testID="failed-leg"><Txt v="small" color={C.down}>{st.why}</Txt></View> :
+        <Txt v="small">{st.s === 'setup' || st.s === 'none' ? 'No venue position.' : shown ? 'Market revealed for signed local proof.' : 'Market and prices revealed at the bell.'}</Txt>}
+      {audit && key && !shown ? <Pressable testID="reveal-local-venue" accessibilityRole="button" onPress={() => setRevealed(key.toBase58())}
+        style={{ minHeight: 44, justifyContent: 'center' }}><Txt v="small" color={C.brandSoft}>Reveal venue for local proof</Txt></Pressable> : null}
+      {key ? <PhoenixLine trade={key} done={false} stake={stake} hidden={!shown} /> : null}
+    </View>;
+  }
   const head = st.s === 'none' || st.s === 'setup' ? 'NO VENUE TRADE'
     : st.s === 'failed' && !st.key ? 'TRADE OPEN UNCONFIRMED'
     : IS_LOCAL_NET ? 'ROUND TRADE · LOCAL FORK' : IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · DEVNET';

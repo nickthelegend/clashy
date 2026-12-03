@@ -250,6 +250,10 @@ try {
         const confirmed = strip.getByTestId('confirmed-leg'), rejected = strip.getByTestId('failed-leg');
         const canHedgeBand = game.markets.some(m => m.variants.some(v => v.route.venue === 'phoenix-delta'));
         await confirmed.or(rejected).first().waitFor({timeout:canHedgeBand ? (game.secs + 90) * 1000 : 45000});
+        if (game.settings?.blind && !await rejected.count()) {
+          await strip.getByTestId('reveal-local-venue').click();
+          await confirmed.filter({hasText:/\bentry\s+[\d.]/i}).or(rejected).first().waitFor({timeout:10000});
+        }
         await strip.getByText(/^(queued|opening)(?:$| ·)/i).first().waitFor({state:'hidden',timeout:12000});
         if (await rejected.count()) {
           outcome = 'order-error';
@@ -262,7 +266,7 @@ try {
           for (const text of positions) {
             const displayed = text.toLowerCase().split(/[^a-z0-9_.]+/);
             const hasMarket = game.eligible.some(symbol => displayed.includes(symbol.toLowerCase()));
-            if (!game.settings?.blind && (!hasMarket || !labels.every(re => re.test(text))))
+            if (!hasMarket || !labels.every(re => re.test(text)))
               throw new Error('Confirmed strip is missing its eligible market or marked position details');
           }
           outcome = game.settings?.blind ? 'mystery-reveal' : 'marked-position';
