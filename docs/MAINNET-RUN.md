@@ -87,7 +87,9 @@
 
    Verify reduce-only execution and zero SOL lots. Record `phoenix-deposit.txt`, `phoenix-open.txt` and `phoenix-close.txt`.
 
-7. **Record a Race pair trade on Phoenix.** Choose the SOL/ETH matchup in Coin Clash, back SOL and confirm that Clashy Bot backs ETH. Use the same funded player account. Check that both markets have zero lots before the round and enough available margin for $10 per side. Keep the race clock and the Phoenix positions visible together. Manual signing takes time, so record the actual fills and their times.
+7. **Record a Race pair trade on Phoenix.** Roll Coin Clash until it shows SOL against ETH. Back SOL and confirm Clashy Bot backs ETH. Use the funded player account from step 6. Check that both markets are flat and that the account has enough margin for the $20 stake, split into $10 per side. Keep the race clock and the Phoenix positions visible together.
+
+   In the real-money game, sign the two opens and the two reduce-only closes offered by the wallet. Save the four signatures and readbacks. For a manual recording using the commands below, play the round in Practice and place its orders through the router. Use one signing method for the whole round.
 
    Build, review, sign and confirm each open separately using the procedure in step 3.
 
