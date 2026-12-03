@@ -25,7 +25,14 @@ if [[ "${1:-}" == --retry-failed ]]; then
     else
       CLASHY_GAME_IDS="$id" CLASHY_PUBLIC_GAME_PROOFS=1 node_modules/.bin/tsx --test --test-name-pattern='public venue game proofs' tests/game-perps.test.ts || failed=1
     fi
-  done < <(node -e 'const fs=require("fs"), dir="../docs/proof/games/"; for(const name of fs.readdirSync(dir)){const r=JSON.parse(fs.readFileSync(dir+name)); if(r.status==="failed") console.log(r.game,r.venue)}')
+  done < <(node -e '
+    const {execFileSync}=require("node:child_process");
+    const tree="8d30324", dir="docs/proof/games";
+    const names=execFileSync("git",["ls-tree","-r","--name-only",tree,"--",dir],{encoding:"utf8",cwd:".."}).trim().split("\n");
+    for (const name of names) {
+      const r=JSON.parse(execFileSync("git",["show",tree+":"+name],{encoding:"utf8"}));
+      if(r.status==="failed") console.log(r.game,r.venue);
+    }')
   exit "$failed"
 fi
 umask 077
