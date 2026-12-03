@@ -98,7 +98,7 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
       };
       const position = async () => {
         const [m, t] = await Promise.all([readMark(route.symbol), read()]);
-        const pos = t.positions.find(p => p.key === m.assetId)?.value;
+        const pos = t.positions.find(p => Number(p.key) === m.assetId)?.value;
         const lots = BigInt(pos?.baseLotPosition ?? 0);
         const size = Number(lots) * 10 ** -m.baseLotDecimals;
         const quote = Number(pos?.virtualQuoteLotPosition ?? 0) / 1e6;

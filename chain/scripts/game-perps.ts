@@ -15,7 +15,7 @@ import { KIND, SIDE } from './phoenix/hedge.ts';
 import { perpMarkets } from './phoenix/venue.ts';
 import { markets } from './venues/pacifica.ts';
 import { MINTS } from './venues/jupiter-perps.ts';
-import { routeWithBook } from './venues/route.ts';
+import { routeWithBook, type Route } from './venues/route.ts';
 
 const file = (path: string) => new URL(path, import.meta.url);
 const stakeUsd = 10; // GameScreen's initial stake chip
@@ -77,7 +77,11 @@ const trending = (await Promise.all(['1h', '24h'].map(async window => {
   if (!r.ok) throw new Error('Jupiter trending HTTP ' + r.status);
   return r.json();
 }))).flat().filter(t => isPump(t) && t.usdPrice && clean(t));
-const games = [];
+type PerpLeg = Exclude<Route, { venue: 'paper' | 'jupiter-spot' | 'jupiter-prediction' }>;
+type MarketCoverage = { symbol: string; reasons: string[]; variants: { call: TradeCall; route: PerpLeg; sigma60Bps: number }[] };
+type GameCoverage = { id: string; name: string; engine: string; shapes: string[]; settings: GameDef['p']; secs: number; stakeUsd: number;
+  pool: string[]; eligible: string[]; excluded: string[]; status: string; exceptions: string[]; markets: MarketCoverage[]; open: string; manage: string; close: string };
+const games: GameCoverage[] = [];
 for (const game of GAMES) {
   const secs = Number(game.p?.roundSecs ?? game.p?.floorSecs ?? game.secs);
   const dynamic = game.engine === 'capguess' || (game.engine === 'compare' && game.p?.metric && game.p.metric !== 'ch24');
