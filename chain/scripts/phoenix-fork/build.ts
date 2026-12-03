@@ -101,9 +101,18 @@ const infos: any[] = [];
 const accountSlots: number[] = [];
 const minContextSlot = await c.getSlot('confirmed');
 for (let i = 0; i < list.length; i += 100) {
-  const result = await c.getMultipleAccountsInfoAndContext(list.slice(i, i + 100), { commitment: 'confirmed', minContextSlot });
-  accountSlots.push(result.context.slot);
-  infos.push(...result.value);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const result = await c.getMultipleAccountsInfoAndContext(list.slice(i, i + 100), { commitment: 'confirmed', minContextSlot });
+      accountSlots.push(result.context.slot);
+      infos.push(...result.value);
+      break;
+    } catch (error) {
+      if ((error as { code?: number }).code !== -32016 || attempt >= 5) throw error;
+      console.log('Waiting for RPC replica to reach snapshot slot', minContextSlot);
+      await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+    }
+  }
 }
 fs.rmSync('accounts', { recursive: true, force: true }); fs.mkdirSync('accounts');
 const BUILTIN = new Set(['11111111111111111111111111111111', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', 'ComputeBudget111111111111111111111111111111', 'Sysvar1nstructions1111111111111111111111111', 'SysvarRent111111111111111111111111111111111', 'SysvarC1ock11111111111111111111111111111111']);

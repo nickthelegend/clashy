@@ -8,8 +8,9 @@ export CLASHY_GAME_REPORT="${CLASHY_GAME_REPORT:-$PWD/../docs/proof/game-perps.j
 if [[ "${1:-}" == --plans ]]; then
   failed=0
   while read -r id; do
+    echo "Rehearsing plan: $id"
     CLASHY_GAME_IDS="$id" bash scripts/phoenix-fork/game-rounds.sh --fork-only || failed=1
-  done < <(node -e 'for(const g of require(process.env.CLASHY_GAME_REPORT).games) if(g.rehearsal?.length) console.log(g.id)')
+  done < <(node -e 'const ids=process.env.CLASHY_GAME_IDS?.split(","); for(const g of require(process.env.CLASHY_GAME_REPORT).games) if(g.rehearsal?.length && (!ids || ids.includes(g.id))) console.log(g.id)')
   exit "$failed"
 fi
 if [[ "${1:-}" == --retry-failed ]]; then
@@ -20,6 +21,7 @@ if [[ "${1:-}" == --retry-failed ]]; then
   export CLASHY_GAME_REPORT="$baseline"
   failed=0
   while read -r id venue; do
+    echo "Retrying $venue: $id"
     if [[ "$venue" == phoenix-* ]]; then
       CLASHY_GAME_IDS="$id" bash scripts/phoenix-fork/game-rounds.sh --fork-only || failed=1
     else
@@ -31,7 +33,8 @@ if [[ "${1:-}" == --retry-failed ]]; then
     const names=execFileSync("git",["ls-tree","-r","--name-only",tree,"--",dir],{encoding:"utf8",cwd:".."}).trim().split("\n");
     for (const name of names) {
       const r=JSON.parse(execFileSync("git",["show",tree+":"+name],{encoding:"utf8"}));
-      if(r.status==="failed") console.log(r.game,r.venue);
+      const ids=process.env.CLASHY_GAME_IDS?.split(",");
+      if(r.status==="failed" && (!ids || ids.includes(r.game))) console.log(r.game,r.venue);
     }')
   exit "$failed"
 fi
@@ -60,7 +63,10 @@ if [[ "${1:-}" == --capture ]]; then
 else
   unset CLASHY_CAPTURE_WALLET
 fi
-node_modules/.bin/tsx scripts/phoenix-fork/build.ts
+# Reuse the exchange metadata client for this one genesis, including the house setup.
+node --import tsx --input-type=module -e '
+  import { withVenueSession } from "./scripts/phoenix/venue.ts";
+  await withVenueSession(() => import("./scripts/phoenix-fork/build.ts"));'
 (
   cd "$PHOENIX_FORK_DIR"
   args=(--ledger ledger --quiet --rpc-port 8960 --faucet-port 8962 --bind-address 127.0.0.1 --account-dir accounts --clone-feature-set --url https://api.mainnet-beta.solana.com)
