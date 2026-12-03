@@ -1,0 +1,108 @@
+{
+  "game": "more-or-less",
+  "time": "2026-12-03T19:23:39.131Z",
+  "engine": "picks",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477086729,
+  "status": "failed",
+  "legs": [
+    {
+      "replication": "exact",
+      "time": "2026-12-03T19:22:37.850Z",
+      "sharedRun": "more-or-less-leg-1",
+      "engine": "picks",
+      "durationSeconds": 60,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "SOL",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "direction per selected price line",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "SOL",
+      "side": "long",
+      "notionalUsd": 5,
+      "open": {
+        "signature": "256ncKgbxrs1gmJT2UyseEEw3QrZxoCcuTuY3Du9FABbFyVf1vnPf1QNXDxSke1Nw2JuxotC1C9bnaPrt9yeETj2",
+        "slot": 13,
+        "units": 214922,
+        "time": "2026-12-03T19:22:38.708Z"
+      },
+      "position": {
+        "slot": 13,
+        "markSlot": 13,
+        "lots": "7",
+        "size": 0.07,
+        "entry": 66.94,
+        "mark": 66.91,
+        "unrealisedPnlUsd": -0.002100000000000435
+      },
+      "close": {
+        "signature": "2ygv9KqSiD5JmiXAPwVrnkghsCNtywKRZhXFLGAfb34UKZj9Gy66BEZdthbeVp4JHPYwFEvoQXUd5PjwyDhRgX6K",
+        "slot": 221,
+        "units": 210664,
+        "time": "2026-12-03T19:23:39.090Z"
+      },
+      "realisedPnlUsd": -0.016359,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477086729,
+      "player": "CtJiB9bZEESs9u6rphWAtrwC93dFhRsvJnZ6tLgPPQr5",
+      "bell": "2026-12-03T19:23:38.708Z",
+      "filledNotionalUsd": 4.6858,
+      "latestPosition": {
+        "slot": 219,
+        "markSlot": 219,
+        "lots": "7",
+        "size": 0.07,
+        "entry": 66.94,
+        "mark": 66.91,
+        "unrealisedPnlUsd": -0.002100000000000435
+      },
+      "finalPosition": {
+        "slot": 221,
+        "markSlot": 221,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 66.9,
+        "unrealisedPnlUsd": 0
+      }
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-03T19:22:37.851Z",
+      "sharedRun": "more-or-less-leg-2",
+      "engine": "picks",
+      "durationSeconds": 60,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "BTC",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "direction per selected price line",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "BTC",
+      "side": "short",
+      "notionalUsd": 5,
+      "open": null,
+      "position": null,
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "forkedFromSlot": 477086729,
+      "attemptedMethod": "fork",
+      "error": "order size rounds below one base lot"
+    }
+  ],
+  "realisedPnlUsd": null,
+  "error": "BTC: order size rounds below one base lot"
+}

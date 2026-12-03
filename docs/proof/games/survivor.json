@@ -1,0 +1,109 @@
+{
+  "game": "survivor",
+  "time": "2026-12-03T19:16:11.351Z",
+  "engine": "elim",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477084743,
+  "status": "failed",
+  "legs": [
+    {
+      "replication": "approximate",
+      "time": "2026-12-03T19:15:33.338Z",
+      "sharedRun": "survivor-leg-1",
+      "engine": "elim",
+      "durationSeconds": 84,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "SOL",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long pick / short bot until first cut",
+        "approx": true
+      },
+      "venue": "phoenix-perp",
+      "market": "SOL",
+      "side": "long",
+      "notionalUsd": 5,
+      "open": {
+        "signature": "5dWoaRUs6Pg24Zu6SuUNsCV24GXWp8NYNA69x7r4P8CCf9g5nYPGGTcgcV33XUGG9gxBUWkRYcQH8Pg2Lkbu4nx3",
+        "slot": 12,
+        "units": 219304,
+        "time": "2026-12-03T19:15:34.188Z"
+      },
+      "position": {
+        "slot": 12,
+        "markSlot": 12,
+        "lots": "7",
+        "size": 0.07,
+        "entry": 67.39999999999999,
+        "mark": 67.37,
+        "unrealisedPnlUsd": -0.0020999999999995467
+      },
+      "close": {
+        "signature": "4bo9eBAeV2a6qQXu5PnWNWifWQ8HtcE38NqTMXEYoqqCZJfTNdPverg9t5TPDZpWwwGSsaLQmf1Js7EhxyzpinZ1",
+        "slot": 141,
+        "units": 204893,
+        "time": "2026-12-03T19:16:11.316Z"
+      },
+      "realisedPnlUsd": -0.016413,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477084743,
+      "player": "3WNUyGmxnqPUX4YiWH8sDmdoUkT9ztq8FtAGUDNQduvD",
+      "bell": "2026-12-03T19:16:11.141Z",
+      "filledNotionalUsd": 4.718,
+      "cutMarket": "BTC",
+      "latestPosition": {
+        "slot": 140,
+        "markSlot": 140,
+        "lots": "7",
+        "size": 0.07,
+        "entry": 67.39999999999999,
+        "mark": 67.37,
+        "unrealisedPnlUsd": -0.0020999999999995467
+      },
+      "finalPosition": {
+        "slot": 141,
+        "markSlot": 141,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 67.32,
+        "unrealisedPnlUsd": 0
+      }
+    },
+    {
+      "replication": "approximate",
+      "time": "2026-12-03T19:15:33.341Z",
+      "sharedRun": "survivor-leg-2",
+      "engine": "elim",
+      "durationSeconds": 84,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "BTC",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long pick / short bot until first cut",
+        "approx": true
+      },
+      "venue": "phoenix-perp",
+      "market": "BTC",
+      "side": "short",
+      "notionalUsd": 5,
+      "open": null,
+      "position": null,
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "forkedFromSlot": 477084743,
+      "attemptedMethod": "fork",
+      "error": "order size rounds below one base lot"
+    }
+  ],
+  "realisedPnlUsd": null,
+  "error": "BTC: order size rounds below one base lot"
+}

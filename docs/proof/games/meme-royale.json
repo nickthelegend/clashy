@@ -1,0 +1,111 @@
+{
+  "game": "meme-royale",
+  "time": "2026-12-03T19:15:20.393Z",
+  "engine": "royale",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477084636,
+  "status": "failed",
+  "legs": [
+    {
+      "replication": "exact",
+      "time": "2026-12-03T19:15:10.336Z",
+      "sharedRun": "meme-royale-leg-1",
+      "engine": "royale",
+      "durationSeconds": 4,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "FARTCOIN",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "one independent direction per measured window",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "FARTCOIN",
+      "side": "long",
+      "notionalUsd": 10,
+      "open": {
+        "signature": "2ahpWJ7E6oTu7mw5KYuZ53v7JYqNmZn8j4RmjFnTGmhj3SDkYh94bojmDMhDFBZGxMgUikPtwpsfBCH3MqSNW4hS",
+        "slot": 12,
+        "units": 201074,
+        "time": "2026-12-03T19:15:11.192Z"
+      },
+      "position": {
+        "slot": 12,
+        "markSlot": 12,
+        "lots": "124",
+        "size": 124,
+        "entry": 0.08009999999999999,
+        "mark": 0.08009,
+        "unrealisedPnlUsd": -0.001240000000001018
+      },
+      "close": {
+        "signature": "2FuqNdBhLrGvFDSDQMsbzvvgUiwijCXzP441Rqi3UMc395jyXBDNxsC8KzEvcnFwMbzvQSUAcwyc1Q9VwjZ84Nav",
+        "slot": 27,
+        "units": 195714,
+        "time": "2026-12-03T19:15:15.537Z"
+      },
+      "realisedPnlUsd": -0.029274,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477084636,
+      "player": "6gFFYyMJZ1An58xHJUbFQpe8UfQVZdSMj9bbuDgBZyvW",
+      "bell": "2026-12-03T19:15:15.192Z",
+      "filledNotionalUsd": 9.9324,
+      "latestPosition": {
+        "slot": 25,
+        "markSlot": 25,
+        "lots": "124",
+        "size": 124,
+        "entry": 0.08009999999999999,
+        "mark": 0.08009,
+        "unrealisedPnlUsd": -0.001240000000001018
+      },
+      "finalPosition": {
+        "slot": 27,
+        "markSlot": 27,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 0.08002,
+        "unrealisedPnlUsd": 0
+      },
+      "window": 1
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-03T19:15:19.575Z",
+      "sharedRun": "meme-royale-leg-2",
+      "engine": "royale",
+      "durationSeconds": 4,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "FARTCOIN",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "one independent direction per measured window",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "FARTCOIN",
+      "side": "short",
+      "notionalUsd": 10,
+      "open": null,
+      "position": null,
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477084636,
+      "player": "9gVhVntxNGnC6izjAJ89CeevbL89HPCMv6vJStBCJiF3",
+      "error": "{\"signature\":\"LHN3bJ3jDAqpET96WaHJra396ZedQdHfUREsd9Pg7vriDb8wfj72zi6D2X8QN1HzcagyDj5ag2wV7XV9NayBFvP\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 98QsDrUZPXGrrHMbC4eCcHne3znTCz6huzQF15AQqLYn\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 124 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}",
+      "window": 2
+    }
+  ],
+  "realisedPnlUsd": null,
+  "error": "FARTCOIN: {\"signature\":\"LHN3bJ3jDAqpET96WaHJra396ZedQdHfUREsd9Pg7vriDb8wfj72zi6D2X8QN1HzcagyDj5ag2wV7XV9NayBFvP\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 98QsDrUZPXGrrHMbC4eCcHne3znTCz6huzQF15AQqLYn\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 124 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+}

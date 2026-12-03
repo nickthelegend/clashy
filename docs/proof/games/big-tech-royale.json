@@ -1,0 +1,97 @@
+{
+  "game": "big-tech-royale",
+  "time": "2026-12-03T19:04:34.942Z",
+  "engine": "royale",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477081343,
+  "status": "failed",
+  "legs": [
+    {
+      "replication": "exact",
+      "time": "2026-12-03T19:03:29.386Z",
+      "sharedRun": "big-tech-royale-leg-1",
+      "engine": "royale",
+      "durationSeconds": 10,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "NVDA",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "one independent direction per measured window",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "NVDA",
+      "side": "long",
+      "notionalUsd": 10,
+      "open": {
+        "signature": "2gbhVemptknwPGwZkG9nZ8sYaXp9FQWYZsRjy1f8wGazUB7WFRAiEuf7THSU2Hq4GJadozatzZkVxvVLMM7h8fwT",
+        "slot": 13,
+        "units": 222946,
+        "time": "2026-12-03T19:03:30.238Z"
+      },
+      "position": {
+        "slot": 13,
+        "markSlot": 13,
+        "lots": "66",
+        "size": 0.066,
+        "entry": 150.01999999999998,
+        "mark": 149.94,
+        "unrealisedPnlUsd": -0.005279999999999063
+      },
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477081343,
+      "player": "3pP9emR5RVr59HgY9VQrUN3XqW37BFqkmz3bBzy545Le",
+      "bell": "2026-12-03T19:03:40.238Z",
+      "filledNotionalUsd": 9.90132,
+      "latestPosition": {
+        "slot": 47,
+        "markSlot": 47,
+        "lots": "66",
+        "size": 0.066,
+        "entry": 150.01999999999998,
+        "mark": 149.94,
+        "unrealisedPnlUsd": -0.005279999999999063
+      },
+      "error": "{\"signature\":\"3WHEJNqxeLHe9P7AfAVFfNhqtFd56wTr3GujJSSZk1JzvPV5tsBVFrDjD1iENkM7Gy8EWRLSgK2iPGGgZJPHQurD\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 2ouGmWvgsRc8w3jM4fwk8tGrnzSPvrdAUfmASnQ6fvbY\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 66 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}",
+      "window": 1
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-03T19:03:50.603Z",
+      "sharedRun": "big-tech-royale-leg-2",
+      "engine": "royale",
+      "durationSeconds": 10,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "NVDA",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "one independent direction per measured window",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "NVDA",
+      "side": "short",
+      "notionalUsd": 10,
+      "open": null,
+      "position": null,
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477081343,
+      "error": "Signature 462RvoQDn6Qpe4R2yAYZW85yohBg3HoVyNNHL45v7j7pe7J9kMqtnfCBacwQtENQN1bXqZB3SDeziE2ouMWgfPii has expired: block height exceeded.",
+      "window": 2
+    }
+  ],
+  "realisedPnlUsd": null,
+  "error": "NVDA: {\"signature\":\"3WHEJNqxeLHe9P7AfAVFfNhqtFd56wTr3GujJSSZk1JzvPV5tsBVFrDjD1iENkM7Gy8EWRLSgK2iPGGgZJPHQurD\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 2ouGmWvgsRc8w3jM4fwk8tGrnzSPvrdAUfmASnQ6fvbY\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 66 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]} / NVDA: Signature 462RvoQDn6Qpe4R2yAYZW85yohBg3HoVyNNHL45v7j7pe7J9kMqtnfCBacwQtENQN1bXqZB3SDeziE2ouMWgfPii has expired: block height exceeded."
+}

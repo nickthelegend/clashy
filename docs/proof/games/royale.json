@@ -1,0 +1,147 @@
+{
+  "game": "royale",
+  "time": "2026-12-03T19:14:34.445Z",
+  "engine": "royale",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477084380,
+  "status": "closed",
+  "legs": [
+    {
+      "replication": "exact",
+      "time": "2026-12-03T19:14:17.430Z",
+      "sharedRun": "royale-leg-1",
+      "engine": "royale",
+      "durationSeconds": 5,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "SOL",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "one independent direction per measured window",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "SOL",
+      "side": "long",
+      "notionalUsd": 10,
+      "open": {
+        "signature": "S6keANoMviA6YiLYS4qaeSSvU447zmQNWG5h9cqXavbaRexLUYesxTVhNcT54ba7CRtp7xGysgY2QZzLtpr6zjC",
+        "slot": 13,
+        "units": 215530,
+        "time": "2026-12-03T19:14:18.285Z"
+      },
+      "position": {
+        "slot": 13,
+        "markSlot": 13,
+        "lots": "14",
+        "size": 0.14,
+        "entry": 67.36,
+        "mark": 67.36,
+        "unrealisedPnlUsd": 0
+      },
+      "close": {
+        "signature": "4sFjJbcdB75bNWFBrKS88c3MCBv8iFFn9nMdZkvwfAs7xAXBR4erRwPFRvQt2Fsk7yPgwpNdPwEEKqTGRKZiwpbz",
+        "slot": 31,
+        "units": 210253,
+        "time": "2026-12-03T19:14:23.497Z"
+      },
+      "realisedPnlUsd": -0.020228,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477084380,
+      "player": "9L6vbrzspKQ1ZHuh7mXFu3ZHtFWzv9vHpYi3bqJJQpLw",
+      "bell": "2026-12-03T19:14:23.285Z",
+      "filledNotionalUsd": 9.4304,
+      "latestPosition": {
+        "slot": 30,
+        "markSlot": 30,
+        "lots": "14",
+        "size": 0.14,
+        "entry": 67.36,
+        "mark": 67.36,
+        "unrealisedPnlUsd": 0
+      },
+      "finalPosition": {
+        "slot": 31,
+        "markSlot": 31,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 67.33,
+        "unrealisedPnlUsd": 0
+      },
+      "window": 1
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-03T19:14:28.539Z",
+      "sharedRun": "royale-leg-2",
+      "engine": "royale",
+      "durationSeconds": 5,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "SOL",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "one independent direction per measured window",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "SOL",
+      "side": "short",
+      "notionalUsd": 10,
+      "open": {
+        "signature": "4UzirQ6xe1kS4mSPiVY5YpUrKzUjLDrp4W9e8DMB3tZftgC6Fj2nMm6nJg3EVPdkZebE3KGLGGGmePDoBUqbKJzC",
+        "slot": 51,
+        "units": 214665,
+        "time": "2026-12-03T19:14:29.244Z"
+      },
+      "position": {
+        "slot": 51,
+        "markSlot": 51,
+        "lots": "-14",
+        "size": -0.14,
+        "entry": 67.27999999999999,
+        "mark": 67.29,
+        "unrealisedPnlUsd": -0.0014000000000020663
+      },
+      "close": {
+        "signature": "vXfe3BMHUDRw13xifx1aKvZuzE4JeEV9Xg2Ejq3nPAoV8rmwS7raRdzQxcDx7EgyLya458zVC4aCSSzYJ6G7Jyt",
+        "slot": 69,
+        "units": 209666,
+        "time": "2026-12-03T19:14:34.405Z"
+      },
+      "realisedPnlUsd": -0.09588,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477084380,
+      "player": "39Rw6GhDkdMbz3ijnDV9q4FCRyWixs63wFVUs73eUpZC",
+      "bell": "2026-12-03T19:14:34.244Z",
+      "filledNotionalUsd": 9.419199999999998,
+      "latestPosition": {
+        "slot": 68,
+        "markSlot": 68,
+        "lots": "-14",
+        "size": -0.14,
+        "entry": 67.27999999999999,
+        "mark": 67.29,
+        "unrealisedPnlUsd": -0.0014000000000020663
+      },
+      "finalPosition": {
+        "slot": 69,
+        "markSlot": 69,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 67.39,
+        "unrealisedPnlUsd": 0
+      },
+      "window": 2
+    }
+  ],
+  "realisedPnlUsd": -0.116108
+}
