@@ -66,6 +66,12 @@ for so in "$FORK"/programs/*.so; do EXTRA+=(--bpf-program "$(basename "$so" .so)
 # fail with "account data too small"; .localnet/vrf/ holds the 0.14.10 package's snapshot of the same queue, which has room.
 VRF_QUEUE_OVERRIDE="$DIR/vrf/GKE6d7iv8kCBrsxr78W3xVdjGLLLJnxsGiuzrsZCGEvb.json"
 [ -s "$VRF_QUEUE_OVERRIDE" ] && EXTRA+=(--account GKE6d7iv8kCBrsxr78W3xVdjGLLLJnxsGiuzrsZCGEvb "$VRF_QUEUE_OVERRIDE")
+# A fresh proof ledger can load the built program alongside the cloned venue programs.
+# Agave can execute existing SBPF v0 programs even when it requires v3 for new deployments.
+if [ "${CLASHY_LOCALNET_PRELOAD_PROGRAM:-}" = "1" ]; then
+  PROGRAM_ID=$(node -p 'require("../app/src/chain/idl.json").address')
+  EXTRA+=(--bpf-program "$PROGRAM_ID" "$HERE/target/deploy/clashy.so")
+fi
 # The sponsor pays every fee and rent so players only ever hold USDC. Made once, never printed.
 SPONSOR=.keys/local-sponsor.json
 [ -s "$SPONSOR" ] || solana-keygen new --no-bip39-passphrase --silent --outfile "$SPONSOR" >/dev/null 2>&1
@@ -93,8 +99,18 @@ URL="http://$HOST:$BASE_PORT"
 AUTH=.keys/local-authority.json
 solana airdrop 50 "$(solana-keygen pubkey $AUTH)" --url "$URL" >/dev/null 2>&1 || true
 solana airdrop 100 "$(solana-keygen pubkey $SPONSOR)" --url "$URL" >/dev/null 2>&1 || true
-solana program deploy target/deploy/clashy.so --program-id target/deploy/clashy-keypair.json \
-  --keypair "$AUTH" --upgrade-authority "$AUTH" --url "$URL" >/dev/null && echo "deployed clashy $(solana-keygen pubkey target/deploy/clashy-keypair.json)"
+if [ "${CLASHY_LOCALNET_PRELOAD_PROGRAM:-}" = "1" ]; then
+  node --input-type=module -e '
+    import { Connection, PublicKey } from "@solana/web3.js";
+    const info = await new Connection(process.argv[1], "confirmed").getAccountInfo(new PublicKey(process.argv[2]));
+    if (!info?.executable) throw new Error("Clashy program missing from local genesis");
+  ' "$URL" "$PROGRAM_ID"
+  echo "verified Clashy executable in local genesis"
+else
+  solana program deploy target/deploy/clashy.so --program-id target/deploy/clashy-keypair.json \
+  --keypair "$AUTH" --upgrade-authority "$AUTH" --url "$URL" >/dev/null
+  echo "deployed clashy $(solana-keygen pubkey target/deploy/clashy-keypair.json)"
+fi
 
 if up "$ER_PORT"; then echo "rollup already up on :$ER_PORT"; else
   echo "starting rollup on :$ER_PORT"
