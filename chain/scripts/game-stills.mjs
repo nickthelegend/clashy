@@ -72,9 +72,9 @@ async function clearTips() {
 }
 const staging = signed ? fs.mkdtempSync(path.join(os.tmpdir(), 'clashy-signed-')) : output;
 const signedIndex = path.join(output, '../signed-local.json');
-function publishSigned(id, moments, outcome, detail, errorMoment) {
+function publishSigned(id, moments, outcome, detail, errorMoment, livePositions) {
   const index = fs.existsSync(signedIndex) ? JSON.parse(fs.readFileSync(signedIndex, 'utf8')) : {};
-  index[id] = { capturedAt: new Date().toISOString(), wallet: process.env.CLASHY_CAPTURE_WALLET, outcome, detail, errorMoment, files: {} };
+  index[id] = { capturedAt: new Date().toISOString(), wallet: process.env.CLASHY_CAPTURE_WALLET, outcome, detail, errorMoment, livePositions, files: {} };
   for (const moment of moments) {
     const name = id + '-' + moment + '.png';
     const bytes = fs.readFileSync(path.join(staging, name));
@@ -206,7 +206,9 @@ try {
       await setup.waitFor({timeout:9000});
       const controls = setup.locator('[data-testid=g-pick], [data-testid=g-go]').first();
       for (let attempt=0; attempt<3; attempt++) {
-        if (await controls.waitFor({timeout:22000}).then(() => true, () => false)) break;
+        // A cold Leader screen collects two minutes of real ticks before it can rank a pair.
+        const timeout = game.engine === 'leader' ? 150000 : 22000;
+        if (await controls.waitFor({timeout}).then(() => true, () => false)) break;
         const again = setup.getByText(/^(Try again|Retry)$/i);
         if (!await again.count() || attempt === 2) break;
         await nap(30000); await again.first().click(); await dismiss();
@@ -229,7 +231,7 @@ try {
         await page.getByRole('button', {name:'Exit full screen',exact:true}).waitFor({state:'hidden'});
       }
       const strip = page.getByTestId('round-strip').or(page.getByTestId('venue-round'));
-      let outcome, detail;
+      let outcome, detail, livePositions;
       if (signed && game.eligible.length) {
         if (game.engine === 'snipe') await live.getByRole('button', {name:/tap|buy|sell/i}).first().click();
         const confirmed = strip.getByTestId('confirmed-leg'), rejected = strip.getByTestId('failed-leg');
@@ -272,6 +274,14 @@ try {
         continue;
       }
       if (!await live.count()) throw new Error('Round settled before live capture');
+      if (signed && game.eligible.length) {
+        livePositions = await strip.getByTestId('confirmed-leg').evaluateAll(legs => legs.filter(leg => {
+          const r = leg.getBoundingClientRect();
+          return r.width && r.height && r.top >= 0 && r.bottom <= innerHeight
+            && leg.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        }).map(leg => leg.innerText));
+        if (!livePositions.length) throw new Error('No complete confirmed position visible in the live frame');
+      }
       await shot(game.id + '-live');
       if (signed && game.eligible.length) {
         if (!await live.count() || !await strip.getByTestId('confirmed-leg').count()) throw new Error('Position changed during live capture');
@@ -286,7 +296,7 @@ try {
           await outstanding.scrollIntoViewIfNeeded();
           const reason = (await outstanding.innerText()).replace(/https?:\/\/\S+/g, '[endpoint omitted]');
           await shot(game.id + '-settled');
-          publishSigned(game.id, ['before', 'live', 'settled'], 'order-error', reason, 'settled');
+          publishSigned(game.id, ['before', 'live', 'settled'], 'order-error', reason, 'settled', livePositions);
           console.log(game.id + ' signed local position still open: ' + reason);
           break; // A subsequent game needs its own fork while this position remains open.
         }
@@ -294,7 +304,7 @@ try {
           await rejection.first().scrollIntoViewIfNeeded();
           const reason = (await rejection.allInnerTexts()).join(' / ').replace(/https?:\/\/\S+/g, '[endpoint omitted]');
           await shot(game.id + '-settled');
-          publishSigned(game.id, ['before', 'live', 'settled'], 'order-error', reason, 'settled');
+          publishSigned(game.id, ['before', 'live', 'settled'], 'order-error', reason, 'settled', livePositions);
           console.log(game.id + ' signed local settlement error: ' + reason);
           continue;
         }
@@ -302,7 +312,7 @@ try {
       if (signed && game.settings?.blind) {
         await strip.scrollIntoViewIfNeeded();
         await shot(game.id + '-settled');
-        publishSigned(game.id, ['before', 'live', 'settled'], outcome);
+        publishSigned(game.id, ['before', 'live', 'settled'], outcome, undefined, undefined, livePositions);
         console.log(game.id + ' signed local live/reveal');
         continue;
       }
@@ -310,7 +320,7 @@ try {
         fs.rmSync(path.join(staging, game.id + '-live.png'), {force:true});
         throw new Error('Round settled during live capture');
       }
-      if (signed) publishSigned(game.id, ['before', 'live'], outcome);
+      if (signed) publishSigned(game.id, ['before', 'live'], outcome, undefined, undefined, livePositions);
       fs.rmSync(output + game.id + '-blocked.png', {force:true});
       fs.rmSync(output + game.id + '-settled.png', {force:true});
       console.log(game.id + ' before/live');
