@@ -91,6 +91,18 @@ export async function marketOf(symbol: string): Promise<PhoenixMarket> {
   return m;
 }
 
+/** The two per-market accounts shared by bids, asks and reduce-only orders in the Phoenix instruction builder. */
+export async function marketBookAccounts(symbols: Iterable<string>): Promise<string[]> {
+  return using(async c => {
+    await c.exchange.ready();
+    return Array.from(symbols).flatMap(symbol => {
+      const market = c.exchange.market(symbol);
+      if (!market) throw new Error('Missing Phoenix market metadata for ' + symbol);
+      return [market.marketPubkey, market.splinePubkey];
+    });
+  });
+}
+
 function book(market: string): Promise<{ bids: [number, number][]; asks: [number, number][]; slot: number }> {
   return cached(`book:${market}`, () => using((c) => (c.api as any).orderbook().getOrderbook(market, { includeSplines: true })));
 }

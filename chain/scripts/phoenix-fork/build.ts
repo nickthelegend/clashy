@@ -68,8 +68,10 @@ const captureOwner = process.env.CLASHY_CAPTURE_WALLET ? new PublicKey(process.e
 const inventory = process.env.CLASHY_GAME_REPORT ? JSON.parse(readFileSync(process.env.CLASHY_GAME_REPORT, 'utf8')) : null;
 const games = inventory && !captureOwner ? await V.withVenueSession(() => prepareGames(inventory, T, swap)) : null;
 const captureBooks: TransactionInstruction[] = [];
+const captureMarketKeys = new Set<string>();
 if (captureOwner && inventory) {
-  // Clone both sides' accounts for every market the selected games can actually roll.
+  // A single unsigned order supplies the wallet's Flight accounts. Both sides of each
+  // eligible market use the same book and spline, identified in the exchange snapshot.
   const symbols = new Set<string>();
   for (const g of inventory.games) {
     if (process.env.CLASHY_GAME_IDS && !process.env.CLASHY_GAME_IDS.split(',').includes(g.id)) continue;
@@ -77,12 +79,9 @@ if (captureOwner && inventory) {
       if (v.route.venue.startsWith('phoenix-')) symbols.add(v.route.symbol);
     }
   }
-  await V.withVenueSession(async () => {
-    for (const market of symbols) for (const side of ['long', 'short'] as const) {
-      const order = await V.marketOrder({ authority: captureOwner, market, side, lots: 1n, flight });
-      captureBooks.push(order.instruction);
-    }
-  });
+  for (const key of await V.marketBookAccounts(symbols)) captureMarketKeys.add(key);
+  const walletOrder = await V.marketOrder({ authority: captureOwner, market: 'SOL', side: 'long', lots: 1n, flight });
+  captureBooks.push(walletOrder.instruction);
 }
 const capture = captureOwner ? await V.buildRegister(captureOwner) : null;
 const captureFlows = capture && captureOwner ? {
@@ -93,7 +92,7 @@ const ser = (ixs: TransactionInstruction[]) => ixs.map(i => ({ programId: i.prog
 fs.writeFileSync('flows.json', JSON.stringify(Object.fromEntries(Object.entries(flows).map(([k, v]) => [k, ser(v)])), null, 1));
 
 // every account the flows touch (minus our fresh keys / PDAs that don't exist yet)
-const keys = new Set<string>();
+const keys = new Set(captureMarketKeys);
 for (const ixs of Object.values(flows)) for (const ix of ixs) { keys.add(ix.programId.toBase58()); ix.keys.forEach(k => keys.add(k.pubkey.toBase58())); }
 for (const s of ['SysvarLastRestartS1ot1111111111111111111111', T, P, onb.publicKey.toBase58(), myPerm.toBase58()]) keys.delete(s);
 const list = [...keys].map(k => new PublicKey(k));
@@ -123,6 +122,7 @@ const write = (pk: string, a: { lamports: number; data: Buffer; owner: string; e
 };
 for (let i = 0; i < list.length; i++) {
   const pk = list[i].toBase58(), a = infos[i];
+  if (captureMarketKeys.has(pk) && !a?.owner.equals(V.PROGRAM)) throw new Error('Missing Phoenix book or spline on source: ' + pk);
   if (BUILTIN.has(pk)) continue;
   if (!a) { missing.push(pk); continue; }
   if (a.executable) { // upgradeable program: dump the ELF, load it with --bpf-program
