@@ -1,6 +1,6 @@
 {
   "game": "liq-line",
-  "time": "2026-12-03T14:57:25.909Z",
+  "time": "2026-12-03T15:02:13.244Z",
   "sharedRun": "liq-line",
   "engine": "cashout",
   "durationSeconds": 90,
@@ -17,12 +17,57 @@
   "market": "SOL",
   "side": "long",
   "notionalUsd": 250,
-  "open": null,
-  "position": null,
-  "close": null,
-  "realisedPnlUsd": null,
-  "status": "failed",
-  "forkedFromSlot": 477012527,
-  "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}",
-  "attemptedMethod": "fork"
+  "open": {
+    "signature": "M9kiU56pQeJ9qyy8edEotPwmspa6yBVF3xQHipfTf43z2PK6YuSeiFBAkxdEeP9VYSFYP4MmgG2cX44JjSKqr4p",
+    "slot": 17,
+    "units": 217323,
+    "time": "2026-12-03T15:02:13.833Z"
+  },
+  "position": {
+    "slot": 17,
+    "markSlot": 17,
+    "lots": "377",
+    "size": 3.77,
+    "entry": 65.88,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.07540000000000191
+  },
+  "close": {
+    "signature": "4VHb4M2vNZPKR5KAe5bM6msMdj6A8cfGpYH3cXeoMnSQUyBdNf2SyoPBQGC6R1SMV6xWwtQznbnw2BaMojXQLRzQ",
+    "slot": 331,
+    "units": 210803,
+    "time": "2026-12-03T15:03:44.040Z"
+  },
+  "realisedPnlUsd": -1.363924,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "9Qf1DGpz87DwZhhLjNd2R5UZpTEKvjFiHFeJXhNsDZSh",
+  "bell": "2026-12-03T15:03:43.833Z",
+  "filledNotionalUsd": 248.36759999999998,
+  "latestPosition": {
+    "slot": 330,
+    "markSlot": 330,
+    "lots": "377",
+    "size": 3.77,
+    "entry": 65.88,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.07540000000000191
+  },
+  "finalPosition": {
+    "slot": 331,
+    "markSlot": 331,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.86,
+    "unrealisedPnlUsd": 0
+  },
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:25.909Z",
+      "attemptedMethod": "fork",
+      "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}"
+    }
+  ]
 }

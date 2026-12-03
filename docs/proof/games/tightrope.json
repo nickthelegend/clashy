@@ -1,6 +1,6 @@
 {
   "game": "tightrope",
-  "time": "2026-12-03T14:57:33.623Z",
+  "time": "2026-12-03T15:02:20.924Z",
   "sharedRun": "tightrope",
   "engine": "range",
   "durationSeconds": 60,
@@ -17,11 +17,46 @@
   "side": "dynamic",
   "notionalUsd": 0,
   "open": null,
-  "position": null,
+  "position": {
+    "slot": 43,
+    "markSlot": 43,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.86,
+    "unrealisedPnlUsd": 0
+  },
   "close": null,
   "realisedPnlUsd": null,
   "status": "failed",
-  "forkedFromSlot": 477012527,
-  "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}",
-  "attemptedMethod": "fork"
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "EGoXYw4dbYeE92vstRDVekrcxBxoNRwUFY54vL91g8eA",
+  "bell": "2026-12-03T15:03:21.367Z",
+  "latestPosition": {
+    "slot": 252,
+    "markSlot": 252,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.86,
+    "unrealisedPnlUsd": 0
+  },
+  "finalPosition": {
+    "slot": 252,
+    "markSlot": 252,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.86,
+    "unrealisedPnlUsd": 0
+  },
+  "error": "Band delta never reached a tradable lot on the fork during this round",
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:33.623Z",
+      "attemptedMethod": "fork",
+      "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}"
+    }
+  ]
 }

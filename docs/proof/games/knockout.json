@@ -1,6 +1,6 @@
 {
   "game": "knockout",
-  "time": "2026-12-03T14:57:26.413Z",
+  "time": "2026-12-03T15:02:13.745Z",
   "sharedRun": "knockout",
   "engine": "ko",
   "durationSeconds": 120,
@@ -16,12 +16,57 @@
   "market": "SOL",
   "side": "long",
   "notionalUsd": 194,
-  "open": null,
-  "position": null,
-  "close": null,
-  "realisedPnlUsd": null,
-  "status": "failed",
-  "forkedFromSlot": 477012527,
-  "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}",
-  "attemptedMethod": "fork"
+  "open": {
+    "signature": "4H4iGNELyyMAH3zUaaFvDTQq335TkTWk3AaqjAKYzJNCQ1bcgxKSiaSasi9TAybUDjRe9K5esS3V8t196V5Ao5tb",
+    "slot": 19,
+    "units": 217642,
+    "time": "2026-12-03T15:02:14.430Z"
+  },
+  "position": {
+    "slot": 19,
+    "markSlot": 19,
+    "lots": "293",
+    "size": 2.93,
+    "entry": 65.88,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.05859999999998422
+  },
+  "close": {
+    "signature": "2tfMsqMBcxwDuiq9yK12y1UEZoHMdBTVEty3Bk4P53evq2KNGZfb6y1hcJLfoWi21P6zddxLtXF97GnquErKfJyB",
+    "slot": 438,
+    "units": 211084,
+    "time": "2026-12-03T15:04:14.770Z"
+  },
+  "realisedPnlUsd": -1.060025,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "2pmdZSYhcNVTYYGYrG28TrN986rSg9vFf9mJK3a7YoWP",
+  "bell": "2026-12-03T15:04:14.430Z",
+  "filledNotionalUsd": 193.0284,
+  "latestPosition": {
+    "slot": 436,
+    "markSlot": 436,
+    "lots": "293",
+    "size": 2.93,
+    "entry": 65.88,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.05859999999998422
+  },
+  "finalPosition": {
+    "slot": 438,
+    "markSlot": 438,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.86,
+    "unrealisedPnlUsd": 0
+  },
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:26.413Z",
+      "attemptedMethod": "fork",
+      "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}"
+    }
+  ]
 }

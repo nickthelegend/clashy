@@ -193,3 +193,194 @@ test at tests/game-perps.test.ts:1:4622
     operator: 'strictEqual',
     diff: 'simple'
   }
+Rate-limited unsigned preparations only: 2026-12-03T15:00:44Z
+(node:54570) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+onboarder EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z perm 6UCimUpRW2CGh3ESJm3S59c4WcCaVLYcpPPbbrfX2nzr {"permissionAuthority":"8wTcJdg4Xw3wnvmBu7Sokn3c2UnnHUhuB5g9sfeCMidR","delegatedKey":"EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z","permission":"16","expiresAtTimestamp":"0","allowedSignerActions":"95841"}
+permission delegatedKey offset 40 -> our PDA 5DGWeci9ZohztrLmeRRHGRehCjhAt4SNsTpvAjDW16T
+hedge of a 10x SOL long on 5 USDC: long 50 USD = 75 lots
+buy 75 lots = 0.75 SOL @~ 66.160 limit 66.822 close limit 65.489
+global config ackRestart 246464040n -> 0n
+accounts 204 written 110 MB 6.5 programs [
+  'EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih',
+  'EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy',
+  'F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W'
+] missing (created by the flows?) [
+  'GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS',
+  'DeEoQ13Rvnjq5GCxk52AHi2daYR2LKMCg7sibCv4TyPf',
+  '2wHi1JkGGr3fojsLDeX8p5pHa4xnJaeyULThExwmQtHx',
+  'CdfdkqMMjrFVyov8C3BiWjL8GQqhUbr2YkaEKrB2533E',
+  'Dzwe9WAj6cdAj39KMXVQj5eiP4vv32UVAEK9Ywr21Nhm',
+  '5CN64KBAK8X2FDf4LitXUuBU8CfWgKySbzrxR8YgRppx',
+  '9c8jTquUS9qw5QisVhqtGu56SyydFqB28Cy7WgufELXj',
+  '48gbAYeYMTU7wYVvQKX1szgh8fhJ8ohsryDEvfKWQPDh',
+  'D8shoK7LRCJVSuV5brHXBdEN6GnHHqpRrp3bQSpD1SZf',
+  '6LL7cka7HV7bg8EN4MqDhG358DHBuEQftjse33E64GrN',
+  'Ga3WfBe2kvyVphjpMFQgT91TBUh4cgP6bLhiPQbTnvmF',
+  'CehHH8zTny73WLiqLbBewZuxYiSCRygJyemqq7vtb6ZP',
+  '6cyJdWG4JaoFUi1T56JyJMQP7L1JvtzZZoCLReECWHbU',
+  '7sT9iCk6opwNbDZfCnAk2JkYQMiLkwpcErvFYvrcNwER',
+  '7qHBwKJ7UviB7XbbsWZZS2RwALhtZGJQGx918L7uqfaV',
+  'GEYpEzEEiTzFfHKFdmqn6vjvvwjEifvCTNCcYeYaudTb',
+  'FQbuTVQXPJy3JmMxf2GWCQ39yZe2JbDnxEd8pNkepTEF',
+  '8nT7cCrfCy5xpS5MwXvhHqkSmEMTP8p9RaLHLdiDPUwg',
+  'HzZXKQH2XqiCTShppYM7gCZ3AnS4ihUgTPaHnW9jxZDZ',
+  '9Qf1DGpz87DwZhhLjNd2R5UZpTEKvjFiHFeJXhNsDZSh',
+  'DMMH5j7ubo1a94Ffmr1NYNdkSXavoszGQvxbfwMXMNwx',
+  '5yFhk2WmiqvenfDLQhK6f9h5HB1dRPMb3c7VZqs3xPWm',
+  'cQh2CRx5eYxgMu4oW55pk3oa4rbc1Dg7mBx3adN6jXZ',
+  '2pmdZSYhcNVTYYGYrG28TrN986rSg9vFf9mJK3a7YoWP',
+  '43F8jUtSnYwrJV8bkxBxT78hX2GkaLV3ua6g8pnRvSFp',
+  '4FdZfA1QqhCHudKiNRonw5wadWtRLcEFpyGdBx5fkBc9',
+  '8YAXQctA6ztmUdEn4vHVUwfW3h4DoEFJHSqusTa5wXbf',
+  '93ihqqbtZNojV5yECf8JCNeTKazeHsQdU3YcDFQEu4k9',
+  'AQGbBdTjAPBhRh6mCU5vqeLqSN4ZwDgJdDdEreHBPAK8',
+  '3KNfZ6z3gVXYSeyauwv7JPxAyZjx4FYr58aP21jgpnTm',
+  'FMW6XTK1Szhf9Fcy4sogTNXUzEYnZAshNn6NUojvjhDV',
+  '51RH2gmWRHgx9LiGnMj8oYesWGe5phBTDspF9QZd8frF',
+  '66AkxiHaFbA6ebwH19uQ5UxRLF9CQ45gUbmPJfXhwJre',
+  '4Nq91Sp8ig2VRTXzDQt2kzfB3j3md3DqrMNf8LvSijnV',
+  'CAGDeRhCXY2s4iZptgNn9f5BNxUabNruVN8739SvZm15',
+  'B6DhCqtKRC4PCHpk2ArydEwbjr21dieTCf2myGTbybkg',
+  '9hevipJiLLSUFmUbFYgA7P9fiLv97qi38pdonSjuaY2s',
+  '6FqdMijRtDqzYSUTYrDBj4BUTJt5y6dsULwGJ6Axzkwb',
+  '8Rjz9n2Mj3WBC7Pz2tnjLydjk4WSayke3WyZewkrHHZh',
+  '4EuNy7cC4A3suEhucUnhjC4qYr8bJGZ2E6F66DPKbKRc',
+  'FaFyQ8PsnuUQyHPCfxArFpHpMhiRTxBctu1efGWkbcsE',
+  'D8EVYnqHTVujMVn3M6drnbHhiroeo2YeiNqeDHU87Bkn',
+  'GBsNnrwaNwxGqXTgwZbbgiaS9Vcwina4LXHc9FW95DfL',
+  '4FxaCRP5uZELTzjJ14CootACBB7YpZ4CGz1BTGwUQPja',
+  '9xfLRn7P9iSCkvLVWuYTZ26DgVLfNtaBqhmNanZ6nXDJ',
+  'H9xo86tSk5pDiaKMV6tVqJLniuDmJ8yQGzuafRGrRjbE',
+  '8nSWHxJ24MTJXRF5JJGLWSvWAWzDmvKTFRkQoJyBKsvx',
+  '6K9ZVrHfg4GrqQ8u9upwmXQDofxxB8k56VQ5BiqS79gr',
+  '7cfkGoYHhbf2bppdJ74kz4pWNqa3pwqGKgr2eJKqM4Nj',
+  '75ijjMNRariwNhNsZ3AtgZ3y9EE4HkS6Rd9aitT16PKf',
+  'FqqACaSLQZrTMNdCNxi3PoWyx1rwKsfsj9YgPKpuw9tX',
+  '2hxg9GcvS96QwV7XgwYmpyEWqRXxHhUARoBcLRjwxx5A',
+  '9bkriugZfcxrs5f5VKn9KWY2dtgw8FJqVv3murHkm489',
+  'GHQaw5yFqCgkuHmY6VE8SzJN4hb28Lj3qTUpjG4fFucS',
+  '8XdnYx3gWAScoZKuattrqT4dD76QBhgiS1CgVy1hmDnM',
+  '8rJggLTduLxpfjGYgjW77JVD3wFLFvchDUmrpCSsoxGo',
+  'GVyX5ZFds53cZ2VPzod65eBwwyDMuPQgEp9rhWL5yBsg',
+  '99ArrtzcpRvKreTwQYa3s72hYSdkKTnD5Yy1eCvXiwfd',
+  'CwqB8tv2UbRGEUnLLsygAbTKduLZG7UFf3HAR1vxLbvh',
+  '43n84HbwX41AyTkhAruBE16894vDv4M7eGBMSNXs1dVy',
+  '4jHCQwxDFyxumLr3ti5vzAqD6PtP86XLL2gD8d8frrb6',
+  'Ae54hQYsQTCrc7J4wQ5dfBTXcJ9MnjJJBTh7KTHbUGwk',
+  'DNyAXY7qqB1BaQ9seLsTdhc4zuGbt6vL28FmGGvVT2RH',
+  '8ZFiT4auh4B21i4DXFzHpUX7fuKGHCBLz8fqRpSe9rSd',
+  'EijNGS3P6dS1GedMpzndRX9z5ePff3PZVf1WzzRYDaWD',
+  '7pcZeosH9x43E2NMNPWk8tMviENVAUBfpsX9cGAmXgQc',
+  '5qN8RH1LnwzzsVAWTFohfaWVWRt1iUcyD478xHoFrZ4d',
+  '6wdbasdoNPcip138aW6kDDouQLVTjbX596s6crrttsM3',
+  'AVFg9hdUUZToadKJDEwKsqXKq7VZ5Fo6kSKriJ3PD28d',
+  '816ovrDTMmfE6mYevcbrHx7hgiFHafJdN7Di1e3FxDEw',
+  '3bcJUxoDuHeDgrxoQD5UsoWfzZN9x58vbFiKjVDtixEc',
+  '2nEqpSH4d3hFYfqcExr7Cq9GziQuP5DKfmR5MekERzhE',
+  'H7XD1G3Bdv1yPRns5Yq7AyGzUPhawFtbBsaf1awDrqaL',
+  'AQw5g8HhTktRdKdniiNeaTMyMiD9jtAduvaFxF1SiV5x',
+  '3Eegtmian9zUVznAz1U3b756Z9Tr3gNibRn1Hv1xHgyL',
+  'CTtjwMezNGyf9xLoPdPYE1WVYyo7LpUdLmKStmZqdQaG',
+  'E81eUj7PRQT5RkgHL6jtqRunRYNerppCu3ArhAKXDReZ',
+  '3NCAjSEacDPcS9zXbcg9RgagbwFN643yxzwxhKJQWMa7',
+  '45EQJAii2TB4pCwqMVnyZAyivmf54LCZgB1TVwie6spA',
+  'EGoXYw4dbYeE92vstRDVekrcxBxoNRwUFY54vL91g8eA',
+  'AitYDW3ovcu1nRjqjTtt4FXFPdD9u9UwTNVnb971SxCV',
+  'EvWhDMKZrphK1Ty5mUGLy2DV4rqKrdyebiYjDyyjvKnb',
+  'AamcVxS1Xrnqt1UT4v5dcouR9yFdaggz2Ec34HwmNcfi',
+  '2VoV61ngPWT1Xt2q8QSUveA11D9QLQiMWKy9tY9JCBBw',
+  'Fxs8B7c2j6Fgr9KW672zqVcUuwVtM9owrTomrXVoUCPW',
+  '8ofdSajq6ccyvEaUX7kCwRzbe4cPMaxYeqzz8FE7yt1T',
+  'CVRNEe47be3tXreTnBgCxrZFWRngGHowe7D5Ggj8AhsQ',
+  'Bf4TZ4Ln1F5ibzgPQ5bqSoE4myKx7NZgEEmqDc5LofHZ',
+  '9FuX2LvL1xP7PH3uiz3Ef6Giyqzwzv8WrLLB73Tz8VDw',
+  '8QY8tGJk2jTYEs6oPXFQCP5hNyKcvyxg9JMTEeLWHt7C',
+  '32rWyG1D5DBzTb2hajx1uyyfM5nsZaT6FrY25QPKYUnH',
+  'DWXPwhJuycUVznWoBJhdMQnHkjeW23oAwUDBhUQiWCXu',
+  '69mHKS6Pu66BVFe1YVsg4DmUWMMFuHHA8pvrx1gnz5mw',
+  'di4PUKvKrsV1vAppZ7Ptj4AzmAv2iJTr3qMWYfQagLC',
+  '3jCWLtsk1vE2XEjwrsnvJmt53X9Jz88HVoEFvWdjtv2u',
+  'E1wvjbG7cx22dqyegJw6UeLTqYX1E1u8bhcM7kcmH2Ro',
+  'H5eGW6gVVgdBM45bD1SrDaQNTe44PEER5TPVLxMBeD6h',
+  '7TGk4skmb6o9ycSkgqLwWMAKEdis6YPDS1SyNLD5mDXT',
+  '4vN8X1HHBkxP7xst41KWHE5j2NRCSTR3ceyJKbi48y9T',
+  'AiPCXCK7TxsHrm8T2FnuvDzK83YDMeLmk52HBXFCGkQV',
+  ... 80 more items
+] slot 477013883
+(node:55893) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+rocket failed {"signature":"nRDNGCgp9VCe9VrvQEsmYaC4rqsXsQi7ATbdpU9dEszBpQ2FPWSp9eaEGxuzgEcPUxWicbkCqQ3rqpXUWrxmd6X","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: E81eUj7PRQT5RkgHL6jtqRunRYNerppCu3ArhAKXDReZ","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 379 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+coin-call failed {"signature":"4FiBNsfoAHQWadYjvYYQofrEnGvXBMtaWn3v46XdLjUZFbfMyWNdiqCe6Br7v4U8xK2JKsVakkUbKS2XQvHXGYCu","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 9FuX2LvL1xP7PH3uiz3Ef6Giyqzwzv8WrLLB73Tz8VDw","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+mystery-box failed {"signature":"4FiBNsfoAHQWadYjvYYQofrEnGvXBMtaWn3v46XdLjUZFbfMyWNdiqCe6Br7v4U8xK2JKsVakkUbKS2XQvHXGYCu","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 9FuX2LvL1xP7PH3uiz3Ef6Giyqzwzv8WrLLB73Tz8VDw","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+hot-streak failed {"signature":"4Dq4QzQjE7ke6dvENYbc742v7PD9YHYC5nrJpcPVjAMaraUh6e9GTo1hACZLPz8qTZaQS2QFeCS1K4Z8naJviPg7","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 69mHKS6Pu66BVFe1YVsg4DmUWMMFuHHA8pvrx1gnz5mw","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+daily-gauntlet failed {"signature":"4Dq4QzQjE7ke6dvENYbc742v7PD9YHYC5nrJpcPVjAMaraUh6e9GTo1hACZLPz8qTZaQS2QFeCS1K4Z8naJviPg7","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 69mHKS6Pu66BVFe1YVsg4DmUWMMFuHHA8pvrx1gnz5mw","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+chain-gang failed {"signature":"2PhAAe5B6idx38m4P2ssHmU9aqpB2aPb8e3D3hoGRT9yf1gi7aLJ477qiAs9fTxNtUAz5nsjEFxYGHPe19f7cp97","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: H5eGW6gVVgdBM45bD1SrDaQNTe44PEER5TPVLxMBeD6h","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 307 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+relay-race failed {"signature":"omN1Eua3U6PUnBYa4o7LLQvWicnS4C4S7pNkZPc5WwXxDNYuFAQcbDZ67k7QeuBMP31pbqrpsw2JU6pLeGNwSGy","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: GAj72yFZwCRZh8Li8zqH2R3n8C5SN3tdt7LNsjvT7A5i","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 307 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+price-is-close failed {"signature":"5yjo2zWTnDKadFieoewJWELK4x7ngK43gJC3tqtPg72aguuf1tD5PFerGBvXEEDDrn5qDf5U1zdxknnTAT7b9Bss","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: FCJAgq22eyEqTtXAVspWKhC2rdtKAnoVUpbPw6vvLcfy","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+moonshot failed {"signature":"3aDpAZsErLq3a4fAb1oGsHRu12kwexfks6qMoqtFndYhhjBnCW4ozhNt9f2dBaYze9u7rtfXT6tC2QzMT2yGkvWQ","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 7DcibqaCM3ynsHPyTpJEV4isi5DzaPaZKuqZS4BjUHum","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 396 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+hot-potato failed {"signature":"2tiZbH21ygbZARwqgtZtUfSEjrgtDnfuhwJTFbiXXkLcq4cPgLKSGW4YhSeqr1Qdp1aUYQhnfChbb9XpHELemYUw","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 9QtBQw4mQzG55otmxp7iWjCwafJvgP9m7pTrFDQrD9Sd","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 3005 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+streak-ladder failed {"signature":"2hMa8D7PwSDHmH7xXQ2saCfTtzTbF2meHPmXexpzAebShpnUpt3m897ur1uQJiBR2QxvNNBSMFBidwpsQQYqa2mZ","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: FT1oCbAzp6ipjLQuFE2uwp2qr7qxeK3CDsRAu9BMYP24","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2332 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+double-or-nothing failed {"signature":"3pcci2GfmJv7m61dB4XkRACk756mf38e2wHuDJz37Yi6rVyWV1bG1QRi5KC6nLKZbKZrFRt5STz1t5nLEtUH8mxd","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: CmgfccWUUE2SrjnFaYzKx9QM8VZgh1fiyk7fpVoMYLk7","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+wildcard failed {"signature":"3b3YUBZFUP9ai9roZUhMf4TPevYZWtkdQyZsr5JVyGxvYcca7fG6HdjfqE9fGqG8kMB52xFJgShfLPqQNMiVCfPa","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: C1CJGXva6SFXRmxV7Ma2h5b1wgbxePXuvyuN6fZpr3QX","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+price-tower failed {"signature":"28KcDodFfkuDsoSyvsYmtcDpP9KebbaVjWQRXqwyG6pVB4ohiqqK3ynuUnRBAL97ZaXec1rreTbdoPN5UmufuMCx","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: FGPRyHM4Es5QFgngzKYCvaLEkXk8RDFY3gQLCrdNAoaB","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 233 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+perp-tower failed {"signature":"41xon1KanxT7QFwxdEvZvRq8ZztnEU3yiZPRYyYkkYwkn37yiDtySrfcVC9CkDKUFg9qpYxEbD7LqcXg4cuQQrsA","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 3Ls4hudEguWhT38cKTN8sGcuhuLynwjjCMeYMh2xfQRY","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 234 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+move-roulette failed {"signature":"38xYfDYjkToWFGA75J2FKJqcg9GGt87YcAn37Ej9UAQNJVQc8zZmRWw8Fe8ak4eSa7FFU43s1ZtYqxVQU9GYyXQF","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 8ppQHwTbNPZ9AYEPRRBhR18EUbTRit1MNwgJH33H9Erx","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+meme-roulette failed {"signature":"4ACSWz9DPgE6VydbApDa5qXJEBJnQd85yAJ6omKXu3QSirat5i8bJ4ovZc6SfMTTAmX7razbEZ9t3jqWU6Vszghq","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 9VMtQVBqQ2daMP5ecoWnfqGp7GfBDzMJZqD3GRmcdeG","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2333 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+quick-spin failed {"signature":"2Vq7SBvVCoNkKHsFDJ7VxoDmTBjqPytzCCCpk8Dwc4Qb4rzkowyjbFkhWpBrJ7FvsfswLZ4xqDRf8qZx4pFemexq","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 4dRrKjDUEu1EFsrYymyzpw7tKgwnAAP48mPinBV9sSa8","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 307 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+path-pick failed {"signature":"379bDZ57Q1KZyCytLvjspTD2EX5y6t7AYsepajJANqUUBLfRzQ5mrkhjfqVj69iEvbMeNkXMr2DsWut3vKf6Y8Em","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: HHUFPWj5vmRQJFkR4fHthPpXRTkow7fJq3ThLnnKYcRZ","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+triple-path failed {"signature":"2EnPGpVyKqGe37BtsDhyN7U4CHyWPa7HxtggUsV88a3LxocXEJ1h47VccAc7FZytA5gRPSu56pAMtSALzE4az7tC","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 6A5t9kE26MvRusuRLTnoNfqh2gBj5xdgsZEDJbkb1JzR","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 307 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+meme-path failed {"signature":"2jU8XR7oBUQdiXYDVVpVhBq5a27ExzX5sp4jUahGhs6BwriZfZvvpohWkAybimdG5zmYotJhzcH13BTPx5YBf9X","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: y4mVzDSty9q9w6WMcYQdw7NKGkxDZg72wWZEkt8vWXd","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2333 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+exit-plan failed {"signature":"54jCQgghyQAjG2XakpbBJrrrKnbPiK5Xg3XiztRMNxEBBx8rV9jfCmq7dNMzfbQGy9yAmwr66toQcFR632YdhrzS","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 3xvBwdwJDPEWH3Ft2i79xjxB8gX6CiGwqC5GPJsyn4Rj","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 379 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots"]}
+meme-timer failed {"signature":"4qyidHawv6dfeUSASjvq6w8PjsXQmqjoHodvZrpMppzZuq4nYgQjLujaHHEZcLKXR2BRcXrysPwyN1mYApJzLRw6","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: H5jcMx6DmV2N86RzrcM7TgXoegwXpdy1pAPb7NEjQ8B6","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 3006 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+time-bomb failed {"signature":"3uXBcDYCiHq1w6UTFTXDeJYEgVChFbYYH4TwoPR56mAvLk6M6qYbKiHVx9dErKAD17fW4dqNhKwtn592RqS471wK","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: EnXZSpRLH5BssNfHBbKTtokCV6hGPgyfsmr7P5zy42eK","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 395 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+micro-scalp closed realised USDC -1.130337
+pump-or-dump failed {"signature":"KkSN3mW9AD75jmodbidmKDEELRgf6eM5y7nHq8Pvn7ezUsXcSPnXChPDeVzBy7QVLfSfR6NpUXXG1q7hFYDfLHg","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 2wHi1JkGGr3fojsLDeX8p5pHa4xnJaeyULThExwmQtHx","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2319 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+safe-zone failed Band delta never reached a tradable lot on the fork during this round
+mystery-meme failed {"signature":"2dnz3vx6J2PSzbbjnXgG9hhcDCD4QUwoRXuizmUNSXuCQ3mFLXgn31BRjpucZ18JnkNtv5kJJZqMTkamj74Ustc9","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: D8shoK7LRCJVSuV5brHXBdEN6GnHHqpRrp3bQSpD1SZf","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2319 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+moon-touch failed {"signature":"3S4ZNnZDvdMjBFcTUPT86whg6GtbYwLiyKizk4xJiKbrKxMWoZ3hTNKdhJrowMrYhPdE8qVg6TiE9hMhTYvpzvkR","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 6cyJdWG4JaoFUi1T56JyJMQP7L1JvtzZZoCLReECWHbU","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2945 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+target-tap closed realised USDC -1.484957
+wick-dodger failed {"signature":"33e1yQ3wWFbnRcrd5viwpWw9Qtcaw41v2Dmxtk7wxc9cLmHzrodUJBB4KUE1Gt2Nq1JthzLFazT9UJGFnamHSGyQ","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: GVyX5ZFds53cZ2VPzod65eBwwyDMuPQgEp9rhWL5yBsg","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 192 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+tightrope failed Band delta never reached a tradable lot on the fork during this round
+double-down failed {"signature":"45pfhtz2Un84CjamDppNEGQuADrmFsUstPuwHXqW2FoZCNuoLBthS8WXsqHzXKxG2yWSNx1fyS35bibf2MHUHbt9","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 9bkriugZfcxrs5f5VKn9KWY2dtgw8FJqVv3murHkm489","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 395 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+dump-dodge failed {"signature":"5h1kQVvJ81T49kfhwsXC56abkwyGtFKdKQLJjSdcDbGWqeyJFCGCGjXt9krZWVd7XAgVKAYczdvW3ATCCWfLVFz","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: FQbuTVQXPJy3JmMxf2GWCQ39yZe2JbDnxEd8pNkepTEF","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1427 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+liq-line closed realised USDC -1.363924
+flip closed realised USDC -1.363924
+range-break closed realised USDC -1.151919
+max-pain closed realised USDC -0.701339
+stock-timer failed {"signature":"2m1HSUWHDWwwmwaQqX4uPpudr9NjNMPqiqq7ve6oRxZRkBMr5Aonh4AaxQ8RCH94HRSH2hoV6nWfBv5fCy2Rj9yG","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 9pUeiiv6hvsrM3pP8QvmoztgVB6Hhuk1nwtGDCgfxRdD","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1680 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+knockout closed realised USDC -1.060025
+pyramid closed realised USDC -1.363924
+side-switch failed {"signature":"2NrmA7jQ2TnQsKJ1M36vtUvLCxfSQXmZcfbPaTNcn1FvoiYYguZcrHRYQ8pN3DyRwDgff331MD5aXMifmqK2EodJ","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: AVFg9hdUUZToadKJDEwKsqXKq7VZ5Fo6kSKriJ3PD28d","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 395 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+breakout failed Band delta never reached a tradable lot on the fork during this round
+liq-hunt failed {"signature":"4uauW9nuQHR7674w62TmgwthcMYFN5svRwpBexn8fronod2UQHMVHrg2FieAZP58evbSt4qRFuu1cur1fyxCMmH6","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: EijNGS3P6dS1GedMpzndRX9z5ePff3PZVf1WzzRYDaWD","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 306 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots"]}
+leverage-ladder closed realised USDC -1.47712
+✖ game round venue proofs (246508.690958ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 248696.291541
+
+✖ failing tests:
+
+test at tests/game-perps.test.ts:1:4923
+✖ game round venue proofs (246508.690958ms)
+  AssertionError [ERR_ASSERTION]: 34 shared runs incomplete; see per-game errors
+  
+  34 !== 0
+  
+      at TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/game-perps.test.ts:205:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 34,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

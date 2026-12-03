@@ -1,6 +1,6 @@
 {
   "game": "pump-or-dump",
-  "time": "2026-12-03T14:57:23.899Z",
+  "time": "2026-12-03T15:02:11.234Z",
   "sharedRun": "pump-or-dump",
   "engine": "updown",
   "durationSeconds": 30,
@@ -16,12 +16,44 @@
   "market": "FARTCOIN",
   "side": "long",
   "notionalUsd": 194,
-  "open": null,
-  "position": null,
+  "open": {
+    "signature": "58Z1pdVh5zmDZ4aK6oE4kxK5QA5vpZC5RvwPFAgFK1Gaj1XG8Twgnpe46rCu1nej8WwooGDs13de1pnnWS8cvHFA",
+    "slot": 11,
+    "units": 214224,
+    "time": "2026-12-03T15:02:12.138Z"
+  },
+  "position": {
+    "slot": 11,
+    "markSlot": 11,
+    "lots": "2319",
+    "size": 2319,
+    "entry": 0.08319896507115136,
+    "mark": 0.08315,
+    "unrealisedPnlUsd": -0.11355000000000359
+  },
   "close": null,
   "realisedPnlUsd": null,
   "status": "failed",
-  "forkedFromSlot": 477012527,
-  "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}",
-  "attemptedMethod": "fork"
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "DeEoQ13Rvnjq5GCxk52AHi2daYR2LKMCg7sibCv4TyPf",
+  "bell": "2026-12-03T15:02:42.138Z",
+  "filledNotionalUsd": 192.9384,
+  "latestPosition": {
+    "slot": 115,
+    "markSlot": 115,
+    "lots": "2319",
+    "size": 2319,
+    "entry": 0.08319896507115136,
+    "mark": 0.08315,
+    "unrealisedPnlUsd": -0.11355000000000359
+  },
+  "error": "{\"signature\":\"KkSN3mW9AD75jmodbidmKDEELRgf6eM5y7nHq8Pvn7ezUsXcSPnXChPDeVzBy7QVLfSfR6NpUXXG1q7hFYDfLHg\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 2wHi1JkGGr3fojsLDeX8p5pHa4xnJaeyULThExwmQtHx\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2319 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}",
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:23.899Z",
+      "attemptedMethod": "fork",
+      "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}"
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "game": "moonshot",
-  "time": "2026-12-03T14:57:37.138Z",
+  "time": "2026-12-03T15:02:24.455Z",
   "sharedRun": "moonshot",
   "engine": "touch",
   "durationSeconds": 120,
@@ -21,7 +21,15 @@
   "close": null,
   "realisedPnlUsd": null,
   "status": "failed",
-  "forkedFromSlot": 477012527,
-  "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}",
-  "attemptedMethod": "fork"
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "eZM7oPxoqgL7HSoAtjUvEL1vtJKicqiCmcqhUbXicUX",
+  "error": "{\"signature\":\"3aDpAZsErLq3a4fAb1oGsHRu12kwexfks6qMoqtFndYhhjBnCW4ozhNt9f2dBaYze9u7rtfXT6tC2QzMT2yGkvWQ\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 7DcibqaCM3ynsHPyTpJEV4isi5DzaPaZKuqZS4BjUHum\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 396 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}",
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:37.138Z",
+      "attemptedMethod": "fork",
+      "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}"
+    }
+  ]
 }

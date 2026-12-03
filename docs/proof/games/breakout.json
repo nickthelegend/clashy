@@ -1,6 +1,6 @@
 {
   "game": "breakout",
-  "time": "2026-12-03T14:57:34.124Z",
+  "time": "2026-12-03T15:02:21.426Z",
   "sharedRun": "breakout",
   "engine": "range",
   "durationSeconds": 120,
@@ -17,11 +17,46 @@
   "side": "dynamic",
   "notionalUsd": 0,
   "open": null,
-  "position": null,
+  "position": {
+    "slot": 45,
+    "markSlot": 45,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 63.22,
+    "unrealisedPnlUsd": 0
+  },
   "close": null,
   "realisedPnlUsd": null,
   "status": "failed",
-  "forkedFromSlot": 477012527,
-  "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}",
-  "attemptedMethod": "fork"
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "2VoV61ngPWT1Xt2q8QSUveA11D9QLQiMWKy9tY9JCBBw",
+  "bell": "2026-12-03T15:04:21.910Z",
+  "latestPosition": {
+    "slot": 462,
+    "markSlot": 462,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 63.22,
+    "unrealisedPnlUsd": 0
+  },
+  "finalPosition": {
+    "slot": 463,
+    "markSlot": 463,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 63.22,
+    "unrealisedPnlUsd": 0
+  },
+  "error": "Band delta never reached a tradable lot on the fork during this round",
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:34.124Z",
+      "attemptedMethod": "fork",
+      "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}"
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "game": "micro-scalp",
-  "time": "2026-12-03T14:57:31.083Z",
+  "time": "2026-12-03T15:02:18.418Z",
   "sharedRun": "micro-scalp",
   "engine": "updown",
   "durationSeconds": 15,
@@ -16,12 +16,57 @@
   "market": "SOL",
   "side": "long",
   "notionalUsd": 194,
-  "open": null,
-  "position": null,
-  "close": null,
-  "realisedPnlUsd": null,
-  "status": "failed",
-  "forkedFromSlot": 477012527,
-  "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}",
-  "attemptedMethod": "fork"
+  "open": {
+    "signature": "5L8MwafrXXkYUCFSFAJqv51pTT4ipWr3xJDJxLo2cBACcgdmvm4KUTC1i3UAHfZWJsP4nztCXPZ8fjvau9MArJW",
+    "slot": 36,
+    "units": 216203,
+    "time": "2026-12-03T15:02:19.281Z"
+  },
+  "position": {
+    "slot": 36,
+    "markSlot": 36,
+    "lots": "294",
+    "size": 2.94,
+    "entry": 65.91,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.14699999999999136
+  },
+  "close": {
+    "signature": "5jswWcTddeSu4tZS7QNjr45zJd4t4RwcFDsLBeooYMARRkYNrXKPwS6nQKeBQWSMJbopwmtV7m7pYWUo3EwqqEHK",
+    "slot": 89,
+    "units": 222984,
+    "time": "2026-12-03T15:02:34.508Z"
+  },
+  "realisedPnlUsd": -1.130337,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "43n84HbwX41AyTkhAruBE16894vDv4M7eGBMSNXs1dVy",
+  "bell": "2026-12-03T15:02:34.281Z",
+  "filledNotionalUsd": 193.7754,
+  "latestPosition": {
+    "slot": 88,
+    "markSlot": 88,
+    "lots": "294",
+    "size": 2.94,
+    "entry": 65.91,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.14699999999999136
+  },
+  "finalPosition": {
+    "slot": 89,
+    "markSlot": 89,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.86,
+    "unrealisedPnlUsd": 0
+  },
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:31.083Z",
+      "attemptedMethod": "fork",
+      "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}"
+    }
+  ]
 }

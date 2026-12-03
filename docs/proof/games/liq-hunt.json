@@ -1,6 +1,6 @@
 {
   "game": "liq-hunt",
-  "time": "2026-12-03T14:57:31.609Z",
+  "time": "2026-12-03T15:02:18.920Z",
   "sharedRun": "liq-hunt",
   "engine": "ko",
   "durationSeconds": 180,
@@ -16,12 +16,44 @@
   "market": "HYPE",
   "side": "long",
   "notionalUsd": 194,
-  "open": null,
-  "position": null,
+  "open": {
+    "signature": "2f6uTvzC5AgEzqHCbsBCQMd1F1FWpRqMmzA4zBN6nA8Nrh6idtnp4roq6CEiTmr8jiju3vsZCgdaPU2A2DE4rc8J",
+    "slot": 37,
+    "units": 190585,
+    "time": "2026-12-03T15:02:19.576Z"
+  },
+  "position": {
+    "slot": 37,
+    "markSlot": 37,
+    "lots": "306",
+    "size": 3.06,
+    "entry": 63.282000000000004,
+    "mark": 63.22,
+    "unrealisedPnlUsd": -0.18971999999999412
+  },
   "close": null,
   "realisedPnlUsd": null,
   "status": "failed",
-  "forkedFromSlot": 477012527,
-  "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}",
-  "attemptedMethod": "fork"
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "8ZFiT4auh4B21i4DXFzHpUX7fuKGHCBLz8fqRpSe9rSd",
+  "bell": "2026-12-03T15:05:19.576Z",
+  "filledNotionalUsd": 193.64292,
+  "latestPosition": {
+    "slot": 663,
+    "markSlot": 663,
+    "lots": "306",
+    "size": 3.06,
+    "entry": 63.282000000000004,
+    "mark": 63.22,
+    "unrealisedPnlUsd": -0.18971999999999412
+  },
+  "error": "{\"signature\":\"4uauW9nuQHR7674w62TmgwthcMYFN5svRwpBexn8fronod2UQHMVHrg2FieAZP58evbSt4qRFuu1cur1fyxCMmH6\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: EijNGS3P6dS1GedMpzndRX9z5ePff3PZVf1WzzRYDaWD\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 306 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}",
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:31.609Z",
+      "attemptedMethod": "fork",
+      "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}"
+    }
+  ]
 }
