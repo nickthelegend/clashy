@@ -7,11 +7,26 @@ export function groups(report: any) {
   const grouped = new Map<string, any>();
   for (const game of report.games) {
     if (process.env.CLASHY_GAME_IDS && !process.env.CLASHY_GAME_IDS.split(',').includes(game.id)) continue;
+    if (game.rehearsal?.length) {
+      for (const [i, leg] of game.rehearsal.entries()) {
+        const id = game.id + '-leg-' + (i + 1);
+        const win = Number(game.settings?.callSecs ?? game.secs);
+        const measured = win - Math.max(3, Math.round(win / 2));
+        const secs = game.engine === 'royale' ? measured : game.secs;
+        const variant = game.markets.find((m: any) => m.symbol === leg.symbol).variants.find((v: any) => v.call.side === leg.side);
+        grouped.set(id, { ...variant, id, engine: game.engine, games: [game.id], secs, stakeUsd: game.stakeUsd,
+          index: i, count: game.rehearsal.length, replication: leg.replication, route: { ...variant.route, notionalUsd: game.stakeUsd * leg.weight },
+          window: game.engine === 'royale' ? i + 1 : undefined, betweenWindows: win - measured,
+          cutEvery: game.engine === 'elim' ? Number(game.settings.every) : undefined,
+          lineup: game.engine === 'elim' ? game.eligible.slice(0, Math.min(game.eligible.length, Number(game.settings.n))) : undefined });
+      }
+      continue;
+    }
     const market = game.markets.find((m: any) => m.variants.length);
     if (!market) continue;
-    const { call, route, sigma60Bps } = market.variants[0];
+    const { call, route, sigma60Bps, replication } = market.variants[0];
     const identity = JSON.stringify([game.engine, game.secs, call, route, sigma60Bps, game.stakeUsd]);
-    if (!grouped.has(identity)) grouped.set(identity, { id: game.id, engine: game.engine, games: [], secs: game.secs, stakeUsd: game.stakeUsd, call, route, sigma60Bps });
+    if (!grouped.has(identity)) grouped.set(identity, { id: game.id, engine: game.engine, games: [], replication, secs: game.secs, stakeUsd: game.stakeUsd, call, route, sigma60Bps });
     grouped.get(identity).games.push(game.id);
   }
   return [...grouped.values()];
@@ -37,6 +52,7 @@ export async function prepareGames(report: any, builder: string, swap: (ix: Tran
         const delta = run.route.venue === 'phoenix-delta';
         // For a band, clone the book/spline accounts using a one-lot instruction. Do not place it.
         const lots = delta ? 1n : (await V.lotsFor(run.route.symbol, run.route.notionalUsd)).lots;
+        if (lots <= 0n && run.engine === 'royale') { run.skipped = 'Below one Phoenix lot'; break; }
         const order = await V.marketOrder({ authority, market: run.route.symbol, lots, side: run.route.side ?? 'long', flight: { builderAuthority: builder } });
         instructions[run.id + '-open'] = [order.instruction];
         if (!delta) {

@@ -5,6 +5,13 @@ cd "$(dirname "$0")/../.."
 : "${CLASHY_PHOENIX_RPC:?Set the mainnet RPC environment variable}"
 export CLASHY_GAME_REPORT="$PWD/../docs/proof/game-perps.json" CLASHY_DESK_MARKETS="$PWD/markets.json"
 # A new genesis per failed game restores the two-sided book and oracle accounts.
+if [[ "${1:-}" == --plans ]]; then
+  failed=0
+  while read -r id; do
+    CLASHY_GAME_IDS="$id" bash scripts/phoenix-fork/game-rounds.sh --fork-only || failed=1
+  done < <(node -e 'for(const g of require(process.env.CLASHY_GAME_REPORT).games) if(g.rehearsal?.length) console.log(g.id)')
+  exit "$failed"
+fi
 if [[ "${1:-}" == --retry-failed ]]; then
   failed=0
   while read -r id venue; do

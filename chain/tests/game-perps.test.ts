@@ -21,7 +21,7 @@ const freshSigner = (name: string) => Keypair.fromSecretKey(Uint8Array.from(load
 const fork = new Connection('http://127.0.0.1:8960', 'confirmed');
 
 function evidence(run: any) {
-  return { time: new Date().toISOString(), sharedRun: run.id, engine: run.engine,
+  return { replication: run.replication ?? (run.route.approx || run.call.kind !== 'perp' ? 'approximate' : 'exact'), time: new Date().toISOString(), sharedRun: run.id, engine: run.engine,
     durationSeconds: run.secs, stakeUsd: run.stakeUsd, call: run.call, venue: run.route.venue,
     market: run.route.symbol, side: run.route.side ?? 'dynamic', notionalUsd: run.route.notionalUsd ?? 0,
     open: null, position: null, close: null, realisedPnlUsd: null, status: 'failed' };
@@ -110,10 +110,28 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
   } catch (e) { setupError = detail(e); }
 
   const rejected: string[] = [];
+  const cutClocks = new Map<string, Promise<string>>();
+  async function firstCut(run: any) {
+    const lineup: string[] = run.lineup;
+    const marks = await Promise.all(lineup.map(readMark));
+    let remaining = lineup.map((symbol, i) => ({ symbol, entry: marks[i].price }));
+    const picks = runs.filter((r: any) => r.games[0] === run.games[0]).map((r: any) => r.route.symbol);
+    while (remaining.length >= 2) {
+      await pause(run.cutEvery * 1000);
+      const moves = await Promise.all(remaining.map(async r => ({ ...r, move: (await readMark(r.symbol)).price / r.entry - 1 })));
+      const worst = Math.min(...moves.map(r => r.move));
+      const tied = moves.filter(r => r.move === worst);
+      const cut = tied[Math.floor(Math.random() * tied.length)].symbol;
+      if (picks.includes(cut)) return cut;
+      remaining = remaining.filter(r => r.symbol !== cut);
+    }
+    throw new Error('No backed market was cut');
+  }
   const round = async (run: any) => {
     const { route, call } = run;
     const result: any = { ...evidence(run), rpcKind: 'fork', forkedFromSlot: meta.slot };
     try {
+      if (run.skipped) return { ...result, status: 'skipped', reason: run.skipped };
       if (run.preparationErrors) result.preparationErrors = run.preparationErrors;
       if (run.prepareError) {
         delete result.rpcKind;
@@ -150,6 +168,10 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
       };
       result.player = run.authority;
       if (!band) result.open = await send(instructions(run.id + '-open'), [player]);
+      if (run.cutEvery) {
+        const id = run.games[0];
+        if (!cutClocks.has(id)) cutClocks.set(id, firstCut(run));
+      }
       const bell = Date.now() + run.secs * 1000;
       result.bell = new Date(bell).toISOString();
       result.position = await position();
@@ -158,7 +180,11 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
         assert.ok(BigInt(result.position.lots) * expected > 0n, 'IOC confirmed without opening a position');
         result.filledNotionalUsd = Math.abs(result.position.entry * result.position.size);
       }
-      do {
+      if (run.cutEvery) {
+        result.cutMarket = await cutClocks.get(run.games[0]);
+        result.bell = new Date().toISOString();
+        result.latestPosition = await position();
+      } else do {
         await pause(Math.min(band ? 4000 : Math.max(1000, run.secs * 500), Math.max(0, bell - Date.now())));
         result.latestPosition = await position();
         if (band && Date.now() < bell) {
@@ -196,12 +222,31 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
       result.realisedPnlUsd = Number(((await read()).collateral - before.collateral).toFixed(6));
       result.status = 'closed';
     } catch (e) { result.error = detail(e); rejected.push(run.id); }
-    record(run, result);
+    return result;
   };
-  // Independent, freshly funded accounts allow overlapping real clocks on the same validator.
-  // Stagger registrations to keep the local RPC responsive.
-  const pending = [];
-  for (const run of runs) { pending.push(round(run)); await pause(500); }
-  await Promise.all(pending);
+  const byGame = new Map<string, any[]>();
+  for (const run of runs) {
+    const key = run.games[0];
+    byGame.set(key, [...(byGame.get(key) ?? []), run]);
+  }
+  for (const legs of byGame.values()) {
+    const first = legs[0];
+    if (first.index === undefined) { record(first, await round(first)); continue; }
+    const results = [];
+    if (first.engine === 'royale') {
+      for (const run of legs) {
+        if (run.window > 1) await pause(run.betweenWindows * 1000);
+        results.push({ ...(await round(run)), window: run.window });
+      }
+    } else {
+      results.push(...await Promise.all(legs.map(round)));
+    }
+    const complete = results.every(r => r.status === 'closed');
+    const failed = results.some(r => r.status === 'failed');
+    record(first, { time: new Date().toISOString(), engine: first.engine, rpcKind: 'fork', forkedFromSlot: meta.slot,
+      status: complete ? 'closed' : failed ? 'failed' : 'skipped', legs: results,
+      realisedPnlUsd: complete ? results.reduce((sum, r) => sum + r.realisedPnlUsd, 0) : null,
+      ...(failed ? { error: results.filter(r => r.error).map(r => r.market + ': ' + r.error).join(' / ') } : {}) });
+  }
   assert.equal(rejected.length, 0, rejected.length + ' shared runs incomplete; see per-game errors');
 });
