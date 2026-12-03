@@ -30,7 +30,10 @@ function evidence(run: any) {
 function record(run: any, result: any) {
   fs.mkdirSync(output, { recursive: true });
   for (const id of run.games) {
-    fs.writeFileSync(new URL(id + '.json', output), JSON.stringify({ game: id, ...result }, null, 2) + '\n');
+    const file = new URL(id + '.json', output);
+    const previous = process.env.CLASHY_GAME_IDS && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+    const previousAttempts = previous && [...(previous.previousAttempts ?? []), { time: previous.time, attemptedMethod: 'fork', error: previous.error }];
+    fs.writeFileSync(file, JSON.stringify({ game: id, ...result, ...(previousAttempts ? { previousAttempts } : {}) }, null, 2) + '\n');
     console.log(id, result.status, result.error ?? ('realised USDC ' + result.realisedPnlUsd));
   }
 }
@@ -110,7 +113,13 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
     const { route, call } = run;
     const result: any = { ...evidence(run), rpcKind: 'fork', forkedFromSlot: meta.slot };
     try {
-      if (run.prepareError || setupError) throw new Error(run.prepareError || setupError);
+      if (run.preparationErrors) result.preparationErrors = run.preparationErrors;
+      if (run.prepareError) {
+        delete result.rpcKind;
+        result.attemptedMethod = 'fork';
+        throw new Error(run.prepareError);
+      }
+      if (setupError) throw new Error(setupError);
       const player = freshSigner(run.id + '.fork-key');
       const trader = new PublicKey(run.traderPda);
       const read = async () => {

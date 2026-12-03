@@ -18,30 +18,42 @@ export function groups(report: any) {
 
 // Fork-only participants. Only public addresses and instructions leave the temporary rehearsal directory.
 export async function prepareGames(report: any, builder: string, swap: (ix: TransactionInstruction) => TransactionInstruction) {
-  const runs = groups(report);
+  const selection = process.env.CLASHY_GAME_IDS?.split(',');
+  const runs = groups(report).filter(run => !selection || run.games.some((id: string) => selection.includes(id)));
   const instructions: Record<string, TransactionInstruction[]> = {};
   for (const run of runs) {
     if (!run.route.venue.startsWith('phoenix-')) continue;
-    try {
-      const player = Keypair.generate();
-      fs.writeFileSync(run.id + '.fork-key', JSON.stringify([...player.secretKey]), { mode: 0o600, flag: 'wx' });
-      const authority = player.publicKey.toBase58();
-      const reg = await V.buildRegister(authority);
-      run.authority = authority;
-      run.traderPda = reg.traderPda;
-      instructions[run.id + '-register'] = reg.instructions.map(swap);
-      instructions[run.id + '-deposit'] = await V.depositInstructions(authority, 50);
-      const delta = run.route.venue === 'phoenix-delta';
-      // For a band, clone the book/spline accounts using a one-lot instruction. Do not place it.
-      const lots = delta ? 1n : (await V.lotsFor(run.route.symbol, run.route.notionalUsd)).lots;
-      const order = await V.marketOrder({ authority, market: run.route.symbol, lots, side: run.route.side ?? 'long', flight: { builderAuthority: builder } });
-      instructions[run.id + '-open'] = [order.instruction];
-      if (!delta) {
-        const close = await V.marketOrder({ authority, market: run.route.symbol, lots, side: run.route.side === 'long' ? 'short' : 'long', reduceOnly: true, flight: { builderAuthority: builder } });
-        instructions[run.id + '-close'] = [close.instruction];
+    const player = Keypair.generate();
+    fs.writeFileSync(run.id + '.fork-key', JSON.stringify([...player.secretKey]), { mode: 0o600, flag: 'wx' });
+    const authority = player.publicKey.toBase58();
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const reg = await V.buildRegister(authority);
+        run.authority = authority;
+        run.traderPda = reg.traderPda;
+        instructions[run.id + '-register'] = reg.instructions.map(swap);
+        instructions[run.id + '-deposit'] = await V.depositInstructions(authority, 50);
+        const delta = run.route.venue === 'phoenix-delta';
+        // For a band, clone the book/spline accounts using a one-lot instruction. Do not place it.
+        const lots = delta ? 1n : (await V.lotsFor(run.route.symbol, run.route.notionalUsd)).lots;
+        const order = await V.marketOrder({ authority, market: run.route.symbol, lots, side: run.route.side ?? 'long', flight: { builderAuthority: builder } });
+        instructions[run.id + '-open'] = [order.instruction];
+        if (!delta) {
+          const close = await V.marketOrder({ authority, market: run.route.symbol, lots, side: run.route.side === 'long' ? 'short' : 'long', reduceOnly: true, flight: { builderAuthority: builder } });
+          instructions[run.id + '-close'] = [close.instruction];
+        }
+        run.requestedLots = delta ? '0' : lots.toString();
+        break;
+      } catch (e) {
+        const message = (e as Error).message.replace(/https?:\/\/\S+/g, '[endpoint omitted]');
+        if (!/HTTP 429/.test(message) || attempt >= 2) { run.prepareError = message; break; }
+        (run.preparationErrors ??= []).push(message);
+        const seconds = 30 * (attempt + 1);
+        console.log(run.id, message, 'Preparing unsigned instructions again after', seconds, 'seconds');
+        await new Promise(resolve => setTimeout(resolve, seconds * 1000));
       }
-      run.requestedLots = delta ? '0' : lots.toString();
-    } catch (e) { run.prepareError = (e as Error).message; }
+    }
+    await new Promise(resolve => setTimeout(resolve, 1200));
   }
   fs.writeFileSync('game-runs.json', JSON.stringify(runs));
   return { runs, instructions };

@@ -63,7 +63,7 @@ console.log('buy', buy.lots, 'lots =', buy.baseUnits, 'SOL @~', buy.entryPrice.t
 const flight = { builderAuthority: T };
 const pBuy = await V.marketOrder({ authority: P, market: 'SOL', side: 'long', lots: hedgeLots, flight });
 const pClose = await V.marketOrder({ authority: P, market: 'SOL', side: 'short', lots: hedgeLots, reduceOnly: true, flight });
-const games = process.env.CLASHY_GAME_REPORT ? await prepareGames(JSON.parse(readFileSync(process.env.CLASHY_GAME_REPORT, 'utf8')), T, swap) : null;
+const games = process.env.CLASHY_GAME_REPORT ? await V.withVenueSession(() => prepareGames(JSON.parse(readFileSync(process.env.CLASHY_GAME_REPORT!, 'utf8')), T, swap)) : null;
 const flows = { ...games?.instructions, register, deposit, buy: [buy.instruction], close: [close.instruction], registerBuilder, registerPlayer, depositPlayer, flightBuy: [pBuy.instruction], flightClose: [pClose.instruction] };
 const ser = (ixs: TransactionInstruction[]) => ixs.map(i => ({ programId: i.programId.toBase58(), data: Buffer.from(i.data).toString('base64'), keys: i.keys.map(k => ({ ...k, pubkey: k.pubkey.toBase58() })) }));
 fs.writeFileSync('flows.json', JSON.stringify(Object.fromEntries(Object.entries(flows).map(([k, v]) => [k, ser(v)])), null, 1));

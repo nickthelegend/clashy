@@ -9,6 +9,7 @@
  *
  * Built on the Rise SDK (@ellipsis-labs/rise) and Phoenix's REST API (perp-api.phoenix.trade), docs.phoenix.trade.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import * as R from '@ellipsis-labs/rise';
 import { createPhoenixClient, Side, OrderFlags, baseLotsToBaseUnits, baseUnitsToBaseLotsWithMarketParams } from '@ellipsis-labs/rise';
 import {
@@ -21,6 +22,13 @@ export const MAINNET_GENESIS = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 export const USDC_DECIMALS = 6;
 
 type Client = ReturnType<typeof createPhoenixClient>;
+const sessions = new AsyncLocalStorage<Map<string,Client>>();
+/** A rehearsal reuses exchange metadata across independent traders on the same snapshot. */
+export async function withVenueSession<T>(run: () => Promise<T>): Promise<T> {
+  const clients = new Map<string,Client>();
+  try { return await sessions.run(clients, run); }
+  finally { for (const c of clients.values()) c.dispose(); }
+}
 /** Phoenix Flight (builder codes): orders routed with Clashy's builder authority pay Clashy its builder fee on top of
  *  Phoenix's fee, in the fill transaction (docs.phoenix.trade/builder-codes). */
 export type Flight = { builderAuthority: string; feeBpsOverride?: bigint | null };
@@ -32,6 +40,14 @@ function client(flight?: Flight): Client {
   } as any);
 }
 async function using<T>(fn: (c: Client) => Promise<T>, flight?: Flight): Promise<T> {
+  const clients = sessions.getStore();
+  if (clients) {
+    const key = flight ? flight.builderAuthority + '/' + String(flight.feeBpsOverride ?? '') : '';
+    const c = clients.get(key) ?? client(flight);
+    clients.set(key, c);
+    try { return await fn(c); }
+    catch (e) { c.dispose(); clients.delete(key); throw e; }
+  }
   const c = client(flight);
   try { return await fn(c); } finally { c.dispose(); }
 }
