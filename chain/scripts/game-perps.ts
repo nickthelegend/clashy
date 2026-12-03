@@ -18,6 +18,10 @@ import { MINTS } from './venues/jupiter-perps.ts';
 import { routeWithBook, type Route } from './venues/route.ts';
 
 const file = (path: string) => new URL(path, import.meta.url);
+if (process.argv.includes('--table-only')) {
+  writeTable(JSON.parse(readFileSync(file('../../docs/proof/game-perps.json'), 'utf8')));
+  process.exit(0);
+}
 const stakeUsd = 10; // GameScreen's initial stake chip
 const idl = JSON.parse(readFileSync(file('../../app/src/chain/idl.json'), 'utf8'));
 const program = new PublicKey(idl.address);
@@ -141,13 +145,18 @@ const counts = Object.fromEntries(['perp', 'perp-partial', 'no-perp'].map(s => [
 const asOf = new Date().toISOString();
 const report = { asOf, counts, stakeUsd, maxNotionalUsd: 250, deskSlot: context.slot, desk, venueMarkets: { phoenix: phoenix.map(m => ({ symbol: m.market, status: m.status, isolatedOnly: m.isolatedOnly })), jupiter, pacifica }, games };
 writeFileSync(file('../../docs/proof/game-perps.json'), JSON.stringify(report, null, 1) + '\n');
-const rows = games.map(g => {
-  const variants = g.markets.flatMap(m => m.variants);
-  const shapes = g.shapes.join(', ') || 'no matching call';
-  const venues = [...new Set(variants.map(v => v.route.venue + (v.call.kind === 'above' ? ' (delta)' : '')))].join(', ');
-  return '| ' + [g.name, g.engine, shapes, venues || '—', g.status, g.eligible.join(', ') || '—', g.excluded.join(', ') || '—'].join(' | ') + ' |';
-});
-writeFileSync(file('../../docs/GAME-PERPS.md'), ['# Game perp coverage', '', asOf + ' · ' + games.length + ' games · live desk slot ' + context.slot + '.', '',
+writeTable(report);
+console.log(games.length, counts);
+
+function writeTable({ games, asOf, deskSlot }: { games: GameCoverage[]; asOf: string; deskSlot: number }) {
+ const rows = games.map(g => {
+   const variants = g.markets.flatMap(m => m.variants);
+   const exceptions = [...new Set(g.exceptions.map(s => s.replaceAll("\\'", "'").replace('${mine.length}', 'multi')))];
+   const shapes = g.shapes.join(', ') || exceptions[0] || 'No matching call';
+   const venues = [...new Set(variants.map(v => v.route.venue + (v.call.kind === 'above' ? ' (delta)' : '')))].join(', ');
+   return '| ' + [g.name, g.engine, shapes, venues || '—', g.status, g.eligible.join(', ') || '—', g.excluded.join(', ') || '—'].join(' | ') + ' |';
+ });
+ writeFileSync(file('../../docs/GAME-PERPS.md'), ['# Game perp coverage', '', asOf + ' · ' + games.length + ' games · live desk slot ' + deskSlot + '.', '',
   'A market qualifies when at least one playable call passes the desk quote and routes to a perp. The audit uses the initial $10 stake, the engine’s cold-start width and the configured $250 hedge cap. Choices, odds, available cover and order-book depth can change during play. The JSON includes sizes, rejected quotes and conditional no-trade choices. Spot and prediction shares do not count. A band starts with zero exposure and may finish without a fill.', '',
   '[Market lists, per-market calls and routing rules](proof/game-perps.json)', '', '| Game | Engine | Quoted shape | Venue | Coverage | Eligible markets | Excluded markets |', '|---|---|---|---|---|---|---|', ...rows, ''].join('\n'));
-console.log(games.length, counts);
+}
