@@ -489,5 +489,152 @@
       "live": "2f7480527b639a8833a3dc65f7fc479b58b38d75fb71fbd339d2066e888abff8",
       "settled": "3959868524b231ac4b242369c964a797495b51d34a79b5b424503ee29b41b0a9"
     }
+  },
+  "pyramid": {
+    "capturedAt": "2026-12-03T22:18:58.290Z",
+    "wallet": "9hPe5qFeU4F93DnQqDQPX9k3mDepgJxKoQzS6H6okHTR",
+    "forkedFromSlot": 477135269,
+    "outcome": "marked-position",
+    "livePositions": [
+      "Phoenix perps: long 0.004600 BTC-PERP ≈ · entry 53,867 · house mark 53,872, unrealised $0.02300 ↗\n200× game · 4.96× venue (leg / account equity) · 24.78× game stake"
+    ],
+    "files": {
+      "before": "bdf598ba1f19a8ff6487a34e0d2b1cab4b2b7d7bb3d71f4af7fc1f8e33324c53",
+      "live": "bfbafb7e707d556ea92a94adad52caf34775bdbc704a4b02bdcc2cfdfd1b2e99"
+    }
+  },
+  "flip": {
+    "capturedAt": "2026-12-03T22:21:01.392Z",
+    "wallet": "44GKw2Pg6DycgvUq2ouKWvUteL2XtK9g5RFxP75XQKJ2",
+    "forkedFromSlot": 477136048,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 152 base \n100× game · 5.02× venue (leg / account equity) · 25.00× game stake",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 0.1520 ETH-PERP ≈ · entry 1,645.2 · house mark 1,644.5, unrealised $-0.1064 ↗\n100× game · 5.02× venue (leg / account equity) · 25.00× game stake"
+    ],
+    "files": {
+      "before": "722196a63d05a630f2d84d959bc847c428dad90680569aa058417f2700cf1dff",
+      "live": "f805cbd905ade98407a7701fe42318c879ad20cb2a744e8572229a6c66fd9ac1",
+      "settled": "35f28943e3278f2e68e500e4cb6c4ac808df7ecd686de88f2861026f5bee71b0"
+    }
+  },
+  "leverage-ladder": {
+    "capturedAt": "2026-12-03T22:25:31.944Z",
+    "wallet": "61kt3oTLqGkvt56Y1G8pQvPmerYKBPhydiXY6neRHHEJ",
+    "forkedFromSlot": 477136630,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 152 base \n200× game · 5.00× venue (leg / account equity) · 24.97× game stake",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 0.1520 ETH-PERP ≈ · entry 1,642.7 · house mark 1,642.7, unrealised $0.000 ↗\n200× game · 5.00× venue (leg / account equity) · 24.97× game stake"
+    ],
+    "files": {
+      "before": "3e2d5c32adb4142636ab23061856bc5501711984e44111e79ba661370b6c0d15",
+      "live": "93b0c36dc18789a139adfa764b99ee17bd8c7bbca3e556385a97bed864c2c3b3",
+      "settled": "d8743bc1958032f417c0e91d977b8859fe85d51da99233d8681724a6d97f678b"
+    }
+  },
+  "safe-zone": {
+    "capturedAt": "2026-12-03T22:27:09.580Z",
+    "wallet": "B8YUJXxBnnLgvyRgejgThY9uXuGVViuJF1KKMQA8wxSp",
+    "forkedFromSlot": 477137946,
+    "outcome": "below-one-lot",
+    "detail": "Phoenix delta hedge: Band delta stayed below one Phoenix lot. No position opened before the bell.\n1600× game · Venue leverage unavailable",
+    "errorMoment": "settled",
+    "files": {
+      "before": "8b84a35e186196ef1e96ee86ae4f0cd86cf1c7646f18e3b3e69dc972ad7d7d52",
+      "settled": "6997f92d49729ba08bf9abac80dd162c13c0aa0bcbdae4504831dc5b53e6f653"
+    }
+  },
+  "target-tap": {
+    "capturedAt": "2026-12-03T22:29:00.384Z",
+    "wallet": "KGX2PH1YqHGnVdyGq41z6MZHavDh8bV7jgFgTu79NNr",
+    "forkedFromSlot": 477138364,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 134 base ",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 0.1340 ETH-PERP ≈ · delta hedge · entry 1,641.2 · house mark 1,640.9, unrealised $-0.04020 ↗"
+    ],
+    "files": {
+      "before": "9f4380ccdb26b29b0566dd615d243622ae024adb605803055fd0c0c17e42e645",
+      "live": "02a41e5d2a9e293eb66b5673c0264de1a29669a2cdb5615eb35040c0ce97f6ea",
+      "settled": "45aa5ae9f1d9df5bc140ac1a8aa986a4faa01b55e9bd05f46b442b3556598193"
+    }
+  },
+  "range-break": {
+    "capturedAt": "2026-12-03T22:31:10.478Z",
+    "wallet": "4k1jF4mdc2YCPPVQ34Wo5Fmwwfwkxmzt9k6GzQXASNXk",
+    "forkedFromSlot": 477138871,
+    "outcome": "marked-position",
+    "livePositions": [
+      "Phoenix perps: long 0.003500 BTC-PERP ≈ · delta hedge · entry 54,209 · house mark 54,209, unrealised $0.000 ↗"
+    ],
+    "files": {
+      "before": "5d012158f5fdd88e83f948c81e18dabc6faad974250f25d510ff7d806ad9254b",
+      "live": "d028af583dae1fc9f273137ceff92257fe61c2e1693c591c16eb0f45b499d554"
+    }
+  },
+  "double-down": {
+    "capturedAt": "2026-12-03T22:33:14.305Z",
+    "wallet": "8gdw2rEZSkYCxUUeUgfB61VjmWqdXcqFBmB9JHGCutMd",
+    "forkedFromSlot": 477139479,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 28702 bas\n200× game · 5.04× venue (leg / account equity) · 25.03× game stake",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 287.02 XRP-PERP ≈ · entry 0.8730 · house mark 0.8720, unrealised $-0.2870 ↗\n200× game · 5.04× venue (leg / account equity) · 25.03× game stake"
+    ],
+    "files": {
+      "before": "c0fbd483b5ddca72f97b589b08f3817ba85491f594bfc9d84a57b37f62acb08d",
+      "live": "4f37d98239614a9c66508c577b2a23d357bb3b843752bda1dc4d29ec757e0244",
+      "settled": "c5582388d4f8e983e51d6eaa81ff8a6d4d10f95731482558f58049224759424a"
+    }
+  },
+  "wick-dodger": {
+    "capturedAt": "2026-12-03T22:43:31.691Z",
+    "wallet": "G8v2f1o78TXLKKTZV1QmEacQrYifMccpo4GmzsincuBo",
+    "forkedFromSlot": 477142498,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2265 base\n1000× game · 2.88× venue (leg / account equity) · 14.38× game stake",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 22.65 AVAX-PERP ≈ · delta hedge · entry 6.35 · house mark 6.35, unrealised $-0.04530 ↗\n1000× game · 2.88× venue (leg / account equity) · 14.38× game stake"
+    ],
+    "files": {
+      "before": "14b553e6b6dce434b3fc62b167746ca31936a5de7b726f1f41b001d5a04eea09",
+      "live": "5c3cbd9de54f7c6b170622dac94b30d90c08eec4d12af29fce4b173e00616432",
+      "settled": "d1c05d27ad8629ad2096a3d593d99886081b5c80402f920dddfd52c823879da1"
+    }
+  },
+  "micro-scalp": {
+    "capturedAt": "2026-12-03T22:44:28.666Z",
+    "wallet": "7nsXgCojAFmNL9QYW746oXMs7S2tvb1xNhm86Sw3QQHR",
+    "forkedFromSlot": 477142959,
+    "outcome": "marked-position",
+    "livePositions": [
+      "Phoenix perps: long 2.76 SOL-PERP ≈ · delta hedge · entry 70.28 · house mark 70.25, unrealised $-0.08280 ↗\n500× game · 3.89× venue (leg / account equity) · 19.39× game stake"
+    ],
+    "files": {
+      "before": "5f63aed19e2d15a0170b7f8d2df0b4a3513468a76cdea72c95eca64e67c92b62",
+      "live": "05be34df0dd10444b850e03d4c353566ef0aee5a725258844405149ba2f35e95"
+    }
+  },
+  "liq-hunt": {
+    "capturedAt": "2026-12-03T22:48:33.601Z",
+    "wallet": "2CB54MHcRVFnLAHYt8nak9mZfABwpTMAcirXLwNd5Uqv",
+    "forkedFromSlot": 477143318,
+    "outcome": "order-error",
+    "detail": "Phoenix perps order failed: close: Simulation failed. \nMessage: Transaction simulation failed: Error processing Instruction 2: custom program error: 0x6002. \nLogs: \n[\n  \"Program log: Failed to perform MatchingEngine::place_order\",\n  \"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 711 base \n400× game · 3.88× venue (leg / account equity) · 19.40× game stake",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix perps: long 711 ONDO-PERP ≈ · delta hedge · entry 0.2728 · house mark 0.2728, unrealised $0.000 ↗\n400× game · 3.88× venue (leg / account equity) · 19.40× game stake"
+    ],
+    "files": {
+      "before": "fb89d64c0aaa75567e6389d2cefe02b3fb1dc33bbdc5b22fc23dfdbeb3576daf",
+      "live": "d65b890a292529be6d1c3c8078da318ed9ada5f6584053e2183d0b064888a398",
+      "settled": "3beb5e7748d89f5c05b97fd9d63c28a3310bd8f9bea2b192fcca89d8a0cdf3a0"
+    }
   }
 }
