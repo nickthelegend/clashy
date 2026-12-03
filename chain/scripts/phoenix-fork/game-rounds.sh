@@ -70,12 +70,21 @@ node --import tsx --input-type=module -e '
 (
   cd "$PHOENIX_FORK_DIR"
   args=(--ledger ledger --quiet --rpc-port 8960 --faucet-port 8962 --bind-address 127.0.0.1 --account-dir accounts --clone-feature-set --url mainnet)
+  if [[ "${1:-}" == --capture ]]; then args+=(--gossip-port 18100 --dynamic-port-range 18101-18161); fi
   for program in $(node -p 'require("./meta.json").programs.join(" ")'); do args+=(--bpf-program "$program" "accounts/$program.so"); done
   exec "$bin" "${args[@]}"
 ) > "$PHOENIX_FORK_DIR/validator.out" 2>&1 &
 validator=$!
 for i in {1..60}; do
-  kill -0 "$validator" || { tail -12 "$PHOENIX_FORK_DIR/validator.out"; exit 1; }
+  if ! kill -0 "$validator" 2>/dev/null; then
+    for log in "$PHOENIX_FORK_DIR/validator.out" "$PHOENIX_FORK_DIR/ledger/validator.log"; do
+      if [[ -f "$log" ]]; then
+        grep -Ei 'error|panic|fatal|fail|unavailable' "$log" | tail -10 | sed -E 's@(https?|wss?)://[^ ]+@[endpoint omitted]@g' || true
+      fi
+    done
+    echo 'Phoenix fork validator exited during startup'
+    exit 1
+  fi
   if curl -sf --max-time 2 -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' 127.0.0.1:8960 | grep -q '"ok"'; then break; fi
   sleep 2
 done

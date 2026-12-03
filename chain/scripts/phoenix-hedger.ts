@@ -43,6 +43,7 @@ const MAX_USD = Number(process.env.CLASHY_PHOENIX_MAX_USD ?? 250);
 const PORT = Number(process.env.CLASHY_PHOENIX_PORT ?? 8792);
 const gameFork = process.env.CLASHY_PHOENIX_GAME_FORK === '1' ? new Connection('http://127.0.0.1:8960', 'confirmed') : null;
 const forkDir = process.env.PHOENIX_FORK_DIR;
+const captureWallet = gameFork ? process.env.CLASHY_CAPTURE_WALLET : undefined;
 if (gameFork && (!IS_LOCAL || MODE !== 'live' || !forkDir)) throw new Error('A game fork needs the local desk and its temporary rehearsal directory');
 const journalDir = gameFork ? pathToFileURL(resolve(forkDir!) + sep) : new URL('../.phoenix/', import.meta.url);
 const JOURNAL = new URL('hedges.json', journalDir);
@@ -301,6 +302,7 @@ async function tick() {
   const keys = new Set([...all.keys(), ...Object.values(journal).filter((x) => x.state === 'open' || x.pending).map((x) => x.trade)]);
   for (const key of keys) {
     const t: any = all.get(key);
+    if (captureWallet && t && t.player.toBase58() !== captureWallet) continue;
     const done = !t || [STATUS.FINISHED, STATUS.SETTLED, STATUS.CANCELLED].includes(t.status);
     const e = journal[key];
     if (!done && e?.state === 'open' && MODE === 'live' && e.venue && ['phoenix-perp','phoenix-delta','pacifica-perp','jupiter-perps'].includes(e.venue)) {

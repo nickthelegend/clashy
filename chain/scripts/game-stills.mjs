@@ -32,6 +32,14 @@ if (!signed) await context.route(origin + '/**', async route => {
   try { await route.fulfill({ response }); } finally { await response.dispose(); }
 });
 const page = await context.newPage();
+if (signed) page.on('response', async response => {
+  const url = new URL(response.url());
+  if (url.hostname !== '127.0.0.1' || url.pathname !== '/game-leg') return;
+  const action = url.searchParams.get('action');
+  const data = await response.json().catch(() => ({}));
+  if (action !== 'mark' || data.lots !== '0')
+    console.log('Venue readback', url.searchParams.get('symbol'), action, response.status(), data.lots ?? '', data.mark ?? '');
+});
 page.setDefaultTimeout(4000);
 const nap = ms => new Promise(ok => setTimeout(ok, ms));
 const tourSkip = page.getByRole('button', {name:/^(Skip the tour|Got it)$/}).last();
@@ -156,10 +164,11 @@ try {
       const program = new PublicKey(JSON.parse(fs.readFileSync(new URL('../../app/src/chain/idl.json', import.meta.url))).address);
       const profile = PublicKey.findProgramAddressSync([Buffer.from('profile'), owner.toBuffer()], program)[0];
       if (!await desk.getAccountInfo(profile)) {
-        await page.goto(origin + '/welcome?step=name');
+        await page.goto(origin + '/welcome');
+        await page.getByText('Skip', {exact:true}).first().click({timeout:20000});
         const handle = 'film_' + address.slice(0, 10).toLowerCase();
-        await page.getByPlaceholder('your_name').fill(handle);
-        await page.getByRole('button', {name:'Join as @' + handle}).click({timeout:20000});
+        await page.getByPlaceholder('your_name').fill(handle, {timeout:20000});
+        await page.getByText('Join as @' + handle, {exact:true}).click({timeout:20000});
         await page.waitForURL(origin + '/', {timeout:60000});
         if (!await desk.getAccountInfo(profile)) throw new Error('Desk profile creation unconfirmed');
       }
@@ -264,8 +273,8 @@ try {
       });
       if (!visible) throw new Error('Round trade strip is covered');
       if (outcome === 'order-error') {
+        await strip.getByTestId('failed-leg').first().scrollIntoViewIfNeeded();
         const moment = await live.count() ? 'live' : 'settled';
-        await strip.getByTestId('failed-leg').first().waitFor();
         await shot(game.id + '-' + moment);
         publishSigned(game.id, ['before', moment], outcome, detail, moment);
         console.log(game.id + ' signed local order error: ' + detail);
@@ -287,14 +296,17 @@ try {
         if (!await live.count() || !await strip.getByTestId('confirmed-leg').count()) throw new Error('Position changed during live capture');
         await done.waitFor({timeout:(Math.max(120, game.secs) + 60) * 1000});
         const rejection = strip.getByTestId('failed-leg');
-        const terminal = strip.getByTestId('flat-venue-round').or(rejection).first();
+        const outstanding = strip.getByTestId('open-leg-error');
+        const rejectedClose = outstanding.filter({hasText:/InstructionError|OrderIocMinimumNotMet|custom program error/i});
+        const terminal = strip.getByTestId('flat-venue-round').or(rejection).or(rejectedClose).first();
         try {
           await terminal.waitFor({timeout:90000});
         } catch (err) {
-          const outstanding = strip.getByTestId('open-leg-error').first();
-          if (!await outstanding.isVisible()) throw err;
-          await outstanding.scrollIntoViewIfNeeded();
-          const reason = (await outstanding.innerText()).replace(/https?:\/\/\S+/g, '[endpoint omitted]');
+          if (!await outstanding.first().isVisible()) throw err;
+        }
+        if (await outstanding.first().isVisible()) {
+          await outstanding.first().scrollIntoViewIfNeeded();
+          const reason = (await outstanding.allInnerTexts()).join(' / ').replace(/https?:\/\/\S+/g, '[endpoint omitted]');
           await shot(game.id + '-settled');
           publishSigned(game.id, ['before', 'live', 'settled'], 'order-error', reason, 'settled', livePositions);
           console.log(game.id + ' signed local position still open: ' + reason);
