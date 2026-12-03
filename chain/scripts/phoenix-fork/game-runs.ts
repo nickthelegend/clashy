@@ -59,6 +59,14 @@ export async function prepareGames(report: any, builder: string, swap: (ix: Tran
           const close = await V.marketOrder({ authority, market: run.route.symbol, lots, side: run.route.side === 'long' ? 'short' : 'long', reduceOnly: true, flight: { builderAuthority: builder } });
           instructions[run.id + '-close'] = [close.instruction];
         }
+        // A fork-only maker, used only when the cloned book has no resting liquidity left for the close at the bell.
+        const maker = Keypair.generate();
+        fs.writeFileSync(run.id + '.maker-key', JSON.stringify([...maker.secretKey]), { mode: 0o600, flag: 'wx' });
+        run.makerAuthority = maker.publicKey.toBase58();
+        const makerReg = await V.buildRegister(run.makerAuthority);
+        run.makerPda = makerReg.traderPda;
+        instructions[run.id + '-maker-register'] = makerReg.instructions.map(swap);
+        instructions[run.id + '-maker-deposit'] = await V.depositInstructions(run.makerAuthority, 50);
         run.requestedLots = delta ? '0' : lots.toString();
         break;
       } catch (e) {

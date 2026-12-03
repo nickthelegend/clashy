@@ -142,8 +142,10 @@ write(ata.toBase58(), { lamports: 2039280, data: t, owner: TOK.toBase58(), execu
 const ataP = PublicKey.findProgramAddressSync([player.publicKey.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
 const tp = Buffer.from(t); player.publicKey.toBuffer().copy(tp, 32);
 write(ataP.toBase58(), { lamports: 2039280, data: tp, owner: TOK.toBase58(), executable: false });
-for (const run of [...(games?.runs ?? []), { authority: captureOwner }]) {
-  if (!run.authority) continue;
+const funded = [...(games?.runs ?? []).flatMap((r: any) => [r.authority, r.makerAuthority]), captureOwner];
+for (const authority of funded) {
+  if (!authority) continue;
+  const run = { authority };
   const who = new PublicKey(run.authority);
   const tok = PublicKey.findProgramAddressSync([who.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
   const data = Buffer.from(t); who.toBuffer().copy(data, 32);

@@ -251,8 +251,26 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
       const remaining = BigInt((await position()).lots);
       if (remaining) {
         const whole = remaining < 0n ? -remaining : remaining;
-        result.close = !band && whole === BigInt(run.requestedLots)
-          ? await send(instructions(run.id + '-close'), [player]) : await order(-remaining, true);
+        const closeNow = () => !band && whole === BigInt(run.requestedLots)
+          ? send(instructions(run.id + '-close'), [player]) : order(-remaining, true);
+        try {
+          result.close = await closeNow();
+        } catch (e) {
+          // Mainnet makers do not refresh their quotes on a fork, so a cloned book can be empty at the bell. Keep the
+          // real rejection, have a fork-only maker rest the opposite side at the cloned mark, then close again.
+          const message = detail(e);
+          if (!/OrderIocMinimumNotMet/.test(message) || !run.makerAuthority) throw e;
+          result.closeFirstAttempt = { error: message };
+          const maker = freshSigner(run.id + '.maker-key');
+          await send(instructions(run.id + '-maker-register'), [maker, onboarder]);
+          await send(instructions(run.id + '-maker-deposit'), [maker]);
+          const mark = await readMark(route.symbol);
+          const quote = await V.limitOrder({ authority: run.makerAuthority, market: route.symbol, side: remaining > 0n ? 'long' : 'short', lots: whole, priceUsd: mark.price });
+          const posted = await send([quote.instruction], [maker]);
+          result.closeLiquidity = { kind: 'fork-maker', maker: run.makerAuthority, side: quote.side, lots: quote.lots, priceUsd: quote.priceUsd, markSlot: mark.slot, order: posted,
+            reason: 'The cloned book had no resting liquidity for the close at the bell; a fork-only maker quoted the cloned mark' };
+          result.close = await closeNow();
+        }
       }
       result.finalPosition = await position();
       assert.equal(result.finalPosition.lots, '0', 'reduce-only close left exposure');

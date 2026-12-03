@@ -233,6 +233,24 @@ export async function marketOrder(p: { authority: string; market: string; side: 
     notionalUsd: fill.notionalUsd, takerFeeUsd: fill.notionalUsd * m.takerFeeRate, reduceOnly: !!p.reduceOnly };
 }
 
+/**
+ * One resting limit order for `lots` base lots at `priceUsd`, with no builder code. Used only by the local mainnet-fork
+ * proof, where a fork-only maker quotes the cloned mark because mainnet market makers do not refresh quotes on a fork.
+ */
+export async function limitOrder(p: { authority: string; market: string; side: 'long' | 'short'; lots: bigint; priceUsd: number }) {
+  const m = await marketOf(p.market);
+  if (p.lots <= 0n) throw new Error('order size rounds below one base lot');
+  const units = baseLotsToBaseUnits(p.lots, m.baseLotsDecimals) as number;
+  const size = m.baseLotsDecimals > 0 ? units.toFixed(m.baseLotsDecimals) : String(Math.round(units));
+  const instruction = await using(async (c: any) => {
+    await c.exchange.ready();
+    const orderPacket = await c.orderPackets.buildLimitOrderPacket({ symbol: m.market, side: p.side === 'long' ? Side.Bid : Side.Ask,
+      priceUsd: String(p.priceUsd), baseUnits: size });
+    return web3(await c.ixs.buildPlaceLimitOrder({ authority: new PublicKey(p.authority).toBase58(), symbol: m.market, traderPdaIndex: 0, traderSubaccountIndex: 0, orderPacket }));
+  });
+  return { instruction, market: m.market, side: p.side, lots: p.lots.toString(), priceUsd: p.priceUsd };
+}
+
 /** Register Clashy as a Flight builder: ties `authority` (whose own Phoenix trader account collects the fees) to a
  *  builder fee in bps, charged on top of Phoenix's fee on every order routed with it. One-time, signed by `authority`. */
 export async function registerBuilder(authority: string, feeBps: number): Promise<TransactionInstruction> {
