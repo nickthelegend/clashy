@@ -1,6 +1,7 @@
 {
   "game": "gold-rush",
-  "time": "2026-12-03T14:38:43.706Z",
+  "replication": "approximate",
+  "time": "2026-12-03T15:56:27.292Z",
   "sharedRun": "gold-rush",
   "engine": "cashout",
   "durationSeconds": 120,
@@ -24,10 +25,45 @@
   "status": "failed",
   "attemptedMethod": "mainnet-sim",
   "bookQuote": {
-    "amount": 0.0664,
-    "avgPrice": 3762.9,
-    "worstPrice": 3762.9,
-    "notionalUsd": 249.85656
+    "amount": 0.0665,
+    "avgPrice": 3755,
+    "worstPrice": 3755,
+    "notionalUsd": 249.7075
   },
-  "error": "Pacifica matches signed orders off-chain. Its book returned a quote but supplies no unsigned Solana order for simulateTransaction."
+  "error": "Pacifica matches signed orders off-chain. Its book returned a quote but supplies no unsigned Solana order for simulateTransaction.",
+  "previousAttempts": [
+    {
+      "game": "gold-rush",
+      "time": "2026-12-03T14:38:43.706Z",
+      "sharedRun": "gold-rush",
+      "engine": "cashout",
+      "durationSeconds": 120,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "GOLD",
+        "side": "long",
+        "lev": 100,
+        "why": "initial leveraged side to the bell",
+        "approx": true
+      },
+      "venue": "pacifica-perp",
+      "market": "XAU",
+      "side": "long",
+      "notionalUsd": 250,
+      "open": null,
+      "position": null,
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "attemptedMethod": "mainnet-sim",
+      "bookQuote": {
+        "amount": 0.0664,
+        "avgPrice": 3762.9,
+        "worstPrice": 3762.9,
+        "notionalUsd": 249.85656
+      },
+      "error": "Pacifica matches signed orders off-chain. Its book returned a quote but supplies no unsigned Solana order for simulateTransaction."
+    }
+  ]
 }
