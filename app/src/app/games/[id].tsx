@@ -8,6 +8,8 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePractice, type GameRun } from '@/chain/practice';
 import { errText } from '@/chain/useChain';
+import { REAL_MONEY, IS_MAINNET } from '@/chain/client';
+import eligibility from '@/games/perp-markets.json';
 import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
 import { useFeed, useInfo } from '@/games/feed';
@@ -21,12 +23,18 @@ import { PaperBadge } from '@/ui/practice-kit';
 import { C, FONT, S } from '@/ui/tokens';
 
 
+const perpMode = REAL_MONEY || (!IS_MAINNET && process.env.EXPO_PUBLIC_CLASHY_PERP_MODE === '1');
+const eligibleById: Record<string, string[]> = eligibility;
 const back = () => (router.canGoBack() ? router.back() : router.replace('/games' as Href));
 type Result = { run: GameRun; verdict: string };
 
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const def = useMemo(() => GAMES.find((x) => x.id === id), [id]);
+  const engineDef = useMemo(() => {
+    const pool = def && eligibleById[def.id];
+    return perpMode && def && pool?.length ? { ...def, pool } : def;
+  }, [def]);
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
   const { width } = useWindowDimensions();
@@ -55,7 +63,10 @@ export default function GameScreen() {
       runId.current = run.id;
       setPhase('live');
       // the round's real trade, in the background: it never blocks or fails the game
-      gt.start(call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
+      const allowed = def && eligibleById[def.id];
+      const reason = perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
+        ? 'No eligible perp for this call. This round uses practice money.' : IS_MAINNET && !REAL_MONEY ? 'Practice round. No venue order was sent.' : null;
+      gt.start(reason ? { kind: 'none', why: reason } : call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       return true;
     } catch (e) { setErr(errText(e)); return false; } finally { setBusy(false); }
@@ -97,7 +108,7 @@ export default function GameScreen() {
 
   const Engine = ENGINES[def.engine];
   const api: GameApi = {
-    def, feed, info, stake, balance, phase, busy, round, width: chartW,
+    def: engineDef!, feed, info, stake, balance, phase, busy, round, width: chartW,
     begin, end, abandon, fail: setErr,
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} />,
   };

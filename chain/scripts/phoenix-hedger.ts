@@ -289,14 +289,14 @@ async function tick() {
       try {
         const forced = process.env.CLASHY_PERPS_VENUE === 'jupiter' && shape.kind === 0 && perps.supports(base.market);
         route = await routeWithBook(shape, { desk: DESK, phoenix: forced ? [] : await phoenixRows(), spotMints: SPOT_MINTS, rounds: await liveRounds(),
-          pacifica: await pacificaMarkets(), sigma60Bps: desk?.volBps?.[t.market], maxNotionalUsd: MAX_USD, startedAt: Number(t.startTs) * 1000 });
+          perpOnly: !t.duel, pacifica: await pacificaMarkets(), sigma60Bps: desk?.volBps?.[t.market], maxNotionalUsd: MAX_USD, startedAt: Number(t.startTs) * 1000 });
       } catch (err) {
         journal[key] = { ...base, reason: `Routing failed: ${(err as Error).message}` }; save(); continue;
       }
       // a call that matches a prediction round's shape, seen just after a window opened: Jupiter's live list can lag the
       // new round by a few seconds, so wait (up to 45 s after the start) rather than fall back to the delta hedge
       const sym = DESK[t.market]?.sym;
-      const predictionShape = t.kind === 1 && t.offsetBps === 0 && (sym === 'BTC' || sym === 'ETH') && (t.lenSecs === 300 || t.lenSecs === 900);
+      const predictionShape = t.duel && t.kind === 1 && t.offsetBps === 0 && (sym === 'BTC' || sym === 'ETH') && (t.lenSecs === 300 || t.lenSecs === 900);
       if (predictionShape && route.venue !== 'jupiter-prediction' && Date.now() - Number(t.startTs) * 1000 < 45_000) { roundsCache.at = 0; continue; }
       if (route.venue === 'paper') { journal[key] = { ...base, venue: 'paper', state: 'skipped', reason: route.reason }; save(); continue; }
       const missing = state.setupRequired ?? (route.venue.startsWith('phoenix-') ? phoenixSetupRequired : null);
@@ -388,7 +388,7 @@ async function tick() {
           if (!e.open!.entryPrice && row?.markPrice) e.open!.entryPrice = row.markPrice;
           const left = Math.max(1, Number(t.startTs) + t.lenSecs - Date.now() / 1000);
           const sigma = (desk?.volBps?.[t.market] ?? 0) / 1e4 * Math.sqrt(left / 60);
-          targetUsd = Math.max(-e.capUsd!, Math.min(e.capUsd!, insideDelta(e.payoutUsd!, s, lo, hi, sigma)));
+          targetUsd = Math.max(-e.capUsd!, Math.min(e.capUsd!, (t.side === 2 ? -1 : 1) * insideDelta(e.payoutUsd!, s, lo, hi, sigma)));
         }
         const { lots: abs } = targetUsd ? await phx.lotsFor(e.symbol!, Math.abs(targetUsd)) : { lots: 0n };
         const target = targetUsd < 0 ? -abs : abs;

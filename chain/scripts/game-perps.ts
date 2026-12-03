@@ -116,6 +116,8 @@ for (const game of GAMES) {
   games.push({ shapes, id: game.id, name: game.name, engine: game.engine, settings: game.p, secs, stakeUsd, pool, eligible, excluded, status: eligible.length === 0 ? 'no-perp' : excluded.length ? 'perp-partial' : 'perp',
     exceptions, markets, open: 'At start_trade with a valid desk quote. Band delta starts flat.', manage: 'Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.', close: 'Flatten the filled exposure when the call settles at its bell.' });
 }
+// Ship only the small eligibility manifest in the mobile bundle.
+writeFileSync(file('../../app/src/games/perp-markets.json'), JSON.stringify(Object.fromEntries(games.map(g => [g.id, g.eligible])), null, 1) + '\n');
 const counts = Object.fromEntries(['perp', 'perp-partial', 'no-perp'].map(s => [s, games.filter(g => g.status === s).length]));
 const asOf = new Date().toISOString();
 const report = { asOf, counts, stakeUsd, maxNotionalUsd: 250, deskSlot: context.slot, desk, venueMarkets: { phoenix: phoenix.map(m => ({ symbol: m.market, status: m.status, isolatedOnly: m.isolatedOnly })), jupiter, pacifica }, games };

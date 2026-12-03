@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import type { PublicKey } from '@solana/web3.js';
 import { TRADE_COINS, describe, priceOf, quote, type Desk, type NoTrade, type TradeCall } from './trade-call';
-import { NET, USDC } from '@/chain/client';
+import { IS_MAINNET, NET, USDC } from '@/chain/client';
 import { finishTrade, openTrade, readDesk, type TradeView } from '@/chain/game-trade';
 import { errText, explorer, short, useChain, type Tx } from '@/chain/useChain';
 import { Row, Txt } from '@/ui/kit';
@@ -84,13 +84,14 @@ export function useGameTrade() {
 }
 
 type Hedge = {
-  venue?: 'phoenix-perp' | 'phoenix-delta' | 'pacifica-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
+  venue?: 'jupiter-perps' | 'phoenix-perp' | 'phoenix-delta' | 'pacifica-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
+  basis?: string; lots?: string;
   prediction?: { outcome: 'up' | 'down'; shares: number; depositUsd: number };
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting' | 'unknown'; reason?: string; setupRequired?: string | null;
   symbol?: string; side?: 'long' | 'short'; baseUnits?: number; notionalUsd?: number; approx?: boolean; pnlUsd?: number;
   open?: { simulated?: boolean; ok: boolean; entryPrice?: number; sig?: string }; close?: { simulated?: boolean; ok: boolean; exitPrice?: number; sig?: string };
 };
-const VENUE: Record<string, string> = { 'phoenix-perp': 'Phoenix perps', 'phoenix-delta': 'Phoenix delta hedge', 'pacifica-perp': 'Pacifica perps', 'jupiter-spot': 'Jupiter spot', 'jupiter-prediction': 'Jupiter Prediction', paper: 'Paper' };
+const VENUE: Record<string, string> = { 'jupiter-perps': 'Jupiter Perps', 'phoenix-perp': 'Phoenix perps', 'phoenix-delta': 'Phoenix delta hedge', 'pacifica-perp': 'Pacifica perps', 'jupiter-spot': 'Jupiter spot', 'jupiter-prediction': 'Jupiter Prediction', paper: 'Paper' };
 /** The house's mirror position for this trade on a real Solana venue (Phoenix perps, Jupiter spot or Jupiter
  * Prediction, routed by chain/scripts/venues/route.ts), read from the hedger. */
 function PhoenixLine({ trade, done }: { trade: PublicKey; done: boolean }) {
@@ -116,15 +117,19 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
   else if (h.state === 'skipped') text = `${v}: ${h.reason}`;
   else if (h.state === 'failed') { text = `${v} order failed: ${h.reason ?? 'see the hedger log'}`; color = C.down; }
   else {
-    const sim = h.open?.simulated ? ' · simulated on mainnet, nothing sent' : '';
+    const sim = h.open?.simulated ? h.venue === 'pacifica-perp' ? ' · book quote only' : ' · simulated, nothing sent' : '';
     const size = h.venue === 'jupiter-prediction' ? `${h.prediction?.outcome === 'up' ? 'Up' : 'Down'} ${fmt(h.prediction?.shares)} shares in ${h.symbol}`
       : h.venue === 'jupiter-spot' ? `bought $${fmt(h.notionalUsd)} of ${h.symbol}${h.approx ? ' ≈' : ''}`
+      : h.venue === 'phoenix-delta' ? (h.lots === '0' ? 'flat · band delta is zero lots' : `${h.lots} lots · band delta`)
+      : h.baseUnits == null ? `${h.side} $${fmt(h.notionalUsd)} ${h.symbol}-PERP`
       : `${h.side} ${fmt(h.baseUnits)} ${h.symbol}-PERP${h.approx ? ' ≈' : ''}`;
+    const hedgeLabel = h.approx && h.venue?.endsWith('perp') && h.basis?.startsWith('delta of') ? ' · delta hedge' : '';
     const at = h.venue === 'phoenix-perp' && h.open?.entryPrice != null ? ` @ ${fmt(h.open.entryPrice)}` : '';
-    text = h.state === 'open' || h.venue === 'jupiter-prediction' ? `${v}: ${size}${at}${sim}`
-      : `${v}: ${size}, ${(h.pnlUsd ?? 0) >= 0 ? '+' : '−'}$${Math.abs(h.pnlUsd ?? 0).toFixed(4)}${sim}`;
+    text = h.state === 'open' || h.venue === 'jupiter-prediction' ? `${v}: ${size}${hedgeLabel}${at}${sim}`
+      : `${v}: ${size}, ${h.pnlUsd == null ? 'P&L unavailable' : (h.pnlUsd >= 0 ? '+$' : '−$') + Math.abs(h.pnlUsd).toFixed(4)}${sim}`;
     color = C.ink;
-    link = h.close?.sig ?? h.open?.sig;
+    const signature = h.close?.sig ?? h.open?.sig;
+    if (signature && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature)) link = signature;
   }
   return { text, color, link };
 }
@@ -174,7 +179,7 @@ const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 /** One line under the game while the trade runs, and its settlement when it's done. */
 export function TradeStrip({ st, txs }: { st: TradeState; txs: Tx[] }) {
   if (st.s === 'idle') return null;
-  const head = 'REAL TRADE · DEVNET';
+  const head = st.s === 'none' || st.s === 'setup' ? 'NO VENUE TRADE' : IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · DEVNET';
   const call = 'call' in st && st.call ? describe(st.call) : null;
   const line = (k: string, v: string, color: string = C.ink) => (
     <Row key={k} style={{ justifyContent: 'space-between', gap: 12 }}>
