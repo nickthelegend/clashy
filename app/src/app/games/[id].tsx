@@ -10,6 +10,7 @@ import { usePractice, type GameRun } from '@/chain/practice';
 import { errText } from '@/chain/useChain';
 import { REAL_MONEY, IS_MAINNET } from '@/chain/client';
 import eligibility from '@/games/perp-markets.json';
+import { QUIZ_ENGINES, QUIZ_LABEL } from '@/games/types';
 import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
 import { useFeed, useInfo } from '@/games/feed';
@@ -33,7 +34,7 @@ export default function GameScreen() {
   const def = useMemo(() => GAMES.find((x) => x.id === id), [id]);
   const engineDef = useMemo(() => {
     const pool = def && eligibleById[def.id];
-    return perpMode && def && pool?.length ? { ...def, pool } : def;
+    return perpMode && def && !QUIZ_ENGINES.has(def.engine) && pool?.length ? { ...def, pool } : def;
   }, [def]);
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
@@ -64,7 +65,7 @@ export default function GameScreen() {
       setPhase('live');
       // the round's real trade, in the background: it never blocks or fails the game
       const allowed = def && eligibleById[def.id];
-      const reason = perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
+      const reason = QUIZ_ENGINES.has(def.engine) ? QUIZ_LABEL : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
         ? 'No eligible perp for this call. This round uses practice money.' : IS_MAINNET && !REAL_MONEY ? 'Practice round. No venue order was sent.' : null;
       gt.start(reason ? { kind: 'none', why: reason } : call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -138,6 +139,7 @@ export default function GameScreen() {
           <GameHero def={def} record={{ wins, played: history.length, net }} />
         </TourTarget>
 
+        {QUIZ_ENGINES.has(def.engine) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : null}
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
         <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 16 }}>
           {!pr.ready ? <Txt v="small">Loading your practice balance…</Txt> : <Engine key={round} g={api} />}

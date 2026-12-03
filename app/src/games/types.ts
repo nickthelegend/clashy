@@ -39,6 +39,12 @@ export type EngineId =
   | 'timer' // set your exit second before the round; the better exit wins
   | 'drawline'; // draw the next seconds; touch the real line more than Clashy Bot
 
+export const QUIZ_ENGINES: ReadonlySet<string> = new Set([
+  'rewind', 'whochart', 'mines', 'compare', 'capguess', 'tapgrid', 'sync',
+  'podium', 'bracket', 'bingo', 'candle', 'guess', 'drawline',
+]);
+export const QUIZ_LABEL = 'Practice. No market position.';
+
 export type Category = 'memes' | 'perps' | 'stocks' | 'crypto' | 'party';
 export const CATEGORIES: { key: Category; label: string }[] = [
   { key: 'memes', label: 'Memes' }, { key: 'perps', label: 'Perps' }, { key: 'stocks', label: 'Stocks' }, { key: 'crypto', label: 'Crypto' }, { key: 'party', label: 'Party' },

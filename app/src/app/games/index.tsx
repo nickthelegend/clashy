@@ -1,7 +1,7 @@
 // Games: /games. The practice side of Clashy: 151 games on live prices with practice money (real-money PvP lives on the
 // Play tab). Hot games up top, then one short shelf per category; a category chip or a search shows the full grid.
 // Each card opens the game (/games/[id]).
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,19 +9,21 @@ import { usePractice } from '@/chain/practice';
 import { GAMES } from '@/games/catalog';
 import { useFeed } from '@/games/feed';
 import { BalancePill, CategoryChips, GameCard, GameChip, HotCard } from '@/games/kit';
-import { CATEGORIES, type Category, type GameDef } from '@/games/types';
+import { CATEGORIES, QUIZ_ENGINES, type Category, type GameDef } from '@/games/types';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { BackBtn, Row, SearchBar, Txt } from '@/ui/kit';
 import { C, FONT, S } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/arena' as Href));
-const HOT = GAMES.filter((g) => g.badge === 'Hot');
+const HOT = GAMES.filter((g) => g.badge === 'Hot' && !QUIZ_ENGINES.has(g.engine));
 /** How many games a category shelf shows before See all. */
 const SHELF = 10;
 /** A shelf's games: the ones not already in the Hot carousel first, and one per game type before any repeats, so a
  *  row never shows the same art twice in a row. */
-function shelfOf(cat: Category): GameDef[] {
-  const games = GAMES.filter((g) => g.cat === cat).sort((a, b) => Number(a.badge === 'Hot') - Number(b.badge === 'Hot'));
+const shelves = [...CATEGORIES, { key: 'quiz' as const, label: 'Quiz' }];
+const shelfKey = (g: GameDef) => QUIZ_ENGINES.has(g.engine) ? 'quiz' : g.cat;
+function shelfOf(cat: Category | 'quiz'): GameDef[] {
+  const games = GAMES.filter((g) => shelfKey(g) === cat).sort((a, b) => Number(a.badge === 'Hot') - Number(b.badge === 'Hot'));
   const seen = new Set<string>();
   const first: GameDef[] = [], rest: GameDef[] = [];
   for (const g of games) (seen.has(g.engine) ? rest : (seen.add(g.engine), first)).push(g);
@@ -29,7 +31,7 @@ function shelfOf(cat: Category): GameDef[] {
 }
 /** Dev builds and the local dev-wallet build link the game kit (/games/kit) for whoever builds the next game. */
 const BUILDER = __DEV__ || process.env.EXPO_PUBLIC_CLASHY_DEV_WALLET === '1';
-type Filter = 'all' | Category;
+type Filter = 'all' | 'quiz' | Category;
 
 export default function Games() {
   const insets = useSafeAreaInsets();
@@ -37,7 +39,8 @@ export default function Games() {
   const pr = usePractice();
   // start the live stream here, so each game's odds and charts have a few minutes of history by the time it opens
   useFeed();
-  const [cat, setCat] = useState<Filter>('all');
+  const { shelf } = useLocalSearchParams<{ shelf?: string }>();
+  const [cat, setCat] = useState<Filter>(shelf === 'quiz' ? 'quiz' : 'all');
   const [q, setQ] = useState('');
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   useScreenTour('games', pr.ready);
@@ -49,7 +52,7 @@ export default function Games() {
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return GAMES.filter((g) => (cat === 'all' || g.cat === cat) && (!s || `${g.name} ${g.hook} ${g.cat}`.toLowerCase().includes(s)));
+    return GAMES.filter((g) => (cat === 'all' || shelfKey(g) === cat) && (!s || `${g.name} ${g.hook} ${g.cat}`.toLowerCase().includes(s)));
   }, [cat, q]);
   const recent = useMemo(() => {
     const seen = new Set<string>();
@@ -97,15 +100,15 @@ export default function Games() {
 
         <View style={{ paddingHorizontal: S.gutter, marginTop: 18, gap: 12 }}>
           <TourTarget id="games-cats">
-            <CategoryChips value={cat} onChange={setCat} items={[{ key: 'all' as Filter, label: 'All', n: GAMES.length }, ...CATEGORIES.map((c) => ({ key: c.key as Filter, label: c.label, n: GAMES.filter((g) => g.cat === c.key).length }))]} />
+            <CategoryChips value={cat} onChange={setCat} items={[{ key: 'all' as Filter, label: 'All', n: GAMES.length }, ...shelves.map((c) => ({ key: c.key as Filter, label: c.label, n: GAMES.filter((g) => shelfKey(g) === c.key).length }))]} />
           </TourTarget>
           <TourTarget id="games-search"><SearchBar value={q} onChange={setQ} placeholder={`Search ${GAMES.length} games`} /></TourTarget>
         </View>
 
         {cat === 'all' && !q.trim() ? (
           // one shelf per category, so the page reads as a few kinds of game instead of a wall of 151 cards
-          CATEGORIES.map((c, ci) => {
-            const n = GAMES.filter((g) => g.cat === c.key).length;
+          shelves.map((c, ci) => {
+            const n = GAMES.filter((g) => shelfKey(g) === c.key).length;
             if (!n) return null;
             const games = shelfOf(c.key);
             return (
@@ -128,7 +131,7 @@ export default function Games() {
             {!list.length ? <Txt v="small" style={{ paddingVertical: 24 }}>No game matches “{q}”.</Txt> : null}
           </View>
         )}
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 22, paddingHorizontal: S.gutter, color: C.dim }}>Practice money on live prices from Phoenix and Pacifica. Nothing is sent on chain.</Txt>
+        <Txt v="small" style={{ textAlign: 'center', marginTop: 22, paddingHorizontal: S.gutter, color: C.dim }}>Live prices from Phoenix and Pacifica.</Txt>
         {BUILDER ? (
           <Pressable onPress={() => router.push('/games/kit' as Href)} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 10, height: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
             <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Game kit: every piece these games are built from</Txt>

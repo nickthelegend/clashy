@@ -12,7 +12,7 @@ import { Sheet } from '@/ui/sheet';
 import { C, FONT } from '@/ui/tokens';
 import { ENGINE_ART } from '../art';
 import { POOLS, poolOf, type PoolKey } from '../feed';
-import { CATEGORIES, type Category, type GameDef } from '../types';
+import { CATEGORIES, QUIZ_ENGINES, QUIZ_LABEL, type Category, type GameDef } from '../types';
 import type { Line } from './api';
 import { lengthOf, usd } from './format';
 import { GS, GT } from './tokens';
@@ -70,7 +70,7 @@ export function GameCard({ g, w, onPress = () => openGame(g) }: { g: GameDef; w:
         {g.badge ? <Badge text={g.badge} /> : null}
       </Row>
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 18, letterSpacing: -0.4, color: g.tint, marginTop: 8 }}>{g.name}</Text>
-      <Txt v="small" color={GT.subCard} lines={2} style={{ marginTop: 2, lineHeight: 17, minHeight: 34 }}>{g.hook}</Txt>
+      <Txt v="small" color={GT.subCard} lines={2} style={{ marginTop: 2, lineHeight: 17, minHeight: 34 }}>{QUIZ_ENGINES.has(g.engine) ? QUIZ_LABEL : g.hook}</Txt>
       <View style={{ flex: 1 }} />
       <Row style={{ gap: 5, marginTop: 8, overflow: 'hidden' }}>
         <View style={{ backgroundColor: GT.chip, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" lines={1} color={C.ink} style={{ fontSize: 11, ...FONT.semi }}>{lengthOf(g)}</Txt></View>
