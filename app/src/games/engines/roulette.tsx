@@ -14,28 +14,15 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, PxChart, RolledPanel, StatTile, bellPrice, clampInt, fallbackSigma, fmtPx, fmtX, mktLine, phi, sigmaOf, tickerOf, usd, useClock, useRolled, above, inside, noTrade, absPct, mv, type GameApi, type Level, type Line, type Tick } from '../kit';
+import { Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, PxChart, RolledPanel, StatTile, bellPrice, clampInt, fallbackSigma, fmtPx, fmtX, mktLine, sigmaOf, tickerOf, usd, useClock, useRolled, above, inside, noTrade, absPct, mv, type GameApi, type Level, type Line, type Tick } from '../kit';
+
+import { rouletteTable } from '../odds';
 
 const NAMES = ['BIG DROP', 'DROP', 'DIP', 'RISE', 'JUMP', 'BIG JUMP'] as const;
-const Z_EDGES = [0.6, 1.5];
-/** The six slots for one round: the five edges (move fractions, ascending), each slot's chance and payout. */
-type Table = { sr: number; e: number[]; probs: number[]; pays: number[]; dp: number };
+type Table = ReturnType<typeof rouletteTable>;
 /** Gap between the strip's segments. */
 const SEG_GAP = 4;
 
-function tableOf(sigma: number, secs: number): Table {
-  const sr = sigma * Math.sqrt(Math.max(secs, 1));
-  const a = Z_EDGES[0]! * sr, b = Z_EDGES[1]! * sr;
-  // decimals of the percent: at least 3, more when the slots are tiny, so the inner edge keeps two digits
-  const dp = Math.max(3, Math.min(6, Math.ceil(-Math.log10(a * 100)) + 1));
-  const u = 10 ** -(dp + 2);
-  const round = (x: number) => Math.max(u, Math.round(x / u) * u);
-  const e1 = round(a), e2 = Math.max(round(b), e1 + u);
-  const p0 = phi(-e2 / sr), p1 = phi(-e1 / sr) - p0, p2 = 0.5 - phi(-e1 / sr);
-  const probs = [p0, p1, p2, p2, p1, p0];
-  const pays = probs.map((p) => Math.round(Math.min(50, 0.97 / Math.max(p, 1e-6)) * 10) / 10);
-  return { sr, e: [-e2, -e1, 0, e1, e2], probs, pays, dp };
-}
 const pctOf = (x: number, dp: number) => (x === 0 ? '0%' : `${x > 0 ? '+' : '−'}${(Math.abs(x) * 100).toFixed(dp)}%`);
 const payText = (m: number) => `${m.toFixed(1)}×`;
 function rangeText(t: Table, s: number) {
@@ -68,7 +55,7 @@ export default function Roulette({ g }: { g: GameApi }) {
   const placed = bets.reduce((a, b) => a + b, 0);
   const spare = chips - placed;
   // the slots, from this market's live volatility (locked at the spin)
-  const shownTable = table ?? (sym ? tableOf(sigmaOf(g.feed, sym, fallbackSigma(sym)), def.secs) : null);
+  const shownTable = table ?? (sym ? rouletteTable(sigmaOf(g.feed, sym, fallbackSigma(sym)), def.secs) : null);
 
   // the bell: the first price at or after it picks the slot
   useEffect(() => {

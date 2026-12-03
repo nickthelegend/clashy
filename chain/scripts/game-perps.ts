@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 const requireApp = createRequire(import.meta.url);
 const { GAMES } = requireApp('../../app/src/games/catalog.ts') as typeof import('../../app/src/games/catalog.ts');
 const { poolOf, fallbackSigma } = requireApp('../../app/src/games/pools.ts') as typeof import('../../app/src/games/pools.ts');
-const { evenBand, evenMove } = requireApp('../../app/src/games/odds.ts') as typeof import('../../app/src/games/odds.ts');
+const { evenBand, evenMove, rouletteTable } = requireApp('../../app/src/games/odds.ts') as typeof import('../../app/src/games/odds.ts');
 import type { TradeCall } from '../../app/src/games/kit/trade-call.ts';
 import type { GameDef } from '../../app/src/games/types.ts';
 const { perp, above, inside, quote, TRADE_MARKETS } = requireApp('../../app/src/games/kit/trade-call.ts') as typeof import('../../app/src/games/kit/trade-call.ts');
@@ -35,6 +35,9 @@ const [{ context, value: [account, vault] }, phoenix, pacifica, jupiter] = await
 ]);
 if (!account?.owner.equals(program) || !vault) throw new Error('Desk or house unavailable');
 const raw = new BorshAccountsCoder(idl).decode('Desk', account.data);
+if (TRADE_MARKETS.length !== raw.market_count || TRADE_MARKETS.some((m, i) => m.account !== raw.markets[i].toBase58())) {
+  throw new Error('Live desk market order differs from app trade markets');
+}
 const desk = { edgeBps: raw.edge_bps, maxMultBps: raw.max_mult_bps, volBps: raw.vol_bps, house: Number(vault.data.readBigUInt64LE(64)) };
 const { spotMints } = JSON.parse(readFileSync(file('../venues.json'), 'utf8'));
 
@@ -55,7 +58,19 @@ function calls(g: GameDef, sym: string): TradeCall[] {
     case 'updown': return directions();
     case 'guess': return p.mode === 'peak' ? [] : directions(0, 'above or below midpoint of the two guesses; sampled midpoint at entry');
     case 'range': return p.mode === 'side' ? directions(0, 'first-edge approximation') : band(1e4 * Math.max(.0002, (p.mode === 'bell' ? evenMove : evenBand)(.0001, secs)), 'inside the band at the bell');
-    case 'roulette': return [...directions(0, 'contiguous half-wheel'), ...band(.6 * s * 1e4, 'central or outer slots')];
+    case 'roulette': {
+      const { e } = rouletteTable(fallbackSigma(sym), secs);
+      const chips = Number(p.chips ?? 5);
+      const legs: TradeCall[] = directions(0, 'contiguous half-wheel');
+      for (let i = 0; i < e.length; i++) {
+        if (e[i] === 0) continue;
+        if (5 - i <= chips) legs.push(above(sym, 'yes', e[i] * 1e4, 'contiguous upper wheel slots'));
+        if (i + 1 <= chips) legs.push(above(sym, 'no', e[i] * 1e4, 'contiguous lower wheel slots'));
+      }
+      if (chips >= 2) legs.push(inside(sym, 'yes', e[3] * 1e4, 'two central slots'));
+      if (chips >= 4) legs.push(inside(sym, 'no', e[3] * 1e4, 'four outer slots'));
+      return legs;
+    }
     case 'tower': {
       const b = .4307 * s * 1e4, hard = p.mode === 'hard';
       return [above(sym, 'yes', hard ? b : -b, 'first floor'), above(sym, 'no', hard ? -b : b, 'first floor'), inside(sym, hard ? 'yes' : 'no', b, 'first floor')];

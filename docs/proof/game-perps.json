@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-03T14:03:51.123Z",
+ "asOf": "2026-12-03T14:29:03.626Z",
  "counts": {
   "perp": 32,
   "perp-partial": 17,
@@ -7,7 +7,7 @@
  },
  "stakeUsd": 10,
  "maxNotionalUsd": 250,
- "deskSlot": 529047879,
+ "deskSlot": 529054173,
  "desk": {
   "edgeBps": 300,
   "maxMultBps": 100000,
@@ -66,7 +66,12 @@
  "venueMarkets": {
   "phoenix": [
    {
-    "symbol": "CBRS",
+    "symbol": "AAVE",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "kBONK",
     "status": "active",
     "isolatedOnly": false
    },
@@ -76,112 +81,17 @@
     "isolatedOnly": false
    },
    {
-    "symbol": "FARTCOIN",
+    "symbol": "ASML",
     "status": "active",
     "isolatedOnly": false
    },
    {
-    "symbol": "VIRTUAL",
+    "symbol": "PUMP",
     "status": "active",
     "isolatedOnly": false
    },
    {
-    "symbol": "CRWV",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "ANSEM",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "OPEN",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "UNI",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "CRV",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "CRCL",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "LTC",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "ADA",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "QQQ",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "BP",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "KLAC",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "AAVE",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "HOOD",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "ENA",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "MORPHO",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "SOL",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "AMZN",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "MRNA",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "TAO",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "QCOM",
+    "symbol": "INTC",
     "status": "active",
     "isolatedOnly": false
    },
@@ -191,7 +101,227 @@
     "isolatedOnly": false
    },
    {
+    "symbol": "MON",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "COPPER",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
+    "symbol": "MRVL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "UNI",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "HOOD",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "ORCL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "TSM",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "SOL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "AVAX",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "SOXL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "FARTCOIN",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "AVGO",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "MORPHO",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "DELL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "GBPUSD",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "PLTR",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "COIN",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "BNB",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "BABA",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "IREN",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "LLY",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "FIL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "SILVER",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
+    "symbol": "NVDA",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "ADA",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "CRDO",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "JUP",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "RENDER",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "EURUSD",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "META",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "kPEPE",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "PONS",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
+    "symbol": "XRP",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "NEAR",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "SNOW",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "JTO",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "SNDK",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "ORE",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
     "symbol": "VVV",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "TAO",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "ANT",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "METADAO",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
+    "symbol": "SKR",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
+    "symbol": "STONK",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
+    "symbol": "MRNA",
     "status": "active",
     "isolatedOnly": false
    },
@@ -201,12 +331,77 @@
     "isolatedOnly": false
    },
    {
+    "symbol": "kSHIB",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "ARB",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "MET",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "ARM",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "USDJPY",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
     "symbol": "SPCX",
     "status": "active",
     "isolatedOnly": false
    },
    {
-    "symbol": "MSFT",
+    "symbol": "OPEN",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "SUI",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "MEGA",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "NFLX",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "NET",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "XLM",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "ENA",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "MSTR",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "NBIS",
     "status": "active",
     "isolatedOnly": false
    },
@@ -216,7 +411,7 @@
     "isolatedOnly": false
    },
    {
-    "symbol": "AERO",
+    "symbol": "SPY",
     "status": "active",
     "isolatedOnly": false
    },
@@ -231,297 +426,7 @@
     "isolatedOnly": false
    },
    {
-    "symbol": "META",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "XLM",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "MEGA",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "COPPER",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "EURUSD",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "RAY",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "ANT",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "BABA",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "STONK",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "MU",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "PANW",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "BNB",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "IREN",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "TSLA",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "AAPL",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "NBIS",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "NET",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "LLY",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "CRM",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "NFLX",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "FIL",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "NVDA",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "AMAT",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "COIN",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "SPY",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "MON",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "USDJPY",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "PONS",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "JUP",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "DRV",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "SKR",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "TRX",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "WLD",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "SOXL",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "WTIOIL",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "JTO",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "MSTR",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "PEARL",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "AVGO",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "IBM",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "GOOGL",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "kPEPE",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "DELL",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "ZEC",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "TXN",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "INTC",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "BTC",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "MET",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "CRWD",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "kBONK",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "TSM",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "ORE",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "FET",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "ORCL",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "PUMP",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "METADAO",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "ORCA",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "SNDK",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "CHIP",
+    "symbol": "AMZN",
     "status": "active",
     "isolatedOnly": false
    },
@@ -531,17 +436,17 @@
     "isolatedOnly": false
    },
    {
-    "symbol": "NEAR",
+    "symbol": "PANW",
     "status": "active",
     "isolatedOnly": false
    },
    {
-    "symbol": "SUI",
+    "symbol": "CRCL",
     "status": "active",
     "isolatedOnly": false
    },
    {
-    "symbol": "ZRO",
+    "symbol": "CRM",
     "status": "active",
     "isolatedOnly": false
    },
@@ -551,14 +456,39 @@
     "isolatedOnly": true
    },
    {
-    "symbol": "RENDER",
+    "symbol": "ZEC",
     "status": "active",
     "isolatedOnly": false
    },
    {
-    "symbol": "AVAX",
+    "symbol": "CRWV",
     "status": "active",
     "isolatedOnly": false
+   },
+   {
+    "symbol": "CHIP",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "IBM",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "LTC",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "AAPL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "WTIOIL",
+    "status": "active",
+    "isolatedOnly": true
    },
    {
     "symbol": "SHAZ",
@@ -566,52 +496,12 @@
     "isolatedOnly": false
    },
    {
-    "symbol": "ARB",
+    "symbol": "AERO",
     "status": "active",
     "isolatedOnly": false
    },
    {
-    "symbol": "LINK",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "CRDO",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "ARM",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "GBPUSD",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "XPL",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "SNOW",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "SILVER",
-    "status": "active",
-    "isolatedOnly": true
-   },
-   {
-    "symbol": "PLTR",
-    "status": "active",
-    "isolatedOnly": false
-   },
-   {
-    "symbol": "MRVL",
+    "symbol": "ORCA",
     "status": "active",
     "isolatedOnly": false
    },
@@ -621,9 +511,119 @@
     "isolatedOnly": false
    },
    {
-    "symbol": "kSHIB",
+    "symbol": "ZRO",
     "status": "active",
     "isolatedOnly": false
+   },
+   {
+    "symbol": "PEARL",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
+    "symbol": "TRX",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "LINK",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "FET",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "KLAC",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "MSFT",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "WLD",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "CRV",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "XPL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "DRV",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
+    "symbol": "QQQ",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "AMAT",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "BP",
+    "status": "active",
+    "isolatedOnly": true
+   },
+   {
+    "symbol": "CRWD",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "BTC",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "QCOM",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "RAY",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "CBRS",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "MU",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "GOOGL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "VIRTUAL",
+    "status": "active",
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "ANSEM",
+    "status": "active",
+    "isolatedOnly": true
    },
    {
     "symbol": "DOGE",
@@ -631,12 +631,12 @@
     "isolatedOnly": false
    },
    {
-    "symbol": "ASML",
+    "symbol": "TXN",
     "status": "active",
     "isolatedOnly": false
    },
    {
-    "symbol": "XRP",
+    "symbol": "TSLA",
     "status": "active",
     "isolatedOnly": false
    }
@@ -663,13 +663,6 @@
   ],
   "pacifica": [
    {
-    "symbol": "SOL",
-    "lotSize": 0.01,
-    "minOrderUsd": 10,
-    "maxLeverage": 20,
-    "isolatedOnly": false
-   },
-   {
     "symbol": "ETH",
     "lotSize": 0.0001,
     "minOrderUsd": 10,
@@ -681,6 +674,13 @@
     "lotSize": 0.00001,
     "minOrderUsd": 10,
     "maxLeverage": 50,
+    "isolatedOnly": false
+   },
+   {
+    "symbol": "SOL",
+    "lotSize": 0.01,
+    "minOrderUsd": 10,
+    "maxLeverage": 20,
     "isolatedOnly": false
    },
    {
@@ -2869,117 +2869,111 @@
    "secs": 0,
    "stakeUsd": 10,
    "pool": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "eligible": [],
    "excluded": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "status": "no-perp",
    "exceptions": [
@@ -2987,22 +2981,7 @@
    ],
    "markets": [
     {
-     "symbol": "neet",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CLAUDIA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CATE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "mihao",
+     "symbol": "CRIME",
      "variants": [],
      "reasons": []
     },
@@ -3012,17 +2991,12 @@
      "reasons": []
     },
     {
-     "symbol": "baton",
+     "symbol": "neet",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "jobcoin",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CBUCKS",
+     "symbol": "CATE",
      "variants": [],
      "reasons": []
     },
@@ -3032,32 +3006,7 @@
      "reasons": []
     },
     {
-     "symbol": "CRIME",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Cupsey",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "MARS",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "FIONA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Pois",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Fartcoin",
+     "symbol": "SAPLING",
      "variants": [],
      "reasons": []
     },
@@ -3067,32 +3016,52 @@
      "reasons": []
     },
     {
-     "symbol": "LaBRADOR",
+     "symbol": "CBUCKS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "goldcoin",
+     "symbol": "CLAUDIA",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Anza",
+     "symbol": "Pois",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Jellykit",
+     "symbol": "Buttcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "RWA",
+     "symbol": "jobcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "swarms",
+     "symbol": "mihao",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "CODEC",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Cupsey",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "MoonBoy",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "qFART",
      "variants": [],
      "reasons": []
     },
@@ -3102,12 +3071,27 @@
      "reasons": []
     },
     {
-     "symbol": "QST",
+     "symbol": "MARS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "ZEREBRO",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "swarms",
      "variants": [],
      "reasons": []
     },
     {
      "symbol": "JOB",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "QST",
      "variants": [],
      "reasons": []
     },
@@ -3127,6 +3111,11 @@
      "reasons": []
     },
     {
+     "symbol": "FIONA",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "OPEQ",
      "variants": [],
      "reasons": []
@@ -3137,22 +3126,12 @@
      "reasons": []
     },
     {
+     "symbol": "pwease",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "HODL",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "RKC",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "BlackBear",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Solve",
      "variants": [],
      "reasons": []
     },
@@ -3162,17 +3141,12 @@
      "reasons": []
     },
     {
+     "symbol": "BlackBear",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "KNOT",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "QI",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "WOJAK",
      "variants": [],
      "reasons": []
     },
@@ -3182,22 +3156,27 @@
      "reasons": []
     },
     {
+     "symbol": "QI",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Solve",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "LEVER",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "PRUNCE",
+     "symbol": "INO",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "BNKR",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "PQB",
+     "symbol": "fone",
      "variants": [],
      "reasons": []
     },
@@ -3207,12 +3186,12 @@
      "reasons": []
     },
     {
-     "symbol": "1DEV",
+     "symbol": "XERIS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "XERIS",
+     "symbol": "PQB",
      "variants": [],
      "reasons": []
     },
@@ -3222,27 +3201,7 @@
      "reasons": []
     },
     {
-     "symbol": "VEXLORE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KING",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Singularity",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "duh",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KINS",
+     "symbol": "BOBO",
      "variants": [],
      "reasons": []
     },
@@ -3252,7 +3211,27 @@
      "reasons": []
     },
     {
-     "symbol": "QUBIT",
+     "symbol": "VEXLORE",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KINS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KING",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "murph",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Singularity",
      "variants": [],
      "reasons": []
     }
@@ -3273,117 +3252,111 @@
    "secs": 0,
    "stakeUsd": 10,
    "pool": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "eligible": [],
    "excluded": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "status": "no-perp",
    "exceptions": [
@@ -3391,22 +3364,7 @@
    ],
    "markets": [
     {
-     "symbol": "neet",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CLAUDIA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CATE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "mihao",
+     "symbol": "CRIME",
      "variants": [],
      "reasons": []
     },
@@ -3416,17 +3374,12 @@
      "reasons": []
     },
     {
-     "symbol": "baton",
+     "symbol": "neet",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "jobcoin",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CBUCKS",
+     "symbol": "CATE",
      "variants": [],
      "reasons": []
     },
@@ -3436,32 +3389,7 @@
      "reasons": []
     },
     {
-     "symbol": "CRIME",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Cupsey",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "MARS",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "FIONA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Pois",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Fartcoin",
+     "symbol": "SAPLING",
      "variants": [],
      "reasons": []
     },
@@ -3471,32 +3399,52 @@
      "reasons": []
     },
     {
-     "symbol": "LaBRADOR",
+     "symbol": "CBUCKS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "goldcoin",
+     "symbol": "CLAUDIA",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Anza",
+     "symbol": "Pois",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Jellykit",
+     "symbol": "Buttcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "RWA",
+     "symbol": "jobcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "swarms",
+     "symbol": "mihao",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "CODEC",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Cupsey",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "MoonBoy",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "qFART",
      "variants": [],
      "reasons": []
     },
@@ -3506,12 +3454,27 @@
      "reasons": []
     },
     {
-     "symbol": "QST",
+     "symbol": "MARS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "ZEREBRO",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "swarms",
      "variants": [],
      "reasons": []
     },
     {
      "symbol": "JOB",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "QST",
      "variants": [],
      "reasons": []
     },
@@ -3531,6 +3494,11 @@
      "reasons": []
     },
     {
+     "symbol": "FIONA",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "OPEQ",
      "variants": [],
      "reasons": []
@@ -3541,22 +3509,12 @@
      "reasons": []
     },
     {
+     "symbol": "pwease",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "HODL",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "RKC",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "BlackBear",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Solve",
      "variants": [],
      "reasons": []
     },
@@ -3566,17 +3524,12 @@
      "reasons": []
     },
     {
+     "symbol": "BlackBear",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "KNOT",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "QI",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "WOJAK",
      "variants": [],
      "reasons": []
     },
@@ -3586,22 +3539,27 @@
      "reasons": []
     },
     {
+     "symbol": "QI",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Solve",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "LEVER",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "PRUNCE",
+     "symbol": "INO",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "BNKR",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "PQB",
+     "symbol": "fone",
      "variants": [],
      "reasons": []
     },
@@ -3611,12 +3569,12 @@
      "reasons": []
     },
     {
-     "symbol": "1DEV",
+     "symbol": "XERIS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "XERIS",
+     "symbol": "PQB",
      "variants": [],
      "reasons": []
     },
@@ -3626,27 +3584,7 @@
      "reasons": []
     },
     {
-     "symbol": "VEXLORE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KING",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Singularity",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "duh",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KINS",
+     "symbol": "BOBO",
      "variants": [],
      "reasons": []
     },
@@ -3656,7 +3594,27 @@
      "reasons": []
     },
     {
-     "symbol": "QUBIT",
+     "symbol": "VEXLORE",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KINS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KING",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "murph",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Singularity",
      "variants": [],
      "reasons": []
     }
@@ -3677,117 +3635,111 @@
    "secs": 0,
    "stakeUsd": 10,
    "pool": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "eligible": [],
    "excluded": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "status": "no-perp",
    "exceptions": [
@@ -3795,22 +3747,7 @@
    ],
    "markets": [
     {
-     "symbol": "neet",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CLAUDIA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CATE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "mihao",
+     "symbol": "CRIME",
      "variants": [],
      "reasons": []
     },
@@ -3820,17 +3757,12 @@
      "reasons": []
     },
     {
-     "symbol": "baton",
+     "symbol": "neet",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "jobcoin",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CBUCKS",
+     "symbol": "CATE",
      "variants": [],
      "reasons": []
     },
@@ -3840,32 +3772,7 @@
      "reasons": []
     },
     {
-     "symbol": "CRIME",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Cupsey",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "MARS",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "FIONA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Pois",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Fartcoin",
+     "symbol": "SAPLING",
      "variants": [],
      "reasons": []
     },
@@ -3875,32 +3782,52 @@
      "reasons": []
     },
     {
-     "symbol": "LaBRADOR",
+     "symbol": "CBUCKS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "goldcoin",
+     "symbol": "CLAUDIA",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Anza",
+     "symbol": "Pois",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Jellykit",
+     "symbol": "Buttcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "RWA",
+     "symbol": "jobcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "swarms",
+     "symbol": "mihao",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "CODEC",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Cupsey",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "MoonBoy",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "qFART",
      "variants": [],
      "reasons": []
     },
@@ -3910,12 +3837,27 @@
      "reasons": []
     },
     {
-     "symbol": "QST",
+     "symbol": "MARS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "ZEREBRO",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "swarms",
      "variants": [],
      "reasons": []
     },
     {
      "symbol": "JOB",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "QST",
      "variants": [],
      "reasons": []
     },
@@ -3935,6 +3877,11 @@
      "reasons": []
     },
     {
+     "symbol": "FIONA",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "OPEQ",
      "variants": [],
      "reasons": []
@@ -3945,22 +3892,12 @@
      "reasons": []
     },
     {
+     "symbol": "pwease",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "HODL",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "RKC",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "BlackBear",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Solve",
      "variants": [],
      "reasons": []
     },
@@ -3970,17 +3907,12 @@
      "reasons": []
     },
     {
+     "symbol": "BlackBear",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "KNOT",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "QI",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "WOJAK",
      "variants": [],
      "reasons": []
     },
@@ -3990,22 +3922,27 @@
      "reasons": []
     },
     {
+     "symbol": "QI",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Solve",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "LEVER",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "PRUNCE",
+     "symbol": "INO",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "BNKR",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "PQB",
+     "symbol": "fone",
      "variants": [],
      "reasons": []
     },
@@ -4015,12 +3952,12 @@
      "reasons": []
     },
     {
-     "symbol": "1DEV",
+     "symbol": "XERIS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "XERIS",
+     "symbol": "PQB",
      "variants": [],
      "reasons": []
     },
@@ -4030,27 +3967,7 @@
      "reasons": []
     },
     {
-     "symbol": "VEXLORE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KING",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Singularity",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "duh",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KINS",
+     "symbol": "BOBO",
      "variants": [],
      "reasons": []
     },
@@ -4060,7 +3977,27 @@
      "reasons": []
     },
     {
-     "symbol": "QUBIT",
+     "symbol": "VEXLORE",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KINS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KING",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "murph",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Singularity",
      "variants": [],
      "reasons": []
     }
@@ -4081,117 +4018,111 @@
    "secs": 0,
    "stakeUsd": 10,
    "pool": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "eligible": [],
    "excluded": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "status": "no-perp",
    "exceptions": [
@@ -4199,22 +4130,7 @@
    ],
    "markets": [
     {
-     "symbol": "neet",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CLAUDIA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CATE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "mihao",
+     "symbol": "CRIME",
      "variants": [],
      "reasons": []
     },
@@ -4224,17 +4140,12 @@
      "reasons": []
     },
     {
-     "symbol": "baton",
+     "symbol": "neet",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "jobcoin",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CBUCKS",
+     "symbol": "CATE",
      "variants": [],
      "reasons": []
     },
@@ -4244,32 +4155,7 @@
      "reasons": []
     },
     {
-     "symbol": "CRIME",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Cupsey",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "MARS",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "FIONA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Pois",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Fartcoin",
+     "symbol": "SAPLING",
      "variants": [],
      "reasons": []
     },
@@ -4279,32 +4165,52 @@
      "reasons": []
     },
     {
-     "symbol": "LaBRADOR",
+     "symbol": "CBUCKS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "goldcoin",
+     "symbol": "CLAUDIA",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Anza",
+     "symbol": "Pois",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Jellykit",
+     "symbol": "Buttcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "RWA",
+     "symbol": "jobcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "swarms",
+     "symbol": "mihao",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "CODEC",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Cupsey",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "MoonBoy",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "qFART",
      "variants": [],
      "reasons": []
     },
@@ -4314,12 +4220,27 @@
      "reasons": []
     },
     {
-     "symbol": "QST",
+     "symbol": "MARS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "ZEREBRO",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "swarms",
      "variants": [],
      "reasons": []
     },
     {
      "symbol": "JOB",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "QST",
      "variants": [],
      "reasons": []
     },
@@ -4339,6 +4260,11 @@
      "reasons": []
     },
     {
+     "symbol": "FIONA",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "OPEQ",
      "variants": [],
      "reasons": []
@@ -4349,22 +4275,12 @@
      "reasons": []
     },
     {
+     "symbol": "pwease",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "HODL",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "RKC",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "BlackBear",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Solve",
      "variants": [],
      "reasons": []
     },
@@ -4374,17 +4290,12 @@
      "reasons": []
     },
     {
+     "symbol": "BlackBear",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "KNOT",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "QI",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "WOJAK",
      "variants": [],
      "reasons": []
     },
@@ -4394,22 +4305,27 @@
      "reasons": []
     },
     {
+     "symbol": "QI",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Solve",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "LEVER",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "PRUNCE",
+     "symbol": "INO",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "BNKR",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "PQB",
+     "symbol": "fone",
      "variants": [],
      "reasons": []
     },
@@ -4419,12 +4335,12 @@
      "reasons": []
     },
     {
-     "symbol": "1DEV",
+     "symbol": "XERIS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "XERIS",
+     "symbol": "PQB",
      "variants": [],
      "reasons": []
     },
@@ -4434,27 +4350,7 @@
      "reasons": []
     },
     {
-     "symbol": "VEXLORE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KING",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Singularity",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "duh",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KINS",
+     "symbol": "BOBO",
      "variants": [],
      "reasons": []
     },
@@ -4464,7 +4360,27 @@
      "reasons": []
     },
     {
-     "symbol": "QUBIT",
+     "symbol": "VEXLORE",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KINS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KING",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "murph",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Singularity",
      "variants": [],
      "reasons": []
     }
@@ -4485,117 +4401,111 @@
    "secs": 0,
    "stakeUsd": 10,
    "pool": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "eligible": [],
    "excluded": [
-    "neet",
-    "CLAUDIA",
-    "CATE",
-    "mihao",
-    "PUMPCADE",
-    "baton",
-    "jobcoin",
-    "CBUCKS",
-    "ANSEM",
     "CRIME",
-    "Cupsey",
-    "MARS",
-    "FIONA",
-    "Pois",
-    "Fartcoin",
+    "PUMPCADE",
+    "neet",
+    "CATE",
+    "ANSEM",
+    "SAPLING",
     "DCTY",
-    "LaBRADOR",
-    "goldcoin",
-    "Anza",
-    "Jellykit",
-    "RWA",
-    "swarms",
+    "CBUCKS",
+    "CLAUDIA",
+    "Pois",
+    "Buttcoin",
+    "jobcoin",
+    "mihao",
+    "CODEC",
+    "Cupsey",
+    "MoonBoy",
+    "qFART",
     "PQC",
-    "QST",
+    "MARS",
+    "ZEREBRO",
+    "swarms",
     "JOB",
+    "QST",
     "q/acc",
     "ishoespeed",
     "2027",
+    "FIONA",
     "OPEQ",
     "DREGG",
+    "pwease",
     "HODL",
-    "RKC",
-    "BlackBear",
-    "Solve",
     "VAULT",
+    "BlackBear",
     "KNOT",
-    "QI",
-    "WOJAK",
     "BALUN",
+    "QI",
+    "Solve",
     "LEVER",
-    "PRUNCE",
-    "BNKR",
-    "PQB",
+    "INO",
+    "fone",
     "PAYDAY",
-    "1DEV",
     "XERIS",
+    "PQB",
     "FUNNY",
-    "VEXLORE",
-    "KING",
-    "Singularity",
-    "duh",
-    "KINS",
+    "BOBO",
     "TOYS",
-    "QUBIT"
+    "VEXLORE",
+    "KINS",
+    "KING",
+    "murph",
+    "Singularity"
    ],
    "status": "no-perp",
    "exceptions": [
@@ -4603,22 +4513,7 @@
    ],
    "markets": [
     {
-     "symbol": "neet",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CLAUDIA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CATE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "mihao",
+     "symbol": "CRIME",
      "variants": [],
      "reasons": []
     },
@@ -4628,17 +4523,12 @@
      "reasons": []
     },
     {
-     "symbol": "baton",
+     "symbol": "neet",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "jobcoin",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "CBUCKS",
+     "symbol": "CATE",
      "variants": [],
      "reasons": []
     },
@@ -4648,32 +4538,7 @@
      "reasons": []
     },
     {
-     "symbol": "CRIME",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Cupsey",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "MARS",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "FIONA",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Pois",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Fartcoin",
+     "symbol": "SAPLING",
      "variants": [],
      "reasons": []
     },
@@ -4683,32 +4548,52 @@
      "reasons": []
     },
     {
-     "symbol": "LaBRADOR",
+     "symbol": "CBUCKS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "goldcoin",
+     "symbol": "CLAUDIA",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Anza",
+     "symbol": "Pois",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "Jellykit",
+     "symbol": "Buttcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "RWA",
+     "symbol": "jobcoin",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "swarms",
+     "symbol": "mihao",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "CODEC",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Cupsey",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "MoonBoy",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "qFART",
      "variants": [],
      "reasons": []
     },
@@ -4718,12 +4603,27 @@
      "reasons": []
     },
     {
-     "symbol": "QST",
+     "symbol": "MARS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "ZEREBRO",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "swarms",
      "variants": [],
      "reasons": []
     },
     {
      "symbol": "JOB",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "QST",
      "variants": [],
      "reasons": []
     },
@@ -4743,6 +4643,11 @@
      "reasons": []
     },
     {
+     "symbol": "FIONA",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "OPEQ",
      "variants": [],
      "reasons": []
@@ -4753,22 +4658,12 @@
      "reasons": []
     },
     {
+     "symbol": "pwease",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "HODL",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "RKC",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "BlackBear",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Solve",
      "variants": [],
      "reasons": []
     },
@@ -4778,17 +4673,12 @@
      "reasons": []
     },
     {
+     "symbol": "BlackBear",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "KNOT",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "QI",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "WOJAK",
      "variants": [],
      "reasons": []
     },
@@ -4798,22 +4688,27 @@
      "reasons": []
     },
     {
+     "symbol": "QI",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Solve",
+     "variants": [],
+     "reasons": []
+    },
+    {
      "symbol": "LEVER",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "PRUNCE",
+     "symbol": "INO",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "BNKR",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "PQB",
+     "symbol": "fone",
      "variants": [],
      "reasons": []
     },
@@ -4823,12 +4718,12 @@
      "reasons": []
     },
     {
-     "symbol": "1DEV",
+     "symbol": "XERIS",
      "variants": [],
      "reasons": []
     },
     {
-     "symbol": "XERIS",
+     "symbol": "PQB",
      "variants": [],
      "reasons": []
     },
@@ -4838,27 +4733,7 @@
      "reasons": []
     },
     {
-     "symbol": "VEXLORE",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KING",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "Singularity",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "duh",
-     "variants": [],
-     "reasons": []
-    },
-    {
-     "symbol": "KINS",
+     "symbol": "BOBO",
      "variants": [],
      "reasons": []
     },
@@ -4868,7 +4743,27 @@
      "reasons": []
     },
     {
-     "symbol": "QUBIT",
+     "symbol": "VEXLORE",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KINS",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "KING",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "murph",
+     "variants": [],
+     "reasons": []
+    },
+    {
+     "symbol": "Singularity",
      "variants": [],
      "reasons": []
     }
@@ -35368,11 +35263,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "SOL",
+        "side": "yes",
+        "offsetBps": -7,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SOL",
+        "side": "long",
+        "notionalUsd": 110.48,
+        "approx": true,
+        "basis": "delta of a 11.05 USDC binary at sigma 0.064%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SOL",
+        "side": "no",
+        "offsetBps": -7,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SOL",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 79.46 USDC binary at sigma 0.064%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SOL",
+        "side": "yes",
+        "offsetBps": -3,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SOL",
+        "side": "long",
+        "notionalUsd": 140.28,
+        "approx": true,
+        "basis": "delta of a 14.03 USDC binary at sigma 0.064%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SOL",
+        "side": "no",
+        "offsetBps": -3,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SOL",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 31.44 USDC binary at sigma 0.064%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SOL",
+        "side": "yes",
+        "offsetBps": 3,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SOL",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 31.44 USDC binary at sigma 0.064%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SOL",
+        "side": "no",
+        "offsetBps": 3,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SOL",
+        "side": "short",
+        "notionalUsd": 140.28,
+        "approx": true,
+        "basis": "delta of a 14.03 USDC binary at sigma 0.064%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SOL",
+        "side": "yes",
+        "offsetBps": 7,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SOL",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 79.46 USDC binary at sigma 0.064%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SOL",
+        "side": "no",
+        "offsetBps": 7,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SOL",
+        "side": "short",
+        "notionalUsd": 110.48,
+        "approx": true,
+        "basis": "delta of a 11.05 USDC binary at sigma 0.064%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "SOL",
         "side": "yes",
         "bandBps": 3,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35389,7 +35436,7 @@
         "ticker": "SOL",
         "side": "no",
         "bandBps": 3,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35446,11 +35493,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "BTC",
+        "side": "yes",
+        "offsetBps": -3,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "BTC",
+        "side": "long",
+        "notionalUsd": 125.46,
+        "approx": true,
+        "basis": "delta of a 12.55 USDC binary at sigma 0.042%, capped at 10x the payout"
+       },
+       "sigma60Bps": 6
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "BTC",
+        "side": "no",
+        "offsetBps": -3,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "BTC",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 42.75 USDC binary at sigma 0.042%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 6
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "BTC",
+        "side": "yes",
+        "offsetBps": 3,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "BTC",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 42.75 USDC binary at sigma 0.042%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 6
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "BTC",
+        "side": "no",
+        "offsetBps": 3,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "BTC",
+        "side": "short",
+        "notionalUsd": 125.46,
+        "approx": true,
+        "basis": "delta of a 12.55 USDC binary at sigma 0.042%, capped at 10x the payout"
+       },
+       "sigma60Bps": 6
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "BTC",
         "side": "yes",
         "bandBps": 3,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35467,7 +35590,7 @@
         "ticker": "BTC",
         "side": "no",
         "bandBps": 3,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35479,7 +35602,10 @@
        "sigma60Bps": 6
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 96.0% chance is outside 5–95%",
+      "no fair odds: a 4.0% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "ETH",
@@ -35524,11 +35650,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "ETH",
+        "side": "yes",
+        "offsetBps": -7,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ETH",
+        "side": "long",
+        "notionalUsd": 110.48,
+        "approx": true,
+        "basis": "delta of a 11.05 USDC binary at sigma 0.064%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ETH",
+        "side": "no",
+        "offsetBps": -7,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ETH",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 79.46 USDC binary at sigma 0.064%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ETH",
+        "side": "yes",
+        "offsetBps": -3,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ETH",
+        "side": "long",
+        "notionalUsd": 140.28,
+        "approx": true,
+        "basis": "delta of a 14.03 USDC binary at sigma 0.064%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ETH",
+        "side": "no",
+        "offsetBps": -3,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ETH",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 31.44 USDC binary at sigma 0.064%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ETH",
+        "side": "yes",
+        "offsetBps": 3,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ETH",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 31.44 USDC binary at sigma 0.064%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ETH",
+        "side": "no",
+        "offsetBps": 3,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ETH",
+        "side": "short",
+        "notionalUsd": 140.28,
+        "approx": true,
+        "basis": "delta of a 14.03 USDC binary at sigma 0.064%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ETH",
+        "side": "yes",
+        "offsetBps": 7,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ETH",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 79.46 USDC binary at sigma 0.064%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ETH",
+        "side": "no",
+        "offsetBps": 7,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ETH",
+        "side": "short",
+        "notionalUsd": 110.48,
+        "approx": true,
+        "basis": "delta of a 11.05 USDC binary at sigma 0.064%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "ETH",
         "side": "yes",
         "bandBps": 3,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35545,7 +35823,7 @@
         "ticker": "ETH",
         "side": "no",
         "bandBps": 3,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35653,11 +35931,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "FARTCOIN",
+        "side": "yes",
+        "offsetBps": -25,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "FARTCOIN",
+        "side": "long",
+        "notionalUsd": 116.66,
+        "approx": true,
+        "basis": "delta of a 11.67 USDC binary at sigma 0.262%, capped at 10x the payout"
+       },
+       "sigma60Bps": 37
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "FARTCOIN",
+        "side": "no",
+        "offsetBps": -25,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "FARTCOIN",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 57.55 USDC binary at sigma 0.262%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 37
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "FARTCOIN",
+        "side": "yes",
+        "offsetBps": -10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "FARTCOIN",
+        "side": "long",
+        "notionalUsd": 149.36,
+        "approx": true,
+        "basis": "delta of a 14.94 USDC binary at sigma 0.262%, capped at 10x the payout"
+       },
+       "sigma60Bps": 37
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "FARTCOIN",
+        "side": "no",
+        "offsetBps": -10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "FARTCOIN",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 27.67 USDC binary at sigma 0.262%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 37
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "FARTCOIN",
+        "side": "yes",
+        "offsetBps": 10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "FARTCOIN",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 27.67 USDC binary at sigma 0.262%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 37
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "FARTCOIN",
+        "side": "no",
+        "offsetBps": 10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "FARTCOIN",
+        "side": "short",
+        "notionalUsd": 149.36,
+        "approx": true,
+        "basis": "delta of a 14.94 USDC binary at sigma 0.262%, capped at 10x the payout"
+       },
+       "sigma60Bps": 37
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "FARTCOIN",
+        "side": "yes",
+        "offsetBps": 25,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "FARTCOIN",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 57.55 USDC binary at sigma 0.262%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 37
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "FARTCOIN",
+        "side": "no",
+        "offsetBps": 25,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "FARTCOIN",
+        "side": "short",
+        "notionalUsd": 116.66,
+        "approx": true,
+        "basis": "delta of a 11.67 USDC binary at sigma 0.262%, capped at 10x the payout"
+       },
+       "sigma60Bps": 37
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "FARTCOIN",
         "side": "yes",
         "bandBps": 10,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35674,7 +36104,7 @@
         "ticker": "FARTCOIN",
         "side": "no",
         "bandBps": 10,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35731,11 +36161,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "kBONK",
+        "side": "yes",
+        "offsetBps": -25,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kBONK",
+        "side": "long",
+        "notionalUsd": 109.86000000000001,
+        "approx": true,
+        "basis": "delta of a 10.99 USDC binary at sigma 0.212%, capped at 10x the payout"
+       },
+       "sigma60Bps": 30
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kBONK",
+        "side": "no",
+        "offsetBps": -25,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kBONK",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 82.81 USDC binary at sigma 0.212%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 30
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kBONK",
+        "side": "yes",
+        "offsetBps": -10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kBONK",
+        "side": "long",
+        "notionalUsd": 142.05,
+        "approx": true,
+        "basis": "delta of a 14.21 USDC binary at sigma 0.212%, capped at 10x the payout"
+       },
+       "sigma60Bps": 30
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kBONK",
+        "side": "no",
+        "offsetBps": -10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kBONK",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 30.58 USDC binary at sigma 0.212%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 30
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kBONK",
+        "side": "yes",
+        "offsetBps": 10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kBONK",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 30.58 USDC binary at sigma 0.212%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 30
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kBONK",
+        "side": "no",
+        "offsetBps": 10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kBONK",
+        "side": "short",
+        "notionalUsd": 142.05,
+        "approx": true,
+        "basis": "delta of a 14.21 USDC binary at sigma 0.212%, capped at 10x the payout"
+       },
+       "sigma60Bps": 30
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kBONK",
+        "side": "yes",
+        "offsetBps": 25,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kBONK",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 82.81 USDC binary at sigma 0.212%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 30
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kBONK",
+        "side": "no",
+        "offsetBps": 25,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kBONK",
+        "side": "short",
+        "notionalUsd": 109.86000000000001,
+        "approx": true,
+        "basis": "delta of a 10.99 USDC binary at sigma 0.212%, capped at 10x the payout"
+       },
+       "sigma60Bps": 30
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "kBONK",
         "side": "yes",
         "bandBps": 10,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35752,7 +36334,7 @@
         "ticker": "kBONK",
         "side": "no",
         "bandBps": 10,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35809,11 +36391,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "kPEPE",
+        "side": "yes",
+        "offsetBps": -25,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kPEPE",
+        "side": "long",
+        "notionalUsd": 103.11999999999999,
+        "approx": true,
+        "basis": "delta of a 10.31 USDC binary at sigma 0.163%, capped at 10x the payout"
+       },
+       "sigma60Bps": 23
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kPEPE",
+        "side": "no",
+        "offsetBps": -25,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kPEPE",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.163%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 23
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kPEPE",
+        "side": "yes",
+        "offsetBps": -10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kPEPE",
+        "side": "long",
+        "notionalUsd": 132.18,
+        "approx": true,
+        "basis": "delta of a 13.22 USDC binary at sigma 0.163%, capped at 10x the payout"
+       },
+       "sigma60Bps": 23
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kPEPE",
+        "side": "no",
+        "offsetBps": -10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kPEPE",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 36.44 USDC binary at sigma 0.163%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 23
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kPEPE",
+        "side": "yes",
+        "offsetBps": 10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kPEPE",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 36.44 USDC binary at sigma 0.163%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 23
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kPEPE",
+        "side": "no",
+        "offsetBps": 10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kPEPE",
+        "side": "short",
+        "notionalUsd": 132.18,
+        "approx": true,
+        "basis": "delta of a 13.22 USDC binary at sigma 0.163%, capped at 10x the payout"
+       },
+       "sigma60Bps": 23
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kPEPE",
+        "side": "yes",
+        "offsetBps": 25,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kPEPE",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.163%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 23
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kPEPE",
+        "side": "no",
+        "offsetBps": 25,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kPEPE",
+        "side": "short",
+        "notionalUsd": 103.11999999999999,
+        "approx": true,
+        "basis": "delta of a 10.31 USDC binary at sigma 0.163%, capped at 10x the payout"
+       },
+       "sigma60Bps": 23
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "kPEPE",
         "side": "yes",
         "bandBps": 10,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35830,7 +36564,7 @@
         "ticker": "kPEPE",
         "side": "no",
         "bandBps": 10,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35887,11 +36621,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "kSHIB",
+        "side": "yes",
+        "offsetBps": -10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kSHIB",
+        "side": "long",
+        "notionalUsd": 124.54,
+        "approx": true,
+        "basis": "delta of a 12.45 USDC binary at sigma 0.134%, capped at 10x the payout"
+       },
+       "sigma60Bps": 19
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kSHIB",
+        "side": "no",
+        "offsetBps": -10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kSHIB",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 43.85 USDC binary at sigma 0.134%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 19
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kSHIB",
+        "side": "yes",
+        "offsetBps": 10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kSHIB",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 43.85 USDC binary at sigma 0.134%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 19
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "kSHIB",
+        "side": "no",
+        "offsetBps": 10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "kSHIB",
+        "side": "short",
+        "notionalUsd": 124.54,
+        "approx": true,
+        "basis": "delta of a 12.45 USDC binary at sigma 0.134%, capped at 10x the payout"
+       },
+       "sigma60Bps": 19
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "kSHIB",
         "side": "yes",
         "bandBps": 10,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35908,7 +36718,7 @@
         "ticker": "kSHIB",
         "side": "no",
         "bandBps": 10,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -35920,7 +36730,10 @@
        "sigma60Bps": 19
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 97.3% chance is outside 5–95%",
+      "no fair odds: a 2.7% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "PUMP",
@@ -35967,9 +36780,83 @@
         "basis": "delta of a 19.40 USDC binary at sigma 0.120%, capped at 10x the payout (Phoenix doesn't list WIF)"
        },
        "sigma60Bps": 17
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "WIF",
+        "side": "yes",
+        "offsetBps": -10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "WIF",
+        "side": "long",
+        "notionalUsd": 121.64999999999999,
+        "approx": true,
+        "basis": "delta of a 12.16 USDC binary at sigma 0.120%, capped at 10x the payout (Phoenix doesn't list WIF)"
+       },
+       "sigma60Bps": 17
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "WIF",
+        "side": "no",
+        "offsetBps": -10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "WIF",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 47.86 USDC binary at sigma 0.120%, capped at 10x the payout; capped at 250 USD (Phoenix doesn't list WIF)"
+       },
+       "sigma60Bps": 17
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "WIF",
+        "side": "yes",
+        "offsetBps": 10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "WIF",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 47.86 USDC binary at sigma 0.120%, capped at 10x the payout; capped at 250 USD (Phoenix doesn't list WIF)"
+       },
+       "sigma60Bps": 17
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "WIF",
+        "side": "no",
+        "offsetBps": 10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "WIF",
+        "side": "short",
+        "notionalUsd": 121.64999999999999,
+        "approx": true,
+        "basis": "delta of a 12.16 USDC binary at sigma 0.120%, capped at 10x the payout (Phoenix doesn't list WIF)"
+       },
+       "sigma60Bps": 17
       }
      ],
      "reasons": [
+      "no fair odds: a 98.1% chance is outside 5–95%",
+      "no fair odds: a 1.9% chance is outside 5–95%",
       "no Solana venue lists \"inside a band\" markets, and Phoenix has no cross-margin WIF perp to replicate it"
      ]
     },
@@ -36011,9 +36898,83 @@
         "basis": "delta of a 19.40 USDC binary at sigma 0.092%, capped at 10x the payout (Phoenix doesn't list PENGU)"
        },
        "sigma60Bps": 13
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PENGU",
+        "side": "yes",
+        "offsetBps": -10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "PENGU",
+        "side": "long",
+        "notionalUsd": 111.92,
+        "approx": true,
+        "basis": "delta of a 11.19 USDC binary at sigma 0.092%, capped at 10x the payout (Phoenix doesn't list PENGU)"
+       },
+       "sigma60Bps": 13
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PENGU",
+        "side": "no",
+        "offsetBps": -10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "PENGU",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 72.71 USDC binary at sigma 0.092%, capped at 10x the payout; capped at 250 USD (Phoenix doesn't list PENGU)"
+       },
+       "sigma60Bps": 13
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PENGU",
+        "side": "yes",
+        "offsetBps": 10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "PENGU",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 72.71 USDC binary at sigma 0.092%, capped at 10x the payout; capped at 250 USD (Phoenix doesn't list PENGU)"
+       },
+       "sigma60Bps": 13
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PENGU",
+        "side": "no",
+        "offsetBps": 10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "PENGU",
+        "side": "short",
+        "notionalUsd": 111.92,
+        "approx": true,
+        "basis": "delta of a 11.19 USDC binary at sigma 0.092%, capped at 10x the payout (Phoenix doesn't list PENGU)"
+       },
+       "sigma60Bps": 13
       }
      ],
      "reasons": [
+      "no fair odds: a 99.7% chance is outside 5–95%",
+      "no fair odds: a 0.3% chance is outside 5–95%",
       "no Solana venue lists \"inside a band\" markets, and Phoenix has no cross-margin PENGU perp to replicate it"
      ]
     },
@@ -36055,9 +37016,83 @@
         "basis": "delta of a 19.40 USDC binary at sigma 0.134%, capped at 10x the payout (Phoenix doesn't list TRUMP)"
        },
        "sigma60Bps": 19
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TRUMP",
+        "side": "yes",
+        "offsetBps": -10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "TRUMP",
+        "side": "long",
+        "notionalUsd": 124.54,
+        "approx": true,
+        "basis": "delta of a 12.45 USDC binary at sigma 0.134%, capped at 10x the payout (Phoenix doesn't list TRUMP)"
+       },
+       "sigma60Bps": 19
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TRUMP",
+        "side": "no",
+        "offsetBps": -10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "TRUMP",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 43.85 USDC binary at sigma 0.134%, capped at 10x the payout; capped at 250 USD (Phoenix doesn't list TRUMP)"
+       },
+       "sigma60Bps": 19
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TRUMP",
+        "side": "yes",
+        "offsetBps": 10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "TRUMP",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 43.85 USDC binary at sigma 0.134%, capped at 10x the payout; capped at 250 USD (Phoenix doesn't list TRUMP)"
+       },
+       "sigma60Bps": 19
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TRUMP",
+        "side": "no",
+        "offsetBps": 10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "TRUMP",
+        "side": "short",
+        "notionalUsd": 124.54,
+        "approx": true,
+        "basis": "delta of a 12.45 USDC binary at sigma 0.134%, capped at 10x the payout (Phoenix doesn't list TRUMP)"
+       },
+       "sigma60Bps": 19
       }
      ],
      "reasons": [
+      "no fair odds: a 97.3% chance is outside 5–95%",
+      "no fair odds: a 2.7% chance is outside 5–95%",
       "no Solana venue lists \"inside a band\" markets, and Phoenix has no cross-margin TRUMP perp to replicate it"
      ]
     },
@@ -36106,9 +37141,83 @@
         "basis": "delta of a 19.40 USDC binary at sigma 0.106%, capped at 10x the payout (Phoenix doesn't list USELESS)"
        },
        "sigma60Bps": 15
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USELESS",
+        "side": "yes",
+        "offsetBps": -10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "USELESS",
+        "side": "long",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.106%, capped at 10x the payout (Phoenix doesn't list USELESS)"
+       },
+       "sigma60Bps": 15
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USELESS",
+        "side": "no",
+        "offsetBps": -10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "USELESS",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.106%, capped at 10x the payout; capped at 250 USD (Phoenix doesn't list USELESS)"
+       },
+       "sigma60Bps": 15
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USELESS",
+        "side": "yes",
+        "offsetBps": 10,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "USELESS",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.106%, capped at 10x the payout; capped at 250 USD (Phoenix doesn't list USELESS)"
+       },
+       "sigma60Bps": 15
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USELESS",
+        "side": "no",
+        "offsetBps": 10,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "pacifica-perp",
+        "symbol": "USELESS",
+        "side": "short",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.106%, capped at 10x the payout (Phoenix doesn't list USELESS)"
+       },
+       "sigma60Bps": 15
       }
      ],
      "reasons": [
+      "no fair odds: a 99.4% chance is outside 5–95%",
+      "no fair odds: a 0.6% chance is outside 5–95%",
       "no Solana venue lists \"inside a band\" markets, and Phoenix has no cross-margin USELESS perp to replicate it"
      ]
     },
@@ -36155,6 +37264,10 @@
       }
      ],
      "reasons": [
+      "no fair odds: a 100.0% chance is outside 5–95%",
+      "no fair odds: a 0.0% chance is outside 5–95%",
+      "no fair odds: a 97.7% chance is outside 5–95%",
+      "no fair odds: a 2.3% chance is outside 5–95%",
       "no fair odds: a 95.5% chance is outside 5–95%",
       "no fair odds: a 4.5% chance is outside 5–95%"
      ]
@@ -36520,11 +37633,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "yes",
+        "offsetBps": -9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "HYPE",
+        "side": "long",
+        "notionalUsd": 103.93,
+        "approx": true,
+        "basis": "delta of a 10.39 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "no",
+        "offsetBps": -9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "HYPE",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "HYPE",
+        "side": "long",
+        "notionalUsd": 129.83,
+        "approx": true,
+        "basis": "delta of a 12.98 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "HYPE",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 38.35 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "HYPE",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 38.35 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "HYPE",
+        "side": "short",
+        "notionalUsd": 129.83,
+        "approx": true,
+        "basis": "delta of a 12.98 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "yes",
+        "offsetBps": 9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "HYPE",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "no",
+        "offsetBps": 9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "HYPE",
+        "side": "short",
+        "notionalUsd": 103.93,
+        "approx": true,
+        "basis": "delta of a 10.39 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "HYPE",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36541,7 +37806,7 @@
         "ticker": "HYPE",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36598,11 +37863,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "SUI",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SUI",
+        "side": "long",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.045%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SUI",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SUI",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.045%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SUI",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SUI",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.045%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "SUI",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "SUI",
+        "side": "short",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.045%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "SUI",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36619,7 +37960,7 @@
         "ticker": "SUI",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36631,7 +37972,10 @@
        "sigma60Bps": 9
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 98.8% chance is outside 5–95%",
+      "no fair odds: a 1.2% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "XRP",
@@ -36676,11 +38020,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "XRP",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "XRP",
+        "side": "long",
+        "notionalUsd": 106.76,
+        "approx": true,
+        "basis": "delta of a 10.68 USDC binary at sigma 0.035%, capped at 10x the payout"
+       },
+       "sigma60Bps": 7
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "XRP",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "XRP",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.035%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 7
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "XRP",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "XRP",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.035%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 7
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "XRP",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "XRP",
+        "side": "short",
+        "notionalUsd": 106.76,
+        "approx": true,
+        "basis": "delta of a 10.68 USDC binary at sigma 0.035%, capped at 10x the payout"
+       },
+       "sigma60Bps": 7
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "XRP",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36697,7 +38117,7 @@
         "ticker": "XRP",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36709,7 +38129,10 @@
        "sigma60Bps": 7
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 99.9% chance is outside 5–95%",
+      "no fair odds: a 0.1% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "DOGE",
@@ -36758,7 +38181,7 @@
         "ticker": "DOGE",
         "side": "yes",
         "bandBps": 7,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36775,7 +38198,7 @@
         "ticker": "DOGE",
         "side": "no",
         "bandBps": 7,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36787,7 +38210,12 @@
        "sigma60Bps": 8
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 100.0% chance is outside 5–95%",
+      "no fair odds: a 0.0% chance is outside 5–95%",
+      "no fair odds: a 96.0% chance is outside 5–95%",
+      "no fair odds: a 4.0% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "BNB",
@@ -36832,11 +38260,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "BNB",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "BNB",
+        "side": "long",
+        "notionalUsd": 106.76,
+        "approx": true,
+        "basis": "delta of a 10.68 USDC binary at sigma 0.030%, capped at 10x the payout"
+       },
+       "sigma60Bps": 6
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "BNB",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "BNB",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.030%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 6
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "BNB",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "BNB",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.030%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 6
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "BNB",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "BNB",
+        "side": "short",
+        "notionalUsd": 106.76,
+        "approx": true,
+        "basis": "delta of a 10.68 USDC binary at sigma 0.030%, capped at 10x the payout"
+       },
+       "sigma60Bps": 6
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "BNB",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36853,7 +38357,7 @@
         "ticker": "BNB",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36865,7 +38369,10 @@
        "sigma60Bps": 6
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 99.9% chance is outside 5–95%",
+      "no fair odds: a 0.1% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "AVAX",
@@ -36910,11 +38417,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "AVAX",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "AVAX",
+        "side": "long",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.045%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVAX",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "AVAX",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.045%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVAX",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "AVAX",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.045%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVAX",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "AVAX",
+        "side": "short",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.045%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "AVAX",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36931,7 +38514,7 @@
         "ticker": "AVAX",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -36943,7 +38526,10 @@
        "sigma60Bps": 9
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 98.8% chance is outside 5–95%",
+      "no fair odds: a 1.2% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "LINK",
@@ -36988,11 +38574,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "LINK",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "LINK",
+        "side": "long",
+        "notionalUsd": 123.07000000000001,
+        "approx": true,
+        "basis": "delta of a 12.31 USDC binary at sigma 0.055%, capped at 10x the payout"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "LINK",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "LINK",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 45.78 USDC binary at sigma 0.055%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "LINK",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "LINK",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 45.78 USDC binary at sigma 0.055%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "LINK",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "LINK",
+        "side": "short",
+        "notionalUsd": 123.07000000000001,
+        "approx": true,
+        "basis": "delta of a 12.31 USDC binary at sigma 0.055%, capped at 10x the payout"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "LINK",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37009,7 +38671,7 @@
         "ticker": "LINK",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37021,7 +38683,10 @@
        "sigma60Bps": 11
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 96.4% chance is outside 5–95%",
+      "no fair odds: a 3.6% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "NEAR",
@@ -37066,11 +38731,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "NEAR",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "NEAR",
+        "side": "long",
+        "notionalUsd": 123.07000000000001,
+        "approx": true,
+        "basis": "delta of a 12.31 USDC binary at sigma 0.055%, capped at 10x the payout"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NEAR",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "NEAR",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 45.78 USDC binary at sigma 0.055%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NEAR",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "NEAR",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 45.78 USDC binary at sigma 0.055%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NEAR",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "NEAR",
+        "side": "short",
+        "notionalUsd": 123.07000000000001,
+        "approx": true,
+        "basis": "delta of a 12.31 USDC binary at sigma 0.055%, capped at 10x the payout"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "NEAR",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37087,7 +38828,7 @@
         "ticker": "NEAR",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37099,7 +38840,10 @@
        "sigma60Bps": 11
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 96.4% chance is outside 5–95%",
+      "no fair odds: a 3.6% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "TAO",
@@ -37144,11 +38888,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "TAO",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "TAO",
+        "side": "long",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.045%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TAO",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "TAO",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.045%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TAO",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "TAO",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.045%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TAO",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "TAO",
+        "side": "short",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.045%, capped at 10x the payout"
+       },
+       "sigma60Bps": 9
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "TAO",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37165,7 +38985,7 @@
         "ticker": "TAO",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37177,7 +38997,10 @@
        "sigma60Bps": 9
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 98.8% chance is outside 5–95%",
+      "no fair odds: a 1.2% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "ZEC",
@@ -37222,11 +39045,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "ZEC",
+        "side": "yes",
+        "offsetBps": -9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ZEC",
+        "side": "long",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.090%, capped at 10x the payout"
+       },
+       "sigma60Bps": 18
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ZEC",
+        "side": "no",
+        "offsetBps": -9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ZEC",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.090%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 18
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ZEC",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ZEC",
+        "side": "long",
+        "notionalUsd": 144.49,
+        "approx": true,
+        "basis": "delta of a 14.45 USDC binary at sigma 0.090%, capped at 10x the payout"
+       },
+       "sigma60Bps": 18
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ZEC",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ZEC",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 29.51 USDC binary at sigma 0.090%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 18
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ZEC",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ZEC",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 29.51 USDC binary at sigma 0.090%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 18
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ZEC",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ZEC",
+        "side": "short",
+        "notionalUsd": 144.49,
+        "approx": true,
+        "basis": "delta of a 14.45 USDC binary at sigma 0.090%, capped at 10x the payout"
+       },
+       "sigma60Bps": 18
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ZEC",
+        "side": "yes",
+        "offsetBps": 9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ZEC",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.090%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 18
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ZEC",
+        "side": "no",
+        "offsetBps": 9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ZEC",
+        "side": "short",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.090%, capped at 10x the payout"
+       },
+       "sigma60Bps": 18
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "ZEC",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37243,7 +39218,7 @@
         "ticker": "ZEC",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37297,6 +39272,158 @@
         "basis": "delta of a 19.40 USDC binary at sigma 0.985%, capped at 10x the payout"
        },
        "sigma60Bps": 197
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "JUP",
+        "side": "yes",
+        "offsetBps": -9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "JUP",
+        "side": "long",
+        "notionalUsd": 180.88,
+        "approx": true,
+        "basis": "delta of a 18.09 USDC binary at sigma 0.985%, capped at 10x the payout"
+       },
+       "sigma60Bps": 197
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "JUP",
+        "side": "no",
+        "offsetBps": -9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "JUP",
+        "side": "short",
+        "notionalUsd": 209.16,
+        "approx": true,
+        "basis": "delta of a 20.92 USDC binary at sigma 0.985%, capped at 10x the payout"
+       },
+       "sigma60Bps": 197
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "JUP",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "JUP",
+        "side": "long",
+        "notionalUsd": 188,
+        "approx": true,
+        "basis": "delta of a 18.80 USDC binary at sigma 0.985%, capped at 10x the payout"
+       },
+       "sigma60Bps": 197
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "JUP",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "JUP",
+        "side": "short",
+        "notionalUsd": 200.38,
+        "approx": true,
+        "basis": "delta of a 20.04 USDC binary at sigma 0.985%, capped at 10x the payout"
+       },
+       "sigma60Bps": 197
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "JUP",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "JUP",
+        "side": "long",
+        "notionalUsd": 200.38,
+        "approx": true,
+        "basis": "delta of a 20.04 USDC binary at sigma 0.985%, capped at 10x the payout"
+       },
+       "sigma60Bps": 197
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "JUP",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "JUP",
+        "side": "short",
+        "notionalUsd": 188,
+        "approx": true,
+        "basis": "delta of a 18.80 USDC binary at sigma 0.985%, capped at 10x the payout"
+       },
+       "sigma60Bps": 197
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "JUP",
+        "side": "yes",
+        "offsetBps": 9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "JUP",
+        "side": "long",
+        "notionalUsd": 209.16,
+        "approx": true,
+        "basis": "delta of a 20.92 USDC binary at sigma 0.985%, capped at 10x the payout"
+       },
+       "sigma60Bps": 197
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "JUP",
+        "side": "no",
+        "offsetBps": 9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "JUP",
+        "side": "short",
+        "notionalUsd": 180.88,
+        "approx": true,
+        "basis": "delta of a 18.09 USDC binary at sigma 0.985%, capped at 10x the payout"
+       },
+       "sigma60Bps": 197
       }
      ],
      "reasons": [
@@ -37347,11 +39474,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "ENA",
+        "side": "yes",
+        "offsetBps": -9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ENA",
+        "side": "long",
+        "notionalUsd": 111.55,
+        "approx": true,
+        "basis": "delta of a 11.15 USDC binary at sigma 0.080%, capped at 10x the payout"
+       },
+       "sigma60Bps": 16
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ENA",
+        "side": "no",
+        "offsetBps": -9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ENA",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 74.32 USDC binary at sigma 0.080%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 16
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ENA",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ENA",
+        "side": "long",
+        "notionalUsd": 140.28,
+        "approx": true,
+        "basis": "delta of a 14.03 USDC binary at sigma 0.080%, capped at 10x the payout"
+       },
+       "sigma60Bps": 16
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ENA",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ENA",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 31.44 USDC binary at sigma 0.080%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 16
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ENA",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ENA",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 31.44 USDC binary at sigma 0.080%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 16
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ENA",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ENA",
+        "side": "short",
+        "notionalUsd": 140.28,
+        "approx": true,
+        "basis": "delta of a 14.03 USDC binary at sigma 0.080%, capped at 10x the payout"
+       },
+       "sigma60Bps": 16
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ENA",
+        "side": "yes",
+        "offsetBps": 9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ENA",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 74.32 USDC binary at sigma 0.080%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 16
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ENA",
+        "side": "no",
+        "offsetBps": 9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ENA",
+        "side": "short",
+        "notionalUsd": 111.55,
+        "approx": true,
+        "basis": "delta of a 11.15 USDC binary at sigma 0.080%, capped at 10x the payout"
+       },
+       "sigma60Bps": 16
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "ENA",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37368,7 +39647,7 @@
         "ticker": "ENA",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37425,11 +39704,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "LTC",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "LTC",
+        "side": "long",
+        "notionalUsd": 106.76,
+        "approx": true,
+        "basis": "delta of a 10.68 USDC binary at sigma 0.035%, capped at 10x the payout"
+       },
+       "sigma60Bps": 7
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "LTC",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "LTC",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.035%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 7
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "LTC",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "LTC",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.035%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 7
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "LTC",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "LTC",
+        "side": "short",
+        "notionalUsd": 106.76,
+        "approx": true,
+        "basis": "delta of a 10.68 USDC binary at sigma 0.035%, capped at 10x the payout"
+       },
+       "sigma60Bps": 7
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "LTC",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37446,7 +39801,7 @@
         "ticker": "LTC",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37458,7 +39813,10 @@
        "sigma60Bps": 7
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 99.9% chance is outside 5–95%",
+      "no fair odds: a 0.1% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "ADA",
@@ -37503,11 +39861,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "ADA",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ADA",
+        "side": "long",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.040%, capped at 10x the payout"
+       },
+       "sigma60Bps": 8
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ADA",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ADA",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.040%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 8
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ADA",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ADA",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 61.14 USDC binary at sigma 0.040%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 8
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ADA",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ADA",
+        "side": "short",
+        "notionalUsd": 115.28,
+        "approx": true,
+        "basis": "delta of a 11.53 USDC binary at sigma 0.040%, capped at 10x the payout"
+       },
+       "sigma60Bps": 8
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "ADA",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37524,7 +39958,7 @@
         "ticker": "ADA",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37536,7 +39970,10 @@
        "sigma60Bps": 8
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 98.8% chance is outside 5–95%",
+      "no fair odds: a 1.2% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "AAVE",
@@ -37581,11 +40018,87 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "AAVE",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "AAVE",
+        "side": "long",
+        "notionalUsd": 123.07000000000001,
+        "approx": true,
+        "basis": "delta of a 12.31 USDC binary at sigma 0.055%, capped at 10x the payout"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAVE",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "AAVE",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 45.78 USDC binary at sigma 0.055%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAVE",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "AAVE",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 45.78 USDC binary at sigma 0.055%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAVE",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "AAVE",
+        "side": "short",
+        "notionalUsd": 123.07000000000001,
+        "approx": true,
+        "basis": "delta of a 12.31 USDC binary at sigma 0.055%, capped at 10x the payout"
+       },
+       "sigma60Bps": 11
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "AAVE",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37602,7 +40115,7 @@
         "ticker": "AAVE",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37614,7 +40127,10 @@
        "sigma60Bps": 11
       }
      ],
-     "reasons": []
+     "reasons": [
+      "no fair odds: a 96.4% chance is outside 5–95%",
+      "no fair odds: a 3.6% chance is outside 5–95%"
+     ]
     },
     {
      "symbol": "UNI",
@@ -37659,11 +40175,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "UNI",
+        "side": "yes",
+        "offsetBps": -9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "UNI",
+        "side": "long",
+        "notionalUsd": 103.93,
+        "approx": true,
+        "basis": "delta of a 10.39 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "UNI",
+        "side": "no",
+        "offsetBps": -9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "UNI",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "UNI",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "UNI",
+        "side": "long",
+        "notionalUsd": 129.83,
+        "approx": true,
+        "basis": "delta of a 12.98 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "UNI",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "UNI",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 38.35 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "UNI",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "UNI",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 38.35 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "UNI",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "UNI",
+        "side": "short",
+        "notionalUsd": 129.83,
+        "approx": true,
+        "basis": "delta of a 12.98 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "UNI",
+        "side": "yes",
+        "offsetBps": 9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "UNI",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "UNI",
+        "side": "no",
+        "offsetBps": 9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "UNI",
+        "side": "short",
+        "notionalUsd": 103.93,
+        "approx": true,
+        "basis": "delta of a 10.39 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "UNI",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37680,7 +40348,7 @@
         "ticker": "UNI",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37737,11 +40405,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "RENDER",
+        "side": "yes",
+        "offsetBps": -9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "RENDER",
+        "side": "long",
+        "notionalUsd": 103.93,
+        "approx": true,
+        "basis": "delta of a 10.39 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "RENDER",
+        "side": "no",
+        "offsetBps": -9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "RENDER",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "RENDER",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "RENDER",
+        "side": "long",
+        "notionalUsd": 129.83,
+        "approx": true,
+        "basis": "delta of a 12.98 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "RENDER",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "RENDER",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 38.35 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "RENDER",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "RENDER",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 38.35 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "RENDER",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "RENDER",
+        "side": "short",
+        "notionalUsd": 129.83,
+        "approx": true,
+        "basis": "delta of a 12.98 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "RENDER",
+        "side": "yes",
+        "offsetBps": 9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "RENDER",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 100.00 USDC binary at sigma 0.060%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "RENDER",
+        "side": "no",
+        "offsetBps": 9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "RENDER",
+        "side": "short",
+        "notionalUsd": 103.93,
+        "approx": true,
+        "basis": "delta of a 10.39 USDC binary at sigma 0.060%, capped at 10x the payout"
+       },
+       "sigma60Bps": 12
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "RENDER",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37758,7 +40578,7 @@
         "ticker": "RENDER",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37815,11 +40635,163 @@
       },
       {
        "call": {
+        "kind": "above",
+        "ticker": "ONDO",
+        "side": "yes",
+        "offsetBps": -9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ONDO",
+        "side": "long",
+        "notionalUsd": 107.71000000000001,
+        "approx": true,
+        "basis": "delta of a 10.77 USDC binary at sigma 0.070%, capped at 10x the payout"
+       },
+       "sigma60Bps": 14
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ONDO",
+        "side": "no",
+        "offsetBps": -9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ONDO",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 97.45 USDC binary at sigma 0.070%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 14
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ONDO",
+        "side": "yes",
+        "offsetBps": -4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ONDO",
+        "side": "long",
+        "notionalUsd": 135.5,
+        "approx": true,
+        "basis": "delta of a 13.55 USDC binary at sigma 0.070%, capped at 10x the payout"
+       },
+       "sigma60Bps": 14
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ONDO",
+        "side": "no",
+        "offsetBps": -4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ONDO",
+        "side": "short",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 34.13 USDC binary at sigma 0.070%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 14
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ONDO",
+        "side": "yes",
+        "offsetBps": 4,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ONDO",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 34.13 USDC binary at sigma 0.070%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 14
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ONDO",
+        "side": "no",
+        "offsetBps": 4,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ONDO",
+        "side": "short",
+        "notionalUsd": 135.5,
+        "approx": true,
+        "basis": "delta of a 13.55 USDC binary at sigma 0.070%, capped at 10x the payout"
+       },
+       "sigma60Bps": 14
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ONDO",
+        "side": "yes",
+        "offsetBps": 9,
+        "why": "contiguous upper wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ONDO",
+        "side": "long",
+        "notionalUsd": 250,
+        "approx": true,
+        "basis": "delta of a 97.45 USDC binary at sigma 0.070%, capped at 10x the payout; capped at 250 USD"
+       },
+       "sigma60Bps": 14
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ONDO",
+        "side": "no",
+        "offsetBps": 9,
+        "why": "contiguous lower wheel slots"
+       },
+       "route": {
+        "venue": "phoenix-perp",
+        "hedge": true,
+        "symbol": "ONDO",
+        "side": "short",
+        "notionalUsd": 107.71000000000001,
+        "approx": true,
+        "basis": "delta of a 10.77 USDC binary at sigma 0.070%, capped at 10x the payout"
+       },
+       "sigma60Bps": 14
+      },
+      {
+       "call": {
         "kind": "inside",
         "ticker": "ONDO",
         "side": "yes",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "two central slots"
        },
        "route": {
         "venue": "phoenix-delta",
@@ -37836,7 +40808,7 @@
         "ticker": "ONDO",
         "side": "no",
         "bandBps": 4,
-        "why": "central or outer slots"
+        "why": "four outer slots"
        },
        "route": {
         "venue": "phoenix-delta",
