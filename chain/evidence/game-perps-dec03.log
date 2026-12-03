@@ -30,3 +30,166 @@ test at tests/game-perps.test.ts:1:1885
     operator: 'strictEqual',
     diff: 'simple'
   }
+(node:49859) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+onboarder EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z perm 6UCimUpRW2CGh3ESJm3S59c4WcCaVLYcpPPbbrfX2nzr {"permissionAuthority":"8wTcJdg4Xw3wnvmBu7Sokn3c2UnnHUhuB5g9sfeCMidR","delegatedKey":"EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z","permission":"16","expiresAtTimestamp":"0","allowedSignerActions":"95842"}
+permission delegatedKey offset 40 -> our PDA GKVJhnc6mYtNt9EUHyA47UfF5MYqLMJrevpeJbibazVy
+hedge of a 10x SOL long on 5 USDC: long 50 USD = 75 lots
+buy 75 lots = 0.75 SOL @~ 66.550 limit 67.215 close limit 65.875
+global config ackRestart 246464040n -> 0n
+accounts 74 written 58 MB 4.1 programs [
+  'EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih',
+  'EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy',
+  'F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W'
+] missing (created by the flows?) [
+  'GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS',
+  '7cjNNV4N1rwT7LTuVMRKk9Tv6pJxRMTf3wiEZ8wLJ9er',
+  '2ztsLZBFGc257hvvFBkQYWDZPxq8ZWPGzkYFK5zDmExJ',
+  '4oBGZ7n3iUx4VXiWyBaXhyzRXJrW5yEodsiir4pCLRWs',
+  '8FMYWQKijM3j2gXNc2V1JZhzs58nn3JkyB17476N67zU',
+  '7THzWnCPockUYhu5GKugV7LhxGEqYg5PThL9EBccL9hC',
+  'A3JXezWMv77st3oBjQGr9wXTJxXHCjiDAAi8GzcezUwY',
+  '6ehMNQe7w7jFr9mu5BY2wcA4zTvgajFdW3p4wKWJikDt',
+  'D8Ponz2ptepAuPV9cmeHZWaFughGnpLLcWp4VbMeareU',
+  '8wPXyZBXM69gVbnhFvfAUsjzD2d8Qx6S5tcY8JGtwN7e',
+  '8R6LC88kkvAzZheuQ2GdLA8FiwJ1GZukrnBRYakr8Jqr',
+  'DR1AfrGoCF7eZaFGhmmjVmyAm7Rmehrkb8YLpx5KoVj',
+  'AbwhfMSUuCtqornSd98b8tgeMoG8UoHnYhcjct3Jzojd',
+  'EiMeBoVkHmV7m2nq1XxZ5JK2H762RMaupjZKEPQUzWTY',
+  'GpgDHJfQSGoKgv2KBKVqwQ9cDyzhLGcpMT6VeHfi8yVy',
+  '6x6xvm5khuTYzfjEU3uGVkyBmqBdA7o8XTjmraugCRZw',
+  'A3sna9NA3f5PZvha4RVxycygH8qUWqgPDe4X9AfhC9HS',
+  'Cyg8afUUrVG7QqeGhTSio6okismeMj7zrSV9MeTeAwUj',
+  'DXXox5zATknencwtmJ2vgY8FGRff8Ec56si3UbS62riG',
+  'EUSMo6iFKsRHSFGLZtSfzEq5LGVqSSupECYTxUVvync1',
+  'BoiYCuq4LZLeCpuLb5kME4b1PxkSib2Dfb3Fyeujiu4C',
+  '4XjL92s3ZZ8wJtT2ZtiRzPDUpqiytUXLWncirjsqfH19',
+  'FhX7TcBgVsnPGreUGyTUH6YVqbq8yuJ7614irv7zdWbd',
+  '76Mt7QhTE1kar6MeETGtDj9pWWFvZzwedgNHq2W7knrN',
+  'cPUZWax43HUSti3C5byBFEMzUAoG2yHM1hQsjAdpMBq',
+  '5gZ3HsXnSF24FYy6LaEx8sBKFGmcQwsNhhDbb9KY9bKf',
+  '6wBmYhreJSERyS7mcETFvW9wftfAhzJC64hkRRBeF1TP',
+  '8gcpunzw8vvbjxTahxvZB3aAhqu9vRRvk5LGfox9mhSQ',
+  '7kApvwH4jcUSoz8UMq2HEwyqzbBXUAtcGQCj8v6E4k1C',
+  '8x6fx8DotJ3PgR9DWYkyLvvM6NVChKEW6Ae48pLCU6cp',
+  'CYsf5Pen3tszzcNRJRBn6tz3iptwGpo4dCv4uP6o3Hu1',
+  'Hqeu5e6eMZghRRiqJSvkEyJSYTRxy1oeitoHSDbMs8WZ',
+  'BcNc5UgcKSbRafohTA74axmHdjLaGtUhhmrX6xHY5cUp',
+  'EehukQ3bYvPsL2A2wJ6spNv4kPoiyjfa236NUJEFMw9w',
+  '9LnEfneFyKTcbq49JdSZJQwTQewr47PRZ3DmjcKJD23b',
+  '6NTSBYXfowSFEKXHcmx5sikSr5XvRhFnhdVTETp9Kmch',
+  '5iUu6SRTtbZZqNxBnUDLDH92jJUXw2EYsEq8PVGgs3oz',
+  'CjP9vVyHrCuPZeiFmZssBMzkKZ2Q24rhywPkPC3sFgio',
+  'EXbki5yUmCPJvzyNAhdQnLN1mKHqDz8goeDE9TgNdvK6',
+  'FWKn22FCto5sCgQKZuDK8xB6zE92DhkEZYSYvBuqxtdU',
+  '8pGJSnmQbEDmoQrUqnvu3bacRrXi8y99UbJCoqzdvhBS',
+  'BaZKR7KELERfx1VtQVTpaTXBsGxuLK3LFjxCWNVc1bge',
+  'D129bRHt8dUj35oYvjoozsE5eYsvCLW5LhcxMobyGYP5',
+  '5GEtKrUzj543z1wdXSjvV8jP5Mjo6uTpmB3b3U7RSFQS',
+  'J5wz5hH5qdHqDz2Hw3qPD27ZFdzsBbuCNn1rqrKBiizY',
+  'DqSGZPWyR4CWU6a7yFbd9arxTYEpFM98H3hySvYrLwkD',
+  'DbQpFK331TVg8z1NaCj7Y9f1HoRXnE7yJRtGDRVDE89V',
+  '2aDoYFWTPDfcD9x5jG9oW599RT2ieV3gxicxLRF1yibC',
+  '7w7zGGwtFexUfEqCpJdUoaXkLexPWxxmFg8TDcE5NDiT',
+  'DDFGqQpdYWBmnPAVwz61MvBDBzzyaHAwUkcTbT7oU28s',
+  'JHAbmTWvkmwKPXaZ6aJMbfhrVow9Lhck6EgYbtHyiPq',
+  'ArGqqPuafdVA761eMzTZNq2QqQqTWTMwrTEswbHCy7Wk',
+  '8hoy37hPd6MoTrrZJjsrVoAPuqhcSmVRnc7ivUo88dUY',
+  '87Q1Cy4TVnwfvfdGUXUtMuTfuWUQ3hwd4sAVKdNgchgg'
+] slot 477012527
+(node:50396) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+pump-or-dump failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+mystery-meme failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+moon-touch failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+dump-dodge failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+liq-line failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+knockout failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+pyramid failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+flip failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+leverage-ladder failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+safe-zone failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+target-tap failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+range-break failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+double-down failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+wick-dodger failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+micro-scalp failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+liq-hunt failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+side-switch failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+max-pain failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+rocket failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+tightrope failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+breakout failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+coin-call failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+mystery-box failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+hot-streak failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+daily-gauntlet failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+chain-gang failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+relay-race failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+price-is-close failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+moonshot failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+hot-potato failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+streak-ladder failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+double-or-nothing failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+wildcard failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+price-tower failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+perp-tower failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+move-roulette failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+meme-roulette failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+quick-spin failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+path-pick failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+triple-path failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+meme-path failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+exit-plan failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+meme-timer failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+stock-timer failed Phoenix build-register-ixs HTTP 429: {"error":"rate_limited"}
+time-bomb failed GET [endpoint omitted] failed with HTTP 429
+{"error":"rate_limited"}
+vol-volley failed Band delta never reached a tradable lot on the fork during this round
+rug-radar failed {"signature":"3Jg7X6mPbZgmj7GNHY6v4xsQJUG3MgDDo48KvkBifSKKGC9E5Fa7PQLmkEfrfyHSr6KMfDpfRgEPddQbF7bzh6pS","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: 2ztsLZBFGc257hvvFBkQYWDZPxq8ZWPGzkYFK5zDmExJ","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2972 base lots, Min quote: 1 quote lots, Filled base: 38 base lots, Filled quote: 3192402 quote lots"]}
+diamond-duel failed {"signature":"5JPxRTX7gCsAqKdrweV9CkKqRqR5gqvWca5UjFm4Zv1xVmZyoq7uG7VbnKi3VS1824t8kKYRdxQ6j37up9LSEbnJ","error":{"InstructionError":[1,{"Custom":24578}]},"logs":["Program log: Phoenix Eternal: Place Market Order","Program log: Attempting to add position to trader","Program log: D8Ponz2ptepAuPV9cmeHZWaFughGnpLLcWp4VbMeareU","Program log: Successfully added position to selected trader","Program log: Failed to perform MatchingEngine::place_order","Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2972 base lots, Min quote: 1 quote lots, Filled base: 38 base lots, Filled quote: 3192402 quote lots"]}
+✖ game round venue proofs (122495.777958ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 125195.925
+
+✖ failing tests:
+
+test at tests/game-perps.test.ts:1:4622
+✖ game round venue proofs (122495.777958ms)
+  AssertionError [ERR_ASSERTION]: 46 shared runs incomplete; see per-game errors
+  
+  46 !== 0
+  
+      at TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/game-perps.test.ts:196:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 46,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,28 @@
+{
+  "game": "double-down",
+  "time": "2026-12-03T14:57:30.073Z",
+  "sharedRun": "double-down",
+  "engine": "addonce",
+  "durationSeconds": 75,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "perp",
+    "ticker": "HYPE",
+    "side": "long",
+    "lev": 100,
+    "why": "initial leveraged side to the bell",
+    "approx": true
+  },
+  "venue": "phoenix-perp",
+  "market": "HYPE",
+  "side": "long",
+  "notionalUsd": 250,
+  "open": null,
+  "position": null,
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "forkedFromSlot": 477012527,
+  "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}",
+  "attemptedMethod": "fork"
+}

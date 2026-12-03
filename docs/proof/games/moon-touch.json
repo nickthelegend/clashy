@@ -1,0 +1,27 @@
+{
+  "game": "moon-touch",
+  "time": "2026-12-03T14:57:24.905Z",
+  "sharedRun": "moon-touch",
+  "engine": "touch",
+  "durationSeconds": 60,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "above",
+    "ticker": "FARTCOIN",
+    "side": "yes",
+    "offsetBps": 10,
+    "why": "upper target at bell"
+  },
+  "venue": "phoenix-perp",
+  "market": "FARTCOIN",
+  "side": "long",
+  "notionalUsd": 246.38000000000002,
+  "open": null,
+  "position": null,
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "forkedFromSlot": 477012527,
+  "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}",
+  "attemptedMethod": "fork"
+}

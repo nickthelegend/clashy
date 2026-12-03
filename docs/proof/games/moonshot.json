@@ -1,0 +1,27 @@
+{
+  "game": "moonshot",
+  "time": "2026-12-03T14:57:37.138Z",
+  "sharedRun": "moonshot",
+  "engine": "touch",
+  "durationSeconds": 120,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "above",
+    "ticker": "HYPE",
+    "side": "yes",
+    "offsetBps": 8,
+    "why": "upper target at bell"
+  },
+  "venue": "phoenix-perp",
+  "market": "HYPE",
+  "side": "long",
+  "notionalUsd": 250,
+  "open": null,
+  "position": null,
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "forkedFromSlot": 477012527,
+  "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}",
+  "attemptedMethod": "fork"
+}

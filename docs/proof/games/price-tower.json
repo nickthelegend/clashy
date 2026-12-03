@@ -1,0 +1,27 @@
+{
+  "game": "price-tower",
+  "time": "2026-12-03T14:57:39.650Z",
+  "sharedRun": "price-tower",
+  "engine": "tower",
+  "durationSeconds": 10,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "above",
+    "ticker": "SOL",
+    "side": "yes",
+    "offsetBps": -1,
+    "why": "first floor"
+  },
+  "venue": "phoenix-perp",
+  "market": "SOL",
+  "side": "long",
+  "notionalUsd": 153.89,
+  "open": null,
+  "position": null,
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "forkedFromSlot": 477012527,
+  "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}",
+  "attemptedMethod": "fork"
+}

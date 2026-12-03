@@ -1,0 +1,28 @@
+{
+  "game": "pyramid",
+  "time": "2026-12-03T14:57:26.915Z",
+  "sharedRun": "pyramid",
+  "engine": "addonce",
+  "durationSeconds": 120,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "perp",
+    "ticker": "SOL",
+    "side": "long",
+    "lev": 100,
+    "why": "initial leveraged side to the bell",
+    "approx": true
+  },
+  "venue": "phoenix-perp",
+  "market": "SOL",
+  "side": "long",
+  "notionalUsd": 250,
+  "open": null,
+  "position": null,
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "forkedFromSlot": 477012527,
+  "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}",
+  "attemptedMethod": "fork"
+}

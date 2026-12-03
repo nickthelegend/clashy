@@ -1,0 +1,27 @@
+{
+  "game": "safe-zone",
+  "time": "2026-12-03T14:57:28.562Z",
+  "sharedRun": "safe-zone",
+  "engine": "survive",
+  "durationSeconds": 45,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "inside",
+    "ticker": "SOL",
+    "side": "yes",
+    "bandBps": 10,
+    "why": "between liquidation levels at bell"
+  },
+  "venue": "phoenix-delta",
+  "market": "SOL",
+  "side": "dynamic",
+  "notionalUsd": 0,
+  "open": null,
+  "position": null,
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "forkedFromSlot": 477012527,
+  "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}",
+  "attemptedMethod": "fork"
+}

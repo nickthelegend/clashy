@@ -1,0 +1,55 @@
+{
+  "game": "vol-volley",
+  "time": "2026-12-03T14:57:23.360Z",
+  "sharedRun": "vol-volley",
+  "engine": "range",
+  "durationSeconds": 60,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "inside",
+    "ticker": "FARTCOIN",
+    "side": "yes",
+    "bandBps": 5,
+    "why": "inside the band at the bell"
+  },
+  "venue": "phoenix-delta",
+  "market": "FARTCOIN",
+  "side": "dynamic",
+  "notionalUsd": 0,
+  "open": null,
+  "position": {
+    "slot": 15,
+    "markSlot": 15,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 0.08431,
+    "unrealisedPnlUsd": 0
+  },
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477012527,
+  "player": "DR1AfrGoCF7eZaFGhmmjVmyAm7Rmehrkb8YLpx5KoVj",
+  "bell": "2026-12-03T14:58:23.832Z",
+  "latestPosition": {
+    "slot": 223,
+    "markSlot": 223,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 0.08431,
+    "unrealisedPnlUsd": 0
+  },
+  "finalPosition": {
+    "slot": 224,
+    "markSlot": 224,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 0.08431,
+    "unrealisedPnlUsd": 0
+  },
+  "error": "Band delta never reached a tradable lot on the fork during this round"
+}

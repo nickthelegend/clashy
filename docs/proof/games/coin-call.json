@@ -1,0 +1,27 @@
+{
+  "game": "coin-call",
+  "time": "2026-12-03T14:57:34.627Z",
+  "sharedRun": "coin-call",
+  "engine": "updown",
+  "durationSeconds": 60,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "above",
+    "ticker": "SOL",
+    "side": "yes",
+    "offsetBps": 0,
+    "why": "direction at the bell"
+  },
+  "venue": "phoenix-perp",
+  "market": "SOL",
+  "side": "long",
+  "notionalUsd": 194,
+  "open": null,
+  "position": null,
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "forkedFromSlot": 477012527,
+  "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}",
+  "attemptedMethod": "fork"
+}

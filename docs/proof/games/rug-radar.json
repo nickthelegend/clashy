@@ -1,0 +1,53 @@
+{
+  "game": "rug-radar",
+  "time": "2026-12-03T14:57:22.322Z",
+  "sharedRun": "rug-radar",
+  "engine": "cashout",
+  "durationSeconds": 90,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "perp",
+    "ticker": "FARTCOIN",
+    "side": "long",
+    "lev": 100,
+    "why": "initial leveraged side to the bell",
+    "approx": true
+  },
+  "venue": "phoenix-perp",
+  "market": "FARTCOIN",
+  "side": "long",
+  "notionalUsd": 250,
+  "open": {
+    "signature": "Pm7h4xQAQG7ido4VuBgWfvAVrprQsGcGqRuhCCEgJBcu4V7nty45BKNZNjkGy7wLvUyyXJ9FfqEevAZzWB9WeN5",
+    "slot": 13,
+    "units": 200381,
+    "time": "2026-12-03T14:57:23.174Z"
+  },
+  "position": {
+    "slot": 13,
+    "markSlot": 13,
+    "lots": "2972",
+    "size": 2972,
+    "entry": 0.08452,
+    "mark": 0.08431,
+    "unrealisedPnlUsd": -0.6241200000000333
+  },
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477012527,
+  "player": "7cjNNV4N1rwT7LTuVMRKk9Tv6pJxRMTf3wiEZ8wLJ9er",
+  "bell": "2026-12-03T14:58:53.174Z",
+  "filledNotionalUsd": 251.19343999999998,
+  "latestPosition": {
+    "slot": 325,
+    "markSlot": 325,
+    "lots": "2972",
+    "size": 2972,
+    "entry": 0.08452,
+    "mark": 0.08431,
+    "unrealisedPnlUsd": -0.6241200000000333
+  },
+  "error": "{\"signature\":\"3Jg7X6mPbZgmj7GNHY6v4xsQJUG3MgDDo48KvkBifSKKGC9E5Fa7PQLmkEfrfyHSr6KMfDpfRgEPddQbF7bzh6pS\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 2ztsLZBFGc257hvvFBkQYWDZPxq8ZWPGzkYFK5zDmExJ\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2972 base lots, Min quote: 1 quote lots, Filled base: 38 base lots, Filled quote: 3192402 quote lots\"]}"
+}

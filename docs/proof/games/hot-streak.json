@@ -1,0 +1,27 @@
+{
+  "game": "hot-streak",
+  "time": "2026-12-03T14:57:35.128Z",
+  "sharedRun": "hot-streak",
+  "engine": "streak",
+  "durationSeconds": 10,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "above",
+    "ticker": "SOL",
+    "side": "yes",
+    "offsetBps": 0,
+    "why": "first call only"
+  },
+  "venue": "phoenix-perp",
+  "market": "SOL",
+  "side": "long",
+  "notionalUsd": 194,
+  "open": null,
+  "position": null,
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "failed",
+  "forkedFromSlot": 477012527,
+  "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}",
+  "attemptedMethod": "fork"
+}
