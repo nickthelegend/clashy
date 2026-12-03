@@ -13,7 +13,6 @@ import { readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, u
 import { STOCKS } from '@/chain/stocks';
 import { GAMES } from '@/games/catalog';
 import { GameCard } from '@/games/kit';
-import { ClayLoop } from '@/ui/clay';
 import { ProfileAvatar, Thread } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
 import { TopCallCard } from '@/ui/top-call';

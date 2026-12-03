@@ -22,7 +22,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, absPct, type Feed, type GameApi, type Line } from '../kit';
+import { Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, type Feed, type GameApi, type Line } from '../kit';
 
 type Kind = 'price' | 'move';
 type Call = 'more' | 'less';
@@ -70,6 +70,10 @@ function stirring(f: Feed, s: string) {
   return hi / lo - 1 > 0.00005;
 }
 /** A fresh board: n markets (moving ones first), about half of them move lines, on markets that are really moving. */
+function dealBoard(feed: Feed, markets: string[], n: number, directionalOnly: boolean): Prop[] | null {
+  return directionalOnly ? sample(markets, n).map(sym => ({ sym, kind: 'price' })) : deal(feed, markets, n);
+}
+
 function deal(f: Feed, live: string[], n: number): Prop[] | null {
   const syms = rollMarkets(f, live, n);
   if (!syms) return null;
@@ -126,11 +130,10 @@ export default function Picks({ g }: { g: GameApi }) {
   const settled = useRef(false);
   const bell = useRef<Record<string, number>>({});
 
-  const dealBoard = (markets: string[]): Prop[] | null => g.def.p?.directionalLines
-    ? sample(markets, n).map(sym => ({ sym, kind: 'price' })) : deal(g.feed, markets, n);
-
-  // deal once enough markets have been watched (no deps: it waits on the feed)
-  useEffect(() => { if (!board && watched.length >= n) setBoard(dealBoard(watched)); });
+  const directionalOnly = !!def.p?.directionalLines;
+  useEffect(() => {
+    if (!board && watched.length >= n) setBoard(dealBoard(g.feed, watched, n, directionalOnly));
+  }, [board, g.feed, watched, n, directionalOnly]);
 
   const moveLine = (s: string) => roundMove(evenMove(sigmaOf(g.feed, s, fallbackSigma(s)), def.secs));
   const count = Object.keys(calls).length;
@@ -142,7 +145,7 @@ export default function Picks({ g }: { g: GameApi }) {
     if (y[s] === c) delete y[s]; else y[s] = c;
     return y;
   });
-  const reroll = () => { setCalls({}); setBoard(dealBoard(watched.length >= n ? watched : live)); };
+  const reroll = () => { setCalls({}); setBoard(dealBoard(g.feed, watched.length >= n ? watched : live, n, directionalOnly)); };
 
   const go = async () => {
     if (!board || count < min) return;
