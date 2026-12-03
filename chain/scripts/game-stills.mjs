@@ -241,9 +241,15 @@ try {
           detail = (await rejected.allInnerTexts()).join(' / ').replace(/https?:\/\/\S+/g, '[endpoint omitted]');
         } else {
           await confirmed.first().waitFor();
-          const values = (await confirmed.allInnerTexts()).join(' ');
-          if (!game.settings?.blind && ![/Phoenix|Pacifica|Jupiter/i, /long|short/i, /entry/i, /mark/i, /P&L|unrealised/i].every(re => re.test(values)))
-            throw new Error('Confirmed strip is missing marked position details');
+          const labels = [/Phoenix|Pacifica|Jupiter/i, /\b(long|short)\b/i, /\bentry\s+[\d.]/i, /\bmark\s+[\d.]/i, /(?:P&L|unrealised)\s+[$−+\d-]/i];
+          const positions = await confirmed.allInnerTexts();
+          if (!positions.length) throw new Error('Position closed before the marked strip could be read');
+          for (const text of positions) {
+            const displayed = text.toLowerCase().split(/[^a-z0-9_.]+/);
+            const hasMarket = game.eligible.some(symbol => displayed.includes(symbol.toLowerCase()));
+            if (!game.settings?.blind && (!hasMarket || !labels.every(re => re.test(text))))
+              throw new Error('Confirmed strip is missing its eligible market or marked position details');
+          }
           outcome = game.settings?.blind ? 'mystery-reveal' : 'marked-position';
         }
       }
@@ -268,6 +274,7 @@ try {
       if (!await live.count()) throw new Error('Round settled before live capture');
       await shot(game.id + '-live');
       if (signed && game.eligible.length) {
+        if (!await live.count() || !await strip.getByTestId('confirmed-leg').count()) throw new Error('Position changed during live capture');
         await done.waitFor({timeout:(Math.max(120, game.secs) + 60) * 1000});
         const rejection = strip.getByTestId('failed-leg');
         const terminal = strip.getByTestId('flat-venue-round').or(rejection).first();
