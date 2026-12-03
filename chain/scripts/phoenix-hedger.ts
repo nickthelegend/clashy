@@ -23,12 +23,14 @@
  *   npx tsx scripts/phoenix-hedger.ts [--once]
  */
 import http from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { resolve, sep } from 'node:path';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
-import { IS_FORK, IS_MAINNET, baseProgram, erProgram, loadKeypair, sleep } from '../tests/common.ts';
+import { IS_LOCAL, IS_FORK, IS_MAINNET, baseProgram, erProgram, loadKeypair, sleep } from '../tests/common.ts';
 import * as phx from './phoenix/venue.ts';
 import bs58 from 'bs58';
-import { buildGameLeg } from './phoenix/game-leg.ts';
+import { buildGameLeg, legPosition } from './phoenix/game-leg.ts';
 import * as perps from './venues/jupiter-perps.ts';
 import * as jup from './venues/jupiter.ts';
 import * as pac from './venues/pacifica.ts';
@@ -39,7 +41,11 @@ const MODE = (process.env.CLASHY_PHOENIX_MODE ?? 'simulate') as 'live' | 'simula
 if (MODE !== 'simulate' && MODE !== 'live') throw new Error('CLASHY_PHOENIX_MODE must be simulate or live');
 const MAX_USD = Number(process.env.CLASHY_PHOENIX_MAX_USD ?? 250);
 const PORT = Number(process.env.CLASHY_PHOENIX_PORT ?? 8792);
-const JOURNAL = new URL('../.phoenix/hedges.json', import.meta.url);
+const gameFork = process.env.CLASHY_PHOENIX_GAME_FORK === '1' ? new Connection('http://127.0.0.1:8960', 'confirmed') : null;
+const forkDir = process.env.PHOENIX_FORK_DIR;
+if (gameFork && (!IS_LOCAL || MODE !== 'live' || !forkDir)) throw new Error('A game fork needs the local desk and its temporary rehearsal directory');
+const journalDir = gameFork ? pathToFileURL(resolve(forkDir!) + sep) : new URL('../.phoenix/', import.meta.url);
+const JOURNAL = new URL('hedges.json', journalDir);
 const DESK = JSON.parse(readFileSync(new URL('../markets.json', import.meta.url), 'utf8')).markets as DeskMarket[];
 const deskPda = PublicKey.findProgramAddressSync([Buffer.from('desk')], baseProgram.programId)[0];
 const SPOT_MINTS = JSON.parse(readFileSync(new URL('../venues.json', import.meta.url), 'utf8')).spotMints as Record<string, string>;
@@ -76,8 +82,8 @@ type Entry = {
 };
 const journal: Record<string, Entry> = existsSync(JOURNAL) ? JSON.parse(readFileSync(JOURNAL, 'utf8')) : {};
 function save() {
-  mkdirSync(new URL('../.phoenix/', import.meta.url), { recursive: true });
-  const tmp = new URL('../.phoenix/hedges.json.tmp', import.meta.url);
+  mkdirSync(journalDir, { recursive: true });
+  const tmp = new URL('hedges.json.tmp', journalDir);
   writeFileSync(tmp, JSON.stringify(journal, null, 2) + '\n');
   renameSync(tmp, JOURNAL);
 }
@@ -90,6 +96,17 @@ let trader: Keypair | null = null;
 let phoenixSetupRequired: string | null = null;
 
 async function setup() {
+  if (gameFork) {
+    if (await gameFork.getGenesisHash() === phx.MAINNET_GENESIS || await baseProgram.provider.connection.getGenesisHash() === phx.MAINNET_GENESIS)
+      throw new Error('Fork rehearsal requires two local validators');
+    trader = loadKeypair(resolve(forkDir!, 'player.json'));
+    conn = gameFork;
+    const margin = await legPosition(conn, trader.publicKey, 'SOL');
+    state.trader = trader.publicKey.toBase58(); state.rpc = 'fork';
+    state.registered = true; state.collateralUsd = margin.collateralUsd;
+    state.setupRequired = null; phoenixSetupRequired = null;
+    return;
+  }
   const rpc = process.env.CLASHY_PHOENIX_RPC;
   if (!rpc) { state.setupRequired = 'CLASHY_PHOENIX_RPC (a Solana mainnet RPC; Phoenix runs on mainnet only)'; return; }
   conn = phx.mainnetConnection(rpc);
@@ -258,6 +275,11 @@ async function trades() {
 
 // The house may share a market across games. Label this as account exposure on the strip.
 async function readMarkedPosition(e: Entry) {
+  if (gameFork) {
+    const p = await legPosition(gameFork, trader!.publicKey, e.symbol!);
+    if (!p.entry) throw new Error('No marked position on the fork');
+    return { entry: p.entry, mark: p.mark, unrealisedPnlUsd: p.unrealisedPnlUsd };
+  }
   if (e.venue === 'pacifica-perp') return pac.markedPosition(pacTrader!.publicKey.toBase58(), e.symbol!);
   if (e.venue === 'jupiter-perps') {
     const p = (await perps.positions(state.trader!)).find(p => p.positionPubkey === e.position);
@@ -297,7 +319,7 @@ async function tick() {
       continue;
     }
     if (!e || (e.state === 'waiting' && !e.open && (e.venue === 'jupiter-perps' || e.reason?.startsWith('Routing failed')))) {
-      if (!t) continue;
+      if (!t || (gameFork && t.player.toBase58() !== process.env.CLASHY_CAPTURE_WALLET)) continue;
       if (done) continue; // finished before the hedger saw it
       if (t.status !== STATUS.LIVE) continue; // hedge from the entry (start_trade), not from the open
       const base: Entry = { trade: key, player: t.player.toBase58(), game: t.game, kind: t.kind, market: DESK[t.market]?.sym ?? String(t.market), at: new Date().toISOString(), state: 'waiting',
@@ -314,12 +336,16 @@ async function tick() {
       } catch (err) {
         journal[key] = { ...base, reason: `Routing failed: ${(err as Error).message}` }; save(); continue;
       }
+      if (gameFork && !route.venue.startsWith('phoenix-')) {
+        journal[key] = { ...base, venue: route.venue, state: 'skipped', reason: 'Venue unavailable on the Phoenix fork' }; save(); continue;
+      }
       // a call that matches a prediction round's shape, seen just after a window opened: Jupiter's live list can lag the
       // new round by a few seconds, so wait (up to 45 s after the start) rather than fall back to the delta hedge
       const sym = DESK[t.market]?.sym;
       const predictionShape = t.duel && t.kind === 1 && t.offsetBps === 0 && (sym === 'BTC' || sym === 'ETH') && (t.lenSecs === 300 || t.lenSecs === 900);
       if (predictionShape && route.venue !== 'jupiter-prediction' && Date.now() - Number(t.startTs) * 1000 < 45_000) { roundsCache.at = 0; continue; }
       if (route.venue === 'paper') { journal[key] = { ...base, venue: 'paper', state: 'skipped', reason: route.reason }; save(); continue; }
+      if (gameFork && !trader) continue;
       const missing = state.setupRequired ?? (route.venue.startsWith('phoenix-') ? phoenixSetupRequired : null);
       if (missing && (route.venue !== 'pacifica-perp' || MODE === 'live')) {
         journal[key] = { ...base, venue: route.venue, state: 'waiting', reason: `Setup required: ${missing}` }; save(); continue;
@@ -336,14 +362,19 @@ async function tick() {
           const { lots } = await phx.lotsFor(h.symbol, h.notionalUsd);
           if (lots <= 0n) { journal[key] = { ...base, venue: h.venue, state: 'skipped', reason: `${h.notionalUsd.toFixed(2)} USD is below one Phoenix ${h.symbol} lot`, symbol: h.symbol }; save(); continue; }
           const o = await phx.marketOrder({ authority: MODE === 'live' ? trader!.publicKey.toBase58() : state.simulateAs!, market: h.symbol, side: h.side, lots });
+          const before = gameFork ? await legPosition(gameFork, trader!.publicKey, h.symbol) : null;
+          if (before && before.lots !== '0') throw new Error('Fork market already has exposure');
           const r = await send([o.instruction]);
-          journal[key] = { ...base, venue: h.venue, state: r.ok ? 'open' : 'failed', symbol: h.symbol, side: h.side, notionalUsd: o.notionalUsd, lots: o.lots, baseUnits: o.baseUnits, approx: h.approx, basis: h.basis,
-            open: { ...r, entryPrice: o.entryPrice, feeUsd: o.takerFeeUsd } };
+          const actual = r.ok && gameFork ? await legPosition(gameFork, trader!.publicKey, h.symbol) : null;
+          if (actual && !actual.entry) throw new Error('IOC confirmed without opening a position');
+          journal[key] = { ...base, venue: h.venue, state: r.ok ? 'open' : 'failed', symbol: h.symbol, side: h.side, notionalUsd: o.notionalUsd, lots: actual ? String(Math.abs(Number(actual.lots))) : o.lots, baseUnits: actual ? Math.abs(actual.size) : o.baseUnits,
+            ...(before ? { collateralUsd: before.collateralUsd } : {}), ...(actual?.entry ? { marked: { entry: actual.entry, mark: actual.mark, unrealisedPnlUsd: actual.unrealisedPnlUsd } } : {}), approx: h.approx, basis: h.basis,
+            open: { ...r, entryPrice: actual?.entry ?? o.entryPrice, feeUsd: o.takerFeeUsd } };
         } else if (route.venue === 'phoenix-delta') {
           // replicated band call: no order at entry (its delta is about 0); the rebalance branch below follows the price
           journal[key] = { ...base, venue: route.venue, state: 'open', symbol: route.symbol, side: 'long', lots: '0', payoutUsd: route.payoutUsd, capUsd: route.capUsd,
             basis: route.basis, approx: true, rebalances: [], open: { ok: true, simulated: MODE === 'simulate', as: state.simulateAs ?? undefined,
-              entryPrice: (await phoenixRows()).find(r => r.market === route.symbol)?.markPrice ?? undefined } };
+              entryPrice: gameFork ? (await legPosition(gameFork, trader!.publicKey, route.symbol)).mark : (await phoenixRows()).find(r => r.market === route.symbol)?.markPrice ?? undefined } };
         } else if (route.venue === 'pacifica-perp') {
           const m = (await pacificaMarkets()).find((x) => x.symbol === route.symbol)!;
           const q = await pac.quote(route.symbol, route.side, route.notionalUsd, m.lotSize);
@@ -406,7 +437,8 @@ async function tick() {
           const scale = 10 ** RAW_EXPO[t.market];
           const lo = Number(t.strikeLo) * scale, hi = Number(t.strikeHi) * scale, oracleEntry = Number(t.entryPrice) * scale;
           // Phoenix's mark, rebased to the oracle's entry so the band is read in the trade's own price units
-          const s = row?.markPrice && e.open?.entryPrice ? oracleEntry * row.markPrice / e.open.entryPrice : oracleEntry;
+          const venueMark = gameFork ? (await legPosition(gameFork, trader!.publicKey, e.symbol!)).mark : row?.markPrice;
+          const s = venueMark && e.open?.entryPrice ? oracleEntry * venueMark / e.open.entryPrice : oracleEntry;
           if (!e.open!.entryPrice && row?.markPrice) e.open!.entryPrice = row.markPrice;
           const left = Math.max(1, Number(t.startTs) + t.lenSecs - Date.now() / 1000);
           const sigma = (desk?.volBps?.[t.market] ?? 0) / 1e4 * Math.sqrt(left / 60);
@@ -510,6 +542,11 @@ async function tick() {
         e.close = { ...r, exitPrice: c.entryPrice, feeUsd: c.takerFeeUsd, reduceOnly };
         // realized on the book: direction x (exit fill - entry fill) x size, less both taker fees
         e.pnlUsd = dir * (c.entryPrice - e.open!.entryPrice!) * e.baseUnits! - (e.open!.feeUsd ?? 0) - c.takerFeeUsd;
+        if (r.ok && gameFork && e.collateralUsd != null) {
+          const final = await legPosition(gameFork, trader!.publicKey, e.symbol!);
+          if (final.lots !== '0') throw new Error('Reduce-only close left exposure');
+          e.pnlUsd = final.collateralUsd - e.collateralUsd;
+        }
         e.state = r.ok ? 'closed' : 'failed';
       } catch (err: any) { e.state = 'failed'; e.reason = `close: ${err.message.slice(0, 300)}`; }
       save();
@@ -518,7 +555,6 @@ async function tick() {
   }
 }
 
-const gameFork = process.env.CLASHY_PHOENIX_GAME_FORK === '1' ? new Connection('http://127.0.0.1:8960', 'confirmed') : null;
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('content-type', 'application/json');
