@@ -144,13 +144,39 @@ try {
   await page.getByText('Next', {exact:true}).first().waitFor({timeout:45000});
   if (signed) {
     await navigate('/wallet');
-    if (process.argv.includes('--fund-wallet')) {
-      await page.getByText('Prepare fork trader', {exact:true}).click();
-      await page.getByText('Fork trader funded', {exact:true}).waitFor({timeout:60000});
-    }
     await page.getByText('Receive', {exact:true}).first().click();
     const address = await page.getByText(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).first().innerText();
     if (process.env.CLASHY_CAPTURE_WALLET && process.env.CLASHY_CAPTURE_WALLET !== address) throw new Error('Wrong local device wallet');
+    if (process.argv.includes('--fund-wallet')) {
+      const { Connection, PublicKey } = await import('@solana/web3.js');
+      const { getAssociatedTokenAddressSync } = await import('@solana/spl-token');
+      const desk = new Connection('http://127.0.0.1:8999', 'confirmed');
+      if (await desk.getGenesisHash() === '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d') throw new Error('Local desk required');
+      const owner = new PublicKey(address);
+      const program = new PublicKey(JSON.parse(fs.readFileSync(new URL('../../app/src/chain/idl.json', import.meta.url))).address);
+      const profile = PublicKey.findProgramAddressSync([Buffer.from('profile'), owner.toBuffer()], program)[0];
+      if (!await desk.getAccountInfo(profile)) {
+        await page.goto(origin + '/welcome?step=name');
+        const handle = 'film_' + address.slice(0, 10).toLowerCase();
+        await page.getByPlaceholder('your_name').fill(handle);
+        await page.getByRole('button', {name:'Join as @' + handle}).click({timeout:20000});
+        await page.waitForURL(origin + '/', {timeout:60000});
+        if (!await desk.getAccountInfo(profile)) throw new Error('Desk profile creation unconfirmed');
+      }
+      await page.goto(origin + '/wallet');
+      const account = getAssociatedTokenAddressSync(new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'), owner);
+      const balance = async () => Number((await desk.getTokenAccountBalance(account)).value.amount);
+      if (!await desk.getAccountInfo(account) || await balance() < 10_000_000) {
+        await page.getByText('Test USDC', {exact:true}).click({timeout:20000});
+        for (let i=0; i<30; i++) {
+          if (await desk.getAccountInfo(account) && await balance() >= 10_000_000) break;
+          await nap(1000);
+        }
+        if (await balance() < 10_000_000) throw new Error('Local USDC faucet deposit unconfirmed');
+      }
+      await page.getByText('Prepare fork trader', {exact:true}).click();
+      await page.getByText('Fork trader funded', {exact:true}).waitFor({timeout:60000});
+    }
     if (process.argv.includes('--public-wallet')) {
       if (!process.env.CLASHY_CAPTURE_ADDRESS_FILE) throw new Error('Choose a destination for the public address');
       fs.writeFileSync(process.env.CLASHY_CAPTURE_ADDRESS_FILE, address + '\n');
