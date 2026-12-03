@@ -8,6 +8,8 @@ import { ComputeBudgetProgram, Connection, Keypair, PublicKey, TransactionInstru
 import * as Rise from '@ellipsis-labs/rise';
 import * as V from '../scripts/phoenix/venue.ts';
 import * as pac from '../scripts/venues/pacifica.ts';
+import * as jupiter from '../scripts/venues/jupiter-perps.ts';
+import { groups } from '../scripts/phoenix-fork/game-runs.ts';
 import { insideDelta } from '../scripts/venues/route.ts';
 
 const dir = process.env.PHOENIX_FORK_DIR;
@@ -17,6 +19,49 @@ const detail = (e: unknown) => (e instanceof Error ? e.message : String(e)).repl
 const load = (name: string) => JSON.parse(fs.readFileSync(path.join(dir!, name), 'utf8'));
 const freshSigner = (name: string) => Keypair.fromSecretKey(Uint8Array.from(load(name)));
 const fork = new Connection('http://127.0.0.1:8960', 'confirmed');
+
+function evidence(run: any) {
+  return { time: new Date().toISOString(), sharedRun: run.id, engine: run.engine,
+    durationSeconds: run.secs, stakeUsd: run.stakeUsd, call: run.call, venue: run.route.venue,
+    market: run.route.symbol, side: run.route.side ?? 'dynamic', notionalUsd: run.route.notionalUsd ?? 0,
+    open: null, position: null, close: null, realisedPnlUsd: null, status: 'failed' };
+}
+
+function record(run: any, result: any) {
+  fs.mkdirSync(output, { recursive: true });
+  for (const id of run.games) {
+    fs.writeFileSync(new URL(id + '.json', output), JSON.stringify({ game: id, ...result }, null, 2) + '\n');
+    console.log(id, result.status, result.error ?? ('realised USDC ' + result.realisedPnlUsd));
+  }
+}
+
+test('public venue game proofs', { skip: !dir && !process.env.CLASHY_PUBLIC_GAME_PROOFS && 'Run explicitly against live venues' }, async () => {
+  const report = JSON.parse(fs.readFileSync(new URL('../../docs/proof/game-perps.json', import.meta.url), 'utf8'));
+  const rejected = [];
+  for (const run of groups(report).filter(r => !r.route.venue.startsWith('phoenix-'))) {
+    const route = run.route;
+    const result: any = { ...evidence(run), attemptedMethod: 'mainnet-sim' };
+    try {
+      if (route.venue === 'pacifica-perp') {
+        const market = (await pac.markets()).find(m => m.symbol === route.symbol);
+        assert.ok(market, 'Pacifica market no longer listed');
+        result.bookQuote = await pac.quote(market.symbol, route.side, route.notionalUsd, market.lotSize);
+        throw new Error('Pacifica matches signed orders off-chain. Its book returned a quote but supplies no unsigned Solana order for simulateTransaction.');
+      }
+      assert.equal(route.venue, 'jupiter-perps');
+      const conn = V.mainnetConnection(process.env.CLASHY_PHOENIX_RPC!);
+      const owner = process.env.CLASHY_USDC_SIM_AS ?? '1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba';
+      const order = await jupiter.increase(owner, route.symbol, route.side, route.collateralUsd, route.notionalUsd);
+      const receipt = await V.simulate(conn, order.tx, { replaceRecentBlockhash: false });
+      result.rpcKind = 'mainnet-sim';
+      result.open = { owner, positionAddress: order.position, slot: receipt.slot, units: receipt.unitsConsumed, err: receipt.err };
+      if (!receipt.ok) throw new Error('Jupiter increase simulation: ' + JSON.stringify(receipt.err));
+      throw new Error('The unsigned Jupiter increase simulated. Standard RPC discards its position changes, so a close of that same round and realised P&L cannot be verified.');
+    } catch (err) { result.error = detail(err); rejected.push(run.id); }
+    record(run, result);
+  }
+  assert.equal(rejected.length, 0, rejected.join(', ') + ': see per-game venue errors');
+});
 
 async function send(ixs: TransactionInstruction[], keys: Keypair[]) {
   const latest = await fork.getLatestBlockhash();
@@ -32,7 +77,7 @@ async function send(ixs: TransactionInstruction[], keys: Keypair[]) {
 
 test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fork rehearsal' }, async () => {
   assert.notEqual(await fork.getGenesisHash(), V.MAINNET_GENESIS);
-  const meta = load('meta.json'), runs = load('game-runs.json'), flows = load('flows.json');
+  const meta = load('meta.json'), runs = load('game-runs.json').filter((r: any) => r.route.venue.startsWith('phoenix-')), flows = load('flows.json');
   const program = await fork.getAccountInfo(V.PROGRAM);
   assert.ok(program?.executable, 'local Phoenix program missing');
   const house = freshSigner('trader.json'), onboarder = freshSigner('onboarder.json');
@@ -50,7 +95,6 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
     assert.ok(price > 0, 'invalid mark in fork asset map');
     return { assetId, baseLotDecimals, price, slot: info.context.slot };
   };
-  fs.mkdirSync(output, { recursive: true });
   let setupError = '';
   try {
     for (const signer of [house, onboarder]) {
@@ -64,21 +108,8 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
   const rejected: string[] = [];
   const round = async (run: any) => {
     const { route, call } = run;
-    const result: any = { time: new Date().toISOString(), rpcKind: 'fork', forkedFromSlot: meta.slot,
-      sharedRun: run.id, engine: run.engine, durationSeconds: run.secs, stakeUsd: run.stakeUsd,
-      call, venue: route.venue, market: route.symbol, side: route.side ?? 'dynamic', notionalUsd: route.notionalUsd ?? 0,
-      open: null, position: null, close: null, realisedPnlUsd: null, status: 'failed' };
+    const result: any = { ...evidence(run), rpcKind: 'fork', forkedFromSlot: meta.slot };
     try {
-      if (route.venue === 'pacifica-perp') {
-        // The authenticated JSON matching engine lives outside Solana's validator.
-        delete result.rpcKind; delete result.forkedFromSlot;
-        result.attemptedMethod = 'mainnet-sim';
-        const market = (await pac.markets()).find(m => m.symbol === route.symbol);
-        assert.ok(market, 'Pacifica market no longer listed');
-        result.bookQuote = await pac.quote(market.symbol, route.side, route.notionalUsd, market.lotSize);
-        throw new Error('Pacifica matches signed orders off-chain. Its book returned a quote but supplies no unsigned Solana order for simulateTransaction.');
-      }
-      assert.ok(route.venue.startsWith('phoenix-'), 'No fork adapter for ' + route.venue);
       if (run.prepareError || setupError) throw new Error(run.prepareError || setupError);
       const player = freshSigner(run.id + '.fork-key');
       const trader = new PublicKey(run.traderPda);
@@ -155,10 +186,7 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
       result.realisedPnlUsd = Number(((await read()).collateral - before.collateral).toFixed(6));
       result.status = 'closed';
     } catch (e) { result.error = detail(e); rejected.push(run.id); }
-    for (const id of run.games) {
-      fs.writeFileSync(new URL(id + '.json', output), JSON.stringify({ game: id, ...result }, null, 2) + '\n');
-      console.log(id, result.status, result.error ?? ('realised USDC ' + result.realisedPnlUsd));
-    }
+    record(run, result);
   };
   // Independent, freshly funded accounts allow overlapping real clocks on the same validator.
   // Stagger registrations to keep the local RPC responsive.

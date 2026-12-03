@@ -28,4 +28,8 @@ for i in {1..60}; do
   if curl -sf --max-time 2 -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' 127.0.0.1:8960 | grep -q '"ok"'; then break; fi
   sleep 2
 done
-node_modules/.bin/tsx --test tests/game-perps.test.ts
+if [[ "${1:-}" == --fork-only ]]; then
+  node_modules/.bin/tsx --test --test-name-pattern='game round venue proofs' tests/game-perps.test.ts
+else
+  node_modules/.bin/tsx --test tests/game-perps.test.ts
+fi
