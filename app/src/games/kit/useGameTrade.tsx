@@ -95,7 +95,7 @@ type Hedge = {
 const VENUE: Record<string, string> = { 'jupiter-perps': 'Jupiter Perps', 'phoenix-perp': 'Phoenix perps', 'phoenix-delta': 'Phoenix delta hedge', 'pacifica-perp': 'Pacifica perps', 'jupiter-spot': 'Jupiter spot', 'jupiter-prediction': 'Jupiter Prediction', paper: 'Paper' };
 /** The house's mirror position for this trade on a real Solana venue (Phoenix perps, Jupiter spot or Jupiter
  * Prediction, routed by chain/scripts/venues/route.ts), read from the hedger. */
-function PhoenixLine({ trade, done, stake, gameLev }: { trade: PublicKey; done: boolean; stake: number; gameLev?: number }) {
+function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean; trade: PublicKey; done: boolean; stake: number; gameLev?: number }) {
   const [h, setH] = useState<Hedge | null | 'offline'>(null);
   useEffect(() => {
     let alive = true;
@@ -105,6 +105,12 @@ function PhoenixLine({ trade, done, stake, gameLev }: { trade: PublicKey; done: 
     return () => { alive = false; clearInterval(t); };
   }, [trade]);
   if (!h) return null;
+  if (hidden) {
+    const confirmed = h !== 'offline' && h.state === 'open' && !h.open?.simulated && !!h.marked?.entry;
+    return <View testID={confirmed ? 'confirmed-leg' : undefined}>
+      <Txt v="small">{confirmed ? `${VENUE[h.venue!]} · ${h.side} · Position confirmed` : 'Awaiting venue confirmation'}</Txt>
+    </View>;
+  }
   const filled = h !== 'offline' && !h.open?.simulated && h.open?.ok && h.marked && h.baseUnits != null
     ? Math.abs(h.baseUnits * h.marked.mark) : null;
   return <View testID={h !== 'offline' && h.state === 'open' && !h.open?.simulated && h.marked?.entry ? 'confirmed-leg' : undefined} style={{ gap: 4 }}>
@@ -190,6 +196,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
   if (hidden) return <View testID="round-strip" style={{ marginTop: 12, backgroundColor: C.s2, borderRadius: 18, padding: 12 }}>
     <Txt v="label">Mystery market</Txt>
     <Txt v="small">{st.s === 'setup' || st.s === 'none' ? 'No venue position.' : 'Market and prices revealed at the bell.'}</Txt>
+    {'key' in st && st.key ? <PhoenixLine trade={st.key} done={false} stake={stake} hidden /> : null}
   </View>;
   const head = st.s === 'none' || st.s === 'setup' ? 'NO VENUE TRADE'
     : st.s === 'failed' && !st.key ? 'TRADE OPEN UNCONFIRMED'

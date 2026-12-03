@@ -1,6 +1,9 @@
 // MIT · Copyright (c) 2026 Nivesh Gajengi
 // Under the heavy lock, with the freshly exported Expo web app served on localhost.
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
@@ -67,8 +70,21 @@ async function clearTips() {
   }
   throw new Error('Screen tour still covers the judging view');
 }
+const staging = signed ? fs.mkdtempSync(path.join(os.tmpdir(), 'clashy-signed-')) : output;
+const signedIndex = path.join(output, '../signed-local.json');
+function publishSigned(id, moments) {
+  const index = fs.existsSync(signedIndex) ? JSON.parse(fs.readFileSync(signedIndex, 'utf8')) : {};
+  index[id] = { capturedAt: new Date().toISOString(), files: {} };
+  for (const moment of moments) {
+    const name = id + '-' + moment + '.png';
+    const bytes = fs.readFileSync(path.join(staging, name));
+    fs.writeFileSync(path.join(output, name), bytes);
+    index[id].files[moment] = createHash('sha256').update(bytes).digest('hex');
+  }
+  fs.writeFileSync(signedIndex, JSON.stringify(index, null, 2) + '\n');
+}
 async function shot(name) {
-  const dest = output + name + '.png';
+  const dest = path.join(staging, name + '.png');
   await page.screenshot({ path: dest, timeout: 15000, animations: 'allow' });
   execFileSync('pngquant', ['--speed','10','--force','--output',dest,'--',dest]);
 }
@@ -129,10 +145,15 @@ try {
   if (signed) {
     await navigate('/wallet');
     await page.getByText('Receive', {exact:true}).first().click();
-    await page.getByText(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).first().waitFor();
+    const address = await page.getByText(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).first().innerText();
+    if (process.env.CLASHY_CAPTURE_WALLET && process.env.CLASHY_CAPTURE_WALLET !== address) throw new Error('Wrong local device wallet');
+    if (process.argv.includes('--public-wallet')) {
+      if (!process.env.CLASHY_CAPTURE_ADDRESS_FILE) throw new Error('Choose a destination for the public address');
+      fs.writeFileSync(process.env.CLASHY_CAPTURE_ADDRESS_FILE, address + '\n');
+    }
   }
   const selected = new Set(process.argv.slice(2));
-  if (!selected.size || selected.has('screens')) {
+  if (!signed && (!selected.size || selected.has('screens'))) {
     for (const width of [390,1440]) {
       await page.setViewportSize({width,height:width===390?844:900});
       for (const [id,route] of Object.entries(screens)) {
@@ -181,10 +202,9 @@ try {
       if (signed && game.eligible.length) {
         if (game.engine === 'snipe') await live.getByRole('button', {name:/tap|buy|sell/i}).first().click();
         // The mystery screen deliberately conceals the live venue values. Its receipt is visible after reveal.
-        if (!game.settings?.blind) {
-          await page.getByTestId('confirmed-leg').first().waitFor({timeout:Math.max(1000, Math.min(45000, game.secs * 1000))});
-          if (await strip.getByText(/queued|opening|failed|skipped|simulated/i).count()) throw new Error('Some venue legs are still unconfirmed');
-        }
+        await page.getByTestId('confirmed-leg').first().waitFor({timeout:Math.max(1000, Math.min(45000, game.secs * 1000))});
+        await strip.getByText(/queued|opening/i).first().waitFor({state:'hidden',timeout:12000});
+        if (await strip.getByText(/failed|skipped|simulated/i).count()) throw new Error('Some venue legs are unconfirmed');
       }
       await strip.evaluate(el => el.scrollIntoView({block:'end',behavior:'instant'}));
       await nap(110);
@@ -196,10 +216,19 @@ try {
       if (!visible) throw new Error('Round trade strip is covered');
       if (!await live.count()) throw new Error('Round settled before live capture');
       await shot(game.id + '-live');
+      if (signed && game.settings?.blind) {
+        await done.waitFor({timeout:(game.secs + 60) * 1000});
+        await strip.scrollIntoViewIfNeeded();
+        await shot(game.id + '-settled');
+        publishSigned(game.id, ['before', 'live', 'settled']);
+        console.log(game.id + ' signed local live/reveal');
+        continue;
+      }
       if (!await live.count()) {
-        fs.rmSync(output + game.id + '-live.png', {force:true});
+        fs.rmSync(path.join(staging, game.id + '-live.png'), {force:true});
         throw new Error('Round settled during live capture');
       }
+      if (signed) publishSigned(game.id, ['before', 'live']);
       fs.rmSync(output + game.id + '-blocked.png', {force:true});
       fs.rmSync(output + game.id + '-settled.png', {force:true});
       console.log(game.id + ' before/live');
@@ -212,8 +241,12 @@ try {
       } else if (await page.getByTestId('game-' + game.id + '-setup').count()) {
         await shot(game.id + '-blocked');
       }
+      process.exitCode = 1;
       console.log(game.id + ' capture incomplete: ' + e.message.slice(0,1000).replaceAll('\n',' ') + ' | ' + (await page.locator('body').innerText()).slice(-330).replaceAll('\n',' '));
       console.log('controls', JSON.stringify(await page.locator('[data-testid="g-pick"],[data-testid="g-go"]').evaluateAll(nodes => nodes.map(n => [n.dataset.testid, Array.from(n.querySelectorAll('[tabindex], button')).slice(0,7).map(b => [b.tagName,b.getAttribute('role'),b.getAttribute('aria-label'),b.textContent?.slice(0,25)])]))));
     }
   }
-} finally { await context.close(); await browser?.close(); }
+} finally {
+  await context.close(); await browser?.close();
+  if (signed) fs.rmSync(staging, {recursive: true, force: true});
+}
