@@ -108,7 +108,7 @@ try {
         if (await live.count() || !['compare','capguess','mines','whochart','rewind'].includes(game.engine)) break;
       }
       if (!await live.count()) throw new Error('Round settled immediately');
-      const strip = page.getByText(/^(NO VENUE TRADE|ROUND TRADE · (MAINNET|DEVNET))$/);
+      const strip = page.getByText(/^(NO VENUE TRADE|TRADE OPEN UNCONFIRMED|ROUND TRADE · (MAINNET|DEVNET))$/);
       await strip.evaluate(el => el.parentElement.scrollIntoView({block:'end',behavior:'instant'}));
       await nap(110);
       if (!await live.count()) throw new Error('Round settled before live capture');
@@ -117,7 +117,7 @@ try {
     } catch (e) {
       const settled = page.getByTestId('game-' + game.id + '-done');
       if (await settled.count()) {
-        const strip = page.getByText(/^(NO VENUE TRADE|ROUND TRADE · (MAINNET|DEVNET))$/);
+        const strip = page.getByText(/^(NO VENUE TRADE|TRADE OPEN UNCONFIRMED|ROUND TRADE · (MAINNET|DEVNET))$/);
         if (await strip.count()) await strip.evaluate(el => el.parentElement.scrollIntoView({block:'end',behavior:'instant'}));
         await shot(game.id + '-settled');
       } else if (await page.getByTestId('game-' + game.id + '-setup').count()) {

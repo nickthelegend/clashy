@@ -53,7 +53,7 @@ export function useGameTrade() {
     if (!desk) { set({ s: 'setup', why: 'Reading the house desk…', call }); return; }
     const q = quote(call, Math.round(stakeUsdc * USDC), lenSecs, desk);
     if (!q.ok) { set({ s: 'none', why: `No trade: ${q.why}` }); return; }
-    if ((bal ?? 0) < stakeUsdc) { set({ s: 'setup', why: `Needs ${stakeUsdc} test USDC in your wallet (you have ${(bal ?? 0).toFixed(2)})`, call }); return; }
+    if ((bal ?? 0) < stakeUsdc) { set({ s: 'setup', why: `Needs ${stakeUsdc} ${IS_MAINNET ? 'USDC' : 'test USDC'} in your wallet (you have ${(bal ?? 0).toFixed(2)})`, call }); return; }
     callRef.current = call;
     set({ s: 'opening', call });
     opening.current = openTrade(env, call, game, stakeUsdc, q.lenSecs).then((k) => {
@@ -182,7 +182,9 @@ const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 /** One line under the game while the trade runs, and its settlement when it's done. */
 export function TradeStrip({ st, txs }: { st: TradeState; txs: Tx[] }) {
   if (st.s === 'idle') return null;
-  const head = st.s === 'none' || st.s === 'setup' ? 'NO VENUE TRADE' : IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · DEVNET';
+  const head = st.s === 'none' || st.s === 'setup' ? 'NO VENUE TRADE'
+    : st.s === 'failed' && !st.key ? 'TRADE OPEN UNCONFIRMED'
+    : IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · DEVNET';
   const call = 'call' in st && st.call ? describe(st.call) : null;
   const line = (k: string, v: string, color: string = C.ink) => (
     <Row key={k} style={{ justifyContent: 'space-between', gap: 12 }}>
