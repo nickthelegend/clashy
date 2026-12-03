@@ -40,7 +40,7 @@ function record(run: any, result: any) {
 }
 
 test('public venue game proofs', { skip: !dir && !process.env.CLASHY_PUBLIC_GAME_PROOFS && 'Run explicitly against live venues' }, async () => {
-  const report = JSON.parse(fs.readFileSync(new URL('../../docs/proof/game-perps.json', import.meta.url), 'utf8'));
+  const report = JSON.parse(fs.readFileSync(process.env.CLASHY_GAME_REPORT ?? new URL('../../docs/proof/game-perps.json', import.meta.url), 'utf8'));
   const rejected = [];
   for (const run of groups(report).filter(r => !r.route.venue.startsWith('phoenix-'))) {
     const route = run.route;

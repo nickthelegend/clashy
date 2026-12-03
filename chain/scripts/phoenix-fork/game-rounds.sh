@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${CLASHY_PHOENIX_RPC:?Set the mainnet RPC environment variable}"
-export CLASHY_GAME_REPORT="$PWD/../docs/proof/game-perps.json" CLASHY_DESK_MARKETS="$PWD/markets.json"
+export CLASHY_GAME_REPORT="${CLASHY_GAME_REPORT:-$PWD/../docs/proof/game-perps.json}" CLASHY_DESK_MARKETS="$PWD/markets.json"
 # A new genesis per failed game restores the two-sided book and oracle accounts.
 if [[ "${1:-}" == --plans ]]; then
   failed=0
@@ -13,6 +13,11 @@ if [[ "${1:-}" == --plans ]]; then
   exit "$failed"
 fi
 if [[ "${1:-}" == --retry-failed ]]; then
+  # Replay the original failed leg, including the retired guess route, only in this historical fork audit.
+  baseline=$(mktemp)
+  trap 'rm -f "$baseline"' EXIT
+  git show 8d30324:docs/proof/game-perps.json > "$baseline"
+  export CLASHY_GAME_REPORT="$baseline"
   failed=0
   while read -r id venue; do
     if [[ "$venue" == phoenix-* ]]; then
