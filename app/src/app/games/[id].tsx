@@ -59,11 +59,15 @@ export default function GameScreen() {
   const balance = pr.book?.balance ?? 0;
   const gt = useGameTrade();
   const { signer } = useWallet();
-  const [, redraw] = useState(0);
+  const [venue, setVenue] = useState<ReturnType<typeof currentVenue>>();
   const [venueId, setVenueId] = useState<string | null>(null);
-  const venue = signer && currentVenue(signer);
   useEffect(() => {
-    const detach = observeVenue(() => redraw(n => n + 1));
+    const update = () => {
+      const round = signer && currentVenue(signer);
+      setVenue(round ? { ...round, legs: round.legs.map(leg => ({ ...leg })) } : undefined);
+    };
+    const detach = observeVenue(update);
+    update();
     if (signer && perpMode) void restoreVenue(signer).catch(e => setErr(errText(e)));
     return detach;
   }, [signer]);
