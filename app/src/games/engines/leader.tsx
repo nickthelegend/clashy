@@ -1,3 +1,4 @@
+import { paired } from '../kit/perp-plan';
 // Leader (Nov 20): `n` rolled markets and their moves over the last five minutes of the feed, which name the LEADER
 // (best) and the LAGGARD (worst). Call CHASE (the leader beats the laggard again over the round) or FADE (the laggard
 // beats the leader over the round); Clashy Bot takes the other side. At the bell the two moves since the entry decide
@@ -10,7 +11,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool, type Feed, type PoolKey, type Tick } from '../feed';
-import { BotSays, Choice, Clock, Logo, MarketHead, Note, Panel, Pill, Tag, Waiting, captureAt, fmtSecs, readEntries, rollMarkets, useClock, noTrade, type GameApi, type Line } from '../kit';
+import { BotSays, Choice, Clock, Logo, MarketHead, Note, Panel, Pill, Tag, Waiting, captureAt, fmtSecs, readEntries, rollMarkets, useClock, type GameApi, type Line } from '../kit';
 import { signedPct } from '../odds';
 
 type Call = 'chase' | 'fade';
@@ -68,7 +69,7 @@ export default function Leader({ g }: { g: GameApi }) {
     const all: Record<string, Tick> = { ...e.at };
     for (const s of syms!) { const m = g.feed.mark(s); if (!all[s] && m && g.feed.fresh(s)) all[s] = { t: m.t, p: m.p }; }
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end, noTrade('One market against another (chase or fade) has no single on-chain position')))) return;
+    if (!(await g.begin(end, paired([c === 'chase' ? lead.s : lag.s], [c === 'chase' ? lag.s : lead.s], 'exact')))) return;
     setCall(c); setEntries(all); setEndsAt(end);
     setPair({ lead: lead.s, lag: lag.s, leadPre: lead.lb.mv, lagPre: lag.lb.mv, span: Math.min(lead.lb.span, lag.lb.span) });
   };

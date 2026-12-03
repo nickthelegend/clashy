@@ -28,6 +28,7 @@ import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { IS_FORK, IS_MAINNET, baseProgram, erProgram, loadKeypair, sleep } from '../tests/common.ts';
 import * as phx from './phoenix/venue.ts';
 import bs58 from 'bs58';
+import { buildGameLeg } from './phoenix/game-leg.ts';
 import * as perps from './venues/jupiter-perps.ts';
 import * as jup from './venues/jupiter.ts';
 import * as pac from './venues/pacifica.ts';
@@ -517,10 +518,24 @@ async function tick() {
   }
 }
 
-const server = http.createServer((req, res) => {
+const gameFork = process.env.CLASHY_PHOENIX_GAME_FORK === '1' ? new Connection('http://127.0.0.1:8960', 'confirmed') : null;
+const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('content-type', 'application/json');
   const url = new URL(req.url ?? '/', 'http://x');
+  if (url.pathname === '/game-leg' && req.method === 'GET') {
+    try {
+      const target = gameFork ?? conn;
+      if (!target) throw new Error('Set up the Phoenix venue connection');
+      const mainnet = await target.getGenesisHash() === phx.MAINNET_GENESIS;
+      if (gameFork ? mainnet : !mainnet) throw new Error('Wrong Phoenix cluster');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end(JSON.stringify(await buildGameLeg(target, url.searchParams, process.env.CLASHY_FLIGHT_BUILDER)));
+    } catch (e) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: (e as Error).message.replace(/https?:\/\/\S+/g, '[endpoint omitted]') }));
+    }
+  }
   if (url.pathname === '/status') {
     const list = Object.values(journal).sort((a, b) => b.at.localeCompare(a.at));
     return res.end(JSON.stringify({ ...state, phoenixSetupRequired, hedges: list.length, open: list.filter((x) => x.state === 'open').length, recent: list.slice(0, 25) }));

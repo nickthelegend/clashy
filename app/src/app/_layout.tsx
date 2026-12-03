@@ -9,7 +9,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { View } from 'react-native';
 import { Sidebar, RightRail } from '@/ui/desk';
 import { useLayout } from '@/ui/layout';
-import { ClashyWallet } from '@/chain/wallet';
+import { ClashyWallet, useWallet } from '@/chain/wallet';
+import { restoreVenue } from '@/games/kit/venue-round';
 import { TourOverlay } from '@/tour';
 import { CreateProvider } from '@/ui/create';
 import { C } from '@/ui/tokens';
@@ -39,6 +40,12 @@ if (typeof document !== 'undefined' && !document.getElementById('clashy-web-css'
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, text: C.ink, border: C.line, primary: C.brand } };
 const ONBOARDED_KEY = 'clashy:onboarded';
 
+function RestoreVenueOrders() {
+  const { signer } = useWallet();
+  useEffect(() => { if (signer) void restoreVenue(signer).catch(() => {}); }, [signer]);
+  return null;
+}
+
 export default function Root() {
   const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   const [checked, setChecked] = useState(false);
@@ -58,6 +65,7 @@ export default function Root() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bg }}>
       <ClashyWallet>
+      <RestoreVenueOrders />
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
         <CreateProvider>

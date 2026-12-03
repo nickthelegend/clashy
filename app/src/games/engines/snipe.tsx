@@ -1,3 +1,4 @@
+import { directional } from '../kit/perp-plan';
 // Snipe (Nov 20): a window of `secs`. Tap BUY once inside it to catch the dip (SELL: the top). Clashy Bot taps at a
 // moment it picks at random when the window opens, hidden until the end. When the window closes, each tap is scored by
 // its distance from the window's low (high); the closer one wins 2×. No tap loses.
@@ -38,7 +39,7 @@ export default function Snipe({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end, noTrade('The call is a tap during the round, scored against its low or high')))) return;
+    if (!(await g.begin(end, noTrade('Tap to open your position.')))) return;
     botAt.current = t0 + (0.03 + Math.random() * 0.94) * def.secs * 1000;
     setEntry({ t: t0, p: m.p }); setEndsAt(end);
   };
@@ -51,6 +52,7 @@ export default function Snipe({ g }: { g: GameApi }) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     const t: Tap = { t: Date.now(), tt: Math.max(m.t, entry.t), p: m.p };
     tapRef.current = t;
+    g.openLegs?.(directional(sym, buy ? 'long' : 'short', 'approximate'), endsAt);
     setTap(t);
   };
 

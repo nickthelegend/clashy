@@ -1,3 +1,4 @@
+import { paired } from '../kit/perp-plan';
 // Elimination (Nov 20): `n` rolled markets. You back one, Clashy Bot backs another at random. Every `every` seconds
 // the market with the worst % move since the start (of those still in) is knocked out, on the first live prices at or
 // after the cut. Whose market lasts longer wins 2×; when only your two are left, the next cut decides it. The round
@@ -11,7 +12,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Pill, Tag, Waiting, captureAt, readEntries, rollMarkets, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
+import { BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Pill, Tag, Waiting, captureAt, readEntries, rollMarkets, useClock, useRoll, type GameApi, type Line } from '../kit';
 import { pick, signedPct } from '../odds';
 
 type Cut = { sym: string; mv: number; k: number };
@@ -42,8 +43,9 @@ export default function Elim({ g }: { g: GameApi }) {
     const e = readEntries(g.feed, syms);
     if (!e.ok) { g.fail(`Waiting for a live ${tickerOf(e.stale)} price.`); return; }
     const start = Date.now();
-    if (!(await g.begin(start + every * (n - 1) * 1000, noTrade('Outlasting other markets is a ranking, not one position')))) return;
-    setBot(pick(syms.filter((s) => s !== mine))); setEntries(e.at); setStartedAt(start);
+    const rival = pick(syms.filter(s => s !== mine));
+    if (!(await g.begin(start + every * (n - 1) * 1000, paired([mine], [rival], 'approximate')))) return;
+    setBot(rival); setEntries(e.at); setStartedAt(start);
   };
 
   // the cuts: on the first live prices at or after each one, the worst since the start goes out

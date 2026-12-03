@@ -1,3 +1,4 @@
+import { directional } from '../kit/perp-plan';
 // More or Less (Nov 21, PrizePicks style): solo. `n` lines on the board, each a market and a number, and every line
 // settles at one bell after def.secs. Two kinds of line, mixed about half and half (at least one of each from 3 up):
 //  - price: "BTC price at the bell". The number is the live price (locked at the entry when the round starts).
@@ -21,7 +22,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, above, inside, noTrade, absPct, type Feed, type GameApi, type Line } from '../kit';
+import { Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, absPct, type Feed, type GameApi, type Line } from '../kit';
 
 type Kind = 'price' | 'move';
 type Call = 'more' | 'less';
@@ -125,8 +126,11 @@ export default function Picks({ g }: { g: GameApi }) {
   const settled = useRef(false);
   const bell = useRef<Record<string, number>>({});
 
+  const dealBoard = (markets: string[]): Prop[] => g.def.p?.directionalLines
+    ? sample(markets, n).map(sym => ({ sym, kind: 'price' })) : deal(g.feed, markets, n);
+
   // deal once enough markets have been watched (no deps: it waits on the feed)
-  useEffect(() => { if (!board && watched.length >= n) setBoard(deal(g.feed, watched, n)); });
+  useEffect(() => { if (!board && watched.length >= n) setBoard(dealBoard(watched)); });
 
   const moveLine = (s: string) => roundMove(evenMove(sigmaOf(g.feed, s, fallbackSigma(s)), def.secs));
   const count = Object.keys(calls).length;
@@ -138,7 +142,7 @@ export default function Picks({ g }: { g: GameApi }) {
     if (y[s] === c) delete y[s]; else y[s] = c;
     return y;
   });
-  const reroll = () => { setCalls({}); setBoard(deal(g.feed, watched.length >= n ? watched : live, n)); };
+  const reroll = () => { setCalls({}); setBoard(dealBoard(watched.length >= n ? watched : live)); };
 
   const go = async () => {
     if (!board || count < min) return;
@@ -152,13 +156,11 @@ export default function Picks({ g }: { g: GameApi }) {
       return { ...b, entry: e, line: b.kind === 'price' ? e : sc, scale: sc };
     });
     const at = Date.now() + def.secs * 1000;
-    // one line is one prediction; a slip of several lines (all must hit) has no single on-chain position
-    const one = mine.length === 1 ? lk.find((x) => x.sym === mine[0]!.sym)! : null;
-    const c1 = one ? calls[one.sym]! : null;
-    const call = !one ? noTrade(`A ${mine.length}-line slip (all must hit) has no single on-chain position`)
-      : one.kind === 'price' ? above(tickerOf(one.sym), c1 === 'more' ? 'yes' : 'no', 0, `${tickerOf(one.sym)} ends ${c1 === 'more' ? 'above' : 'below'} its line`)
-      : inside(tickerOf(one.sym), c1 === 'less' ? 'yes' : 'no', one.line * 1e4, `${tickerOf(one.sym)} moves ${c1} than ${absPct(one.line)}`);
-    if (!(await g.begin(at, call))) return;
+    const legs = mine.map(b => ({
+      ...directional(b.sym, calls[b.sym] === 'more' ? 'long' : 'short', b.kind === 'price' ? 'exact' : 'approximate').legs[0]!,
+      weight: 1 / mine.length,
+    }));
+    if (!(await g.begin(at, { kind: 'legs', legs }))) return;
     setSlip(play); setLocked(lk); setEndsAt(at);
   };
 

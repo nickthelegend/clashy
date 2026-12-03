@@ -3,7 +3,7 @@
 // is practice money on live prices from Phoenix and Pacifica; nothing is sent on chain.
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePractice, type GameRun } from '@/chain/practice';
@@ -16,7 +16,10 @@ import { ENGINES } from '@/games/engines';
 import { useFeed, useInfo } from '@/games/feed';
 import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, type GameApi, type Line, type Phase } from '@/games/kit';
 import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
-import { TradeStrip, useGameTrade } from '@/games/kit/useGameTrade';
+import { useWallet } from '@/chain/wallet';
+import { LEG_ENGINES, realBoard, type PerpPlan } from '@/games/kit/perp-plan';
+import { startVenue, restoreVenue, finishVenue, observeVenue, currentVenue } from '@/games/kit/venue-round';
+import { TradeStrip, VenueStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
@@ -34,7 +37,8 @@ export default function GameScreen() {
   const def = useMemo(() => GAMES.find((x) => x.id === id), [id]);
   const engineDef = useMemo(() => {
     const pool = def && eligibleById[def.id];
-    return perpMode && def && !QUIZ_ENGINES.has(def.engine) && pool?.length ? { ...def, pool } : def;
+    if (!perpMode || !def || QUIZ_ENGINES.has(def.engine) || !pool?.length) return def;
+    return LEG_ENGINES.has(def.engine) ? realBoard(def, pool) ?? def : { ...def, pool };
   }, [def]);
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
@@ -54,9 +58,31 @@ export default function GameScreen() {
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const balance = pr.book?.balance ?? 0;
   const gt = useGameTrade();
+  const { signer } = useWallet();
+  const [, redraw] = useState(0);
+  const venueId = useRef<string | null>(null);
+  const venue = signer && currentVenue(signer);
+  useEffect(() => {
+    const detach = observeVenue(() => redraw(n => n + 1));
+    if (signer && perpMode) void restoreVenue(signer).catch(e => setErr(errText(e)));
+    return detach;
+  }, [signer]);
+  const openLegs = (plan: PerpPlan, end: number) => {
+    const rid = runId.current;
+    if (!rid || !def) return;
+    const allowed = eligibleById[def.id] ?? [];
+    const why = !signer ? 'Sign in to open a venue position.' : !perpMode ? 'Practice. No market position.'
+      : !realBoard(def, allowed) || plan.legs.some(l => !allowed.includes(l.symbol)) ? 'No eligible perp lineup for this round.' : null;
+    if (why || !signer) {
+      gt.start({ kind: 'none', why: why ?? QUIZ_LABEL }, stake, 0, 0);
+      return;
+    }
+    venueId.current = rid;
+    void startVenue(signer, rid, def.id, plan, stake, end).catch(e => setErr(errText(e)));
+  };
   useScreenTour(def ? `game:${def.id}` : 'game:none', !!def && pr.ready);
 
-  const begin = useCallback(async (endsAt?: number, call?: TradeCall | NoTrade) => {
+  const begin = useCallback(async (endsAt?: number, call?: TradeCall | NoTrade | PerpPlan) => {
     if (!def) return false;
     setErr(undefined); setBusy(true);
     try {
@@ -64,6 +90,10 @@ export default function GameScreen() {
       runId.current = run.id;
       setPhase('live');
       // the round's real trade, in the background: it never blocks or fails the game
+      if (call?.kind === 'legs') {
+        openLegs(call, endsAt!);
+        return true;
+      }
       const allowed = def && eligibleById[def.id];
       const reason = QUIZ_ENGINES.has(def.engine) ? QUIZ_LABEL : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
         ? 'No eligible perp for this call. This round uses practice money.' : IS_MAINNET && !REAL_MONEY ? 'Practice round. No venue order was sent.' : null;
@@ -71,32 +101,34 @@ export default function GameScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       return true;
     } catch (e) { setErr(errText(e)); return false; } finally { setBusy(false); }
-  }, [def, pr, stake, gt.start]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [def, pr, stake, gt.start, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const end = useCallback((mult: number, verdict: string, lines: Line[]) => {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
     setPhase('done');
+    if (signer && venueId.current === rid) finishVenue(signer, rid);
     gt.finish();
     pr.finishGame(rid, mult, lines).then((run) => {
       setResult({ run, verdict });
       Haptics.notificationAsync(run.result === 'won' ? Haptics.NotificationFeedbackType.Success : run.result === 'lost' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Warning);
       setTimeout(() => ts.scroller.by(10_000), 120);
     }).catch((e) => setErr(errText(e)));
-  }, [pr, ts.scroller, gt.finish]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pr, ts.scroller, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abandon = useCallback((why: string) => {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
     setPhase('done');
+    if (signer && venueId.current === rid) finishVenue(signer, rid);
     gt.finish(); // the trade still settles at its own bell on the oracle price
     pr.abandonGame(rid).then(() => setResult({ run: { id: rid, gameId: def?.id ?? '', name: def?.name ?? '', stake, startedAt: Date.now(), result: 'abandoned', payout: stake, pnl: 0 }, verdict: why }))
       .catch((e) => setErr(errText(e)));
-  }, [pr, def, stake, gt.finish]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pr, def, stake, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = () => { gt.reset(); setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
+  const again = () => { gt.reset(); venueId.current = null; setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
 
   if (!def) {
     return (
@@ -110,7 +142,7 @@ export default function GameScreen() {
   const Engine = ENGINES[def.engine];
   const api: GameApi = {
     def: engineDef!, feed, info, stake, balance, phase, busy, round, width: chartW,
-    begin, end, abandon, fail: setErr,
+    begin, end, abandon, openLegs, fail: setErr,
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} />,
   };
   const history = (pr.book?.games ?? []).filter((x) => x.gameId === def.id && x.result !== 'abandoned').slice(0, 20);
@@ -146,7 +178,7 @@ export default function GameScreen() {
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
-        <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />
+        {venue && venue.id === venueId.current && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
       </TourScroll>
