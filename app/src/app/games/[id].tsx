@@ -139,7 +139,7 @@ export default function GameScreen() {
         </TourTarget>
 
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
-        <View style={{ marginTop: 16 }}>
+        <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 16 }}>
           {!pr.ready ? <Txt v="small">Loading your practice balance…</Txt> : <Engine key={round} g={api} />}
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}

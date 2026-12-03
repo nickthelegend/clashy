@@ -1,0 +1,119 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+// Under the heavy lock, with the freshly exported Expo web app served on localhost.
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const catalog = JSON.parse(fs.readFileSync(new URL('../../docs/proof/game-perps.json', import.meta.url))).games;
+const output = fileURLToPath(new URL('../../docs/judge/stills/', import.meta.url));
+fs.mkdirSync(output, { recursive: true });
+const origin = 'http://127.0.0.1:18964';
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const screens = { home: '/', play: '/arena', chats: '/chats', squads: '/clans', you: '/profile', duel: '/onchain', royale: '/onchain-royale', 'squad-war': '/onchain-clan', settings: '/settings', onboarding: '/welcome' };
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+const page = await context.newPage();
+page.setDefaultTimeout(4000);
+const nap = ms => new Promise(ok => setTimeout(ok, ms));
+async function dismiss() {
+  const skip = page.getByRole('button', { name: /^(Skip the tour|Skip|Look around)$/ });
+  if (await skip.count() && !page.url().endsWith('/welcome')) await skip.last().click({timeout:1000}).catch(() => {});
+}
+async function navigate(route) {
+  // A same-document history navigation exercises the real Expo Router. Preserve the guest's real paper book.
+  await page.evaluate(route => { history.pushState(null, '', route); dispatchEvent(new PopStateEvent('popstate')); }, route);
+  await page.waitForFunction(route => location.pathname === route, route);
+  await nap(1100);
+  await dismiss();
+}
+async function shot(name) {
+  const dest = output + name + '.png';
+  await page.screenshot({ path: dest, timeout: 15000, animations: 'allow' });
+  execFileSync('pngquant', ['--speed','10','--force','--output',dest,'--',dest]);
+}
+const role = '[role=button]:not([aria-disabled=true]):not([disabled])';
+const skipLabel = ':not([aria-label*="Roll"]):not([aria-label*="board"]):not([aria-label*="Board"]):not([aria-label*="stake" i])';
+async function start(game) {
+  const pick = page.getByTestId('g-pick'), go = page.getByTestId('g-go');
+  const choices = pick.locator(role + skipLabel);
+  const choose = async (i = 0) => choices.nth(i).click({timeout:2500});
+  switch (game.engine) {
+    case 'updown': if (game.settings.roll === false) await choose(); break;
+    case 'streak': if (game.settings.mode === 'choose') await choose(); break;
+    case 'bracket': {
+      // Every match row has "vs" as a direct child and both currently available players as buttons.
+      const vs = pick.getByText('vs', {exact:true});
+      for (let i=0; i<await vs.count(); i++) await vs.nth(i).locator('..').getByRole('button').first().click();
+      break;
+    }
+    case 'draft': case 'podium': {
+      const count = Number(game.settings?.k ?? game.settings?.n ?? 3);
+      for (let i=0; i<Math.max(count,8); i++) {
+        if (await go.locator(role).count()) break;
+        await pick.locator(role + '[aria-selected=false][aria-label]' + skipLabel).first().click({timeout:2500});
+        await nap(game.engine === 'draft' ? 650 : 50);
+      }
+      break;
+    }
+    case 'tower': await choose(); if (game.settings.mode !== 'hard') await choose(1); break;
+    case 'picks': {
+      const more = pick.getByRole('button', {name:'MORE',exact:true});
+      for (let i=0; i<Number(game.settings?.min ?? 2); i++) await more.nth(i).click();
+      break;
+    }
+    case 'drawline': {
+      const svg = pick.locator('svg').first(); await svg.scrollIntoViewIfNeeded(); const b = await svg.boundingBox();
+      await page.mouse.move(b.x+b.width*.34,b.y+b.height*.5); await page.mouse.down();
+      await page.mouse.move(b.x+b.width*.65,b.y+b.height*.35,{steps:16});
+      await page.mouse.move(b.x+b.width*.98,b.y+b.height*.54,{steps:20}); await page.mouse.up(); break;
+    }
+    case 'touch': case 'timer': case 'path': case 'roulette': case 'race': case 'elim': await choose(); break;
+    case 'compare': case 'capguess': case 'mines': case 'whochart': await choose(); return;
+    case 'rewind': if (!await go.count()) { await choose(); return; } break;
+  }
+  const button = game.engine === 'picks' ? go.locator(role).last() : go.locator(role).first();
+  await button.click({timeout:3000});
+}
+
+try {
+  await page.goto(origin + '/welcome', {waitUntil:'domcontentloaded'});
+  await page.getByText('Next', {exact:true}).first().waitFor({timeout:45000});
+  const selected = new Set(process.argv.slice(2));
+  if (!selected.size || selected.has('screens')) {
+    for (const width of [390,1440]) {
+      await page.setViewportSize({width,height:width===390?844:900});
+      for (const [id,route] of Object.entries(screens)) {
+        await navigate(route);
+        await shot(id + '-' + width);
+      }
+    }
+  }
+  await page.setViewportSize({width:390,height:844});
+  for (const game of catalog.filter(g => !selected.size || selected.has(g.id))) {
+    try {
+      await navigate('/games/' + game.id);
+      const setup = page.getByTestId('game-' + game.id + '-setup');
+      await setup.waitFor({timeout:9000});
+      await setup.locator('[data-testid=g-pick], [data-testid=g-go]').first().waitFor({timeout:22000}).catch(() => {});
+      await dismiss();
+      await shot(game.id + '-before');
+      await start(game);
+      const live = page.getByTestId('game-' + game.id + '-live');
+      await live.waitFor({timeout:4000});
+      const strip = page.getByText(/^(NO VENUE TRADE|ROUND TRADE · (MAINNET|DEVNET))$/);
+      await strip.evaluate(el => el.parentElement.scrollIntoView({block:'end',behavior:'instant'}));
+      await nap(110);
+      if (!await live.count()) throw new Error('Round settled before live capture');
+      await shot(game.id + '-live');
+      console.log(game.id + ' before/live');
+    } catch (e) {
+      const settled = page.getByTestId('game-' + game.id + '-done');
+      if (await settled.count()) {
+        const strip = page.getByText(/^(NO VENUE TRADE|ROUND TRADE · (MAINNET|DEVNET))$/);
+        if (await strip.count()) await strip.evaluate(el => el.parentElement.scrollIntoView({block:'end',behavior:'instant'}));
+        await shot(game.id + '-settled');
+      }
+      console.log(game.id + ' capture incomplete: ' + e.message.split('\n')[0] + ' | ' + (await page.locator('body').innerText()).slice(-330).replaceAll('\n',' '));
+    }
+  }
+} finally { await context.close(); await browser.close(); }
