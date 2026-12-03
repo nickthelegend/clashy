@@ -42,6 +42,26 @@ async function navigate(route) {
   await nap(1100);
   await dismiss();
 }
+async function clearTips() {
+  if (page.url().endsWith('/welcome')) return;
+  await nap(1200);
+  for (let i=0; i<30; i++) {
+    await dismiss();
+    await nap(200);
+    const showing = await page.evaluate(() => {
+      // The app's tour is the full-viewport overlay at z-index 1000. Its card can
+      // appear after the dim layer while it measures its target.
+      let node = document.elementFromPoint(4, 4);
+      while (node) {
+        if (getComputedStyle(node).zIndex === '1000' && node.getBoundingClientRect().width >= innerWidth-2) return true;
+        node = node.parentElement;
+      }
+      return false;
+    });
+    if (!showing) return;
+  }
+  throw new Error('Screen tour still covers the judging view');
+}
 async function shot(name) {
   const dest = output + name + '.png';
   await page.screenshot({ path: dest, timeout: 15000, animations: 'allow' });
@@ -107,6 +127,7 @@ try {
       await page.setViewportSize({width,height:width===390?844:900});
       for (const [id,route] of Object.entries(screens)) {
         await navigate(route);
+        await clearTips();
         await shot(id + '-' + width);
       }
     }
@@ -129,7 +150,7 @@ try {
         if (!await again.count() || attempt === 2) break;
         await nap(30000); await again.first().click(); await dismiss();
       }
-      await dismiss();
+      await clearTips();
       await shot(game.id + '-before');
       const live = page.getByTestId('game-' + game.id + '-live');
       const done = page.getByTestId('game-' + game.id + '-done');
