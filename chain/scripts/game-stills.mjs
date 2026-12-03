@@ -142,9 +142,19 @@ try {
         if (await live.count() || !['compare','capguess','mines','whochart','rewind'].includes(game.engine)) break;
       }
       if (!await live.count()) throw new Error('Round settled immediately');
+      if (game.engine === 'tapgrid') {
+        await page.getByRole('button', {name:'Exit full screen',exact:true}).click();
+        await page.getByRole('button', {name:'Exit full screen',exact:true}).waitFor({state:'hidden'});
+      }
       const strip = page.getByText(/^(NO VENUE TRADE|TRADE OPEN UNCONFIRMED|ROUND TRADE · (MAINNET|DEVNET))$/);
       await strip.evaluate(el => el.parentElement.scrollIntoView({block:'end',behavior:'instant'}));
       await nap(110);
+      const visible = await strip.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const front = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return front && (el.contains(front) || front.contains(el));
+      });
+      if (!visible) throw new Error('Round trade strip is covered');
       if (!await live.count()) throw new Error('Round settled before live capture');
       await shot(game.id + '-live');
       if (!await live.count()) {
