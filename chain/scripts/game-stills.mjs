@@ -102,6 +102,27 @@ async function shot(name) {
 }
 const role = ':is(button,[role=button],[tabindex="0"]):not([aria-disabled=true]):not([disabled])';
 const skipLabel = ':not([aria-label*="Roll"]):not([aria-label*="board"]):not([aria-label*="Board"]):not([aria-label*="stake" i])';
+async function finishSignedRound(game, live, done) {
+  const timeout = (Math.max(120, game.secs) + 60) * 1000;
+  if (game.engine !== 'tower' && game.engine !== 'streak') {
+    await done.waitFor({timeout});
+    return;
+  }
+  // A cleared floor or a correct call leaves the clock stopped until the player acts.
+  const cash = live.getByRole('button', {name:/^cash out /i});
+  const next = live.getByText('UP', {exact:true});
+  const choice = game.engine === 'streak' ? cash.or(next) : cash;
+  const deadline = Date.now() + timeout;
+  while (!await done.count()) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error('The interactive round has not settled');
+    await done.or(choice).first().waitFor({timeout:remaining});
+    if (await done.count()) return;
+    if (await cash.isVisible()) await cash.click();
+    else await next.click(); // Replay a flat call or advance the gauntlet.
+  }
+}
+
 async function start(game, play = 0) {
   const pick = page.getByTestId('g-pick'), go = page.getByTestId('g-go');
   const choices = pick.locator(role + skipLabel);
@@ -302,7 +323,7 @@ try {
       await shot(game.id + '-live');
       if (signed && game.eligible.length) {
         if (!await live.count() || !await strip.getByTestId('confirmed-leg').count()) throw new Error('Position changed during live capture');
-        await done.waitFor({timeout:(Math.max(120, game.secs) + 60) * 1000});
+        await finishSignedRound(game, live, done);
         const rejection = strip.getByTestId('failed-leg');
         const outstanding = strip.getByTestId('open-leg-error');
         const rejectedClose = outstanding.filter({hasText:/InstructionError|OrderIocMinimumNotMet|custom program error/i});
