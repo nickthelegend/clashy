@@ -429,18 +429,18 @@ const smooth = (pts: [number, number][]) => {
 };
 /** Price chart for games: real history plus live ticks, a smoothed line, at least ±minSpan of range so quiet markets
  *  don't look like stairs, an optional reference line (e.g. a round's start price), and a pulsing live dot. */
-export const LiveChart = ({ data, w, h = 240, refLine, refLabel, minSpan = 0.0008, color = C.brand, times, fmt = fmtNum }: { data: number[]; w: number; h?: number; refLine?: number; refLabel?: string; minSpan?: number; color?: string; /** ms per point, for the crosshair's time */ times?: number[]; fmt?: (v: number) => string }) => {
+export const LiveChart = ({ data, w, h = 240, refLine, refLabel, minSpan = 0.0008, color = C.brand, times, hidden = false, fmt = fmtNum }: { hidden?: boolean; data: number[]; w: number; h?: number; refLine?: number; refLabel?: string; minSpan?: number; color?: string; /** ms per point, for the crosshair's time */ times?: number[]; fmt?: (v: number) => string }) => {
   const pulse = useSharedValue(1);
   useEffect(() => { pulse.value = withRepeat(withTiming(2.4, { duration: 1100 }), -1, false); }, [pulse]);
   const ring = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }], opacity: 1.4 - pulse.value / 2 }));
-  if (data.length < 2) return <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}><Txt v="small">Loading price…</Txt></View>;
+  if (!data.length) return <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}><Txt v="small">Loading price…</Txt></View>;
   const last = data[data.length - 1];
   let lo = Math.min(...data, refLine ?? Infinity), hi = Math.max(...data, refLine ?? -Infinity);
   const need = last * minSpan;
   if (hi - lo < need) { const mid = (hi + lo) / 2; lo = mid - need / 2; hi = mid + need / 2; }
   const pad = (hi - lo) * 0.14; lo -= pad; hi += pad;
-  const R_ = 74; // right gutter for the price tag
-  const X = (i: number) => 4 + (i / (data.length - 1)) * (w - R_);
+  const R_ = hidden ? 8 : 74; // right gutter for the price tag
+  const X = (i: number) => 4 + (i / Math.max(1, data.length - 1)) * (w - R_);
   const Y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (h - 16);
   const pts = data.map((v, i) => [X(i), Y(v)] as [number, number]);
   const d = smooth(pts);
@@ -460,12 +460,12 @@ export const LiveChart = ({ data, w, h = 240, refLine, refLabel, minSpan = 0.000
       </Svg>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ex - 6, top: ey - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: lc }, ring]} />
       <View pointerEvents="none" style={{ position: 'absolute', left: ex - 5, top: ey - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: lc, borderWidth: 2, borderColor: '#000' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
+      {!hidden && <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
         <Text style={{ ...FONT.bold, fontSize: 11, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
-      </View>
+      </View>}
       {refLine !== undefined && refLabel ? <Text style={{ position: 'absolute', left: 8, top: Math.max(2, Y(refLine) - 18), ...FONT.semi, fontSize: 10.5, color: C.brandSoft }}>{refLabel}</Text> : null}
       <Scrub w={w} h={h} n={data.length} xAt={X} yAt={(i) => Y(data[i])} color={lc}
-        label={(i) => ({ value: fmt(data[i]), sub: [`${signedMove(data[i], refLine ?? data[0])} ${refLine !== undefined ? 'from entry' : 'from the start'}`, times?.[i] ? fmtWhen(times[i]) : null].filter(Boolean).join(' · ') })} />
+        label={(i) => ({ value: hidden ? signedMove(data[i], refLine ?? data[0]) : fmt(data[i]), sub: [`${signedMove(data[i], refLine ?? data[0])} ${refLine !== undefined ? 'from entry' : 'from the start'}`, times?.[i] ? fmtWhen(times[i]) : null].filter(Boolean).join(' · ') })} />
     </View>
   );
 };

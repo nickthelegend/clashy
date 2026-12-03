@@ -146,7 +146,7 @@ export default function GameScreen() {
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
-        <TradeStrip st={gt.st} txs={gt.txs} />
+        <TradeStrip hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
       </TourScroll>

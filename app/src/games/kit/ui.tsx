@@ -48,11 +48,12 @@ export function MarketHead({ g, sym, from, right }: { g: GameApi; sym: string; f
 }
 
 /** The live chart of one market: the round's ticks (or the last few minutes before it starts), with the entry line. */
-export function MarketChart({ g, sym, from, entry, h = 200, label = 'Entry', color }: { g: GameApi; sym: string; from?: number; entry?: number; h?: number; label?: string; color?: string }) {
-  const ticks = g.feed.since(sym, from ? from - 1500 : Date.now() - 4 * 60_000);
+export function MarketChart({ g, sym, from, entry, h = 200, label = 'Entry', color, hidden = false }: { hidden?: boolean; g: GameApi; sym: string; from?: number; entry?: number; h?: number; label?: string; color?: string }) {
+  const ticks = g.feed.since(sym, (from ?? Date.now()) - 4 * 60_000);
   const data = ticks.map((x) => x.p);
-  if (data.length === 1) data.push(data[0]!);
-  return <LiveChart data={data} w={g.width} h={h} refLine={entry} refLabel={entry ? label : undefined} times={ticks.map((x) => x.t)} color={color} fmt={(v) => fmtPx(v)} />;
+  const mark = g.feed.mark(sym);
+  if (mark && (!ticks.length || mark.t > ticks[ticks.length - 1]!.t)) data.push(mark.p);
+  return <LiveChart data={data} w={g.width} h={h} hidden={hidden} refLine={entry} refLabel={entry ? label : undefined} times={ticks.map((x) => x.t)} color={color} fmt={(v) => fmtPx(v)} />;
 }
 
 /** A market tile in a lineup: logo, ticker, and the live move since `from`. */

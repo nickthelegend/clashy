@@ -115,7 +115,7 @@ export default function UpDown({ g }: { g: GameApi }) {
         ) : sym ? <MarketHead g={g} sym={sym} from={entry ?? undefined} /> : null}
         <View style={{ marginTop: 12 }}><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></View>
       </Panel>
-      {sym && entry ? <MarketChart g={g} sym={sym} from={startedAt ?? undefined} entry={entry} h={200} /> : null}
+      {sym && entry ? <MarketChart g={g} sym={sym} hidden={blind && g.phase === 'live'} from={startedAt ?? undefined} entry={entry} h={200} /> : null}
       <Row style={{ gap: 10 }}>
         <Panel style={{ flex: 1, alignItems: 'center', gap: 6 }} tint={winning ? C.up : undefined}>
           <Tag text="YOU" color={C.brand} />

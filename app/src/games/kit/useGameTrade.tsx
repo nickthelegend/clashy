@@ -180,8 +180,12 @@ const pxOf = (market: number, raw: number) => { const v = priceOf(market, raw); 
 const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 
 /** One line under the game while the trade runs, and its settlement when it's done. */
-export function TradeStrip({ st, txs }: { st: TradeState; txs: Tx[] }) {
+export function TradeStrip({ st, txs, hidden }: { hidden?: boolean; st: TradeState; txs: Tx[] }) {
   if (st.s === 'idle') return null;
+  if (hidden) return <View style={{ marginTop: 12, backgroundColor: C.s2, borderRadius: 18, padding: 12 }}>
+    <Txt v="label">Mystery market</Txt>
+    <Txt v="small">{st.s === 'setup' || st.s === 'none' ? 'No venue position.' : 'Market and prices revealed at the bell.'}</Txt>
+  </View>;
   const head = st.s === 'none' || st.s === 'setup' ? 'NO VENUE TRADE'
     : st.s === 'failed' && !st.key ? 'TRADE OPEN UNCONFIRMED'
     : IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · DEVNET';
