@@ -39,7 +39,9 @@ umask 077
 mkdir -p .phoenix-fork
 export PHOENIX_FORK_DIR="$(mktemp -d "$PWD/.phoenix-fork/game-rounds.XXXXXX")"
 validator=""
+hedger=""
 cleanup() {
+  if [[ -n "$hedger" ]]; then kill "$hedger" 2>/dev/null || true; wait "$hedger" 2>/dev/null || true; fi
   if [[ -n "$validator" ]]; then kill "$validator" 2>/dev/null || true; wait "$validator" 2>/dev/null || true; fi
   rm -rf "$PHOENIX_FORK_DIR"
 }
@@ -47,6 +49,17 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 bin="$PWD/.localnet/agave-4.5.0-beta.0/solana-release/bin/solana-test-validator"
 [[ -x "$bin" ]] || { echo 'Missing local Agave validator'; exit 1; }
+if [[ "${1:-}" == --capture ]]; then
+  : "${CLASHY_CAPTURE_PROFILE:?Use the browser profile from --public-wallet}"
+  : "${CLASHY_CAPTURE_WALLET:?Provide its public address}"
+  : "${CLASHY_GAME_IDS:?Select eligible games to photograph}"
+  for port in 8999 7799 8790 18964; do
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN -t >/dev/null || { echo "Local capture dependency offline at :$port"; exit 1; }
+  done
+  if lsof -nP -iTCP:8792 -sTCP:LISTEN -t >/dev/null; then echo 'The capture hedger port is occupied'; exit 1; fi
+else
+  unset CLASHY_CAPTURE_WALLET
+fi
 node_modules/.bin/tsx scripts/phoenix-fork/build.ts
 (
   cd "$PHOENIX_FORK_DIR"
@@ -60,7 +73,23 @@ for i in {1..60}; do
   if curl -sf --max-time 2 -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' 127.0.0.1:8960 | grep -q '"ok"'; then break; fi
   sleep 2
 done
-if [[ "${1:-}" == --fork-only ]]; then
+if [[ "${1:-}" == --capture ]]; then
+  node_modules/.bin/tsx scripts/phoenix-fork/send.ts --setup-only
+  export CLASHY_LOCAL=1 CLASHY_BASE=http://127.0.0.1:8999 CLASHY_ER=http://127.0.0.1:7799
+  export CLASHY_PHOENIX_GAME_FORK=1 CLASHY_PHOENIX_MODE=live CLASHY_PHOENIX_BIND=127.0.0.1 CLASHY_PHOENIX_PORT=8792
+  CLASHY_FLIGHT_BUILDER=$(node -p 'require(process.env.PHOENIX_FORK_DIR+"/meta.json").trader')
+  export CLASHY_FLIGHT_BUILDER CLASHY_SIGNED_STILLS=1
+  node --import tsx scripts/phoenix-hedger.ts > "$PHOENIX_FORK_DIR/hedger.log" 2>&1 &
+  hedger=$!
+  for i in {1..30}; do
+    kill -0 "$hedger" || { echo 'Local capture hedger exited'; exit 1; }
+    if curl -sf --max-time 2 http://127.0.0.1:8792/status >/dev/null; then break; fi
+    sleep 1
+  done
+  node scripts/game-stills.mjs --fund-wallet
+  IFS=',' read -ra game_ids <<< "$CLASHY_GAME_IDS"
+  node scripts/game-stills.mjs "${game_ids[@]}"
+elif [[ "${1:-}" == --fork-only ]]; then
   node_modules/.bin/tsx --test --test-name-pattern='game round venue proofs' tests/game-perps.test.ts
 else
   node_modules/.bin/tsx --test tests/game-perps.test.ts

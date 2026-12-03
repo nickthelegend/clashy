@@ -46,16 +46,20 @@ const order: [string, any[], Keypair[]][] = [['register', flows.register, [trade
 const collateral = async () => { const a = await c.getAccountInfo(new PublicKey(meta.traderPda)); return a ? BigInt((R.decodeTrader(a.data) as any).state.quoteLotCollateral) : null; };
 const builderFees: any[] = [];
 for (const [n, ixs, s] of order) {
-  if (only && !n.startsWith(only)) continue;
+  if (only === '--setup-only') {
+    if (!n.startsWith('register') && !n.startsWith('deposit') && !n.startsWith('player deposits')) continue;
+  } else if (only && !n.startsWith(only)) continue;
   const before = await collateral();
   const ok = await step(n, de(ixs), s);
   const after = await collateral();
   if (n.includes('through Flight') && before !== null && after !== null) { builderFees.push({ step: n, builderCollateralBefore: before.toString(), builderCollateralAfter: after.toString(), feeQuoteLots: (after - before).toString() }); console.log(`  builder (house trader) collateral ${before} -> ${after} quote lots (+${after - before})`); }
   console.log('  trader:', await traderState(), '| wallet USDC', await usdc());
   if (n.startsWith('player')) console.log('  player:', await traderState(meta.playerTraderPda));
+  if (!ok && only === '--setup-only') throw new Error('Fork setup failed at ' + n);
   if (!ok && !process.env.KEEP_GOING) break;
 }
 
+if (only === '--setup-only') process.exit(0);
 const proof = { kind: 'Phoenix perps on a local mainnet fork: the house hedge of a real game trade, and a player order through Flight that pays Clashy its builder fee, as real transactions (no real money)',
   at: new Date().toISOString(), forkedFromSlot: meta.slot, hedge: meta.hedge, trader: meta.trader, traderPda: meta.traderPda,
   patches: ['global configuration acknowledged restart slot -> 0 (local LastRestartSlot sysvar)', 'Phoenix onboarder Permission copied to a throwaway onboarder key', 'house and player USDC token accounts written with 50 USDC each'],

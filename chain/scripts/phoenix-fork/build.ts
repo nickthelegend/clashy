@@ -63,14 +63,32 @@ console.log('buy', buy.lots, 'lots =', buy.baseUnits, 'SOL @~', buy.entryPrice.t
 const flight = { builderAuthority: T };
 const pBuy = await V.marketOrder({ authority: P, market: 'SOL', side: 'long', lots: hedgeLots, flight });
 const pClose = await V.marketOrder({ authority: P, market: 'SOL', side: 'short', lots: hedgeLots, reduceOnly: true, flight });
-const games = process.env.CLASHY_GAME_REPORT ? await V.withVenueSession(() => prepareGames(JSON.parse(readFileSync(process.env.CLASHY_GAME_REPORT!, 'utf8')), T, swap)) : null;
 // Only a public address crosses from the local browser into the fork builder.
 const captureOwner = process.env.CLASHY_CAPTURE_WALLET ? new PublicKey(process.env.CLASHY_CAPTURE_WALLET).toBase58() : null;
+const inventory = process.env.CLASHY_GAME_REPORT ? JSON.parse(readFileSync(process.env.CLASHY_GAME_REPORT, 'utf8')) : null;
+const games = inventory && !captureOwner ? await V.withVenueSession(() => prepareGames(inventory, T, swap)) : null;
+const captureBooks: TransactionInstruction[] = [];
+if (captureOwner && inventory) {
+  // Clone both sides' accounts for every market the selected games can actually roll.
+  const symbols = new Set<string>();
+  for (const g of inventory.games) {
+    if (process.env.CLASHY_GAME_IDS && !process.env.CLASHY_GAME_IDS.split(',').includes(g.id)) continue;
+    for (const market of g.markets) for (const v of market.variants) {
+      if (v.route.venue.startsWith('phoenix-')) symbols.add(v.route.symbol);
+    }
+  }
+  await V.withVenueSession(async () => {
+    for (const market of symbols) for (const side of ['long', 'short'] as const) {
+      const order = await V.marketOrder({ authority: captureOwner, market, side, lots: 1n, flight });
+      captureBooks.push(order.instruction);
+    }
+  });
+}
 const capture = captureOwner ? await V.buildRegister(captureOwner) : null;
 const captureFlows = capture && captureOwner ? {
   registerCapture: capture.instructions.map(swap), depositCapture: await V.depositInstructions(captureOwner, 50),
 } : {};
-const flows = { ...captureFlows, ...games?.instructions, register, deposit, buy: [buy.instruction], close: [close.instruction], registerBuilder, registerPlayer, depositPlayer, flightBuy: [pBuy.instruction], flightClose: [pClose.instruction] };
+const flows = { captureBooks, ...captureFlows, ...games?.instructions, register, deposit, buy: [buy.instruction], close: [close.instruction], registerBuilder, registerPlayer, depositPlayer, flightBuy: [pBuy.instruction], flightClose: [pClose.instruction] };
 const ser = (ixs: TransactionInstruction[]) => ixs.map(i => ({ programId: i.programId.toBase58(), data: Buffer.from(i.data).toString('base64'), keys: i.keys.map(k => ({ ...k, pubkey: k.pubkey.toBase58() })) }));
 fs.writeFileSync('flows.json', JSON.stringify(Object.fromEntries(Object.entries(flows).map(([k, v]) => [k, ser(v)])), null, 1));
 
