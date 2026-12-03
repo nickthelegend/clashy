@@ -1,0 +1,93 @@
+== 2026-12-03T05:00:05Z live venue tests on the hosted hedger container (Solana mainnet, simulation only, nothing signed or sent). Run 1: defaults.
+== venue-live
+✔ Phoenix builds a SOL long and a reduce-only close in one mainnet simulation (2573.670495ms)
+✖ Jupiter spot simulates a WIF buy and sell on mainnet (3141.412126ms)
+✔ Jupiter Prediction simulates a 5 USDC order in a live Up/Down round on mainnet (4310.686004ms)
+﹣ Pacifica prices both sides of a 25 USD WIF trade on its live book (0.388015ms) # Setup required: CLASHY_PACIFICA_API
+ℹ tests 4
+ℹ pass 2
+ℹ fail 1
+ℹ skipped 1
+✖ failing tests:
+✖ Jupiter spot simulates a WIF buy and sell on mainnet (3141.412126ms)
+  AssertionError [ERR_ASSERTION]: {"InstructionError":[6,{"Custom":6001}]}
+== jupiter-perps-live
+﹣ Jupiter Perps builds SOL long open (0.813651ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds SOL long reduce (0.088512ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds SOL long close (0.059082ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds SOL short open (0.031013ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds SOL short reduce (0.046995ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds SOL short close (0.078528ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds ETH long open (0.043759ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds ETH long reduce (0.045042ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds ETH long close (0.129258ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds ETH short open (0.176903ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds ETH short reduce (0.081963ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds ETH short close (0.022642ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds BTC long open (0.022942ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds BTC long reduce (0.059583ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds BTC long close (0.052503ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds BTC short open (0.082914ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds BTC short reduce (0.023322ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ Jupiter Perps builds BTC short close (0.011726ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+﹣ player receives a Jupiter open and full close with the original attestation and relay instructions (0.049288ms) # Setup required: CLASHY_JUPITER_PERPS_SIM_AS
+ℹ tests 19
+ℹ pass 0
+ℹ fail 0
+ℹ skipped 19
+== real-router
+✔ a registered player: account, limits and a real SOL-PERP long that simulates OK on mainnet (3298.100795ms)
+✔ a short on another market also simulates OK (1527.513182ms)
+✔ the rails refuse oversize orders, bad input and players who are not set up (1109.745688ms)
+✔ a new player gets an unsigned Phoenix registration to sign (2037.008972ms)
+ℹ tests 4
+ℹ pass 4
+ℹ fail 0
+ℹ skipped 0
+
+== Run 2: CLASHY_JUPITER_PERPS_SIM_AS=1imt7zeK… (a public USDC holder, used only as the simulation account) and CLASHY_PACIFICA_API=https://api.pacifica.fi. Jupiter Perps opens fail because that wallet holds too little SOL for Jupiter's increase request (HTTP 422); every reduce and close builds. Phoenix and Jupiter Prediction passed in run 1 and failed in run 2 on live market conditions (Phoenix custom 24578 on the fill; no Up/Down round with 30 s left), so both runs are kept.
+== jupiter-perps-live
+✖ Jupiter Perps builds SOL long open (365.082218ms)
+✔ Jupiter Perps builds SOL long reduce (927.981518ms)
+✔ Jupiter Perps builds SOL long close (602.773473ms)
+✖ Jupiter Perps builds SOL short open (144.521912ms)
+✔ Jupiter Perps builds SOL short reduce (1317.430301ms)
+✔ Jupiter Perps builds SOL short close (602.529568ms)
+✖ Jupiter Perps builds ETH long open (89.546459ms)
+✔ Jupiter Perps builds ETH long reduce (903.262429ms)
+✔ Jupiter Perps builds ETH long close (632.84268ms)
+✖ Jupiter Perps builds ETH short open (85.417055ms)
+✔ Jupiter Perps builds ETH short reduce (2220.921187ms)
+✔ Jupiter Perps builds ETH short close (569.482456ms)
+✖ Jupiter Perps builds BTC long open (152.756326ms)
+✔ Jupiter Perps builds BTC long reduce (730.707528ms)
+✔ Jupiter Perps builds BTC long close (660.277197ms)
+✖ Jupiter Perps builds BTC short open (80.473288ms)
+✔ Jupiter Perps builds BTC short reduce (3380.340406ms)
+✔ Jupiter Perps builds BTC short close (612.842578ms)
+✖ player receives a Jupiter open and full close with the original attestation and relay instructions (298.139856ms)
+ℹ tests 31
+ℹ pass 24
+ℹ fail 7
+ℹ skipped 0
+✖ failing tests:
+✖ Jupiter Perps builds SOL long open (365.082218ms)
+  Error: Jupiter Perps /positions/increase HTTP 422: Insufficient funds to execute the request. Please check your SOL or token balance.
+✖ Jupiter Perps builds SOL short open (144.521912ms)
+  Error: Jupiter Perps /positions/increase HTTP 422: Insufficient funds to execute the request. Please check your SOL or token balance.
+✖ Jupiter Perps builds ETH long open (89.546459ms)
+  Error: Jupiter Perps /positions/increase HTTP 422: Insufficient funds to execute the request. Please check your SOL or token balance.
+== venue-live
+✖ Phoenix builds a SOL long and a reduce-only close in one mainnet simulation (2693.8683ms)
+✔ Jupiter spot simulates a WIF buy and sell on mainnet (3113.460437ms)
+✖ Jupiter Prediction simulates a 5 USDC order in a live Up/Down round on mainnet (1705.755296ms)
+✔ Pacifica prices both sides of a 25 USD WIF trade on its live book (366.545859ms)
+ℹ tests 4
+ℹ pass 2
+ℹ fail 2
+ℹ skipped 0
+✖ failing tests:
+✖ Phoenix builds a SOL long and a reduce-only close in one mainnet simulation (2693.8683ms)
+  AssertionError [ERR_ASSERTION]: {"InstructionError":[3,{"Custom":24578}]}
+✖ Jupiter Prediction simulates a 5 USDC order in a live Up/Down round on mainnet (1705.755296ms)
+  AssertionError [ERR_ASSERTION]: Jupiter has no open BTC or ETH round with at least 30 seconds left
