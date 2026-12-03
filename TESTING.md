@@ -14,6 +14,43 @@ Agave 4.5.0-beta.0 test validator that copies devnet's feature set (`chain/scrip
 the 50x liquidation test's price drop, written on chain with the crank key. Every test player holds USDC and 0 SOL;
 the sponsor pays all fees and rent.
 
+## Venue routing and Jupiter Perps (Dec 3, 2026)
+
+The Mac ran five suites against live venue APIs. **32 passed, 26 skipped, 0 failed**.
+The RPC-dependent cases below need the VPS environment with `CLASHY_PHOENIX_RPC`.
+[Complete test output](chain/evidence/venues-dec03.log)
+
+| Suite in `chain/tests/` | Passed | Skipped | What the run established |
+|---|---:|---:|---|
+| `jupiter-perps-live.test.ts` | 18 | 19 | SOL, ETH and BTC, both sides. Six opens, six sized reductions and six full closes built for public wallets. All opens and full closes verified Jupiter's existing signature. Three sized reductions produced an owner-only keeper request. The 18 transaction simulations and the player-router integration need the VPS. |
+| `venue-live.test.ts` | 1 | 3 | Pacifica quoted both sides of 25 USD WIF on its live book. The Phoenix round trip, Jupiter spot round trip and Jupiter Prediction order need the VPS. |
+| `venues-route.test.ts` | 8 | 0 | The Jupiter override preserved collateral sizing on all three assets. The live Phoenix SOL book accepted the ordinary sizes on each side and routed oversized calls to Jupiter. The 36-market rules also passed. |
+| `phoenix-hedge.test.ts` | 5 | 0 | Phoenix market lookup, sizing and conversion to lots passed against live market data. |
+| `real-router.test.ts` | 0 | 4 | The existing Phoenix player-order checks need the VPS and a funded public Phoenix trader. Their earlier result is [4/4 on Nov 30](chain/evidence/real-router-mainnet-nov30.log). |
+
+Reproduce from `chain/`. `CLASHY_JUPITER_PERPS_SIM_AS` below is a funded **public address**. The test finds separate
+holders with existing positions for close simulations. Phoenix simulation needs `CLASHY_PHOENIX_SIM_AS` set to a
+funded public Phoenix trader flat on SOL. `CLASHY_USDC_SIM_AS` can override the public USDC actor for spot and Prediction.
+
+```sh
+CLASHY_JUPITER_PERPS_SIM_AS=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM \
+CLASHY_PACIFICA_API=https://api.pacifica.fi \
+node --import tsx --test --test-concurrency=1 --test-reporter=spec \
+  tests/jupiter-perps-live.test.ts tests/venue-live.test.ts tests/venues-route.test.ts \
+  tests/phoenix-hedge.test.ts tests/real-router.test.ts
+```
+
+The first build run exposed three owner-only partial decreases. A subsequent run found Jupiter could return a newer
+blockhash in its metadata than the one it signed. The final run checked both transaction shapes and kept the original
+transaction blockhash. On the VPS, simulations use `sigVerify: false` with the original message. No execute call or
+mainnet spend occurred during the Dec 3 run.
+
+The existing fork runner clones Phoenix and Flight accounts. Jupiter's instant fills need a relay signature bound to
+the mainnet message. The owner-only reduction creates a request that requires a separate keeper fill. The Phoenix fork
+provides neither service. No validator was started for this run. The existing [Phoenix and Flight fork proof](docs/proof/phoenix-fork.json)
+records 9/9 steps. The [hosted venue run](chain/evidence/venues-e2e-hosted-nov29.log) records 5/5 earlier routes.
+The Dec 3 docs build and internal link check passed for 58 pages with zero broken targets.
+
 ## Game trades (Nov 27, 2026, commits 4d9a7ff..d01dae9)
 Each mini-game round's call as a real position (design: [docs/GAME-TRADES.md](docs/GAME-TRADES.md)).
 
