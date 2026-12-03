@@ -8,7 +8,7 @@ import type { PerpLeg, PerpPlan } from './perp-plan';
 
 type Mark = { lots: string; mark: number; entry: number | null; size: number; unrealisedPnlUsd: number; collateralUsd: number; slot: number };
 type Pending = { sig: string; expires: number; before: number; action: 'open' | 'close' };
-export type VenueLeg = PerpLeg & { usd: number; state: 'queued' | 'opening' | 'open' | 'closing' | 'closed' | 'skipped' | 'failed';
+export type VenueLeg = PerpLeg & { usd: number; window?: number; end?: number; state: 'queued' | 'opening' | 'open' | 'closing' | 'closed' | 'skipped' | 'failed';
   lots?: string; mark?: Mark; feeOnOpen?: number; realised?: number; pending?: Pending; openSig?: string; closeSig?: string; error?: string };
 export type VenueRound = { id: string; game: string; end: number; legs: VenueLeg[] };
 type Built = { tx: string; genesis: string; lots: string; position: Mark; lastValidBlockHeight: number; skipped?: string };
@@ -26,7 +26,11 @@ export const observeVenue = (fn: () => void) => { observers.add(fn); return () =
 export const currentVenue = (wallet: WalletSigner) => active.get(memoKey(wallet));
 export function finishVenue(wallet: WalletSigner, id: string) {
   const round = currentVenue(wallet);
-  if (round?.id === id) round.end = Date.now();
+  if (round?.id === id) {
+    round.end = Date.now();
+    for (const leg of round.legs) if (leg.end) leg.end = Math.min(leg.end, round.end);
+    void AsyncStorage.setItem(memoKey(wallet), JSON.stringify(round));
+  }
 }
 
 async function read<T>(wallet: WalletSigner, leg: VenueLeg, action: 'open' | 'close' | 'mark'): Promise<T> {
@@ -50,10 +54,10 @@ async function manage(wallet: WalletSigner, round: VenueRound) {
     const built = await read<Built>(wallet, leg, action);
     if (built.skipped) { leg.state = 'skipped'; leg.error = built.skipped; return; }
     if (built.genesis !== await cluster.getGenesisHash() || (IS_LOCAL_NET ? built.genesis === mainnet : built.genesis !== mainnet)) throw new Error('Venue and wallet networks differ');
-    if (action === 'open' && Date.now() >= round.end) throw new Error('Window closed before entry');
+    if (action === 'open' && Date.now() >= (leg.end ?? round.end)) throw new Error('Window closed before entry');
     const signed = await wallet.signTransaction(Transaction.from(Buffer.from(built.tx, 'base64')));
     if (!signed.signature) throw new Error('Wallet did not sign the venue order');
-    if (action === 'open' && Date.now() >= round.end) throw new Error('Window closed before the signed order was sent');
+    if (action === 'open' && Date.now() >= (leg.end ?? round.end)) throw new Error('Window closed before the signed order was sent');
     leg.pending = { sig: utils.bytes.bs58.encode(signed.signature), expires: built.lastValidBlockHeight, action, before: built.position.collateralUsd };
     leg.state = action === 'open' ? 'opening' : 'closing';
     await save();
@@ -90,23 +94,27 @@ async function manage(wallet: WalletSigner, round: VenueRound) {
     while (round.legs.some(l => !terminal(l))) {
       const updateMarks = Date.now() - lastMark >= 1500;
       if (updateMarks) lastMark = Date.now();
-      for (const leg of round.legs) {
+      const pending = round.legs.find(l => l.pending);
+      // A later Royale window waits for its predecessor to flatten the same market.
+      const firstWindow = round.legs.find(l => !terminal(l))?.window;
+      const ready = pending ? [pending] : round.legs.filter(l => !firstWindow || l.window === firstWindow);
+      for (const leg of ready) {
         if (terminal(leg)) continue;
         try {
           if (leg.pending) await reconcile(leg);
           else if (leg.state === 'queued') {
-            if (Date.now() >= round.end) { leg.state = 'skipped'; leg.error = 'Window closed before entry'; }
+            if (Date.now() >= (leg.end ?? round.end)) { leg.state = 'skipped'; leg.error = 'Window closed before entry'; }
             else await order(leg, 'open');
-            if (leg.state === 'skipped') round.end = Date.now();
+            if (leg.state === 'skipped' && !leg.window) round.end = Date.now();
           } else if (leg.state === 'open') {
-            if (Date.now() >= round.end) await order(leg, 'close');
+            if (Date.now() >= (leg.end ?? round.end)) await order(leg, 'close');
             else if (updateMarks) leg.mark = await read<Mark>(wallet, leg, 'mark');
           }
         } catch (e) {
           leg.error = (e as Error).message;
           if (!leg.pending) {
             leg.state = leg.lots ? 'open' : 'failed';
-            round.end = Date.now();
+            if (!leg.window) round.end = Date.now();
           }
         }
         await save();
@@ -115,7 +123,11 @@ async function manage(wallet: WalletSigner, round: VenueRound) {
       }
       await wait(round.legs.some(l => l.error && l.state === 'open') ? 4000 : 300);
     }
-  } finally { running.delete(key); }
+  } finally {
+    running.delete(key);
+    const next = active.get(key);
+    if (next && next !== round) void manage(wallet, next);
+  }
 }
 
 export async function restoreVenue(wallet: WalletSigner) {
@@ -131,13 +143,25 @@ export async function restoreVenue(wallet: WalletSigner) {
   }
 }
 
-export async function startVenue(wallet: WalletSigner, id: string, game: string, plan: PerpPlan, stake: number, end: number) {
+export async function startVenue(wallet: WalletSigner, id: string, game: string, plan: PerpPlan, stake: number, end: number, window?: number) {
   if (!REAL_MONEY && !IS_LOCAL_NET) throw new Error('Venue orders need the local fork or real-money mode');
   await restoreVenue(wallet);
   const key = memoKey(wallet);
-  if (active.get(key)?.legs.some(l => !terminal(l))) throw new Error('Previous venue round still has an outstanding order');
-  const round: VenueRound = { id, game, end, legs: plan.legs.map(l => ({ ...l, usd: stake * l.weight, state: 'queued' })) };
+  const existing = active.get(key);
+  const legs: VenueLeg[] = plan.legs.map(l => ({ ...l, usd: stake * l.weight, state: 'queued', ...(window ? { window, end } : {}) }));
+  if (existing?.id === id) {
+    if (!window || existing.legs.some(l => l.window === window)) return;
+    existing.end = Math.max(existing.end, end);
+    existing.legs.push(...legs);
+    await AsyncStorage.setItem(key, JSON.stringify(existing));
+    observers.forEach(fn => fn());
+    void manage(wallet, existing);
+    return;
+  }
+  if (existing?.legs.some(l => !terminal(l))) throw new Error('Previous venue round still has an outstanding order');
+  const round: VenueRound = { id, game, end, legs };
   active.set(key, round);
+  await AsyncStorage.setItem(key, JSON.stringify(round));
   observers.forEach(fn => fn());
   void manage(wallet, round);
 }

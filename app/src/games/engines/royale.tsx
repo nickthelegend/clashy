@@ -156,7 +156,7 @@ export default function Royale({ g }: { g: GameApi }) {
         } else {
           if (myCall && opened.current < win.n) {
             opened.current = win.n;
-            g.openLegs?.(directional(sym, myCall === 'up' ? 'long' : 'short', 'exact'), win.endAt);
+            g.openLegs?.(directional(sym, myCall === 'up' ? 'long' : 'short', 'exact'), win.endAt, win.n);
           }
           setWin({ ...win, start: m.p });
         }

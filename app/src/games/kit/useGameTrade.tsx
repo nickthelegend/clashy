@@ -256,7 +256,7 @@ export function VenueStrip({ round }: { round: import('./venue-round').VenueRoun
   return <View testID="venue-round" style={{ backgroundColor: C.s2, borderRadius: 18, padding: 12, gap: 8, marginTop: 12 }}>
     <Txt v="label">{IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · LOCAL FORK'}</Txt>
     {round.legs.map((leg, i) => <View key={i} testID={leg.state === 'open' && leg.mark?.entry ? 'confirmed-leg' : undefined}>
-      <Txt v="label">Phoenix · {leg.symbol} · {leg.side} · {leg.replication}</Txt>
+      <Txt v="label">{leg.window ? `Window ${leg.window} · ` : ''}Phoenix · {leg.symbol} · {leg.side} · {leg.replication}</Txt>
       <Txt v="small" color={C.ink}>{leg.state}{leg.mark?.entry != null ? ` · Entry ${leg.mark.entry.toPrecision(6)} · Mark ${leg.mark.mark.toPrecision(6)} · P&L $${(leg.realised ?? leg.mark.unrealisedPnlUsd).toFixed(4)}` : ''}{leg.error ? ' · ' + leg.error : ''}</Txt>
     </View>)}
   </View>;

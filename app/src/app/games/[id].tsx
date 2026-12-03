@@ -60,14 +60,14 @@ export default function GameScreen() {
   const gt = useGameTrade();
   const { signer } = useWallet();
   const [, redraw] = useState(0);
-  const venueId = useRef<string | null>(null);
+  const [venueId, setVenueId] = useState<string | null>(null);
   const venue = signer && currentVenue(signer);
   useEffect(() => {
     const detach = observeVenue(() => redraw(n => n + 1));
     if (signer && perpMode) void restoreVenue(signer).catch(e => setErr(errText(e)));
     return detach;
   }, [signer]);
-  const openLegs = (plan: PerpPlan, end: number) => {
+  const openLegs = (plan: PerpPlan, end: number, window?: number) => {
     const rid = runId.current;
     if (!rid || !def) return;
     const allowed = eligibleById[def.id] ?? [];
@@ -77,8 +77,8 @@ export default function GameScreen() {
       gt.start({ kind: 'none', why: why ?? QUIZ_LABEL }, stake, 0, 0);
       return;
     }
-    venueId.current = rid;
-    void startVenue(signer, rid, def.id, plan, stake, end).catch(e => setErr(errText(e)));
+    setVenueId(rid);
+    void startVenue(signer, rid, def.id, plan, stake, end, window).catch(e => setErr(errText(e)));
   };
   useScreenTour(def ? `game:${def.id}` : 'game:none', !!def && pr.ready);
 
@@ -108,7 +108,7 @@ export default function GameScreen() {
     if (!rid) return;
     runId.current = null;
     setPhase('done');
-    if (signer && venueId.current === rid) finishVenue(signer, rid);
+    if (signer) finishVenue(signer, rid);
     gt.finish();
     pr.finishGame(rid, mult, lines).then((run) => {
       setResult({ run, verdict });
@@ -122,13 +122,13 @@ export default function GameScreen() {
     if (!rid) return;
     runId.current = null;
     setPhase('done');
-    if (signer && venueId.current === rid) finishVenue(signer, rid);
+    if (signer) finishVenue(signer, rid);
     gt.finish(); // the trade still settles at its own bell on the oracle price
     pr.abandonGame(rid).then(() => setResult({ run: { id: rid, gameId: def?.id ?? '', name: def?.name ?? '', stake, startedAt: Date.now(), result: 'abandoned', payout: stake, pnl: 0 }, verdict: why }))
       .catch((e) => setErr(errText(e)));
   }, [pr, def, stake, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = () => { gt.reset(); venueId.current = null; setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
+  const again = () => { gt.reset(); setVenueId(null); setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
 
   if (!def) {
     return (
@@ -178,7 +178,7 @@ export default function GameScreen() {
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
-        {venue && venue.id === venueId.current && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
+        {venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
       </TourScroll>

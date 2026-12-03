@@ -113,7 +113,7 @@ export default function Picks({ g }: { g: GameApi }) {
   const flexOK = def.p?.flex !== false && n >= 3;
   const live = useLivePool(def.pool);
   // markets the feed has watched long enough to tell whether they're moving (about 9 s from a cold start)
-  const watched = live.filter((s) => g.feed.since(s, Date.now() - 180_000).length >= 3);
+  const watched = def.p?.directionalLines ? live : live.filter((s) => g.feed.since(s, Date.now() - 180_000).length >= 3);
   const [board, setBoard] = useState<Prop[] | null>(null);
   const [calls, setCalls] = useState<Record<string, Call>>({});
   const [mode, setMode] = useState<Mode>('power');
