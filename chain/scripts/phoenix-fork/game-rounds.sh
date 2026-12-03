@@ -69,7 +69,7 @@ node --import tsx --input-type=module -e '
   await withVenueSession(() => import("./scripts/phoenix-fork/build.ts"));'
 (
   cd "$PHOENIX_FORK_DIR"
-  args=(--ledger ledger --quiet --rpc-port 8960 --faucet-port 8962 --bind-address 127.0.0.1 --account-dir accounts --clone-feature-set --url https://api.mainnet-beta.solana.com)
+  args=(--ledger ledger --quiet --rpc-port 8960 --faucet-port 8962 --bind-address 127.0.0.1 --account-dir accounts --clone-feature-set --url mainnet)
   for program in $(node -p 'require("./meta.json").programs.join(" ")'); do args+=(--bpf-program "$program" "accounts/$program.so"); done
   exec "$bin" "${args[@]}"
 ) > "$PHOENIX_FORK_DIR/validator.out" 2>&1 &
