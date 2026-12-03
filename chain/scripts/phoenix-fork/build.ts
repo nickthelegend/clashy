@@ -11,6 +11,7 @@
  * real game trade (scripts/phoenix/hedge.ts): a 10x SOL long on a 5 USDC stake.
  */
 import fs from 'node:fs';
+import { prepareGames } from './game-runs.ts';
 process.chdir(process.env.PHOENIX_FORK_DIR!);
 import { Connection, Keypair, PublicKey, TransactionInstruction } from '@solana/web3.js';
 import * as R from '@ellipsis-labs/rise';
@@ -18,7 +19,8 @@ import * as V from '../phoenix/venue.ts';
 import { readFileSync } from 'node:fs';
 import { hedgeFor, KIND, SIDE } from '../phoenix/hedge.ts';
 if (!process.env.CLASHY_PHOENIX_RPC) throw new Error('Setup required: CLASHY_PHOENIX_RPC (a mainnet RPC, read-only here)');
-const c = new Connection(process.env.CLASHY_PHOENIX_RPC, 'confirmed');
+const c = V.mainnetConnection(process.env.CLASHY_PHOENIX_RPC);
+if (await c.getGenesisHash() !== V.MAINNET_GENESIS) throw new Error('Fork requires mainnet source');
 const kp = (f: string) => { if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify([...Keypair.generate().secretKey])); return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(f, 'utf8')))); };
 const trader = kp('trader.json'), onb = kp('onboarder.json'), player = kp('player.json');
 const FLIGHT_BPS = Number(process.env.FLIGHT_BPS ?? 5);
@@ -50,7 +52,7 @@ const regP = await V.buildRegister(P);
 const registerPlayer = regP.instructions.map(swap);
 const depositPlayer = await V.depositInstructions(P, 50);
 const registerBuilder = [await V.registerBuilder(T, FLIGHT_BPS)];
-const DESK = JSON.parse(readFileSync(`${process.env.PHOENIX_FORK_DIR}/../markets.json`, 'utf8')).markets;
+const DESK = JSON.parse(readFileSync(process.env.CLASHY_DESK_MARKETS ?? `${process.env.PHOENIX_FORK_DIR}/../markets.json`, 'utf8')).markets;
 const h = hedgeFor({ kind: KIND.PERP, side: SIDE.LONG, lev: 10, stake: 5_000_000, multBps: 0, offsetBps: 0, lenSecs: 60, market: DESK.findIndex((m: any) => m.sym === 'SOL') }, DESK, (await V.perpMarkets()) as any);
 if (!h.hedge) throw new Error('no hedge for the sample trade');
 const { lots: hedgeLots } = await V.lotsFor(h.symbol, h.notionalUsd);
@@ -61,7 +63,8 @@ console.log('buy', buy.lots, 'lots =', buy.baseUnits, 'SOL @~', buy.entryPrice.t
 const flight = { builderAuthority: T };
 const pBuy = await V.marketOrder({ authority: P, market: 'SOL', side: 'long', lots: hedgeLots, flight });
 const pClose = await V.marketOrder({ authority: P, market: 'SOL', side: 'short', lots: hedgeLots, reduceOnly: true, flight });
-const flows = { register, deposit, buy: [buy.instruction], close: [close.instruction], registerBuilder, registerPlayer, depositPlayer, flightBuy: [pBuy.instruction], flightClose: [pClose.instruction] };
+const games = process.env.CLASHY_GAME_REPORT ? await prepareGames(JSON.parse(readFileSync(process.env.CLASHY_GAME_REPORT, 'utf8')), T, swap) : null;
+const flows = { ...games?.instructions, register, deposit, buy: [buy.instruction], close: [close.instruction], registerBuilder, registerPlayer, depositPlayer, flightBuy: [pBuy.instruction], flightClose: [pClose.instruction] };
 const ser = (ixs: TransactionInstruction[]) => ixs.map(i => ({ programId: i.programId.toBase58(), data: Buffer.from(i.data).toString('base64'), keys: i.keys.map(k => ({ ...k, pubkey: k.pubkey.toBase58() })) }));
 fs.writeFileSync('flows.json', JSON.stringify(Object.fromEntries(Object.entries(flows).map(([k, v]) => [k, ser(v)])), null, 1));
 
@@ -100,6 +103,14 @@ write(ata.toBase58(), { lamports: 2039280, data: t, owner: TOK.toBase58(), execu
 const ataP = PublicKey.findProgramAddressSync([player.publicKey.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
 const tp = Buffer.from(t); player.publicKey.toBuffer().copy(tp, 32);
 write(ataP.toBase58(), { lamports: 2039280, data: tp, owner: TOK.toBase58(), executable: false });
+for (const run of games?.runs ?? []) {
+  if (!run.authority) continue;
+  const who = new PublicKey(run.authority);
+  const tok = PublicKey.findProgramAddressSync([who.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
+  const data = Buffer.from(t); who.toBuffer().copy(data, 32);
+  write(tok.toBase58(), { lamports: 2039280, data, owner: TOK.toBase58(), executable: false });
+  write(run.authority, { lamports: 2e9, data: Buffer.alloc(0), owner: '11111111111111111111111111111111', executable: false });
+}
 const slot = await c.getSlot('confirmed');
 fs.writeFileSync('meta.json', JSON.stringify({ hedge: { symbol: h.symbol, side: h.side, notionalUsd: h.notionalUsd, lots: hedgeLots.toString() }, trader: T, onboarder: onb.publicKey.toBase58(), traderPda: reg.traderPda, ata: ata.toBase58(), player: P, playerTraderPda: regP.traderPda, playerAta: ataP.toBase58(), flight: { builderFeeBps: FLIGHT_BPS, playerOrderUsd: pBuy.notionalUsd }, programs, missing, slot }, null, 1));
 console.log('accounts', list.length, 'written', fs.readdirSync('accounts').length, 'MB', (bytes / 1e6).toFixed(1), 'programs', programs, 'missing (created by the flows?)', missing, 'slot', slot);
