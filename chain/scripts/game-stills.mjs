@@ -82,7 +82,11 @@ const staging = signed ? fs.mkdtempSync(path.join(os.tmpdir(), 'clashy-signed-')
 const signedIndex = path.join(output, '../signed-local.json');
 function publishSigned(id, moments, outcome, detail, errorMoment, livePositions) {
   const index = fs.existsSync(signedIndex) ? JSON.parse(fs.readFileSync(signedIndex, 'utf8')) : {};
-  index[id] = { capturedAt: new Date().toISOString(), wallet: process.env.CLASHY_CAPTURE_WALLET, outcome, detail, errorMoment, livePositions, files: {} };
+  const wallet = process.env.CLASHY_CAPTURE_WALLET;
+  const dir = process.env.PHOENIX_FORK_DIR;
+  const fork = dir ? JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8')) : undefined;
+  if (fork && (fork.captureOwner !== wallet || !Number.isSafeInteger(fork.slot) || fork.slot <= 0)) throw new Error('Signed still differs from its fork wallet or snapshot');
+  index[id] = { capturedAt: new Date().toISOString(), wallet, forkedFromSlot: fork?.slot, outcome, detail, errorMoment, livePositions, files: {} };
   for (const moment of moments) {
     const name = id + '-' + moment + '.png';
     const bytes = fs.readFileSync(path.join(staging, name));

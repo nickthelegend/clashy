@@ -13,6 +13,62 @@
       "before": "97c0590e4e4fcfd9647a848641655786618922c78daecdb3255d0e38ffc5062b",
       "live": "92a759d56f6fbe379094448ebd0fb2eb0ab79d581fb72e9802736cd7edb3f75d",
       "settled": "410d561b0ae13bd80718eb747715f83d415643a6bb13da9a9c96d4a407acd9ec"
+    },
+    "forkedFromSlot": 477092572
+  },
+  "leader-lag": {
+    "capturedAt": "2026-12-03T20:00:34.279Z",
+    "wallet": "29AdLLknPJuCWzC1uqCinTsbaHfYtWXj6GpEX61akCNz",
+    "outcome": "order-error",
+    "detail": "open · Entry 290.760 · Mark 290.760 · P&L $0.0000 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · MSTR · long · exact\nopen · Entry 69.9860 · Mark 69.9800 · P&L $-0.0004",
+      "Phoenix · GOOGL · short · exact\nopen · Entry 290.760 · Mark 290.760 · P&L $0.0000"
+    ],
+    "files": {
+      "before": "d4b98cdec31cca34e36f542861ba4938fab89979aabf4c0c4c3c3c6b982fa6e3",
+      "live": "7fab4235283f14df910ea8ace5ec00aff0a7cc5d92530b7746b1f0b134d1d442",
+      "settled": "cd78268511bdbe6eba50e0ab017d1dcf5a16ddae4962f5a1a667fcc8ee944015"
+    },
+    "forkedFromSlot": 477093887
+  },
+  "pair-pick": {
+    "capturedAt": "2026-12-03T20:06:44.841Z",
+    "wallet": "2yJTyBf8B9TvjScQpLHxggmq6E9DHjV2bkgGFLAELtNx",
+    "outcome": "order-error",
+    "detail": "open · Entry 72.4600 · Mark 72.4300 · P&L $-0.0021 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · HOOD · long · exact\nopen · Entry 72.4600 · Mark 72.4300 · P&L $-0.0021",
+      "Phoenix · COIN · short · exact\nopen · Entry 96.1200 · Mark 96.1200 · P&L $-0.0000"
+    ],
+    "files": {
+      "before": "4b807d414cf791467011a345f441089959e55f7c5256933f50c0359339e79c4b",
+      "live": "f1c3f6b95a4d9286d4098f09e1e851b9c991fe6c02f61e14bbfe898c5395bbb5",
+      "settled": "e45032b9370490e25680b3001ef2eb764727fe9c8721f89e3ef749b433877cd8"
+    },
+    "forkedFromSlot": 477097393
+  },
+  "mag7-mix": {
+    "capturedAt": "2026-12-03T20:18:06.091Z",
+    "wallet": "4UgjwVRaQqJs2PCDctDE1rtyNKZM2TCwUKfFpwbMbVdi",
+    "forkedFromSlot": 477099119,
+    "outcome": "order-error",
+    "detail": "open · Entry 149.190 · Mark 149.130 · P&L $-0.0007 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · NVDA · long · exact\nopen · Entry 149.190 · Mark 149.130 · P&L $-0.0007",
+      "Phoenix · TSLA · long · exact\nopen · Entry 423.780 · Mark 423.660 · P&L $-0.0004",
+      "Phoenix · AMZN · long · exact\nopen · Entry 258.610 · Mark 258.550 · P&L $-0.0004",
+      "Phoenix · META · short · exact\nopen · Entry 629.370 · Mark 629.410 · P&L $-0.0001",
+      "Phoenix · MSFT · short · exact\nopen · Entry 468.230 · Mark 468.230 · P&L $0.0000",
+      "Phoenix · GOOGL · short · exact\nopen · Entry 291.140 · Mark 291.120 · P&L $0.0001"
+    ],
+    "files": {
+      "before": "896b5a1ea9a05d2635518ccef8cbf2daceb9daa615317e95341f506a9361aac3",
+      "live": "9b8fb1438daffaa1c76caa2bde04f77d39e6882945df47315760cb349ca1a151",
+      "settled": "5755ab6bde3e7f6927401e53f249716acf13da3b105dc606d73422645162c2e6"
     }
   }
 }
