@@ -574,3 +574,5 @@ The published and local MagicBlock rollups report the same placeholder genesis h
 {"symbol":"XAU","raw":"3758819","sourceSlot":956880452,"publishTime":1796326680,"localSlot":5135,"localTime":1796326680}
 {"symbol":"XRP","raw":"83796610","sourceSlot":956880452,"publishTime":1796326680,"localSlot":5135,"localTime":1796326680}
 {"symbol":"ZEC","raw":"89892340537","sourceSlot":956880452,"publishTime":1796326680,"localSlot":5135,"localTime":1796326680}
+Signed pilot: the first Coin Clash browser displayed queued labels while the fork returned SOL +7 and ETH -3 lots. The updated screen observes immutable snapshots of the wallet’s actual leg state. A new wallet on a fresh fork photographed both marked positions and the reduce-only settlement rejection. Verified before, live and settled image digests in docs/judge/signed-local.json.
+The first four equity capture builds hit the Phoenix metadata service rate limit when quoting every potential market. Market metadata provides both book and spline addresses; live Solana account reads verified ten addresses across five markets and independently matched both keys against NVDA and SOL order instructions.

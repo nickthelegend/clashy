@@ -1,0 +1,18 @@
+{
+  "coin-clash": {
+    "capturedAt": "2026-12-03T19:46:28.196Z",
+    "wallet": "AYnfEQUHKADBoC2MDLq6UZSLSDcEBcExqBrYHMvBVZCa",
+    "outcome": "order-error",
+    "detail": "open · Entry 1574.10 · Mark 1574.10 · P&L $0.0000 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · ETH · long · exact\nopen · Entry 1574.10 · Mark 1574.10 · P&L $0.0000",
+      "Phoenix · SOL · short · exact\nopen · Entry 66.3900 · Mark 66.3900 · P&L $0.0000"
+    ],
+    "files": {
+      "before": "97c0590e4e4fcfd9647a848641655786618922c78daecdb3255d0e38ffc5062b",
+      "live": "92a759d56f6fbe379094448ebd0fb2eb0ab79d581fb72e9802736cd7edb3f75d",
+      "settled": "410d561b0ae13bd80718eb747715f83d415643a6bb13da9a9c96d4a407acd9ec"
+    }
+  }
+}
