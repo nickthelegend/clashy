@@ -17,6 +17,7 @@ test('a registered player: account, limits and a real SOL-PERP long that simulat
   assert.ok(a.registered && a.collateralUsd > 0, 'the stand-in player is a funded Phoenix trader');
   assert.ok(a.limits.maxNotionalUsd > 0);
   const o = await R.open(conn, actor!, 'SOL', 'long', 20);
+  assert.equal(o.venue, 'phoenix');
   const tx = VersionedTransaction.deserialize(Buffer.from(o.tx, 'base64'));
   assert.equal(tx.message.staticAccountKeys[0].toBase58(), actor, "the player's wallet is the fee payer");
   assert.equal(tx.message.header.numRequiredSignatures, 1, "the player's wallet is the only signer: Clashy signs nothing");
