@@ -8,7 +8,7 @@ For pairs and baskets, exact describes the sign of the relative return before fe
 
 ## Recorded proof
 
-Per-game receipts cover 86 of 86 eligible games. Signed local stills cover 1 of 86. [Receipts and stills](judge/JUDGE-TABLE.md)
+Per-game receipts cover 86 of 86 eligible games. Signed local stills cover 40 of 86. [Receipts and stills](judge/JUDGE-TABLE.md)
 
 | Scope | Receipt legs | Closed | Failed | Skipped |
 |---|---:|---:|---:|---:|
