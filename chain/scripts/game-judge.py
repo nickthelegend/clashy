@@ -14,7 +14,9 @@ sheets.mkdir(parents=True, exist_ok=True)
 games = json.loads((docs / "proof/game-perps.json").read_text())["games"]
 parser = argparse.ArgumentParser()
 parser.add_argument("--reset-round-two", action="store_true", help="clear round-one feedback for changed rows")
-reset = parser.parse_args().reset_round_two
+parser.add_argument("--clear-game-feedback", action="store_true", help="leave every game ready for a fresh judgment")
+options = parser.parse_args()
+reset = options.reset_round_two
 table = judge / "JUDGE-TABLE.md"
 prior = {}
 for line in table.read_text().splitlines() if table.exists() else []:
@@ -24,6 +26,10 @@ for line in table.read_text().splitlines() if table.exists() else []:
 baseline = "8d30324"
 changed = set(subprocess.check_output(["git", "diff", "--name-only", baseline, "--", "docs/proof/games", "docs/judge/stills"],
                                       cwd=docs.parent, text=True).splitlines())
+round_three = set(subprocess.check_output(["git", "diff", "--name-only", "245f188", "--", "docs/proof/games"],
+                                         cwd=docs.parent, text=True).splitlines())
+round_three.update(subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard", "docs/proof/games"],
+                                         cwd=docs.parent, text=True).splitlines())
 index = judge / "signed-local.json"
 signed = json.loads(index.read_text()) if index.exists() else {}
 for gid, capture in signed.items():
@@ -33,7 +39,7 @@ for gid, capture in signed.items():
             raise ValueError(f"Signed capture does not match its recorded digest: {filename.name}")
 
 rows = ["# Game judging", "",
-        "Coverage describes the markets a game can route. A planned leg has no execution receipt. Each receipt records the observed outcome, including failed orders and partial fills. Practice and Quiz captures use the live feed. Eligible games retain their round-one guest stills until a signed local capture is available.", "",
+        "Coverage describes the markets a game can route. The proof column links to each rehearsal outcome. For eligible games, still links identify the signed local capture or the earlier guest session. Practice and Quiz captures use the live feed.", "",
         "| game | engine | perp leg (venue · market · side) | coverage status | proof link | still links | score | why | fix |",
         "|---|---|---|---|---|---|---|---|---|"]
 tiles = []
@@ -61,26 +67,45 @@ for game in games:
     if receipt.exists():
         r = json.loads(receipt.read_text())
         current = bool("docs/proof/games/" + receipt.name in changed)
-        attempt = ("R2 " if current else "R1 ") + r["status"]
+        version = "R3" if "docs/proof/games/" + receipt.name in round_three else ("R2" if current else "R1")
+        attempt = version + " " + r["status"]
+        if "legs" in r:
+            legs = r["legs"]
+            attempt = f"{version} · " + ", ".join(f"{n} {s}" for s in ("closed", "failed", "skipped")
+                if (n := sum(item["status"] == s for item in legs)))
+        elif r["status"] == "failed" and (r.get("open") or {}).get("signature"):
+            attempt = f"{version} · opened · round failed"
         if not eligible:
             attempt = "historical · " + attempt
         else:
-            leg = " / ".join(describe(item) for item in r.get("legs", [r]))
+            leg = " / ".join(describe(item) + (" (" + item["replication"] + ")" if item.get("replication") else "")
+                             for item in r.get("legs", [r]))
         proof = f"[{attempt}](../proof/games/{gid}.json)"
     elif eligible:
         proof = "[planned · fork pending](../proof/game-perps.json)"
         leg = "Phoenix · " + " / ".join(l["side"] + " " + l["symbol"] + " (" + l["replication"] + ")" for l in plan) if plan else "See routing inventory"
     status = game["status"] + (" · multi-leg" if game.get("multiLeg") else "")
     moments = []
+    capture = signed.get(gid, {})
     for k in ("before", "live", "settled", "blocked"):
-        source = "signed local" if k in signed.get(gid, {}).get("files", {}) else ("R1 guest" if eligible else "practice")
+        if capture and k not in capture["files"]:
+            continue
+        source = "R1 guest" if eligible else "practice"
+        if k in capture.get("files", {}):
+            source = "signed local"
+            if k == capture.get("errorMoment") and capture.get("outcome") == "order-error":
+                source += " · order error"
+            elif k == "live" and (game.get("settings") or {}).get("blind") and capture.get("livePositions"):
+                source += " · local proof reveal"
+            elif k == "settled" and capture.get("outcome") == "mystery-reveal":
+                source += " · at the bell"
         moments.append((gid + "-" + k, k + " · " + source))
     old = prior.get(game["name"], [])
     feedback = old[6:9] if len(old) == 9 else ["", "", ""]
     evidence = bool(plan or not eligible or gid in signed or "docs/proof/games/" + receipt.name in changed)
     issue_fixed = len(old) == 9 and any(phrase in old[7].lower() for phrase in (
         "loading price", "below the fold", "leverage", "hidden market", "mystery", "price pin"))
-    if reset and (evidence or issue_fixed):
+    if options.clear_game_feedback or (reset and (evidence or issue_fixed)):
         feedback = ["", "", ""]
     rows.append("| " + " | ".join([game["name"], game["engine"], leg, status, proof, links(moments), *feedback]) + " |")
 
