@@ -186,7 +186,7 @@ export default function Tower({ g }: { g: GameApi }) {
       {Array.from({ length: floors }, (_, k) => floors - 1 - k).map((i) => {
         const top = i === floors - 1;
         const done = hist[i];
-        if (i === idx) {
+        if (i === idx && g.phase !== 'setup') {
           return (
             <Row key={i} style={{ gap: 6, alignItems: 'stretch' }}>
               <MultCell text={`×${fx(multAt(i))}`} color={top ? GT.gold : def.tint} big />
@@ -208,6 +208,7 @@ export default function Tower({ g }: { g: GameApi }) {
     return (
       <View style={{ gap: 14 }}>
         {g.stakeRow}
+        <TourTarget id="g-pick">{laneRow}</TourTarget>
         <TourTarget id="g-go">
           <Go title="Climb" sub={picks.length === need ? `${lanesWord(picks)} · floor 1 · ${floorSecs} s` : hard ? 'Pick one lane first' : 'Pick two lanes first'}
             color={def.tint} ink={GT.onTint} onPress={() => void climb()} disabled={!sym || g.busy || picks.length !== need} />
