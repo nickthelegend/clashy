@@ -53,7 +53,10 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
   fs.mkdirSync(output, { recursive: true });
   let setupError = '';
   try {
-    const sig = await fork.requestAirdrop(house.publicKey, 2e9); await fork.confirmTransaction(sig, 'confirmed');
+    for (const signer of [house, onboarder]) {
+      const sig = await fork.requestAirdrop(signer.publicKey, 2e9);
+      await fork.confirmTransaction(sig, 'confirmed');
+    }
     await send(instructions('register'), [house, onboarder]);
     await send(instructions('registerBuilder'), [house]);
   } catch (e) { setupError = detail(e); }
@@ -123,11 +126,20 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
           const delta = (call.side === 'yes' ? 1 : -1) * insideDelta(route.payoutUsd, result.latestPosition.mark, first.price * (1 - fraction), first.price * (1 + fraction), sigma);
           const usd = Math.min(Math.abs(delta), route.capUsd);
           const target = (await V.lotsFor(route.symbol, usd)).lots * (delta < 0 ? -1n : 1n);
-          const diff = target - BigInt(result.latestPosition.lots);
+          const previous = BigInt(result.latestPosition.lots);
+          const diff = target - previous;
           if (diff && (target === 0n || Math.abs(Number(diff)) * 4 >= Math.abs(Number(target)))) {
-            const leg = await order(diff, false);
-            (result.rebalances ??= []).push(leg);
-            if (!result.open) { result.open = leg; result.position = await position(); }
+            const reducing = previous !== 0n && (target === 0n || (target * previous > 0n && diff * previous < 0n));
+            const leg = await order(diff, reducing);
+            const after = await position();
+            (result.rebalances ??= []).push({ ...leg, after });
+            if (after.lots === previous.toString()) throw new Error('Band IOC confirmed without changing position size');
+            if (!result.open) {
+              result.open = leg;
+              result.position = after;
+              result.filledNotionalUsd = Math.abs(after.entry! * after.size);
+            }
+            result.close = after.lots === '0' ? leg : null;
           }
         }
       } while (Date.now() < bell);
