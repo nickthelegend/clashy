@@ -64,9 +64,15 @@ async function start(game) {
     }
     case 'draft': case 'podium': {
       const count = Number(game.settings?.k ?? game.settings?.n ?? 3);
-      for (let i=0; i<Math.max(count,8); i++) {
+      const chosen = new Set();
+      for (let i=0; i<Math.max(2*count,12); i++) {
         if (await go.locator(role).count()) break;
-        await pick.locator(role + '[aria-selected=false][aria-label]' + skipLabel).first().click({timeout:2500});
+        const labels = await pick.locator(role + '[aria-label]' + skipLabel).evaluateAll(nodes => nodes.map(n => n.getAttribute('aria-label')));
+        const next = labels.find(label => label && !chosen.has(label));
+        if (next) {
+          await pick.getByRole('button', {name:next, exact:true}).first().click({timeout:2500});
+          chosen.add(next);
+        }
         await nap(game.engine === 'draft' ? 650 : 50);
       }
       break;
