@@ -222,5 +222,113 @@
       "live": "8d90c631e8b8ee1fc33d0861141aa7a46208fbbf785df4c3a3a8f465c5c6a4ab",
       "settled": "dc8ec7fb8d95f2f0ebd31cedfb12b81ae5456a2b6c7ea7e3ba57823eee5a64b7"
     }
+  },
+  "low-vol": {
+    "capturedAt": "2026-12-03T21:33:36.540Z",
+    "wallet": "CfZRYbLRBHJhY3TVZ5xdTsQ4S3n45RJPwE1TsGt6SUSw",
+    "forkedFromSlot": 477120215,
+    "outcome": "order-error",
+    "detail": "open · Entry 183.370 · Mark 182.370 · P&L $-0.0270 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · PLTR · long · approximate\nopen · Entry 183.370 · Mark 182.370 · P&L $-0.0270",
+      "Phoenix · NFLX · short · approximate\nopen · Entry 59.6080 · Mark 59.6220 · P&L $-0.0011"
+    ],
+    "files": {
+      "before": "0a1056f342f707232fbde9a97d7229a469909547024d8b31a9dfe0d1d1158d83",
+      "live": "eea3ea133ea4559833fa872002eb12e9c842fe43114cc161b0998cbf3def1938",
+      "settled": "19476974271e2dacde8dc4ea8cc98fc2546a2ae44a841b88ae7544eb58d5a40f"
+    }
+  },
+  "meme-sprint": {
+    "capturedAt": "2026-12-03T21:34:37.347Z",
+    "wallet": "BkdM2htNHxRiHZaFTEh9CN11B59jfiYDDNLADpSfgoid",
+    "forkedFromSlot": 477123351,
+    "outcome": "order-error",
+    "detail": "open · Entry 0.00208400 · Mark 0.00208100 · P&L $-0.0072 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · kBONK · long · exact\nopen · Entry 0.00208400 · Mark 0.00208100 · P&L $-0.0072",
+      "Phoenix · PUMP · short · exact\nopen · Entry 0.00261810 · Mark 0.00261810 · P&L $0.0000"
+    ],
+    "files": {
+      "before": "b0bd7c77994f1637b916554b9a68b026b4ba36eb71190cac38a7b06e17168b9a",
+      "live": "7aa2e09f7d0370f6fd75c8415ffa1875ab79348d5191fbd66085d13df83158e6",
+      "settled": "b7634b50095b227cd6320d734d1df30a5cbd914fc8d0e8c87251e9512c2c2617"
+    }
+  },
+  "cap-king": {
+    "capturedAt": "2026-12-03T21:38:14.313Z",
+    "wallet": "np3ceLCvzsVCyrxBfwn5Zh16LjT3o7EhLdbv3n9B1BX",
+    "forkedFromSlot": 477123657,
+    "outcome": "order-error",
+    "detail": "open · Entry 0.0571090 · Mark 0.0571090 · P&L $0.0000 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · DOGE · long · exact\nopen · Entry 0.0571090 · Mark 0.0571090 · P&L $0.0000",
+      "Phoenix · FARTCOIN · short · exact\nopen · Entry 0.0824200 · Mark 0.0824200 · P&L $0.0000"
+    ],
+    "files": {
+      "before": "09dd487e90990ab093b1b3e80e1ad6c92ac28c56d4c501d7d61dcbefa21e478b",
+      "live": "4a7125acf9a3e028a78e24edaf66c0828f0c4c65b10d1abe603820185dc4b18b",
+      "settled": "59e647a68fbf2ba4524c1355ed6f5010f2f658fb5cb5d7d4c88c716ee38c470a"
+    }
+  },
+  "meme-beef": {
+    "capturedAt": "2026-12-03T21:40:16.250Z",
+    "wallet": "9eJA1xg6aXQsqVNRVFqKt8PwpC5vCMnZsURDUN6skoSY",
+    "forkedFromSlot": 477124676,
+    "outcome": "order-error",
+    "detail": "open · Entry 0.00332300 · Mark 0.00332300 · P&L $0.0000 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · kPEPE · long · exact\nopen · Entry 0.00332300 · Mark 0.00332300 · P&L $0.0000",
+      "Phoenix · kSHIB · short · exact\nopen · Entry 0.00353500 · Mark 0.00353800 · P&L $-0.0042"
+    ],
+    "files": {
+      "before": "776fa201ae7f2c0603267e6a1f26d8a18e3f8335e7894c4e9d62c1f01a8e9983",
+      "live": "434b1ed23472fecda7dff8b444cf204d2c811d71a5a6bff6a7abc21d3fbb54d1",
+      "settled": "d652891af72a94ab913fe34d6d3addd9b9aebd0a7febfb317b0a24966abcbb9e"
+    }
+  },
+  "rug-radar": {
+    "capturedAt": "2026-12-03T21:41:50.326Z",
+    "wallet": "7ukmLH6p8nxqLLWwQ1ifw6pyo6KwCtDFdsdZ9dXxEsBK",
+    "forkedFromSlot": 477125265,
+    "outcome": "venue-unavailable",
+    "detail": "Pacifica perps: Venue unavailable on the Phoenix fork\n100× game · Venue leverage unavailable",
+    "errorMoment": "live",
+    "files": {
+      "before": "8aa070cdc2a2c9f76fffd7a6b81dd6dc0b5d5bfb44fa7b9995d8187320e53f4d",
+      "live": "f8e61324ebb68902f69f864725ce6d071a7034ef12f3cb59ec9e7954da68368d"
+    }
+  },
+  "diamond-duel": {
+    "capturedAt": "2026-12-03T21:42:41.701Z",
+    "wallet": "2kAzKv8VtRY5SDATK3yrGUfaMKEVC6UAgkc2jvyzep7j",
+    "forkedFromSlot": 477125672,
+    "outcome": "venue-unavailable",
+    "detail": "Pacifica perps: Venue unavailable on the Phoenix fork\n100× game · Venue leverage unavailable",
+    "errorMoment": "live",
+    "files": {
+      "before": "a86023ba1f7e7175f2e4fbd124701dae90692d6e5e0aeca15710c52db94bdab4",
+      "live": "f0759205d68a9f17b6a1c4f5e95c542f40b26f7c36d8581bac181aad4a37ac37"
+    }
+  },
+  "peak-tap": {
+    "capturedAt": "2026-12-03T21:44:00.419Z",
+    "wallet": "6jQzkYe2MGPp2k6H16VyU1csYEpRJW6UQnDXeE82zYfj",
+    "forkedFromSlot": 477125908,
+    "outcome": "order-error",
+    "detail": "open · Entry 0.00207800 · Mark 0.00207600 · P&L $0.0096 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
+    "errorMoment": "settled",
+    "livePositions": [
+      "Phoenix · kBONK · short · approximate\nopen · Entry 0.00207800 · Mark 0.00207600 · P&L $0.0096"
+    ],
+    "files": {
+      "before": "84579e9cba00379c8804d04661c843c2f45376fbbf7e0ce056e730013329d428",
+      "live": "0d336187f82e0afbafdc69f25ac888edc2d22d91d1ae14d91a7386aaf048ff5d",
+      "settled": "c7d32593cde190087c1a90fdcd75cb43f2910a521990add4e52fc53c1a652201"
+    }
   }
 }
