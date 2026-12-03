@@ -89,7 +89,7 @@ export default function Play() {
   const top = board.status === 'ready' ? board.data.filter((p) => names.has(p.owner.toBase58()) && !isTestAccount(names.get(p.owner.toBase58()))).slice(0, 3) : [];
 
   return (
-    <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: insets.top + 10, paddingHorizontal: S.gutter, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+    <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: insets.top + 10, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 148, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <TourScroll value={ts.scroller}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt v="title">Play</Txt>

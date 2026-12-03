@@ -11,6 +11,8 @@ import { useFeed, type FeedDuel } from '@/chain/reads';
 import { errText, useChain } from '@/chain/useChain';
 import { readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Post } from '@/chain/social';
 import { STOCKS } from '@/chain/stocks';
+import { GAMES } from '@/games/catalog';
+import { GameCard } from '@/games/kit';
 import { ClayLoop } from '@/ui/clay';
 import { ProfileAvatar, Thread } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
@@ -60,7 +62,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const col = useDeskColumn();
   const { desk } = useLayout();
-  const [tab, setTab] = useState<Tab>('calls');
+  const [selectedTab, setTab] = useState<Tab | null>(null);
   const { openCall, openSave, openSearch } = useCreate();
   // pull down past the top and hold: search opens
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -70,6 +72,7 @@ export default function HomeScreen() {
   const [likeErr, setLikeErr] = useState<string>();
   const chain = useChain();
   const { me, wallet, bal, hasProfile, progs, onEr } = chain;
+  const tab = selectedTab ?? (me ? 'calls' : 'duels');
   const board = useBoard();
   const profiles = useProfiles();
   const prices = usePrices();
@@ -190,7 +193,7 @@ export default function HomeScreen() {
         </TourTarget>
       ) : null}
 
-      {topCalls.length ? (
+      {me && topCalls.length ? (
         <TourTarget id="home-topcalls" style={{ marginBottom: 14 }}>
           <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
             <Txt v="label">Top calls right now</Txt>
@@ -202,6 +205,11 @@ export default function HomeScreen() {
         </TourTarget>
       ) : null}
 
+      {!me ? <View style={{ gap: 6, marginBottom: 14 }}>
+        <Txt v="h2">Live clashes</Txt>
+        {!f?.live.length ? <Txt v="small">{feed.status === 'loading' ? 'Reading the arena…' : feed.status === 'error' ? feed.error : 'No clashes are live right now.'}</Txt> : null}
+        <Btn title="Enter the arena" h={44} onPress={() => router.push('/arena')} />
+      </View> : null}
       {f && f.live.length ? (
         <TourTarget id="home-live" style={{ marginBottom: 12 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.gutter }} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 10 }}>
@@ -210,16 +218,12 @@ export default function HomeScreen() {
         </TourTarget>
       ) : null}
 
-      {wallet.status === 'out' ? (
-        <TourTarget id="home-pitch" style={{ borderRadius: 22, backgroundColor: C.s1, padding: 16, marginBottom: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <ClayLoop name="stocks" size={84} style={{ borderRadius: 16 }} />
-          <View style={{ flex: 1 }}>
-            <Txt v="h2">Calls with skin in the game</Txt>
-            <Txt v="small" style={{ marginTop: 4 }}>Every position here is real: shares of real stocks, bought on chain, at the price they paid.</Txt>
-            <Btn title="Sign in to post" h={36} style={{ marginTop: 10, alignSelf: 'flex-start' }} onPress={() => wallet.login?.()} />
-          </View>
-        </TourTarget>
-      ) : null}
+      {!me ? <TourTarget id="home-pitch" style={{ gap: 8, marginBottom: 14 }}>
+        <Txt v="h2">Featured games</Txt>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+          {GAMES.filter(g => g.badge === 'Hot').slice(0, 6).map(g => <GameCard key={g.id} g={g} w={164} />)}
+        </ScrollView>
+      </TourTarget> : null}
 
       <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <TourTarget id="home-tabs"><UnderTabs<Tab> value={tab} onChange={setTab} items={[{ key: 'calls', label: 'Calls' }, { key: 'duels', label: 'Clash results' }]} /></TourTarget>

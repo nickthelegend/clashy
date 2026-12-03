@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChain } from '@/chain/useChain';
-import { isTestAccount, usePoll, useProfiles, type Profile } from '@/chain/social';
+import { isTestAccount, useBoard, usePoll, useProfiles, type Profile } from '@/chain/social';
 import { CHANNELS, metaOf, readChannelMetas, readMySquads, readSeen, seenOf } from '@/chain/squads';
 import { social, useInbox, type FollowState, type Note, type Thread } from '@/chain/social-api';
 import { ProfileAvatar } from '@/ui/feed';
@@ -75,7 +75,7 @@ export default function Chats() {
         {searching ? <View style={{ marginBottom: 12 }}><SearchBar value={q} onChange={setQ} placeholder="Search your messages" /></View> : null}
 
         {!me ? (
-          <TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="Message any player, see who followed you, and answer follow requests." action="Sign in" onAction={() => chain.wallet.login?.()} /></TourTarget>
+          <><PublicArena /><TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="Message any player, see who followed you, and answer follow requests." action="Sign in" onAction={() => chain.wallet.login?.()} /></TourTarget></>
         ) : (
           <>
             <TourTarget id="chats-squads"><SquadStrip me={me} /></TourTarget>
@@ -99,6 +99,19 @@ export default function Chats() {
       <NewMessage open={composing} onClose={() => setComposing(false)} names={names} me={me?.toBase58()} />
     </View>
   );
+}
+
+function PublicArena() {
+  const board = useBoard();
+  const profiles = useProfiles();
+  const names = profiles.status === 'ready' ? profiles.data : null;
+  const messages = board.status === 'ready' ? board.data.filter(p => p.text && !isTestAccount(names?.get(p.author.toBase58()))).slice(0, 3) : [];
+  return <View style={{ gap: 10, backgroundColor: C.s1, padding: 16, borderRadius: 20, marginBottom: 12 }}>
+    <Txt v="h2">Public arena</Txt>
+    {board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} />
+      : board.status === 'loading' ? <SkeletonRows n={2} /> : !messages.length ? <Txt v="small">No public posts yet.</Txt>
+      : messages.map(p => <View key={p.seq}><Txt v="label">{names?.get(p.author.toBase58())?.name ?? short(p.author.toBase58())}</Txt><Txt lines={2}>{p.text}</Txt></View>)}
+  </View>;
 }
 
 function UnderTabsWide({ items, value, onChange }: { items: { key: Tab; label: string }[]; value: Tab; onChange: (k: Tab) => void }) {
