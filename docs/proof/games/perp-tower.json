@@ -1,6 +1,7 @@
 {
   "game": "perp-tower",
-  "time": "2026-12-03T15:02:27.490Z",
+  "replication": "approximate",
+  "time": "2026-12-03T17:05:02.676Z",
   "sharedRun": "perp-tower",
   "engine": "tower",
   "durationSeconds": 12,
@@ -16,20 +17,72 @@
   "market": "HYPE",
   "side": "long",
   "notionalUsd": 147.99,
-  "open": null,
-  "position": null,
+  "open": {
+    "signature": "iqmBUwRBHH1xw4jDkL2EfV2ec3zpZ8RpbhECsptCyyEGrKAjH4urwnqxxmV6nL9KeRPYi261Ffx9EoZU6GGqm2J",
+    "slot": 12,
+    "units": 200542,
+    "time": "2026-12-03T17:05:03.522Z"
+  },
+  "position": {
+    "slot": 12,
+    "markSlot": 12,
+    "lots": "226",
+    "size": 2.2600000000000002,
+    "entry": 65.321,
+    "mark": 65.266,
+    "unrealisedPnlUsd": -0.12429999999997676
+  },
   "close": null,
   "realisedPnlUsd": null,
   "status": "failed",
   "rpcKind": "fork",
-  "forkedFromSlot": 477013883,
-  "player": "97VR4bDpnoWzadxQyQSvpLhqBvKW8hp921LmGr4S5M1b",
-  "error": "{\"signature\":\"41xon1KanxT7QFwxdEvZvRq8ZztnEU3yiZPRYyYkkYwkn37yiDtySrfcVC9CkDKUFg9qpYxEbD7LqcXg4cuQQrsA\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 3Ls4hudEguWhT38cKTN8sGcuhuLynwjjCMeYMh2xfQRY\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 234 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}",
+  "forkedFromSlot": 477048195,
+  "player": "7R226y8VB7sTXythjuRW6LVkKWBgkMaZHNETpcaXpRqE",
+  "bell": "2026-12-03T17:05:15.522Z",
+  "filledNotionalUsd": 147.62546,
+  "latestPosition": {
+    "slot": 53,
+    "markSlot": 53,
+    "lots": "226",
+    "size": 2.2600000000000002,
+    "entry": 65.321,
+    "mark": 65.266,
+    "unrealisedPnlUsd": -0.12429999999997676
+  },
+  "error": "{\"signature\":\"g9y7Wwdm6v9e2x619rAxtgd2ZMjGdHZXZe13bs5VbVDZEPcDps2PUPGKccbCFGMBqwoBbby2f9RjpAevH6Brvjh\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: BPgezLMUo1QuhXhKZpoU77vgJv3rQMddZKLRUaVMfL9m\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 226 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}",
   "previousAttempts": [
     {
       "time": "2026-12-03T14:57:40.151Z",
       "attemptedMethod": "fork",
       "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}"
+    },
+    {
+      "game": "perp-tower",
+      "time": "2026-12-03T15:02:27.490Z",
+      "sharedRun": "perp-tower",
+      "engine": "tower",
+      "durationSeconds": 12,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "yes",
+        "offsetBps": -2,
+        "why": "first floor"
+      },
+      "venue": "phoenix-perp",
+      "market": "HYPE",
+      "side": "long",
+      "notionalUsd": 147.99,
+      "open": null,
+      "position": null,
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477013883,
+      "player": "97VR4bDpnoWzadxQyQSvpLhqBvKW8hp921LmGr4S5M1b",
+      "error": "{\"signature\":\"41xon1KanxT7QFwxdEvZvRq8ZztnEU3yiZPRYyYkkYwkn37yiDtySrfcVC9CkDKUFg9qpYxEbD7LqcXg4cuQQrsA\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 3Ls4hudEguWhT38cKTN8sGcuhuLynwjjCMeYMh2xfQRY\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 234 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
     }
   ]
 }

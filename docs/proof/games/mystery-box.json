@@ -1,7 +1,8 @@
 {
   "game": "mystery-box",
-  "time": "2026-12-03T15:02:21.947Z",
-  "sharedRun": "coin-call",
+  "replication": "approximate",
+  "time": "2026-12-03T17:01:23.886Z",
+  "sharedRun": "mystery-box",
   "engine": "updown",
   "durationSeconds": 60,
   "stakeUsd": 10,
@@ -16,20 +17,85 @@
   "market": "SOL",
   "side": "long",
   "notionalUsd": 194,
-  "open": null,
-  "position": null,
-  "close": null,
-  "realisedPnlUsd": null,
-  "status": "failed",
+  "open": {
+    "signature": "2dm9SzBBmiyFWxpDTVEMDoGXvx9nMcw81AtB56RVoVbQRk56oEt1k1z5PZDxygkQ2nzEZ73SncAfguXGCP9qwiSk",
+    "slot": 16,
+    "units": 214307,
+    "time": "2026-12-03T17:01:24.779Z"
+  },
+  "position": {
+    "slot": 16,
+    "markSlot": 16,
+    "lots": "283",
+    "size": 2.83,
+    "entry": 68.57,
+    "mark": 68.55,
+    "unrealisedPnlUsd": -0.05660000000000309
+  },
+  "close": {
+    "signature": "4WWcSq2CeAwozPqpdfgwXUeLavbAJ5mWqoB4vzCKo1HGSQrqrGrW9bHv6C9Ku2zBzn33Qsc9NoC68hi1QcZLRjgT",
+    "slot": 225,
+    "units": 222035,
+    "time": "2026-12-03T17:02:24.969Z"
+  },
+  "realisedPnlUsd": -1.080552,
+  "status": "closed",
   "rpcKind": "fork",
-  "forkedFromSlot": 477013883,
-  "player": "Bf4TZ4Ln1F5ibzgPQ5bqSoE4myKx7NZgEEmqDc5LofHZ",
-  "error": "{\"signature\":\"4FiBNsfoAHQWadYjvYYQofrEnGvXBMtaWn3v46XdLjUZFbfMyWNdiqCe6Br7v4U8xK2JKsVakkUbKS2XQvHXGYCu\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 9FuX2LvL1xP7PH3uiz3Ef6Giyqzwzv8WrLLB73Tz8VDw\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots\"]}",
+  "forkedFromSlot": 477047169,
+  "player": "EF3xkwHQcPH3Z5vWHqZHdpy6AFkS1u92xVswVK5egtXF",
+  "bell": "2026-12-03T17:02:24.779Z",
+  "filledNotionalUsd": 194.05309999999997,
+  "latestPosition": {
+    "slot": 224,
+    "markSlot": 224,
+    "lots": "283",
+    "size": 2.83,
+    "entry": 68.57,
+    "mark": 68.55,
+    "unrealisedPnlUsd": -0.05660000000000309
+  },
+  "finalPosition": {
+    "slot": 225,
+    "markSlot": 225,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 68.54,
+    "unrealisedPnlUsd": 0
+  },
   "previousAttempts": [
     {
       "time": "2026-12-03T14:57:34.627Z",
       "attemptedMethod": "fork",
       "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}"
+    },
+    {
+      "game": "mystery-box",
+      "time": "2026-12-03T15:02:21.947Z",
+      "sharedRun": "coin-call",
+      "engine": "updown",
+      "durationSeconds": 60,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "above",
+        "ticker": "SOL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+      },
+      "venue": "phoenix-perp",
+      "market": "SOL",
+      "side": "long",
+      "notionalUsd": 194,
+      "open": null,
+      "position": null,
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477013883,
+      "player": "Bf4TZ4Ln1F5ibzgPQ5bqSoE4myKx7NZgEEmqDc5LofHZ",
+      "error": "{\"signature\":\"4FiBNsfoAHQWadYjvYYQofrEnGvXBMtaWn3v46XdLjUZFbfMyWNdiqCe6Br7v4U8xK2JKsVakkUbKS2XQvHXGYCu\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 9FuX2LvL1xP7PH3uiz3Ef6Giyqzwzv8WrLLB73Tz8VDw\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots\"]}"
     }
   ]
 }
