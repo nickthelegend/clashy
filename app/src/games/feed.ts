@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, type VenueMarket, type VenueQuote } from '@/chain/venues';
 import { getFeatured, getGameQuotes, type FeaturedCoin } from '@/data/coingecko';
+import { POOLS } from './market-pools';
+export { POOLS } from './market-pools';
 
 export type Tick = { t: number; p: number };
 export type Mark = { p: number; t: number; ch24?: number };
@@ -9,7 +11,7 @@ export type Mark = { p: number; t: number; ch24?: number };
 /** Pacifica's names for what Phoenix calls something else. */
 export const PAC_ALIAS: Record<string, string> = { XAU: 'GOLD', XAG: 'SILVER', CL: 'WTIOIL', SP500: 'SPY', SKHYNIX: 'SKHY' };
 const POLL_MS = 5_000;
-const venueMarkets = new Set<string>(['GOLD', 'SILVER', 'WTIOIL', 'COPPER', 'EURUSD', 'GBPUSD', 'USDJPY']);
+const venueMarkets = new Set<string>([...POOLS.commodities, ...POOLS.fx]);
 /** A price older than this can't start or settle a round. */
 export const STALE_MS = 90_000;
 const KEEP_MS = 20 * 60_000;
@@ -167,17 +169,6 @@ export function nameOf(info: Map<string, Info> | null, sym: string) {
 /** What a symbol is shown as: kBONK is 1,000 BONK on the venues, so it's shown as BONK. */
 export const tickerOf = (sym: string) => featuredByKey.get(sym)?.symbol ?? (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
 
-/** The pools games roll from: every symbol here trades on Phoenix or Pacifica. */
-export const POOLS = {
-  trending: [],
-  majors: ['SOL', 'BTC', 'ETH'],
-  alts: ['HYPE', 'SUI', 'XRP', 'DOGE', 'BNB', 'AVAX', 'LINK', 'NEAR', 'TAO', 'ZEC', 'JUP', 'ENA', 'LTC', 'ADA', 'AAVE', 'UNI', 'RENDER', 'ONDO'],
-  memes: ['FARTCOIN', 'kBONK', 'kPEPE', 'kSHIB', 'PUMP', 'WIF', 'PENGU', 'TRUMP', 'PIPPIN', 'USELESS', 'DOGE'],
-  stocks: ['NVDA', 'TSLA', 'AAPL', 'MSFT', 'AMZN', 'META', 'GOOGL', 'NFLX', 'AMD', 'COIN', 'MSTR', 'PLTR', 'HOOD', 'AVGO', 'TSM', 'ORCL', 'MU', 'INTC'],
-  indexes: ['SPY', 'QQQ'],
-  commodities: ['GOLD', 'SILVER', 'WTIOIL', 'COPPER'],
-  fx: ['EURUSD', 'GBPUSD', 'USDJPY'],
-} as const;
 const stockSymbols = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
 export type PoolKey = keyof typeof POOLS;
 /** The symbols of a game's pool: pool names, exact symbols, or a mix. */
@@ -187,7 +178,7 @@ export const poolOf = (k: PoolKey | readonly string[]): string[] => (typeof k ==
 export function useLivePool(keys: PoolKey | PoolKey[] | readonly string[]) {
   const f = useFeed();
   const list = useMemo(() => poolOf(keys as PoolKey | readonly string[]), [keys]);
-  const pool = keys === 'trending' ? (featured ?? []).map((c) => featureKey(c.id)) : list;
+  const pool = keys === 'trending' ? (f.featured() ?? []).map((c) => featureKey(c.id)) : list;
   return pool.filter((s) => f.fresh(s));
 }
 

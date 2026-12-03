@@ -7,7 +7,8 @@ import { TourTarget } from '@/tour';
 import { C } from '@/ui/tokens';
 import { CandleChart, Choice, Clock, Note, Panel, fmtCompactUsd, fmtPx, noTrade, type GameApi } from '../kit';
 
-const minute = 60_000;
+import { MINUTE as minute, nextMinute, scorePoolMinute } from '../pool-minute';
+
 const utc = (t: number) => new Date(t).toISOString().slice(11, 19) + ' UTC';
 type Call = { pool: GeckoPool; side: 'up' | 'down'; target: number };
 
@@ -56,16 +57,16 @@ export default function FreshPool({ g }: { g: GameApi }) {
 
   useEffect(() => {
     if (g.phase !== 'live' || !call || !end || settled.current) return;
-    const bar = tape.data?.find((c) => c.t === call.target);
-    if (bar && now <= end + 90_000) {
+    const result = scorePoolMinute(call.target, call.side, now, tape.data ?? []);
+    if (result.kind === 'settled') {
       settled.current = true;
-      const flat = bar.c === bar.o;
-      const win = (bar.c > bar.o) === (call.side === 'up');
-      g.end(flat ? 1 : win ? 2 : 0, flat ? 'Flat candle. Stake returned.' : win ? 'You called the candle.' : 'The candle went the other way.', [
+      const bar = result.candle;
+      const verdict = result.multiplier === 1 ? 'Flat candle. Stake returned.' : result.multiplier === 2 ? 'You called the candle.' : 'The candle went the other way.';
+      g.end(result.multiplier, verdict, [
         ['Solana pool', call.pool.name], ['Pool address', call.pool.address], ['Minute (UTC)', new Date(bar.t).toISOString()],
         ['Your call', call.side], ['Open → close', fmtPx(bar.o) + ' → ' + fmtPx(bar.c)], ['Volume (USD)', String(bar.v)],
       ]);
-    } else if (now > end + 90_000) {
+    } else if (result.kind === 'refund') {
       settled.current = true;
       g.abandon('No traded candle arrived for your minute. Your stake is back.');
     }
@@ -76,7 +77,7 @@ export default function FreshPool({ g }: { g: GameApi }) {
     const lockedAt = Date.now();
     if (!recent(latest, lockedAt) || lockedAt - pool.createdAt >= 86_400_000) return;
     starting.current = true;
-    const target = (Math.floor(lockedAt / minute) + 1) * minute;
+    const target = nextMinute(lockedAt);
     try {
       if (await g.begin(target + minute, noTrade('A practice call on a newly traded Solana pool.'))) setCall({ pool, target, side });
     } finally { starting.current = false; }

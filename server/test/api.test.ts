@@ -169,3 +169,11 @@ test('game proxy reports missing setup over HTTP', async () => {
     assert.deepEqual(await response.json(), { error: 'Setup required: COINGECKO_API_KEY' });
   }
 });
+
+test('Expo data client surfaces the real proxy setup response', async () => {
+  process.env.EXPO_PUBLIC_CLASHY_SOCIAL = URL_;
+  const { getGameQuotes, getFeatured, getSolanaPools } = await import('../../app/src/data/coingecko.ts');
+  for (const read of [getGameQuotes, getFeatured, getSolanaPools]) {
+    await assert.rejects(read(), { message: 'Setup required: COINGECKO_API_KEY' });
+  }
+});
