@@ -1,6 +1,6 @@
 # Nick’s mainnet recording run
 
-1. **Choose the two signers.** Use the dedicated house trading wallet for Phoenix onboarding and Flight builder registration. Use a separate player wallet for both venue rounds. Start with a player wallet that has no open positions. Switch accounts in Phantom before reviewing each transaction. The admin and upgrade authorities have no role here.
+1. **Choose the two signers.** Use the dedicated house trading wallet for Phoenix onboarding and Flight builder registration. Use a separate player wallet for the venue rounds. Start with a player wallet that has no open positions. Switch accounts in Phantom before reviewing each transaction. The admin and upgrade authorities have no role here.
 
    Budget about **0.1 SOL for builder registration**. Allow additional SOL for trader account rent on each new Phoenix account and transaction fees. Carry 0.05 SOL per new trader as a working allowance and inspect the wallet’s actual debit before signing. Fund the player with 20 USDC for the Phoenix deposit and another 10 USDC for the Jupiter round. These amounts are collateral. A $20 Phoenix fill at a 5 bps builder fee costs about $0.01 per side in builder fees, plus venue fees and spread. Jupiter quotes its open and close fees for the actual size. Funding, price movement, price impact and transaction fees affect the ending balance.
 
@@ -87,7 +87,29 @@
 
    Verify reduce-only execution and zero SOL lots. Record `phoenix-deposit.txt`, `phoenix-open.txt` and `phoenix-close.txt`.
 
-7. **Open, observe and close one Jupiter Perps round.** Use the player wallet with 10 USDC available outside Phoenix. Build a $20 SOL long. Review and sign; Jupiter requires the originally attested transaction through its relay. For each signed Jupiter order use the separate relay command below, including the action in the order response.
+7. **Record a Race pair trade on Phoenix.** Choose the SOL/ETH matchup in Coin Clash, back SOL and confirm that Clashy Bot backs ETH. Use the same funded player account. Check that both markets have zero lots before the round and enough available margin for $10 per side. Keep the race clock and the Phoenix positions visible together. Manual signing takes time, so record the actual fills and their times.
+
+   Build, review, sign and confirm each open separately using the procedure in step 3.
+
+   ```bash
+   build open "$(jq -n --arg w "$PLAYER" '{wallet:$w,venue:"phoenix",symbol:"SOL",side:"long",notionalUsd:10}')"
+   # After confirmation, repeat the signing procedure for the other leg.
+   build open "$(jq -n --arg w "$PLAYER" '{wallet:$w,venue:"phoenix",symbol:"ETH",side:"short",notionalUsd:10}')"
+   curl -fsS "$ROUTER/real/account/$PLAYER" | jq
+   ```
+
+   Verify positive SOL lots and negative ETH lots. Record each fill's quantity, entry, mark and unrealised P&L. If one side fails or fills partially, record the imbalance and flatten any filled exposure immediately. At the bell, build, review, sign and confirm each reduce-only close.
+
+   ```bash
+   build close "$(jq -n --arg w "$PLAYER" '{wallet:$w,venue:"phoenix",symbol:"SOL",side:"long"}')"
+   # After confirmation, repeat for the short.
+   build close "$(jq -n --arg w "$PLAYER" '{wallet:$w,venue:"phoenix",symbol:"ETH",side:"short"}')"
+   curl -fsS "$ROUTER/real/account/$PLAYER" | jq
+   ```
+
+   Verify both positions are flat. Save the four confirmed signatures under separate race, market and action filenames. Record realised P&L after fees per leg and their sum.
+
+8. **Open, observe and close one Jupiter Perps round.** Use the player wallet with 10 USDC available outside Phoenix. Build a $20 SOL long. Review and sign; Jupiter requires the originally attested transaction through its relay. For each signed Jupiter order use the separate relay command below, including the action in the order response.
 
    ```bash
    build open "$(jq -n --arg w "$PLAYER" '{wallet:$w,venue:"jupiter",symbol:"SOL",side:"long",notionalUsd:20,collateralUsd:10}')"
@@ -108,7 +130,7 @@
 
    Confirm zero residual size, the USDC payout in the player wallet and any keeper fill signature. A pending request alone does not establish a fill. Record `jupiter-open.txt`, `jupiter-close.txt` and any separate keeper fill.
 
-8. **Withdraw the remaining Phoenix collateral.** After both venues show flat, read the actual available balance, enter the withdrawable amount, build and review, then sign and enter `submit`. If withdrawing accumulated builder fees too, repeat using the builder wallet and its own available balance.
+9. **Withdraw the remaining Phoenix collateral.** After both venues show flat, read the actual available balance, enter the withdrawable amount, build and review, then sign and enter `submit`. If withdrawing accumulated builder fees too, repeat using the builder wallet and its own available balance.
 
    ```bash
    W="$PLAYER"
