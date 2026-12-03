@@ -97,9 +97,17 @@ try {
       await setup.locator('[data-testid=g-pick], [data-testid=g-go]').first().waitFor({timeout:22000}).catch(() => {});
       await dismiss();
       await shot(game.id + '-before');
-      await start(game);
       const live = page.getByTestId('game-' + game.id + '-live');
-      await live.waitFor({timeout:4000});
+      const done = page.getByTestId('game-' + game.id + '-done');
+      // An incorrect first guess can settle in the same React commit as begin().
+      // Play again through the UI to photograph a genuinely live guest round.
+      for (let i=0; i<5; i++) {
+        if (i) await page.getByRole('button', {name:'Play again', exact:true}).click();
+        await start(game);
+        await live.or(done).first().waitFor({timeout:4000});
+        if (await live.count() || !['compare','capguess','mines','whochart','rewind'].includes(game.engine)) break;
+      }
+      if (!await live.count()) throw new Error('Round settled immediately');
       const strip = page.getByText(/^(NO VENUE TRADE|ROUND TRADE · (MAINNET|DEVNET))$/);
       await strip.evaluate(el => el.parentElement.scrollIntoView({block:'end',behavior:'instant'}));
       await nap(110);
@@ -112,6 +120,8 @@ try {
         const strip = page.getByText(/^(NO VENUE TRADE|ROUND TRADE · (MAINNET|DEVNET))$/);
         if (await strip.count()) await strip.evaluate(el => el.parentElement.scrollIntoView({block:'end',behavior:'instant'}));
         await shot(game.id + '-settled');
+      } else if (await page.getByTestId('game-' + game.id + '-setup').count()) {
+        await shot(game.id + '-blocked');
       }
       console.log(game.id + ' capture incomplete: ' + e.message.split('\n')[0] + ' | ' + (await page.locator('body').innerText()).slice(-330).replaceAll('\n',' '));
     }
