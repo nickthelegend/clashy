@@ -2,7 +2,7 @@
 
 2026-12-03T15:51:51.146Z · 151 games · live desk slot 529074855.
 
-A market qualifies when at least one playable call passes the desk quote and routes to a perp. The audit uses the initial $10 stake, the engine’s cold-start width and the configured $250 hedge cap. Choices, odds, available cover and order-book depth can change during play. The JSON includes sizes, rejected quotes and conditional no-trade choices. Spot and prediction shares do not count. A band starts with zero exposure and may finish without a fill.
+For a desk-backed game, a market qualifies when a playable call passes the desk quote and routes to a perp. For a player-signed Phoenix game, the full selection must fit an eligible lineup of active cross-margin markets. The audit uses the initial $10 stake, the engine’s cold-start width and the configured $250 desk hedge cap. Choices, odds, available cover and order-book depth can change during play. The JSON includes sizes, rejected quotes and conditional no-trade choices. Spot and prediction shares do not count. A band starts with zero exposure and may finish without a fill.
 
 For pairs and baskets, exact describes the sign of the relative return before fees and lot rounding. Race variants scored by drop or absolute move, elimination, and snipe timing are approximate. Real-mode slips deal directional price lines. The signed wallet opens each Phoenix leg and closes its confirmed lots reduce-only. Realised P&L uses the isolated change in collateral across each confirmed order.
 
