@@ -111,6 +111,7 @@ export async function solanaPools() {
   const leaders = top.data.map(pool);
   const now = Date.now();
   for (const [a, until] of knownPools) if (until < now) knownPools.delete(a);
+  for (const leader of leaders.slice(0, 3)) if (poolAddress.test(leader.address)) knownPools.set(leader.address, now + 600_000);
   const fresh = new Map<string, ReturnType<typeof pool>>();
   for (const p of [...leaders, ...latest.data.map(pool)]) {
     if (poolAddress.test(p.address) && poolAddress.test(p.mint) && p.createdAt <= now && now - p.createdAt < day

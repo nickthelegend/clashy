@@ -47,7 +47,7 @@ async function signIn(w: W, tamper?: 'other' | 'sendable' | 'text') {
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'clashy-social-'));
-  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_DATA: dir, CLASHY_ENV: 'local', CLASHY_INDEXER_SECRET: INDEXER, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
+  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_DATA: dir, CLASHY_ENV: 'local', COINGECKO_API_KEY: '', CLASHY_INDEXER_SECRET: INDEXER, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
   for (let i = 0; i < 50; i++) {
     try { if ((await fetch(URL_ + '/health')).ok) return; } catch { /* starting */ }
     await new Promise((r) => setTimeout(r, 100));
@@ -160,4 +160,12 @@ test('waitlist: join, referral moves the referrer up, no emails leak, per-networ
   await call('POST', '/v1/waitlist', undefined, { email: 'fourth@example.com' });
   await call('POST', '/v1/waitlist', undefined, { email: 'fifth@example.com' });
   assert.equal((await call('POST', '/v1/waitlist', undefined, { email: 'sixth@example.com' })).status, 429, 'five sign-ups per network per day');
+});
+
+test('game proxy reports missing setup over HTTP', async () => {
+  for (const resource of ['quotes', 'featured', 'pools']) {
+    const response = await fetch(URL_ + '/v1/coingecko/' + resource);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: 'Setup required: COINGECKO_API_KEY' });
+  }
 });

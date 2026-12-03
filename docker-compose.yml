@@ -21,6 +21,7 @@ x-chain-env: &chain-env
 
 services:
   social:
+    env_file: [{ path: server/.env, required: false }]
     build: { context: ., dockerfile: server/Dockerfile }
     environment:
       CLASHY_ENV: ${CLASHY_ENV:-local}
