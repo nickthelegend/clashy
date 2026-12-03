@@ -133,19 +133,8 @@ export const nameOf = (info: Map<string, Info> | null, sym: string) => NICE[sym]
 /** What a symbol is shown as: kBONK is 1,000 BONK on the venues, so it's shown as BONK. */
 export const tickerOf = (sym: string) => (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
 
-/** The pools games roll from: every symbol here trades on Phoenix or Pacifica. */
-export const POOLS = {
-  majors: ['SOL', 'BTC', 'ETH'],
-  alts: ['HYPE', 'SUI', 'XRP', 'DOGE', 'BNB', 'AVAX', 'LINK', 'NEAR', 'TAO', 'ZEC', 'JUP', 'ENA', 'LTC', 'ADA', 'AAVE', 'UNI', 'RENDER', 'ONDO'],
-  memes: ['FARTCOIN', 'kBONK', 'kPEPE', 'kSHIB', 'PUMP', 'WIF', 'PENGU', 'TRUMP', 'PIPPIN', 'USELESS', 'DOGE'],
-  stocks: ['NVDA', 'TSLA', 'AAPL', 'MSFT', 'AMZN', 'META', 'GOOGL', 'NFLX', 'AMD', 'COIN', 'MSTR', 'PLTR', 'HOOD', 'AVGO', 'TSM', 'ORCL', 'MU', 'INTC'],
-  indexes: ['SPY', 'QQQ'],
-  commodities: ['GOLD', 'SILVER', 'WTIOIL', 'COPPER'],
-  fx: ['EURUSD', 'GBPUSD', 'USDJPY'],
-} as const;
-export type PoolKey = keyof typeof POOLS;
-/** The symbols of a game's pool: pool names, exact symbols, or a mix. */
-export const poolOf = (k: PoolKey | readonly string[]): string[] => (typeof k === 'string' ? [...POOLS[k]] : [...new Set(k.flatMap((x) => (x in POOLS ? [...POOLS[x as PoolKey]] : [x])))]);
+export { POOLS, poolOf, fallbackSigma, type PoolKey } from './pools';
+import { poolOf, type PoolKey } from './pools';
 
 /** Symbols in the pool that have a fresh price right now, so a game never rolls a market that isn't answering. */
 export function useLivePool(keys: PoolKey | PoolKey[] | readonly string[]) {
@@ -153,15 +142,3 @@ export function useLivePool(keys: PoolKey | PoolKey[] | readonly string[]) {
   const list = useMemo(() => poolOf(keys as PoolKey | readonly string[]), [keys]);
   return list.filter((s) => f.fresh(s));
 }
-
-/** A sensible volatility (per √second) before a market has ten minutes of ticks: majors calmest, memecoins wildest. */
-export function fallbackSigma(sym: string) {
-  const inP = (k: PoolKey) => (POOLS[k] as readonly string[]).includes(sym);
-  if (inP('memes')) return 3e-4;
-  if (inP('alts')) return 1.6e-4;
-  if (inP('stocks') || inP('indexes')) return 1e-4;
-  if (inP('commodities')) return 6e-5;
-  if (inP('fx')) return 3e-5;
-  return 9e-5;
-}
-

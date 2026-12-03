@@ -51,6 +51,8 @@ export type RouteContext = {
   /** Pacifica's perp markets (shorts on memes Phoenix doesn't list, gold, silver) */
   pacifica?: PacificaMarket[];
   perpsVenue?: PerpsVenue;
+  /** Restrict game hedges to perpetual futures. Other callers retain ordinary venue routing. */
+  perpOnly?: boolean;
   sigma60Bps?: number;
   maxNotionalUsd?: number;
   now?: number;
@@ -81,7 +83,7 @@ export function routeFor(t: TradeShape, ctx: RouteContext): Route {
       basis: `the band call's delta on Phoenix ${sym}, rebalanced through the round (payout ${payoutUsd.toFixed(2)} USDC)` };
   }
 
-  if (t.kind === KIND.ABOVE && t.offsetBps === 0 && (m.sym === 'BTC' || m.sym === 'ETH')) {
+  if (!ctx.perpOnly && t.kind === KIND.ABOVE && t.offsetBps === 0 && (m.sym === 'BTC' || m.sym === 'ETH')) {
     // a live Up/Down round of the same length is the same bet: "ends above the price at the start"
     const minutes = Math.round(t.lenSecs / 60);
     const now = ctx.now ?? Date.now();
@@ -104,7 +106,7 @@ export function routeFor(t: TradeShape, ctx: RouteContext): Route {
   // Phoenix can't take it: a long can still be mirrored by buying the token itself on Jupiter
   const mint = ctx.spotMints[m.sym];
   const phx = phoenixSymbol(m, ctx.phoenix);
-  if (mint && t.side === SIDE.LONG && (t.kind === KIND.PERP || t.kind === KIND.ABOVE)) {
+  if (!ctx.perpOnly && mint && t.side === SIDE.LONG && (t.kind === KIND.PERP || t.kind === KIND.ABOVE)) {
     if (t.kind === KIND.PERP) {
       const usd = Math.min(stakeUsd * t.lev, cap);
       return { venue: 'jupiter-spot', mint, symbol: m.sym, side: 'buy', notionalUsd: usd, approx: usd < stakeUsd * t.lev,
