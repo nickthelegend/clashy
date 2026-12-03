@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import type { PublicKey } from '@solana/web3.js';
 import { TRADE_COINS, describe, priceOf, quote, type Desk, type NoTrade, type TradeCall } from './trade-call';
-import { IS_MAINNET, NET, USDC } from '@/chain/client';
+import { IS_LOCAL_NET, IS_MAINNET, NET, USDC } from '@/chain/client';
 import { finishTrade, openTrade, readDesk, type TradeView } from '@/chain/game-trade';
 import { errText, explorer, short, useChain, type Tx } from '@/chain/useChain';
 import { Row, Txt } from '@/ui/kit';
@@ -107,7 +107,7 @@ function PhoenixLine({ trade, done, stake, gameLev }: { trade: PublicKey; done: 
   if (!h) return null;
   const filled = h !== 'offline' && !h.open?.simulated && h.open?.ok && h.marked && h.baseUnits != null
     ? Math.abs(h.baseUnits * h.marked.mark) : null;
-  return <View style={{ gap: 4 }}>
+  return <View testID={h !== 'offline' && h.state === 'open' && !h.open?.simulated && h.marked?.entry ? 'confirmed-leg' : undefined} style={{ gap: 4 }}>
     <VenueText {...venueText(h, done)} />
     {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {filled == null ? 'Venue exposure unavailable' : `${(filled / stake).toFixed(2)}× venue exposure / game stake`}</Txt> : null}
   </View>;
@@ -187,13 +187,13 @@ const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 /** One line under the game while the trade runs, and its settlement when it's done. */
 export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hidden?: boolean; st: TradeState; txs: Tx[] }) {
   if (st.s === 'idle') return null;
-  if (hidden) return <View style={{ marginTop: 12, backgroundColor: C.s2, borderRadius: 18, padding: 12 }}>
+  if (hidden) return <View testID="round-strip" style={{ marginTop: 12, backgroundColor: C.s2, borderRadius: 18, padding: 12 }}>
     <Txt v="label">Mystery market</Txt>
     <Txt v="small">{st.s === 'setup' || st.s === 'none' ? 'No venue position.' : 'Market and prices revealed at the bell.'}</Txt>
   </View>;
   const head = st.s === 'none' || st.s === 'setup' ? 'NO VENUE TRADE'
     : st.s === 'failed' && !st.key ? 'TRADE OPEN UNCONFIRMED'
-    : IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · DEVNET';
+    : IS_LOCAL_NET ? 'ROUND TRADE · LOCAL FORK' : IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · DEVNET';
   const call = 'call' in st && st.call ? describe(st.call) : null;
   const line = (k: string, v: string, color: string = C.ink) => (
     <Row key={k} style={{ justifyContent: 'space-between', gap: 12 }}>
@@ -227,7 +227,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
   }
   const mine = txs.filter((t) => /trade|oracle/i.test(t.label)).slice(0, 4);
   return (
-    <View style={{ marginTop: 12, borderRadius: 18, backgroundColor: C.s2, padding: 12, gap: 8 }}>
+    <View testID="round-strip" style={{ marginTop: 12, borderRadius: 18, backgroundColor: C.s2, padding: 12, gap: 8 }}>
       <Txt v="small" color={C.muted} style={{ ...FONT.bold, letterSpacing: 1 }}>{head}</Txt>
       {body}
       {'call' in st && (st.call?.gameLev ?? 0) > 1 && !('key' in st && st.key) ? <Txt v="small">{st.call!.gameLev}× game · No confirmed venue exposure</Txt> : null}

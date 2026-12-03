@@ -95,7 +95,7 @@ export default function GameScreen() {
         return true;
       }
       const allowed = def && eligibleById[def.id];
-      const reason = QUIZ_ENGINES.has(def.engine) ? QUIZ_LABEL : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
+      const reason = QUIZ_ENGINES.has(def.engine) ? QUIZ_LABEL : !allowed?.length ? 'Practice. No eligible perp market for this call.' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
         ? 'No eligible perp for this call. This round uses practice money.' : IS_MAINNET && !REAL_MONEY ? 'Practice round. No venue order was sent.' : null;
       gt.start(reason ? { kind: 'none', why: reason } : call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -171,7 +171,7 @@ export default function GameScreen() {
           <GameHero def={def} record={{ wins, played: history.length, net }} />
         </TourTarget>
 
-        {QUIZ_ENGINES.has(def.engine) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : null}
+        {QUIZ_ENGINES.has(def.engine) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>Practice. No eligible perp market for this call.</Txt> : null}
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
         <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 16 }}>
           {!pr.ready ? <Txt v="small">Loading your practice balance…</Txt> : <Engine key={round} g={api} />}

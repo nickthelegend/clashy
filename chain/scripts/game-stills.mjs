@@ -8,14 +8,19 @@ import { chromium } from 'playwright';
 const catalog = JSON.parse(fs.readFileSync(new URL('../../docs/proof/game-perps.json', import.meta.url))).games;
 const output = fileURLToPath(new URL('../../docs/judge/stills/', import.meta.url));
 fs.mkdirSync(output, { recursive: true });
-const origin = 'https://play.clashy.fun';
+const signed = process.env.CLASHY_SIGNED_STILLS === '1';
+const origin = signed ? 'http://127.0.0.1:18964' : 'https://play.clashy.fun';
 const localBuild = 'http://127.0.0.1:18964';
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = signed ? null : await chromium.launch({ channel: 'chrome', headless: true });
 const screens = { home: '/', play: '/arena', chats: '/chats', squads: '/clans', you: '/profile', duel: '/onchain', royale: '/onchain-royale', 'squad-war': '/onchain-clan', settings: '/settings', onboarding: '/welcome' };
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+const options = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' };
+if (signed && !process.env.CLASHY_CAPTURE_PROFILE) throw new Error('Choose a temporary Chrome profile for the local device wallet');
+const context = signed
+  ? await chromium.launchPersistentContext(process.env.CLASHY_CAPTURE_PROFILE, { channel: 'chrome', headless: true, ...options })
+  : await browser.newContext(options);
 // Serve only our exported frontend under its configured web origin. The deployed relay
 // allows this origin. All API, price and chain requests go directly to their real servers.
-await context.route(origin + '/**', async route => {
+if (!signed) await context.route(origin + '/**', async route => {
   const req = route.request(), url = new URL(req.url());
   const local = url.pathname === '/welcome' || url.pathname.startsWith('/_expo/') ||
     url.pathname.startsWith('/assets/') || url.pathname === '/favicon.ico';
@@ -121,6 +126,11 @@ async function start(game, play = 0) {
 try {
   await page.goto(origin + '/welcome', {waitUntil:'domcontentloaded'});
   await page.getByText('Next', {exact:true}).first().waitFor({timeout:45000});
+  if (signed) {
+    await navigate('/wallet');
+    await page.getByText('Receive', {exact:true}).first().click();
+    await page.getByText(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).first().waitFor();
+  }
   const selected = new Set(process.argv.slice(2));
   if (!selected.size || selected.has('screens')) {
     for (const width of [390,1440]) {
@@ -167,8 +177,16 @@ try {
         await page.getByRole('button', {name:'Exit full screen',exact:true}).click();
         await page.getByRole('button', {name:'Exit full screen',exact:true}).waitFor({state:'hidden'});
       }
-      const strip = page.getByText(/^(NO VENUE TRADE|TRADE OPEN UNCONFIRMED|ROUND TRADE · (MAINNET|DEVNET))$/);
-      await strip.evaluate(el => el.parentElement.scrollIntoView({block:'end',behavior:'instant'}));
+      const strip = page.getByTestId('round-strip').or(page.getByTestId('venue-round'));
+      if (signed && game.eligible.length) {
+        if (game.engine === 'snipe') await live.getByRole('button', {name:/tap|buy|sell/i}).first().click();
+        // The mystery screen deliberately conceals the live venue values. Its receipt is visible after reveal.
+        if (!game.settings?.blind) {
+          await page.getByTestId('confirmed-leg').first().waitFor({timeout:Math.max(1000, Math.min(45000, game.secs * 1000))});
+          if (await strip.getByText(/queued|opening|failed|skipped|simulated/i).count()) throw new Error('Some venue legs are still unconfirmed');
+        }
+      }
+      await strip.evaluate(el => el.scrollIntoView({block:'end',behavior:'instant'}));
       await nap(110);
       const visible = await strip.evaluate(el => {
         const r = el.getBoundingClientRect();
@@ -188,7 +206,7 @@ try {
     } catch (e) {
       const settled = page.getByTestId('game-' + game.id + '-done');
       if (await settled.count()) {
-        const strip = page.getByText(/^(NO VENUE TRADE|TRADE OPEN UNCONFIRMED|ROUND TRADE · (MAINNET|DEVNET))$/);
+        const strip = page.getByTestId('round-strip').or(page.getByTestId('venue-round'));
         if (await strip.count()) await strip.evaluate(el => el.parentElement.scrollIntoView({block:'end',behavior:'instant'}));
         await shot(game.id + '-settled');
       } else if (await page.getByTestId('game-' + game.id + '-setup').count()) {
@@ -198,4 +216,4 @@ try {
       console.log('controls', JSON.stringify(await page.locator('[data-testid="g-pick"],[data-testid="g-go"]').evaluateAll(nodes => nodes.map(n => [n.dataset.testid, Array.from(n.querySelectorAll('[tabindex], button')).slice(0,7).map(b => [b.tagName,b.getAttribute('role'),b.getAttribute('aria-label'),b.textContent?.slice(0,25)])]))));
     }
   }
-} finally { await context.close(); await browser.close(); }
+} finally { await context.close(); await browser?.close(); }
