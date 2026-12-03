@@ -50,8 +50,8 @@ export default function Knockout({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const end = Date.now() + def.secs * 1000;
     const tk = tickerOf(sym);
-    const call = lev <= 100 ? perp(tk, s, lev, `${s} ${tk} ${lev}x to the bell (the game also ends at a knockout)`, { approx: true })
-      : above(tk, s === 'long' ? 'yes' : 'no', 0, `${tk} ends ${s === 'long' ? 'up' : 'down'}: ${lev}x is over the 100x on-chain cap`, { approx: true });
+    const call = lev <= 100 ? perp(tk, s, lev, `${s} ${tk} ${lev}x to the bell (the game also ends at a knockout)`, { approx: true, gameLev: lev })
+      : above(tk, s === 'long' ? 'yes' : 'no', 0, `${tk} ends ${s === 'long' ? 'up' : 'down'}: ${lev}x is over the 100x on-chain cap`, { approx: true, gameLev: lev });
     if (!(await g.begin(end, call))) return;
     setSide(s); setEntry(m.p); setStartedAt(Date.now()); setEndsAt(end);
   };

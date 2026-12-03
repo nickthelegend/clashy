@@ -85,7 +85,7 @@ export function useGameTrade() {
 
 type Hedge = {
   venue?: 'jupiter-perps' | 'phoenix-perp' | 'phoenix-delta' | 'pacifica-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
-  marked?: { mark: number; unrealisedPnlUsd: number }; markError?: string;
+  marked?: { entry?: number; mark: number; unrealisedPnlUsd: number }; markError?: string;
   basis?: string; lots?: string;
   prediction?: { outcome: 'up' | 'down'; shares: number; depositUsd: number };
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting' | 'unknown'; reason?: string; setupRequired?: string | null;
@@ -95,7 +95,7 @@ type Hedge = {
 const VENUE: Record<string, string> = { 'jupiter-perps': 'Jupiter Perps', 'phoenix-perp': 'Phoenix perps', 'phoenix-delta': 'Phoenix delta hedge', 'pacifica-perp': 'Pacifica perps', 'jupiter-spot': 'Jupiter spot', 'jupiter-prediction': 'Jupiter Prediction', paper: 'Paper' };
 /** The house's mirror position for this trade on a real Solana venue (Phoenix perps, Jupiter spot or Jupiter
  * Prediction, routed by chain/scripts/venues/route.ts), read from the hedger. */
-function PhoenixLine({ trade, done }: { trade: PublicKey; done: boolean }) {
+function PhoenixLine({ trade, done, stake, gameLev }: { trade: PublicKey; done: boolean; stake: number; gameLev?: number }) {
   const [h, setH] = useState<Hedge | null | 'offline'>(null);
   useEffect(() => {
     let alive = true;
@@ -105,7 +105,12 @@ function PhoenixLine({ trade, done }: { trade: PublicKey; done: boolean }) {
     return () => { alive = false; clearInterval(t); };
   }, [trade]);
   if (!h) return null;
-  return <VenueText {...venueText(h, done)} />;
+  const filled = h !== 'offline' && !h.open?.simulated && h.open?.ok && h.marked && h.baseUnits != null
+    ? Math.abs(h.baseUnits * h.marked.mark) : null;
+  return <View style={{ gap: 4 }}>
+    <VenueText {...venueText(h, done)} />
+    {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {filled == null ? 'Venue exposure unavailable' : `${(filled / stake).toFixed(2)}× venue exposure / game stake`}</Txt> : null}
+  </View>;
 }
 
 /** One venue position as a line of text: what was ordered where, or why nothing was. */
@@ -125,7 +130,7 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
       : h.baseUnits == null ? `${h.side} $${fmt(h.notionalUsd)} ${h.symbol}-PERP`
       : `${h.side} ${fmt(h.baseUnits)} ${h.symbol}-PERP${h.approx ? ' ≈' : ''}`;
     const hedgeLabel = h.approx && h.venue?.endsWith('perp') && h.basis?.startsWith('delta of') ? ' · delta hedge' : '';
-    const at = h.venue === 'phoenix-perp' && h.open?.entryPrice != null ? ` @ ${fmt(h.open.entryPrice)}` : '';
+    const at = h.venue === 'phoenix-perp' && (h.marked?.entry ?? h.open?.entryPrice) != null ? ` @ ${fmt(h.marked?.entry ?? h.open?.entryPrice)}` : '';
     text = h.state === 'open' || h.venue === 'jupiter-prediction' ? `${v}: ${size}${hedgeLabel}${at}${sim}`
       : `${v}: ${size}, ${h.pnlUsd == null ? 'P&L unavailable' : ((h.venue === 'phoenix-perp' || h.venue === 'pacifica-perp') ? 'estimated ' : '') + (h.pnlUsd >= 0 ? '+$' : '−$') + Math.abs(h.pnlUsd).toFixed(4)}${sim}`;
     if (h.state === 'open' && h.marked) text += ` · house mark ${fmt(h.marked.mark)}, unrealised $${fmt(h.marked.unrealisedPnlUsd)}`;
@@ -139,8 +144,8 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
 
 function VenueText({ text, color, link }: { text: string; color: string; link?: string }) {
   return link
-    ? <Pressable onPress={() => Linking.openURL(`https://solscan.io/tx/${link}`)} accessibilityRole="link" hitSlop={4}><Txt v="small" color={C.brandSoft} lines={2}>{text} ↗</Txt></Pressable>
-    : <Txt v="small" color={color} lines={2}>{text}</Txt>;
+    ? <Pressable onPress={() => Linking.openURL(`https://solscan.io/tx/${link}`)} accessibilityRole="link" hitSlop={4}><Txt v="small" color={C.brandSoft}>{text} ↗</Txt></Pressable>
+    : <Txt v="small" color={color}>{text}</Txt>;
 }
 
 /** A live duel's two calls as they would fill on real Solana venues (each player's side, stake x leverage on the
@@ -180,7 +185,7 @@ const pxOf = (market: number, raw: number) => { const v = priceOf(market, raw); 
 const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 
 /** One line under the game while the trade runs, and its settlement when it's done. */
-export function TradeStrip({ st, txs, hidden }: { hidden?: boolean; st: TradeState; txs: Tx[] }) {
+export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hidden?: boolean; st: TradeState; txs: Tx[] }) {
   if (st.s === 'idle') return null;
   if (hidden) return <View style={{ marginTop: 12, backgroundColor: C.s2, borderRadius: 18, padding: 12 }}>
     <Txt v="label">Mystery market</Txt>
@@ -225,7 +230,8 @@ export function TradeStrip({ st, txs, hidden }: { hidden?: boolean; st: TradeSta
     <View style={{ marginTop: 12, borderRadius: 18, backgroundColor: C.s2, padding: 12, gap: 8 }}>
       <Txt v="small" color={C.muted} style={{ ...FONT.bold, letterSpacing: 1 }}>{head}</Txt>
       {body}
-      {'key' in st && st.key ? <PhoenixLine trade={st.key} done={st.s === 'settled'} /> : null}
+      {'call' in st && (st.call?.gameLev ?? 0) > 1 && !('key' in st && st.key) ? <Txt v="small">{st.call!.gameLev}× game · No confirmed venue exposure</Txt> : null}
+      {'key' in st && st.key ? <PhoenixLine stake={stake} gameLev={st.call.gameLev} trade={st.key} done={st.s === 'settled'} /> : null}
       {mine.length ? (
         <View style={{ gap: 4 }}>
           {mine.map((t) => (
