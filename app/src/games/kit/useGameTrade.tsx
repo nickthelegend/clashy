@@ -105,7 +105,9 @@ function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean
     return () => { alive = false; clearInterval(t); };
   }, [trade]);
   if (!h) return null;
+  const rejected = h !== 'offline' && (h.state === 'failed' || h.state === 'skipped');
   if (hidden) {
+    if (rejected) return <View testID="failed-leg"><VenueText {...venueText(h, done)} /></View>;
     const confirmed = h !== 'offline' && h.state === 'open' && !h.open?.simulated && !!h.marked?.entry;
     return <View testID={confirmed ? 'confirmed-leg' : undefined}>
       <Txt v="small">{confirmed ? `${VENUE[h.venue!]} · ${h.side} · Position confirmed` : 'Awaiting venue confirmation'}</Txt>
@@ -117,7 +119,7 @@ function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean
   const statusId = h !== 'offline' && !h.open?.simulated && h.open?.ok
     ? h.state === 'open' && h.marked?.entry ? 'confirmed-leg' : h.state === 'closed' && h.close?.ok ? 'flat-venue-round' : undefined
     : undefined;
-  return <View testID={statusId} style={{ gap: 4 }}>
+  return <View testID={rejected ? 'failed-leg' : statusId} style={{ gap: 4 }}>
     <VenueText {...venueText(h, done)} />
     {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {venueLev != null ? `${venueLev.toFixed(2)}× venue (leg / account equity)` : 'Venue leverage unavailable'}{filled != null && stake > 0 ? ` · ${(filled / stake).toFixed(2)}× game stake` : ''}</Txt> : null}
   </View>;
@@ -200,7 +202,8 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
   if (st.s === 'idle') return null;
   if (hidden) return <View testID="round-strip" style={{ marginTop: 12, backgroundColor: C.s2, borderRadius: 18, padding: 12 }}>
     <Txt v="label">Mystery market</Txt>
-    <Txt v="small">{st.s === 'setup' || st.s === 'none' ? 'No venue position.' : 'Market and prices revealed at the bell.'}</Txt>
+    {st.s === 'failed' ? <View testID="failed-leg"><Txt v="small" color={C.down}>{st.why}</Txt></View> :
+      <Txt v="small">{st.s === 'setup' || st.s === 'none' ? 'No venue position.' : 'Market and prices revealed at the bell.'}</Txt>}
     {'key' in st && st.key ? <PhoenixLine trade={st.key} done={false} stake={stake} hidden /> : null}
   </View>;
   const head = st.s === 'none' || st.s === 'setup' ? 'NO VENUE TRADE'
@@ -215,7 +218,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
   );
   let body: React.ReactNode;
   if (st.s === 'none' || st.s === 'setup') body = <Txt v="small" color={C.muted}>{st.why}{st.s === 'setup' && call ? ` (${call})` : ''}</Txt>;
-  else if (st.s === 'failed') body = <Txt v="small" color={C.down}>{call}: {st.why}</Txt>;
+  else if (st.s === 'failed') body = <View testID="failed-leg"><Txt v="small" color={C.down}>{call}: {st.why}</Txt></View>;
   else if (st.s !== 'settled') {
     const what = st.s === 'opening' ? 'opening on Solana…' : st.s === 'live' ? 'live on the MagicBlock rollup' : 'settling on Solana…';
     body = <Txt v="small" color={C.ink}>{call} · {what}</Txt>;
@@ -260,9 +263,9 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
 export function VenueStrip({ round }: { round: import('./venue-round').VenueRound }) {
   return <View testID="venue-round" style={{ backgroundColor: C.s2, borderRadius: 18, padding: 12, gap: 8, marginTop: 12 }}>
     <Txt v="label">{IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · LOCAL FORK'}</Txt>
-    {round.legs.length > 0 && round.legs.every(l => ['closed', 'skipped'].includes(l.state)) && round.legs.some(l => l.closeSig) ?
+    {round.legs.length > 0 && round.legs.every(l => !l.pending && ['closed', 'skipped', 'failed'].includes(l.state)) && round.legs.some(l => l.closeSig) ?
       <View testID="flat-venue-round"><Txt v="small">Venue positions closed</Txt></View> : null}
-    {round.legs.map((leg, i) => <View key={i} testID={leg.state === 'open' && leg.mark?.entry ? 'confirmed-leg' : undefined}>
+    {round.legs.map((leg, i) => <View key={i} testID={leg.state === 'failed' || leg.state === 'skipped' ? 'failed-leg' : leg.state === 'open' && leg.mark?.entry ? 'confirmed-leg' : undefined}>
       <Txt v="label">{leg.window ? `Window ${leg.window} · ` : ''}Phoenix · {leg.symbol} · {leg.side} · {leg.replication}</Txt>
       <Txt v="small" color={C.ink}>{leg.state}{leg.mark?.entry != null ? ` · Entry ${leg.mark.entry.toPrecision(6)} · Mark ${leg.mark.mark.toPrecision(6)} · P&L $${(leg.realised ?? leg.mark.unrealisedPnlUsd).toFixed(4)}` : ''}{leg.error ? ' · ' + leg.error : ''}</Txt>
     </View>)}

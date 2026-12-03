@@ -72,9 +72,9 @@ async function clearTips() {
 }
 const staging = signed ? fs.mkdtempSync(path.join(os.tmpdir(), 'clashy-signed-')) : output;
 const signedIndex = path.join(output, '../signed-local.json');
-function publishSigned(id, moments) {
+function publishSigned(id, moments, outcome, detail) {
   const index = fs.existsSync(signedIndex) ? JSON.parse(fs.readFileSync(signedIndex, 'utf8')) : {};
-  index[id] = { capturedAt: new Date().toISOString(), files: {} };
+  index[id] = { capturedAt: new Date().toISOString(), wallet: process.env.CLASHY_CAPTURE_WALLET, outcome, detail, files: {} };
   for (const moment of moments) {
     const name = id + '-' + moment + '.png';
     const bytes = fs.readFileSync(path.join(staging, name));
@@ -229,12 +229,22 @@ try {
         await page.getByRole('button', {name:'Exit full screen',exact:true}).waitFor({state:'hidden'});
       }
       const strip = page.getByTestId('round-strip').or(page.getByTestId('venue-round'));
+      let outcome, detail;
       if (signed && game.eligible.length) {
         if (game.engine === 'snipe') await live.getByRole('button', {name:/tap|buy|sell/i}).first().click();
-        // The mystery screen deliberately conceals the live venue values. Its receipt is visible after reveal.
-        await page.getByTestId('confirmed-leg').first().waitFor({timeout:Math.max(1000, Math.min(45000, game.secs * 1000))});
+        const confirmed = strip.getByTestId('confirmed-leg'), rejected = strip.getByTestId('failed-leg');
+        await confirmed.or(rejected).first().waitFor({timeout:45000});
         await strip.getByText(/queued|opening/i).first().waitFor({state:'hidden',timeout:12000});
-        if (await strip.getByText(/failed|skipped|simulated/i).count()) throw new Error('Some venue legs are unconfirmed');
+        if (await rejected.count()) {
+          outcome = 'order-error';
+          detail = (await rejected.allInnerTexts()).join(' / ').replace(/https?:\/\/\S+/g, '[endpoint omitted]');
+        } else {
+          await confirmed.first().waitFor();
+          const values = (await confirmed.allInnerTexts()).join(' ');
+          if (!game.settings?.blind && ![/Phoenix|Pacifica|Jupiter/i, /long|short/i, /entry/i, /mark/i, /P&L|unrealised/i].every(re => re.test(values)))
+            throw new Error('Confirmed strip is missing marked position details');
+          outcome = game.settings?.blind ? 'mystery-reveal' : 'marked-position';
+        }
       }
       await strip.evaluate(el => el.scrollIntoView({block:'end',behavior:'instant'}));
       await nap(110);
@@ -244,6 +254,16 @@ try {
         return front && (el.contains(front) || front.contains(el));
       });
       if (!visible) throw new Error('Round trade strip is covered');
+      if (outcome === 'order-error') {
+        const moment = await live.count() ? 'live' : 'settled';
+        await strip.getByTestId('failed-leg').first().waitFor();
+        await shot(game.id + '-' + moment);
+        publishSigned(game.id, ['before', moment], outcome, detail);
+        console.log(game.id + ' signed local order error: ' + detail);
+        if (await strip.getByTestId('confirmed-leg').count() || await strip.getByText(/^closing\b/i).count())
+          await strip.getByTestId('flat-venue-round').waitFor({timeout:(game.secs + 90) * 1000});
+        continue;
+      }
       if (!await live.count()) throw new Error('Round settled before live capture');
       await shot(game.id + '-live');
       if (signed && game.eligible.length) {
@@ -253,7 +273,7 @@ try {
       if (signed && game.settings?.blind) {
         await strip.scrollIntoViewIfNeeded();
         await shot(game.id + '-settled');
-        publishSigned(game.id, ['before', 'live', 'settled']);
+        publishSigned(game.id, ['before', 'live', 'settled'], outcome);
         console.log(game.id + ' signed local live/reveal');
         continue;
       }
@@ -261,7 +281,7 @@ try {
         fs.rmSync(path.join(staging, game.id + '-live.png'), {force:true});
         throw new Error('Round settled during live capture');
       }
-      if (signed) publishSigned(game.id, ['before', 'live']);
+      if (signed) publishSigned(game.id, ['before', 'live'], outcome);
       fs.rmSync(output + game.id + '-blocked.png', {force:true});
       fs.rmSync(output + game.id + '-settled.png', {force:true});
       console.log(game.id + ' before/live');
