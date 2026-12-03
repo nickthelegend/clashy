@@ -1,6 +1,8 @@
 """Build the judge table from actual proof files and label groups of 12 stills for ffmpeg."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import argparse
+import hashlib
 import json
 import subprocess
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -10,8 +12,30 @@ judge = docs / "judge"
 stills, sheets = judge / "stills", judge / "sheets"
 sheets.mkdir(parents=True, exist_ok=True)
 games = json.loads((docs / "proof/game-perps.json").read_text())["games"]
-rows = ["# Game judging", "", "Coverage describes available routing. Each proof link gives the observed venue outcome. The stills show guest play with live market data and the trade status visible during the round.", "",
-        "| game | engine | perp leg (venue · market · side) | coverage status | proof link | still links | score | why | fix |", "|---|---|---|---|---|---|---|---|---|"]
+parser = argparse.ArgumentParser()
+parser.add_argument("--reset-round-two", action="store_true", help="clear round-one feedback for changed rows")
+reset = parser.parse_args().reset_round_two
+table = judge / "JUDGE-TABLE.md"
+prior = {}
+for line in table.read_text().splitlines() if table.exists() else []:
+    if line.startswith("| "):
+        fields = [v.strip() for v in line.strip("|").split("|")]
+        prior[fields[0]] = fields
+baseline = "8d30324"
+changed = set(subprocess.check_output(["git", "diff", "--name-only", baseline, "--", "docs/proof/games", "docs/judge/stills"],
+                                      cwd=docs.parent, text=True).splitlines())
+index = judge / "signed-local.json"
+signed = json.loads(index.read_text()) if index.exists() else {}
+for gid, capture in signed.items():
+    for moment, digest in capture["files"].items():
+        filename = stills / f"{gid}-{moment}.png"
+        if hashlib.sha256(filename.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"Signed capture does not match its recorded digest: {filename.name}")
+
+rows = ["# Game judging", "",
+        "Coverage describes the markets a game can route. A planned leg has no execution receipt. Each receipt records the observed outcome, including failed orders and partial fills. Practice and Quiz captures use the live feed. Eligible games retain their round-one guest stills until a signed local capture is available.", "",
+        "| game | engine | perp leg (venue · market · side) | coverage status | proof link | still links | score | why | fix |",
+        "|---|---|---|---|---|---|---|---|---|"]
 tiles = []
 def links(names):
     result = []
@@ -22,24 +46,52 @@ def links(names):
             tiles.append((name, f))
     return " · ".join(result)
 
+def describe(r):
+    text = " · ".join([r["venue"], r["market"], r["side"]])
+    if r["venue"].endswith("-delta"):
+        text += " (delta hedge)"
+    return text
+
 for game in games:
     gid = game["id"]
-    rec = docs / "proof/games" / (gid + ".json")
+    receipt = docs / "proof/games" / (gid + ".json")
+    eligible = bool(game["eligible"])
+    plan = game.get("rehearsal", [])
     proof, leg = "[coverage](../proof/game-perps.json)", "—"
-    if rec.exists():
-        r = json.loads(rec.read_text())
-        proof = f"[{r['status']}](../proof/games/{gid}.json)"
-        leg = " · ".join([r["venue"], r["market"], r["side"]])
-        if r["call"]["kind"] != "perp": leg += " (delta hedge)"
-    elif game["eligible"]:
-        proof = "Missing run"
-    moments = links([(gid + "-" + k, k) for k in ("before", "live", "settled", "blocked")])
-    rows.append("| " + " | ".join([game["name"], game["engine"], leg, game["status"], proof, moments, "", "", ""]) + " |")
+    if receipt.exists():
+        r = json.loads(receipt.read_text())
+        current = bool("docs/proof/games/" + receipt.name in changed)
+        attempt = ("R2 " if current else "R1 ") + r["status"]
+        if not eligible:
+            attempt = "historical · " + attempt
+        else:
+            leg = " / ".join(describe(item) for item in r.get("legs", [r]))
+        proof = f"[{attempt}](../proof/games/{gid}.json)"
+    elif eligible:
+        proof = "[planned · fork pending](../proof/game-perps.json)"
+        leg = "Phoenix · " + " / ".join(l["side"] + " " + l["symbol"] + " (" + l["replication"] + ")" for l in plan) if plan else "See routing inventory"
+    status = game["status"] + (" · multi-leg" if game.get("multiLeg") else "")
+    moments = []
+    for k in ("before", "live", "settled", "blocked"):
+        source = "signed local" if k in signed.get(gid, {}).get("files", {}) else ("R1 guest" if eligible else "practice")
+        moments.append((gid + "-" + k, k + " · " + source))
+    old = prior.get(game["name"], [])
+    feedback = old[6:9] if len(old) == 9 else ["", "", ""]
+    evidence = bool(plan or not eligible or gid in signed or "docs/proof/games/" + receipt.name in changed)
+    issue_fixed = len(old) == 9 and any(phrase in old[7].lower() for phrase in (
+        "loading price", "below the fold", "leverage", "hidden market", "mystery", "price pin"))
+    if reset and (evidence or issue_fixed):
+        feedback = ["", "", ""]
+    rows.append("| " + " | ".join([game["name"], game["engine"], leg, status, proof, links(moments), *feedback]) + " |")
 
-rows += ["", "## Top-level screens", "", "| Screen | Stills |", "|---|---|"]
+rows += ["", "## Top-level screens", "", "| Screen | Stills | 390 score | 1440 score | why | fix |", "|---|---|---|---|---|---|"]
 for name in ("home","play","chats","squads","you","duel","royale","squad-war","settings","onboarding"):
     sizes = links([(f"{name}-{w}", str(w)) for w in (390,1440)])
-    rows.append(f"| {name} | {sizes} |")
+    old = prior.get(name, [])
+    feedback = old[2:6] if len(old) == 6 else [""] * 4
+    if reset and any(f"docs/judge/stills/{name}-{w}.png" in changed for w in (390, 1440)):
+        feedback = [""] * 4
+    rows.append("| " + " | ".join([name, sizes, *feedback]) + " |")
 font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 17)
 with TemporaryDirectory() as temp:
     height, width = 468, 252
