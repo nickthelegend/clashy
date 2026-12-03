@@ -144,6 +144,10 @@ try {
   await page.getByText('Next', {exact:true}).first().waitFor({timeout:45000});
   if (signed) {
     await navigate('/wallet');
+    if (process.argv.includes('--fund-wallet')) {
+      await page.getByText('Prepare fork trader', {exact:true}).click();
+      await page.getByText('Fork trader funded', {exact:true}).waitFor({timeout:60000});
+    }
     await page.getByText('Receive', {exact:true}).first().click();
     const address = await page.getByText(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).first().innerText();
     if (process.env.CLASHY_CAPTURE_WALLET && process.env.CLASHY_CAPTURE_WALLET !== address) throw new Error('Wrong local device wallet');

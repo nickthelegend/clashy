@@ -26,7 +26,7 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { resolve, sep } from 'node:path';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
-import { Connection, Keypair, PublicKey } from '@solana/web3.js';
+import { ComputeBudgetProgram, Connection, Keypair, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
 import { IS_LOCAL, IS_FORK, IS_MAINNET, baseProgram, erProgram, loadKeypair, sleep } from '../tests/common.ts';
 import * as phx from './phoenix/venue.ts';
 import bs58 from 'bs58';
@@ -559,6 +559,30 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('content-type', 'application/json');
   const url = new URL(req.url ?? '/', 'http://x');
+  if (gameFork && url.pathname === '/capture-wallet' && req.method === 'GET') {
+    try {
+      if (req.headers.origin !== 'http://127.0.0.1:18964') throw new Error('Local capture origin required');
+      const meta = JSON.parse(readFileSync(resolve(forkDir!, 'meta.json'), 'utf8'));
+      if (!meta.captureOwner || meta.captureOwner !== url.searchParams.get('wallet')) throw new Error('Wallet differs from the capture fork');
+      const genesis = await gameFork.getGenesisHash();
+      if (genesis === phx.MAINNET_GENESIS) throw new Error('Local genesis required');
+      const owner = new PublicKey(meta.captureOwner);
+      const registered = await gameFork.getAccountInfo(new PublicKey(meta.capturePda));
+      if (registered && (await legPosition(gameFork, owner, 'SOL')).collateralUsd > 0) return res.end(JSON.stringify({ ready: true }));
+      const flows = JSON.parse(readFileSync(resolve(forkDir!, 'flows.json'), 'utf8'));
+      const instructions = registered ? flows.depositCapture : flows.registerCapture;
+      const block = await gameFork.getLatestBlockhash();
+      const tx = new Transaction({ feePayer: owner, ...block }).add(ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }));
+      for (const ix of instructions) tx.add(new TransactionInstruction({ programId: new PublicKey(ix.programId),
+        data: Buffer.from(ix.data, 'base64'), keys: ix.keys.map((k: { pubkey: string; isSigner: boolean; isWritable: boolean }) => ({ ...k, pubkey: new PublicKey(k.pubkey) })) }));
+      if (!registered) tx.partialSign(loadKeypair(resolve(forkDir!, 'onboarder.json')));
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end(JSON.stringify({ ...block, genesis, tx: tx.serialize({ requireAllSignatures: false }).toString('base64') }));
+    } catch (e) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: (e as Error).message.replace(/https?:\/\/\S+/g, '[endpoint omitted]') }));
+    }
+  }
   if (url.pathname === '/game-leg' && req.method === 'GET') {
     try {
       const target = gameFork ?? conn;

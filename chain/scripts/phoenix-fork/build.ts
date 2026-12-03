@@ -64,7 +64,13 @@ const flight = { builderAuthority: T };
 const pBuy = await V.marketOrder({ authority: P, market: 'SOL', side: 'long', lots: hedgeLots, flight });
 const pClose = await V.marketOrder({ authority: P, market: 'SOL', side: 'short', lots: hedgeLots, reduceOnly: true, flight });
 const games = process.env.CLASHY_GAME_REPORT ? await V.withVenueSession(() => prepareGames(JSON.parse(readFileSync(process.env.CLASHY_GAME_REPORT!, 'utf8')), T, swap)) : null;
-const flows = { ...games?.instructions, register, deposit, buy: [buy.instruction], close: [close.instruction], registerBuilder, registerPlayer, depositPlayer, flightBuy: [pBuy.instruction], flightClose: [pClose.instruction] };
+// Only a public address crosses from the local browser into the fork builder.
+const captureOwner = process.env.CLASHY_CAPTURE_WALLET ? new PublicKey(process.env.CLASHY_CAPTURE_WALLET).toBase58() : null;
+const capture = captureOwner ? await V.buildRegister(captureOwner) : null;
+const captureFlows = capture && captureOwner ? {
+  registerCapture: capture.instructions.map(swap), depositCapture: await V.depositInstructions(captureOwner, 50),
+} : {};
+const flows = { ...captureFlows, ...games?.instructions, register, deposit, buy: [buy.instruction], close: [close.instruction], registerBuilder, registerPlayer, depositPlayer, flightBuy: [pBuy.instruction], flightClose: [pClose.instruction] };
 const ser = (ixs: TransactionInstruction[]) => ixs.map(i => ({ programId: i.programId.toBase58(), data: Buffer.from(i.data).toString('base64'), keys: i.keys.map(k => ({ ...k, pubkey: k.pubkey.toBase58() })) }));
 fs.writeFileSync('flows.json', JSON.stringify(Object.fromEntries(Object.entries(flows).map(([k, v]) => [k, ser(v)])), null, 1));
 
@@ -74,7 +80,13 @@ for (const ixs of Object.values(flows)) for (const ix of ixs) { keys.add(ix.prog
 for (const s of ['SysvarLastRestartS1ot1111111111111111111111', T, P, onb.publicKey.toBase58(), myPerm.toBase58()]) keys.delete(s);
 const list = [...keys].map(k => new PublicKey(k));
 const infos: any[] = [];
-for (let i = 0; i < list.length; i += 100) infos.push(...await c.getMultipleAccountsInfo(list.slice(i, i + 100)));
+const accountSlots: number[] = [];
+const minContextSlot = await c.getSlot('confirmed');
+for (let i = 0; i < list.length; i += 100) {
+  const result = await c.getMultipleAccountsInfoAndContext(list.slice(i, i + 100), { commitment: 'confirmed', minContextSlot });
+  accountSlots.push(result.context.slot);
+  infos.push(...result.value);
+}
 fs.rmSync('accounts', { recursive: true, force: true }); fs.mkdirSync('accounts');
 const BUILTIN = new Set(['11111111111111111111111111111111', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', 'ComputeBudget111111111111111111111111111111', 'Sysvar1nstructions1111111111111111111111111', 'SysvarRent111111111111111111111111111111111', 'SysvarC1ock11111111111111111111111111111111']);
 const programs: string[] = []; let missing: string[] = [], bytes = 0;
@@ -103,7 +115,7 @@ write(ata.toBase58(), { lamports: 2039280, data: t, owner: TOK.toBase58(), execu
 const ataP = PublicKey.findProgramAddressSync([player.publicKey.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
 const tp = Buffer.from(t); player.publicKey.toBuffer().copy(tp, 32);
 write(ataP.toBase58(), { lamports: 2039280, data: tp, owner: TOK.toBase58(), executable: false });
-for (const run of games?.runs ?? []) {
+for (const run of [...(games?.runs ?? []), { authority: captureOwner }]) {
   if (!run.authority) continue;
   const who = new PublicKey(run.authority);
   const tok = PublicKey.findProgramAddressSync([who.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
@@ -111,6 +123,6 @@ for (const run of games?.runs ?? []) {
   write(tok.toBase58(), { lamports: 2039280, data, owner: TOK.toBase58(), executable: false });
   write(run.authority, { lamports: 2e9, data: Buffer.alloc(0), owner: '11111111111111111111111111111111', executable: false });
 }
-const slot = await c.getSlot('confirmed');
-fs.writeFileSync('meta.json', JSON.stringify({ hedge: { symbol: h.symbol, side: h.side, notionalUsd: h.notionalUsd, lots: hedgeLots.toString() }, trader: T, onboarder: onb.publicKey.toBase58(), traderPda: reg.traderPda, ata: ata.toBase58(), player: P, playerTraderPda: regP.traderPda, playerAta: ataP.toBase58(), flight: { builderFeeBps: FLIGHT_BPS, playerOrderUsd: pBuy.notionalUsd }, programs, missing, slot }, null, 1));
+const slot = Math.max(...accountSlots);
+fs.writeFileSync('meta.json', JSON.stringify({ hedge: { symbol: h.symbol, side: h.side, notionalUsd: h.notionalUsd, lots: hedgeLots.toString() }, trader: T, onboarder: onb.publicKey.toBase58(), traderPda: reg.traderPda, ata: ata.toBase58(), player: P, playerTraderPda: regP.traderPda, playerAta: ataP.toBase58(), flight: { builderFeeBps: FLIGHT_BPS, playerOrderUsd: pBuy.notionalUsd }, programs, missing, slot, accountSlots, captureOwner, capturePda: capture?.traderPda }, null, 1));
 console.log('accounts', list.length, 'written', fs.readdirSync('accounts').length, 'MB', (bytes / 1e6).toFixed(1), 'programs', programs, 'missing (created by the flows?)', missing, 'slot', slot);

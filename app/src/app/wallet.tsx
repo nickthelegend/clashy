@@ -11,6 +11,7 @@ import { SendUsdc, WalletCard, useChain } from '@/chain/useChain';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { ART, BackBtn, Btn, ErrorLine, Money, Row, SkeletonRows, Txt } from '@/ui/kit';
+import { prepareCaptureWallet } from '@/games/kit/venue-round';
 import { ArrowDown, ArrowUp, Copy, Plus } from '@/ui/icons';
 import { Sheet } from '@/ui/sheet';
 import { C, F, FONT, S } from '@/ui/tokens';
@@ -63,6 +64,7 @@ export default function Wallet() {
   const chain = useChain();
   const { wallet, me, bal, busy, guard, faucet, err, tick, refresh } = chain;
   const [moves, setMoves] = useState<Move[] | null>(null);
+  const [forkReady, setForkReady] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState(false);
   const [receiving, setReceiving] = useState(false);
@@ -112,6 +114,11 @@ export default function Wallet() {
             <Action label="Receive" icon={<ArrowDown />} onPress={() => setReceiving(true)} />
           </Row>
           </TourTarget>
+          {IS_LOCAL_NET && process.env.EXPO_PUBLIC_CLASHY_CAPTURE === '1' && wallet.signer?.kind === 'device' ?
+            <SettingRow label={forkReady ? 'Fork trader funded' : 'Prepare fork trader'} onPress={guard('fork', async () => {
+              await prepareCaptureWallet(wallet.signer!);
+              setForkReady(true);
+            })} /> : null}
           {err ? <ErrorLine msg={err} /> : null}
 
           <TourTarget id="wallet-activity" style={{ marginTop: 26 }}>

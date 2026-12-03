@@ -165,3 +165,22 @@ export async function startVenue(wallet: WalletSigner, id: string, game: string,
   observers.forEach(fn => fn());
   void manage(wallet, round);
 }
+
+// For the localhost film build, the device signs its own registration and test-USDC deposit.
+export async function prepareCaptureWallet(wallet: WalletSigner) {
+  if (!IS_LOCAL_NET || wallet.kind !== 'device') throw new Error('Use the local device wallet');
+  const genesis = await fork.getGenesisHash();
+  if (genesis === mainnet) throw new Error('Local genesis required');
+  for (let step = 0; step < 3; step++) {
+    const response = await fetch(NET.phoenix + '/capture-wallet?wallet=' + wallet.publicKey.toBase58());
+    const built = await response.json();
+    if (!response.ok) throw new Error(built.error ?? 'Fork onboarding unavailable');
+    if (built.ready) return;
+    if (built.genesis !== genesis) throw new Error('Capture validator changed');
+    const transaction = await wallet.signTransaction(Transaction.from(Buffer.from(built.tx, 'base64')));
+    const signature = await fork.sendRawTransaction(transaction.serialize());
+    const check = await fork.confirmTransaction({ signature, blockhash: built.blockhash, lastValidBlockHeight: built.lastValidBlockHeight }, 'confirmed');
+    if (check.value.err) throw new Error(JSON.stringify(check.value.err));
+  }
+  throw new Error('The local trader has no confirmed deposit');
+}
