@@ -1,5 +1,62 @@
 # Clashy
 
+## Long Tail edition for CoinGecko
+
+**Open Games → Trending War or Fresh Pool.** Both use the device’s practice balance and work without a funded wallet. Direct routes are `/games`, `/games/trending-war` and `/games/fresh-pool`.
+
+### What was built from 1 December 2026
+
+The original Clashy already had the clay UI, 151 practice games, paper ledger, wallet support, Solana PvP and MagicBlock rollups. The new edition adds featured clash coins, two playable modes and a server-side CoinGecko data layer. It also changes live crypto and stock quotes in Games and new practice clashes against Clashy Bot. Existing funded PvP uses its configured onchain oracles. Historical venue replay games use their original candles.
+
+### How CoinGecko API is used
+
+| Game input | Source | What it decides |
+| --- | --- | --- |
+| Live USD prices | Pro `/simple/price` with source timestamps and 24-hour changes | The 51 game coin, xStock and ETF-token identifiers share a batched request. Stock games use the tokenized instrument. Commodity and FX games retain their venue marks. |
+| Featured clash coins | `/search/trending` plus USD quotes keyed by CoinGecko ID | The Games page shows the current lineup. Trending War draws two fresh entrants. Back one for 60 seconds. The larger percentage gain against the bot wins, and equal returns refund the stake. |
+| Fresh Solana meme pools | `/onchain/networks/solana/new_pools` and `/onchain/networks/solana/pools` | Eligible pools are under 24 hours old and identified by the pump.fun DEX or a base mint ending in `pump`. A qualifying top pool appears first. The screen also shows the leading Solana pool for comparison. |
+| Pool outcome | `/onchain/networks/solana/pools/{address}/ohlcv/minute` | Lock a call on the next complete UTC minute. A closed candle with positive traded volume in that minute decides up or down. A flat candle or a missing candle after 90 seconds returns the practice stake. |
+
+The proxy coalesces concurrent calls, caches each resource and respects CoinGecko’s rate-limit cooldown. The app uses CoinGecko’s observation time for quotes and displays setup, loading, quiet-market or empty-pool states when needed. [Server proxy](server/src/coingecko.ts) · [App client](app/src/data/coingecko.ts)
+
+### How Solana is used
+
+Fresh Pool pins the Solana pool address when the player calls the candle. The receipt shows that address, the UTC minute, open, close and USD volume. The player can open the same pool in GeckoTerminal and compare the one-minute base-token USD candle. These rounds read onchain market data and settle practice stakes locally.
+
+### Run the edition
+
+Use Node 24 and npm. From the repository root, start the server:
+
+```sh
+cd server
+npm ci
+cp -n .env.example .env
+# Set COINGECKO_API_KEY in this gitignored server/.env with your Analyst key.
+npm start
+```
+
+In a second terminal, from the repository root:
+
+```sh
+cd app
+npm ci --legacy-peer-deps
+EXPO_PUBLIC_CLASHY_SOCIAL=http://127.0.0.1:8791 npm run web
+```
+
+Open `/games` on the Expo URL. On a phone use the server’s LAN address in `EXPO_PUBLIC_CLASHY_SOCIAL`. A hosted build needs a reachable HTTPS proxy and its web origin in the server’s `CLASHY_APP_ORIGIN`. Only the proxy address belongs in the Expo configuration.
+
+From `app/`, run `node --test tests/*.test.ts` for market coverage, timing and payout rules. From `server/`, run `npm test`. The suite checks the missing-key HTTP response and calls the real Pro price, trending, pool and OHLCV endpoints when an Analyst key is configured. Without it, the live tests report `Setup required: COINGECKO_API_KEY`. With the server running, the same resources the app reads are available at `/v1/coingecko/quotes`, `/v1/coingecko/featured`, `/v1/coingecko/pools` and `/v1/coingecko/candles/{address}`.
+
+### Product screenshots
+
+These captures show the existing Clashy Games experience the edition builds on. The recording brief identifies the live edition stills to capture with an Analyst key.
+
+![Clashy’s existing Games catalog and practice interface](docs/screens/clashy-nov20-games.jpg)
+![Clashy’s existing clay game screens](docs/screens/clashy-nov21-games.jpg)
+
+[Submission answers](SUBMISSION.md) · [Recording brief](FILM-BRIEF.md) · [Consumer Apps track](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/)
+
+
 **Clash 1v1. Squad up. Play 150+ games.** Clashy is a mobile-first PvP trading game on Solana that does three things: 1v1 clashes (and
 perps clashes and Royales) on one coin; squads that pool one chest, vote every call and go to war with rival squads; and
 151 practice games on live prices. The live part of an on-chain clash (sealed picks, scoring every second, Royale rounds)
@@ -39,6 +96,7 @@ TEE rollup, a crank scores the clash every second for 60 s, and a Magic Action p
 [Docs hub](docs/README.md) · [Features and proof](docs/FEATURES.md) · [Tests](TESTING.md) ·
 [Submission form](HACKATHON_SUBMISSION_FORM.md) · [MagicBlock design](docs/MAGICBLOCK.md) ·
 [Devnet record](docs/DEVNET.md) · [Security audit](docs/AUDIT.md)
+
 
 ## What Clashy does
 
