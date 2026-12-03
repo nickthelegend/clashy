@@ -16,7 +16,8 @@ export async function legPosition(conn: Connection, owner: PublicKey, symbol: st
   const { context, value: [rows, account] } = await conn.getMultipleAccountsInfoAndContext([map, trader]);
   if (!account?.owner.equals(venue.PROGRAM)) throw new Error('Register and fund your Phoenix trader first');
   if (!rows?.owner.equals(venue.PROGRAM)) throw new Error('Phoenix asset map unavailable');
-  const market = Rise.decodePerpAssetMap(rows.data).metadata.entries.find(e => String(e.key) === symbol);
+  const assets = Rise.decodePerpAssetMap(rows.data).metadata.entries;
+  const market = assets.find(e => String(e.key) === symbol);
   if (!market) throw new Error('No Phoenix perp for ' + symbol);
   const data = Rise.decodeTrader(account.data);
   if (data.authority !== owner.toBase58()) throw new Error('Trader authority mismatch');
@@ -27,7 +28,18 @@ export async function legPosition(conn: Connection, owner: PublicKey, symbol: st
   const lots = BigInt(position?.baseLotPosition ?? 0);
   const size = Number(lots) * 10 ** -baseLotDecimals;
   const quote = Number(position?.virtualQuoteLotPosition ?? 0) / 1e6;
-  return { slot: context.slot, lots: lots.toString(), size, collateralUsd: Number(data.state.quoteLotCollateral) / 1e6,
+  const collateralUsd = Number(data.state.quoteLotCollateral) / 1e6;
+  let equity = collateralUsd;
+  for (const row of data.positions.entries) {
+    if (BigInt(row.value.baseLotPosition) === 0n) continue;
+    const asset = assets.find(a => Number(a.value.staticMarketParams.assetId) === Number(row.key));
+    if (!asset || !asset.value.oraclePrice.markPrice.price.ticks) { equity = NaN; break; }
+    const markTicks = asset.value.oraclePrice.markPrice.price.ticks;
+    const markedUsd = Number(BigInt(row.value.baseLotPosition) * markTicks * asset.value.staticMarketParams.tickSize) / 1e6;
+    equity += markedUsd + Number(row.value.virtualQuoteLotPosition) / 1e6;
+  }
+  return { slot: context.slot, lots: lots.toString(), size, collateralUsd,
+    legLeverage: equity > 0 ? Math.abs(size * mark) / equity : null,
     entry: size ? -quote / size : null, mark, unrealisedPnlUsd: size * mark + quote, lotUsd: mark * 10 ** -baseLotDecimals };
 }
 

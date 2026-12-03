@@ -85,7 +85,7 @@ export function useGameTrade() {
 
 type Hedge = {
   venue?: 'jupiter-perps' | 'phoenix-perp' | 'phoenix-delta' | 'pacifica-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
-  marked?: { entry?: number; mark: number; unrealisedPnlUsd: number }; markError?: string;
+  marked?: { legLeverage?: number | null; entry?: number; mark: number; unrealisedPnlUsd: number }; markError?: string;
   basis?: string; lots?: string;
   prediction?: { outcome: 'up' | 'down'; shares: number; depositUsd: number };
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting' | 'unknown'; reason?: string; setupRequired?: string | null;
@@ -113,9 +113,10 @@ function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean
   }
   const filled = h !== 'offline' && !h.open?.simulated && h.open?.ok && h.marked && h.baseUnits != null
     ? Math.abs(h.baseUnits * h.marked.mark) : null;
+  const venueLev = h !== 'offline' && !h.open?.simulated ? h.marked?.legLeverage : null;
   return <View testID={h !== 'offline' && h.state === 'open' && !h.open?.simulated && h.marked?.entry ? 'confirmed-leg' : undefined} style={{ gap: 4 }}>
     <VenueText {...venueText(h, done)} />
-    {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {filled == null ? 'Venue exposure unavailable' : `${(filled / stake).toFixed(2)}× venue exposure / game stake`}</Txt> : null}
+    {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {venueLev != null ? `${venueLev.toFixed(2)}× venue (leg / account equity)` : 'Venue leverage unavailable'}{filled != null && stake > 0 ? ` · ${(filled / stake).toFixed(2)}× game stake` : ''}</Txt> : null}
   </View>;
 }
 
@@ -132,11 +133,11 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
     const sim = h.open?.simulated ? h.venue === 'pacifica-perp' ? ' · book quote only' : ' · simulated, nothing sent' : '';
     const size = h.venue === 'jupiter-prediction' ? `${h.prediction?.outcome === 'up' ? 'Up' : 'Down'} ${fmt(h.prediction?.shares)} shares in ${h.symbol}`
       : h.venue === 'jupiter-spot' ? `bought $${fmt(h.notionalUsd)} of ${h.symbol}${h.approx ? ' ≈' : ''}`
-      : h.venue === 'phoenix-delta' ? (h.lots === '0' ? 'flat · band delta is zero lots' : `${h.lots} lots · band delta`)
+      : h.venue === 'phoenix-delta' ? (h.lots === '0' ? 'flat · band delta is zero lots' : `${BigInt(h.lots ?? '0') < 0n ? 'short' : 'long'} ${h.symbol} · ${h.lots} lots · band delta`)
       : h.baseUnits == null ? `${h.side} $${fmt(h.notionalUsd)} ${h.symbol}-PERP`
       : `${h.side} ${fmt(h.baseUnits)} ${h.symbol}-PERP${h.approx ? ' ≈' : ''}`;
     const hedgeLabel = h.approx && h.venue?.endsWith('perp') && h.basis?.startsWith('delta of') ? ' · delta hedge' : '';
-    const at = h.venue === 'phoenix-perp' && (h.marked?.entry ?? h.open?.entryPrice) != null ? ` @ ${fmt(h.marked?.entry ?? h.open?.entryPrice)}` : '';
+    const at = h.marked?.entry != null ? ` · entry ${fmt(h.marked.entry)}` : h.open?.entryPrice != null ? ` @ ${fmt(h.open.entryPrice)}` : '';
     text = h.state === 'open' || h.venue === 'jupiter-prediction' ? `${v}: ${size}${hedgeLabel}${at}${sim}`
       : `${v}: ${size}, ${h.pnlUsd == null ? 'P&L unavailable' : ((h.venue === 'phoenix-perp' || h.venue === 'pacifica-perp') ? 'estimated ' : '') + (h.pnlUsd >= 0 ? '+$' : '−$') + Math.abs(h.pnlUsd).toFixed(4)}${sim}`;
     if (h.state === 'open' && h.marked) text += ` · house mark ${fmt(h.marked.mark)}, unrealised $${fmt(h.marked.unrealisedPnlUsd)}`;

@@ -77,7 +77,7 @@ type Entry = {
   position?: string; collateralUsd?: number;
   pending?: { leg: 'open' | 'close'; sig: string; lastValidBlockHeight: number; blockhash: string; request?: string };
   pnlUsd?: number;
-  marked?: { entry: number; mark: number; unrealisedPnlUsd: number }; markError?: string;
+  marked?: { legLeverage?: number | null; entry: number; mark: number; unrealisedPnlUsd: number }; markError?: string;
   duel?: string; seat?: 0 | 1;
 };
 const journal: Record<string, Entry> = existsSync(JOURNAL) ? JSON.parse(readFileSync(JOURNAL, 'utf8')) : {};
@@ -275,10 +275,10 @@ async function trades() {
 
 // The house may share a market across games. Label this as account exposure on the strip.
 async function readMarkedPosition(e: Entry) {
-  if (gameFork) {
-    const p = await legPosition(gameFork, trader!.publicKey, e.symbol!);
-    if (!p.entry) throw new Error('No marked position on the fork');
-    return { entry: p.entry, mark: p.mark, unrealisedPnlUsd: p.unrealisedPnlUsd };
+  if (e.venue === 'phoenix-perp' || e.venue === 'phoenix-delta') {
+    const p = await legPosition(conn!, trader!.publicKey, e.symbol!);
+    if (!p.entry) throw new Error('No marked Phoenix position');
+    return { entry: p.entry, mark: p.mark, unrealisedPnlUsd: p.unrealisedPnlUsd, legLeverage: p.legLeverage };
   }
   if (e.venue === 'pacifica-perp') return pac.markedPosition(pacTrader!.publicKey.toBase58(), e.symbol!);
   if (e.venue === 'jupiter-perps') {
@@ -286,11 +286,7 @@ async function readMarkedPosition(e: Entry) {
     if (!p?.markPriceUsd || !p.entryPriceUsd || p.pnlBeforeFeesUsd == null) throw new Error('No marked Jupiter position');
     return { entry: Number(p.entryPriceUsd) / 1e6, mark: Number(p.markPriceUsd) / 1e6, unrealisedPnlUsd: Number(p.pnlBeforeFeesUsd) / 1e6 };
   }
-  const [account, market] = await Promise.all([phx.traderStatus(state.trader!), phx.marketOf(e.symbol!)]);
-  const p = account.positions.find((p: { market: string }) => p.market === e.symbol);
-  if (!market.markPrice || p?.entry == null) throw new Error('No marked Phoenix position');
-  const size = Number(p.baseLots) / 10 ** market.baseLotsDecimals;
-  return { entry: p.entry, mark: market.markPrice, unrealisedPnlUsd: size * (market.markPrice - p.entry) };
+  throw new Error('No marked perp position');
 }
 
 async function tick() {
@@ -368,7 +364,7 @@ async function tick() {
           const actual = r.ok && gameFork ? await legPosition(gameFork, trader!.publicKey, h.symbol) : null;
           if (actual && !actual.entry) throw new Error('IOC confirmed without opening a position');
           journal[key] = { ...base, venue: h.venue, state: r.ok ? 'open' : 'failed', symbol: h.symbol, side: h.side, notionalUsd: o.notionalUsd, lots: actual ? String(Math.abs(Number(actual.lots))) : o.lots, baseUnits: actual ? Math.abs(actual.size) : o.baseUnits,
-            ...(before ? { collateralUsd: before.collateralUsd } : {}), ...(actual?.entry ? { marked: { entry: actual.entry, mark: actual.mark, unrealisedPnlUsd: actual.unrealisedPnlUsd } } : {}), approx: h.approx, basis: h.basis,
+            ...(before ? { collateralUsd: before.collateralUsd } : {}), ...(actual?.entry ? { marked: { entry: actual.entry, mark: actual.mark, unrealisedPnlUsd: actual.unrealisedPnlUsd, legLeverage: actual.legLeverage } } : {}), approx: h.approx, basis: h.basis,
             open: { ...r, entryPrice: actual?.entry ?? o.entryPrice, feeUsd: o.takerFeeUsd } };
         } else if (route.venue === 'phoenix-delta') {
           // replicated band call: no order at entry (its delta is about 0); the rebalance branch below follows the price
