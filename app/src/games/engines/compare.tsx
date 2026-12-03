@@ -1,4 +1,4 @@
-// Which One (Nov 20): an instant game. Two markets side by side: which did better today (the 24 h change Pacifica
+// Which One (Nov 20): an instant game. Two markets side by side: which did better today (the 24 h change CoinGecko
 // sends), or, for pump.fun coins, which has the bigger market cap, more liquidity or more holders (Jupiter's numbers,
 // through the practice catalog). Tap one and both numbers land: right grows the pot by `step` and a new pair comes
 // up, wrong loses it, a dead heat replays. Cash out any time after the first right answer. The stake is taken at the
@@ -26,7 +26,7 @@ const ASK: Record<Metric, string> = {
   liquidity: 'Which has more liquidity?',
   holders: 'Which has more holders?',
 };
-const SUB: Record<Metric, string> = { ch24: '24 h change on Pacifica', mcap: 'pump.fun coins · Jupiter', liquidity: 'pump.fun coins · Jupiter', holders: 'pump.fun coins · Jupiter' };
+const SUB: Record<Metric, string> = { ch24: '24 h change on CoinGecko', mcap: 'pump.fun coins · Jupiter', liquidity: 'pump.fun coins · Jupiter', holders: 'pump.fun coins · Jupiter' };
 
 export default function Compare({ g }: { g: GameApi }) {
   const { def } = g;
@@ -95,7 +95,7 @@ export default function Compare({ g }: { g: GameApi }) {
   if (meme && memes.error) return <Panel><ErrorLine msg={memes.error} onRetry={memes.retry} /></Panel>;
   if (meme && !memes.memes) return <Panel><Note center>Loading pump.fun coins from Jupiter…</Note></Panel>;
   if (meme && items.length < 2) return <Panel><ErrorLine msg={`Jupiter didn't send two pump.fun coins with a ${metric === 'mcap' ? 'market cap' : metric} right now.`} onRetry={memes.retry} /></Panel>;
-  if (!pair) return <Panel><Note center>{!meme && live.length ? "Waiting for Pacifica's 24 h changes…" : 'Loading live prices…'}</Note></Panel>;
+  if (!pair) return <Panel><Note center>{!meme && live.length ? "Waiting for CoinGecko's 24 h changes…" : 'Loading live prices…'}</Note></Panel>;
 
   const A = byId(pair[0]), B = byId(pair[1]);
   const shown = reveal ? shownPair(metric, reveal.a, reveal.b) : null;

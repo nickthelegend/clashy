@@ -50,6 +50,7 @@ export const ENGINE_ART: Record<EngineId, number> = {
   whochart: icon.whochart,
   candle: icon.candle,
   path: icon.path,
+  freshpool: icon.candle,
   drawline: icon.drawline,
   sync: icon.sync,
   timer: icon.timer,

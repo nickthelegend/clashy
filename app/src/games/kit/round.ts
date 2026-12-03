@@ -16,8 +16,8 @@ export function useClock(endsAt?: number | null) {
 }
 
 /** Abandon (refund) a round when no price came within this long of the bell. */
-export const QUIET_MS = 15_000;
-/** The first live price at or after `endsAt`: 'wait' until it comes, 'quiet' when none came within 15 s of the bell. */
+export const QUIET_MS = 90_000;
+/** The first live price at or after `endsAt`: 'wait' until it comes, 'quiet' when none came within the grace period of the bell. */
 export function bellPrice(g: GameApi, sym: string, endsAt: number): Tick | 'wait' | 'quiet' {
   const now = Date.now();
   if (now < endsAt) return 'wait';

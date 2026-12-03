@@ -10,7 +10,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, useLivePool } from '../feed';
-import { BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Tag, bellPrices, clampInt, rollable, useClock, noTrade, type GameApi, type Line } from '../kit';
+import { QUIET_MS, BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Tag, bellPrices, clampInt, rollable, useClock, noTrade, type GameApi, type Line } from '../kit';
 import { pick, sample, signedPct } from '../odds';
 
 export default function Draft({ g }: { g: GameApi }) {
@@ -76,7 +76,7 @@ export default function Draft({ g }: { g: GameApi }) {
     const all = [...mine, ...bot];
     const px = bellPrices(g, all, endsAt, bell);
     if (!px) {
-      if (Date.now() > endsAt + 15_000) {
+      if (Date.now() > endsAt + QUIET_MS) {
         settled.current = true;
         g.abandon('Not every pick sent a live price at the bell, so your stake is back.');
       }

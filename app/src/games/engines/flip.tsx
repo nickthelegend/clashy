@@ -11,7 +11,7 @@ import { LiveChart, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BotSays, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, Tag, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useRoll, perp, type GameApi, type Line, type Side } from '../kit';
+import { QUIET_MS, BotSays, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, Tag, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useRoll, perp, type GameApi, type Line, type Side } from '../kit';
 import { pick, signedPct } from '../odds';
 
 /** The tick a side flipped on. */
@@ -102,7 +102,7 @@ export default function FlipGame({ g }: { g: GameApi }) {
       if (Math.abs(diff) < 1e-9) g.end(1, me.liq ? 'Both liquidated. Push.' : 'Level P&L at the bell. Push.', lines);
       else if (diff > 0) g.end(2, `You finished ${pct(me)} to Clashy Bot's ${pct(bot)}.`, lines);
       else g.end(0, `Clashy Bot finished ${pct(bot)} to your ${pct(me)}.`, lines);
-    } else if (now > endsAt + 15_000) {
+    } else if (now > endsAt + QUIET_MS) {
       settled.current = true;
       g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`);
     }

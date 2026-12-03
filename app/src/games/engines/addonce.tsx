@@ -12,7 +12,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BigNumber, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, StatLine, Tag, captureAt, dirOf, fmtPx, pathOf, readEntries, sideColor, sideGlyph, sideWord, usd, useClock, useRoll, perp, type GameApi, type Line, type Side } from '../kit';
+import { QUIET_MS, BigNumber, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, StatLine, Tag, captureAt, dirOf, fmtPx, pathOf, readEntries, sideColor, sideGlyph, sideWord, usd, useClock, useRoll, perp, type GameApi, type Line, type Side } from '../kit';
 import { fmtX, pick, signedPct } from '../odds';
 
 type State = { value: number; pos: number; reserve: number; liq: boolean; liqAt?: Tick };
@@ -108,7 +108,7 @@ export default function AddOnce({ g }: { g: GameApi }) {
         : [...base, ['Price at the bell', fmtPx(b.p)], ['Move', signedPct(b.p / entry.p - 1, 3)], ['Value', usd(s.value)], ['Payout', fmtX(s.value / stake)]];
       const pnl = s.value - stake;
       settle(s, b.t, lines, s.liq ? 'Liquidated at the bell.' : Math.abs(pnl) < 0.005 ? 'Worth what you put in. Stake back.' : pnl > 0 ? `Worth ${usd(s.value)} at the bell. Nice ride.` : `Worth ${usd(s.value)} at the bell.`);
-    } else if (now > endsAt + 15_000) {
+    } else if (now > endsAt + QUIET_MS) {
       settled.current = true;
       g.abandon(`No live ${tk} price came in at the bell, so your stake is back.`);
     }

@@ -15,6 +15,7 @@ import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, type Ga
 import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
 import { TradeStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
+import { GeckoCredit } from '@/ui/gecko-credit';
 import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { PaperBadge } from '@/ui/practice-kit';
@@ -127,6 +128,10 @@ export default function GameScreen() {
           <GameHero def={def} record={{ wins, played: history.length, net }} />
         </TourTarget>
 
+        <View style={{ marginTop: 8 }}>
+          <GeckoCredit />
+          {def.cat === 'stocks' ? <Txt v="small">Prices are USD per tokenized share.</Txt> : null}
+        </View>
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
         <View style={{ marginTop: 16 }}>
           {!pr.ready ? <Txt v="small">Loading your practice balance…</Txt> : <Engine key={round} g={api} />}

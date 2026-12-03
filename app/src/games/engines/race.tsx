@@ -8,7 +8,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey } from '../feed';
-import { BotSays, Clock, Go, MarketChart, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, noTrade, type GameApi } from '../kit';
+import { QUIET_MS, BotSays, Clock, Go, MarketChart, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, noTrade, type GameApi } from '../kit';
 import { pick, sample, signedPct } from '../odds';
 
 type Metric = 'up' | 'down' | 'abs' | 'quiet';
@@ -57,8 +57,8 @@ export default function Race({ g }: { g: GameApi }) {
   // the bell: both backed markets need a price at or after it
   useEffect(() => {
     if (!mine || !bot || !endsAt || settled.current || g.phase !== 'live' || Date.now() < endsAt) return;
-    const a = g.feed.mark(mine), b = g.feed.mark(bot);
-    if (a && b && a.t >= endsAt && b.t >= endsAt) {
+    const a = g.feed.since(mine, endsAt)[0], b = g.feed.since(bot, endsAt)[0];
+    if (a && b && a.t <= endsAt + QUIET_MS && b.t <= endsAt + QUIET_MS) {
       settled.current = true;
       const ma = a.p / entry[mine]! - 1, mb = b.p / entry[bot]! - 1;
       const sa = score(metric, ma), sb = score(metric, mb);
@@ -70,15 +70,19 @@ export default function Race({ g }: { g: GameApi }) {
           ['Clashy Bot', `${nameOf(g.info, bot)} ${signedPct(mb, 3)}`],
           [`${tickerOf(mine)} entry → bell`, `${fmtPx(entry[mine])} → ${fmtPx(a.p)}`],
           [`${tickerOf(bot)} entry → bell`, `${fmtPx(entry[bot])} → ${fmtPx(b.p)}`],
+          ...(def.pool === 'trending' ? [['Your price time (UTC)', new Date(a.t).toISOString()], ['Bot price time (UTC)', new Date(b.t).toISOString()]] as [string, string][] : []),
           ['Winner is', metric === 'up' ? 'the bigger gain' : metric === 'down' ? 'the bigger drop' : metric === 'abs' ? 'the bigger move' : 'the smaller move'],
         ]);
-    } else if (Date.now() > endsAt + 15_000) {
+    } else if (Date.now() > endsAt + QUIET_MS) {
       settled.current = true;
       g.abandon('No live price came in at the bell, so your stake is back.');
     }
   });
 
-  if (!lineup) return <Panel><Note center>Finding markets with a live price…</Note></Panel>;
+  if (!lineup) {
+    const message = def.pool === 'trending' && (g.feed.featuredError() || (g.feed.featured() && live.length < n && 'Waiting for two trending coins with fresh USD prices.'));
+    return <Panel><Note center>{message || 'Finding markets with a live price…'}</Note></Panel>;
+  }
 
   if (g.phase === 'setup') {
     return (

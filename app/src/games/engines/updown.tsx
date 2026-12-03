@@ -9,7 +9,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey } from '../feed';
-import { BotSays, Clock, Logo, MarketChart, MarketHead, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, above, type GameApi } from '../kit';
+import { QUIET_MS, BotSays, Clock, Logo, MarketChart, MarketHead, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, above, type GameApi } from '../kit';
 import { pick, signedPct } from '../odds';
 
 type Call = 'up' | 'down';
@@ -59,7 +59,7 @@ export default function UpDown({ g }: { g: GameApi }) {
         ['Move', signedPct(mv, 3)],
       ];
       g.end(won === null ? 1 : won ? 2 : 0, won === null ? 'Dead flat. Push.' : won ? `${tickerOf(sym)} went ${mv > 0 ? 'up' : 'down'}. You called it.` : `${tickerOf(sym)} went ${mv > 0 ? 'up' : 'down'}. Clashy Bot takes it.`, lines);
-    } else if (Date.now() > endsAt + 15_000) {
+    } else if (Date.now() > endsAt + QUIET_MS) {
       settled.current = true;
       g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`);
     }

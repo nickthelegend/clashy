@@ -8,7 +8,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { fallbackSigma, nameOf, tickerOf, useLivePool, type PoolKey } from '../feed';
-import { BigNumber, Choice, Clock, Go, MarketChart, MarketHead, Note, Panel, fmtPx, useClock, above, type GameApi } from '../kit';
+import { QUIET_MS, BigNumber, Choice, Clock, Go, MarketChart, MarketHead, Note, Panel, fmtPx, useClock, above, type GameApi } from '../kit';
 import { fmtX, payoutFor, pick, pTouch, sigmaOf, signedPct } from '../odds';
 
 type Ring = { d: number; mult: number; up: boolean };
@@ -63,7 +63,7 @@ export default function Touch({ g }: { g: GameApi }) {
     if (touched) { settled.current = true; g.end(locked.mult, `Touched ${fmtPx(target)}. Paid ${fmtX(locked.mult)}.`, lines(m.p)); return; }
     if (Date.now() < endsAt) return;
     if (m && m.t >= endsAt) { settled.current = true; g.end(0, `The bell rang ${signedPct(m.p / entry - 1, 3)} from entry. No touch.`, lines(m.p)); }
-    else if (Date.now() > endsAt + 15_000) { settled.current = true; g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`); }
+    else if (Date.now() > endsAt + QUIET_MS) { settled.current = true; g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`); }
   });
 
   if (!sym) return <Panel><Note center>Finding a market with a live price…</Note></Panel>;

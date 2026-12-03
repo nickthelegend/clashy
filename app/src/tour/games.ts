@@ -39,6 +39,7 @@ const GUIDE: Record<EngineId, { pick: Two; go: Two }> = {
   drawline: { pick: { title: 'Draw the line.', body: 'Drag across the blank part: where does the price go next?' }, go: { title: 'Lock it in.', body: 'Every price that touches your line scores. Beat the bot.' } },
   path: { pick: { title: 'Draw the path.', body: 'Up or down on every leg, before it starts.' }, go: { title: 'Every leg counts.', body: 'All legs right pays the multiplier.' } },
   sync: { pick: { title: 'Two markets.', body: 'Will they finish the same way, or split?' }, go: { title: 'Make your call.', body: 'Clashy Bot takes the other side.' } },
+  freshpool: { pick: { title: 'Read the pool.', body: 'Check when it was created and how its last traded candles closed.' }, go: { title: 'Call the next minute.', body: 'Pick up or down before the next full minute starts.' } },
   timer: { pick: { title: 'Set your exit.', body: 'Pick a side and the second you get out.' }, go: { title: 'Beat the bot.', body: 'It exits at a random second. The better P&L wins.' } },
 };
 

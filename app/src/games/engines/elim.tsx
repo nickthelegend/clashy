@@ -11,7 +11,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Pill, Tag, Waiting, captureAt, readEntries, rollMarkets, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
+import { QUIET_MS, BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Pill, Tag, Waiting, captureAt, readEntries, rollMarkets, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
 import { pick, signedPct } from '../odds';
 
 type Cut = { sym: string; mv: number; k: number };
@@ -76,7 +76,7 @@ export default function Elim({ g }: { g: GameApi }) {
       ];
       if (won) g.end(2, `${tickerOf(bot)} went out at cut ${k}. ${tickerOf(mine)} lasted longer.`, lines);
       else g.end(0, `${tickerOf(mine)} went out at cut ${k}. ${tickerOf(bot)} lasted longer.`, lines);
-    } else if (now > at + 15_000) {
+    } else if (now > at + QUIET_MS) {
       settled.current = true;
       setOver(true);
       const miss = still.find((s) => !cap!.has(s))!;

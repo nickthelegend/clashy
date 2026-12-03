@@ -11,7 +11,8 @@ import { useFeed } from '@/games/feed';
 import { BalancePill, CategoryChips, GameCard, GameChip, HotCard } from '@/games/kit';
 import { CATEGORIES, type Category, type GameDef } from '@/games/types';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { BackBtn, Row, SearchBar, Txt } from '@/ui/kit';
+import { GeckoCredit } from '@/ui/gecko-credit';
+import { BackBtn, Btn, Card, ErrorLine, Row, SearchBar, Txt } from '@/ui/kit';
 import { C, FONT, S } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/arena' as Href));
@@ -36,7 +37,8 @@ export default function Games() {
   const { width } = useWindowDimensions();
   const pr = usePractice();
   // start the live stream here, so each game's odds and charts have a few minutes of history by the time it opens
-  useFeed();
+  const feed = useFeed();
+  const featured = feed.featured();
   const [cat, setCat] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
@@ -79,6 +81,18 @@ export default function Games() {
           <Txt v="small" style={{ marginTop: 2 }}>Practice money on live prices. Real-money clashes, Royales and squad wars are on Play.</Txt>
         </View>
 
+        <View style={{ paddingHorizontal: S.gutter, marginTop: 14 }}>
+          <Card style={{ gap: 8 }}>
+            <Txt v="label">Today’s featured clash coins</Txt>
+            {feed.featuredError() ? <ErrorLine msg={feed.featuredError()!} /> :
+              <Txt v="small">{featured ? featured.slice(0, 5).map((c) => c.name + ' (' + c.symbol + ')').join(' · ') || 'No coins are trending right now.' : 'Loading today’s trending coins…'}</Txt>}
+            <Row style={{ gap: 8 }}>
+              <Btn title="Trending War" style={{ flex: 1 }} onPress={() => router.push('/games/trending-war')} />
+              <Btn title="Fresh Pool" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/fresh-pool')} />
+            </Row>
+            <GeckoCredit />
+          </Card>
+        </View>
         {/* hot right now */}
         <TourTarget id="games-hot" style={{ marginTop: 16 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 10 }}>
@@ -128,7 +142,7 @@ export default function Games() {
             {!list.length ? <Txt v="small" style={{ paddingVertical: 24 }}>No game matches “{q}”.</Txt> : null}
           </View>
         )}
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 22, paddingHorizontal: S.gutter, color: C.dim }}>Practice money on live prices from Phoenix and Pacifica. Nothing is sent on chain.</Txt>
+        <Txt v="small" style={{ textAlign: 'center', marginTop: 22, paddingHorizontal: S.gutter, color: C.dim }}>Coin and xStock prices from CoinGecko. FX and commodity marks from Phoenix and Pacifica.</Txt>
         {BUILDER ? (
           <Pressable onPress={() => router.push('/games/kit' as Href)} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 10, height: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
             <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Game kit: every piece these games are built from</Txt>

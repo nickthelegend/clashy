@@ -10,7 +10,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool, type Feed, type PoolKey, type Tick } from '../feed';
-import { BotSays, Choice, Clock, Logo, MarketHead, Note, Panel, Pill, Tag, Waiting, captureAt, fmtSecs, readEntries, rollMarkets, useClock, noTrade, type GameApi, type Line } from '../kit';
+import { QUIET_MS, BotSays, Choice, Clock, Logo, MarketHead, Note, Panel, Pill, Tag, Waiting, captureAt, fmtSecs, readEntries, rollMarkets, useClock, noTrade, type GameApi, type Line } from '../kit';
 import { signedPct } from '../odds';
 
 type Call = 'chase' | 'fade';
@@ -97,7 +97,7 @@ export default function Leader({ g }: { g: GameApi }) {
       const chaseWon = a > b;
       const verdict = chaseWon ? `${L} kept leading ${G}.` : `${G} beat ${L} this time.`;
       g.end(chaseWon === (call === 'chase') ? 2 : 0, `${verdict} ${chaseWon === (call === 'chase') ? 'You called it.' : 'Clashy Bot takes it.'}`, lines);
-    } else if (t > endsAt + 15_000) {
+    } else if (t > endsAt + QUIET_MS) {
       settled.current = true;
       const miss = two.find((s) => !bell.current.has(s))!;
       g.abandon(`No live ${tickerOf(miss)} price came in at the bell, so your stake is back.`);

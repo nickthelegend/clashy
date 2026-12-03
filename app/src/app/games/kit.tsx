@@ -12,6 +12,7 @@ import {
   Logo, MarketChart, MarketHead, MarketTile, Note, Panel, Pill, PotBar, PxChart, ResultCard, Ruler, Sides, Slider, StakeRow, StatLine, StatTile, TINTS, Tag, Waiting,
   WarnBanner, fmtPctUnits, fmtPx, fallbackSigma, evenBand, sigmaOf, tickerOf, useClock, useFeed, useGameCandles, useInfo, usd, type GameApi,
 } from '@/games/kit';
+import { GeckoCredit } from '@/ui/gecko-credit';
 import { BackBtn, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { C, FONT, S } from '@/ui/tokens';
@@ -159,7 +160,8 @@ export default function GameKit() {
       <Section title="Numbers" code="BigNumber · CountUp · StatTile · StatLine · Tag · Sides · Heart">
         <BigNumber value={fmtPx(m?.p)} color={def.tint} sub={`${tickerOf(SYM)} live`} />
         {m ? <View style={{ alignItems: 'center' }}><CountUp to={m.p} fmt={(v) => fmtPx(v)} color={C.ink} size={30} /></View> : null}
-        <Row style={{ gap: 8 }}>
+        <GeckoCredit />
+          <Row style={{ gap: 8 }}>
           <StatTile k="Price" v={fmtPx(m?.p)} />
           <StatTile k="24 h" v={m?.ch24 !== undefined ? fmtPctUnits(m.ch24) : '–'} color={m?.ch24 !== undefined ? (m.ch24 >= 0 ? C.up : C.down) : undefined} />
           <StatTile k="Balance" v={pr.book ? usd(pr.book.balance) : '…'} />

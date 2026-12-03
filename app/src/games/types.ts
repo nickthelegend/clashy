@@ -37,6 +37,7 @@ export type EngineId =
   | 'path' // commit to the whole path (up then down…) before the round
   | 'sync' // two markets: same way or split?
   | 'timer' // set your exit second before the round; the better exit wins
+  | 'freshpool'
   | 'drawline'; // draw the next seconds; touch the real line more than Clashy Bot
 
 export type Category = 'memes' | 'perps' | 'stocks' | 'crypto' | 'party';

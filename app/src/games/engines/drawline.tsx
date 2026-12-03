@@ -13,7 +13,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf } from '../feed';
-import { BotSays, Clock, GT, Go, MarketHead, Note, Panel, Pill, StatTile, Tag, Waiting, fallbackSigma, fmtPx, sigmaOf, useClock, useRolled, noTrade, type GameApi, type Tick } from '../kit';
+import { QUIET_MS, BotSays, Clock, GT, Go, MarketHead, Note, Panel, Pill, StatTile, Tag, Waiting, fallbackSigma, fmtPx, sigmaOf, useClock, useRolled, noTrade, type GameApi, type Tick } from '../kit';
 
 const H = 300, PAST_MS = 60_000, NOW_X = 0.34, GUT = 6;
 type Pt = { f: number; y: number }; // f: 0..1 across the future part; y: price
@@ -130,7 +130,7 @@ export default function DrawLine({ g }: { g: GameApi }) {
       const a = touches(mine, ticks, t0, span, band).length, b = touches(bot, ticks, t0, span, band).length;
       const lines: [string, string][] = [['Market', `${nameOf(g.info, sym)} (${tickerOf(sym)})`], ['Your touches', `${a} of ${ticks.length} prices`], ['Clashy Bot', `${b} of ${ticks.length} prices`], ['Entry', fmtPx(p0)], ['Price at the bell', fmtPx(mk.p)]];
       g.end(a === b ? 1 : a > b ? 2 : 0, a === b ? `${a} touches each. Push.` : a > b ? `Your line touched the price ${a} times to ${b}.` : `Clashy Bot's line touched it ${b} times to your ${a}.`, lines);
-    } else if (Date.now() > endsAt + 15_000) {
+    } else if (Date.now() > endsAt + QUIET_MS) {
       settled.current = true;
       g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`);
     }

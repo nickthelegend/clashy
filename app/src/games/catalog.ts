@@ -82,6 +82,7 @@ function rules(e: EngineId, secs: number, p: P, vs: GameDef['vs']): [string, str
     case 'elim': return [`${num(p, 'n', 8)} markets. Back one. ${bot} backs another.`, `Every ${num(p, 'every', 10)} seconds the worst one so far is knocked out.`, 'Whose market lasts longer wins 2×.'];
     case 'leader': return [`${num(p, 'n', 5)} markets, ranked by the last 5 minutes.`, `CHASE: the leader keeps beating the laggard. FADE: the laggard catches up. ${bot} takes the other side.`, `Right after ${len(secs)}: 2× your stake.`];
     /* Nov 21 */
+    case 'freshpool': return ['Choose a recently created Solana meme pool.', 'Call up or down before the next UTC minute starts.', 'The closed candle decides the round. A correct call pays twice your practice stake. A flat or missing candle returns it.'];
     case 'drawline': return [`Draw where the price goes over the next ${secs} seconds: drag across the blank part of the chart.`, 'Clashy Bot draws its own line. Then the live price draws over both.', 'Every price that lands on your line or crosses it is a touch. More touches than the bot pays 2×; the same is a push.'];
     case 'tapgrid': return [`A grid runs ahead of the live price: ${num(p, 'cols', 5)} columns of ${num(p, 'colSecs', 5)} seconds, rows of price.`, `Tap up to ${num(p, 'chips', 5)} cells, at least 1.5 s before their moment. Each chip is 1/${num(p, 'chips', 5)} of your stake, and a cell's payout locks when you tap it.`, 'A cell pays if the price line passes through it in its moment. Unused chips come back.'];
     case 'picks': return [`${num(p, 'n', 5)} lines: a market and a number each.`, p.flex === false ? `Pick More or Less on at least ${num(p, 'min', 2)}. Every pick must hit.` : `Pick More or Less on at least ${num(p, 'min', 2)}. Power: every pick must hit. Flex (3 or more): one miss still pays.`, `Every line settles after ${len(secs)}. A pick that lands exactly on its number is dropped.`];
@@ -113,7 +114,7 @@ function rules(e: EngineId, secs: number, p: P, vs: GameDef['vs']): [string, str
 }
 
 type Spec = [id: string, name: string, hook: string, engine: EngineId, cat: Category, pool: GameDef['pool'], secs: number, tint: string, p?: P, extra?: Partial<GameDef>];
-const vsOf = (e: EngineId): GameDef['vs'] => (['touch', 'cashout', 'survive', 'streak', 'podium', 'compare', 'capguess', 'addonce', 'bingo', 'tapgrid', 'picks', 'tower', 'mines', 'roulette', 'rewind', 'whochart', 'path'].includes(e) ? 'solo' : e === 'royale' ? 'bots' : 'bot');
+const vsOf = (e: EngineId): GameDef['vs'] => (['touch', 'cashout', 'survive', 'streak', 'podium', 'compare', 'capguess', 'addonce', 'bingo', 'tapgrid', 'picks', 'tower', 'mines', 'roulette', 'rewind', 'whochart', 'path', 'freshpool'].includes(e) ? 'solo' : e === 'royale' ? 'bots' : 'bot');
 const make = ([id, name, hook, engine, cat, pool, secs, tint, p = {}, extra = {}]: Spec): GameDef => {
   const vs = (engine === 'cashout' && p.vsBot) || (engine === 'rewind' && p.mode === 'target') ? 'bot' : vsOf(engine);
   return { id, name, hook, engine, cat, pool, secs, tint, vs, p, how: rules(engine, secs, p, vs), ...extra };
@@ -295,5 +296,8 @@ const SPECS: Spec[] = [
   ['time-bomb', 'Time Bomb', 'Thirty seconds at 200×. When do you get out?', 'timer', 'party', 'alts', 30, T.orange, { lev: 200 }],
 ];
 
-export const GAMES: GameDef[] = SPECS.map(make);
+export const GAMES: GameDef[] = [...SPECS, ...([
+  ['trending-war', 'Trending War', 'Back a trending coin to outrun Clashy Bot’s pick.', 'race', 'crypto', 'trending', 60, T.lav, { n: 2 }, { badge: 'New' }],
+  ['fresh-pool', 'Fresh Pool', 'Call the next candle on a new Solana meme pool.', 'freshpool', 'memes', 'memes', 60, T.mint, {}, { badge: 'New', vs: 'solo' }],
+] satisfies Spec[])].map(make);
 export const gameById = (id: string) => GAMES.find((x) => x.id === id);

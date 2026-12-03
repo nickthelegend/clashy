@@ -13,7 +13,7 @@ import { ART, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool } from '../feed';
-import { BotSays, Clock, Logo, MarketChart, MarketHead, Note, Panel, Tag, fmtPx, rollable, useClock, useRoll, above, perp, type GameApi, type Line } from '../kit';
+import { QUIET_MS, BotSays, Clock, Logo, MarketChart, MarketHead, Note, Panel, Tag, fmtPx, rollable, useClock, useRoll, above, perp, type GameApi, type Line } from '../kit';
 import { pick, signedPct } from '../odds';
 
 type Side = 'long' | 'short';
@@ -98,7 +98,7 @@ export default function Knockout({ g }: { g: GameApi }) {
       g.end(won === null ? 1 : won ? 2 : 0,
         won === null ? 'Dead flat at the bell. Push.' : won ? `No knockout. Your ${side} is in profit at the bell.` : `No knockout. Clashy Bot's ${bot} is in profit at the bell.`,
         receipt(m.p, 'Price at the bell'));
-    } else if (Date.now() > endsAt + 15_000) {
+    } else if (Date.now() > endsAt + QUIET_MS) {
       settled.current = true;
       g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`);
     }

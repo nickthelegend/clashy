@@ -1,4 +1,4 @@
-// Mines (Nov 21): an instant game on the day's real 24 h change (Pacifica's number, through the live feed). A board of
+// Mines (Nov 21): an instant game on the day's real 24 h change (CoinGecko's number, through the live feed). A board of
 // `tiles` real markets, ranked by the day's change: the `count` worst are the mines (the best, with mines: 'green'), so
 // a board deals on red days and green days alike, and you're told how many. Flip a safe one and the pot grows by the exact odds less 3%: after k safe flips of N tiles with m mines it
 // is 0.97 × Π (N − i) / (N − m − i). Flip a mine and every tile turns over and the pot is gone. Cash out any time after
@@ -64,7 +64,7 @@ export default function Mines({ g }: { g: GameApi }) {
   const shakeX = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.get() }] }));
 
-  // every market in the pool with a fresh price and a real 24 h change (only the markets Pacifica lists have one)
+  // every market in the pool with a fresh price and a real 24 h change (only the markets CoinGecko lists have one)
   const pool = poolList(def.pool);
   const live = pool.filter((s) => g.feed.fresh(s));
   const cands = live.flatMap((s) => {
@@ -84,7 +84,7 @@ export default function Mines({ g }: { g: GameApi }) {
   const pot = k > 0 ? potAt(k, N, m) : 1;
 
   const linesFor = (b: Board, order: number[], extra: Line[]): Line[] => [
-    ['Mines', `${b.mines} of ${N}: the day's ${word} (24 h change, Pacifica)`],
+    ['Mines', `${b.mines} of ${N}: the day's ${word} (24 h change, CoinGecko)`],
     ['24 h change as of', candleTime(b.at)],
     ...order.map((j, n): Line => { const t = b.tiles[j]!; return [`${n + 1}. ${mktLine(g, t.sym)}`, `${fmtCh(t.ch)} · ${t.mine ? 'mine' : 'safe'}`]; }),
     ...extra,
@@ -144,10 +144,10 @@ export default function Mines({ g }: { g: GameApi }) {
       );
     }
     const early = Date.now() - since < GRACE_MS;
-    if (early || !live.length) return <Waiting text={live.length ? "Waiting for Pacifica's 24 h changes…" : 'Loading live prices…'} tint={def.tint} />;
+    if (early || !live.length) return <Waiting text={live.length ? "Waiting for CoinGecko's 24 h changes…" : 'Loading live prices…'} tint={def.tint} />;
     return (
       <View style={{ gap: 12 }}>
-        <Waiting text={`Only ${cands.length} of these markets have a 24 h change right now.`} sub={`A board needs ${N}. Pacifica sends the 24 h change only for the markets it lists.`} tint={def.tint} />
+        <Waiting text={`Only ${cands.length} of these markets have a 24 h change right now.`} sub={`A board needs ${N}. CoinGecko sends the 24 h change only for the markets it lists.`} tint={def.tint} />
         <View style={{ alignItems: 'center' }}><Pill label="Try again" onPress={() => setSince(Date.now())} /></View>
       </View>
     );
@@ -168,7 +168,7 @@ export default function Mines({ g }: { g: GameApi }) {
           <Txt v="h2" style={{ fontSize: 21 }}>
             <Text style={{ color: C.down }}>{m} of {N}</Text> are mines: today's {word}
           </Txt>
-          <Txt v="small">24 h change on Pacifica · {faceUp ? 'face up' : 'face down'}</Txt>
+          <Txt v="small">24 h change on CoinGecko · {faceUp ? 'face up' : 'face down'}</Txt>
         </View>
         {g.phase === 'setup' ? <Pill label="New board" onPress={fresh} disabled={g.busy} /> : null}
       </Row>

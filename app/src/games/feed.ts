@@ -1,69 +1,93 @@
-// Live prices for the games (Nov 20). One poll reads every market Phoenix lists (crypto, memecoins, US stocks, gold,
-// oil, FX: about 110 perps) plus Pacifica's for the few Phoenix doesn't have, through the Clashy relay's 1.5 s cache.
-// Every game screen shares that one stream, and each market keeps the last 20 minutes of ticks so a chart starts full.
-//
-// Prices are the venues' real mark prices. Nothing here fills in a price it didn't receive: a market that stops
-// answering goes stale, and the games refuse to start or settle on a stale price.
+// Games use CoinGecko spot and tokenized stock quotes. FX and commodities retain venue marks.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, type VenueMarket } from '@/chain/venues';
+
+import { getFeatured, getGameQuotes, type FeaturedCoin } from '@/data/coingecko';
 
 export type Tick = { t: number; p: number };
 export type Mark = { p: number; t: number; ch24?: number };
 
 /** Pacifica's names for what Phoenix calls something else. */
 export const PAC_ALIAS: Record<string, string> = { XAU: 'GOLD', XAG: 'SILVER', CL: 'WTIOIL', SP500: 'SPY', SKHYNIX: 'SKHY' };
-const POLL_MS = 1500;
+const POLL_MS = 5_000;
 /** A price older than this can't start or settle a round. */
-export const STALE_MS = 8000;
+export const STALE_MS = 90_000;
 const KEEP_MS = 20 * 60_000;
 
 const marks = new Map<string, Mark>();
 const hist = new Map<string, Tick[]>();
 let error: string | undefined;
+let featured: FeaturedCoin[] | undefined;
+let featuredError: string | undefined;
+const featureKey = (id: string) => 'cg:' + id;
+let featuredByKey = new Map<string, FeaturedCoin>();
 let version = 0;
 const subs = new Set<() => void>();
 let users = 0;
-let timer: ReturnType<typeof setTimeout> | undefined;
+const timers = new Set<ReturnType<typeof setTimeout>>();
 
 const emit = () => { version += 1; subs.forEach((f) => f()); };
 function push(sym: string, p: number, t: number, ch24?: number) {
   const prev = marks.get(sym);
-  marks.set(sym, { p, t, ch24: ch24 ?? prev?.ch24 });
+  if (prev && t <= prev.t) return;
+  marks.set(sym, { p, t, ch24 });
   const h = hist.get(sym) ?? [];
   if (!h.length || h[h.length - 1]!.p !== p || t - h[h.length - 1]!.t > 4000) h.push({ t, p });
   while (h.length && t - h[0]!.t > KEEP_MS) h.shift();
   hist.set(sym, h);
 }
 
-async function poll() {
-  const t = Date.now();
-  const [phx, pac] = await Promise.all([phoenixQuotes().catch((e: Error) => e), pacificaQuotes().catch((e: Error) => e)]);
-  const errs: string[] = [];
-  if (phx instanceof Error) errs.push(phx.message);
-  else for (const [sym, q] of Object.entries(phx)) push(sym, q.mark, t);
-  if (pac instanceof Error) errs.push(pac.message);
-  else for (const [raw, q] of Object.entries(pac)) {
-    const sym = PAC_ALIAS[raw] ?? raw;
-    if (sym === 'SOL-USDC') continue;
-    // Phoenix's mark leads where both list it; Pacifica adds its 24 h change, and the markets Phoenix doesn't have
-    const onPhx = !(phx instanceof Error) && phx[sym];
-    if (onPhx) { const m = marks.get(sym); if (m && q.change24h !== undefined) marks.set(sym, { ...m, ch24: q.change24h }); }
-    else push(sym, q.mark, t, q.change24h);
-  }
-  error = errs.length === 2 ? errs[0] : undefined;
+async function updatePrices() {
+  try {
+    const rows = await getGameQuotes();
+    for (const [sym, q] of Object.entries(rows)) push(sym, q.p, q.t, q.ch24);
+    error = Object.keys(rows).length ? undefined : 'CoinGecko has no game quotes right now.';
+  } catch (e) { error = (e as Error).message; }
   emit();
 }
 
-function loop() {
-  timer = setTimeout(async () => {
-    try { await poll(); } catch (e) { error = (e as Error).message; emit(); }
-    if (users > 0) loop();
-  }, POLL_MS);
+async function updateFeatured() {
+  try {
+    const rows = await getFeatured();
+    featuredByKey = new Map(rows.map((c) => [featureKey(c.id), c]));
+    featured = rows.filter((c) => c.featured);
+    for (const c of rows) if (c.quote) push(featureKey(c.id), c.quote.p, c.quote.t, c.quote.ch24);
+    featuredError = undefined;
+  } catch (e) { featuredError = (e as Error).message; }
+  emit();
 }
+
+async function updateMacro() {
+  const [phx, pac] = await Promise.all([phoenixQuotes().catch(() => ({})), pacificaQuotes().catch(() => ({}))]);
+  const now = Date.now();
+  const secondary = Object.fromEntries(Object.entries(pac).map(([sym, q]) => [PAC_ALIAS[sym] ?? sym, q]));
+  for (const sym of [...POOLS.fx, ...POOLS.commodities]) {
+    const q = (phx as Awaited<ReturnType<typeof phoenixQuotes>>)[sym] ?? secondary[sym];
+    if (q?.mark > 0) push(sym, q.mark, now, q.change24h);
+  }
+  emit();
+}
+
+let generation = 0;
 function start() {
-  users += 1;
-  if (users === 1) { void poll().catch((e: Error) => { error = e.message; emit(); }); loop(); }
-  return () => { users -= 1; if (users <= 0 && timer) { clearTimeout(timer); timer = undefined; } };
+  if (++users === 1) {
+    const current = ++generation;
+    const loop = async (work: () => Promise<void>, delay: number) => {
+      await work();
+      if (generation !== current) return;
+      const handle = setTimeout(() => {
+        timers.delete(handle);
+        if (generation === current) void loop(work, delay);
+      }, delay);
+      timers.add(handle);
+    };
+    void loop(updatePrices, POLL_MS);
+    void loop(updateFeatured, 10_000);
+    void loop(updateMacro, 1500);
+  }
+  return () => {
+    if (--users === 0) { generation++; timers.forEach((timer) => clearTimeout(timer)); timers.clear(); }
+  };
 }
 
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
@@ -84,6 +108,8 @@ export const feed = {
   /** Ticks since `from` (ms), oldest first. */
   since: (sym: string, from = 0) => (hist.get(sym) ?? []).filter((x) => x.t >= from),
   error: () => error,
+  featured: () => featured,
+  featuredError: () => featuredError,
   /** Has the market moved at all in the last few minutes? US stocks barely move outside market hours. */
   moving: (sym: string, ms = 180_000) => {
     const h = (hist.get(sym) ?? []).filter((x) => Date.now() - x.t < ms);
@@ -129,12 +155,13 @@ export function useInfo(): { info: Map<string, Info> | null; error?: string } {
   }, []);
   return state;
 }
-export const nameOf = (info: Map<string, Info> | null, sym: string) => NICE[sym] ?? info?.get(sym)?.name ?? sym;
+export const nameOf = (info: Map<string, Info> | null, sym: string) => featuredByKey.get(sym)?.name ?? (([...POOLS.stocks, ...POOLS.indexes] as string[]).includes(sym) ? sym + ' xStock' : NICE[sym] ?? info?.get(sym)?.name ?? sym);
 /** What a symbol is shown as: kBONK is 1,000 BONK on the venues, so it's shown as BONK. */
-export const tickerOf = (sym: string) => (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
+export const tickerOf = (sym: string) => featuredByKey.get(sym)?.symbol ?? (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
 
 /** The pools games roll from: every symbol here trades on Phoenix or Pacifica. */
 export const POOLS = {
+  trending: [],
   majors: ['SOL', 'BTC', 'ETH'],
   alts: ['HYPE', 'SUI', 'XRP', 'DOGE', 'BNB', 'AVAX', 'LINK', 'NEAR', 'TAO', 'ZEC', 'JUP', 'ENA', 'LTC', 'ADA', 'AAVE', 'UNI', 'RENDER', 'ONDO'],
   memes: ['FARTCOIN', 'kBONK', 'kPEPE', 'kSHIB', 'PUMP', 'WIF', 'PENGU', 'TRUMP', 'PIPPIN', 'USELESS', 'DOGE'],
@@ -151,7 +178,8 @@ export const poolOf = (k: PoolKey | readonly string[]): string[] => (typeof k ==
 export function useLivePool(keys: PoolKey | PoolKey[] | readonly string[]) {
   const f = useFeed();
   const list = useMemo(() => poolOf(keys as PoolKey | readonly string[]), [keys]);
-  return list.filter((s) => f.fresh(s));
+  const pool = keys === 'trending' ? (featured ?? []).map((c) => featureKey(c.id)) : list;
+  return pool.filter((s) => f.fresh(s));
 }
 
 /** A sensible volatility (per √second) before a market has ten minutes of ticks: majors calmest, memecoins wildest. */

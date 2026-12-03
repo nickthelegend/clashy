@@ -1,0 +1,107 @@
+// A call covers the next whole UTC minute. Only that minute's closed, traded base-token candle can settle it.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Linking, View } from 'react-native';
+import { getPoolCandles, getSolanaPools, type GeckoCandle, type GeckoPool } from '@/data/coingecko';
+import { Btn, ErrorLine, Txt } from '@/ui/kit';
+import { TourTarget } from '@/tour';
+import { C } from '@/ui/tokens';
+import { CandleChart, Choice, Clock, Note, Panel, fmtPx, noTrade, useClock, type GameApi } from '../kit';
+
+const minute = 60_000;
+const utc = (t: number) => new Date(t).toISOString().slice(11, 19) + ' UTC';
+type Call = { pool: GeckoPool; side: 'up' | 'down'; target: number };
+
+function useResource<T>(read: (() => Promise<T>) | undefined, period: number) {
+  const [state, set] = useState<{ read?: () => Promise<T>; data?: T; error?: string }>({});
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!read) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function run() {
+      try {
+        const data = await read!();
+        if (alive) set({ read, data });
+      } catch (e) {
+        if (alive) set((prev) => ({ read, data: prev.read === read ? prev.data : undefined, error: (e as Error).message }));
+      } finally { if (alive) timer = setTimeout(run, period); }
+    }
+    void run();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [read, period, attempt]);
+  return { ...(state.read === read ? state : {}), retry: () => retry((n) => n + 1) };
+}
+
+export default function FreshPool({ g }: { g: GameApi }) {
+  const [picked, select] = useState<string>();
+  const [call, setCall] = useState<Call>();
+  const pools = useResource(g.phase === 'setup' ? getSolanaPools : undefined, minute);
+  const candidates = pools.data?.fresh;
+  const pool = call?.pool ?? candidates?.find((p) => p.address === picked) ?? candidates?.[0];
+  // A stable loader prevents an old response for a different pool appearing under this one's name.
+  const address = pool?.address;
+  const read = useMemo(() => address ? () => getPoolCandles(address) : undefined, [address]);
+  const tape = useResource(g.phase === 'done' ? undefined : read, 10_000);
+  const latest = tape.data?.at(-1);
+  const end = call ? call.target + minute : null;
+  const left = useClock(end);
+  const settled = useRef(false);
+  const starting = useRef(false);
+
+  useEffect(() => {
+    if (g.phase !== 'live' || !call || !end || settled.current) return;
+    const bar = tape.data?.find((c) => c.t === call.target);
+    if (bar) {
+      settled.current = true;
+      const flat = bar.c === bar.o;
+      const win = (bar.c > bar.o) === (call.side === 'up');
+      g.end(flat ? 1 : win ? 2 : 0, flat ? 'Flat candle. Stake returned.' : win ? 'You called the candle.' : 'The candle went the other way.', [
+        ['Solana pool', call.pool.name], ['Pool address', call.pool.address], ['Minute (UTC)', new Date(bar.t).toISOString()],
+        ['Your call', call.side], ['Open → close', fmtPx(bar.o) + ' → ' + fmtPx(bar.c)], ['Volume (USD)', String(bar.v)],
+      ]);
+    } else if (Date.now() > end + 90_000) {
+      settled.current = true;
+      g.abandon('No traded candle arrived for your minute. Your stake is back.');
+    }
+  }, [call, end, g, tape.data, left]);
+
+  const go = async (side: Call['side']) => {
+    const now = Date.now();
+    if (starting.current || !pool || !latest || tape.error || !recent(latest, now) || now - pool.createdAt >= 86_400_000) return;
+    starting.current = true;
+    const target = (Math.floor(now / minute) + 1) * minute;
+    try {
+      if (await g.begin(target + minute, noTrade('A practice call on a newly traded Solana pool.'))) setCall({ pool, target, side });
+    } finally { starting.current = false; }
+  };
+
+  if (g.phase === 'done') return null;
+  if (!pool) return <Panel>{pools.error ? <ErrorLine msg={pools.error} onRetry={pools.retry} />
+    : <Note>{candidates ? 'No new pump.fun meme pools in the current Solana lists. Checking again in a minute.' : 'Finding new Solana pools…'}</Note>}</Panel>;
+  return <View style={{ gap: 12 }}>
+    <TourTarget id="g-pick"><Panel>
+      <Txt v="label">{pool.name}</Txt>
+      <Note>{pool.dex} · Created {new Date(pool.createdAt).toISOString().slice(0, 16).replace('T', ' ')} UTC</Note>
+      <Btn kind="ghost" title="View Solana pool on GeckoTerminal" onPress={() => void Linking.openURL('https://www.geckoterminal.com/solana/pools/' + pool.address)} />
+      {g.phase === 'setup' && candidates && candidates.length > 1 ? <Btn kind="ghost" title="Next fresh pool" onPress={() => select(candidates[(candidates.indexOf(pool) + 1) % candidates.length]!.address)} /> : null}
+      {pools.data?.top[0] ? <Note>Leading Solana pool · {pools.data.top[0].name}</Note> : null}
+    </Panel></TourTarget>
+    {pools.error ? <ErrorLine msg={pools.error} onRetry={pools.retry} /> : null}
+    {tape.error ? <ErrorLine msg={tape.error} onRetry={tape.retry} /> : null}
+    {tape.data?.length ? <View><CandleChart seen={tape.data.slice(-16)} w={g.width} h={155} /><Note>Closed one-minute candles · USD per base token</Note></View>
+      : !tape.error ? <Panel><Note>{tape.data ? 'This pool has no closed candles with trades yet.' : 'Loading trades for this pool…'}</Note></Panel> : null}
+    {call ? <Panel><Clock left={left} total={120} label={left === 0 ? 'waiting for the closed candle' : 'to candle close'} />
+      <Note>Your call is {call.side}. Scoring {utc(call.target)} to {utc(end!)}.</Note></Panel> :
+      <><Note>Will the next full minute close above or below its open? A flat or missing candle returns your stake.</Note>
+        {g.stakeRow}
+        <TourTarget id="g-go" style={{ gap: 8 }}><Choice title="Up" sub="Close above open" color={C.up} onPress={() => void go('up')} disabled={!latest || !recent(latest, Date.now()) || !!tape.error || !!pools.error || g.busy} />
+        <Choice title="Down" sub="Close below open" color={C.down} onPress={() => void go('down')} disabled={!latest || !recent(latest, Date.now()) || !!tape.error || !!pools.error || g.busy} />
+        </TourTarget>
+        {latest && !recent(latest, Date.now()) ? <Note>Waiting for this pool to trade again.</Note> : null}
+      </>}
+  </View>;
+}
+
+function recent(candle: GeckoCandle, now: number) {
+  return now - (candle.t + minute) <= 2 * minute;
+}
