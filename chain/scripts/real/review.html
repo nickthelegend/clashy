@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8"><title>Review Clashy order</title>
+<script src="web3.js"></script>
+<h1>Review Clashy order</h1>
+<p>Check the fee payer, venue, size and simulation. Approve the transaction in your wallet to download the signed bytes.</p>
+<pre id="details"></pre><button id="review">Review in Phantom</button>
+<script>
+const details = document.querySelector('#details');
+const button = document.querySelector('#review');
+async function load() {
+  const response = await fetch('order.json', {cache: 'no-store'});
+  if (!response.ok) throw new Error('Could not load order.json');
+  const {tx, ...summary} = await response.json();
+  if (!summary.simulation?.ok || !tx) throw new Error('A successful simulation is required');
+  const order = solanaWeb3.VersionedTransaction.deserialize(Uint8Array.from(atob(tx), c => c.charCodeAt(0)));
+  const owner = order.message.staticAccountKeys[0].toBase58();
+  details.textContent = JSON.stringify({owner, ...summary}, null, 2);
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const wallet = window.phantom?.solana;
+      if (!wallet) throw new Error('Open in a browser with the Phantom extension');
+      const {publicKey} = await wallet.connect();
+      if (publicKey.toBase58() !== owner) throw new Error('Choose the wallet shown as owner');
+      const signed = await wallet.signTransaction(order);
+      const wire = btoa(String.fromCharCode(...signed.serialize()));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({wallet: owner, tx: wire})], {type:'application/json'}));
+      a.download = 'signed.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch (e) { details.textContent += '\n' + e.message; }
+    finally { button.disabled = false; }
+  };
+}
+button.disabled = true;
+load().then(() => { button.disabled = false; }).catch(e => { details.textContent = e.message; });
+</script>
