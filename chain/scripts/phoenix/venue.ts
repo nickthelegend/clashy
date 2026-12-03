@@ -78,6 +78,16 @@ export async function marketOf(symbol: string): Promise<PhoenixMarket> {
 function book(market: string): Promise<{ bids: [number, number][]; asks: [number, number][]; slot: number }> {
   return cached(`book:${market}`, () => using((c) => (c.api as any).orderbook().getOrderbook(market, { includeSplines: true })));
 }
+/** Can the selected side fill the same rounded base quantity that marketOrder would request? */
+export async function canFill(symbol: string, side: 'long' | 'short', notionalUsd: number) {
+  const { baseUnits } = await lotsFor(symbol, notionalUsd);
+  if (baseUnits === 0) return true; // the existing below-one-lot refusal still applies
+  const b = await book(symbol);
+  const depth = (side === 'long' ? b.asks : b.bids)
+    .reduce((sum, [price, size]) => sum + (price > 0 && size > 0 ? size : 0), 0);
+  return baseUnits - depth <= Math.max(1e-12, baseUnits * 1e-12);
+}
+
 /** Walk the live book for `units` base units: the average fill, the worst level touched, and the notional. */
 function walk(b: { bids: [number, number][]; asks: [number, number][] }, side: 'long' | 'short', units: number) {
   const levels = (side === 'long' ? b.asks : b.bids).slice().sort((x, y) => (side === 'long' ? x[0] - y[0] : y[0] - x[0]));
@@ -234,9 +244,25 @@ export async function transaction(connection: Connection, payer: PublicKey, inst
   return { tx: new VersionedTransaction(message), latest, microLamports };
 }
 
+/** Keep provider URLs out of service errors, status pages and test output. */
+export function mainnetConnection(rpc: string) {
+  try {
+    return new Connection(rpc, { commitment: 'confirmed', fetch: async (input, init) => {
+      try {
+        const response = await fetch(input, init);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response;
+      } catch (error) {
+        const message = (error as Error).message;
+        throw new Error(`Mainnet RPC request failed (${/^HTTP [0-9]{3}$/.test(message) ? message : 'connection error'})`);
+      }
+    } });
+  } catch { throw new Error('Invalid CLASHY_PHOENIX_RPC'); }
+}
+
 /** simulateTransaction on mainnet with signature checks off: Phoenix's program runs on live accounts, nothing is sent. */
-export async function simulate(connection: Connection, tx: VersionedTransaction) {
-  if ((await connection.getGenesisHash()) !== MAINNET_GENESIS) throw new Error('Phoenix simulation needs a mainnet RPC');
-  const r = await connection.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true, commitment: 'confirmed' });
+export async function simulate(connection: Connection, tx: VersionedTransaction, { replaceRecentBlockhash = true } = {}) {
+  if ((await connection.getGenesisHash()) !== MAINNET_GENESIS) throw new Error('Venue simulation needs a mainnet RPC');
+  const r = await connection.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash, commitment: 'confirmed' });
   return { ok: !r.value.err, err: r.value.err, unitsConsumed: r.value.unitsConsumed ?? null, logs: r.value.logs ?? [], slot: r.context.slot };
 }

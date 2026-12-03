@@ -1,6 +1,6 @@
 // MIT · Copyright (c) 2026 Nivesh Gajengi
 /**
- * The Phoenix hedger: every Clashy game trade gets a real position on Phoenix's perps order book (Solana mainnet).
+ * The venue hedger routes game trades on Solana mainnet, using Phoenix as the default perp venue.
  *
  * The house desk is the player's counterparty. When a game trade goes live, the hedger opens the player's side on
  * Phoenix (sized by scripts/phoenix/hedge.ts: stake x leverage for a perp, the delta for a yes/no call), so the round's
@@ -27,12 +27,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from '
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { IS_FORK, IS_MAINNET, baseProgram, erProgram, loadKeypair, sleep } from '../tests/common.ts';
 import * as phx from './phoenix/venue.ts';
+import bs58 from 'bs58';
+import * as perps from './venues/jupiter-perps.ts';
 import * as jup from './venues/jupiter.ts';
 import * as pac from './venues/pacifica.ts';
 import { STATUS, type DeskMarket } from './phoenix/hedge.ts';
-import { insideDelta, routeFor, type PredictionRound } from './venues/route.ts';
+import { insideDelta, routeWithBook, type PredictionRound, type Route } from './venues/route.ts';
 
 const MODE = (process.env.CLASHY_PHOENIX_MODE ?? 'simulate') as 'live' | 'simulate';
+if (MODE !== 'simulate' && MODE !== 'live') throw new Error('CLASHY_PHOENIX_MODE must be simulate or live');
 const MAX_USD = Number(process.env.CLASHY_PHOENIX_MAX_USD ?? 250);
 const PORT = Number(process.env.CLASHY_PHOENIX_PORT ?? 8792);
 const JOURNAL = new URL('../.phoenix/hedges.json', import.meta.url);
@@ -57,13 +60,15 @@ async function liveRounds() {
 
 type Entry = {
   trade: string; player: string; game: number; kind: number; market: string; at: string;
-  venue?: 'phoenix-perp' | 'phoenix-delta' | 'pacifica-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
+  venue?: 'jupiter-perps' | 'phoenix-perp' | 'phoenix-delta' | 'pacifica-perp' | 'jupiter-spot' | 'jupiter-prediction' | 'paper';
   amount?: number; payoutUsd?: number; capUsd?: number; rebalances?: { at: string; targetUsd: number; fromLots: string; toLots: string; ok: boolean; simulated?: boolean; err?: unknown; sig?: string }[];
   state: 'skipped' | 'open' | 'closed' | 'failed' | 'waiting';
   mint?: string; boughtMin?: string; prediction?: { marketId: string; outcome: 'up' | 'down'; shares: number; depositUsd: number; orderPubkey?: string; positionPubkey?: string; closesAt?: number };
   reason?: string; symbol?: string; side?: 'long' | 'short'; notionalUsd?: number; lots?: string; baseUnits?: number; approx?: boolean; basis?: string;
   open?: { sig?: string; simulated?: boolean; ok: boolean; entryPrice?: number; feeUsd?: number; slot?: number; units?: number | null; err?: unknown; as?: string };
-  close?: { sig?: string; simulated?: boolean; ok: boolean; reduceOnly?: boolean; exitPrice?: number; feeUsd?: number; slot?: number; units?: number | null; err?: unknown; as?: string };
+  close?: { request?: string; fill?: string; sig?: string; simulated?: boolean; ok: boolean; reduceOnly?: boolean; exitPrice?: number; feeUsd?: number; slot?: number; units?: number | null; err?: unknown; as?: string };
+  position?: string; collateralUsd?: number;
+  pending?: { leg: 'open' | 'close'; sig: string; lastValidBlockHeight: number; blockhash: string; request?: string };
   pnlUsd?: number;
   duel?: string; seat?: 0 | 1;
 };
@@ -80,29 +85,35 @@ const state = { mode: MODE, rpc: null as string | null, trader: null as string |
 
 let conn: Connection | null = null;
 let trader: Keypair | null = null;
+let phoenixSetupRequired: string | null = null;
 
 async function setup() {
   const rpc = process.env.CLASHY_PHOENIX_RPC;
   if (!rpc) { state.setupRequired = 'CLASHY_PHOENIX_RPC (a Solana mainnet RPC; Phoenix runs on mainnet only)'; return; }
-  conn = new Connection(rpc, 'confirmed');
+  conn = phx.mainnetConnection(rpc);
   if ((await conn.getGenesisHash()) !== phx.MAINNET_GENESIS) { state.setupRequired = 'CLASHY_PHOENIX_RPC is not a mainnet RPC'; conn = null; return; }
-  state.rpc = new URL(rpc).host;
-  const ex = await phx.exchange();
-  if (!ex.active) { state.setupRequired = 'Phoenix reports its exchange inactive'; return; }
+  state.rpc = 'mainnet';
+
   if (MODE === 'live') {
-    if (!IS_MAINNET || IS_FORK) { state.setupRequired = 'live hedging needs Clashy on mainnet (a devnet or fork stake cannot back a mainnet position)'; return; }
+    if (!IS_MAINNET || IS_FORK || await baseProgram.provider.connection.getGenesisHash() !== phx.MAINNET_GENESIS) { state.setupRequired = 'live hedging needs Clashy on mainnet (a devnet or fork stake cannot back a mainnet position)'; return; }
     const f = process.env.CLASHY_PHOENIX_TRADER;
     if (!f || !existsSync(f)) { state.setupRequired = 'CLASHY_PHOENIX_TRADER (the keypair file of the Phoenix trader the house hedges with)'; return; }
     trader = loadKeypair(f);
     state.trader = trader.publicKey.toBase58();
-    const st = await phx.traderStatus(state.trader);
-    state.registered = st.registered; state.collateralUsd = st.collateralUsd;
-    if (!st.registered) { state.setupRequired = `Phoenix trader ${state.trader} is not registered (scripts/phoenix-sim.ts --register-as prints the steps)`; return; }
-    if (st.collateralUsd < 10) { state.setupRequired = `Phoenix trader ${state.trader} holds ${st.collateralUsd.toFixed(2)} USD of collateral; deposit USDC first`; return; }
-  } else {
-    state.simulateAs = process.env.CLASHY_PHOENIX_SIM_AS ?? await pickActor();
-    if (!state.simulateAs) { state.setupRequired = 'no public Phoenix trader with collateral found in the latest fills to simulate as; set CLASHY_PHOENIX_SIM_AS'; return; }
   }
+  // A Jupiter position uses wallet USDC. Phoenix registration and margin apply to Phoenix orders.
+  phoenixSetupRequired = null;
+  try {
+    if (!(await phx.exchange()).active) throw new Error('Phoenix reports its exchange inactive');
+    if (MODE === 'live') {
+      const st = await phx.traderStatus(state.trader!);
+      state.registered = st.registered; state.collateralUsd = st.collateralUsd;
+      if (!st.registered || st.collateralUsd < 10) throw new Error('Phoenix trader needs registration and at least 10 USD of Phoenix collateral');
+    } else {
+      state.simulateAs = process.env.CLASHY_PHOENIX_SIM_AS ?? await pickActor();
+      if (!state.simulateAs) throw new Error('CLASHY_PHOENIX_SIM_AS (a funded public Phoenix trader)');
+    }
+  } catch (err) { phoenixSetupRequired = (err as Error).message; }
   state.setupRequired = null;
 }
 
@@ -164,6 +175,52 @@ async function sendTx(tx: any, latest: { blockhash: string; lastValidBlockHeight
   return { simulated: false, ok: !r.value.err, err: r.value.err, sig, units: null };
 }
 
+async function placePerps(e: Entry, order: perps.PerpsOrder, leg: 'open' | 'close') {
+  const fee = order.quote.openFeeUsd ?? order.quote.totalFeeUsd;
+  const detail = { as: order.owner, position: order.position, request: order.request,
+    ...(order.quote.averagePriceUsd ? { entryPrice: Number(order.quote.averagePriceUsd) / 1e6 } : {}),
+    ...(fee ? { feeUsd: Number(fee) / 1e6 } : {}), ...(leg === 'close' ? { reduceOnly: true } : {}) };
+  if (MODE === 'simulate') {
+    const s = await phx.simulate(conn!, order.tx, { replaceRecentBlockhash: false });
+    e[leg] = { ...detail, simulated: true, ok: s.ok, err: s.err, slot: s.slot, units: s.unitsConsumed };
+    if (s.ok && order.request) {
+      e.state = 'waiting';
+      e.reason = 'Keeper request simulated. Its fill requires a submitted request.';
+      return;
+    }
+    e.state = s.ok ? (leg === 'open' ? 'open' : 'closed') : 'failed';
+    return;
+  }
+  order.tx.sign([trader!]);
+  const sig = bs58.encode(order.tx.signatures[0]);
+  e[leg] = { ...detail, simulated: false, ok: false, sig };
+  e.pending = { leg, sig, request: order.request, ...order.latest };
+  e.state = 'waiting';
+  save(); // persist the signature before any broadcast, including a relay timeout or process restart
+  try { await perps.execute(order); }
+  catch (err) { e.reason = `Jupiter relay: ${(err as Error).message}`; }
+}
+
+async function reconcilePerps(e: Entry) {
+  const { sig, leg, lastValidBlockHeight, blockhash } = e.pending!;
+  const [status] = (await conn!.getSignatureStatuses([sig], { searchTransactionHistory: true })).value;
+  if (status?.err || status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
+    if (!status.err && e.pending!.request) {
+      const fill = await perps.keeperFill(conn!, e.pending!.request, sig, e.open!.as!, e.position!);
+      if (!fill) { e.reason = 'Jupiter keeper request confirmed. Awaiting a verified decrease fill.'; save(); return; }
+      e.close = { ...e.close!, fill };
+    }
+    e[leg] = { ...e[leg], sig, ok: !status.err, err: status.err, slot: status.slot };
+    e.state = status.err ? 'failed' : leg === 'close' ? 'closed' : 'open';
+    e.reason = status.err ? JSON.stringify(status.err) : undefined;
+  } else if (!status && await conn!.getBlockHeight('finalized') > lastValidBlockHeight && !(await conn!.isBlockhashValid(blockhash, { commitment: 'finalized' })).value) {
+    e.state = 'failed';
+    e.reason = [e.reason, 'relay transaction expired without a confirmed signature'].filter(Boolean).join('. ');
+  } else return;
+  delete e.pending;
+  save();
+}
+
 // Duel legs: each side of a live PvP duel is also a real venue order of that player's own call (stake x leverage on
 // the duel's coin), keyed "<duel>:<seat>". A duel's pot only changes hands between the players, so these are not house
 // hedges: they are the players' own positions, the order flow Clashy's builder code earns on. Simulate mode builds and
@@ -189,8 +246,8 @@ async function trades() {
   const out = new Map<string, any>();
   // the rollup first, then Solana: .all() on Solana only returns trades that are home (not delegated), and those are the truth
   for (const prog of [erProgram, baseProgram]) {
-    for (const t of await (prog.account as any).gameTrade.all().catch(() => [])) out.set(t.publicKey.toBase58(), t.account);
-    for (const d of await (prog.account as any).duel.all().catch(() => [])) {
+    for (const t of await (prog.account as any).gameTrade.all()) out.set(t.publicKey.toBase58(), t.account);
+    for (const d of await (prog.account as any).duel.all()) {
       for (const [k, leg] of duelLegs(d.publicKey.toBase58(), d.account)) out.set(k, leg);
     }
   }
@@ -198,19 +255,27 @@ async function trades() {
 }
 
 async function tick() {
-  if (state.setupRequired || !conn) { await setup().catch((e) => { state.setupRequired = `setup failed: ${e.message}`; }); }
+  if (state.setupRequired || phoenixSetupRequired || !conn) { await setup().catch((e) => { state.setupRequired = `setup failed: ${e.message}`; }); }
   state.checkedAt = new Date().toISOString();
   const all = await trades();
   const desk: any = await (baseProgram.account as any).desk.fetchNullable(deskPda).catch(() => null);
-  const rows = await phx.perpMarkets();
+  let marketRows: ReturnType<typeof phx.perpMarkets> | undefined;
+  const phoenixRows = () => marketRows ??= phx.perpMarkets();
   // every trade on chain, plus every open hedge whose trade is gone (settlement closes the trade account, so a hedge
   // whose round finished between two ticks is still closed)
-  const keys = new Set([...all.keys(), ...Object.values(journal).filter((x) => x.state === 'open').map((x) => x.trade)]);
+  const keys = new Set([...all.keys(), ...Object.values(journal).filter((x) => x.state === 'open' || x.pending).map((x) => x.trade)]);
   for (const key of keys) {
     const t: any = all.get(key);
     const done = !t || [STATUS.FINISHED, STATUS.SETTLED, STATUS.CANCELLED].includes(t.status);
     const e = journal[key];
-    if (!e) {
+    if (e?.pending) {
+      if (conn) {
+        try { await reconcilePerps(e); }
+        catch (err) { e.reason = `Checking Jupiter confirmation: ${(err as Error).message}`; save(); }
+      }
+      continue;
+    }
+    if (!e || (e.state === 'waiting' && !e.open && (e.venue === 'jupiter-perps' || e.reason?.startsWith('Routing failed')))) {
       if (!t) continue;
       if (done) continue; // finished before the hedger saw it
       if (t.status !== STATUS.LIVE) continue; // hedge from the entry (start_trade), not from the open
@@ -220,19 +285,32 @@ async function tick() {
         journal[key] = { ...base, reason: 'Setup required: duel legs are the players\' own venue orders, signed by each player (planned)' }; save(); continue;
       }
       const shape = { kind: t.kind, side: t.side, lev: t.lev, stake: Number(t.stake), multBps: t.multBps, offsetBps: t.offsetBps, lenSecs: t.lenSecs, market: t.market };
-      const route = routeFor(shape, { desk: DESK, phoenix: rows as any, spotMints: SPOT_MINTS, rounds: await liveRounds(), pacifica: await pacificaMarkets(), sigma60Bps: desk?.volBps?.[t.market],
-        maxNotionalUsd: MAX_USD, startedAt: Number(t.startTs) * 1000 });
+      let route: Route;
+      try {
+        const forced = process.env.CLASHY_PERPS_VENUE === 'jupiter' && shape.kind === 0 && perps.supports(base.market);
+        route = await routeWithBook(shape, { desk: DESK, phoenix: forced ? [] : await phoenixRows(), spotMints: SPOT_MINTS, rounds: await liveRounds(),
+          pacifica: await pacificaMarkets(), sigma60Bps: desk?.volBps?.[t.market], maxNotionalUsd: MAX_USD, startedAt: Number(t.startTs) * 1000 });
+      } catch (err) {
+        journal[key] = { ...base, reason: `Routing failed: ${(err as Error).message}` }; save(); continue;
+      }
       // a call that matches a prediction round's shape, seen just after a window opened: Jupiter's live list can lag the
       // new round by a few seconds, so wait (up to 45 s after the start) rather than fall back to the delta hedge
       const sym = DESK[t.market]?.sym;
       const predictionShape = t.kind === 1 && t.offsetBps === 0 && (sym === 'BTC' || sym === 'ETH') && (t.lenSecs === 300 || t.lenSecs === 900);
       if (predictionShape && route.venue !== 'jupiter-prediction' && Date.now() - Number(t.startTs) * 1000 < 45_000) { roundsCache.at = 0; continue; }
       if (route.venue === 'paper') { journal[key] = { ...base, venue: 'paper', state: 'skipped', reason: route.reason }; save(); continue; }
-      if (state.setupRequired && (route.venue === 'phoenix-perp' || MODE === 'live')) {
-        journal[key] = { ...base, venue: route.venue, state: 'waiting', reason: `Setup required: ${state.setupRequired}` }; save(); continue;
+      const missing = state.setupRequired ?? (route.venue.startsWith('phoenix-') ? phoenixSetupRequired : null);
+      if (missing && (route.venue !== 'pacifica-perp' || MODE === 'live')) {
+        journal[key] = { ...base, venue: route.venue, state: 'waiting', reason: `Setup required: ${missing}` }; save(); continue;
       }
       try {
-        if (route.venue === 'phoenix-perp') {
+        if (route.venue === 'jupiter-perps') {
+          const owner = MODE === 'live' ? trader!.publicKey.toBase58() : (process.env.CLASHY_JUPITER_PERPS_SIM_AS ?? '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM');
+          const order = await perps.increase(owner, route.symbol, route.side, route.collateralUsd, route.notionalUsd);
+          const entry: Entry = { ...base, ...route, position: order.position };
+          journal[key] = entry;
+          await placePerps(entry, order, 'open');
+        } else if (route.venue === 'phoenix-perp') {
           const h = route;
           const { lots } = await phx.lotsFor(h.symbol, h.notionalUsd);
           if (lots <= 0n) { journal[key] = { ...base, venue: h.venue, state: 'skipped', reason: `${h.notionalUsd.toFixed(2)} USD is below one Phoenix ${h.symbol} lot`, symbol: h.symbol }; save(); continue; }
@@ -279,13 +357,30 @@ async function tick() {
       } catch (err: any) { journal[key] = { ...base, venue: route.venue, state: 'failed', reason: err.message.slice(0, 300) }; }
       save();
       console.log(`[phoenix] ${journal[key].state} ${key.slice(0, 6)} ${journal[key].symbol ?? ''} ${journal[key].side ?? ''} ${journal[key].lots ?? ''} ${journal[key].reason ?? ''}`);
+    } else if (e.state === 'open' && done && e.venue === 'jupiter-perps') {
+      // A mode change must never turn a simulation into a live close.
+      if (!conn || state.setupRequired || !e.open || e.open.simulated !== (MODE === 'simulate')) continue;
+      try {
+        if (!e.symbol || !perps.supports(e.symbol) || !e.side || !e.notionalUsd) throw new Error('incomplete Jupiter hedge in journal');
+        let owner = e.open.as!;
+        let pos: perps.Position | undefined;
+        if (MODE === 'simulate') {
+          ({ owner, pos } = await perps.simulationHolder(e.symbol, e.side, e.notionalUsd));
+        } else {
+          if (owner !== trader!.publicKey.toBase58()) throw new Error('Jupiter hedge belongs to a different house wallet');
+          pos = (await perps.positions(owner)).find(p => p.positionPubkey === e.position && p.asset === e.symbol && p.side === e.side);
+        }
+        if (!pos) throw new Error('journaled Jupiter position is missing');
+        await placePerps(e, await perps.decrease(owner, pos, e.notionalUsd), 'close');
+      } catch (err) { e.state = 'failed'; e.reason = `close: ${(err as Error).message}`; }
+      save();
     } else if (e.state === 'open' && e.venue === 'phoenix-delta') {
       // dynamic delta hedge of a band call: rebalance toward its delta while live, flatten when it finishes
       try {
         const cur = BigInt(e.lots ?? '0');
         let targetUsd = 0;
         if (!done && all.has(key)) {
-          const row = rows.find((r) => r.market === e.symbol);
+          const row = (await phoenixRows()).find((r) => r.market === e.symbol);
           const scale = 10 ** RAW_EXPO[t.market];
           const lo = Number(t.strikeLo) * scale, hi = Number(t.strikeHi) * scale, oracleEntry = Number(t.entryPrice) * scale;
           // Phoenix's mark, rebased to the oracle's entry so the band is read in the trade's own price units
@@ -398,7 +493,7 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   if (url.pathname === '/status') {
     const list = Object.values(journal).sort((a, b) => b.at.localeCompare(a.at));
-    return res.end(JSON.stringify({ ...state, hedges: list.length, open: list.filter((x) => x.state === 'open').length, recent: list.slice(0, 25) }));
+    return res.end(JSON.stringify({ ...state, phoenixSetupRequired, hedges: list.length, open: list.filter((x) => x.state === 'open').length, recent: list.slice(0, 25) }));
   }
   const m = url.pathname.match(/^\/hedge\/([1-9A-HJ-NP-Za-km-z]{32,44})$/);
   if (m) return res.end(JSON.stringify(journal[m[1]] ?? { trade: m[1], state: 'unknown', setupRequired: state.setupRequired }));
@@ -410,7 +505,7 @@ const server = http.createServer((req, res) => {
 
 if (process.argv.includes('--once')) {
   await setup(); await tick();
-  console.log(JSON.stringify({ ...state, hedges: Object.keys(journal).length }, null, 2));
+  console.log(JSON.stringify({ ...state, phoenixSetupRequired, hedges: Object.keys(journal).length }, null, 2));
   process.exit(0);
 }
 server.listen(PORT, process.env.CLASHY_PHOENIX_BIND ?? '127.0.0.1', () => console.log(`[phoenix] ${MODE} hedger on :${PORT}`));

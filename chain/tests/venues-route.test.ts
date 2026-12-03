@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { perpMarkets } from '../scripts/phoenix/venue.ts';
 import { KIND, SIDE } from '../scripts/phoenix/hedge.ts';
-import { insideDelta, routeFor, type RouteContext } from '../scripts/venues/route.ts';
+import { insideDelta, routeFor, routeWithBook, type RouteContext } from '../scripts/venues/route.ts';
 import { markets as pacificaMarkets } from '../scripts/venues/pacifica.ts';
 
 const desk = JSON.parse(readFileSync(new URL('../markets.json', import.meta.url), 'utf8')).markets;
@@ -80,5 +80,36 @@ test('every desk market reaches a real Solana venue, long and short', () => {
     const paper = desk.filter((_: any, i: number) => routeFor({ ...t('SOL', KIND.PERP, side, 5), market: i }, ctx).venue === 'paper').map((m: any) => m.sym);
     console.log(`${side === SIDE.LONG ? 'long' : 'short'} 5x perp: ${desk.length - paper.length}/${desk.length} on a real venue${paper.length ? `; paper: ${paper.join(', ')}` : ''}`);
     assert.deepEqual(paper, []);
+  }
+});
+
+test('SOL, ETH and BTC perps honor the Jupiter preference, stake and notional cap', async testContext => {
+  const original = process.env.CLASHY_PERPS_VENUE;
+  process.env.CLASHY_PERPS_VENUE = 'jupiter';
+  testContext.after(() => {
+    if (original === undefined) delete process.env.CLASHY_PERPS_VENUE;
+    else process.env.CLASHY_PERPS_VENUE = original;
+  });
+  const preferred: RouteContext = { ...ctx, maxNotionalUsd: 40 };
+  for (const symbol of ['SOL', 'ETH', 'BTC']) {
+    for (const side of [SIDE.LONG, SIDE.SHORT]) {
+      const r = await routeWithBook(t(symbol, KIND.PERP, side, 10), preferred);
+      assert.equal(r.venue, 'jupiter-perps');
+      assert.equal(r.symbol, symbol);
+      assert.equal(r.side, side === SIDE.LONG ? 'long' : 'short');
+      assert.equal(r.notionalUsd, 40);
+      assert.equal(r.collateralUsd, 4);
+      assert.equal(r.approx, true);
+    }
+  }
+  assert.equal((await routeWithBook(t('NVDA', KIND.PERP, SIDE.SHORT, 5), preferred)).venue, 'phoenix-perp');
+  assert.equal((await routeWithBook(t('SOL', KIND.ABOVE, SIDE.SHORT, 1, 5, { multBps: 19400 }), preferred)).venue, 'phoenix-perp');
+});
+
+test('live Phoenix bids and asks keep ordinary SOL orders and route sizes beyond the book to Jupiter', async () => {
+  for (const side of [SIDE.LONG, SIDE.SHORT]) {
+    const testContext: RouteContext = { ...ctx, perpsVenue: 'phoenix', maxNotionalUsd: 1e11 };
+    assert.equal((await routeWithBook(t('SOL', KIND.PERP, side, 5), testContext)).venue, 'phoenix-perp');
+    assert.equal((await routeWithBook(t('SOL', KIND.PERP, side, 100, 1e9), testContext)).venue, 'jupiter-perps');
   }
 });
