@@ -10,7 +10,7 @@ judge = docs / "judge"
 stills, sheets = judge / "stills", judge / "sheets"
 sheets.mkdir(parents=True, exist_ok=True)
 games = json.loads((docs / "proof/game-perps.json").read_text())["games"]
-rows = ["# Game judging", "", "Coverage describes available routing. Each proof link gives the observed outcome. A blocked capture links the observed screen when available.", "",
+rows = ["# Game judging", "", "Coverage describes available routing. Each proof link gives the observed venue outcome. The stills show guest play with live market data and the trade status visible during the round.", "",
         "| game | engine | perp leg (venue · market · side) | coverage status | proof link | still links | score | why | fix |", "|---|---|---|---|---|---|---|---|---|"]
 tiles = []
 def links(names):
@@ -40,8 +40,6 @@ rows += ["", "## Top-level screens", "", "| Screen | Stills |", "|---|---|"]
 for name in ("home","play","chats","squads","you","duel","royale","squad-war","settings","onboarding"):
     sizes = links([(f"{name}-{w}", str(w)) for w in (390,1440)])
     rows.append(f"| {name} | {sizes} |")
-(judge / "JUDGE-TABLE.md").write_text("\n".join(rows) + "\n")
-
 font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", 17)
 with TemporaryDirectory() as temp:
     height, width = 468, 252
@@ -56,4 +54,8 @@ with TemporaryDirectory() as temp:
     if tiles:
         subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-framerate","1","-i",str(Path(temp)/"%04d.png"),
                         "-vf","tile=4x3:padding=4:margin=4:color=0x202023","-q:v","3",str(sheets/"sheet-%02d.jpg")],check=True)
+gallery = [f"[Sheet {i:02d}](sheets/sheet-{i:02d}.jpg)" for i in range(1, (len(tiles)+11)//12+1)]
+if gallery:
+    rows[4:4] = [" · ".join(gallery), ""]
+(judge / "JUDGE-TABLE.md").write_text("\n".join(rows) + "\n")
 print(f"{len(games)} rows, {len(tiles)} verified still files, {(len(tiles)+11)//12} sheets")
