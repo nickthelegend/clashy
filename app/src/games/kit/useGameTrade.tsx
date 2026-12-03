@@ -121,6 +121,8 @@ function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean
     : undefined;
   return <View testID={rejected ? 'failed-leg' : statusId} style={{ gap: 4 }}>
     <VenueText {...venueText(h, done)} />
+    {h !== 'offline' && h.state === 'open' && h.close && !h.close.simulated && !h.close.ok ?
+      <View testID="open-leg-error"><Txt v="small" color={C.down}>{h.symbol} · {h.lots} lots still open. Close failed · {typeof h.close.err === 'string' ? h.close.err : JSON.stringify(h.close.err) ?? h.reason}</Txt></View> : null}
     {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {venueLev != null ? `${venueLev.toFixed(2)}× venue (leg / account equity)` : 'Venue leverage unavailable'}{filled != null && stake > 0 ? ` · ${(filled / stake).toFixed(2)}× game stake` : ''}</Txt> : null}
   </View>;
 }

@@ -427,6 +427,7 @@ async function tick() {
       save();
     } else if (e.state === 'open' && e.venue === 'phoenix-delta') {
       // dynamic delta hedge of a band call: rebalance toward its delta while live, flatten when it finishes
+      let attempt: NonNullable<Entry['rebalances']>[number] | undefined;
       try {
         const cur = BigInt(e.lots ?? '0');
         let targetUsd = 0;
@@ -447,24 +448,33 @@ async function tick() {
         const diff = target - cur;
         const mag = diff < 0n ? -diff : diff, tgtMag = target < 0n ? -target : target;
         if (mag > 0n && (done || !all.has(key) || mag * 4n >= tgtMag || tgtMag === 0n)) {
+          attempt = { at: new Date().toISOString(), targetUsd: +targetUsd.toFixed(2), fromLots: cur.toString(), toLots: target.toString(), ok: false, simulated: MODE === 'simulate' };
+          e.rebalances!.push(attempt);
           const authority = MODE === 'live' ? trader!.publicKey.toBase58() : state.simulateAs!;
           const o = await phx.marketOrder({ authority, market: e.symbol!, side: diff > 0n ? 'long' : 'short', lots: mag, reduceOnly: MODE === 'live' && (target === 0n || (target * cur > 0n && tgtMag < (cur < 0n ? -cur : cur))) });
           const r = await send([o.instruction]);
-          e.rebalances!.push({ at: new Date().toISOString(), targetUsd: +targetUsd.toFixed(2), fromLots: cur.toString(), toLots: target.toString(), ok: r.ok, simulated: r.simulated, err: r.err ?? undefined, sig: (r as any).sig });
+          Object.assign(attempt, { ok: r.ok, simulated: r.simulated, err: r.err ?? undefined, sig: (r as any).sig });
           if (r.ok) e.lots = target.toString();
+          if (done) e.close = { ...r, reduceOnly: MODE === 'live' };
           console.log(`[venues] delta ${key.slice(0, 6)} ${e.symbol} ${cur} -> ${target} lots (target ${targetUsd.toFixed(2)} USD) ${r.ok ? 'ok' : 'FAILED'}`);
         }
         if (done && BigInt(e.lots ?? '0') === 0n) {
           const last = e.rebalances?.at(-1);
-          if (!last || !e.rebalances!.some(r => r.ok)) {
-            e.state = last ? 'failed' : 'skipped';
-            e.reason = last ? 'Band rebalance failed: ' + JSON.stringify(last.err) : 'Band delta stayed below one Phoenix lot. No position opened before the bell.';
+          const flat = e.rebalances?.findLast(r => r.ok && r.toLots === '0');
+          if (!flat) {
+            e.state = last || e.reason ? 'failed' : 'skipped';
+            e.reason = last ? 'Band rebalance failed: ' + JSON.stringify(last.err) : e.reason ?? 'Band delta stayed below one Phoenix lot. No position opened before the bell.';
           } else {
             e.state = 'closed';
-            e.close = { ok: last.ok, simulated: last.simulated, sig: last.sig };
+            e.close = { ok: true, simulated: flat.simulated, sig: flat.sig };
           }
         }
-      } catch (err: any) { e.reason = `rebalance: ${err.message.slice(0, 200)}`; }
+      } catch (err: any) {
+        const reason = String(err.transactionMessage ?? err.message ?? err).split('\nLogs:')[0].trim().slice(0, 300);
+        e.reason = 'rebalance: ' + reason;
+        if (attempt) attempt.err = reason;
+        if (done && e.lots && e.lots !== '0') e.close = { ok: false, simulated: MODE === 'simulate', reduceOnly: MODE === 'live', err: reason };
+      }
       save();
     } else if (e.state === 'open' && (done || !all.has(key)) && e.venue === 'pacifica-perp') {
       try {
