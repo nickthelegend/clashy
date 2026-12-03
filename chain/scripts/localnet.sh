@@ -20,7 +20,9 @@ BASE_PORT=8999
 ER_PORT=7799
 HOST=${CLASHY_BIND:-127.0.0.1}
 DIR="$HERE/.localnet"
-mkdir -p "$DIR"
+# Independent proof runs can share the binaries and genesis inputs while keeping their own ledgers and logs.
+RUN_DIR=${CLASHY_LOCALNET_RUN_DIR:-$DIR}
+mkdir -p "$DIR" "$RUN_DIR"
 up() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t >/dev/null 2>&1; }
 wait_rpc() {
   for _ in $(seq 1 120); do
@@ -28,7 +30,7 @@ wait_rpc() {
       -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' 2>/dev/null | grep -q ok && return 0
     sleep 2
   done
-  echo "!! $2 never became healthy on :$1 (logs in $DIR)" >&2
+  echo "!! $2 never became healthy on :$1 (logs in $RUN_DIR)" >&2
   return 1
 }
 
@@ -37,9 +39,9 @@ if [ "${CLASHY_RESET:-}" = "1" ]; then
   pkill -f "vrf-oracle --rpc-url http://$HOST:$BASE_PORT" 2>/dev/null || true
   sleep 2
   STAMP=$(date +%Y%m%d-%H%M%S)
-  [ -d "$DIR/ledger" ] && mv "$DIR/ledger" "$DIR/ledger-$STAMP"
-  [ -d "$DIR/er" ] && mv "$DIR/er" "$DIR/er-$STAMP"
-  echo "old ledgers kept as $DIR/ledger-$STAMP and $DIR/er-$STAMP"
+  [ -d "$RUN_DIR/ledger" ] && mv "$RUN_DIR/ledger" "$RUN_DIR/ledger-$STAMP"
+  [ -d "$RUN_DIR/er" ] && mv "$RUN_DIR/er" "$RUN_DIR/er-$STAMP"
+  echo "old ledgers kept as $RUN_DIR/ledger-$STAMP and $RUN_DIR/er-$STAMP"
 fi
 
 COMMITTOR=ComtrB2KEaWgXsW1dhr1xYL4Ht4Bjj3gXnnL6KMdABq
@@ -81,8 +83,8 @@ fi
 
 if up "$BASE_PORT"; then echo "base already up on :$BASE_PORT"; else
   echo "starting base on :$BASE_PORT"
-  mb-test-validator --rpc-port "$BASE_PORT" --ledger "$DIR/ledger" --faucet-port 9898 --gossip-port 18000 --dynamic-port-range 18001-18060 \
-    --limit-ledger-size 5000000 ${EXTRA[@]+"${EXTRA[@]}"} >"$DIR/base.log" 2>&1 &
+  mb-test-validator --rpc-port "$BASE_PORT" --ledger "$RUN_DIR/ledger" --faucet-port 9898 --gossip-port 18000 --dynamic-port-range 18001-18060 \
+    --limit-ledger-size 5000000 ${EXTRA[@]+"${EXTRA[@]}"} >"$RUN_DIR/base.log" 2>&1 &
   wait_rpc "$BASE_PORT" base
 fi
 
@@ -96,14 +98,14 @@ solana program deploy target/deploy/clashy.so --program-id target/deploy/clashy-
 
 if up "$ER_PORT"; then echo "rollup already up on :$ER_PORT"; else
   echo "starting rollup on :$ER_PORT"
-  RUST_LOG=${CLASHY_ER_LOG:-info,magicblock_task_scheduler=debug} ephemeral-validator --no-tui --storage "$DIR/er" --listen "$HOST:$ER_PORT" \
-    --remotes "http://$HOST:$BASE_PORT" --remotes "ws://$HOST:$((BASE_PORT + 1))" >"$DIR/er.log" 2>&1 &
+  RUST_LOG=${CLASHY_ER_LOG:-info,magicblock_task_scheduler=debug} ephemeral-validator --no-tui --storage "$RUN_DIR/er" --listen "$HOST:$ER_PORT" \
+    --remotes "http://$HOST:$BASE_PORT" --remotes "ws://$HOST:$((BASE_PORT + 1))" >"$RUN_DIR/er.log" 2>&1 &
   wait_rpc "$ER_PORT" rollup
 fi
 # MagicBlock's VRF oracle (ships with their validator CLI): answers randomness requests on their test queue
 # GKE6d7…, which the local config points coin rolls at. Devnet and mainnet use MagicBlock's hosted oracles.
 if pgrep -f "vrf-oracle --rpc-url http://$HOST:$BASE_PORT" >/dev/null 2>&1; then echo "vrf-oracle already up"; else
   echo "starting vrf-oracle"
-  RUST_LOG=info vrf-oracle --rpc-url "http://$HOST:$BASE_PORT" --websocket-url "ws://$HOST:$((BASE_PORT + 1))" >"$DIR/vrf-oracle.log" 2>&1 &
+  RUST_LOG=info vrf-oracle --rpc-url "http://$HOST:$BASE_PORT" --websocket-url "ws://$HOST:$((BASE_PORT + 1))" >"$RUN_DIR/vrf-oracle.log" 2>&1 &
 fi
 echo "base :$BASE_PORT  rollup :$ER_PORT  vrf-oracle  ready"
