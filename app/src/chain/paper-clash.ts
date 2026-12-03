@@ -1,11 +1,6 @@
-// Practice clash against Clashy Bot: the real clash, with practice money. Same live prices (the rollup price feeds the
-// crank pushes every second, the ones real clashes settle on), same 60 seconds, same sealed calls, same perps rules
-// (each side's P&L is its leverage × the move, capped at the stake; a side whose loss reaches its stake is knocked
-// out). The stake comes from the Practice paper balance and nothing is sent on chain: the chain is only read.
-//
-// Clashy Bot is a bot and is always shown as one. It takes the other side of every call (./clash-rules.ts).
 import { useEffect, useState } from 'react';
 import { COIN_SYMBOLS, P, er, base } from './client';
+import { getGameQuotes } from '@/data/coingecko';
 import { reader } from './reads';
 
 export const BOT_NAME = 'Clashy Bot';
@@ -16,15 +11,18 @@ export const CLASH_SECS = 60;
 export const PRACTICE_LEVERAGE = [1, 5, 10, 25, 50] as const;
 export const PRACTICE_STAKES = [5, 10, 25, 100] as const;
 /** A price older than this can't start or settle a practice clash. */
-export const FEED_FRESH_S = 10;
+export const FEED_FRESH_S = 90;
 
-import type { Call } from './clash-rules';
 export type { Call, PaperClash } from './clash-rules';
 export { botCall, knockout, koPrice, settle, sideReturns } from './clash-rules';
 
-/* ---------- the live price: the rollup feed, as the real clash reads it ---------- */
+// Preserve the price source for a round already stored on this device.
 export type FeedPrice = { price: number; at: number };
-export async function readFeedPrice(coin: PracticeCoin): Promise<FeedPrice | null> {
+export async function readFeedPrice(coin: PracticeCoin, legacy = false): Promise<FeedPrice | null> {
+  if (!legacy) {
+    const q = (await getGameQuotes())[coin];
+    return q ? { price: q.p, at: q.t / 1000 } : null;
+  }
   const i = COIN_SYMBOLS.indexOf(coin);
   const info = (await er.getAccountInfo(P.feed(i)).catch(() => null)) ?? (await base.getAccountInfo(P.feed(i)).catch(() => null));
   if (!info) return null;
@@ -32,28 +30,31 @@ export async function readFeedPrice(coin: PracticeCoin): Promise<FeedPrice | nul
   const price = Number(f.price.toString()) / 1e6;
   return price > 0 ? { price, at: f.updatedAt.toNumber() } : null;
 }
-export const feedFresh = (f?: FeedPrice | null) => !!f && Date.now() / 1000 - f.at <= FEED_FRESH_S;
+export const feedFresh = (f?: FeedPrice | null, legacy = false) => !!f && Date.now() / 1000 - f.at <= (legacy ? 10 : FEED_FRESH_S);
 
-/** Live feed price for a coin, read once a second, with the prices seen so far (for the bot and the chart). */
-export function useFeedPrice(coin: PracticeCoin) {
-  const [last, setLast] = useState<FeedPrice | null>(null);
-  const [seen, setSeen] = useState<{ t: number; p: number }[]>([]);
-  const [error, setError] = useState<string>();
+type Tape = { coin: PracticeCoin; legacy: boolean; last?: FeedPrice; seen: { t: number; p: number }[]; error?: string };
+export function useFeedPrice(coin: PracticeCoin, legacy = false) {
+  const [tape, set] = useState<Tape>();
   useEffect(() => {
     let alive = true;
-    setLast(null); setSeen([]);
+    let timer: ReturnType<typeof setTimeout>;
+    let seen: Tape['seen'] = [];
     const run = async () => {
       try {
-        const f = await readFeedPrice(coin);
+        const f = await readFeedPrice(coin, legacy);
         if (!alive) return;
-        if (!f) { setError(`No ${coin} price feed on this network yet.`); return; }
-        setLast(f); setError(undefined);
-        setSeen((s) => (s.length && s[s.length - 1].t === f.at ? s : [...s, { t: f.at, p: f.price }].slice(-600)));
-      } catch (e) { if (alive) setError(`Can't read the ${coin} price feed: ${(e as Error).message}`); }
+        if (!f) throw new Error(`No USD quote for ${coin} right now.`);
+        if (!seen.length || seen[seen.length - 1].t < f.at) seen = [...seen, { t: f.at, p: f.price }].slice(-600);
+        set({ coin, legacy, last: f, seen });
+      } catch (e) {
+        if (alive) set({ coin, legacy, seen, error: (e as Error).message });
+      } finally {
+        if (alive) timer = setTimeout(run, legacy ? 1000 : 5000);
+      }
     };
-    run();
-    const h = setInterval(run, 1000);
-    return () => { alive = false; clearInterval(h); };
-  }, [coin]);
-  return { last, seen, error, fresh: feedFresh(last) };
+    void run();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [coin, legacy]);
+  const current = tape?.coin === coin && tape.legacy === legacy ? tape : undefined;
+  return { last: current?.last, seen: current?.seen ?? [], error: current?.error, fresh: feedFresh(current?.last, legacy) };
 }

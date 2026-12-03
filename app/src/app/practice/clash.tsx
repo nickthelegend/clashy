@@ -1,6 +1,5 @@
 // Practice clash: /practice/clash. The real 60-second clash against Clashy Bot, with practice money: pick a coin, a
-// mode (classic, or perps at 5x to 50x) and a stake, then call higher or lower. The live price is the rollup price
-// feed real clashes settle on; Clashy Bot takes the other side of your call. The stake comes from
+// mode (classic, or perps at 5x to 50x) and a stake, then call higher or lower. The edition reads CoinGecko USD quotes; Clashy Bot takes the other side of your call. The stake comes from
 // the Practice paper balance; nothing is sent on chain. When you're ready, the result screen sends you to a real clash.
 import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
@@ -18,6 +17,7 @@ import { errText } from '@/chain/useChain';
 import { useWallet } from '@/chain/walletCore';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { CoinToken, LiveBoard, coinName } from '@/ui/clash';
+import { GeckoCredit } from '@/ui/gecko-credit';
 import { ProfileAvatar } from '@/ui/feed';
 import { BackBtn, ErrorLine, LiveChart, LiveDot, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
@@ -63,7 +63,8 @@ export default function PracticeClash() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PaperClash | null>(null);
   useEffect(() => { if (live) setCoin(live.coin); }, [live?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const feed = useFeedPrice(coin);
+  const legacy = !!live && !live.source;
+  const feed = useFeedPrice(live?.coin ?? coin, legacy);
   const price = feed.last?.price ?? null;
 
   const history = pr.book?.clashes ?? [];
@@ -87,13 +88,14 @@ export default function PracticeClash() {
         .catch((e) => { settling.current = null; setErr(errText(e)); });
     };
     const f = feed.last;
+    const deadline = live.endsAt + (legacy ? 30_000 : 90_000);
     // closed through the bell (no price was seen at it): the stake comes back
-    if (Date.now() > live.endsAt + 30_000 && (!f || f.at * 1000 < live.endsAt)) {
+    if (Date.now() > deadline && (!f || f.at * 1000 < live.endsAt || f.at * 1000 > deadline)) {
       settling.current = live.id;
       pr.abandonClash(live.id).then(() => setResult({ ...live, result: 'abandoned', pnl: 0 })).catch(() => { settling.current = null; });
       return;
     }
-    if (!f || !feedFresh(f) || f.at * 1000 < live.startedAt) return;
+    if (!f || !feedFresh(f, legacy) || f.at * 1000 < live.startedAt) return;
     const ko = knockout(live, f.price);
     if (ko) return end(f.price, ko);
     if (f.at * 1000 >= live.endsAt) end(f.price);
@@ -102,12 +104,12 @@ export default function PracticeClash() {
   const start = async (call: Call) => {
     setErr(undefined); setResult(null);
     const f = feed.last;
-    if (!f || !feedFresh(f)) { setErr(`Waiting for a live ${coin} price. The crank pushes one every second; if this lasts, it is stopped.`); return; }
+    if (!f || !feedFresh(f)) { setErr(`Waiting for a live ${coin} price. Waiting for CoinGecko to publish a fresh quote.`); return; }
     const bot = botCall(call);
     setBusy(true);
     try {
       const t = Date.now();
-      await pr.startClash({ coin, stake, lev, call, botCall: bot.call, botWhy: bot.why, entry: f.price, startedAt: t, endsAt: t + CLASH_SECS * 1000 });
+      await pr.startClash({ source: 'coingecko', coin, stake, lev, call, botCall: bot.call, botWhy: bot.why, entry: f.price, startedAt: t, endsAt: t + CLASH_SECS * 1000 });
       settling.current = null;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
@@ -125,6 +127,7 @@ export default function PracticeClash() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1 }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 40 }}>
         <TourScroll value={ts.scroller}>
+        {!legacy ? <GeckoCredit /> : null}
         <Row style={{ gap: 12 }}>
           <BackBtn onPress={back} />
           <Txt v="h2" style={{ flex: 1 }}>Practice clash</Txt>
@@ -156,7 +159,7 @@ export default function PracticeClash() {
                 <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>{live.botWhy}</Txt>
               </View>
             </View>
-            <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>{usd2(live.stake)} of practice money in play · {live.lev > 1 ? `perps ${live.lev}x` : 'classic'} · live {coin} price from the rollup feed</Txt>
+            <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>{usd2(live.stake)} of practice money in play · {live.lev > 1 ? `perps ${live.lev}x` : 'classic'} · live {coin} price from {legacy ? 'the rollup' : 'CoinGecko'}</Txt>
             {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg="The price feed has gone quiet. The clash ends on the next live price." /> : null}
             {err ? <ErrorLine msg={err} /> : null}
           </Animated.View>
@@ -218,7 +221,7 @@ export default function PracticeClash() {
             </TourTarget>
             <Row style={{ justifyContent: 'center', gap: 6, marginTop: 10 }}>
               <LiveDot color={feed.fresh ? C.up : C.dim} />
-              <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{price !== null ? `${coinName(coin)} ${fmtUsd(price)} · ${feed.fresh ? 'live from the rollup feed' : 'feed is quiet'}` : 'Reading the live price'}</Txt>
+              <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{price !== null ? `${coinName(coin)} ${fmtUsd(price)} · ${feed.fresh ? 'live from CoinGecko' : 'feed is quiet'}` : 'Reading the live price'}</Txt>
             </Row>
             <View style={{ marginTop: 10, marginHorizontal: -4 }}>
               {feed.seen.length > 1 ? <LiveChart data={feed.seen.map((x) => x.p)} w={chartW + 8} h={150} color={C.brand} minSpan={0.0006} /> : <View style={{ height: 150 }} />}
@@ -243,7 +246,7 @@ export default function PracticeClash() {
               <BarBtn title="Lower ▼" bg={C.down} fg="#fff" onPress={() => start('down')} disabled={busy || !pr.ready || !feed.fresh} h={60} />
             </View>
             </TourTarget>
-            {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg={`The ${coin} feed hasn't moved in over 10 s, so a clash can't start. The crank pushes prices every second; it may be stopped.`} /> : null}
+            {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg={`The ${coin} quote is stale. Waiting for a fresh CoinGecko price.`} /> : null}
             {err ? <ErrorLine msg={err} /> : null}
             <Txt v="small" style={{ marginTop: 12, textAlign: 'center', lineHeight: 18 }}>
               {BOT_NAME} is a bot. It always takes the other side of your call, so the price decides: if it ends exactly where it started, it's a dead heat, as in a real clash. Real players choose their own call.

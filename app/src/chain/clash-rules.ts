@@ -6,6 +6,8 @@ export type Call = 'up' | 'down';
 export type PaperClash = {
   id: string; coin: 'SOL' | 'BTC' | 'ETH'; stake: number; lev: number;
   call: Call; botCall: Call; botWhy: string;
+  /** Older open rounds settle on their original rollup feed. */
+  source?: 'coingecko';
   entry: number; startedAt: number; endsAt: number;
   exit?: number; endedAt?: number;
   /** won / lost / tie; ko: someone was knocked out before the bell; abandoned: the app was closed mid-clash (stake back). */
