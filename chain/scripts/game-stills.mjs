@@ -72,9 +72,9 @@ async function clearTips() {
 }
 const staging = signed ? fs.mkdtempSync(path.join(os.tmpdir(), 'clashy-signed-')) : output;
 const signedIndex = path.join(output, '../signed-local.json');
-function publishSigned(id, moments, outcome, detail) {
+function publishSigned(id, moments, outcome, detail, errorMoment) {
   const index = fs.existsSync(signedIndex) ? JSON.parse(fs.readFileSync(signedIndex, 'utf8')) : {};
-  index[id] = { capturedAt: new Date().toISOString(), wallet: process.env.CLASHY_CAPTURE_WALLET, outcome, detail, files: {} };
+  index[id] = { capturedAt: new Date().toISOString(), wallet: process.env.CLASHY_CAPTURE_WALLET, outcome, detail, errorMoment, files: {} };
   for (const moment of moments) {
     const name = id + '-' + moment + '.png';
     const bytes = fs.readFileSync(path.join(staging, name));
@@ -233,8 +233,9 @@ try {
       if (signed && game.eligible.length) {
         if (game.engine === 'snipe') await live.getByRole('button', {name:/tap|buy|sell/i}).first().click();
         const confirmed = strip.getByTestId('confirmed-leg'), rejected = strip.getByTestId('failed-leg');
-        await confirmed.or(rejected).first().waitFor({timeout:45000});
-        await strip.getByText(/queued|opening/i).first().waitFor({state:'hidden',timeout:12000});
+        const canHedgeBand = game.markets.some(m => m.variants.some(v => v.route.venue === 'phoenix-delta'));
+        await confirmed.or(rejected).first().waitFor({timeout:canHedgeBand ? (game.secs + 90) * 1000 : 45000});
+        await strip.getByText(/^(queued|opening)(?:$| ·)/i).first().waitFor({state:'hidden',timeout:12000});
         if (await rejected.count()) {
           outcome = 'order-error';
           detail = (await rejected.allInnerTexts()).join(' / ').replace(/https?:\/\/\S+/g, '[endpoint omitted]');
@@ -258,7 +259,7 @@ try {
         const moment = await live.count() ? 'live' : 'settled';
         await strip.getByTestId('failed-leg').first().waitFor();
         await shot(game.id + '-' + moment);
-        publishSigned(game.id, ['before', moment], outcome, detail);
+        publishSigned(game.id, ['before', moment], outcome, detail, moment);
         console.log(game.id + ' signed local order error: ' + detail);
         if (await strip.getByTestId('confirmed-leg').count() || await strip.getByText(/^closing\b/i).count())
           await strip.getByTestId('flat-venue-round').waitFor({timeout:(game.secs + 90) * 1000});
@@ -268,7 +269,28 @@ try {
       await shot(game.id + '-live');
       if (signed && game.eligible.length) {
         await done.waitFor({timeout:(Math.max(120, game.secs) + 60) * 1000});
-        await page.getByTestId('flat-venue-round').waitFor({timeout:90000});
+        const rejection = strip.getByTestId('failed-leg');
+        const terminal = strip.getByTestId('flat-venue-round').or(rejection).first();
+        try {
+          await terminal.waitFor({timeout:90000});
+        } catch (err) {
+          const outstanding = strip.getByTestId('open-leg-error').first();
+          if (!await outstanding.isVisible()) throw err;
+          await outstanding.scrollIntoViewIfNeeded();
+          const reason = (await outstanding.innerText()).replace(/https?:\/\/\S+/g, '[endpoint omitted]');
+          await shot(game.id + '-settled');
+          publishSigned(game.id, ['before', 'live', 'settled'], 'order-error', reason, 'settled');
+          console.log(game.id + ' signed local position still open: ' + reason);
+          break; // A subsequent game needs its own fork while this position remains open.
+        }
+        if (await rejection.count()) {
+          await rejection.first().scrollIntoViewIfNeeded();
+          const reason = (await rejection.allInnerTexts()).join(' / ').replace(/https?:\/\/\S+/g, '[endpoint omitted]');
+          await shot(game.id + '-settled');
+          publishSigned(game.id, ['before', 'live', 'settled'], 'order-error', reason, 'settled');
+          console.log(game.id + ' signed local settlement error: ' + reason);
+          continue;
+        }
       }
       if (signed && game.settings?.blind) {
         await strip.scrollIntoViewIfNeeded();

@@ -267,7 +267,9 @@ export function VenueStrip({ round }: { round: import('./venue-round').VenueRoun
       <View testID="flat-venue-round"><Txt v="small">Venue positions closed</Txt></View> : null}
     {round.legs.map((leg, i) => <View key={i} testID={leg.state === 'failed' || leg.state === 'skipped' ? 'failed-leg' : leg.state === 'open' && leg.mark?.entry ? 'confirmed-leg' : undefined}>
       <Txt v="label">{leg.window ? `Window ${leg.window} · ` : ''}Phoenix · {leg.symbol} · {leg.side} · {leg.replication}</Txt>
-      <Txt v="small" color={C.ink}>{leg.state}{leg.mark?.entry != null ? ` · Entry ${leg.mark.entry.toPrecision(6)} · Mark ${leg.mark.mark.toPrecision(6)} · P&L $${(leg.realised ?? leg.mark.unrealisedPnlUsd).toFixed(4)}` : ''}{leg.error ? ' · ' + leg.error : ''}</Txt>
+      <View testID={leg.state === 'open' && leg.error ? 'open-leg-error' : undefined}>
+        <Txt v="small" color={C.ink}>{leg.state}{leg.mark?.entry != null ? ` · Entry ${leg.mark.entry.toPrecision(6)} · Mark ${leg.mark.mark.toPrecision(6)} · P&L $${(leg.realised ?? leg.mark.unrealisedPnlUsd).toFixed(4)}` : ''}{leg.error ? ' · ' + leg.error : ''}</Txt>
+      </View>
     </View>)}
   </View>;
 }
