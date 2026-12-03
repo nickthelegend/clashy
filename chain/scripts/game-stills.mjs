@@ -28,7 +28,7 @@ page.setDefaultTimeout(4000);
 const nap = ms => new Promise(ok => setTimeout(ok, ms));
 async function dismiss() {
   const skip = page.getByRole('button', { name: /^(Skip the tour|Skip|Look around)$/ });
-  if (await skip.count() && !page.url().endsWith('/welcome')) await skip.last().click({timeout:1000}).catch(() => {});
+  if (await skip.count() && !page.url().endsWith('/welcome')) await skip.last().evaluate(button => button.click());
 }
 async function navigate(route) {
   // A same-document history navigation exercises the real Expo Router. Preserve the guest's real paper book.
@@ -42,7 +42,7 @@ async function shot(name) {
   await page.screenshot({ path: dest, timeout: 15000, animations: 'allow' });
   execFileSync('pngquant', ['--speed','10','--force','--output',dest,'--',dest]);
 }
-const role = '[role=button]:not([aria-disabled=true]):not([disabled])';
+const role = ':is(button,[role=button],[tabindex="0"]):not([aria-disabled=true]):not([disabled])';
 const skipLabel = ':not([aria-label*="Roll"]):not([aria-label*="board"]):not([aria-label*="Board"]):not([aria-label*="stake" i])';
 async function start(game) {
   const pick = page.getByTestId('g-pick'), go = page.getByTestId('g-go');
@@ -139,7 +139,8 @@ try {
       } else if (await page.getByTestId('game-' + game.id + '-setup').count()) {
         await shot(game.id + '-blocked');
       }
-      console.log(game.id + ' capture incomplete: ' + e.message.split('\n')[0] + ' | ' + (await page.locator('body').innerText()).slice(-330).replaceAll('\n',' '));
+      console.log(game.id + ' capture incomplete: ' + e.message.slice(0,1000).replaceAll('\n',' ') + ' | ' + (await page.locator('body').innerText()).slice(-330).replaceAll('\n',' '));
+      console.log('controls', JSON.stringify(await page.locator('[data-testid="g-pick"],[data-testid="g-go"]').evaluateAll(nodes => nodes.map(n => [n.dataset.testid, Array.from(n.querySelectorAll('[tabindex], button')).slice(0,7).map(b => [b.tagName,b.getAttribute('role'),b.getAttribute('aria-label'),b.textContent?.slice(0,25)])]))));
     }
   }
 } finally { await context.close(); await browser.close(); }
