@@ -181,6 +181,7 @@ async function route(c: Ctx): Promise<unknown> {
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (ORIGIN === '*' || (origin && ORIGIN.split(',').includes(origin))) { res.setHeader('Access-Control-Allow-Origin', ORIGIN === '*' ? '*' : origin!); res.setHeader('Vary', 'Origin'); }
+  res.setHeader('Access-Control-Expose-Headers', 'Retry-After');
   res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('X-Content-Type-Options', 'nosniff');

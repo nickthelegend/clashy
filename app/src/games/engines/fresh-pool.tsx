@@ -5,7 +5,7 @@ import { getPoolCandles, getSolanaPools, type GeckoCandle, type GeckoPool } from
 import { Btn, ErrorLine, Txt } from '@/ui/kit';
 import { TourTarget } from '@/tour';
 import { C } from '@/ui/tokens';
-import { CandleChart, Choice, Clock, Note, Panel, fmtPx, noTrade, useClock, type GameApi } from '../kit';
+import { CandleChart, Choice, Clock, Note, Panel, fmtCompactUsd, fmtPx, noTrade, type GameApi } from '../kit';
 
 const minute = 60_000;
 const utc = (t: number) => new Date(t).toISOString().slice(11, 19) + ' UTC';
@@ -33,6 +33,11 @@ function useResource<T>(read: (() => Promise<T>) | undefined, period: number) {
 }
 
 export default function FreshPool({ g }: { g: GameApi }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const [picked, select] = useState<string>();
   const [call, setCall] = useState<Call>();
   const pools = useResource(g.phase === 'setup' ? getSolanaPools : undefined, minute);
@@ -43,15 +48,16 @@ export default function FreshPool({ g }: { g: GameApi }) {
   const read = useMemo(() => address ? () => getPoolCandles(address) : undefined, [address]);
   const tape = useResource(g.phase === 'done' ? undefined : read, 10_000);
   const latest = tape.data?.at(-1);
+  const available = !!latest && !!pool && recent(latest, now) && now - pool.createdAt < 86_400_000 && !tape.error && !pools.error;
   const end = call ? call.target + minute : null;
-  const left = useClock(end);
+  const left = end ? Math.max(0, (end - now) / 1000) : null;
   const settled = useRef(false);
   const starting = useRef(false);
 
   useEffect(() => {
     if (g.phase !== 'live' || !call || !end || settled.current) return;
     const bar = tape.data?.find((c) => c.t === call.target);
-    if (bar) {
+    if (bar && now <= end + 90_000) {
       settled.current = true;
       const flat = bar.c === bar.o;
       const win = (bar.c > bar.o) === (call.side === 'up');
@@ -59,17 +65,18 @@ export default function FreshPool({ g }: { g: GameApi }) {
         ['Solana pool', call.pool.name], ['Pool address', call.pool.address], ['Minute (UTC)', new Date(bar.t).toISOString()],
         ['Your call', call.side], ['Open → close', fmtPx(bar.o) + ' → ' + fmtPx(bar.c)], ['Volume (USD)', String(bar.v)],
       ]);
-    } else if (Date.now() > end + 90_000) {
+    } else if (now > end + 90_000) {
       settled.current = true;
       g.abandon('No traded candle arrived for your minute. Your stake is back.');
     }
-  }, [call, end, g, tape.data, left]);
+  }, [call, end, g, tape.data, now]);
 
   const go = async (side: Call['side']) => {
-    const now = Date.now();
-    if (starting.current || !pool || !latest || tape.error || !recent(latest, now) || now - pool.createdAt >= 86_400_000) return;
+    if (starting.current || !available || !pool || !latest) return;
+    const lockedAt = Date.now();
+    if (!recent(latest, lockedAt) || lockedAt - pool.createdAt >= 86_400_000) return;
     starting.current = true;
-    const target = (Math.floor(now / minute) + 1) * minute;
+    const target = (Math.floor(lockedAt / minute) + 1) * minute;
     try {
       if (await g.begin(target + minute, noTrade('A practice call on a newly traded Solana pool.'))) setCall({ pool, target, side });
     } finally { starting.current = false; }
@@ -82,6 +89,7 @@ export default function FreshPool({ g }: { g: GameApi }) {
     <TourTarget id="g-pick"><Panel>
       <Txt v="label">{pool.name}</Txt>
       <Note>{pool.dex} · Created {new Date(pool.createdAt).toISOString().slice(0, 16).replace('T', ' ')} UTC</Note>
+      {pool.liquidity !== null ? <Note>Pool liquidity · {fmtCompactUsd(pool.liquidity)}</Note> : null}
       <Btn kind="ghost" title="View Solana pool on GeckoTerminal" onPress={() => void Linking.openURL('https://www.geckoterminal.com/solana/pools/' + pool.address)} />
       {g.phase === 'setup' && candidates && candidates.length > 1 ? <Btn kind="ghost" title="Next fresh pool" onPress={() => select(candidates[(candidates.indexOf(pool) + 1) % candidates.length]!.address)} /> : null}
       {pools.data?.top[0] ? <Note>Leading Solana pool · {pools.data.top[0].name}</Note> : null}
@@ -94,14 +102,15 @@ export default function FreshPool({ g }: { g: GameApi }) {
       <Note>Your call is {call.side}. Scoring {utc(call.target)} to {utc(end!)}.</Note></Panel> :
       <><Note>Will the next full minute close above or below its open? A flat or missing candle returns your stake.</Note>
         {g.stakeRow}
-        <TourTarget id="g-go" style={{ gap: 8 }}><Choice title="Up" sub="Close above open" color={C.up} onPress={() => void go('up')} disabled={!latest || !recent(latest, Date.now()) || !!tape.error || !!pools.error || g.busy} />
-        <Choice title="Down" sub="Close below open" color={C.down} onPress={() => void go('down')} disabled={!latest || !recent(latest, Date.now()) || !!tape.error || !!pools.error || g.busy} />
+        <TourTarget id="g-go" style={{ gap: 8 }}><Choice title="Up" sub="Close above open" color={C.up} onPress={() => void go('up')} disabled={!available || g.busy} />
+        <Choice title="Down" sub="Close below open" color={C.down} onPress={() => void go('down')} disabled={!available || g.busy} />
         </TourTarget>
-        {latest && !recent(latest, Date.now()) ? <Note>Waiting for this pool to trade again.</Note> : null}
+        {latest && !recent(latest, now) ? <Note>Waiting for this pool to trade again.</Note> : null}
       </>}
   </View>;
 }
 
 function recent(candle: GeckoCandle, now: number) {
-  return now - (candle.t + minute) <= 2 * minute;
+  const age = now - (candle.t + minute);
+  return age >= 0 && age <= 2 * minute;
 }

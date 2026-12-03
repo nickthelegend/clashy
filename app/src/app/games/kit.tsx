@@ -161,7 +161,7 @@ export default function GameKit() {
         <BigNumber value={fmtPx(m?.p)} color={def.tint} sub={`${tickerOf(SYM)} live`} />
         {m ? <View style={{ alignItems: 'center' }}><CountUp to={m.p} fmt={(v) => fmtPx(v)} color={C.ink} size={30} /></View> : null}
         <GeckoCredit />
-          <Row style={{ gap: 8 }}>
+        <Row style={{ gap: 8 }}>
           <StatTile k="Price" v={fmtPx(m?.p)} />
           <StatTile k="24 h" v={m?.ch24 !== undefined ? fmtPctUnits(m.ch24) : '–'} color={m?.ch24 !== undefined ? (m.ch24 >= 0 ? C.up : C.down) : undefined} />
           <StatTile k="Balance" v={pr.book ? usd(pr.book.balance) : '…'} />

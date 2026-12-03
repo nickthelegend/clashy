@@ -1,7 +1,6 @@
 // Games use CoinGecko spot and tokenized stock quotes. FX and commodities retain venue marks.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, type VenueMarket } from '@/chain/venues';
-
+import { loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, type VenueMarket, type VenueQuote } from '@/chain/venues';
 import { getFeatured, getGameQuotes, type FeaturedCoin } from '@/data/coingecko';
 
 export type Tick = { t: number; p: number };
@@ -10,6 +9,7 @@ export type Mark = { p: number; t: number; ch24?: number };
 /** Pacifica's names for what Phoenix calls something else. */
 export const PAC_ALIAS: Record<string, string> = { XAU: 'GOLD', XAG: 'SILVER', CL: 'WTIOIL', SP500: 'SPY', SKHYNIX: 'SKHY' };
 const POLL_MS = 5_000;
+const venueMarkets = new Set<string>(['GOLD', 'SILVER', 'WTIOIL', 'COPPER', 'EURUSD', 'GBPUSD', 'USDJPY']);
 /** A price older than this can't start or settle a round. */
 export const STALE_MS = 90_000;
 const KEEP_MS = 20 * 60_000;
@@ -49,7 +49,11 @@ async function updatePrices() {
 async function updateFeatured() {
   try {
     const rows = await getFeatured();
-    featuredByKey = new Map(rows.map((c) => [featureKey(c.id), c]));
+    const active = new Map(rows.map((c) => [featureKey(c.id), c]));
+    for (const key of featuredByKey.keys()) {
+      if (!active.has(key)) { marks.delete(key); hist.delete(key); }
+    }
+    featuredByKey = active;
     featured = rows.filter((c) => c.featured);
     for (const c of rows) if (c.quote) push(featureKey(c.id), c.quote.p, c.quote.t, c.quote.ch24);
     featuredError = undefined;
@@ -58,12 +62,13 @@ async function updateFeatured() {
 }
 
 async function updateMacro() {
-  const [phx, pac] = await Promise.all([phoenixQuotes().catch(() => ({})), pacificaQuotes().catch(() => ({}))]);
+  const empty = (): Record<string, VenueQuote> => ({});
+  const [phx, pac] = await Promise.all([phoenixQuotes().catch(empty), pacificaQuotes().catch(empty)]);
   const now = Date.now();
   const secondary = Object.fromEntries(Object.entries(pac).map(([sym, q]) => [PAC_ALIAS[sym] ?? sym, q]));
-  for (const sym of [...POOLS.fx, ...POOLS.commodities]) {
-    const q = (phx as Awaited<ReturnType<typeof phoenixQuotes>>)[sym] ?? secondary[sym];
-    if (q?.mark > 0) push(sym, q.mark, now, q.change24h);
+  for (const sym of venueMarkets) {
+    const q = phx[sym] ?? secondary[sym];
+    if (q && q.mark > 0) push(sym, q.mark, now, secondary[sym]?.change24h ?? q.change24h);
   }
   emit();
 }
@@ -104,7 +109,7 @@ export function useFeed(): Feed {
 export const feed = {
   mark: (sym: string) => marks.get(sym),
   price: (sym: string) => marks.get(sym)?.p,
-  fresh: (sym: string) => { const m = marks.get(sym); return !!m && Date.now() - m.t < STALE_MS; },
+  fresh: (sym: string) => { const m = marks.get(sym); return !!m && Date.now() - m.t < (venueMarkets.has(sym) ? 8_000 : STALE_MS); },
   /** Ticks since `from` (ms), oldest first. */
   since: (sym: string, from = 0) => (hist.get(sym) ?? []).filter((x) => x.t >= from),
   error: () => error,
@@ -155,7 +160,10 @@ export function useInfo(): { info: Map<string, Info> | null; error?: string } {
   }, []);
   return state;
 }
-export const nameOf = (info: Map<string, Info> | null, sym: string) => featuredByKey.get(sym)?.name ?? (([...POOLS.stocks, ...POOLS.indexes] as string[]).includes(sym) ? sym + ' xStock' : NICE[sym] ?? info?.get(sym)?.name ?? sym);
+export function nameOf(info: Map<string, Info> | null, sym: string) {
+  if (stockSymbols.has(sym)) return sym + ' xStock';
+  return featuredByKey.get(sym)?.name ?? NICE[sym] ?? info?.get(sym)?.name ?? sym;
+}
 /** What a symbol is shown as: kBONK is 1,000 BONK on the venues, so it's shown as BONK. */
 export const tickerOf = (sym: string) => featuredByKey.get(sym)?.symbol ?? (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
 
@@ -170,6 +178,7 @@ export const POOLS = {
   commodities: ['GOLD', 'SILVER', 'WTIOIL', 'COPPER'],
   fx: ['EURUSD', 'GBPUSD', 'USDJPY'],
 } as const;
+const stockSymbols = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
 export type PoolKey = keyof typeof POOLS;
 /** The symbols of a game's pool: pool names, exact symbols, or a mix. */
 export const poolOf = (k: PoolKey | readonly string[]): string[] => (typeof k === 'string' ? [...POOLS[k]] : [...new Set(k.flatMap((x) => (x in POOLS ? [...POOLS[x as PoolKey]] : [x])))]);
