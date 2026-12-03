@@ -122,20 +122,25 @@ function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean
   return <View testID={rejected ? 'failed-leg' : statusId} style={{ gap: 4 }}>
     <VenueText {...venueText(h, done)} />
     {h !== 'offline' && h.state === 'open' && h.close && !h.close.simulated && !h.close.ok ?
-      <View testID="open-leg-error"><Txt v="small" color={C.down}>{h.symbol} · {h.lots} lots still open. Close failed · {typeof h.close.err === 'string' ? h.close.err : JSON.stringify(h.close.err) ?? h.reason}</Txt></View> : null}
+      <View testID="open-leg-error" style={{ gap: 2 }}>{(() => { const e = plainVenueError(h.close.err ?? h.reason); return <>
+        <Txt v="small" color={C.down}>{h.symbol} · {h.lots} lots still open. Close failed · {e.line}</Txt>
+        {e.detail ? <ErrorDetail detail={e.detail} /> : null}</>; })()}</View> : null}
     {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {venueLev != null ? `${venueLev.toFixed(2)}× venue (leg / account equity)` : 'Venue leverage unavailable'}{filled != null && stake > 0 ? ` · ${(filled / stake).toFixed(2)}× game stake` : ''}</Txt> : null}
   </View>;
 }
 
 /** One venue position as a line of text: what was ordered where, or why nothing was. */
-function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: string; link?: string } {
-  let text: string, color: string = C.muted, link: string | undefined;
+function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: string; link?: string; detail?: string } {
+  let text: string, color: string = C.muted, link: string | undefined, detail: string | undefined;
   const fmt = (n?: number) => (n == null ? '?' : n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : n.toPrecision(4));
   const v = h !== 'offline' && h.venue ? VENUE[h.venue] : 'Real venue';
   if (h === 'offline') text = 'Real venue: Setup required (the hedger is not running on this network)';
   else if (h.state === 'unknown' || h.state === 'waiting') text = h.reason ?? (h.setupRequired ? `${v}: Setup required: ${h.setupRequired}` : done ? `${v}: none for this round` : `${v}: placing…`);
   else if (h.state === 'skipped') text = `${v}: ${h.reason}`;
-  else if (h.state === 'failed') { text = `${v} order failed: ${h.reason ?? JSON.stringify(h.close?.err ?? h.open?.err) ?? 'see the hedger log'}`; color = C.down; }
+  else if (h.state === 'failed') {
+    const e = plainVenueError(h.reason ?? h.close?.err ?? h.open?.err);
+    text = `${v} order failed: ${e.line}`; color = C.down; detail = e.detail;
+  }
   else {
     const sim = h.open?.simulated ? h.venue === 'pacifica-perp' ? ' · book quote only' : ' · simulated, nothing sent' : '';
     const size = h.venue === 'jupiter-prediction' ? `${h.prediction?.outcome === 'up' ? 'Up' : 'Down'} ${fmt(h.prediction?.shares)} shares in ${h.symbol}`
@@ -154,13 +159,36 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
     const signature = h.close?.sig ?? h.open?.sig;
     if (signature && /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(signature)) link = signature;
   }
-  return { text, color, link };
+  return { text, color, link, detail };
 }
 
-function VenueText({ text, color, link }: { text: string; color: string; link?: string }) {
-  return link
-    ? <Pressable onPress={() => Linking.openURL(`https://solscan.io/tx/${link}`)} accessibilityRole="link" hitSlop={4}><Txt v="small" color={C.brandSoft}>{text} ↗</Txt></Pressable>
-    : <Txt v="small" color={color}>{text}</Txt>;
+/** Signed dollars with a real minus sign: −$0.0072, +$0.0100. */
+const pnl = (n: number) => (n < 0 ? '−$' : '+$') + Math.abs(n).toFixed(4);
+
+/** A venue rejection as one plain line; the raw program log stays available under Details. */
+export function plainVenueError(raw: unknown): { line: string; detail?: string } {
+  const s = (typeof raw === 'string' ? raw : JSON.stringify(raw)) || 'see the hedger log';
+  const stage = /^\s*close\b/i.test(s) ? 'close ' : /^\s*open\b/i.test(s) ? 'open ' : '';
+  if (/OrderIocMinimumNotMet|"Custom":\s*24578|0x6002\b/.test(s)) return { line: `${stage}not filled: no liquidity on the book at that price`, detail: s };
+  if (/below one (base )?lot/i.test(s)) return { line: `${stage}size is under one venue lot`, detail: s };
+  if (/insufficient (funds|collateral|margin)/i.test(s)) return { line: `${stage}not enough margin`, detail: s };
+  if (s.length > 90) return { line: `${stage}rejected by the venue`, detail: s };
+  return { line: s };
+}
+
+function ErrorDetail({ detail }: { detail: string }) {
+  const [open, setOpen] = useState(false);
+  return <View>
+    <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={6}>
+      <Txt v="small" color={C.muted}>{open ? 'Hide details' : 'Details'}</Txt>
+    </Pressable>
+    {open ? <Txt v="small" color={C.muted} lines={8}>{detail}</Txt> : null}
+  </View>;
+}
+
+function VenueText({ text, color, link, detail }: { text: string; color: string; link?: string; detail?: string }) {
+  if (link) return <Pressable onPress={() => Linking.openURL(`https://solscan.io/tx/${link}`)} accessibilityRole="link" hitSlop={4}><Txt v="small" color={C.brandSoft}>{text} ↗</Txt></Pressable>;
+  return detail ? <View style={{ gap: 2 }}><Txt v="small" color={color}>{text}</Txt><ErrorDetail detail={detail} /></View> : <Txt v="small" color={color}>{text}</Txt>;
 }
 
 /** A live duel's two calls as they would fill on real Solana venues (each player's side, stake x leverage on the
@@ -278,7 +306,8 @@ export function VenueStrip({ round }: { round: import('./venue-round').VenueRoun
     {round.legs.map((leg, i) => <View key={i} testID={leg.state === 'failed' || leg.state === 'skipped' ? 'failed-leg' : leg.state === 'open' && leg.mark?.entry ? 'confirmed-leg' : undefined}>
       <Txt v="label">{leg.window ? `Window ${leg.window} · ` : ''}Phoenix · {leg.symbol} · {leg.side} · {leg.replication}</Txt>
       <View testID={leg.state === 'open' && leg.error ? 'open-leg-error' : undefined}>
-        <Txt v="small" color={C.ink}>{leg.state}{leg.mark?.entry != null ? ` · Entry ${leg.mark.entry.toPrecision(6)} · Mark ${leg.mark.mark.toPrecision(6)} · P&L $${(leg.realised ?? leg.mark.unrealisedPnlUsd).toFixed(4)}` : ''}{leg.error ? ' · ' + leg.error : ''}</Txt>
+        <Txt v="small" color={C.ink}>{leg.state}{leg.mark?.entry != null ? ` · Entry ${leg.mark.entry.toPrecision(6)} · Mark ${leg.mark.mark.toPrecision(6)} · P&L ${pnl(leg.realised ?? leg.mark.unrealisedPnlUsd)}` : ''}{leg.error ? ' · ' + plainVenueError(leg.error).line : ''}</Txt>
+        {leg.error && plainVenueError(leg.error).detail ? <ErrorDetail detail={plainVenueError(leg.error).detail as string} /> : null}
       </View>
     </View>)}
   </View>;

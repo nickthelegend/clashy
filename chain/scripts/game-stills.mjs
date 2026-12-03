@@ -328,7 +328,7 @@ try {
         await finishSignedRound(game, live, done);
         const rejection = strip.getByTestId('failed-leg');
         const outstanding = strip.getByTestId('open-leg-error');
-        const rejectedClose = outstanding.filter({hasText:/InstructionError|OrderIocMinimumNotMet|custom program error/i});
+        const rejectedClose = outstanding.filter({hasText:/InstructionError|OrderIocMinimumNotMet|custom program error|not filled|under one venue lot|not enough margin|rejected by the venue/i});
         const terminal = strip.getByTestId('flat-venue-round').or(rejection).or(rejectedClose).first();
         try {
           await terminal.waitFor({timeout:90000});
