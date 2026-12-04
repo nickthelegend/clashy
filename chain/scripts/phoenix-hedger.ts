@@ -463,7 +463,7 @@ async function tick() {
           const flat = e.rebalances?.findLast(r => r.ok && r.toLots === '0');
           if (!flat) {
             e.state = last || e.reason ? 'failed' : 'skipped';
-            e.reason = last ? 'Band rebalance failed: ' + JSON.stringify(last.err) : e.reason ?? 'Band delta stayed below one Phoenix lot. No position opened before the bell.';
+            e.reason = last ? 'Band rebalance failed: ' + JSON.stringify(last.err) : e.reason ?? 'No position this round: the hedge stayed under one lot';
           } else {
             e.state = 'closed';
             e.close = { ok: true, simulated: flat.simulated, sig: flat.sig };

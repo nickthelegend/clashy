@@ -105,7 +105,9 @@ function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean
     return () => { alive = false; clearInterval(t); };
   }, [trade]);
   if (!h) return null;
-  const rejected = h !== 'offline' && (h.state === 'failed' || h.state === 'skipped');
+  // A band whose hedge never reached one lot simply had no position; that is not a rejection.
+  const noPosition = h !== 'offline' && h.state === 'skipped' && h.venue === 'phoenix-delta';
+  const rejected = h !== 'offline' && !noPosition && (h.state === 'failed' || h.state === 'skipped');
   if (hidden) {
     if (rejected) return <View testID="failed-leg"><VenueText {...venueText(h, done)} /></View>;
     const confirmed = h !== 'offline' && h.state === 'open' && !h.open?.simulated && !!h.marked?.entry;
@@ -119,7 +121,7 @@ function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean
   const statusId = h !== 'offline' && !h.open?.simulated && h.open?.ok
     ? h.state === 'open' && h.marked?.entry ? 'confirmed-leg' : h.state === 'closed' && h.close?.ok ? 'flat-venue-round' : undefined
     : undefined;
-  return <View testID={rejected ? 'failed-leg' : statusId} style={{ gap: 4 }}>
+  return <View testID={rejected ? 'failed-leg' : noPosition ? 'no-position' : statusId} style={{ gap: 4 }}>
     <VenueText {...venueText(h, done)} />
     {h !== 'offline' && h.state === 'open' && h.close && !h.close.simulated && !h.close.ok ?
       <View testID="open-leg-error" style={{ gap: 2 }}>{(() => { const e = plainVenueError(h.close.err ?? h.reason); return <>
