@@ -89,6 +89,17 @@
         "entry": null,
         "mark": 150.44,
         "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:03:27.275Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 5,
+        "lots": "34",
+        "slot": 477266114,
+        "units": 152045,
+        "ok": true,
+        "err": null
       }
     },
     {
@@ -156,6 +167,17 @@
         "entry": null,
         "mark": 423.6,
         "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:03:29.088Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 5,
+        "lots": "12",
+        "slot": 477266124,
+        "units": 108965,
+        "ok": true,
+        "err": null
       }
     }
   ],

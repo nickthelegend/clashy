@@ -72,7 +72,18 @@
         "mark": 67.33,
         "unrealisedPnlUsd": 0
       },
-      "window": 1
+      "window": 1,
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:02:51.024Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 10,
+        "lots": "14",
+        "slot": 477265945,
+        "units": 140234,
+        "ok": true,
+        "err": null
+      }
     },
     {
       "replication": "exact",
@@ -140,7 +151,18 @@
         "mark": 67.39,
         "unrealisedPnlUsd": 0
       },
-      "window": 2
+      "window": 2,
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:02:52.812Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 10,
+        "lots": "14",
+        "slot": 477265954,
+        "units": 142405,
+        "ok": true,
+        "err": null
+      }
     }
   ],
   "realisedPnlUsd": -0.116108

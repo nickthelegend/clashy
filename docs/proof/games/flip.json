@@ -69,5 +69,16 @@
       "attemptedMethod": "fork",
       "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}"
     }
-  ]
+  ],
+  "mainnetSimulation": {
+    "at": "2026-12-04T05:59:24.279Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 250,
+    "lots": "374",
+    "slot": 477264980,
+    "units": 121456,
+    "ok": true,
+    "err": null
+  }
 }

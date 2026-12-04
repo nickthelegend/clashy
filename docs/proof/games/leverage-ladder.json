@@ -69,5 +69,16 @@
       "attemptedMethod": "fork",
       "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}"
     }
-  ]
+  ],
+  "mainnetSimulation": {
+    "at": "2026-12-04T05:59:46.035Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 250,
+    "lots": "374",
+    "slot": 477265082,
+    "units": 149596,
+    "ok": true,
+    "err": null
+  }
 }

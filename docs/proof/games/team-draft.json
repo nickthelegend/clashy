@@ -74,6 +74,17 @@
         "entry": null,
         "mark": 67.69,
         "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:04:10.430Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 16.666666666666664,
+        "lots": "24",
+        "slot": 477266312,
+        "units": 111279,
+        "ok": true,
+        "err": null
       }
     },
     {
@@ -144,6 +155,17 @@
         "entry": null,
         "mark": 51865,
         "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:04:12.125Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 16.666666666666664,
+        "lots": "3",
+        "slot": 477266320,
+        "units": 138145,
+        "ok": true,
+        "err": null
       }
     },
     {
@@ -232,6 +254,17 @@
         "entry": null,
         "mark": 1579.1,
         "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:04:13.837Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 16.666666666666664,
+        "lots": "10",
+        "slot": 477266329,
+        "units": 140103,
+        "ok": true,
+        "err": null
       }
     },
     {
@@ -302,6 +335,17 @@
         "entry": null,
         "mark": 63.185,
         "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:04:15.670Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 16.666666666666664,
+        "lots": "26",
+        "slot": 477266340,
+        "units": 93084,
+        "ok": true,
+        "err": null
       }
     },
     {
@@ -390,6 +434,17 @@
         "entry": null,
         "mark": 0.64708,
         "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:04:17.975Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 16.666666666666664,
+        "lots": "26",
+        "slot": 477266349,
+        "units": 104311,
+        "ok": true,
+        "err": null
       }
     },
     {
@@ -478,6 +533,17 @@
         "entry": null,
         "mark": 0.846,
         "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:04:19.811Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 16.666666666666664,
+        "lots": "1996",
+        "slot": 477266360,
+        "units": 104914,
+        "ok": true,
+        "err": null
       }
     }
   ],

@@ -97,5 +97,16 @@
       "player": "BHKy3nh8ttjm3qcjP6GKELJQj7zUVRhPh6AfobLeS3S4",
       "error": "{\"signature\":\"3pcci2GfmJv7m61dB4XkRACk756mf38e2wHuDJz37Yi6rVyWV1bG1QRi5KC6nLKZbKZrFRt5STz1t5nLEtUH8mxd\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: CmgfccWUUE2SrjnFaYzKx9QM8VZgh1fiyk7fpVoMYLk7\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 294 base lots, Min quote: 1 quote lots, Filled base: 172 base lots, Filled quote: 114076213 quote lots\"]}"
     }
-  ]
+  ],
+  "mainnetSimulation": {
+    "at": "2026-12-04T05:58:44.718Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 194,
+    "lots": "290",
+    "slot": 477264796,
+    "units": 140568,
+    "ok": true,
+    "err": null
+  }
 }

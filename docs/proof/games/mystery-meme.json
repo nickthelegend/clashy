@@ -276,5 +276,16 @@
         "unrealisedPnlUsd": 0
       }
     }
-  ]
+  ],
+  "mainnetSimulation": {
+    "at": "2026-12-04T06:01:51.734Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 194,
+    "lots": "2500",
+    "slot": 477265669,
+    "units": 132128,
+    "ok": true,
+    "err": null
+  }
 }

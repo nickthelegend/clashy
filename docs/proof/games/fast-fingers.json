@@ -89,6 +89,17 @@
         "entry": null,
         "mark": 0.08053,
         "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:59:22.465Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 10,
+        "lots": "129",
+        "slot": 477264971,
+        "units": 132364,
+        "ok": true,
+        "err": null
       }
     }
   ],

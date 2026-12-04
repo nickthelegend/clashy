@@ -8,12 +8,12 @@ For pairs and baskets, exact describes the sign of the relative return before fe
 
 ## Recorded proof
 
-Per-game receipts cover 85 of 89 eligible games. Signed local stills cover 40 of 89. [Receipts and stills](judge/JUDGE-TABLE.md)
+Per-game receipts cover 89 of 89 eligible games. Signed local stills cover 40 of 89. [Receipts and stills](judge/JUDGE-TABLE.md)
 
 | Scope | Receipt legs | Closed on the cloned book | Closed against fork maker liquidity | No position | Failed | Skipped |
 |---|---:|---:|---:|---:|---:|---:|
-| All currently eligible games | 141 | 51 | 84 | 4 | 2 | 0 |
-| Planned legs within that total | 94 | 28 | 64 | 0 | 2 | 0 |
+| All currently eligible games | 145 | 54 | 87 | 4 | 0 | 0 |
+| Planned legs within that total | 94 | 30 | 64 | 0 | 0 | 0 |
 
 A closed leg has a confirmed open, a marked position, a confirmed flat close and realised P&L. Mainnet makers do not refresh their quotes on a fork, so a cloned book can be empty when an order arrives; the receipt then keeps the real first rejection and a fork-only maker rests the opposite side at the cloned mark. Those legs are counted as closed against fork maker liquidity, never as cloned-book fills. A band round whose hedge never reaches one lot has no position. [Historical retries and failure reasons](../TESTING.md)
 
