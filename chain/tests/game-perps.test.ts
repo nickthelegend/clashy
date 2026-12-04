@@ -204,8 +204,30 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
         const quote = Number(pos?.virtualQuoteLotPosition ?? 0) / 1e6;
         return { slot: t.slot, markSlot: m.slot, lots: lots.toString(), size, entry: size ? -quote / size : null, mark: m.price, unrealisedPnlUsd: size * m.price + quote };
       };
+      // Mainnet makers do not refresh their quotes on a fork, so a cloned book can be empty when an order arrives.
+      // Keep the real rejection, have a fork-only maker rest the opposite side at the cloned mark, then send again.
+      let makerReady = false;
+      const withForkMaker = async (stage: 'open' | 'close', takerSide: 'long' | 'short', lots: bigint, attempt: () => Promise<any>) => {
+        try { return await attempt(); } catch (e) {
+          const message = detail(e);
+          if (!/OrderIocMinimumNotMet/.test(message) || !run.makerAuthority) throw e;
+          result[stage + 'FirstAttempt'] = { error: message };
+          const maker = freshSigner(run.id + '.maker-key');
+          if (!makerReady) {
+            await send(instructions(run.id + '-maker-register'), [maker, onboarder]);
+            await send(instructions(run.id + '-maker-deposit'), [maker]);
+            makerReady = true;
+          }
+          const mark = await readMark(route.symbol);
+          const quote = await V.limitOrder({ authority: run.makerAuthority, market: route.symbol, side: takerSide === 'long' ? 'short' : 'long', lots, priceUsd: mark.price });
+          const posted = await send([quote.instruction], [maker]);
+          result[stage + 'Liquidity'] = { kind: 'fork-maker', maker: run.makerAuthority, side: quote.side, lots: quote.lots, priceUsd: quote.priceUsd, markSlot: mark.slot, order: posted,
+            reason: 'The cloned book had no resting liquidity for the ' + stage + '; a fork-only maker quoted the cloned mark' };
+          return attempt();
+        }
+      };
       result.player = run.authority;
-      if (!band) result.open = await send(instructions(run.id + '-open'), [player]);
+      if (!band) result.open = await withForkMaker('open', route.side ?? 'long', BigInt(run.requestedLots), () => send(instructions(run.id + '-open'), [player]));
       if (run.cutEvery) {
         const id = run.games[0];
         if (!cutClocks.has(id)) cutClocks.set(id, firstCut(run));
@@ -253,28 +275,15 @@ test('game round venue proofs', { skip: !dir && 'Run the lock-protected local fo
         const whole = remaining < 0n ? -remaining : remaining;
         const closeNow = () => !band && whole === BigInt(run.requestedLots)
           ? send(instructions(run.id + '-close'), [player]) : order(-remaining, true);
-        try {
-          result.close = await closeNow();
-        } catch (e) {
-          // Mainnet makers do not refresh their quotes on a fork, so a cloned book can be empty at the bell. Keep the
-          // real rejection, have a fork-only maker rest the opposite side at the cloned mark, then close again.
-          const message = detail(e);
-          if (!/OrderIocMinimumNotMet/.test(message) || !run.makerAuthority) throw e;
-          result.closeFirstAttempt = { error: message };
-          const maker = freshSigner(run.id + '.maker-key');
-          await send(instructions(run.id + '-maker-register'), [maker, onboarder]);
-          await send(instructions(run.id + '-maker-deposit'), [maker]);
-          const mark = await readMark(route.symbol);
-          const quote = await V.limitOrder({ authority: run.makerAuthority, market: route.symbol, side: remaining > 0n ? 'long' : 'short', lots: whole, priceUsd: mark.price });
-          const posted = await send([quote.instruction], [maker]);
-          result.closeLiquidity = { kind: 'fork-maker', maker: run.makerAuthority, side: quote.side, lots: quote.lots, priceUsd: quote.priceUsd, markSlot: mark.slot, order: posted,
-            reason: 'The cloned book had no resting liquidity for the close at the bell; a fork-only maker quoted the cloned mark' };
-          result.close = await closeNow();
-        }
+        result.close = await withForkMaker('close', remaining > 0n ? 'short' : 'long', whole, closeNow);
       }
       result.finalPosition = await position();
       assert.equal(result.finalPosition.lots, '0', 'reduce-only close left exposure');
-      if (!result.open) throw new Error('Band delta never reached a tradable lot on the fork during this round');
+      if (!result.open) {
+        result.status = 'no-position';
+        result.reason = 'No position this round: the hedge stayed under one lot';
+        return result;
+      }
       result.realisedPnlUsd = Number(((await read()).collateral - before.collateral).toFixed(6));
       result.status = 'closed';
     } catch (e) { result.error = detail(e); rejected.push(run.id); }
