@@ -45,8 +45,10 @@ export const QUIZ_ENGINES: ReadonlySet<string> = new Set([
 ]);
 export const QUIZ_LABEL = 'Practice. No market position.';
 /** Games whose round has no honest single perp position: a tower climbs floors too short for any trade window, and a
- *  wheel spreads chips on markets the desk cannot quote. They live on the Quiz shelf with the practice label. */
-export const PRACTICE_GAMES: ReadonlySet<string> = new Set(['meme-tower', 'stock-tower', 'sky-tower', 'gold-wheel', 'stock-roulette']);
+ *  wheel spreads chips on markets the desk cannot quote. Gold Rush's metals are isolated-margin only on Phoenix, so the
+ *  cross-margin trader cannot open them, and Pacifica matches off-chain with no on-chain receipt. They live on the Quiz
+ *  shelf with the practice label. */
+export const PRACTICE_GAMES: ReadonlySet<string> = new Set(['meme-tower', 'stock-tower', 'sky-tower', 'gold-wheel', 'stock-roulette', 'gold-rush']);
 export const isQuiz = (g: { id: string; engine: string }) => QUIZ_ENGINES.has(g.engine) || PRACTICE_GAMES.has(g.id);
 
 export type Category = 'memes' | 'perps' | 'stocks' | 'crypto' | 'party';
