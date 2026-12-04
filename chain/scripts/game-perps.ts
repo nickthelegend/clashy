@@ -223,23 +223,25 @@ function writeTable({ games, asOf, deskSlot }: { games: GameCoverage[]; asOf: st
    return '| ' + [g.name, g.engine, shapes, venues || '—', [...new Set(variants.map(v => v.replication))].join(', ') || '—', g.status, g.eligible.join(', ') || '—', g.excluded.join(', ') || '—'].join(' | ') + ' |';
  });
  const eligible = games.filter(g => g.eligible.length);
- type Leg = { status: string };
+ type Leg = { status: string; openLiquidity?: { kind: string }; closeLiquidity?: { kind: string } };
  const receipts = eligible.flatMap(g => {
    const path = file(`../../docs/proof/games/${g.id}.json`);
    if (!existsSync(path)) return [];
    const receipt = JSON.parse(readFileSync(path, 'utf8')) as Leg & { legs?: Leg[] };
    return [{ legs: receipt.legs ?? [receipt], plan: Boolean(g.rehearsal?.length && receipt.legs) }];
  });
- const counts = (label: string, legs: Leg[]) => '| ' + [label, legs.length, ...['closed', 'failed', 'skipped']
-   .map(status => legs.filter(leg => leg.status === status).length)].join(' | ') + ' |';
+ const maker = (leg: Leg) => leg.openLiquidity?.kind === 'fork-maker' || leg.closeLiquidity?.kind === 'fork-maker';
+ const counts = (label: string, legs: Leg[]) => '| ' + [label, legs.length,
+   legs.filter(leg => leg.status === 'closed' && !maker(leg)).length, legs.filter(leg => leg.status === 'closed' && maker(leg)).length,
+   ...['no-position', 'failed', 'skipped'].map(status => legs.filter(leg => leg.status === status).length)].join(' | ') + ' |';
  const index = file('../../docs/judge/signed-local.json');
  const signed = existsSync(index) ? JSON.parse(readFileSync(index, 'utf8')) : {};
  const proof = ['## Recorded proof', '',
    `Per-game receipts cover ${receipts.length} of ${eligible.length} eligible games. Signed local stills cover ${eligible.filter(g => signed[g.id]).length} of ${eligible.length}. [Receipts and stills](judge/JUDGE-TABLE.md)`, '',
-   '| Scope | Receipt legs | Closed | Failed | Skipped |', '|---|---:|---:|---:|---:|',
+   '| Scope | Receipt legs | Closed on the cloned book | Closed against fork maker liquidity | No position | Failed | Skipped |', '|---|---:|---:|---:|---:|---:|---:|',
    counts('All currently eligible games', receipts.flatMap(r => r.legs)),
    counts('Planned legs within that total', receipts.filter(r => r.plan).flatMap(r => r.legs)), '',
-   'A closed leg has a confirmed open, a marked position, a confirmed flat close and realised P&L. [Historical retries and failure reasons](../TESTING.md)', '', '## Routing inventory', ''];
+   'A closed leg has a confirmed open, a marked position, a confirmed flat close and realised P&L. Mainnet makers do not refresh their quotes on a fork, so a cloned book can be empty when an order arrives; the receipt then keeps the real first rejection and a fork-only maker rests the opposite side at the cloned mark. Those legs are counted as closed against fork maker liquidity, never as cloned-book fills. A band round whose hedge never reaches one lot has no position. [Historical retries and failure reasons](../TESTING.md)', '', '## Routing inventory', ''];
  writeFileSync(file('../../docs/GAME-PERPS.md'), ['# Game perp coverage', '', asOf + ' · ' + games.length + ' games · live desk slot ' + deskSlot + '.', '',
   'For a desk-backed game, a market qualifies when a playable call passes the desk quote and routes to a perp. For a player-signed Phoenix game, the full selection must fit an eligible lineup of active cross-margin markets. The audit uses the initial $10 stake, the engine’s cold-start width and the configured $250 desk hedge cap. Choices, odds, available cover and order-book depth can change during play. The JSON includes sizes, rejected quotes and conditional no-trade choices. Spot and prediction shares do not count. A band starts with zero exposure and may finish without a fill.', '',
   'For pairs and baskets, exact describes the sign of the relative return before fees and lot rounding. Race variants scored by drop or absolute move, elimination, and snipe timing are approximate. Real-mode slips deal directional price lines. The signed wallet opens each Phoenix leg and closes its confirmed lots reduce-only. Realised P&L uses the isolated change in collateral across each confirmed order.', '',
