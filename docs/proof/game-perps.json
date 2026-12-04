@@ -1,10 +1,10 @@
 {
  "asOf": "2026-12-03T15:51:51.146Z",
  "counts": {
-  "perp": 54,
-  "perp-partial": 32,
-  "quiz": 51,
-  "no-perp": 14,
+  "perp": 58,
+  "perp-partial": 31,
+  "quiz": 57,
+  "no-perp": 5,
   "multiLeg": 33
  },
  "stakeUsd": 10,
@@ -5187,6 +5187,7 @@
     "kBONK",
     "kPEPE",
     "kSHIB",
+    "PUMP",
     "WIF",
     "PENGU",
     "TRUMP",
@@ -5194,7 +5195,6 @@
     "DOGE"
    ],
    "excluded": [
-    "PUMP",
     "PIPPIN"
    ],
    "status": "perp-partial",
@@ -5386,7 +5386,48 @@
     },
     {
      "symbol": "PUMP",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PUMP",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PUMP",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PUMP",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PUMP",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PUMP has no on-chain price feed for trades"
      ]
@@ -5621,9 +5662,12 @@
      "reasons": []
     }
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "open": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)",
+   "manage": "Read signed base lots, entry, mark and P&L from the player trader.",
+   "close": "Reduce only at the bell.",
+   "direct": [
+    "PUMP"
+   ]
   },
   {
    "shapes": [
@@ -5655,6 +5699,7 @@
     "kBONK",
     "kPEPE",
     "kSHIB",
+    "PUMP",
     "WIF",
     "PENGU",
     "TRUMP",
@@ -5662,7 +5707,6 @@
     "DOGE"
    ],
    "excluded": [
-    "PUMP",
     "PIPPIN"
    ],
    "status": "perp-partial",
@@ -5854,7 +5898,48 @@
     },
     {
      "symbol": "PUMP",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PUMP",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PUMP",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PUMP",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PUMP",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PUMP has no on-chain price feed for trades"
      ]
@@ -6089,9 +6174,12 @@
      "reasons": []
     }
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "open": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)",
+   "manage": "Read signed base lots, entry, mark and P&L from the player trader.",
+   "close": "Reduce only at the bell.",
+   "direct": [
+    "PUMP"
+   ]
   },
   {
    "shapes": [
@@ -6124,6 +6212,7 @@
     "kBONK",
     "kPEPE",
     "kSHIB",
+    "PUMP",
     "WIF",
     "PENGU",
     "TRUMP",
@@ -6131,7 +6220,6 @@
     "DOGE"
    ],
    "excluded": [
-    "PUMP",
     "PIPPIN"
    ],
    "status": "perp-partial",
@@ -6410,7 +6498,28 @@
     },
     {
      "symbol": "PUMP",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PUMP",
+        "side": "yes",
+        "offsetBps": 10,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PUMP",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PUMP has no on-chain price feed for trades"
      ]
@@ -6640,9 +6749,12 @@
      ]
     }
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "open": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)",
+   "manage": "Read signed base lots, entry, mark and P&L from the player trader.",
+   "close": "Reduce only at the bell.",
+   "direct": [
+    "PUMP"
+   ]
   },
   {
    "shapes": [
@@ -9480,7 +9592,8 @@
    ],
    "open": "At start_trade with a valid desk quote. Band delta starts flat.",
    "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "close": "Flatten the filled exposure when the call settles at its bell.",
+   "direct": []
   },
   {
    "shapes": [
@@ -12542,7 +12655,8 @@
    ],
    "open": "At start_trade with a valid desk quote. Band delta starts flat.",
    "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "close": "Flatten the filled exposure when the call settles at its bell.",
+   "direct": []
   },
   {
    "shapes": [
@@ -14881,9 +14995,7 @@
    "close": "Flatten the filled exposure when the call settles at its bell."
   },
   {
-   "shapes": [
-    "perp"
-   ],
+   "shapes": [],
    "id": "gold-rush",
    "name": "Gold Rush",
    "engine": "cashout",
@@ -14899,131 +15011,21 @@
     "WTIOIL",
     "COPPER"
    ],
-   "eligible": [
-    "GOLD",
-    "SILVER"
-   ],
+   "eligible": [],
    "excluded": [
+    "GOLD",
+    "SILVER",
     "WTIOIL",
     "COPPER"
    ],
-   "status": "perp-partial",
-   "exceptions": [],
-   "markets": [
-    {
-     "symbol": "GOLD",
-     "variants": [
-      {
-       "call": {
-        "kind": "perp",
-        "ticker": "GOLD",
-        "side": "long",
-        "lev": 100,
-        "gameLev": 400,
-        "why": "initial leveraged side to the bell",
-        "approx": true
-       },
-       "route": {
-        "venue": "pacifica-perp",
-        "symbol": "XAU",
-        "side": "long",
-        "notionalUsd": 250,
-        "approx": true,
-        "basis": "stake 10 x 100x; capped at 250 USD (Phoenix GOLD is isolated-margin only)"
-       },
-       "replication": "approximate",
-       "sigma60Bps": 0
-      },
-      {
-       "call": {
-        "kind": "perp",
-        "ticker": "GOLD",
-        "side": "short",
-        "lev": 100,
-        "gameLev": 400,
-        "why": "initial leveraged side to the bell",
-        "approx": true
-       },
-       "route": {
-        "venue": "pacifica-perp",
-        "symbol": "XAU",
-        "side": "short",
-        "notionalUsd": 250,
-        "approx": true,
-        "basis": "stake 10 x 100x; capped at 250 USD (Phoenix GOLD is isolated-margin only)"
-       },
-       "replication": "approximate",
-       "sigma60Bps": 0
-      }
-     ],
-     "reasons": []
-    },
-    {
-     "symbol": "SILVER",
-     "variants": [
-      {
-       "call": {
-        "kind": "perp",
-        "ticker": "SILVER",
-        "side": "long",
-        "lev": 100,
-        "gameLev": 400,
-        "why": "initial leveraged side to the bell",
-        "approx": true
-       },
-       "route": {
-        "venue": "pacifica-perp",
-        "symbol": "XAG",
-        "side": "long",
-        "notionalUsd": 250,
-        "approx": true,
-        "basis": "stake 10 x 100x; capped at 250 USD (Phoenix SILVER is isolated-margin only)"
-       },
-       "replication": "approximate",
-       "sigma60Bps": 0
-      },
-      {
-       "call": {
-        "kind": "perp",
-        "ticker": "SILVER",
-        "side": "short",
-        "lev": 100,
-        "gameLev": 400,
-        "why": "initial leveraged side to the bell",
-        "approx": true
-       },
-       "route": {
-        "venue": "pacifica-perp",
-        "symbol": "XAG",
-        "side": "short",
-        "notionalUsd": 250,
-        "approx": true,
-        "basis": "stake 10 x 100x; capped at 250 USD (Phoenix SILVER is isolated-margin only)"
-       },
-       "replication": "approximate",
-       "sigma60Bps": 0
-      }
-     ],
-     "reasons": []
-    },
-    {
-     "symbol": "WTIOIL",
-     "variants": [],
-     "reasons": [
-      "WTIOIL has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "COPPER",
-     "variants": [],
-     "reasons": [
-      "COPPER has no on-chain price feed for trades"
-     ]
-    }
+   "status": "quiz",
+   "exceptions": [
+    "Practice. No market position."
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "markets": [],
+   "open": "Practice. No market position.",
+   "manage": "—",
+   "close": "—"
   },
   {
    "shapes": [
@@ -16923,40 +16925,168 @@
     "GBPUSD",
     "USDJPY"
    ],
-   "eligible": [],
-   "excluded": [
+   "eligible": [
     "EURUSD",
     "GBPUSD",
     "USDJPY"
    ],
-   "status": "no-perp",
+   "excluded": [],
+   "status": "perp",
    "exceptions": [],
    "markets": [
     {
      "symbol": "EURUSD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "EURUSD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "EURUSD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "EURUSD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "EURUSD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "EURUSD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "GBPUSD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GBPUSD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GBPUSD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GBPUSD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GBPUSD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "GBPUSD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "USDJPY",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USDJPY",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "USDJPY",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USDJPY",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "USDJPY",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "USDJPY has no on-chain price feed for trades"
      ]
     }
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "open": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)",
+   "manage": "Read signed base lots, entry, mark and P&L from the player trader.",
+   "close": "Reduce only at the bell.",
+   "direct": [
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY"
+   ]
   },
   {
    "shapes": [
@@ -22991,8 +23121,7 @@
     "MU",
     "INTC"
    ],
-   "eligible": [],
-   "excluded": [
+   "eligible": [
     "NVDA",
     "TSLA",
     "AAPL",
@@ -23012,139 +23141,898 @@
     "MU",
     "INTC"
    ],
-   "status": "no-perp",
+   "excluded": [],
+   "status": "perp",
    "exceptions": [],
    "markets": [
     {
      "symbol": "NVDA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on NVDA (perps are)"
      ]
     },
     {
      "symbol": "TSLA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on TSLA (perps are)"
      ]
     },
     {
      "symbol": "AAPL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on AAPL (perps are)"
      ]
     },
     {
      "symbol": "MSFT",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSFT has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMZN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMZN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "META",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "META has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "GOOGL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on GOOGL (perps are)"
      ]
     },
     {
      "symbol": "NFLX",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "NFLX has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "COIN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "COIN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MSTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "PLTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PLTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "HOOD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "HOOD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AVGO",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AVGO has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "TSM",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "TSM has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "ORCL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "ORCL has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MU",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MU has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "INTC",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "INTC has no on-chain price feed for trades"
      ]
     }
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "open": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)",
+   "manage": "Read signed base lots, entry, mark and P&L from the player trader.",
+   "close": "Reduce only at the bell.",
+   "direct": [
+    "NVDA",
+    "TSLA",
+    "AAPL",
+    "MSFT",
+    "AMZN",
+    "META",
+    "GOOGL",
+    "NFLX",
+    "AMD",
+    "COIN",
+    "MSTR",
+    "PLTR",
+    "HOOD",
+    "AVGO",
+    "TSM",
+    "ORCL",
+    "MU",
+    "INTC"
+   ]
   },
   {
    "shapes": [
@@ -23179,8 +24067,7 @@
     "MU",
     "INTC"
    ],
-   "eligible": [],
-   "excluded": [
+   "eligible": [
     "NVDA",
     "TSLA",
     "AAPL",
@@ -23200,139 +24087,898 @@
     "MU",
     "INTC"
    ],
-   "status": "no-perp",
+   "excluded": [],
+   "status": "perp",
    "exceptions": [],
    "markets": [
     {
      "symbol": "NVDA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on NVDA (perps are)"
      ]
     },
     {
      "symbol": "TSLA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on TSLA (perps are)"
      ]
     },
     {
      "symbol": "AAPL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on AAPL (perps are)"
      ]
     },
     {
      "symbol": "MSFT",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSFT has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMZN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMZN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "META",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "META has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "GOOGL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on GOOGL (perps are)"
      ]
     },
     {
      "symbol": "NFLX",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "NFLX has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "COIN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "COIN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MSTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "PLTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PLTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "HOOD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "HOOD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AVGO",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AVGO has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "TSM",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "TSM has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "ORCL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "ORCL has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MU",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MU has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "INTC",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "yes",
+        "offsetBps": 8,
+        "why": "upper target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "no",
+        "offsetBps": -8,
+        "why": "lower target at bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "INTC has no on-chain price feed for trades"
      ]
     }
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "open": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)",
+   "manage": "Read signed base lots, entry, mark and P&L from the player trader.",
+   "close": "Reduce only at the bell.",
+   "direct": [
+    "NVDA",
+    "TSLA",
+    "AAPL",
+    "MSFT",
+    "AMZN",
+    "META",
+    "GOOGL",
+    "NFLX",
+    "AMD",
+    "COIN",
+    "MSTR",
+    "PLTR",
+    "HOOD",
+    "AVGO",
+    "TSM",
+    "ORCL",
+    "MU",
+    "INTC"
+   ]
   },
   {
    "shapes": [],
@@ -24921,8 +26567,7 @@
     "MU",
     "INTC"
    ],
-   "eligible": [],
-   "excluded": [
+   "eligible": [
     "NVDA",
     "TSLA",
     "AAPL",
@@ -24942,139 +26587,898 @@
     "MU",
     "INTC"
    ],
-   "status": "no-perp",
+   "excluded": [],
+   "status": "perp",
    "exceptions": [],
    "markets": [
     {
      "symbol": "NVDA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on NVDA (perps are)"
      ]
     },
     {
      "symbol": "TSLA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on TSLA (perps are)"
      ]
     },
     {
      "symbol": "AAPL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on AAPL (perps are)"
      ]
     },
     {
      "symbol": "MSFT",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSFT has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMZN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMZN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "META",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "META has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "GOOGL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on GOOGL (perps are)"
      ]
     },
     {
      "symbol": "NFLX",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "NFLX has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "COIN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "COIN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MSTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "PLTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PLTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "HOOD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "HOOD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AVGO",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AVGO has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "TSM",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "TSM has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "ORCL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "ORCL has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MU",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MU has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "INTC",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "INTC has no on-chain price feed for trades"
      ]
     }
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "open": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)",
+   "manage": "Read signed base lots, entry, mark and P&L from the player trader.",
+   "close": "Reduce only at the bell.",
+   "direct": [
+    "NVDA",
+    "TSLA",
+    "AAPL",
+    "MSFT",
+    "AMZN",
+    "META",
+    "GOOGL",
+    "NFLX",
+    "AMD",
+    "COIN",
+    "MSTR",
+    "PLTR",
+    "HOOD",
+    "AVGO",
+    "TSM",
+    "ORCL",
+    "MU",
+    "INTC"
+   ]
   },
   {
    "shapes": [
@@ -27988,7 +30392,8 @@
    ],
    "open": "At start_trade with a valid desk quote. Band delta starts flat.",
    "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "close": "Flatten the filled exposure when the call settles at its bell.",
+   "direct": []
   },
   {
    "shapes": [
@@ -37475,7 +39880,8 @@
    ],
    "open": "At start_trade with a valid desk quote. Band delta starts flat.",
    "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "close": "Flatten the filled exposure when the call settles at its bell.",
+   "direct": []
   },
   {
    "shapes": [
@@ -44072,14 +46478,11 @@
     "kBONK",
     "kPEPE",
     "kSHIB",
+    "PUMP",
     "WIF",
     "PENGU",
     "TRUMP",
-    "USELESS"
-   ],
-   "excluded": [
-    "PUMP",
-    "PIPPIN",
+    "USELESS",
     "NVDA",
     "TSLA",
     "AAPL",
@@ -44098,13 +46501,16 @@
     "ORCL",
     "MU",
     "INTC",
-    "GOLD",
-    "SILVER",
-    "WTIOIL",
-    "COPPER",
     "EURUSD",
     "GBPUSD",
     "USDJPY"
+   ],
+   "excluded": [
+    "PIPPIN",
+    "GOLD",
+    "SILVER",
+    "WTIOIL",
+    "COPPER"
    ],
    "status": "perp-partial",
    "exceptions": [],
@@ -45261,7 +47667,48 @@
     },
     {
      "symbol": "PUMP",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PUMP",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PUMP",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PUMP",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PUMP",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PUMP has no on-chain price feed for trades"
      ]
@@ -45451,126 +47898,864 @@
     },
     {
      "symbol": "NVDA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on NVDA (perps are)"
      ]
     },
     {
      "symbol": "TSLA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on TSLA (perps are)"
      ]
     },
     {
      "symbol": "AAPL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on AAPL (perps are)"
      ]
     },
     {
      "symbol": "MSFT",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSFT has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMZN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMZN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "META",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "META has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "GOOGL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on GOOGL (perps are)"
      ]
     },
     {
      "symbol": "NFLX",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "NFLX has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "COIN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "COIN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MSTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "PLTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PLTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "HOOD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "HOOD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AVGO",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AVGO has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "TSM",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "TSM has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "ORCL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "ORCL has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MU",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MU has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "INTC",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "INTC has no on-chain price feed for trades"
      ]
@@ -45605,29 +48790,176 @@
     },
     {
      "symbol": "EURUSD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "EURUSD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "EURUSD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "EURUSD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "EURUSD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "EURUSD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "GBPUSD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GBPUSD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GBPUSD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GBPUSD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GBPUSD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "GBPUSD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "USDJPY",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USDJPY",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "USDJPY",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USDJPY",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "USDJPY",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "USDJPY has no on-chain price feed for trades"
      ]
     }
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "open": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)",
+   "manage": "Read signed base lots, entry, mark and P&L from the player trader.",
+   "close": "Reduce only at the bell.",
+   "direct": [
+    "PUMP",
+    "NVDA",
+    "TSLA",
+    "AAPL",
+    "MSFT",
+    "AMZN",
+    "META",
+    "GOOGL",
+    "NFLX",
+    "AMD",
+    "COIN",
+    "MSTR",
+    "PLTR",
+    "HOOD",
+    "AVGO",
+    "TSM",
+    "ORCL",
+    "MU",
+    "INTC",
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY"
+   ]
   },
   {
    "shapes": [
@@ -45725,14 +49057,11 @@
     "kBONK",
     "kPEPE",
     "kSHIB",
+    "PUMP",
     "WIF",
     "PENGU",
     "TRUMP",
-    "USELESS"
-   ],
-   "excluded": [
-    "PUMP",
-    "PIPPIN",
+    "USELESS",
     "NVDA",
     "TSLA",
     "AAPL",
@@ -45751,13 +49080,16 @@
     "ORCL",
     "MU",
     "INTC",
-    "GOLD",
-    "SILVER",
-    "WTIOIL",
-    "COPPER",
     "EURUSD",
     "GBPUSD",
     "USDJPY"
+   ],
+   "excluded": [
+    "PIPPIN",
+    "GOLD",
+    "SILVER",
+    "WTIOIL",
+    "COPPER"
    ],
    "status": "perp-partial",
    "exceptions": [],
@@ -46914,7 +50246,48 @@
     },
     {
      "symbol": "PUMP",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PUMP",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PUMP",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PUMP",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PUMP",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PUMP has no on-chain price feed for trades"
      ]
@@ -47104,126 +50477,864 @@
     },
     {
      "symbol": "NVDA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NVDA",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NVDA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on NVDA (perps are)"
      ]
     },
     {
      "symbol": "TSLA",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSLA",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSLA",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on TSLA (perps are)"
      ]
     },
     {
      "symbol": "AAPL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AAPL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AAPL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on AAPL (perps are)"
      ]
     },
     {
      "symbol": "MSFT",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSFT",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSFT",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSFT has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMZN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMZN",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMZN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMZN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "META",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "META",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "META",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "META has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "GOOGL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GOOGL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GOOGL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "predictions aren't open on GOOGL (perps are)"
      ]
     },
     {
      "symbol": "NFLX",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "NFLX",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "NFLX",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "NFLX has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AMD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AMD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AMD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AMD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "COIN",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "COIN",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "COIN",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "COIN has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MSTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MSTR",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MSTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MSTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "PLTR",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "PLTR",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "PLTR",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "PLTR has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "HOOD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "HOOD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "HOOD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "HOOD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "AVGO",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "AVGO",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "AVGO",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "AVGO has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "TSM",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "TSM",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "TSM",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "TSM has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "ORCL",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "ORCL",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "ORCL",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "ORCL has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "MU",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "MU",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "MU",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "MU has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "INTC",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "INTC",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "INTC",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "INTC has no on-chain price feed for trades"
      ]
@@ -47258,29 +51369,176 @@
     },
     {
      "symbol": "EURUSD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "EURUSD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "EURUSD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "EURUSD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "EURUSD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "EURUSD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "GBPUSD",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GBPUSD",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GBPUSD",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "GBPUSD",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "GBPUSD",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "GBPUSD has no on-chain price feed for trades"
      ]
     },
     {
      "symbol": "USDJPY",
-     "variants": [],
+     "variants": [
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USDJPY",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "USDJPY",
+        "side": "long",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      },
+      {
+       "call": {
+        "kind": "above",
+        "ticker": "USDJPY",
+        "side": "no",
+        "offsetBps": 0,
+        "why": "direction at the bell"
+       },
+       "replication": "approximate",
+       "sigma60Bps": 0,
+       "direct": true,
+       "route": {
+        "venue": "phoenix-perp",
+        "symbol": "USDJPY",
+        "side": "short",
+        "notionalUsd": 10,
+        "approx": true,
+        "basis": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)"
+       }
+      }
+     ],
      "reasons": [
       "USDJPY has no on-chain price feed for trades"
      ]
     }
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "open": "player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)",
+   "manage": "Read signed base lots, entry, mark and P&L from the player trader.",
+   "close": "Reduce only at the bell.",
+   "direct": [
+    "PUMP",
+    "NVDA",
+    "TSLA",
+    "AAPL",
+    "MSFT",
+    "AMZN",
+    "META",
+    "GOOGL",
+    "NFLX",
+    "AMD",
+    "COIN",
+    "MSTR",
+    "PLTR",
+    "HOOD",
+    "AVGO",
+    "TSM",
+    "ORCL",
+    "MU",
+    "INTC",
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY"
+   ]
   },
   {
    "shapes": [],
@@ -53041,10 +57299,7 @@
    "close": "Flatten the filled exposure when the call settles at its bell."
   },
   {
-   "shapes": [
-    "above",
-    "inside"
-   ],
+   "shapes": [],
    "id": "meme-tower",
    "name": "Meme Tower",
    "engine": "tower",
@@ -53082,96 +57337,17 @@
     "USELESS",
     "DOGE"
    ],
-   "status": "no-perp",
-   "exceptions": [],
-   "markets": [
-    {
-     "symbol": "FARTCOIN",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 8 s"
-     ]
-    },
-    {
-     "symbol": "kBONK",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 8 s"
-     ]
-    },
-    {
-     "symbol": "kPEPE",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 8 s"
-     ]
-    },
-    {
-     "symbol": "kSHIB",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 8 s"
-     ]
-    },
-    {
-     "symbol": "PUMP",
-     "variants": [],
-     "reasons": [
-      "PUMP has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "WIF",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 8 s"
-     ]
-    },
-    {
-     "symbol": "PENGU",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 8 s"
-     ]
-    },
-    {
-     "symbol": "TRUMP",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 8 s"
-     ]
-    },
-    {
-     "symbol": "PIPPIN",
-     "variants": [],
-     "reasons": [
-      "PIPPIN has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "USELESS",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 8 s"
-     ]
-    },
-    {
-     "symbol": "DOGE",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 8 s"
-     ]
-    }
+   "status": "quiz",
+   "exceptions": [
+    "Practice. No market position."
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "markets": [],
+   "open": "Practice. No market position.",
+   "manage": "—",
+   "close": "—"
   },
   {
-   "shapes": [
-    "above",
-    "inside"
-   ],
+   "shapes": [],
    "id": "stock-tower",
    "name": "Stock Tower",
    "engine": "tower",
@@ -53223,139 +57399,14 @@
     "MU",
     "INTC"
    ],
-   "status": "no-perp",
-   "exceptions": [],
-   "markets": [
-    {
-     "symbol": "NVDA",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on NVDA (perps are)"
-     ]
-    },
-    {
-     "symbol": "TSLA",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on TSLA (perps are)"
-     ]
-    },
-    {
-     "symbol": "AAPL",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on AAPL (perps are)"
-     ]
-    },
-    {
-     "symbol": "MSFT",
-     "variants": [],
-     "reasons": [
-      "MSFT has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "AMZN",
-     "variants": [],
-     "reasons": [
-      "AMZN has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "META",
-     "variants": [],
-     "reasons": [
-      "META has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "GOOGL",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on GOOGL (perps are)"
-     ]
-    },
-    {
-     "symbol": "NFLX",
-     "variants": [],
-     "reasons": [
-      "NFLX has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "AMD",
-     "variants": [],
-     "reasons": [
-      "AMD has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "COIN",
-     "variants": [],
-     "reasons": [
-      "COIN has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "MSTR",
-     "variants": [],
-     "reasons": [
-      "MSTR has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "PLTR",
-     "variants": [],
-     "reasons": [
-      "PLTR has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "HOOD",
-     "variants": [],
-     "reasons": [
-      "HOOD has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "AVGO",
-     "variants": [],
-     "reasons": [
-      "AVGO has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "TSM",
-     "variants": [],
-     "reasons": [
-      "TSM has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "ORCL",
-     "variants": [],
-     "reasons": [
-      "ORCL has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "MU",
-     "variants": [],
-     "reasons": [
-      "MU has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "INTC",
-     "variants": [],
-     "reasons": [
-      "INTC has no on-chain price feed for trades"
-     ]
-    }
+   "status": "quiz",
+   "exceptions": [
+    "Practice. No market position."
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "markets": [],
+   "open": "Practice. No market position.",
+   "manage": "—",
+   "close": "—"
   },
   {
    "shapes": [
@@ -54558,10 +58609,7 @@
    "close": "Flatten the filled exposure when the call settles at its bell."
   },
   {
-   "shapes": [
-    "above",
-    "inside"
-   ],
+   "shapes": [],
    "id": "sky-tower",
    "name": "Sky Tower",
    "engine": "tower",
@@ -54619,160 +58667,14 @@
     "RENDER",
     "ONDO"
    ],
-   "status": "no-perp",
-   "exceptions": [],
-   "markets": [
-    {
-     "symbol": "SOL",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "BTC",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "ETH",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "HYPE",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "SUI",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "XRP",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "DOGE",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "BNB",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "AVAX",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "LINK",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "NEAR",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "TAO",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "ZEC",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "JUP",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "ENA",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "LTC",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "ADA",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "AAVE",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "UNI",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "RENDER",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    },
-    {
-     "symbol": "ONDO",
-     "variants": [],
-     "reasons": [
-      "a trade runs 10 s to 60 min; this round is 6 s"
-     ]
-    }
+   "status": "quiz",
+   "exceptions": [
+    "Practice. No market position."
    ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "markets": [],
+   "open": "Practice. No market position.",
+   "manage": "—",
+   "close": "—"
   },
   {
    "shapes": [],
@@ -57283,10 +61185,7 @@
    "close": "Flatten the filled exposure when the call settles at its bell."
   },
   {
-   "shapes": [
-    "above",
-    "inside"
-   ],
+   "shapes": [],
    "id": "stock-roulette",
    "name": "Stock Roulette",
    "engine": "roulette",
@@ -57336,147 +61235,17 @@
     "MU",
     "INTC"
    ],
-   "status": "no-perp",
+   "status": "quiz",
    "exceptions": [
-    "Chips spread over separate slots have no single on-chain position"
+    "Practice. No market position."
    ],
-   "markets": [
-    {
-     "symbol": "NVDA",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on NVDA (perps are)"
-     ]
-    },
-    {
-     "symbol": "TSLA",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on TSLA (perps are)"
-     ]
-    },
-    {
-     "symbol": "AAPL",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on AAPL (perps are)"
-     ]
-    },
-    {
-     "symbol": "MSFT",
-     "variants": [],
-     "reasons": [
-      "MSFT has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "AMZN",
-     "variants": [],
-     "reasons": [
-      "AMZN has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "META",
-     "variants": [],
-     "reasons": [
-      "META has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "GOOGL",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on GOOGL (perps are)"
-     ]
-    },
-    {
-     "symbol": "NFLX",
-     "variants": [],
-     "reasons": [
-      "NFLX has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "AMD",
-     "variants": [],
-     "reasons": [
-      "AMD has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "COIN",
-     "variants": [],
-     "reasons": [
-      "COIN has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "MSTR",
-     "variants": [],
-     "reasons": [
-      "MSTR has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "PLTR",
-     "variants": [],
-     "reasons": [
-      "PLTR has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "HOOD",
-     "variants": [],
-     "reasons": [
-      "HOOD has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "AVGO",
-     "variants": [],
-     "reasons": [
-      "AVGO has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "TSM",
-     "variants": [],
-     "reasons": [
-      "TSM has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "ORCL",
-     "variants": [],
-     "reasons": [
-      "ORCL has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "MU",
-     "variants": [],
-     "reasons": [
-      "MU has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "INTC",
-     "variants": [],
-     "reasons": [
-      "INTC has no on-chain price feed for trades"
-     ]
-    }
-   ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "markets": [],
+   "open": "Practice. No market position.",
+   "manage": "—",
+   "close": "—"
   },
   {
-   "shapes": [
-    "above",
-    "inside"
-   ],
+   "shapes": [],
    "id": "gold-wheel",
    "name": "Gold Wheel",
    "engine": "roulette",
@@ -57498,43 +61267,14 @@
     "WTIOIL",
     "COPPER"
    ],
-   "status": "no-perp",
+   "status": "quiz",
    "exceptions": [
-    "Chips spread over separate slots have no single on-chain position"
+    "Practice. No market position."
    ],
-   "markets": [
-    {
-     "symbol": "GOLD",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on XAU (perps are)"
-     ]
-    },
-    {
-     "symbol": "SILVER",
-     "variants": [],
-     "reasons": [
-      "predictions aren't open on XAG (perps are)"
-     ]
-    },
-    {
-     "symbol": "WTIOIL",
-     "variants": [],
-     "reasons": [
-      "WTIOIL has no on-chain price feed for trades"
-     ]
-    },
-    {
-     "symbol": "COPPER",
-     "variants": [],
-     "reasons": [
-      "COPPER has no on-chain price feed for trades"
-     ]
-    }
-   ],
-   "open": "At start_trade with a valid desk quote. Band delta starts flat.",
-   "manage": "Read position size, mark and unrealised P&L. Rebalance band delta as the mark changes.",
-   "close": "Flatten the filled exposure when the call settles at its bell."
+   "markets": [],
+   "open": "Practice. No market position.",
+   "manage": "—",
+   "close": "—"
   },
   {
    "shapes": [

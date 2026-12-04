@@ -21,6 +21,10 @@ import { MINTS } from './venues/jupiter-perps.ts';
 import { routeWithBook, type Route } from './venues/route.ts';
 
 const file = (path: string) => new URL(path, import.meta.url);
+/** Up/down and touch engines whose call can be a direct directional leg when the desk cannot quote the market. */
+const DIRECT_ENGINES = new Set(['updown', 'touch']);
+const DESK_CLOSED = /predictions aren't open on|has no on-chain price feed for trades/;
+const DIRECT_BASIS = 'player-signed directional Phoenix leg: long for ends above, short for ends below (the desk cannot quote this market)';
 if (process.argv.includes('--table-only')) {
   writeTable(JSON.parse(readFileSync(file('../../docs/proof/game-perps.json'), 'utf8')));
   process.exit(0);
@@ -112,9 +116,9 @@ const trending = (await Promise.all(['1h', '24h'].map(async window => {
 }))).flat().filter(t => isPump(t) && t.usdPrice && clean(t));
 type PerpLeg = Exclude<Route, { venue: 'paper' | 'jupiter-spot' | 'jupiter-prediction' }>;
 type Replication = 'exact' | 'approximate';
-type MarketCoverage = { symbol: string; reasons: string[]; variants: { call: TradeCall; route: PerpLeg; sigma60Bps: number; replication?: Replication }[] };
+type MarketCoverage = { symbol: string; reasons: string[]; variants: { call: TradeCall; route: PerpLeg; sigma60Bps: number; replication?: Replication; direct?: boolean }[] };
 type GameCoverage = { id: string; name: string; engine: string; shapes: string[]; settings: GameDef['p']; secs: number; stakeUsd: number;
-  rehearsal?: PlannedLeg[]; multiLeg?: boolean; pool: string[]; eligible: string[]; excluded: string[]; status: string; exceptions: string[]; markets: MarketCoverage[]; open: string; manage: string; close: string };
+  rehearsal?: PlannedLeg[]; multiLeg?: boolean; direct?: string[]; pool: string[]; eligible: string[]; excluded: string[]; status: string; exceptions: string[]; markets: MarketCoverage[]; open: string; manage: string; close: string };
 const games: GameCoverage[] = [];
 for (const game of GAMES) {
   const secs = Number(game.p?.roundSecs ?? game.p?.floorSecs ?? game.secs);
@@ -166,6 +170,7 @@ console.log(games.length, counts);
 
 function publishEligibility(games: GameCoverage[]) {
   writeFileSync(file('../../app/src/games/perp-markets.json'), JSON.stringify(Object.fromEntries(games.map(g => [g.id, g.eligible])), null, 1) + '\n');
+  writeFileSync(file('../../app/src/games/perp-direct.json'), JSON.stringify(Object.fromEntries(games.filter(g => g.direct?.length).map(g => [g.id, g.direct])), null, 1) + '\n');
 }
 function coverageCounts(games: GameCoverage[]) {
   return { ...Object.fromEntries(['perp', 'perp-partial', 'quiz', 'no-perp'].map(s => [s, games.filter(g => g.status === s).length])),
@@ -179,6 +184,25 @@ function updatePlans(games: GameCoverage[], venue: { symbol: string; status: str
       v.replication ??= v.call.approx || v.call.kind !== 'perp' || g.engine === 'ko' ? 'approximate' : 'exact';
     if (isQuiz(g)) {
       Object.assign(g, { status: 'quiz', pool: g.pool, eligible: [], excluded: g.pool, markets: [], shapes: [], exceptions: [QUIZ_LABEL], open: QUIZ_LABEL, manage: '—', close: '—' });
+      continue;
+    }
+    if (DIRECT_ENGINES.has(g.engine)) {
+      // The desk quotes predictions only where they are open; a stock or FX up/down call can still be a player-signed
+      // directional Phoenix leg, long for 'ends above' and short for 'ends below', closed reduce-only at the bell.
+      for (const market of g.markets) {
+        if (market.variants.length || !available.has(market.symbol) || !market.reasons.some(r => DESK_CLOSED.test(r))) continue;
+        for (const call of calls(game, market.symbol).filter(c => c.kind === 'above')) {
+          const side = call.side === 'yes' ? 'long' as const : 'short' as const;
+          if (market.variants.some(v => v.route.venue === 'phoenix-perp' && v.route.side === side)) continue;
+          market.variants.push({ call, replication: 'approximate', sigma60Bps: 0, direct: true,
+            route: { venue: 'phoenix-perp', symbol: market.symbol, side, notionalUsd: g.stakeUsd, approx: true, basis: DIRECT_BASIS } });
+        }
+      }
+      g.eligible = g.markets.filter(m => m.variants.length).map(m => m.symbol);
+      g.excluded = g.pool.filter(s => !g.eligible.includes(s));
+      g.direct = g.markets.filter(m => m.variants.some(v => v.direct)).map(m => m.symbol);
+      g.status = g.eligible.length === 0 ? 'no-perp' : g.excluded.length ? 'perp-partial' : 'perp';
+      if (g.direct.length) Object.assign(g, { open: DIRECT_BASIS, manage: 'Read signed base lots, entry, mark and P&L from the player trader.', close: 'Reduce only at the bell.' });
       continue;
     }
     if (!LEG_ENGINES.has(g.engine)) continue;
@@ -219,7 +243,7 @@ function writeTable({ games, asOf, deskSlot }: { games: GameCoverage[]; asOf: st
    const variants = g.markets.flatMap(m => m.variants);
    const exceptions = [...new Set(g.exceptions.map(s => s.replaceAll("\\'", "'").replace('${mine.length}', 'multi')))];
    const shapes = g.shapes.join(', ') || exceptions[0] || 'No matching call';
-   const venues = [...new Set(variants.map(v => v.route.venue + (v.call.kind === 'above' ? ' (delta)' : '')))].join(', ');
+   const venues = [...new Set(variants.map(v => v.route.venue + (v.direct ? ' (direct leg)' : v.call.kind === 'above' ? ' (delta)' : '')))].join(', ');
    return '| ' + [g.name, g.engine, shapes, venues || '—', [...new Set(variants.map(v => v.replication))].join(', ') || '—', g.status, g.eligible.join(', ') || '—', g.excluded.join(', ') || '—'].join(' | ') + ' |';
  });
  const eligible = games.filter(g => g.eligible.length);

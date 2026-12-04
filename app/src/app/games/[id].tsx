@@ -10,6 +10,7 @@ import { usePractice, type GameRun } from '@/chain/practice';
 import { errText } from '@/chain/useChain';
 import { REAL_MONEY, IS_MAINNET } from '@/chain/client';
 import eligibility from '@/games/perp-markets.json';
+import directMarkets from '@/games/perp-direct.json';
 import { QUIZ_LABEL, isQuiz } from '@/games/types';
 import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
@@ -17,7 +18,7 @@ import { useFeed, useInfo } from '@/games/feed';
 import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, type GameApi, type Line, type Phase } from '@/games/kit';
 import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
 import { useWallet } from '@/chain/wallet';
-import { LEG_ENGINES, realBoard, smallestWeight, type PerpPlan } from '@/games/kit/perp-plan';
+import { LEG_ENGINES, directional, realBoard, smallestWeight, type PerpPlan } from '@/games/kit/perp-plan';
 import { startVenue, restoreVenue, finishVenue, observeVenue, currentVenue, fetchMinStake } from '@/games/kit/venue-round';
 import { TradeStrip, VenueStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
@@ -29,6 +30,8 @@ import { C, FONT, S } from '@/ui/tokens';
 
 const perpMode = REAL_MONEY || (!IS_MAINNET && process.env.EXPO_PUBLIC_CLASHY_PERP_MODE === '1');
 const eligibleById: Record<string, string[]> = eligibility;
+/** Markets the desk cannot quote but Phoenix lists on cross margin: the call opens a player-signed directional leg. */
+const directById: Record<string, string[]> = directMarkets;
 const back = () => (router.canGoBack() ? router.back() : router.replace('/games' as Href));
 type Result = { run: GameRun; verdict: string };
 
@@ -51,9 +54,11 @@ export default function GameScreen() {
   // Real mode, player-signed legs: the smallest stake at which the worst lineup this game can deal is at least one lot per leg.
   const [minReal, setMinReal] = useState<number | null>(null);
   useEffect(() => {
-    const pool = def && eligibleById[def.id];
-    if (!perpMode || !def || !LEG_ENGINES.has(def.engine) || !pool?.length) return;
-    const weight = smallestWeight(def, pool);
+    const direct = def ? directById[def.id] : undefined;
+    const pool = def && (LEG_ENGINES.has(def.engine) ? eligibleById[def.id] : direct);
+    if (!perpMode || !def || !pool?.length) return;
+    // A direct call is one leg carrying the whole stake.
+    const weight = LEG_ENGINES.has(def.engine) ? smallestWeight(def, pool) : 1;
     let live = true;
     fetchMinStake(pool.map(symbol => ({ symbol, weight }))).then(min => { if (live) setMinReal(min); }).catch(e => { if (live) setErr(errText(e)); });
     return () => { live = false; };
@@ -116,6 +121,10 @@ export default function GameScreen() {
       // the round's real trade, in the background: it never blocks or fails the game
       if (call?.kind === 'legs') {
         openLegs(call, endsAt!);
+        return true;
+      }
+      if (perpMode && endsAt && call?.kind === 'above' && directById[def.id]?.includes(call.ticker)) {
+        openLegs(directional(call.ticker, call.side === 'yes' ? 'long' : 'short', 'approximate'), endsAt);
         return true;
       }
       const allowed = def && eligibleById[def.id];
