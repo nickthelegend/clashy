@@ -15,7 +15,7 @@ import { insideDelta } from '../scripts/venues/route.ts';
 const dir = process.env.PHOENIX_FORK_DIR;
 const pause = (ms: number) => new Promise(ok => setTimeout(ok, ms));
 const output = new URL('../../docs/proof/games/', import.meta.url);
-const detail = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/https?:\/\/\S+/g, '[endpoint omitted]');
+const detail = (e: unknown) => (e instanceof Error ? e.message : typeof e === 'object' && e ? JSON.stringify(e, (_k, v) => typeof v === 'bigint' ? v.toString() : v) : String(e)).replace(/https?:\/\/\S+/g, '[endpoint omitted]');
 const load = (name: string) => JSON.parse(fs.readFileSync(path.join(dir!, name), 'utf8'));
 const freshSigner = (name: string) => Keypair.fromSecretKey(Uint8Array.from(load(name)));
 const fork = new Connection('http://127.0.0.1:8960', 'confirmed');
