@@ -11,7 +11,7 @@ import { Image } from 'expo-image';
 import { useChain } from '@/chain/useChain';
 import { ClayLoop, type ClayName } from '@/ui/clay';
 import { AVATARS, Btn, ErrorLine, Row, Txt, Wordmark } from '@/ui/kit';
-import { useDeskColumn } from '@/ui/layout';
+import { useDeskColumn, useLayout } from '@/ui/layout';
 import { C, F, FONT, S } from '@/ui/tokens';
 import { Sprite } from '@/ui/sprite';
 
@@ -92,10 +92,13 @@ function NameStep({ onDone }: { onDone: () => void }) {
 
 export default function Welcome() {
   const insets = useSafeAreaInsets();
-  const col = useDeskColumn(1000);
-  const { width } = useWindowDimensions();
-  const w = Math.min(width, 1000);
+  const col = useDeskColumn(880);
+  const { desk } = useLayout();
+  const { width, height } = useWindowDimensions();
+  const w = Math.min(width, 880);
   const spread = w >= 760;
+  // The 9:16 clip fits the window height (header, dots and button take about 230 px), a little larger on desktop.
+  const artW = Math.round(Math.max(160, Math.min(w - 80, desk ? 380 : 270, (height - insets.top - insets.bottom - 230) * 9 / 16)));
   const params = useLocalSearchParams<{ step?: string }>();
   const [i, setI] = useState(0);
   const [naming, setNaming] = useState(params.step === 'name');
@@ -114,7 +117,7 @@ export default function Welcome() {
         <Wordmark height={22} />
         {naming ? null : <Pressable onPress={() => setNaming(true)} hitSlop={10}><Txt v="small" color={C.ink}>Skip</Txt></Pressable>}
       </Row>
-      {naming ? <View style={{ flex: 1, justifyContent: 'center' }}><NameStep onDone={finish} /></View> : (
+      {naming ? <View style={{ flex: 1, justifyContent: 'center', width: '100%', maxWidth: 460, alignSelf: 'center' }}><NameStep onDone={finish} /></View> : (
         <>
           <FlatList
             ref={list}
@@ -127,7 +130,7 @@ export default function Welcome() {
             getItemLayout={(_, k) => ({ length: w, offset: w * k, index: k })}
             renderItem={({ item }) => (
               <View style={{ width: w, flexDirection: spread ? 'row' : 'column', gap: spread ? 50 : 0, paddingHorizontal: S.gutter, justifyContent: 'center', alignItems: 'center' }}>
-                <ClayLoop name={item.loop} width={Math.min(w - 80, 270)} height={Math.min(w - 80, 270) * (16 / 9)} cover={!!item.fill} style={{ borderRadius: 32 }} />
+                <ClayLoop name={item.loop} width={artW} height={artW * (16 / 9)} cover={!!item.fill} style={{ borderRadius: 32 }} />
                 <View style={{ maxWidth: spread ? 380 : undefined, alignItems: 'center' }}><Txt v="title" style={{ marginTop: 24, fontSize: 30, textAlign: 'center' }}>{item.title}</Txt>
                 <Txt v="body" color="#B9B9C2" style={{ marginTop: 10, textAlign: 'center', lineHeight: 21, maxWidth: 330 }}>{item.body}</Txt></View>
               </View>
@@ -136,7 +139,7 @@ export default function Welcome() {
           <Row style={{ gap: 6, justifyContent: 'center', marginBottom: 18 }}>
             {SLIDES.map((s, k) => <View key={s.title} style={{ width: k === i ? 22 : 6, height: 6, borderRadius: 3, backgroundColor: k === i ? C.ink : '#333' }} />)}
           </Row>
-          <View style={{ paddingHorizontal: S.gutter }}>
+          <View style={{ paddingHorizontal: S.gutter, width: '100%', maxWidth: 460, alignSelf: 'center' }}>
             <Btn title={i < SLIDES.length - 1 ? 'Next' : 'Get started'} kind="white" onPress={next} />
           </View>
         </>

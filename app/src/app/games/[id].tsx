@@ -4,7 +4,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePractice, type GameRun } from '@/chain/practice';
 import { errText } from '@/chain/useChain';
@@ -23,7 +23,7 @@ import { startVenue, restoreVenue, finishVenue, observeVenue, currentVenue, fetc
 import { TradeStrip, VenueStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
-import { useDeskColumn } from '@/ui/layout';
+import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { PaperBadge } from '@/ui/practice-kit';
 import { C, FONT, S } from '@/ui/tokens';
 
@@ -45,8 +45,8 @@ export default function GameScreen() {
   }, [def]);
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
-  const { width } = useWindowDimensions();
-  const chartW = Math.min(width, 720) - 2 * S.gutter;
+  const column = useColumnWidth(720);
+  const chartW = column - 2 * S.gutter;
   const pr = usePractice();
   const feed = useFeed();
   const { info } = useInfo();

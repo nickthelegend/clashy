@@ -82,7 +82,8 @@ export default function TabsLayout() {
         <Tabs style={{ flex: 1, flexDirection: 'row', backgroundColor: C.bg }}>
           <Sidebar collapsed={collapsed} onToggle={toggle} />
           <View style={{ flex: 1, minWidth: 0 }}><TabFade><TabSlot style={{ flex: 1 }} /></TabFade></View>
-          {wide ? <RightRail /> : null}
+          {/* Chats uses the room for its second pane instead of the rail. */}
+          {wide && !path.startsWith('/chats') ? <RightRail /> : null}
           {routes}
         </Tabs>
       </>
