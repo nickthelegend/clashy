@@ -3,6 +3,9 @@ import fs from 'node:fs';
 import { Keypair, type TransactionInstruction } from '@solana/web3.js';
 import * as V from '../phoenix/venue.ts';
 
+/** The stakes the app offers (app/src/games/kit/ui.tsx STAKES). */
+const STAKES = [5, 10, 25, 100];
+
 export function groups(report: any) {
   const grouped = new Map<string, any>();
   for (const game of report.games) {
@@ -15,7 +18,7 @@ export function groups(report: any) {
         const secs = game.engine === 'royale' ? measured : game.secs;
         const variant = game.markets.find((m: any) => m.symbol === leg.symbol).variants.find((v: any) => v.call.side === leg.side);
         grouped.set(id, { ...variant, id, engine: game.engine, games: [game.id], secs, stakeUsd: game.stakeUsd,
-          index: i, count: game.rehearsal.length, replication: leg.replication, route: { ...variant.route, notionalUsd: game.stakeUsd * leg.weight },
+          index: i, count: game.rehearsal.length, replication: leg.replication, weight: leg.weight, route: { ...variant.route, notionalUsd: game.stakeUsd * leg.weight },
           window: game.engine === 'royale' ? i + 1 : undefined, betweenWindows: win - measured,
           cutEvery: game.engine === 'elim' ? Number(game.settings.every) : undefined,
           lineup: game.engine === 'elim' ? game.eligible.slice(0, Math.min(game.eligible.length, Number(game.settings.n))) : undefined });
@@ -37,7 +40,27 @@ export async function prepareGames(report: any, builder: string, swap: (ix: Tran
   const selection = process.env.CLASHY_GAME_IDS?.split(',');
   const runs = groups(report).filter(run => !selection || run.games.some((id: string) => selection.includes(id)));
   const instructions: Record<string, TransactionInstruction[]> = {};
+  // Real mode refuses a stake that leaves any leg under one lot, so a basket is proven at the app's own minimum:
+  // the smallest offered stake at which every leg is at least one lot at the live mark.
+  const minimums = new Map<string, { minStakeUsd: number; stakeUsd: number | null }>();
   for (const run of runs) {
+    if (run.weight === undefined || run.engine === 'royale') continue;
+    const game = report.games.find((g: any) => g.id === run.games[0]);
+    if (!minimums.has(game.id)) {
+      const { minStakeUsd } = await V.minStake(game.rehearsal.map((l: any) => ({ symbol: l.symbol, weight: l.weight })));
+      minimums.set(game.id, { minStakeUsd, stakeUsd: STAKES.find(s => s >= Math.max(game.stakeUsd, minStakeUsd)) ?? null });
+    }
+    const m = minimums.get(game.id)!;
+    run.minRealStakeUsd = m.minStakeUsd;
+    if (m.stakeUsd === null) { run.skipped = `Real money needs $${m.minStakeUsd} for one lot per leg, above the largest offered stake`; continue; }
+    if (m.stakeUsd !== run.stakeUsd) {
+      run.defaultStakeUsd = run.stakeUsd;
+      run.stakeUsd = m.stakeUsd;
+      run.route = { ...run.route, notionalUsd: m.stakeUsd * run.weight };
+    }
+  }
+  for (const run of runs) {
+    if (run.skipped) continue;
     if (!run.route.venue.startsWith('phoenix-')) continue;
     const player = Keypair.generate();
     fs.writeFileSync(run.id + '.fork-key', JSON.stringify([...player.secretKey]), { mode: 0o600, flag: 'wx' });

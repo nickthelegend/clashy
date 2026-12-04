@@ -22,7 +22,10 @@ const fork = new Connection('http://127.0.0.1:8960', 'confirmed');
 
 function evidence(run: any) {
   return { replication: run.replication ?? (run.route.approx || run.call.kind !== 'perp' ? 'approximate' : 'exact'), time: new Date().toISOString(), sharedRun: run.id, engine: run.engine,
-    durationSeconds: run.secs, stakeUsd: run.stakeUsd, call: run.call, venue: run.route.venue,
+    durationSeconds: run.secs, stakeUsd: run.stakeUsd,
+    ...(run.defaultStakeUsd ? { defaultStakeUsd: run.defaultStakeUsd, minRealStakeUsd: run.minRealStakeUsd,
+      stakeReason: 'Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum' } : {}),
+    call: run.call, venue: run.route.venue,
     market: run.route.symbol, side: run.route.side ?? 'dynamic', notionalUsd: run.route.notionalUsd ?? 0,
     open: null, position: null, close: null, realisedPnlUsd: null, status: 'failed' };
 }
