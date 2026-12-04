@@ -591,6 +591,19 @@ const server = http.createServer(async (req, res) => {
       return res.end(JSON.stringify({ error: (e as Error).message.replace(/https?:\/\/\S+/g, '[endpoint omitted]') }));
     }
   }
+  if (url.pathname === '/min-stake' && req.method === 'GET') {
+    try {
+      const legs = (url.searchParams.get('legs') ?? '').split(',').filter(Boolean).map(part => {
+        const [symbol, weight] = part.split(':');
+        return { symbol: symbol!, weight: Number(weight) };
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      return res.end(JSON.stringify(await phx.minStake(legs)));
+    } catch (e) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: (e as Error).message.replace(/https?:\/\/\S+/g, '[endpoint omitted]') }));
+    }
+  }
   if (url.pathname === '/game-leg' && req.method === 'GET') {
     try {
       const target = gameFork ?? conn;

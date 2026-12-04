@@ -172,7 +172,7 @@ export const Note = ({ children, center }: { children: ReactNode; center?: boole
 
 /** The stake chips (practice money). */
 export const STAKES = [5, 10, 25, 100] as const;
-export function StakeRow({ value, onChange, balance, disabled }: { value: number; onChange: (n: number) => void; balance: number; disabled?: boolean }) {
+export function StakeRow({ value, onChange, balance, disabled, minReal }: { value: number; onChange: (n: number) => void; balance: number; disabled?: boolean; minReal?: number | null }) {
   return (
     <TourTarget id="g-stake">
       <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
@@ -182,7 +182,7 @@ export function StakeRow({ value, onChange, balance, disabled }: { value: number
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {STAKES.map((s) => {
           const on = s === value;
-          const short = s > balance;
+          const short = s > balance || (!!minReal && s < minReal);
           return (
             <Pressable key={s} onPress={() => { Haptics.selectionAsync(); onChange(s); }} disabled={disabled || short} accessibilityRole="button" accessibilityState={{ selected: on, disabled: disabled || short }} accessibilityLabel={`Stake $${s}`}
               style={({ pressed }) => ({ flex: 1, height: GS.h.stake, borderRadius: 22, backgroundColor: on ? C.ink : GT.stake, alignItems: 'center', justifyContent: 'center', opacity: short ? 0.35 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
@@ -191,6 +191,7 @@ export function StakeRow({ value, onChange, balance, disabled }: { value: number
           );
         })}
       </View>
+      {minReal ? <Txt v="small" style={{ marginTop: 6 }}>{`Real money from $${minReal}: every leg must be at least one venue lot.`}</Txt> : null}
     </TourTarget>
   );
 }

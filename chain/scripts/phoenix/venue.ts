@@ -137,6 +137,20 @@ export async function lotsFor(symbol: string, notionalUsd: number): Promise<{ lo
   return { lots, baseUnits: baseLotsToBaseUnits(lots, m.baseLotsDecimals) as number, market: m };
 }
 
+/** The smallest whole-dollar stake at which every leg (stake × weight) is at least one base lot at the live mark,
+ *  with 3% headroom for the mark moving before the order lands. */
+export async function minStake(legs: { symbol: string; weight: number }[]) {
+  if (!legs.length) throw new Error('no legs');
+  const rows = await Promise.all(legs.map(async l => {
+    if (!(l.weight > 0 && l.weight <= 1)) throw new Error('leg weight must be in (0, 1]');
+    const m = await marketOf(l.symbol);
+    if (!(m.markPrice && m.markPrice > 0)) throw new Error(`Phoenix ${m.market} has no mark price`);
+    const oneLotUsd = m.markPrice * 10 ** -m.baseLotsDecimals;
+    return { symbol: m.market, weight: l.weight, oneLotUsd, minStakeUsd: Math.ceil(oneLotUsd * 1.03 / l.weight) };
+  }));
+  return { minStakeUsd: Math.max(...rows.map(r => r.minStakeUsd)), legs: rows };
+}
+
 /** Phoenix Flight, the builder-code proxy program (wraps Phoenix orders routed with a builder). */
 export const FLIGHT_PROGRAM = new PublicKey('F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W');
 const ALLOWED = new Set([PROGRAM.toBase58(), FLIGHT_PROGRAM.toBase58(), 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',

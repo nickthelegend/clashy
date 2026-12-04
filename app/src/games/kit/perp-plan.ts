@@ -17,6 +17,16 @@ export function directional(symbol: string, side: PerpLeg['side'], replication: 
   return { kind: 'legs', legs: [{ symbol, side, weight: 1, replication }] };
 }
 
+/** The smallest leg weight a game can deal, for the real-mode minimum stake shown before the board exists. */
+export function smallestWeight(game: GameDef, pool: string[]): number {
+  const p = game.p ?? {};
+  const clamp = (v: unknown, lo: number, hi: number, d: number) => Math.min(hi, Math.max(lo, Number.isFinite(Number(v)) ? Math.round(Number(v)) : d));
+  if (game.engine === 'draft') { const n = clamp(p.n, 4, 9, 6); return 0.5 / clamp(p.k, 1, Math.floor(n / 2), Math.min(3, Math.floor(n / 2))); }
+  if (game.engine === 'picks') return 1 / Math.min(clamp(p.n, 2, 5, 5), Math.max(1, pool.length));
+  if (['race', 'leader', 'elim'].includes(game.engine)) return 0.5;
+  return 1;
+}
+
 // Retain complete matchups. A draft needs two disjoint baskets before a board can be dealt.
 export function realBoard(game: GameDef, eligible: string[]): GameDef | null {
   const p = { ...game.p };

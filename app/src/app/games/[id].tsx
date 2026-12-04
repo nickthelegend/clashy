@@ -14,11 +14,11 @@ import { QUIZ_ENGINES, QUIZ_LABEL } from '@/games/types';
 import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
 import { useFeed, useInfo } from '@/games/feed';
-import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, type GameApi, type Line, type Phase } from '@/games/kit';
+import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, type GameApi, type Line, type Phase } from '@/games/kit';
 import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
 import { useWallet } from '@/chain/wallet';
-import { LEG_ENGINES, realBoard, type PerpPlan } from '@/games/kit/perp-plan';
-import { startVenue, restoreVenue, finishVenue, observeVenue, currentVenue } from '@/games/kit/venue-round';
+import { LEG_ENGINES, realBoard, smallestWeight, type PerpPlan } from '@/games/kit/perp-plan';
+import { startVenue, restoreVenue, finishVenue, observeVenue, currentVenue, fetchMinStake } from '@/games/kit/venue-round';
 import { TradeStrip, VenueStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
@@ -48,6 +48,17 @@ export default function GameScreen() {
   const feed = useFeed();
   const { info } = useInfo();
   const [stake, setStake] = useState(10);
+  // Real mode, player-signed legs: the smallest stake at which the worst lineup this game can deal is at least one lot per leg.
+  const [minReal, setMinReal] = useState<number | null>(null);
+  useEffect(() => {
+    const pool = def && eligibleById[def.id];
+    if (!perpMode || !def || !LEG_ENGINES.has(def.engine) || !pool?.length) return;
+    const weight = smallestWeight(def, pool);
+    let live = true;
+    fetchMinStake(pool.map(symbol => ({ symbol, weight }))).then(min => { if (live) setMinReal(min); }).catch(e => { if (live) setErr(errText(e)); });
+    return () => { live = false; };
+  }, [def]);
+  useEffect(() => { if (minReal && stake < minReal) setStake(STAKES.find(s => s >= minReal) ?? stake); }, [minReal]); // eslint-disable-line react-hooks/exhaustive-deps
   const [phase, setPhase] = useState<Phase>('setup');
   const [round, setRound] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -82,7 +93,16 @@ export default function GameScreen() {
       return;
     }
     setVenueId(rid);
-    void startVenue(signer, rid, def.id, plan, stake, end, window).catch(e => setErr(errText(e)));
+    void (async () => {
+      // Refuse a stake that leaves any leg of this exact lineup under one venue lot; the round stays practice.
+      const min = await fetchMinStake(plan.legs.map(l => ({ symbol: l.symbol, weight: l.weight })));
+      if (stake < min) {
+        setVenueId(null);
+        gt.start({ kind: 'none', why: `Real money needs at least $${min} for this lineup, so every leg is one venue lot. This round uses practice money.` }, stake, 0, 0);
+        return;
+      }
+      await startVenue(signer, rid, def.id, plan, stake, end, window);
+    })().catch(e => setErr(errText(e)));
   };
   useScreenTour(def ? `game:${def.id}` : 'game:none', !!def && pr.ready);
 
@@ -147,7 +167,7 @@ export default function GameScreen() {
   const api: GameApi = {
     def: engineDef!, feed, info, stake, balance, phase, busy, round, width: chartW,
     begin, end, abandon, openLegs, fail: setErr,
-    stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} />,
+    stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} minReal={minReal} />,
   };
   const history = (pr.book?.games ?? []).filter((x) => x.gameId === def.id && x.result !== 'abandoned').slice(0, 20);
   const wins = history.filter((x) => x.result === 'won').length;

@@ -42,6 +42,15 @@ async function read<T>(wallet: WalletSigner, leg: VenueLeg, action: 'open' | 'cl
   return data as T;
 }
 
+/** Real mode: the smallest stake at which every leg is at least one venue lot (the venue's own lot size and mark). */
+export async function fetchMinStake(legs: { symbol: string; weight: number }[]): Promise<number> {
+  const query = legs.map(l => `${encodeURIComponent(l.symbol)}:${l.weight}`).join(',');
+  const response = await fetch(NET.phoenix + '/min-stake?legs=' + query, { signal: AbortSignal.timeout(8000) });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error ?? 'Minimum stake read failed');
+  return data.minStakeUsd as number;
+}
+
 async function manage(wallet: WalletSigner, round: VenueRound) {
   const key = memoKey(wallet);
   if (running.has(key)) return;
