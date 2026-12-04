@@ -9,19 +9,19 @@ import { usePractice } from '@/chain/practice';
 import { GAMES } from '@/games/catalog';
 import { useFeed } from '@/games/feed';
 import { BalancePill, CategoryChips, GameCard, GameChip, HotCard } from '@/games/kit';
-import { CATEGORIES, QUIZ_ENGINES, type Category, type GameDef } from '@/games/types';
+import { CATEGORIES, isQuiz, type Category, type GameDef } from '@/games/types';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { BackBtn, Row, SearchBar, Txt } from '@/ui/kit';
 import { C, FONT, S } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/arena' as Href));
-const HOT = GAMES.filter((g) => g.badge === 'Hot' && !QUIZ_ENGINES.has(g.engine));
+const HOT = GAMES.filter((g) => g.badge === 'Hot' && !isQuiz(g));
 /** How many games a category shelf shows before See all. */
 const SHELF = 10;
 /** A shelf's games: the ones not already in the Hot carousel first, and one per game type before any repeats, so a
  *  row never shows the same art twice in a row. */
 const shelves = [...CATEGORIES, { key: 'quiz' as const, label: 'Quiz' }];
-const shelfKey = (g: GameDef) => QUIZ_ENGINES.has(g.engine) ? 'quiz' : g.cat;
+const shelfKey = (g: GameDef) => isQuiz(g) ? 'quiz' : g.cat;
 function shelfOf(cat: Category | 'quiz'): GameDef[] {
   const games = GAMES.filter((g) => shelfKey(g) === cat).sort((a, b) => Number(a.badge === 'Hot') - Number(b.badge === 'Hot'));
   const seen = new Set<string>();

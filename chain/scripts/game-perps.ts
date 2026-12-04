@@ -10,7 +10,7 @@ const { poolOf, fallbackSigma } = requireApp('../../app/src/games/pools.ts') as 
 const { evenBand, evenMove, rouletteTable } = requireApp('../../app/src/games/odds.ts') as typeof import('../../app/src/games/odds.ts');
 import type { TradeCall } from '../../app/src/games/kit/trade-call.ts';
 import type { PerpLeg as PlannedLeg } from '../../app/src/games/kit/perp-plan.ts';
-const { QUIZ_ENGINES, QUIZ_LABEL } = requireApp('../../app/src/games/types.ts') as typeof import('../../app/src/games/types.ts');
+const { QUIZ_LABEL, isQuiz } = requireApp('../../app/src/games/types.ts') as typeof import('../../app/src/games/types.ts');
 const { LEG_ENGINES, realBoard, paired, directional } = requireApp('../../app/src/games/kit/perp-plan.ts') as typeof import('../../app/src/games/kit/perp-plan.ts');
 import type { GameDef } from '../../app/src/games/types.ts';
 const { perp, above, inside, quote, TRADE_MARKETS } = requireApp('../../app/src/games/kit/trade-call.ts') as typeof import('../../app/src/games/kit/trade-call.ts');
@@ -177,7 +177,7 @@ function updatePlans(games: GameCoverage[], venue: { symbol: string; status: str
     const game = GAMES.find(item => item.id === g.id)!;
     for (const market of g.markets) for (const v of market.variants)
       v.replication ??= v.call.approx || v.call.kind !== 'perp' || g.engine === 'ko' ? 'approximate' : 'exact';
-    if (QUIZ_ENGINES.has(g.engine)) {
+    if (isQuiz(g)) {
       Object.assign(g, { status: 'quiz', pool: g.pool, eligible: [], excluded: g.pool, markets: [], shapes: [], exceptions: [QUIZ_LABEL], open: QUIZ_LABEL, manage: '—', close: '—' });
       continue;
     }

@@ -20,7 +20,7 @@ import { ART, ErrorLine, LiveDot, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 import { TourScroll, TourTarget, useTourScroll } from '@/tour';
 import { ENGINE_ART } from '@/games/art';
-import { QUIZ_ENGINES, QUIZ_LABEL } from '@/games/types';
+import { QUIZ_LABEL, isQuiz } from '@/games/types';
 import { GameCard } from '@/games/kit';
 import { GAMES } from '@/games/catalog';
 
@@ -233,7 +233,7 @@ export default function Play() {
       <Head title="Quiz" />
       <Txt v="small">{QUIZ_LABEL}</Txt>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
-        {GAMES.filter(g => QUIZ_ENGINES.has(g.engine)).slice(0, 6).map(g => <GameCard key={g.id} g={g} w={160} />)}
+        {GAMES.filter(g => isQuiz(g)).slice(0, 6).map(g => <GameCard key={g.id} g={g} w={160} />)}
       </ScrollView>
       <Pressable accessibilityRole="button" onPress={go('/games?shelf=quiz')} style={{ minHeight: 44, justifyContent: 'center' }}>
         <Txt v="label" color={C.brandSoft}>See all quiz games ›</Txt>
