@@ -1,7 +1,7 @@
 {
   "game": "vol-volley",
   "replication": "approximate",
-  "time": "2026-12-03T17:19:59.262Z",
+  "time": "2026-12-04T00:10:04.576Z",
   "sharedRun": "vol-volley",
   "engine": "range",
   "durationSeconds": 60,
@@ -24,23 +24,23 @@
     "lots": "0",
     "size": 0,
     "entry": null,
-    "mark": 0.08213,
+    "mark": 0.08127,
     "unrealisedPnlUsd": 0
   },
   "close": null,
   "realisedPnlUsd": null,
   "status": "failed",
   "rpcKind": "fork",
-  "forkedFromSlot": 477052361,
-  "player": "mWj2JjZ568n6HzNfV5qLjuAVdFSDFsuGdxJ6VyMTktd",
-  "bell": "2026-12-03T17:20:59.914Z",
+  "forkedFromSlot": 477167073,
+  "player": "4xNAaQxK7NLAnVSZGBfGS5bsUXtL7L8CiZbMuacxPgsW",
+  "bell": "2026-12-04T00:11:05.224Z",
   "latestPosition": {
     "slot": 219,
     "markSlot": 219,
     "lots": "0",
     "size": 0,
     "entry": null,
-    "mark": 0.08213,
+    "mark": 0.08127,
     "unrealisedPnlUsd": 0
   },
   "finalPosition": {
@@ -49,7 +49,7 @@
     "lots": "0",
     "size": 0,
     "entry": null,
-    "mark": 0.08213,
+    "mark": 0.08127,
     "unrealisedPnlUsd": 0
   },
   "error": "Band delta never reached a tradable lot on the fork during this round",
@@ -105,6 +105,62 @@
         "size": 0,
         "entry": null,
         "mark": 0.08431,
+        "unrealisedPnlUsd": 0
+      },
+      "error": "Band delta never reached a tradable lot on the fork during this round"
+    },
+    {
+      "game": "vol-volley",
+      "replication": "approximate",
+      "time": "2026-12-03T17:19:59.262Z",
+      "sharedRun": "vol-volley",
+      "engine": "range",
+      "durationSeconds": 60,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "inside",
+        "ticker": "FARTCOIN",
+        "side": "yes",
+        "bandBps": 5,
+        "why": "inside the band at the bell"
+      },
+      "venue": "phoenix-delta",
+      "market": "FARTCOIN",
+      "side": "dynamic",
+      "notionalUsd": 0,
+      "open": null,
+      "position": {
+        "slot": 11,
+        "markSlot": 11,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 0.08213,
+        "unrealisedPnlUsd": 0
+      },
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477052361,
+      "player": "mWj2JjZ568n6HzNfV5qLjuAVdFSDFsuGdxJ6VyMTktd",
+      "bell": "2026-12-03T17:20:59.914Z",
+      "latestPosition": {
+        "slot": 219,
+        "markSlot": 219,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 0.08213,
+        "unrealisedPnlUsd": 0
+      },
+      "finalPosition": {
+        "slot": 220,
+        "markSlot": 220,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 0.08213,
         "unrealisedPnlUsd": 0
       },
       "error": "Band delta never reached a tradable lot on the fork during this round"
