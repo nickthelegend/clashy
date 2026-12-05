@@ -23,7 +23,7 @@ import { callTarget } from '@/chain/calls';
 import { Back, Chat as ChatI, Gear, Heart, Reply, Share, Swords, WalletI } from './icons';
 import { useWallet } from '@/chain/wallet';
 import { social, useSocialProfile, type FollowState } from '@/chain/social-api';
-import { ART, AVATARS, BADGES, Bone, Btn, ChangePill, Chips, ErrorLine, Money, Pending, RANKS, Row, SkeletonRows, Txt, rankFor } from './kit';
+import { ART, BADGES, Bone, Btn, ChangePill, Chips, ErrorLine, Money, Pending, RANKS, Row, SkeletonRows, Txt, rankFor } from './kit';
 import { Sheet } from './sheet';
 import { useDeskColumn } from './layout';
 import { Scrub, fmtWhen } from './scrub';

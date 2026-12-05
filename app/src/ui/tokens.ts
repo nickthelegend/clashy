@@ -53,6 +53,9 @@ export const FONT = {
   displayB: face(F.bold, '800'),
 } as const;
 
+/** Initials discs (a player with no NFT picture): colours already in the app, picked by wallet address. */
+export const DISC = [C.brand, C.opp, C.up, '#FFB547', '#5AC8FA', '#8E9AFF'] as const;
+
 export const R = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 } as const;
 export const S = { gutter: 18 } as const;
 

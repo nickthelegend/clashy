@@ -1,6 +1,6 @@
-// Edit profile: your clay avatar (saved on Solana with set_avatar; the sponsor relay pays the fee), your bio and link,
-// and a private account switch (people then ask to follow you). Your name is set once on chain and stays yours.
-// Bio, link and privacy live on Clashy's social server.
+// Edit profile: your picture (an NFT this wallet holds, or your initials disc), your bio and link, and a private account
+// switch (people then ask to follow you). Your name is set once on chain and stays yours. The picture, bio, link and
+// privacy live on Clashy's social server, which checks on chain that you hold the NFT before saving it.
 import { router, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
@@ -8,11 +8,14 @@ import { useEffect, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Switch, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWalletNfts } from '@/chain/nfts';
+import { saveMyPfp, usePfp } from '@/chain/pfp';
 import { readProfile, usePoll } from '@/chain/social';
 import { social, useSocialProfile } from '@/chain/social-api';
 import { errText, useChain } from '@/chain/useChain';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { ART, AVATARS, BackBtn, Bone, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
+import { ART, BackBtn, Bone, ErrorLine, Pending, PfpImage, Row, Txt } from '@/ui/kit';
+import { NftGrid, NftNote } from '@/ui/nft-picker';
 import { useDeskColumn } from '@/ui/layout';
 import { C, F, FONT, S } from '@/ui/tokens';
 
@@ -26,7 +29,10 @@ export default function EditProfile() {
   const prof = usePoll(() => (me ? readProfile(me) : Promise.resolve(null)), 30_000, [me?.toBase58()]);
   const p = prof.status === 'ready' ? prof.data : null;
   const soc = useSocialProfile(me?.toBase58() ?? null, 0);
-  const [avatar, setAvatar] = useState<number | null>(null);
+  const nfts = useWalletNfts(me);
+  const pfp = usePfp(me?.toBase58());
+  /** The picture being picked: a mint, null to clear, undefined while it's unchanged. */
+  const [pick, setPick] = useState<{ mint: string; image: string | null } | null | undefined>(undefined);
   const [bio, setBio] = useState('');
   const [link, setLink] = useState('');
   const [priv, setPriv] = useState(false);
@@ -34,22 +40,22 @@ export default function EditProfile() {
   const [saving, setSaving] = useState<string>();
   const [err, setErr] = useState<string>();
   const [saved, setSaved] = useState(false);
-  useEffect(() => { if (p && avatar === null) setAvatar(p.avatar); }, [p, avatar]);
   useEffect(() => { if (soc.data && !loaded) { setBio(soc.data.bio); setLink(soc.data.link); setPriv(soc.data.private); setLoaded(true); } }, [soc.data, loaded]);
 
-  const avatarChanged = !!p && avatar !== null && avatar !== p.avatar;
+  const pfpChanged = pick !== undefined && pfp !== undefined && (pick?.mint ?? null) !== (pfp?.mint ?? null);
+  const shown = pick !== undefined ? pick : pfp;
   const socialChanged = loaded && !!soc.data && (bio.trim() !== soc.data.bio || link.trim() !== soc.data.link || priv !== soc.data.private);
-  const dirty = avatarChanged || socialChanged;
+  const dirty = pfpChanged || socialChanged;
 
   const save = async () => {
     if (!me || !p) return;
     setErr(undefined); setSaved(false);
     try {
-      if (avatarChanged) {
-        if (!chain.progs) throw new Error('The relay is offline; try again in a minute');
-        setSaving('Saving your avatar on Solana…');
-        await chain.onBase('Change avatar', () => chain.progs!.base.methods.setAvatar(avatar!).accountsPartial({ owner: me }).rpc());
-        prof.reload();
+      if (pfpChanged) {
+        if (!chain.wallet.signer) throw new Error('Sign in first');
+        setSaving(pick ? 'Checking you hold it…' : 'Removing your picture…');
+        await saveMyPfp(chain.wallet.signer, pick?.mint ?? null);
+        setPick(undefined);
       }
       if (socialChanged) {
         setSaving('Saving your bio…');
@@ -63,10 +69,10 @@ export default function EditProfile() {
   };
 
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
-  // waits for the avatar (chain) and the bio, link and privacy (social server), or that server's error
-  useScreenTour('editprofile', !!me && avatar !== null && (loaded || !!soc.error));
+  // waits for the NFT list (chain) and the bio, link and privacy (social server), or that server's error
+  useScreenTour('editprofile', !!me && (nfts.status === 'ready' || nfts.status === 'error') && (loaded || !!soc.error));
 
-  if (!me) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 60, paddingHorizontal: S.gutter }}><Pending art={ART.emptyProfile} title="Sign in to edit your profile" body="Your profile is your avatar, name and track record on Solana." action="Sign in" onAction={() => chain.wallet.login?.()} /></View>;
+  if (!me) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 60, paddingHorizontal: S.gutter }}><Pending art={ART.emptyProfile} title="Sign in to edit your profile" body="Your profile is your picture, name and track record." action="Sign in" onAction={() => chain.wallet.login?.()} /></View>;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -77,32 +83,31 @@ export default function EditProfile() {
           <Txt v="h2" style={{ flex: 1 }}>Edit profile</Txt>
         </Row>
 
-        {/* the avatar */}
+        {/* the picture */}
         <View style={{ alignItems: 'center' }}>
-          {avatar === null ? <Bone w={116} h={116} r={58} /> : (
-            <Animated.View key={avatar} entering={FadeIn.duration(200)} style={{ padding: 4, borderRadius: 70, borderWidth: 3, borderColor: C.brand }}>
-              <Image source={AVATARS[avatar % AVATARS.length]} style={{ width: 116, height: 116, borderRadius: 58, backgroundColor: '#000' }} contentFit="cover" />
+          {pfp === undefined && pick === undefined && !soc.error ? <Bone w={116} h={116} r={58} /> : (
+            <Animated.View key={shown?.mint ?? 'disc'} entering={FadeIn.duration(200)} style={{ padding: 4, borderRadius: 70, borderWidth: 3, borderColor: C.brand }}>
+              <PfpImage uri={shown?.image} seed={me.toBase58()} label={p?.name} size={116} />
             </Animated.View>
           )}
           <Txt v="title" style={{ marginTop: 10, fontSize: 24 }}>{p ? `@${p.name}` : ' '}</Txt>
           <Txt v="small" style={{ marginTop: 2, textAlign: 'center' }}>Your name is set on Solana and stays yours.</Txt>
         </View>
 
-        <Txt v="label" style={{ marginTop: 22, marginBottom: 10 }}>Avatar</Txt>
+        <Row style={{ marginTop: 22, marginBottom: 10, justifyContent: 'space-between' }}>
+          <Txt v="label">Profile picture</Txt>
+          {shown ? (
+            <Pressable onPress={() => { Haptics.selectionAsync(); setPick(null); setSaved(false); }} accessibilityRole="button" accessibilityLabel="Remove NFT picture" hitSlop={8}>
+              <Txt v="small" color={C.brandSoft}>Remove</Txt>
+            </Pressable>
+          ) : null}
+        </Row>
         <TourTarget id="ep-avatars">
-        <View style={{ backgroundColor: '#111116', borderRadius: 24, padding: 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
-          {AVATARS.map((src, i) => {
-            const on = avatar === i;
-            return (
-              <Pressable key={i} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Avatar ${i + 1}`} onPress={() => { Haptics.selectionAsync(); setAvatar(i); setSaved(false); }}
-                style={({ pressed }) => ({ width: '18.5%', aspectRatio: 1, borderRadius: 999, padding: 2.5, borderWidth: 2.5, borderColor: on ? C.brand : 'transparent', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-                <Image source={src} style={{ width: '100%', height: '100%', borderRadius: 999, backgroundColor: '#000' }} contentFit="cover" />
-              </Pressable>
-            );
-          })}
+        <View style={{ backgroundColor: '#111116', borderRadius: 24, padding: 12 }}>
+          <NftGrid list={nfts} picked={shown?.mint ?? null} onPick={(n) => { setPick(n ? { mint: n.mint, image: n.image } : null); setSaved(false); }} />
         </View>
         </TourTarget>
-        <Txt v="small" style={{ marginTop: 6 }}>Saved on Solana. Clashy pays the fee.</Txt>
+        <NftNote list={nfts} />
 
         <Txt v="label" style={{ marginTop: 22, marginBottom: 8 }}>Bio</Txt>
         {soc.error && !soc.data ? <ErrorLine msg={soc.error} onRetry={soc.reload} /> : !loaded ? <Bone w={'100%'} h={92} r={18} /> : (

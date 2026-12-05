@@ -11,11 +11,12 @@ import { errText, type useChain } from '@/chain/useChain';
 import { ago, holdingKey, likedBy, reader, usePoll, type Holding, type Post, type Profile } from '@/chain/social';
 import { STOCKS, createStockAtaIx, minSharesFor, stockByMint, swapAccounts, type Stock } from '@/chain/stocks';
 import { CALL_PERP, CALL_TOKEN, callTarget, perpRefkey, tradeTag, type TradeTag } from '@/chain/calls';
+import { usePfp } from '@/chain/pfp';
 import { resolveMarket, signedUsd, useCatalog, usePractice, usePrices, type Market } from '@/chain/practice';
 import type { CallShare } from './create';
 import { MarketCallCard, TradeStrip } from './market-call';
 import { MarketLogo } from './practice-kit';
-import { ART, AVATARS, Btn, ErrorLine, Row, Txt } from './kit';
+import { ART, Btn, ErrorLine, PfpImage, Row, Txt } from './kit';
 import { Heart, More, Reply, Share } from './icons';
 import { Lottie } from './lottie';
 import { C, F, FONT, fmtUsd } from './tokens';
@@ -23,9 +24,12 @@ import { C, F, FONT, fmtUsd } from './tokens';
 export const STOCK_ART: Record<string, number> = { NVDA: ART.stockNVDA, TSLA: ART.stockTSLA, AAPL: ART.stockAAPL, SPY: ART.stockSPY, GOOGL: ART.stockGOOGL };
 type Chain = ReturnType<typeof useChain>;
 
-export const ProfileAvatar = ({ p, size = 40 }: { p?: Profile; size?: number }) => (
-  <Image source={AVATARS[(p?.avatar ?? 0) % AVATARS.length]} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#000' }} contentFit="cover" />
-);
+/** A player's picture: the NFT they chose (checked on chain by the social server), else their initials disc. */
+export function ProfileAvatar({ p, size = 40 }: { p?: Profile; size?: number }) {
+  const owner = p?.owner.toBase58();
+  const pfp = usePfp(owner);
+  return <PfpImage uri={pfp?.image} seed={owner} label={p?.name} size={size} />;
+}
 const nameOf = (p: Profile | undefined, key: PublicKey) => p?.name ?? `${key.toBase58().slice(0, 4)}…${key.toBase58().slice(-4)}`;
 
 /** The author's live position in the called stock: value at the live price and profit against what they paid. */
@@ -345,10 +349,9 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
   );
 }
 
-/** First visit after sign-in: pick a name and a clay avatar. Creates the player, the profile and the Stash on chain. */
+/** First visit after sign-in: pick a name. Creates the player, the profile and the Stash on chain. */
 export function JoinCard({ chain }: { chain: Chain }) {
   const [name, setName] = useState('');
-  const [avatar, setAvatar] = useState(0);
   return (
     <View style={{ backgroundColor: C.s1, borderRadius: 20, padding: 16, marginBottom: 14 }}>
       <Row style={{ gap: 12 }}>
@@ -360,15 +363,8 @@ export function JoinCard({ chain }: { chain: Chain }) {
       </Row>
       <TextInput value={name} onChangeText={(t) => setName(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16))} placeholder="your_name" placeholderTextColor={C.muted}
         autoCapitalize="none" autoCorrect={false} style={{ marginTop: 14, color: C.ink, ...FONT.semi, fontSize: 17, backgroundColor: C.s2, borderRadius: 12, paddingHorizontal: 12, height: 46 }} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-        {AVATARS.map((src, i) => (
-          <Pressable key={i} onPress={() => setAvatar(i)} style={{ borderRadius: 24, borderWidth: 2.5, borderColor: avatar === i ? C.brand : 'transparent' }}>
-            <Image source={src} style={{ width: 40, height: 40, borderRadius: 20 }} contentFit="cover" />
-          </Pressable>
-        ))}
-      </View>
       {chain.err ? <ErrorLine msg={chain.err} /> : null}
-      <Btn title={chain.busy === 'join' ? 'Setting you up…' : 'Join Clashy'} kind="white" style={{ marginTop: 14 }} disabled={!!chain.busy || name.length < 3 || !chain.sponsor} onPress={chain.join(name, avatar)} />
+      <Btn title={chain.busy === 'join' ? 'Setting you up…' : 'Join Clashy'} kind="white" style={{ marginTop: 14 }} disabled={!!chain.busy || name.length < 3 || !chain.sponsor} onPress={chain.join(name, 0)} />
     </View>
   );
 }
