@@ -1,20 +1,18 @@
 {
   "coin-clash": {
-    "capturedAt": "2026-12-03T19:46:28.196Z",
-    "wallet": "AYnfEQUHKADBoC2MDLq6UZSLSDcEBcExqBrYHMvBVZCa",
-    "outcome": "order-error",
-    "detail": "open · Entry 1574.10 · Mark 1574.10 · P&L $0.0000 · {\"InstructionError\":[1,{\"Custom\":24578}]}",
-    "errorMoment": "settled",
+    "capturedAt": "2026-12-05T19:53:49.496Z",
+    "wallet": "8NfvmQ8KzAmHJWQ78PV78hZANhSDKkkLnZnaxwRA7pxV",
+    "forkedFromSlot": 477901648,
+    "outcome": "marked-position",
     "livePositions": [
-      "Phoenix · ETH · long · exact\nopen · Entry 1574.10 · Mark 1574.10 · P&L $0.0000",
-      "Phoenix · SOL · short · exact\nopen · Entry 66.3900 · Mark 66.3900 · P&L $0.0000"
+      "Phoenix · LINK · long · exact\nopen · Entry 7.17400 · Mark 7.17160 · P&L −$0.0014",
+      "Phoenix · AAVE · short · exact\nopen · Entry 74.5700 · Mark 74.5700 · P&L +$0.0000"
     ],
     "files": {
-      "before": "97c0590e4e4fcfd9647a848641655786618922c78daecdb3255d0e38ffc5062b",
-      "live": "92a759d56f6fbe379094448ebd0fb2eb0ab79d581fb72e9802736cd7edb3f75d",
-      "settled": "410d561b0ae13bd80718eb747715f83d415643a6bb13da9a9c96d4a407acd9ec"
+      "before": "eb6a104c7961a7d56e2aa4a5f80994706f16d67a6b520e5b5e3e7ced444e9ab6",
+      "live": "89c8b4237a4a0766d12ef0d7283458bb63a54623f55c0059307f08886e117d83"
     },
-    "forkedFromSlot": 477092572
+    "liquidity": "fork-only maker: the fork house trader quoted the cloned mark on every captured market (chain/scripts/phoenix-fork/capture-maker.ts), because mainnet makers do not refresh quotes on a fork"
   },
   "leader-lag": {
     "capturedAt": "2026-12-03T20:00:34.279Z",
@@ -636,5 +634,18 @@
       "live": "d65b890a292529be6d1c3c8078da318ed9ada5f6584053e2183d0b064888a398",
       "settled": "3beb5e7748d89f5c05b97fd9d63c28a3310bd8f9bea2b192fcca89d8a0cdf3a0"
     }
+  },
+  "draft-duel": {
+    "capturedAt": "2026-12-05T19:54:17.291Z",
+    "wallet": "8NfvmQ8KzAmHJWQ78PV78hZANhSDKkkLnZnaxwRA7pxV",
+    "forkedFromSlot": 477901648,
+    "outcome": "order-error",
+    "detail": "Phoenix · ETH · long · exact\nfailed · not filled: no liquidity on the book at that price\nDetails / Phoenix · BNB · short · exact\nskipped · Window closed before entry / Phoenix · ZEC · short · exact\nskipped · Window closed before entry / Phoenix · NEAR · short · exact\nskipped · Window closed before entry / Phoenix · ADA · short · exact\nskipped · Window closed before entry",
+    "errorMoment": "live",
+    "files": {
+      "before": "f31857b3e9be9b512326a7d63bb17308af6a6eb520aa75e01f709fef14c44b23",
+      "live": "d837d90fa1aab16e941f245c165a19a918d061c172668e919921e27fc8bb65e2"
+    },
+    "liquidity": "fork-only maker: the fork house trader quoted the cloned mark on every captured market (chain/scripts/phoenix-fork/capture-maker.ts), because mainnet makers do not refresh quotes on a fork"
   }
 }
