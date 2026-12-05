@@ -48,6 +48,7 @@ Clashy is a mobile-first PvP trading game: 1v1 clashes, squads that trade togeth
   "Practice. No market position." Five more say exactly why no perp exists, for example that gold is isolated-margin
   only on Phoenix.
 - **Desktop:** wider columns, two-pane chats and a live right rail at 1440 px.
+- **Simpler screens and NFT profile pictures:** home, rounds, results and profile show one key number with details a tap away. A player can use an NFT they hold as their picture; the server checks on chain that the wallet holds it. Otherwise an initials disc replaces the old clay avatars.
 
 **Already built before the event (Nov 15–30, 2026):**
 - The Anchor program, which was not changed during the hackathon.
@@ -66,7 +67,7 @@ verify each one.
 |---|---|
 | GitHub | https://github.com/nickthelegend/clashy **(NICK: push `main` first; local main is ahead of GitHub)** |
 | Live demo | https://play.clashy.fun (Solana devnet + MagicBlock's TEE rollup, test USDC) **(NICK: redeploy first; the hosted build is from Nov 30)** |
-| Pitch video (≤3:00) | **(NICK: Drive link once the film is approved)**: `docs/media/clashy-perps-pm.mp4` |
+| Pitch video (≤3:00) | v1 is `docs/media/clashy-perps-pm.mp4` (2:19, recorded live Dec 5: devnet round, Solana Explorer, the signed app's Phoenix legs on a mainnet fork). **(NICK: approve, then add the Drive link)** |
 | Technical video (≤5:00) | optional; not made |
 | Team | **(NICK)** |
 | Sponsor tracks | none |
