@@ -40,7 +40,7 @@ async function step(name: string, ixs: TransactionInstruction[], signers: Keypai
 }
 const steps: any[] = [];
 const only = process.argv[2];
-const order: [string, any[], Keypair[]][] = [['register', flows.register, [trader, onb]], ['deposit 50 USDC', flows.deposit, [trader]], ['market buy SOL', flows.buy, [trader]], ['reduce-only close', flows.close, [trader]],
+const order: [string, any[], Keypair[]][] = [['register', flows.register, [trader, onb]], ['deposit the house collateral', flows.deposit, [trader]], ['market buy SOL', flows.buy, [trader]], ['reduce-only close', flows.close, [trader]],
   ['register Clashy as a Flight builder', flows.registerBuilder, [trader]], ['register a player', flows.registerPlayer, [trader, player, onb]], ['player deposits 50 USDC', flows.depositPlayer, [trader, player]],
   ['player buys SOL through Flight', flows.flightBuy, [trader, player]], ['player closes through Flight', flows.flightClose, [trader, player]]];
 const collateral = async () => { const a = await c.getAccountInfo(new PublicKey(meta.traderPda)); return a ? BigInt((R.decodeTrader(a.data) as any).state.quoteLotCollateral) : null; };

@@ -16,7 +16,9 @@ const origin = signed ? 'http://127.0.0.1:18964' : 'https://play.clashy.fun';
 const localBuild = 'http://127.0.0.1:18964';
 const browser = signed ? null : await chromium.launch({ channel: 'chrome', headless: true });
 const screens = { home: '/', play: '/arena', chats: '/chats', squads: '/clans', you: '/profile', duel: '/onchain', royale: '/onchain-royale', 'squad-war': '/onchain-clan', settings: '/settings', onboarding: '/welcome' };
-const options = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: 'reduce' };
+// CLASHY_CAPTURE_VIDEO=<dir>: also film each game's round (Chrome's own screencast) at 2x, with normal motion, for the demo film.
+const videoDir = process.env.CLASHY_CAPTURE_VIDEO;
+const options = { viewport: { width: 390, height: 844 }, deviceScaleFactor: videoDir ? 2 : 1, reducedMotion: videoDir ? 'no-preference' : 'reduce' };
 if (signed && !process.env.CLASHY_CAPTURE_PROFILE) throw new Error('Choose a temporary Chrome profile for the local device wallet');
 const context = signed
   ? await chromium.launchPersistentContext(process.env.CLASHY_CAPTURE_PROFILE, { channel: 'chrome', headless: true, ...options })
@@ -41,6 +43,33 @@ if (signed) page.on('response', async response => {
     console.log('Venue readback', url.searchParams.get('symbol'), action, response.status(), data.lots ?? '', data.mark ?? '');
 });
 page.setDefaultTimeout(4000);
+let film = null;
+const cdp = videoDir ? await context.newCDPSession(page) : null;
+if (cdp) cdp.on('Page.screencastFrame', f => {
+  if (film) fs.writeFileSync(path.join(film.dir, Date.now() + '.jpg'), Buffer.from(f.data, 'base64'));
+  cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
+});
+async function filmStart(id) {
+  if (!cdp) return;
+  const dir = path.join(videoDir, id + '.frames');
+  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  film = { id, dir };
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
+}
+async function filmStop() {
+  if (!cdp || !film) return;
+  const { id, dir } = film; film = null;
+  await cdp.send('Page.stopScreencast').catch(() => {});
+  const end = Date.now();
+  const frames = fs.readdirSync(dir).filter(x => x.endsWith('.jpg')).map(x => Number(x.slice(0, -4))).sort((a, b) => a - b);
+  if (!frames.length) return;
+  const lines = frames.flatMap((t, i) => [`file '${t}.jpg'`, `duration ${(((frames[i + 1] ?? end) - t) / 1000).toFixed(3)}`]);
+  lines.push(`file '${frames.at(-1)}.jpg'`);
+  fs.writeFileSync(path.join(dir, 'list.txt'), lines.join('\n') + '\n');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(dir, 'list.txt'), '-vf', 'fps=30,scale=780:1688:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', path.join(videoDir, id + '.mp4')]);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('filmed', id, frames.length, 'frames');
+}
 const nap = ms => new Promise(ok => setTimeout(ok, ms));
 const tourSkip = page.getByRole('button', {name:/^(Skip the tour|Got it)$/}).last();
 await page.addLocatorHandler(tourSkip, () => tourSkip.evaluate(button => button.click()));
@@ -88,7 +117,8 @@ function publishSigned(id, moments, outcome, detail, errorMoment, livePositions)
   if (fork && (fork.captureOwner !== wallet || !Number.isSafeInteger(fork.slot) || fork.slot <= 0)) throw new Error('Signed still differs from its fork wallet or snapshot');
   if (outcome === 'order-error' && detail?.includes('Venue unavailable on the Phoenix fork')) outcome = 'venue-unavailable';
   if (outcome === 'order-error' && /below one (?:base |Phoenix )?.*lot/i.test(detail)) outcome = 'below-one-lot';
-  index[id] = { capturedAt: new Date().toISOString(), wallet, forkedFromSlot: fork?.slot, outcome, detail, errorMoment, livePositions, files: {} };
+  index[id] = { capturedAt: new Date().toISOString(), wallet, forkedFromSlot: fork?.slot, outcome, detail, errorMoment, livePositions, files: {},
+    ...(process.env.CLASHY_CAPTURE_MAKER ? { liquidity: 'fork-only maker: the fork house trader quoted the cloned mark on every captured market (chain/scripts/phoenix-fork/capture-maker.ts), because mainnet makers do not refresh quotes on a fork' } : {}) };
   for (const moment of moments) {
     const name = id + '-' + moment + '.png';
     const bytes = fs.readFileSync(path.join(staging, name));
@@ -232,6 +262,7 @@ try {
   await page.setViewportSize({width:390,height:844});
   for (const game of catalog.filter(g => !selected.size || selected.has(g.id))) {
     try {
+      await filmStart(game.id);
       if (new URL(page.url()).pathname.startsWith('/games/')) await navigate('/games');
       await navigate('/games/' + game.id);
       const setup = page.getByTestId('game-' + game.id + '-setup');
@@ -379,6 +410,8 @@ try {
       process.exitCode = 1;
       console.log(game.id + ' capture incomplete: ' + e.message.slice(0,1000).replaceAll('\n',' ') + ' | ' + (await page.locator('body').innerText()).slice(-330).replaceAll('\n',' '));
       console.log('controls', JSON.stringify(await page.locator('[data-testid="g-pick"],[data-testid="g-go"]').evaluateAll(nodes => nodes.map(n => [n.dataset.testid, Array.from(n.querySelectorAll('[tabindex], button')).slice(0,7).map(b => [b.tagName,b.getAttribute('role'),b.getAttribute('aria-label'),b.textContent?.slice(0,25)])]))));
+    } finally {
+      if (cdp) { await nap(3000); await filmStop().catch(err => console.log('film failed', game.id, err.message)); }
     }
   }
 } finally {

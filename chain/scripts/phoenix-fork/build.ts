@@ -44,7 +44,9 @@ const swap = (ix: TransactionInstruction) => new TransactionInstruction({ progra
   keys: ix.keys.map(k => k.pubkey.equals(realOnb) ? { ...k, pubkey: onb.publicKey } : k.pubkey.equals(realPermKey) ? { ...k, pubkey: myPerm } : k) });
 const register = reg.instructions.map(swap);
 
-const deposit = await V.depositInstructions(T, 50);
+// Signed app captures: the house trader also quotes fork-only liquidity on every captured market (capture-maker.ts).
+const HOUSE_USD = process.env.CLASHY_CAPTURE_WALLET ? 5000 : 50;
+const deposit = await V.depositInstructions(T, HOUSE_USD);
 // Flight (builder codes): the house trader registers as Clashy's builder; a separate player registers, deposits and
 // trades through Flight, so the builder fee lands in the house trader's Phoenix account (docs.phoenix.trade/builder-codes).
 const P = player.publicKey.toBase58();
@@ -138,7 +140,8 @@ write(myPerm.toBase58(), { lamports: permAcc.lamports, data: permData, owner: pe
 const USDC = new PublicKey('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'), TOK = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 const ata = PublicKey.findProgramAddressSync([trader.publicKey.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
 const t = Buffer.alloc(165); USDC.toBuffer().copy(t, 0); trader.publicKey.toBuffer().copy(t, 32); t.writeBigUInt64LE(50_000_000n, 64); t[108] = 1;
-write(ata.toBase58(), { lamports: 2039280, data: t, owner: TOK.toBase58(), executable: false });
+const th = Buffer.from(t); th.writeBigUInt64LE(BigInt(HOUSE_USD) * 1_000_000n, 64);
+write(ata.toBase58(), { lamports: 2039280, data: th, owner: TOK.toBase58(), executable: false });
 const ataP = PublicKey.findProgramAddressSync([player.publicKey.toBuffer(), TOK.toBuffer(), USDC.toBuffer()], new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'))[0];
 const tp = Buffer.from(t); player.publicKey.toBuffer().copy(tp, 32);
 write(ataP.toBase58(), { lamports: 2039280, data: tp, owner: TOK.toBase58(), executable: false });

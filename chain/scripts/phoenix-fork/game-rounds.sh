@@ -44,6 +44,7 @@ export PHOENIX_FORK_DIR="$(mktemp -d "$PWD/.phoenix-fork/game-rounds.XXXXXX")"
 validator=""
 hedger=""
 cleanup() {
+  if [[ -n "${maker:-}" ]]; then kill "$maker" 2>/dev/null || true; wait "$maker" 2>/dev/null || true; fi
   if [[ -n "$hedger" ]]; then kill "$hedger" 2>/dev/null || true; wait "$hedger" 2>/dev/null || true; fi
   if [[ -n "$validator" ]]; then kill "$validator" 2>/dev/null || true; wait "$validator" 2>/dev/null || true; fi
   rm -rf "$PHOENIX_FORK_DIR"
@@ -101,6 +102,10 @@ if [[ "${1:-}" == --capture ]]; then
     if curl -sf --max-time 2 http://127.0.0.1:8792/status >/dev/null; then break; fi
     sleep 1
   done
+  # Fork-only liquidity at the cloned mark, so the app's orders meet a quote (labelled in signed-local.json).
+  node --import tsx scripts/phoenix-fork/capture-maker.ts > "$PHOENIX_FORK_DIR/capture-maker.log" 2>&1 &
+  maker=$!
+  export CLASHY_CAPTURE_MAKER=1
   node scripts/game-stills.mjs --fund-wallet
   IFS=',' read -ra game_ids <<< "$CLASHY_GAME_IDS"
   node scripts/game-stills.mjs "${game_ids[@]}"
