@@ -6,12 +6,17 @@ import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
 import { b58decode, b58encode } from '../src/b58.ts';
 
 const PORT = 18791 + Math.floor(Math.random() * 500);
 const URL_ = `http://127.0.0.1:${PORT}`;
 const INDEXER = 'i'.repeat(48);
+/** NFT pictures are checked on a real network: Solana devnet unless TEST_RPC says otherwise. */
+const RPC = process.env.TEST_RPC ?? 'https://api.devnet.solana.com';
+/** A real devnet NFT (a programmable NFT, "Animetardio #57") that none of the test wallets holds. */
+const DEVNET_NFT = '14TaqRMuUYpUBhTBwXomMy7FHdyNANqv3i2T3W8DJwDz';
 let proc: ChildProcess;
 let dir: string;
 
@@ -47,7 +52,7 @@ async function signIn(w: W, tamper?: 'other' | 'sendable' | 'text') {
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'clashy-social-'));
-  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_DATA: dir, CLASHY_ENV: 'local', CLASHY_INDEXER_SECRET: INDEXER, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
+  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_DATA: dir, CLASHY_ENV: 'local', CLASHY_INDEXER_SECRET: INDEXER, CLASHY_RPC: RPC, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
   for (let i = 0; i < 50; i++) {
     try { if ((await fetch(URL_ + '/health')).ok) return; } catch { /* starting */ }
     await new Promise((r) => setTimeout(r, 100));
@@ -160,4 +165,23 @@ test('waitlist: join, referral moves the referrer up, no emails leak, per-networ
   await call('POST', '/v1/waitlist', undefined, { email: 'fourth@example.com' });
   await call('POST', '/v1/waitlist', undefined, { email: 'fifth@example.com' });
   assert.equal((await call('POST', '/v1/waitlist', undefined, { email: 'sixth@example.com' })).status, 429, 'five sign-ups per network per day');
+});
+
+test('NFT picture: refuses a mint the wallet does not hold, and drops one it no longer holds', async () => {
+  const r = await call('PUT', '/v1/me/pfp', ann, { mint: DEVNET_NFT });
+  assert.equal(r.status, 403, JSON.stringify(r.json));
+  assert.match(r.json.error, /doesn't hold that NFT/);
+  assert.deepEqual((await call('GET', `/v1/pfp?owners=${ann.addr}`)).json.pfps, {}, 'nothing was saved');
+  assert.equal((await call('GET', `/v1/profile/${ann.addr}`)).json.pfp, null);
+  assert.equal((await call('PUT', '/v1/me/pfp', ann, { mint: 'not-a-mint' })).status, 400);
+  assert.equal((await call('PUT', '/v1/me/pfp', undefined, { mint: DEVNET_NFT })).status, 401, 'signed in only');
+  assert.equal((await call('PUT', '/v1/me/pfp', ann, { mint: null })).json.pfp, null, 'clearing always works');
+  assert.equal((await call('GET', '/v1/pfp?owners=bad')).status, 400);
+  // the lazy re-check: a saved picture whose last check is old is checked again on read, and dropped if not held
+  if (process.env.TEST_DATABASE_URL) return;
+  const db = new DatabaseSync(join(dir, 'social.db'));
+  db.prepare('INSERT INTO pfps (owner, mint, name, image, checked_at, updated_at) VALUES (?, ?, ?, ?, 0, 0)').run(cy.addr, DEVNET_NFT, 'Animetardio #57', 'https://example.com/57.png');
+  assert.deepEqual((await call('GET', `/v1/pfp?owners=${cy.addr},${bo.addr}`)).json.pfps, {}, 'cy never held it: dropped on read');
+  assert.equal((db.prepare('SELECT COUNT(*) AS n FROM pfps WHERE owner = ?').get(cy.addr) as { n: number }).n, 0);
+  db.close();
 });

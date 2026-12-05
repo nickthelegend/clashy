@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node src/index.ts",
-    "test": "node --test --test-concurrency=1 test/api.test.ts"
+    "test": "node --test --test-concurrency=1 test/api.test.ts test/nft.test.ts"
   },
   "dependencies": {
     "postgres": "3.4.7"

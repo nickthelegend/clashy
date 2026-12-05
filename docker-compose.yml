@@ -31,8 +31,11 @@ services:
       CLASHY_INDEXER_SECRET: ${CLASHY_INDEXER_SECRET:-}
       # empty: SQLite on the social-data volume (testnet). Set it (Supabase Postgres) for mainnet.
       CLASHY_DATABASE_URL: ${CLASHY_DATABASE_URL:-}
+      # NFT profile pictures are checked on this network's RPC (a DAS RPC also covers compressed NFTs)
+      CLASHY_RPC: ${CLASHY_RPC:-${CLASHY_BASE:-http://${CHAIN_HOST:-host.docker.internal}:8999}}
     volumes: [social-data:/data]
     ports: ["127.0.0.1:8791:8791"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
     restart: unless-stopped
     mem_limit: 160m
 

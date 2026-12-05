@@ -17,11 +17,14 @@
 //   GET  /v1/posts?before=&author=&replyTo=&limit=   GET /v1/posts/:seq      the archive of calls (public)
 //   GET  /v1/chat/:clan/:ch?before=&limit=           a squad's history (members, signed in)
 //   POST /v1/waitlist {email, ref?}  GET /v1/waitlist/:code  GET /v1/waitlist/stats   the mainnet waitlist (referrals move you up)
+//   PUT  /v1/me/pfp {mint | null}                    show an NFT you hold as your picture (checked on chain first)
+//   GET  /v1/pfp?owners=a,b,…                        pictures for up to 100 wallets (re-checked on chain every 10 min)
 //   POST /internal/archive {posts, chat, members}     the indexer only (x-clashy-indexer: CLASHY_INDEXER_SECRET)
 //
 // Env: PORT (8791), CLASHY_DATA (./data, SQLite), CLASHY_DATABASE_URL (Postgres / Supabase instead of SQLite),
 // CLASHY_SOCIAL_SECRET (required off the local stack), CLASHY_INDEXER_SECRET, CLASHY_APP_ORIGIN (CORS; * only on the
-// local stack), CLASHY_TRUST_PROXY=1 behind Caddy, CLASHY_ENV=local|devnet|mainnet.
+// local stack), CLASHY_TRUST_PROXY=1 behind Caddy, CLASHY_ENV=local|devnet|mainnet, CLASHY_RPC (a Solana RPC for this
+// network: NFT pictures are checked there; a DAS RPC also covers compressed NFTs), CLASHY_IPFS_GATEWAY.
 import { timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import http from 'node:http';
@@ -29,6 +32,7 @@ import { join, resolve } from 'node:path';
 import { challenge, HttpError, issueToken, loadSecret, readToken, verifySignIn } from './auth.ts';
 import { isWallet } from './b58.ts';
 import { Store, type ArchivedChat, type ArchivedPost } from './db.ts';
+import { Rpc, type Pfp } from './nft.ts';
 
 const PORT = Number(process.env.PORT ?? 8791);
 const ENV = process.env.CLASHY_ENV ?? 'local';
@@ -43,6 +47,30 @@ const TRUST_PROXY = process.env.CLASHY_TRUST_PROXY === '1';
 mkdirSync(DATA, { recursive: true });
 const secret = loadSecret(DATA, PROD);
 const store = await Store.open({ url: process.env.CLASHY_DATABASE_URL, file: join(DATA, 'social.db') });
+const rpc = new Rpc(process.env.CLASHY_RPC ?? (PROD ? '' : 'http://127.0.0.1:8999'), ENV === 'local' ? 'the local chain' : ENV);
+
+/** Saved pictures for these wallets. One older than 10 minutes is re-checked on chain (up to 16 per read, the rest on
+ *  a later read); if the wallet no longer holds the NFT the picture is dropped. An RPC that can't answer keeps it. */
+const RECHECK_MS = 10 * 60_000;
+const rechecks = new Map<string, Promise<void>>();
+async function pfpsOf(owners: string[]): Promise<Record<string, Pfp>> {
+  const rows = await store.pfps(owners);
+  const now = Date.now();
+  const gone = new Set<string>();
+  await Promise.all(rows.filter((r) => now - r.checked_at > RECHECK_MS).slice(0, 16).map((r) => {
+    const k = `${r.owner}:${r.mint}`;
+    let p = rechecks.get(k);
+    if (!p) {
+      p = rpc.stillHolds(r.owner, r.mint).then(async (held) => {
+        if (held === true) await store.pfpChecked(r.owner, r.mint);
+        else if (held === false) await store.dropPfp(r.owner, r.mint);
+      }).finally(() => rechecks.delete(k));
+      rechecks.set(k, p);
+    }
+    return p.then(async () => { if (!(await store.pfps([r.owner])).some((x) => x.mint === r.mint)) gone.add(r.owner); });
+  }));
+  return Object.fromEntries(rows.filter((r) => !gone.has(r.owner)).map((r) => [r.owner, { mint: r.mint, name: r.name, image: r.image }]));
+}
 
 /** Signed in: 60 writes and 600 reads a minute per wallet. Before sign-in, per IP: 600 writes (sign-ins) and 1,200 reads
  *  a minute, since a whole venue or a NAT can share one address. Behind the Caddy proxy (CLASHY_TRUST_PROXY=1) the IP is
@@ -107,7 +135,7 @@ async function route(c: Ctx): Promise<unknown> {
   const { req, parts } = c;
   const m = req.method;
   const [v, a, b, d] = parts;
-  if (m === 'GET' && v === 'health') return { ok: true, env: ENV, db: store.kind, ...(await store.counts()) };
+  if (m === 'GET' && v === 'health') return { ok: true, env: ENV, db: store.kind, rpc: !!rpc.url, ...(await store.counts()) };
   if (v === 'internal' && a === 'archive' && m === 'POST') {
     indexerOk(req.headers['x-clashy-indexer']);
     const x = archiveBatch(await body(req, 4_000_000));
@@ -127,7 +155,20 @@ async function route(c: Ctx): Promise<unknown> {
     const x = await body(req);
     return issueToken(secret, verifySignIn(String(x.nonce ?? ''), String(x.tx ?? '')));
   }
-  if (m === 'GET' && a === 'profile' && b) return store.profile(wallet(b), c.me);
+  if (m === 'GET' && a === 'profile' && b) { const owner = wallet(b); return { ...(await store.profile(owner, c.me)), pfp: (await pfpsOf([owner]))[owner] ?? null }; }
+  if (m === 'PUT' && a === 'me' && b === 'pfp') {
+    const me = need(c), x = await body(req, 2_000);
+    if (x.mint === null) { await store.setPfp(me, null); return { pfp: null }; }
+    if (!isWallet(x.mint)) throw new HttpError(400, 'mint: an NFT mint address, or null to clear');
+    const pfp = await rpc.verify(me, x.mint);
+    await store.setPfp(me, pfp);
+    return { pfp };
+  }
+  if (m === 'GET' && a === 'pfp' && !b) {
+    const owners = [...new Set((c.q.get('owners') ?? '').split(',').filter(Boolean))];
+    if (owners.length > 100) throw new HttpError(400, 'owners: 100 wallets at most');
+    return { pfps: await pfpsOf(owners.map(wallet)) };
+  }
   if (m === 'PUT' && a === 'me' && b === 'profile') { const me = need(c); await store.setProfile(me, await body(req)); return store.profile(me, null); }
   if (a === 'follow' && b) {
     const me = need(c), them = wallet(b);
