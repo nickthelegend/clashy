@@ -1,0 +1,255 @@
+== 2026-12-05T18:43:23Z devnet, hedger simulate as None
+  hedger: simulate, setupRequired=null, simulateAs=null
+▶ every route, end to end on the cluster
+  ✔ hedger is up (6.583791ms)
+  ✖ a 10x SOL long perp -> Phoenix SOL-PERP, opened when the trade goes live, closed when it settles (38558.256708ms)
+  pacifica-perp: open buy 24.91062 USD of WIF (undefined)
+  ✖ a 5x WIF long perp (no Phoenix market) -> Jupiter spot buy, sold back when it settles (24773.967458ms)
+  ✖ a WIF short -> Pacifica perps; a BTC inside-the-band call -> a dynamic delta hedge on Phoenix (126130.059084ms)
+  waiting 202 s for the 2026-12-05T18:50:00.000Z window
+  ✖ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (332056.102875ms)
+✖ every route, end to end on the cluster (521526.474916ms)
+ℹ tests 5
+ℹ suites 1
+ℹ pass 1
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 522172.563167
+
+✖ failing tests:
+
+test at .phoenix-run/venues-e2e.test.mjs:249:3
+✖ a 10x SOL long perp -> Phoenix SOL-PERP, opened when the trade goes live, closed when it settles (38558.256708ms)
+  Error [TransactionExpiredBlockheightExceededError]: Signature 45Ub5yHoa4VSheiSyNNH5Cpy6LuCWWoX9YK9rVhRK3nQMNQB1dVTyVswnkv9pASwQMH7Km3ecPYntA3PKeWAtN1g has expired: block height exceeded.
+      at Connection.confirmTransactionUsingBlockHeightExceedanceStrategy (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:6700:15)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.confirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:6528:14)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:2276:15)
+      at async createAssociatedTokenAccountIdempotent (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/lib/esm/actions/createAssociatedTokenAccountIdempotent.js:23:5)
+      at async giveUsdc (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:120:15)
+      at async usdcPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:130:3)
+      at async newPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:206:14)
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:250:15)
+      at async Test.run (node:internal/test_runner/test:1389:7) {
+    signature: '45Ub5yHoa4VSheiSyNNH5Cpy6LuCWWoX9YK9rVhRK3nQMNQB1dVTyVswnkv9pASwQMH7Km3ecPYntA3PKeWAtN1g'
+  }
+
+test at .phoenix-run/venues-e2e.test.mjs:264:3
+✖ a 5x WIF long perp (no Phoenix market) -> Jupiter spot buy, sold back when it settles (24773.967458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'pacifica-perp'
+  - 'jupiter-spot'
+  
+      at TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:270:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'pacifica-perp',
+    expected: 'jupiter-spot',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at .phoenix-run/venues-e2e.test.mjs:277:3
+✖ a WIF short -> Pacifica perps; a BTC inside-the-band call -> a dynamic delta hedge on Phoenix (126130.059084ms)
+  Error: timed out after 90000 ms waiting for hedger: open/closed/failed
+      at until (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:113:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:284:16)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+
+test at .phoenix-run/venues-e2e.test.mjs:301:3
+✖ a 5-minute "BTC ends above its start" yes, started on the Up/Down window -> Jupiter Prediction "Up" (332056.102875ms)
+  Error: timed out after 120000 ms waiting for hedger: open/failed/skipped
+      at until (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:113:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:310:15)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7)
+!! suite exited non-zero
+venues: {'phoenix-perp': 1, 'jupiter-spot': 0, 'jupiter-prediction': 0, 'paper': 0} states: {'closed': 0, 'open': 2, 'skipped': 0, 'failed': 0, 'waiting': 2}
+  3aRq7Uxu pacifica-perp open WIF long 
+  2jW2xdeH pacifica-perp open WIF short 
+  FHu4weWG phoenix-delta waiting None None Setup required: CLASHY_PHOENIX_SIM_AS (a funded public Phoenix trader)
+  D3QtG3Tc phoenix-perp waiting None None Setup required: CLASHY_PHOENIX_SIM_AS (a funded public Phoenix trader)
+== done 2026-12-05T18:52:13Z
+== 2026-12-05T18:53:03Z devnet, hedger simulate as None
+  hedger: simulate, setupRequired=null, simulateAs=CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3
+▶ every route, end to end on the cluster
+  ✔ hedger is up (6.374958ms)
+  ✖ a 10x SOL long perp -> Phoenix SOL-PERP, opened when the trade goes live, closed when it settles (1772.8975ms)
+  ✖ a 5x WIF long perp (no Phoenix market) -> Pacifica perps, closed when it settles (1549.600333ms)
+  ✖ a WIF short -> Pacifica perps; a BTC inside-the-band call -> a dynamic delta hedge on Phoenix (1290.98825ms)
+  ✖ a 60 s "BTC ends above entry" yes -> a Phoenix BTC position sized to the call's delta, closed at the bell (1056.443833ms)
+✖ every route, end to end on the cluster (5677.332166ms)
+ℹ tests 5
+ℹ suites 1
+ℹ pass 1
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6774.1465
+
+✖ failing tests:
+
+test at .phoenix-run/venues-e2e.test.mjs:249:3
+✖ a 10x SOL long perp -> Phoenix SOL-PERP, opened when the trade goes live, closed when it settles (1772.8975ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8164:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:2273:21)
+      at async transfer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/lib/esm/actions/transfer.js:23:12)
+      at async giveUsdc (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:122:5)
+      at async usdcPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:130:3)
+      at async newPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:206:14)
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:250:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+  }
+
+test at .phoenix-run/venues-e2e.test.mjs:264:3
+✖ a 5x WIF long perp (no Phoenix market) -> Pacifica perps, closed when it settles (1549.600333ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8164:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:2273:21)
+      at async transfer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/lib/esm/actions/transfer.js:23:12)
+      at async giveUsdc (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:122:5)
+      at async usdcPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:130:3)
+      at async newPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:206:14)
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:265:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+  }
+
+test at .phoenix-run/venues-e2e.test.mjs:277:3
+✖ a WIF short -> Pacifica perps; a BTC inside-the-band call -> a dynamic delta hedge on Phoenix (1290.98825ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8164:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:2273:21)
+      at async transfer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/lib/esm/actions/transfer.js:23:12)
+      at async giveUsdc (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:122:5)
+      at async usdcPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:130:3)
+      at async newPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:206:14)
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:278:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+  }
+
+test at .phoenix-run/venues-e2e.test.mjs:301:3
+✖ a 60 s "BTC ends above entry" yes -> a Phoenix BTC position sized to the call's delta, closed at the bell (1056.443833ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8208:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8173:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:8164:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/lib/index.cjs.js:2273:21)
+      at async transfer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/lib/esm/actions/transfer.js:23:12)
+      at async giveUsdc (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:122:5)
+      at async usdcPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:130:3)
+      at async newPlayer (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:206:14)
+      at async TestContext.<anonymous> (file:///Volumes/Extreme%20SSD/Projects/grokbot/projects/clashy/chain/.phoenix-run/venues-e2e.test.mjs:302:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+  }
+!! suite exited non-zero
+venues: {'phoenix-perp': 1, 'jupiter-spot': 0, 'jupiter-prediction': 0, 'paper': 0} states: {'closed': 0, 'open': 4, 'skipped': 0, 'failed': 0, 'waiting': 0}
+  3aRq7Uxu pacifica-perp open WIF long 
+  2jW2xdeH pacifica-perp open WIF short 
+  FHu4weWG phoenix-delta open BTC long 
+  D3QtG3Tc phoenix-perp open BTC long 
+== done 2026-12-05T18:53:18Z
+== 2026-12-05T18:53:37Z devnet, hedger simulate as None
+  hedger: simulate, setupRequired=null, simulateAs=CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3
+▶ every route, end to end on the cluster
+  ✔ hedger is up (6.706625ms)
+  phoenix-perp: open long 88 lots SOL @ 56.21
+  closed: true reduceOnly=true pnl -0.05221920000000275
+  ✔ a 10x SOL long perp -> Phoenix SOL-PERP, opened when the trade goes live, closed when it settles (35553.686ms)
+  pacifica-perp: open long 222 WIF @ 0.11251 (Pacifica live book (orders match off-chain, so the dry run prices the fill))
+  closed: true pnl -0.026639999999998915
+  ✔ a 5x WIF long perp (no Phoenix market) -> Pacifica perps, closed when it settles (31721.025292ms)
+  WIF short: pacifica-perp open short 222 WIF @ 0.11246 (Pacifica live book (orders match off-chain, so the dry run prices the fill))
+  BTC inside: phoenix-delta open payout 8.156 cap 81.56
+  WIF short closed: true exit 0.1128 pnl -0.07547999999999846
+  BTC inside closed: closed, 3 rebalances: 0->18 (81.56 USD, ok), 18->-18 (-81.56 USD, ok), -18->0 (0 USD, ok)
+  ✔ a WIF short -> Pacifica perps; a BTC inside-the-band call -> a dynamic delta hedge on Phoenix (80280.041625ms)
+  phoenix-perp: open long 22 lots BTC (95.7968 USD)  ""
+  closed: true pnl 0.018712209999999993
+  ✔ a 60 s "BTC ends above entry" yes -> a Phoenix BTC position sized to the call's delta, closed at the bell (76634.169917ms)
+✔ every route, end to end on the cluster (224196.773625ms)
+ℹ tests 5
+ℹ suites 1
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 224860.094041
+venues: {'phoenix-perp': 4, 'jupiter-spot': 0, 'jupiter-prediction': 0, 'paper': 0} states: {'closed': 5, 'open': 5, 'skipped': 0, 'failed': 0, 'waiting': 0}
+  3aRq7Uxu pacifica-perp open WIF long 
+  2jW2xdeH pacifica-perp open WIF short 
+  FHu4weWG phoenix-delta open BTC long 
+  D3QtG3Tc phoenix-perp open BTC long 
+  6nnHamVL phoenix-perp closed SOL long 
+  BuUQkpjD pacifica-perp closed WIF long 
+  JYrja2rB pacifica-perp closed WIF short 
+  Bstrrfaf phoenix-delta closed BTC long 
+  28um1TTq phoenix-perp closed BTC long 
+  YMJwxXQb phoenix-perp open XRP long 
+== done 2026-12-05T18:57:30Z
