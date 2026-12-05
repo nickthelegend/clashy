@@ -1,5 +1,14 @@
 # Testing
 
+## December 5: current results (read these first)
+
+| Suite | Command (from `chain/`) | Result |
+|---|---|---|
+| Game trades on devnet, live program `FQKy8f…` (deployed bytes match `target/deploy/clashy.so`) | `source .devnet.env && unset CLASHY_FAUCET && CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json npx tsx --test --test-concurrency=1 tests/trades.test.ts` | **6/6** ([log](chain/evidence/trades-devnet-dec05.log); the first two attempts in the log failed on test funding: the local faucet key is no longer the mint authority, then the admin's test-USDC bank ran dry, refilled with `scripts/house-to-admin.ts`) |
+| Every venue route on devnet (perps only since `daf7ab6`) | `CLASHY_PHOENIX_RPC=<mainnet> CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json CLASHY_PHOENIX_SIM_AS=<funded public Phoenix trader> bash scripts/venues-e2e-devnet.sh` | **5/5** ([log](chain/evidence/venues-e2e-devnet-dec05.log); two earlier failed runs kept) |
+| Every eligible game's perp legs on a Solana mainnet fork | `CLASHY_GAME_IDS=<id> bash scripts/with-rehearsal-locks.sh chain bash scripts/phoenix-fork/game-rounds.sh --fork-only` | **89/89 games; 145 legs: 141 closed, 4 no position, 0 failed** ([docs/GAME-PERPS.md](docs/GAME-PERPS.md)) |
+| Unsigned mainnet simulation of every proven open | `CLASHY_PHOENIX_RPC=<mainnet> npx tsx scripts/phoenix-fork/mainnet-sims.ts` | **142/142 OK** (each receipt's `mainnetSimulation`) |
+
 ## December 3 round-three fork proofs
 
 | Requested legs | Recorded | Closed with realised P&L | Failed |
