@@ -232,6 +232,8 @@ const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 /** One line under the game while the trade runs, and its settlement when it's done. */
 export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hidden?: boolean; st: TradeState; txs: Tx[] }) {
   const [revealed, setRevealed] = useState<string | null>(null);
+  // One line while it plays and the net at the end; the numbers and transactions sit behind one tap.
+  const [details, setDetails] = useState(false);
   if (st.s === 'idle') return null;
   if (hidden) {
     const key = 'key' in st && st.key ? st.key : null;
@@ -270,13 +272,15 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
     body = (
       <View style={{ gap: 6 }}>
         <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{call}{v.voided ? ' · voided, stake refunded' : v.ko ? ' · knocked out' : ''}</Txt>
+        {line('Net', `${net >= 0 ? '+' : '−'}${usdc(Math.abs(net))}`, net > 0 ? C.up : net < 0 ? C.down : C.muted)}
+        {details ? <>
         {line(`${sym} entry (oracle)`, px(v.entry))}
         {line(`${sym} exit`, px(v.exit))}
         {v.kind !== 0 ? line('Strike', v.kind === 1 ? px(v.strikeLo) : `${px(v.strikeLo)} – ${px(v.strikeHi)}`) : line('P&L', `${(v.pnlBps / 100).toFixed(2)}% of stake`)}
         {line('Stake', usdc(v.stake))}
         {line('Paid to you', usdc(v.payout))}
         {v.fee ? line('Fee', usdc(v.fee)) : null}
-        {line('Net', `${net >= 0 ? '+' : '−'}${usdc(Math.abs(net))}`, net > 0 ? C.up : net < 0 ? C.down : C.muted)}
+        </> : null}
       </View>
     );
   }
@@ -287,7 +291,12 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
       {body}
       {'call' in st && (st.call?.gameLev ?? 0) > 1 && !('key' in st && st.key) ? <Txt v="small">{st.call!.gameLev}× game · No confirmed venue exposure</Txt> : null}
       {'key' in st && st.key ? <PhoenixLine stake={stake} gameLev={st.call.gameLev} trade={st.key} done={st.s === 'settled'} /> : null}
-      {mine.length ? (
+      {mine.length || st.s === 'settled' ? (
+        <Pressable onPress={() => setDetails((d) => !d)} accessibilityRole="button" hitSlop={6} style={{ alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}>
+          <Txt v="small" color={C.brandSoft}>{details ? 'Hide details' : `Details${mine.length ? ` · ${mine.length} transactions` : ''} ›`}</Txt>
+        </Pressable>
+      ) : null}
+      {details && mine.length ? (
         <View style={{ gap: 4 }}>
           {mine.map((t) => (
             <Pressable key={t.sig} onPress={() => Linking.openURL(explorer(t.sig, t.layer))} accessibilityRole="link" hitSlop={4}>

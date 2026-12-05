@@ -15,7 +15,6 @@ import { GAMES } from '@/games/catalog';
 import { GameCard } from '@/games/kit';
 import { ProfileAvatar, Thread } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
-import { TopCallCard } from '@/ui/top-call';
 import { PullSearchHint, usePullSearch } from '@/ui/pull-search';
 import { Bell, Jar, Plus, Search as SearchI } from '@/ui/icons';
 import { Avatar, Btn, Card, ErrorLine, Money, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART } from '@/ui/kit';
@@ -71,7 +70,7 @@ export default function HomeScreen() {
   const [likeErr, setLikeErr] = useState<string>();
   const chain = useChain();
   const { me, wallet, bal, hasProfile, progs, onEr } = chain;
-  const tab = selectedTab ?? (me ? 'calls' : 'duels');
+  const tab = selectedTab ?? 'duels';
   const board = useBoard();
   const profiles = useProfiles();
   const prices = usePrices();
@@ -99,22 +98,7 @@ export default function HomeScreen() {
   const stashBal = stash.status === 'ready' && stash.data ? stash.data.balance : 0;
   const pos = portfolio.status === 'ready' ? portfolio.data : [];
   const stockVal = pos.reduce((a, x) => a + x.shares * (px[x.stock.symbol] ?? 0), 0);
-  const stockPnl = pos.reduce((a, x) => a + (x.shares > 0 ? x.shares * (px[x.stock.symbol] ?? 0) - x.cost : 0), 0);
   const worth = (bal ?? 0) + stashBal + stockVal;
-  // the strongest real positions behind recent calls
-  const topCalls = (() => {
-    const seen = new Set<string>();
-    const rows: { key: string; owner: string; sym: string; pnl: number; cost: number }[] = [];
-    for (const p of posts) {
-      if (p.kind !== 1) continue;
-      const h = holdMap.get(`${p.author.toBase58()}:${p.refkey.toBase58()}`);
-      const k = `${p.author.toBase58()}:${p.refkey.toBase58()}`;
-      if (!h || h.shares <= 0 || seen.has(k) || !px[h.stock.symbol]) continue;
-      seen.add(k);
-      rows.push({ key: k, owner: p.author.toBase58(), sym: h.stock.symbol, pnl: h.shares * px[h.stock.symbol] - h.cost, cost: h.cost });
-    }
-    return rows.sort((a, b) => b.pnl - a.pnl).slice(0, 8);
-  })();
   const top = posts.filter((p) => p.replyTo === null || !posts.some((q) => q.seq === p.replyTo));
   const repliesOf = (seq: number) => posts.filter((p) => p.replyTo === seq).sort((a, b) => a.seq - b.seq);
   const nameOf = (k: PublicKey) => profMap.get(k.toBase58())?.name ?? short(k.toBase58());
@@ -181,28 +165,10 @@ export default function HomeScreen() {
         <Pressable onPress={() => router.push('/portfolio' as Href)}>
           <Txt v="small">Net worth ›</Txt>
           <Money value={worth} size={46} />
-          <Row style={{ gap: 8, marginTop: 4 }}>
-            <View style={{ backgroundColor: stockPnl >= 0 ? C.upBg : C.downBg, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
-              <Txt v="small" color={stockPnl >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{stockPnl >= 0 ? '+' : '−'}${Math.abs(stockPnl).toFixed(2)}</Txt>
-            </View>
-            <Txt v="small">on your stocks</Txt>
-          </Row>
-          <Txt v="small" style={{ marginTop: 4 }}>Wallet ${(bal ?? 0).toFixed(2)} · Stash ${stashBal.toFixed(2)} · Stocks ${stockVal.toFixed(2)}</Txt>
         </Pressable>
         </TourTarget>
       ) : null}
 
-      {me && topCalls.length ? (
-        <TourTarget id="home-topcalls" style={{ marginBottom: 14 }}>
-          <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-            <Txt v="label">Top calls right now</Txt>
-            <Pressable onPress={() => router.push('/cup' as Href)}><Txt v="small" color={C.brandSoft}>Weekly Cup ›</Txt></Pressable>
-          </Row>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.gutter }} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 10, alignItems: 'flex-end' }}>
-            {topCalls.map((t, i) => <TopCallCard key={t.key} t={t} rank={i + 1} profile={profMap.get(t.owner)} />)}
-          </ScrollView>
-        </TourTarget>
-      ) : null}
 
       {!me ? <View style={{ gap: 6, marginBottom: 14 }}>
         <Txt v="h2">Live clashes</Txt>
@@ -217,15 +183,15 @@ export default function HomeScreen() {
         </TourTarget>
       ) : null}
 
-      {!me ? <TourTarget id="home-pitch" style={{ gap: 8, marginBottom: 14 }}>
+      {<TourTarget id="home-pitch" style={{ gap: 8, marginBottom: 14 }}>
         <Txt v="h2">Featured games</Txt>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {GAMES.filter(g => g.badge === 'Hot').slice(0, 6).map(g => <GameCard key={g.id} g={g} w={164} />)}
         </ScrollView>
-      </TourTarget> : null}
+      </TourTarget>}
 
       <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <TourTarget id="home-tabs"><UnderTabs<Tab> value={tab} onChange={setTab} items={[{ key: 'calls', label: 'Calls' }, { key: 'duels', label: 'Clash results' }]} /></TourTarget>
+        <TourTarget id="home-tabs"><UnderTabs<Tab> value={tab} onChange={setTab} items={[{ key: 'duels', label: 'Clash results' }, { key: 'calls', label: 'Calls' }]} /></TourTarget>
         {/* post a new call: opens the call drawer */}
         <TourTarget id="home-call">
         <Pressable onPress={() => (myProfile ? openCall(null) : wallet.login?.())} accessibilityRole="button" accessibilityLabel="Post a call" hitSlop={8}
