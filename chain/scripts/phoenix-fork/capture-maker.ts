@@ -19,6 +19,9 @@ if (house.publicKey.toBase58() !== meta.trader) throw new Error('fork house trad
 /** Quote size per side, in USD: covers the largest single leg the app offers ($100 stake on one market). */
 const QUOTE_USD = Number(process.env.CLASHY_CAPTURE_MAKER_USD ?? 150);
 const REQUOTE_BPS = 5;
+/** Quotes sit just off the mark so a resting order never crosses a cloned order (a crossing post would be refused); the
+ *  app's orders carry slippage well beyond this, so they still fill against it. */
+const SPREAD_BPS = 5;
 
 const report = JSON.parse(fs.readFileSync(new URL('../../../docs/proof/game-perps.json', import.meta.url), 'utf8'));
 const ids = process.env.CLASHY_GAME_IDS?.split(',');
@@ -53,6 +56,9 @@ async function send(ixs: any[]) {
 const quoted = new Map<string, number>();
 const log = (m: string) => console.log(new Date().toISOString(), m);
 log(`capture maker: house ${meta.trader.slice(0, 6)}…, ${symbols.size} markets, ${QUOTE_USD} USD a side`);
+// One venue session for every build (a fresh client per order refetches the exchange and trips Phoenix's rate limit),
+// paced to a market a second; the fork's marks barely move, so after the first pass it stays quiet.
+await V.withVenueSession(async () => {
 for (;;) {
   const now = await marks().catch(() => null);
   for (const symbol of symbols) {
@@ -62,15 +68,20 @@ for (;;) {
     if (last && Math.abs(mark / last - 1) * 1e4 < REQUOTE_BPS) continue;
     try {
       const { lots } = await V.lotsFor(symbol, QUOTE_USD);
-      const bid = await V.limitOrder({ authority: meta.trader, market: symbol, side: 'long', lots, priceUsd: mark });
-      const ask = await V.limitOrder({ authority: meta.trader, market: symbol, side: 'short', lots, priceUsd: mark });
-      const sig = await send([bid.instruction, ask.instruction]);
+      const bid = await V.limitOrder({ authority: meta.trader, market: symbol, side: 'long', lots, priceUsd: mark * (1 - SPREAD_BPS / 1e4) });
+      const ask = await V.limitOrder({ authority: meta.trader, market: symbol, side: 'short', lots, priceUsd: mark * (1 + SPREAD_BPS / 1e4) });
+      // each side on its own, so a side the venue refuses doesn't take the other down with it
+      const sig = (await Promise.all([send([bid.instruction]).catch(e => 'bid failed ' + (e as Error).message), send([ask.instruction]).catch(e => 'ask failed ' + (e as Error).message)])).join(' / ');
       quoted.set(symbol, mark);
-      log(`${symbol} quoted ${lots} lots a side at ${mark} (${sig.slice(0, 10)}…)`);
+      log(`${symbol} quoted ${lots} lots a side around ${mark}: ${sig.replace(/([1-9A-HJ-NP-Za-km-z]{10})[1-9A-HJ-NP-Za-km-z]{30,}/g, '$1…').slice(0, 300)}`);
     } catch (e) {
-      log(`${symbol} quote failed: ${String((e as Error).message).replace(/(https?|wss?):\/\/\S+/g, '[endpoint omitted]').slice(0, 200)}`);
-      quoted.set(symbol, mark);
+      const why = String((e as Error).message).replace(/(https?|wss?):\/\/\S+/g, '[endpoint omitted]');
+      log(`${symbol} quote failed: ${why.slice(0, 200)}`);
+      if (/429|rate/i.test(why)) await new Promise(r => setTimeout(r, 10_000)); // try this market again on the next pass
+      else quoted.set(symbol, mark);
     }
+    await new Promise(r => setTimeout(r, 1000));
   }
   await new Promise(r => setTimeout(r, 4000));
 }
+});

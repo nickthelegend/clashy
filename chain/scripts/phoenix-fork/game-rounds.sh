@@ -103,7 +103,7 @@ if [[ "${1:-}" == --capture ]]; then
     sleep 1
   done
   # Fork-only liquidity at the cloned mark, so the app's orders meet a quote (labelled in signed-local.json).
-  node --import tsx scripts/phoenix-fork/capture-maker.ts > "$PHOENIX_FORK_DIR/capture-maker.log" 2>&1 &
+  node --import tsx scripts/phoenix-fork/capture-maker.ts > "${CLASHY_CAPTURE_MAKER_LOG:-$PHOENIX_FORK_DIR/capture-maker.log}" 2>&1 &
   maker=$!
   export CLASHY_CAPTURE_MAKER=1
   node scripts/game-stills.mjs --fund-wallet
