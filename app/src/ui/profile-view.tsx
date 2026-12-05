@@ -213,11 +213,6 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
           <Txt v="small" color={tone(allTime)} style={{ ...FONT.semi }}>{signed(allTime)}</Txt>
           <Txt v="small">all time</Txt>
         </Row>
-        <Row style={{ gap: 8, marginTop: 14 }}>
-          <Part label="Wallet" value={usdc.status === 'ready' ? usdc.data : null} onPress={isMe ? () => router.push('/wallet') : undefined} />
-          <Part label="Stash" value={stash.status === 'ready' ? stashBal : null} onPress={isMe ? () => router.push('/stash' as never) : undefined} />
-          <Part label="Stocks" value={port.status === 'ready' && (positions.length === 0 || prices.status === 'ready') ? stockValue : null} onPress={isMe ? () => router.push('/stash' as never) : undefined} />
-        </Row>
         </TourTarget>
 
         <View style={{ marginTop: 16, backgroundColor: CARD, borderRadius: 22, paddingTop: 14, paddingBottom: 10, overflow: 'hidden' }}>
@@ -386,14 +381,6 @@ function Chip({ text, color, art }: { text: string; color: string; art?: number 
   );
 }
 
-function Part({ label, value, onPress }: { label: string; value: number | null; onPress?: () => void }) {
-  return (
-    <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => ({ flex: 1, paddingVertical: 9, paddingHorizontal: 11, borderRadius: 14, backgroundColor: pressed ? '#1A1A21' : C.s1 })}>
-      <Txt v="small" style={{ fontSize: 11.5 }}>{label}</Txt>
-      {value === null ? <Bone w={54} h={14} style={{ marginTop: 4 }} /> : <Txt v="num" style={{ marginTop: 2, fontSize: 14.5 }} lines={1}>{fmtUsd(value)}</Txt>}
-    </Pressable>
-  );
-}
 
 function Stat({ value, label }: { value: string | null; label: string }) {
   return (
