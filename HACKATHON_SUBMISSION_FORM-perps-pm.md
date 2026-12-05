@@ -1,74 +1,89 @@
-# Clashy: Solana Perps & Prediction Markets hackathon (draft, not submitted)
+# Clashy: Solana Perps & Prediction Markets (paste-ready, not submitted)
 
-> Draft for Nick. Event facts, read Nov 29, 2026 from https://hackathons.solana.com/hackathons/perps-and-prediction-markets
-> and https://hackathons.solana.com/how-it-works:
-> - **Launch:** "Launches Dec 1, 2026", with no hour or time zone. **Deadline: not stated.** The event page says "One
->   week to build", while the site-wide page says "You have 14 days from launch to submission deadline". Check the
->   dashboard when it opens.
-> - **Prizes:** $100,000 main track, awarded by the Solana Foundation (1st $50,000, 2nd $30,000, 3rd $20,000), plus
->   $1,000 in bounties.
-> - **Bounties:** The only prize bounty is "Best use of the pm-AMM by PREDICT", which Clashy doesn't use, so it's not
->   our track. OrbitFlare gives participants a free week of its Developer RPC plan. There is no MagicBlock bounty.
-> - **Submission fields** (all optional): GitHub repo, a live demo "deployed to devnet or mainnet", a pitch video (3 min
->   max), a technical video (5 min walkthrough), team members, and up to 3 sponsor tracks.
-> - **Judging:** main-track judges are chosen by the Solana Foundation and "score 1 to 10". "Late submissions aren't
->   accepted."
-> - **Rules not stated:** whether code written before the event counts, and how many entries are allowed. **Ask the
->   organizers about prior code before submitting** (see docs/NICK.md).
->
-> The earlier MagicBlock Solana Blitz v10 form is [HACKATHON_SUBMISSION_FORM.md](HACKATHON_SUBMISSION_FORM.md) and is
-> unchanged. MagicBlock has no open event right now (build.magicblock.app lists Blitz as "Next edition soon").
+> **Event facts**, read Dec 5, 2026 from https://hackathons.solana.com/hackathons/perps-and-prediction-markets and
+> https://hackathons.solana.com/how-it-works:
+> - **Deadline:** "Submissions close: Tuesday 8 December, 4:00pm ET" (Dec 8, 2026, 21:00 UTC). "Late submissions aren't
+>   accepted." Edits are allowed until then.
+> - **Prizes:** the main track is $50,000, awarded by the Solana Foundation: $9,900, $9,000, $8,500, $8,000, $7,500 and
+>   $7,100 for places 1 to 6. The pm-AMM bounty is a $1,000 investment from PREDICT; Clashy doesn't use the pm-AMM, so
+>   it isn't our track.
+> - **Judging:** "could this be a real product that people will actually use?" Judges look for a real user and
+>   problem, a working end-to-end demo, a reason it belongs on Solana, and the quality of execution. Scores run 1 to 10,
+>   and judging runs through Dec 15.
+> - **Fields:** GitHub repo, live demo ("deployed to devnet or mainnet"), pitch video (3 min max), technical video
+>   (5 min walkthrough), team, and up to 3 sponsor tracks. Each field is optional, but at least one link is required.
+> - **Earlier code:** extending an existing project is allowed if "you say in your description what you added during
+>   the hackathon"; judges "score what you built during the hackathon". One submission per team.
 
 ## Project name
 Clashy
 
 ## One line
-Play a 60-second price game and your call is a real position: a perp or a yes/no prediction, opened on Solana, scored
-on MagicBlock's rollup at the oracle price, settled on Solana when the round ends.
+A PvP trading game on Solana where every call you make in a game is a real perp position: 151 games on live prices,
+backed by real Phoenix perps on Solana.
 
 ## Track
-Main track (Perps and Prediction Markets). Not the pm-AMM bounty: Clashy doesn't use PREDICT's pm-AMM.
+Main track (Perps and Prediction Markets). No sponsor track fits: Clashy doesn't use PREDICT's pm-AMM.
 
-## What it does
-- Clashy is a PvP trading game: 1v1 clashes, squad wars and 151 mini-games on live prices.
-- For this event, every mini-game round can take the player's call as a real position, in the background while they
-  play:
-  - **Perps:** long or short, 1–100x. P&L is leverage × the move, capped at ±100% of the stake.
-  - **Predictions:** yes or no on "ends above X" or "stays inside ±band", priced on chain from each coin's volatility:
-    the fair odds less a 3% edge, capped at 10x. Calls outside a 5–95% win chance are refused.
-- A house desk takes the other side and locks each trade's maximum win in the trade's vault, so every payout is fully
-  backed.
-- A round with no honest matching position says why on screen; it never shows a fake fill.
+## Description (paste)
+**The problem.** Perps apps feel like a cockpit and prediction apps feel like homework. Most people would rather play.
+Clashy is a mobile-first PvP trading game: 1v1 clashes, squads that trade together, and 151 short games on live prices
+(memes, stocks, crypto, FX). Each game ends in a call, such as up or down, long or short, or which coin moves most.
 
-## How it works on chain
-`open_trade` (Solana: stake + house cover into a vault) → `delegate_trade` → `start_trade` on the MagicBlock rollup at
-MagicBlock's oracle price → `check_trade` at the bell → commit + undelegate → `settle_trade` by Magic Action on Solana.
-The crank is the backup: it checks, settles, voids or cancels anything an app left behind, refunding in full.
+**What we built during the hackathon: a real perp behind every game.**
+- Every game whose call can be one honest position now opens it as a real perp leg on Phoenix, Solana's on-chain perps
+  order book. The leg is managed while the round runs and closed reduce-only at the bell.
+- A basket game such as Draft Duel opens one leg per coin, so drafting six coins means six Phoenix positions.
+- A stock or FX up/down call opens a player-signed directional leg.
+- **Proven:** all 89 eligible games, 145 legs, ran on a local fork of Solana mainnet. 141 legs opened, were marked
+  (entry, mark, P&L) and closed flat with realised P&L. 54 closed against the copied mainnet order book. 87 closed
+  against a labelled fork-only maker, because mainnet makers don't refresh their quotes on a fork. 4 band rounds opened
+  no position because the hedge stayed under one lot, and they say so.
+- **Checked against the live market:** every proven open, built with the real-money order path, also simulates OK
+  against the live mainnet book, 142 of 142. Nothing was signed or sent.
+- **Real-money minimum stake:** the app reads each market's lot size and price from Phoenix. It only offers stakes at
+  which every leg is at least one lot (Draft Duel starts at $33), and a short stake plays as practice with a plain
+  message.
+- **Honest edges:** 57 games whose round can't be one position (quizzes, towers, wheels) sit on a Quiz shelf labelled
+  "Practice. No market position." Five more say exactly why no perp exists, for example that gold is isolated-margin
+  only on Phoenix.
+- **Desktop:** wider columns, two-pane chats and a live right rail at 1440 px.
 
-## Status (Nov 27, 2026, fill in before submitting)
+**Already built before the event (Nov 15–30, 2026):**
+- The Anchor program, which was not changed during the hackathon.
+- Duels, Royale and squads on MagicBlock's TEE rollup.
+- The house desk for game trades, scored on MagicBlock's rollup at the oracle price and settled on Solana by Magic
+  Action. It has been live on devnet since Nov 29.
+- The venue router (Phoenix, Jupiter, Pacifica, Jupiter Prediction).
+- The hosted devnet app and backend.
+
+**Why Solana.** Phoenix is a fully on-chain perps order book with cross margin, and MagicBlock's rollup scores a round
+every second at oracle prices. A game round can open, mark and close a real position in under a minute, and anyone can
+verify each one.
+
+## Links
+| Field | Value |
+|---|---|
+| GitHub | https://github.com/nickthelegend/clashy **(NICK: push `main` first; local main is ahead of GitHub)** |
+| Live demo | https://play.clashy.fun (Solana devnet + MagicBlock's TEE rollup, test USDC) **(NICK: redeploy first; the hosted build is from Nov 30)** |
+| Pitch video (≤3:00) | **(NICK: Drive link once the film is approved)**: `docs/media/clashy-perps-pm.mp4` |
+| Technical video (≤5:00) | optional; not made |
+| Team | **(NICK)** |
+| Sponsor tracks | none |
+
+## Status (Dec 5, 2026)
 | | |
 |---|---|
-| Program | Written and unit-tested (19/19). **Not yet on devnet**: the upgrade is blocked on devnet SOL. **Mainnet-ready:** one command, a dry run on a mainnet fork, a budget ([docs/MAINNET.md](docs/MAINNET.md)) |
-| Mainnet | MagicBlock's mainnet Private Ephemeral Rollup (`mainnet-tee.magicblock.app`) runs everything Clashy uses: the oracle (all 34 markets updating), VRF, cranks and session keys. Checked read-only on Nov 29 ([docs/proof/mainnet-checks.json](docs/proof/mainnet-checks.json)). Deploying is Nick's step |
-| App | Every engine passes its call; the app's pricing matches the program (5/5 tests); the app type check is clean |
-| On-chain tests | `chain/tests/trades.test.ts`: **6/6 pass on the local MagicBlock stack** (including the admin `withdraw_house`) (Nov 29, `chain/evidence/trades-local-nov29.log`); the first run found two bugs, both fixed (the app and tests never passed the USDC mint to `open_trade`; `start_trade`/`check_trade` overflowed the stack until their accounts were boxed). Not yet run on devnet |
-| Coverage | 36 of 151 games trade on every round and 34 on some rounds, across 36 markets (34 MagicBlock oracle feeds plus 2 Clashy feeds); 80 have no single matching position ([docs/GAME-TRADES.md](docs/GAME-TRADES.md)) |
-| Deployment table | Fill in after the devnet upgrade: program upgrade tx, desk and house vault, one settled trade of each kind |
-| Demo video | Not recorded. Script draft: [docs/FILM-PERPS-PM.md](docs/FILM-PERPS-PM.md) |
-| Repo | https://github.com/nickthelegend/clashy (public). The commits below are local only and not pushed yet |
+| Program on devnet | `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`. The deployed bytes match `chain/target/deploy/clashy.so` built from this source (checked Dec 5 with `solana program dump`) |
+| Devnet game trades | **6/6 pass on devnet (Dec 5)** against the live program and MagicBlock's TEE rollup and oracle, each settled by Magic Action: a 10x SOL perp, an "ends above" call, a band call priced from volatility, the refusals, the 2-minute cancel guard and the admin house withdrawal ([chain/evidence/trades-devnet-dec05.log](chain/evidence/trades-devnet-dec05.log)) |
+| Perp legs on a mainnet fork | 89 of 89 eligible games, 145 legs: 141 closed (54 against the copied book, 87 against fork maker liquidity), 4 opened no position, 0 failed ([docs/GAME-PERPS.md](docs/GAME-PERPS.md), receipts in [docs/proof/games/](docs/proof/games/)) |
+| Mainnet simulations | 142 of 142 proven opens simulate OK against the live mainnet book (unsigned; a flat public Phoenix trader as the stand-in signer) |
+| Judge table | 151 rows with a still, the proof and a score each: [docs/judge/JUDGE-TABLE.md](docs/judge/JUDGE-TABLE.md) |
+| Mainnet | Not deployed. Real money waits on Nick (docs/MAINNET-RUN.md) |
 
-## Built before the event (disclosure)
-Clashy existed before this hackathon: it was built Nov 15–27, 2026 and submitted to MagicBlock Solana Blitz v10. That
-includes the duels, squads, Royale, the 151 practice games, the MagicBlock integration and the devnet deployment. See
-the README's "Before and after kickoff".
-
-## New for this event (Nov 27, 2026 onward, UTC)
-| Commit | Time (UTC) | What |
-|---|---|---|
-| `033a964` | Nov 27 16:49 | Event facts and open decisions (docs/NICK.md) |
-| `4d9a7ff` | Nov 27 16:55 | Program: game trades (desk, open/delegate/start/check/void/settle/cancel trade; pricing and payout math with 6 unit tests) |
-| `4e5954d` | Nov 27 16:57 | Relay pays for the trade instructions; app IDL updated |
-| `38024eb` | Nov 27 17:01 | App: the trade layer in the game kit (`begin(end, call)`), the real-trade strip, the pricing mirror and its tests |
-| `100cf57` | Nov 27 17:03 | Every engine passes its call (16 trade, 18 say why not) |
-| `d01dae9` | Nov 27 17:05 | On-chain trade tests, crank backup, desk setup |
-| (this commit) | Nov 27 | Docs: GAME-TRADES.md, TESTING.md, README, this form, the film draft |
+## For Nick before submitting
+1. Push `main` to the repo above.
+2. Redeploy play.clashy.fun from current `main`.
+3. Approve the film and upload it.
+4. Fill in the team.
+5. Submit before Dec 8, 21:00 UTC.
