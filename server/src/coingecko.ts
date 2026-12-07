@@ -33,17 +33,21 @@ export function planOf(env: Record<string, string | undefined> = process.env): P
   // GeckoTerminal's public API allows about 30 a minute.
   return {
     plan, rest: { base: 'https://api.coingecko.com/api/v3', host: 'api.coingecko.com' },
+    // prices: CoinGecko's own times stay under the games' 90 s freshness window at a 45 s cache
     onchain: { base: 'https://api.geckoterminal.com/api/v2', header: { accept: 'application/json;version=20230302' }, host: 'api.geckoterminal.com' },
-    onchainSource: 'GeckoTerminal by CoinGecko', ttl: { prices: 30_000, trending: 600_000, pools: 120_000, candles: 20_000 },
+    onchainSource: 'GeckoTerminal by CoinGecko', ttl: { prices: 45_000, trending: 600_000, pools: 120_000, candles: 20_000 },
   };
 }
 
 const cache = new Map<string, { until: number; value: unknown }>();
+/** During a rate-limit cooldown the last answer (at most this old) is served as it came: every quote and candle keeps
+ *  CoinGecko's own timestamp, so the games still refuse a price that is too old to start or settle a round. */
+const KEEP_MS = 300_000;
 const pending = new Map<string, Promise<unknown>>();
 const retryAt = new Map<string, number>();
 /** Upstream calls and cache hits since start, per upstream host: the proxy's own evidence of how hard it reads. */
-const counts: Record<string, { upstream: number; cached: number; coalesced: number; limited: number }> = {};
-const count = (host: string) => (counts[host] ??= { upstream: 0, cached: 0, coalesced: 0, limited: 0 });
+const counts: Record<string, { upstream: number; cached: number; coalesced: number; limited: number; keptDuringLimit: number }> = {};
+const count = (host: string) => (counts[host] ??= { upstream: 0, cached: 0, coalesced: 0, limited: 0, keptDuringLimit: 0 });
 export function status() {
   const config = planOf();
   return { plan: config.plan, rest: config.rest.host, onchain: config.onchain.host, onchainSource: config.onchainSource, ttlMs: config.ttl, counts: structuredClone(counts) };
@@ -67,8 +71,9 @@ async function get<T>(api: 'rest' | 'onchain', path: string, ttl: (t: PlanConfig
   const now = Date.now();
   const hit = cache.get(url);
   if (hit && hit.until > now) { c.cached++; return hit.value as T; }
+  const kept = () => (hit && now - hit.until < KEEP_MS ? (c.keptDuringLimit++, hit.value as T) : undefined);
   const blocked = retryAt.get(up.host) ?? 0;
-  if (now < blocked) throw new GeckoLimit(blocked - now, label);
+  if (now < blocked) return kept() ?? Promise.reject(new GeckoLimit(blocked - now, label));
   const existing = pending.get(url);
   if (existing) { c.coalesced++; return existing as Promise<T>; }
   const request = (async () => {
@@ -83,6 +88,8 @@ async function get<T>(api: 'rest' | 'onchain', path: string, ttl: (t: PlanConfig
       const ms = value && /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value ?? '') - Date.now();
       const until = Math.max(retryAt.get(up.host) ?? 0, Date.now() + (ms > 0 ? ms : 60_000));
       retryAt.set(up.host, until);
+      const last = kept();
+      if (last !== undefined) return last;
       throw new GeckoLimit(until - Date.now(), label);
     }
     if (!response.ok) {
@@ -90,7 +97,7 @@ async function get<T>(api: 'rest' | 'onchain', path: string, ttl: (t: PlanConfig
       throw new HttpError(502, `${label} returned HTTP ${response.status}. ${hint}`);
     }
     const value: T = await response.json().catch(() => { throw new HttpError(502, `${label} returned unreadable data.`); });
-    for (const [k, entry] of cache) if (entry.until <= Date.now()) cache.delete(k);
+    for (const [k, entry] of cache) if (Date.now() - entry.until >= KEEP_MS) cache.delete(k);
     cache.set(url, { until: Date.now() + ttl(config.ttl), value });
     return value;
   })();

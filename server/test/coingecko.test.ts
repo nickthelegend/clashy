@@ -25,7 +25,7 @@ test('the plan comes from COINGECKO_API_KEY and COINGECKO_PLAN', () => {
   assert.equal(open.rest.header, undefined, 'keyless sends no key header');
   assert.equal(open.onchain.base, 'https://api.geckoterminal.com/api/v2');
   assert.equal(open.onchainSource, 'GeckoTerminal by CoinGecko');
-  assert.ok(open.ttl.prices >= 30_000 && open.ttl.candles >= 20_000, 'keyless reads are cached longer');
+  assert.ok(open.ttl.prices >= 45_000 && open.ttl.candles >= 20_000, 'keyless reads are cached longer');
   assert.throws(() => planOf({ COINGECKO_PLAN: 'demo' }), /Setup required: COINGECKO_API_KEY for COINGECKO_PLAN=demo/);
   assert.throws(() => planOf({ COINGECKO_PLAN: 'pro' }), /Setup required: COINGECKO_API_KEY for COINGECKO_PLAN=pro/);
   assert.throws(() => planOf({ COINGECKO_API_KEY: k, COINGECKO_PLAN: 'analyst' }), /COINGECKO_PLAN must be pro, demo or public/);
