@@ -17,7 +17,7 @@ import { BotPic } from '@/ui/practice-kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool } from '../feed';
-import { QUIET_MS, Choice, Clock, Heart, Logo, MarketChart, MarketHead, Note, Panel, clampInt, fmtPx, rollable, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
+import { inBell, refundDue, Choice, Clock, Heart, Logo, MarketChart, MarketHead, Note, Panel, clampInt, fmtPx, rollable, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
 import { fmtX, pick, signedPct } from '../odds';
 
 type Call = 'up' | 'down';
@@ -160,15 +160,15 @@ export default function Royale({ g }: { g: GameApi }) {
           }
           setWin({ ...win, start: m.p });
         }
-      } else if (now > win.lockAt + QUIET_MS) {
+      } else if (refundDue(win.lockAt, now)) {
         done.current = true;
         g.abandon(`No live ${tickerOf(sym)} price came in for round ${win.n}, so your stake is back.`);
       }
       return;
     }
     if (now < win.endAt) return;
-    if (m && m.t >= win.endAt) resolve(win, m.p);
-    else if (now > win.endAt + QUIET_MS) {
+    if (m && inBell(m.t, win.endAt)) resolve(win, m.p);
+    else if (refundDue(win.endAt, now)) {
       done.current = true;
       g.abandon(`No live ${tickerOf(sym)} price came in at the end of round ${win.n}, so your stake is back.`);
     }
