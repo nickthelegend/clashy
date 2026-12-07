@@ -12,6 +12,7 @@ import { BalancePill, CategoryChips, GameCard, GameChip, HotCard } from '@/games
 import { CATEGORIES, isQuiz, type Category, type GameDef } from '@/games/types';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { GeckoCredit } from '@/ui/gecko-credit';
+import { geckoStreak } from '@/games/streak';
 import { BackBtn, Btn, Card, ErrorLine, Row, SearchBar, Txt } from '@/ui/kit';
 import { C, FONT, S } from '@/ui/tokens';
 
@@ -56,6 +57,7 @@ export default function Games() {
     const s = q.trim().toLowerCase();
     return GAMES.filter((g) => (cat === 'all' || shelfKey(g) === cat) && (!s || `${g.name} ${g.hook} ${g.cat}`.toLowerCase().includes(s)));
   }, [cat, q]);
+  const streak = useMemo(() => geckoStreak(pr.book?.games ?? []), [pr.book?.games]);
   const recent = useMemo(() => {
     const seen = new Set<string>();
     const out: GameDef[] = [];
@@ -94,6 +96,9 @@ export default function Games() {
               <Btn title="Fresh Pool" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/fresh-pool')} />
             </Row>
             <Btn title="Pick the Pump" kind="ghost" onPress={() => router.push('/games/pick-the-pump')} />
+            <Txt v="small" color={streak.streak ? C.ink : C.muted}>{streak.streak
+              ? `🔥 ${streak.streak}-day streak · today ${streak.today.rounds} ${streak.today.rounds === 1 ? 'round' : 'rounds'}, ${streak.today.won} won${streak.playedToday ? '' : ' · play one today to keep it'}`
+              : 'Finish one of these rounds today to start a daily streak.'}</Txt>
             <GeckoCredit />
           </Card>
         </View>

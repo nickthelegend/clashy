@@ -24,6 +24,8 @@ import { TradeStrip, VenueStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { GeckoCredit } from '@/ui/gecko-credit';
 import { RoundReceiptLine, type ReceiptState } from '@/ui/round-receipt-line';
+import { ShareRoundButton } from '@/ui/share-round';
+import { geckoStreak } from '@/games/streak';
 import { receiptBlocker, sendRoundReceipt } from '@/chain/receipt-send';
 import type { RoundReceipt } from '@/chain/round-receipt';
 import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
@@ -235,6 +237,8 @@ export default function GameScreen() {
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
         {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} onRetry={() => writeReceipt(receipt.memo)} /> : null}
+        {result && receipt && receipt.state.kind !== 'sending' ? <ShareRoundButton memo={receipt.memo} run={result.run} verdict={result.verdict} source={receipt.source}
+          signature={receipt.state.kind === 'sent' ? receipt.state.signature : undefined} streak={geckoStreak(pr.book?.games ?? []).streak} /> : null}
       </TourScroll>
 
       <RulesSheet def={def} open={rules} onClose={() => setRules(false)} />

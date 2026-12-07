@@ -88,3 +88,19 @@ test('a Pick the Pump receipt carries all three pools and fits the relay limit',
   assert.equal(body.res, 'won');
   assert.ok(new TextEncoder().encode(text).length <= MAX_RECEIPT_BYTES, `${text.length} bytes`);
 });
+
+test('the CoinGecko streak counts consecutive UTC days with a finished round, and keeps today open until a day is missed', async () => {
+  const { geckoStreak } = await import('../src/games/streak.ts');
+  const day = 86_400_000;
+  const now = Date.UTC(2026, 11, 7, 15);
+  const run = (gameId: string, t: number, result: 'won' | 'lost' | 'push' | 'abandoned' = 'won', pnl = 10) => ({ id: String(t), gameId, name: gameId, stake: 10, startedAt: t, endedAt: t, result, pnl });
+  const games = [run('pick-the-pump', now - 1000), run('fresh-pool', now - 2000, 'lost', -10), run('trending-war', now - day), run('fresh-pool', now - 2 * day),
+    run('fresh-pool', now - 4 * day), run('meme-timer', now - 3 * day), run('trending-war', now - 3 * day, 'abandoned')];
+  const s = geckoStreak(games, now);
+  assert.equal(s.streak, 3, 'today, yesterday, the day before; day 3 had only another game and an abandoned round');
+  assert.deepEqual(s.today, { rounds: 2, won: 1, pnl: 0 });
+  const tomorrow = geckoStreak(games, now + day);
+  assert.equal(tomorrow.streak, 3, 'not played yet today: the streak stands until the day ends');
+  assert.equal(tomorrow.playedToday, false);
+  assert.equal(geckoStreak(games, now + 2 * day).streak, 0);
+});
