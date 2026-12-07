@@ -2,57 +2,115 @@
 
 ## Long Tail edition for CoinGecko
 
-**Open Games → Trending War or Fresh Pool.** Both use the device’s practice balance and work without a funded wallet. Direct routes are `/games`, `/games/trending-war` and `/games/fresh-pool`.
+**Open Games → Trending War or Fresh Pool.** Back a trending coin against Clashy Bot for one minute, or call the next one-minute candle on a Solana meme pool that launched today. Both play on the device’s practice balance, so a newcomer needs no funded wallet. When a round ends, your wallet writes a receipt of the CoinGecko numbers that decided it to Solana devnet, and the result card links it on Solana Explorer. Direct routes are `/games`, `/games/trending-war` and `/games/fresh-pool`. Consumer Apps track.
 
-### What was built from 1 December 2026
-
-The original Clashy already had the clay UI, 151 practice games, paper ledger, wallet support, Solana PvP and MagicBlock rollups. The new edition adds featured clash coins, two playable modes and a server-side CoinGecko data layer. It also changes live crypto and stock quotes in Games and new practice clashes against Clashy Bot. Existing funded PvP uses its configured onchain oracles. Historical venue replay games use their original candles.
+![Fresh Pool: a pool launched today, its closed one-minute candles, and the up/down call](docs/screens/longtail-fresh-pool-call.jpg)
+![Fresh Pool result at 375 px with the devnet round receipt and the data credit](docs/screens/longtail-fresh-pool-receipt-mobile.jpg)
 
 ### How CoinGecko API is used
 
-| Game input | Source | What it decides |
-| --- | --- | --- |
-| Live USD prices | Pro `/simple/price` with source timestamps and 24-hour changes | The 51 game coin, xStock and ETF-token identifiers share a batched request. Stock games use the tokenized instrument. Commodity and FX games retain their venue marks. |
-| Featured clash coins | `/search/trending` plus USD quotes keyed by CoinGecko ID | The Games page shows the current lineup. Trending War draws two fresh entrants. Back one for 60 seconds. The larger percentage gain against the bot wins, and equal returns refund the stake. |
-| Fresh Solana meme pools | `/onchain/networks/solana/new_pools` and `/onchain/networks/solana/pools` | Eligible pools are under 24 hours old and identified by the pump.fun DEX or a base mint ending in `pump`. A qualifying top pool appears first. The screen also shows the leading Solana pool for comparison. |
-| Pool outcome | `/onchain/networks/solana/pools/{address}/ohlcv/minute` | Lock a call on the next complete UTC minute. A closed candle with positive traded volume in that minute decides up or down. A flat candle or a missing candle after 90 seconds returns the practice stake. |
+CoinGecko data decides every round of the two new modes. Nothing is scored on any other source.
 
-The proxy coalesces concurrent calls, caches each resource and respects CoinGecko’s rate-limit cooldown. The app uses CoinGecko’s observation time for quotes and displays setup, loading, quiet-market or empty-pool states when needed. [Server proxy](server/src/coingecko.ts) · [App client](app/src/data/coingecko.ts)
+| Game input | Endpoint | What it decides |
+| --- | --- | --- |
+| Featured clash coins | `/search/trending` | The Games page lists today’s trending coins. Trending War draws two of them that have a fresh price. |
+| Live USD prices | `/simple/price` with `include_last_updated_at` and 24-hour change | One batched read covers the 51 game coins, xStocks and ETF tokens plus the trending lineup. Trending War scores each side’s percentage move from its entry quote to the first CoinGecko quote at or after the bell, using CoinGecko’s own `last_updated_at` times. A quote older than 90 s can’t start or settle a round. |
+| Fresh Solana meme pools | `/onchain/networks/solana/new_pools` and `/onchain/networks/solana/pools` | Pools under 24 hours old on pump.fun (or with a base mint ending in `pump`) become Fresh Pool rounds. The leading Solana pool is shown for comparison. |
+| Pool outcome | `/onchain/networks/solana/pools/{address}/ohlcv/minute` | You call the next whole UTC minute before it starts. That minute’s closed candle with traded volume decides up or down. A flat candle pushes; no traded candle within 90 s refunds. |
+
+**Plans.** The server proxy ([server/src/coingecko.ts](server/src/coingecko.ts)) picks the API from its environment:
+
+| `COINGECKO_API_KEY` | `COINGECKO_PLAN` | Prices and trending | Solana pools and candles | Cache (prices / candles) |
+| --- | --- | --- | --- | --- |
+| set | `pro` (default with a key) | `pro-api.coingecko.com`, `x-cg-pro-api-key` | CoinGecko onchain on the same host | 10 s / 10 s |
+| set | `demo` | `api.coingecko.com`, `x-cg-demo-api-key` | CoinGecko onchain on the same host | 30 s / 20 s |
+| empty | empty | `api.coingecko.com`, keyless | public GeckoTerminal API (`api.geckoterminal.com/api/v2`), because `api.coingecko.com` refuses its onchain routes without a key (checked 7 Dec: HTTP 401) | 45 s / 20 s |
+
+The proxy coalesces concurrent reads, caches each one, tracks rate limits per upstream host and, while a host is cooling down, serves its last answer from the past five minutes unchanged, timestamps included, so the games still refuse anything too old. `GET /v1/coingecko/status` reports the plan and the upstream, cached and rate-limited call counts. The app credits “Data: CoinGecko” wherever its data shows (Games lineup, every game screen, result receipts) and “Data: GeckoTerminal by CoinGecko” under pools, candles and pool receipts when GeckoTerminal served them. [App client](app/src/data/coingecko.ts)
 
 ### How Solana is used
 
-Fresh Pool pins the Solana pool address when the player calls the candle. The receipt shows that address, the UTC minute, open, close and USD volume. The player can open the same pool in GeckoTerminal and compare the one-minute base-token USD candle. These rounds read onchain market data and settle practice stakes locally.
+- **Round receipts on Solana devnet.** At the end of every Trending War and Fresh Pool round the player’s wallet (Privy, or the device test wallet) signs an SPL Memo transaction (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`). The memo holds the round: mode, the CoinGecko coin IDs with entry and bell prices and their CoinGecko timestamps, or the pool address with the called minute, open, close and volume, plus the call and the result. Clashy’s sponsor relay pays the fee, so the wallet needs no SOL. It accepts only a Clashy receipt (JSON, at most 400 bytes) signed by the player alone, never on mainnet, at most 300 a day per player ([chain/scripts/sponsor.ts](chain/scripts/sponsor.ts)). The result card links the transaction on Solana Explorer. Without a wallet, a devnet build or a reachable relay it says “Setup required” or shows the relay’s error and a retry, and never shows a made-up signature. Code: [encode](app/src/chain/round-receipt.ts) · [send](app/src/chain/receipt-send.ts).
+- **Solana market data.** Fresh Pool rounds are Solana DEX pools read through CoinGecko’s onchain data. The pool address stays pinned through the round and links to GeckoTerminal.
+- Real receipts from the app’s code path, 7 Dec 2026 (relay fee payer `AjdLmw9h…P4Hz`): Trending War [`4JHKSSJo…`](https://explorer.solana.com/tx/4JHKSSJoCbKzyEdQRPDwFZjJozTyV5PkN7RVqE1CXEbDnMH9E4GVhV9zvgVUWx36ZuGVFcQC3PSsoPRun8G9tTwH?cluster=devnet), Fresh Pool [`axeBPa4M…`](https://explorer.solana.com/tx/axeBPa4MAXozFb3PCrK5dU457Xo4CbsUm7pKKu6uTwry7YWtn24Dv6VpbGwiTxr5WWU8psXQanLVBZd1AyorPmj?cluster=devnet) ([log](chain/evidence/round-receipts-devnet-dec07.log)), and one from a Fresh Pool round played in the web app [`4sPZWEE5…`](https://explorer.solana.com/tx/4sPZWEE5nz8Bh9JXuM4pTKvVH45s75fN3huTkNm4iNtQVJfbjYw15qJGczBTroMFGBoAX7a4wykmJL9f6Rr2Vo16?cluster=devnet).
 
-### Run the edition
+The receipts need no change to the deployed Clashy program. Funded PvP clashes, squads and MagicBlock rollups are the original Clashy and are described below.
 
-Use Node 24 and npm. From the repository root, start the server:
+### What was built from 1 December 2026
+
+Clashy already had the clay UI, 150+ practice games, paper ledger, wallets, the Solana PvP program and MagicBlock rollups. The edition is separate, new work on the `coingecko` branch: the CoinGecko proxy and its plans, CoinGecko prices for Games and practice clashes, featured coins, Trending War, Fresh Pool, round receipts on devnet and the relay rule that pays for them. Funded PvP keeps its onchain oracles; historical venue-replay games keep their original candles. Commits (UTC):
+
+| Commit | Date | Change |
+| --- | --- | --- |
+| `8134b2a` | Dec 03 04:43 | Serve cached CoinGecko quotes, trending coins and Solana pool candles |
+| `8bf8496` | Dec 03 04:48 | Load the server environment and exercise the game proxy with live API checks |
+| `6a6736f` | Dec 03 04:48 | Price Games with CoinGecko and add Trending War and Fresh Pool rounds |
+| `e81cc53` | Dec 03 04:54 | Settle new practice clashes on timestamped CoinGecko quotes |
+| `be324a3` | Dec 03 04:54 | Honor price freshness, expose retry timing and open edition deep links directly |
+| `83c24f8` | Dec 03 04:58 | Verify catalog coverage, candle settlement boundaries and Expo proxy errors |
+| `5685d91` | Dec 03 04:58 | Document the Long Tail edition, form answers and recording plan |
+| `6ad74b3` | Dec 03 04:59 | Keep distinct provider observations and gate new entries on available quotes |
+| `add4bfa` | Dec 07 09:56 | Merge main (UI simplification, NFT profile pictures, desktop layout) into the edition |
+| `e7ff90c` | Dec 07 09:59 | Choose the CoinGecko plan from the environment and run keyless |
+| `5b6cb25` | Dec 07 10:05 | Sponsor the fee of Clashy round-receipt memos on devnet |
+| `e5af8c7` | Dec 07 10:05 | Label CoinGecko data and name GeckoTerminal when it served the pools |
+| `fba25f9` | Dec 07 10:05 | Write each Trending War and Fresh Pool round to Solana devnet as a memo |
+| `018884a` | Dec 07 10:20 | Serve the last CoinGecko answer through a rate-limit cooldown |
+| `b728e78` | Dec 07 10:20 | Retry a round receipt that never reached the relay, and offer a retry |
+
+The full list: `TZ=UTC git log --format='%h %ad %s' --date=format-local:'%b %d %H:%M' main..coingecko`.
+
+### Run it
+
+Node 24 or newer and npm. Three terminals from the repository root.
+
+**1. The CoinGecko proxy.** Keyless works with no account. CoinGecko’s public limits are low and shared per IP, so for a steady session create a free Demo key at coingecko.com and use the Demo plan.
 
 ```sh
 cd server
 npm ci
-cp -n .env.example .env
-# Set COINGECKO_API_KEY in this gitignored server/.env with your Analyst key.
-npm start
+cp -n .env.example .env      # gitignored; leave both values empty to run keyless
+# Demo key:   COINGECKO_API_KEY=<your key>  COINGECKO_PLAN=demo
+# Analyst/Pro: COINGECKO_API_KEY=<your key> COINGECKO_PLAN=pro
+npm start                    # :8791
+curl -s http://127.0.0.1:8791/v1/coingecko/status
 ```
 
-In a second terminal, from the repository root:
+**2. The sponsor relay on devnet** (for round receipts; skip it and the result card says the relay is offline). It needs a devnet keypair with a little SOL to pay fees, for example `solana-keygen new -o ~/clashy-devnet-sponsor.json` funded at faucet.solana.com. `CLASHY_RELAY_DEV_OPEN=1` lets device test wallets use it without Privy; it only starts on loopback and never on mainnet.
+
+```sh
+cd chain
+npm ci
+mkdir -p target/idl && cp ../app/src/chain/idl.json target/idl/clashy.json   # the relay reads the deployed program's IDL
+CLASHY_BASE=https://api.devnet.solana.com CLASHY_ER=https://devnet.magicblock.app \
+CLASHY_ER_VALIDATOR=MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo CLASHY_ROLE=relay CLASHY_RELAY_DEV_OPEN=1 \
+CLASHY_SPONSOR=$HOME/clashy-devnet-sponsor.json CLASHY_SPONSOR_PORT=8795 npx tsx scripts/sponsor.ts
+```
+
+**3. The app** (web; on a phone use the machine’s LAN address instead of 127.0.0.1):
 
 ```sh
 cd app
 npm ci --legacy-peer-deps
-EXPO_PUBLIC_CLASHY_SOCIAL=http://127.0.0.1:8791 npm run web
+EXPO_PUBLIC_CLASHY_SOCIAL=http://127.0.0.1:8791 \
+EXPO_PUBLIC_CLASHY_NET=devnet EXPO_PUBLIC_CLASHY_BASE=https://rpc.magicblock.app/devnet \
+EXPO_PUBLIC_CLASHY_SPONSOR=http://127.0.0.1:8795 EXPO_PUBLIC_CLASHY_DEV_WALLET=1 \
+npx expo start --web
 ```
 
-Open `/games` on the Expo URL. On a phone use the server’s LAN address in `EXPO_PUBLIC_CLASHY_SOCIAL`. A hosted build needs a reachable HTTPS proxy and its web origin in the server’s `CLASHY_APP_ORIGIN`. Only the proxy address belongs in the Expo configuration.
+Open `/games`, then Trending War or Fresh Pool. Only `EXPO_PUBLIC_CLASHY_SOCIAL` is needed to play; the other four turn on devnet receipts with a device test wallet. A hosted build needs a reachable HTTPS proxy and relay, and its web origin in the server’s `CLASHY_APP_ORIGIN`.
 
-From `app/`, run `node --test tests/*.test.ts` for market coverage, timing and payout rules. From `server/`, run `npm test`. The suite checks the missing-key HTTP response and calls the real Pro price, trending, pool and OHLCV endpoints when an Analyst key is configured. Without it, the live tests report `Setup required: COINGECKO_API_KEY`. With the server running, the same resources the app reads are available at `/v1/coingecko/quotes`, `/v1/coingecko/featured`, `/v1/coingecko/pools` and `/v1/coingecko/candles/{address}`.
+### Tests
 
-### Product screenshots
+| Suite | Command | What it checks | Result (7 Dec) |
+| --- | --- | --- | --- |
+| App rules | `cd app && node --test tests/*.test.ts` | catalog coin IDs, candle minute boundaries, pool payouts, receipt encoding and memo instruction, trade-call math | 10/10 |
+| Types | `cd app && npx tsc --noEmit` | the whole app | 0 errors |
+| Server | `cd server && npm test` | social API; the missing-key HTTP response with `COINGECKO_PLAN=demo` and no key; plan selection; **live** prices, trending, pools and one-minute candles on the plan the environment selects, and that repeat reads in the cache window cost no upstream call; NFT pictures on devnet | 16/16 keyless. The live checks fail loudly when CoinGecko rate-limits the machine’s IP; rerun after a minute or use a Demo key |
+| Relay receipts | `cd chain && npx tsx --test tests/sponsor-receipt.test.ts` | the relay pays for a Clashy receipt signed by the player, and refuses other memos, the sponsor as signer, extra signers, the rollup, oversize, a SOL transfer riding along, and any receipt on a mainnet relay | 3/3 |
+| Devnet receipts | relay from step 2, then `cd app && EXPO_PUBLIC_CLASHY_NET=devnet EXPO_PUBLIC_CLASHY_BASE=https://api.devnet.solana.com EXPO_PUBLIC_CLASHY_SPONSOR=http://127.0.0.1:8795 npx tsx --tsconfig tsconfig.json scripts/round-receipt-devnet.mts` | plays one Trending War and one Fresh Pool round on live data and writes both receipts through the app’s own send path | 2 receipts ([log](chain/evidence/round-receipts-devnet-dec07.log)) |
 
-These captures show the existing Clashy Games experience the edition builds on. The recording brief identifies the live edition stills to capture with an Analyst key.
-
-![Clashy’s existing Games catalog and practice interface](docs/screens/clashy-nov20-games.jpg)
-![Clashy’s existing clay game screens](docs/screens/clashy-nov21-games.jpg)
+The resources the app reads are at `/v1/coingecko/quotes`, `/featured`, `/pools`, `/candles/{address}` and `/status` on the proxy.
 
 [Submission answers](SUBMISSION.md) · [Recording brief](FILM-BRIEF.md) · [Consumer Apps track](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/)
 
