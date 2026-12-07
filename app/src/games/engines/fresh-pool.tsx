@@ -1,7 +1,8 @@
 // A call covers the next whole UTC minute. Only that minute's closed, traded base-token candle can settle it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
-import { getPoolCandles, getSolanaPools, type GeckoCandle, type GeckoPool } from '@/data/coingecko';
+import { getPoolCandles, getSolanaPools, type GeckoCandle, type GeckoPool, type PoolSource } from '@/data/coingecko';
+import { GeckoCredit } from '@/ui/gecko-credit';
 import { Btn, ErrorLine, Txt } from '@/ui/kit';
 import { TourTarget } from '@/tour';
 import { C } from '@/ui/tokens';
@@ -10,7 +11,7 @@ import { CandleChart, Choice, Clock, Note, Panel, fmtCompactUsd, fmtPx, noTrade,
 import { MINUTE as minute, nextMinute, scorePoolMinute } from '../pool-minute';
 
 const utc = (t: number) => new Date(t).toISOString().slice(11, 19) + ' UTC';
-type Call = { pool: GeckoPool; side: 'up' | 'down'; target: number };
+type Call = { pool: GeckoPool; side: 'up' | 'down'; target: number; source: PoolSource };
 
 function useResource<T>(read: (() => Promise<T>) | undefined, period: number) {
   const [state, set] = useState<{ read?: () => Promise<T>; data?: T; error?: string }>({});
@@ -65,7 +66,11 @@ export default function FreshPool({ g }: { g: GameApi }) {
       g.end(result.multiplier, verdict, [
         ['Solana pool', call.pool.name], ['Pool address', call.pool.address], ['Minute (UTC)', new Date(bar.t).toISOString()],
         ['Your call', call.side], ['Open → close', fmtPx(bar.o) + ' → ' + fmtPx(bar.c)], ['Volume (USD)', String(bar.v)],
-      ]);
+        ['Data', call.source],
+      ], {
+        mode: 'fresh-pool', pool: call.pool.address, source: call.source === 'CoinGecko' ? 'coingecko' : 'geckoterminal',
+        side: call.side, minute: bar.t, o: bar.o, c: bar.c, v: bar.v, mult: result.multiplier,
+      });
     } else if (result.kind === 'refund') {
       settled.current = true;
       g.abandon('No traded candle arrived for your minute. Your stake is back.');
@@ -79,7 +84,7 @@ export default function FreshPool({ g }: { g: GameApi }) {
     starting.current = true;
     const target = nextMinute(lockedAt);
     try {
-      if (await g.begin(target + minute, noTrade('A practice call on a newly traded Solana pool.'))) setCall({ pool, target, side });
+      if (await g.begin(target + minute, noTrade('A practice call on a newly traded Solana pool.'))) setCall({ pool, target, side, source: pools.data?.source ?? 'CoinGecko' });
     } finally { starting.current = false; }
   };
 
@@ -94,10 +99,11 @@ export default function FreshPool({ g }: { g: GameApi }) {
       <Btn kind="ghost" title="View Solana pool on GeckoTerminal" onPress={() => void Linking.openURL('https://www.geckoterminal.com/solana/pools/' + pool.address)} />
       {g.phase === 'setup' && candidates && candidates.length > 1 ? <Btn kind="ghost" title="Next fresh pool" onPress={() => select(candidates[(candidates.indexOf(pool) + 1) % candidates.length]!.address)} /> : null}
       {pools.data?.top[0] ? <Note>Leading Solana pool · {pools.data.top[0].name}</Note> : null}
+      {pools.data ? <GeckoCredit source={pools.data.source} /> : null}
     </Panel></TourTarget>
     {pools.error ? <ErrorLine msg={pools.error} onRetry={pools.retry} /> : null}
     {tape.error ? <ErrorLine msg={tape.error} onRetry={tape.retry} /> : null}
-    {tape.data?.length ? <View><CandleChart seen={tape.data.slice(-16)} w={g.width} h={155} /><Note>Closed one-minute candles · USD per base token</Note></View>
+    {tape.data?.length ? <View><CandleChart seen={tape.data.slice(-16)} w={g.width} h={155} /><Note>Closed one-minute candles · USD per base token · Data: {pools.data?.source ?? 'CoinGecko'}</Note></View>
       : !tape.error ? <Panel><Note>{tape.data ? 'This pool has no closed candles with trades yet.' : 'Loading trades for this pool…'}</Note></Panel> : null}
     {call ? <Panel><Clock left={left} total={120} label={left === 0 ? 'waiting for the closed candle' : 'to candle close'} />
       <Note>Your call is {call.side}. Scoring {utc(call.target)} to {utc(end!)}.</Note></Panel> :

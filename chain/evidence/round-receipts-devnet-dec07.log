@@ -1,0 +1,15 @@
+# Round receipts on Solana devnet, 2026-12-07 10:05 UTC: app/scripts/round-receipt-devnet.mts through a loopback sponsor relay (chain/scripts/sponsor.ts, devnet, CLASHY_RELAY_DEV_OPEN=1), keyless CoinGecko plan
+player (device test wallet): 4sKdBEbPW8QnikASXE1XiVgMam5gikbV5tUaSEuhymKo
+Fresh Pool: call "up" on PumpFrog / SOL (4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR) for 2026-12-07T10:04:00.000Z · data: GeckoTerminal by CoinGecko
+Trending War: you back bitcoin at $48084, Clashy Bot backs algorand at $0.116828
+  bell: bitcoin -0.312% vs algorand 0.148% → x0
+  candle 2026-12-07T10:04:00.000Z: open 0.0020394280428876095 close 0.0020157764949473174 volume $917.1357514984219 → x0
+trending-war receipt: 4JHKSSJoCbKzyEdQRPDwFZjJozTyV5PkN7RVqE1CXEbDnMH9E4GVhV9zvgVUWx36ZuGVFcQC3PSsoPRun8G9tTwH
+  https://explorer.solana.com/tx/4JHKSSJoCbKzyEdQRPDwFZjJozTyV5PkN7RVqE1CXEbDnMH9E4GVhV9zvgVUWx36ZuGVFcQC3PSsoPRun8G9tTwH?cluster=devnet
+  memo: {"app":"clashy","v":1,"m":"tw","src":"coingecko","you":["bitcoin",48084,1796637798,47934,1796637861],"bot":["algorand",0.116828,1796637806,0.117001,1796637861],"res":"lost","x":0}
+  fee payer: AjdLmw9hedd9o1ATPRRQgxQKUDRop2Lmz79krZLEP4Hz · slot 530426463 · log: Program log: Memo (len 179): "{\"app\":\"clashy\",\"v\":1,\"m\":\"tw\",\"src\":\"coingecko\",\"you\":[\"bitcoin\",48084,1796637798,47934,1796637861],\"bot\":[\"algorand\",0.116828,1796637806,0.117001,1796637861],\"res\":\"lost\",\"x\":0}"
+fresh-pool receipt: axeBPa4MAXozFb3PCrK5dU457Xo4CbsUm7pKKu6uTwry7YWtn24Dv6VpbGwiTxr5WWU8psXQanLVBZd1AyorPmj
+  https://explorer.solana.com/tx/axeBPa4MAXozFb3PCrK5dU457Xo4CbsUm7pKKu6uTwry7YWtn24Dv6VpbGwiTxr5WWU8psXQanLVBZd1AyorPmj?cluster=devnet
+  memo: {"app":"clashy","v":1,"m":"fp","src":"geckoterminal","pool":"4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR","call":"up","min":1796637840,"o":0.002039428,"c":0.0020157765,"vol":917.13575,"res":"lost","x":0}
+  fee payer: AjdLmw9hedd9o1ATPRRQgxQKUDRop2Lmz79krZLEP4Hz · slot 530426468 · log: Program log: Memo (len 204): "{\"app\":\"clashy\",\"v\":1,\"m\":\"fp\",\"src\":\"geckoterminal\",\"pool\":\"4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR\",\"call\":\"up\",\"min\":1796637840,\"o\":0.002039428,\"c\":0.0020157765,\"vol\":917.13575,\"res\":\"lost\",\"x\":0}"
+CoinGecko proxy: {"plan":"public","rest":"api.coingecko.com","onchain":"api.geckoterminal.com","onchainSource":"GeckoTerminal by CoinGecko","ttlMs":{"prices":30000,"trending":600000,"pools":120000,"candles":20000},"counts":{"api.coingecko.com":{"upstream":3,"cached":1,"coalesced":0,"limited":0},"api.geckoterminal.com":{"upstream":3,"cached":0,"coalesced":0,"limited":0}}}

@@ -23,6 +23,9 @@ import { startVenue, restoreVenue, finishVenue, observeVenue, currentVenue, fetc
 import { TradeStrip, VenueStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { GeckoCredit } from '@/ui/gecko-credit';
+import { RoundReceiptLine, type ReceiptState } from '@/ui/round-receipt-line';
+import { receiptBlocker, sendRoundReceipt } from '@/chain/receipt-send';
+import type { RoundReceipt } from '@/chain/round-receipt';
 import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { PaperBadge } from '@/ui/practice-kit';
@@ -70,6 +73,7 @@ export default function GameScreen() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string>();
   const [result, setResult] = useState<Result | null>(null);
+  const [receipt, setReceipt] = useState<{ state: ReceiptState; source: 'CoinGecko' | 'GeckoTerminal by CoinGecko' } | null>(null);
   const [rules, setRules] = useState(false);
   const runId = useRef<string | null>(null);
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
@@ -137,11 +141,23 @@ export default function GameScreen() {
     } catch (e) { setErr(errText(e)); return false; } finally { setBusy(false); }
   }, [def, pr, stake, gt.start, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const end = useCallback((mult: number, verdict: string, lines: Line[]) => {
+  const end = useCallback((mult: number, verdict: string, lines: Line[], memo?: RoundReceipt) => {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
     setPhase('done');
+    if (memo) {
+      // the round receipt on Solana devnet: signed by the player's wallet, fee paid by the sponsor relay
+      const source = memo.mode === 'fresh-pool' && memo.source === 'geckoterminal' ? 'GeckoTerminal by CoinGecko' as const : 'CoinGecko' as const;
+      const why = receiptBlocker(signer);
+      if (why || !signer) setReceipt({ state: { kind: 'blocked', why: why ?? 'No wallet.' }, source });
+      else {
+        setReceipt({ state: { kind: 'sending' }, source });
+        sendRoundReceipt(signer, memo)
+          .then((r) => setReceipt({ state: { kind: 'sent', signature: r.signature, memo: r.memo }, source }))
+          .catch((e) => setReceipt({ state: { kind: 'failed', why: errText(e) }, source }));
+      }
+    }
     if (signer) finishVenue(signer, rid);
     gt.finish();
     pr.finishGame(rid, mult, lines).then((run) => {
@@ -162,7 +178,7 @@ export default function GameScreen() {
       .catch((e) => setErr(errText(e)));
   }, [pr, def, stake, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = () => { gt.reset(); setVenueId(null); setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
+  const again = () => { gt.reset(); setVenueId(null); setResult(null); setReceipt(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
 
   if (!def) {
     return (
@@ -219,6 +235,7 @@ export default function GameScreen() {
         {venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
+        {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} /> : null}
       </TourScroll>
 
       <RulesSheet def={def} open={rules} onClose={() => setRules(false)} />

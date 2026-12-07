@@ -1,0 +1,22 @@
+// Signs and sends a round receipt (./round-receipt.ts) on Solana devnet: the player's wallet signs the memo, the sponsor
+// relay pays the fee (chain/scripts/sponsor.ts allows Clashy round-receipt memos on devnet only). Nothing is faked: a
+// missing wallet, network or relay comes back as a "Setup required" reason instead of a signature.
+import { Transaction } from '@solana/web3.js';
+import { IS_MAINNET, NET, sendSponsored, type WalletSigner } from './client';
+import { devnetTxUrl, encodeReceipt, receiptInstruction, type RoundReceipt } from './round-receipt';
+
+/** Receipts go to devnet only: EXPO_PUBLIC_CLASHY_NET=devnet and a devnet RPC in EXPO_PUBLIC_CLASHY_BASE. */
+export const RECEIPTS_ON = !IS_MAINNET && (process.env.EXPO_PUBLIC_CLASHY_NET ?? '').toLowerCase() === 'devnet';
+
+/** Why this build can't write a receipt right now, or null when it can. */
+export function receiptBlocker(signer: WalletSigner | null | undefined): string | null {
+  if (!RECEIPTS_ON) return 'Setup required: round receipts are written on Solana devnet (EXPO_PUBLIC_CLASHY_NET=devnet).';
+  if (!signer) return 'Setup required: sign in (or EXPO_PUBLIC_CLASHY_DEV_WALLET=1) so your wallet can sign the round receipt.';
+  return null;
+}
+
+export async function sendRoundReceipt(signer: WalletSigner, receipt: RoundReceipt) {
+  const memo = encodeReceipt(receipt);
+  const signature = await sendSponsored(new Transaction().add(receiptInstruction(signer.publicKey, memo)), 'base', signer);
+  return { signature, memo, url: devnetTxUrl(signature), rpc: NET.base };
+}

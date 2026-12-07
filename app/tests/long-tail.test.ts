@@ -33,3 +33,23 @@ test('up, down and flat pool rounds pay the stated practice multiples', () => {
     assert.equal(result.multiplier, expected);
   }
 });
+
+test('round receipts encode the CoinGecko observations compactly and sign as the player', async () => {
+  const { encodeReceipt, receiptInstruction, devnetTxUrl, MEMO_PROGRAM, MAX_RECEIPT_BYTES } = await import('../src/chain/round-receipt.ts');
+  const { Keypair } = await import('@solana/web3.js');
+  const tw = encodeReceipt({ mode: 'trending-war', mult: 2,
+    you: { id: 'bonk', p0: 0.0000123456789, t0: 1796637798000, p1: 0.0000124, t1: 1796637861000 },
+    bot: { id: 'pepe', p0: 0.0000071, t0: 1796637806000, p1: 0.000007, t1: 1796637861999 } });
+  assert.deepEqual(JSON.parse(tw), { app: 'clashy', v: 1, m: 'tw', src: 'coingecko', you: ['bonk', 0.000012345679, 1796637798, 0.0000124, 1796637861], bot: ['pepe', 0.0000071, 1796637806, 0.000007, 1796637861], res: 'won', x: 2 });
+  const fp = JSON.parse(encodeReceipt({ mode: 'fresh-pool', pool: '4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR', source: 'geckoterminal', side: 'up', minute: target, o: 2, c: 2, v: 917.13575123, mult: 1 }));
+  assert.equal(fp.src, 'geckoterminal');
+  assert.equal(fp.min, target / 1000);
+  assert.equal(fp.res, 'push');
+  assert.throws(() => encodeReceipt({ mode: 'fresh-pool', pool: 'x'.repeat(MAX_RECEIPT_BYTES), source: 'coingecko', side: 'up', minute: target, o: 1, c: 1, v: 1, mult: 1 }), /over 400 bytes/);
+  const player = Keypair.generate().publicKey;
+  const ix = receiptInstruction(player, tw);
+  assert.ok(ix.programId.equals(MEMO_PROGRAM));
+  assert.deepEqual(ix.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable]), [[player.toBase58(), true, false]]);
+  assert.equal(ix.data.toString('utf8'), tw);
+  assert.equal(devnetTxUrl('abc'), 'https://explorer.solana.com/tx/abc?cluster=devnet');
+});

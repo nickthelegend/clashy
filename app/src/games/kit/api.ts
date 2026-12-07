@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Feed, Info } from '../feed';
 import type { GameDef } from '../types';
+import type { RoundReceipt } from '@/chain/round-receipt';
 import type { PerpPlan } from './perp-plan';
 import type { NoTrade, TradeCall } from './trade-call';
 
@@ -21,8 +22,9 @@ export type GameApi = {
    *  round's end; a NoTrade says why this round has none. */
   begin: (endsAt?: number, call?: TradeCall | NoTrade | PerpPlan) => Promise<boolean>;
   openLegs?: (plan: PerpPlan, endsAt: number, window?: number) => void;
-  /** Ends the round: pays stake × mult (0 lost, 1 push, 2 a win against Clashy Bot…) with a verdict and receipt. */
-  end: (mult: number, verdict: string, lines: Line[]) => void;
+  /** Ends the round: pays stake × mult (0 lost, 1 push, 2 a win against Clashy Bot…) with a verdict and receipt. A
+   *  RoundReceipt (CoinGecko modes) is also written to Solana devnet as a memo signed by the player's wallet. */
+  end: (mult: number, verdict: string, lines: Line[], receipt?: RoundReceipt) => void;
   /** No fair way to settle (the feed went quiet): the stake comes back. */
   abandon: (why: string) => void;
   /** Shows a problem under the game (undefined clears it). */

@@ -27,6 +27,8 @@ export default function Race({ g }: { g: GameApi }) {
   const [mine, setMine] = useState<string | null>(null);
   const [bot, setBot] = useState<string | null>(null);
   const [entry, setEntry] = useState<Record<string, number>>({});
+  /** When each entry price was observed (CoinGecko's last_updated_at for the trending lineup): the round receipt cites it. */
+  const [entryAt, setEntryAt] = useState<Record<string, number>>({});
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const left = useClock(endsAt);
@@ -48,10 +50,11 @@ export default function Race({ g }: { g: GameApi }) {
     const stale = lineup.find((s) => !g.feed.fresh(s));
     if (stale) { g.fail(`Waiting for a live ${tickerOf(stale)} price.`); return; }
     const e = Object.fromEntries(lineup.map((s) => [s, g.feed.price(s)!]));
+    const at = Object.fromEntries(lineup.map((s) => [s, g.feed.mark(s)?.t ?? 0]));
     const end = Date.now() + def.secs * 1000;
     const rival = pick(lineup.filter(s => s !== mine));
     if (!(await g.begin(end, paired([mine], [rival], metric === 'up' ? 'exact' : 'approximate')))) return;
-    setEntry(e); setBot(rival); setStartedAt(Date.now()); setEndsAt(end);
+    setEntry(e); setEntryAt(at); setBot(rival); setStartedAt(Date.now()); setEndsAt(end);
   };
 
   const moveOf = (s: string) => { const p = g.feed.price(s); return p && entry[s] ? p / entry[s]! - 1 : 0; };
@@ -74,7 +77,13 @@ export default function Race({ g }: { g: GameApi }) {
           [`${tickerOf(bot)} entry → bell`, `${fmtPx(entry[bot])} → ${fmtPx(b.p)}`],
           ...(def.pool === 'trending' ? [['Your price time (UTC)', new Date(a.t).toISOString()], ['Bot price time (UTC)', new Date(b.t).toISOString()]] as [string, string][] : []),
           ['Winner is', metric === 'up' ? 'the bigger gain' : metric === 'down' ? 'the bigger drop' : metric === 'abs' ? 'the bigger move' : 'the smaller move'],
-        ]);
+        ],
+        // Trending War: the CoinGecko observations that settled it go on Solana devnet as the round receipt
+        def.pool === 'trending' ? {
+          mode: 'trending-war', mult: won === null ? 1 : won ? 2 : 0,
+          you: { id: mine.replace(/^cg:/, ''), p0: entry[mine]!, t0: entryAt[mine]!, p1: a.p, t1: a.t },
+          bot: { id: bot.replace(/^cg:/, ''), p0: entry[bot]!, t0: entryAt[bot]!, p1: b.p, t1: b.t },
+        } : undefined);
     } else if (Date.now() > endsAt + QUIET_MS) {
       settled.current = true;
       g.abandon('No live price came in at the bell, so your stake is back.');
