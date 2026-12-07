@@ -2,7 +2,7 @@
 // COINGECKO_API_KEY (+ COINGECKO_PLAN), or keyless (CoinGecko public API + GeckoTerminal). No credentials are logged.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GeckoLimit, featuredCoins as featuredRaw, marketQuotes as quotesRaw, planOf, poolCandles as candlesRaw, solanaPools as poolsRaw, status } from '../src/coingecko.ts';
+import { GeckoLimit, gradePool, mintAuthorities, poolCheck as checkRaw, featuredCoins as featuredRaw, marketQuotes as quotesRaw, planOf, poolCandles as candlesRaw, solanaPools as poolsRaw, status } from '../src/coingecko.ts';
 import { coinIds } from '../src/gecko-markets.ts';
 
 const configured = (() => { try { return planOf(); } catch (e) { return (e as Error).message; } })();
@@ -16,7 +16,7 @@ const patient = <A extends unknown[], T>(read: (...a: A) => Promise<T>) => async
     return read(...a);
   }
 };
-const marketQuotes = patient(quotesRaw), featuredCoins = patient(featuredRaw), solanaPools = patient(poolsRaw), poolCandles = patient(candlesRaw);
+const marketQuotes = patient(quotesRaw), featuredCoins = patient(featuredRaw), solanaPools = patient(poolsRaw), poolCandles = patient(candlesRaw), poolCheck = patient(checkRaw);
 
 test('the plan comes from COINGECKO_API_KEY and COINGECKO_PLAN', () => {
   const k = 'test-value';
@@ -86,4 +86,39 @@ test(`Solana discovery and OHLCV return eligible pools and closed traded candles
   }
   const counts = status().counts[status().onchain]!;
   console.log(`# ${plan}: ${status().onchain} upstream ${counts.upstream}, cached ${counts.cached}, limited ${counts.limited}`);
+});
+
+test('the rug check grades red on a live authority, amber on thin or unreported data, green when every reading is clean', () => {
+  const base = { pool: 'P', mint: 'M', createdAt: Date.now() - 5 * 3_600_000, source: 'CoinGecko' };
+  const clean = { reserve_in_usd: '80000', volume_usd: { h1: '40000' }, transactions: { h1: { buyers: 300, sellers: 200 } } } as never;
+  const info = { holders: { distribution_percentage: { top_10: '18' } }, developer_holding_percentage: '0.0', launchpad_details: { completed: true } };
+  assert.equal(gradePool({ ...base, stats: clean, info, onchain: { mint: null, freeze: null } }).grade, 'green');
+  const minting = gradePool({ ...base, stats: clean, info, onchain: { mint: 'Auth1111', freeze: null } });
+  assert.equal(minting.grade, 'red');
+  assert.deepEqual(minting.signals.find((x) => x.key === 'mint'), { key: 'mint', label: 'Mint authority', level: 'bad', value: 'Can mint more', source: 'Solana mint account' });
+  assert.equal(gradePool({ ...base, stats: clean, info: { ...info, holders: { distribution_percentage: { top_10: '62' } } }, onchain: { mint: null, freeze: null } }).grade, 'red');
+  assert.equal(gradePool({ ...base, stats: clean, info: { ...info, is_honeypot: 'yes' }, onchain: { mint: null, freeze: null } }).grade, 'red');
+  const fresh = gradePool({ ...base, stats: clean, info: { holders: { distribution_percentage: null } }, onchain: { mint: null, freeze: null } });
+  assert.equal(fresh.grade, 'amber', 'holders not reported yet is not a clean bill');
+  // Solana unreachable: the authorities fall back to CoinGecko's token info and say so
+  const fallback = gradePool({ ...base, stats: clean, info: { ...info, mint_authority: 'no', freeze_authority: 'yes' }, onchain: null });
+  assert.equal(fallback.signals.find((x) => x.key === 'freeze')?.source, 'CoinGecko');
+  assert.equal(fallback.grade, 'red');
+  assert.equal(gradePool({ ...base, stats: { ...clean, reserve_in_usd: '3000' } as never, info, onchain: { mint: null, freeze: null } }).grade, 'red');
+});
+
+test('a real Solana mint account reads its mint and freeze authority (USDC keeps both)', async () => {
+  const usdc = await mintAuthorities('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
+  if (!usdc) return assert.fail('Solana mainnet RPC unreachable (set CLASHY_MAINNET_READ_RPC)');
+  assert.ok(usdc.mint && usdc.freeze, 'USDC is a managed mint: both authorities are set');
+});
+
+test(`the rug check grades a live fresh pool from Solana and CoinGecko readings (${plan})`, live, async () => {
+  const { fresh } = await solanaPools();
+  if (!fresh.length) return;
+  const check = await poolCheck(fresh[0].address);
+  assert.equal(check.pool, fresh[0].address);
+  assert.ok(['green', 'amber', 'red'].includes(check.grade));
+  for (const key of ['mint', 'freeze', 'liquidity', 'age', 'holders']) assert.ok(check.signals.some((x) => x.key === key), 'missing ' + key);
+  await assert.rejects(poolCheck('So11111111111111111111111111111111111111112'), /current Solana meme pool|fresh pools only/);
 });

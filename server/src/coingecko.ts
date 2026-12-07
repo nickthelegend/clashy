@@ -144,11 +144,15 @@ export async function featuredCoins() {
   return ids.map((id) => ({ ...recent.get(id)!.coin, featured: current.has(id), quote: quote(quotes[id]) }));
 }
 
+type Window = 'm5' | 'h1' | 'h24';
 type PoolRow = {
-  attributes: { address: string; name: string; pool_created_at: string; reserve_in_usd?: string | null };
+  attributes: { address: string; name: string; pool_created_at: string; reserve_in_usd?: string | null;
+    volume_usd?: Partial<Record<Window, string | null>>; transactions?: Partial<Record<Window, { buys?: number; sells?: number; buyers?: number; sellers?: number }>> };
   relationships: { dex: { data: { id: string } }; base_token: { data: { id: string } } };
 };
 const knownPools = new Map<string, number>();
+/** The last row each listed pool came with: its volume and trade counts feed the rug check without another call. */
+const poolStats = new Map<string, PoolRow['attributes']>();
 const poolAddress = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 function pool(row: PoolRow) {
   const a = row.attributes;
@@ -169,6 +173,7 @@ export async function solanaPools() {
   for (const [a, until] of knownPools) if (until < now) knownPools.delete(a);
   for (const leader of leaders.slice(0, 3)) if (poolAddress.test(leader.address)) knownPools.set(leader.address, now + 600_000);
   const fresh = new Map<string, ReturnType<typeof pool>>();
+  for (const row of [...top.data, ...latest.data]) if (row?.attributes?.address) poolStats.set(row.attributes.address, row.attributes);
   for (const p of [...leaders, ...latest.data.map(pool)]) {
     if (poolAddress.test(p.address) && poolAddress.test(p.mint) && p.createdAt <= now && now - p.createdAt < day
         && (p.dex === 'pump-fun' || p.mint.endsWith('pump'))) {
@@ -191,6 +196,97 @@ export async function poolCandles(address: string) {
     .map(([t,o,h,l,c,v]) => ({ t: t * 1000, o,h,l,c,v })).sort((a,b) => a.t - b.t);
 }
 
+// Rug check: a plain green / amber / red read of a fresh pool before a player picks it. The token's mint and freeze
+// authority come from its mint account on Solana itself (CoinGecko's token info when Solana can't be reached); holder
+// concentration, developer holding, honeypot flag and launchpad state from CoinGecko's onchain token info; liquidity,
+// trading and volume from the pool row CoinGecko listed it with.
+export type Level = 'ok' | 'warn' | 'bad' | 'unknown';
+export type Signal = { key: string; label: string; level: Level; value: string; source: string };
+export type Check = { pool: string; mint: string; grade: 'green' | 'amber' | 'red'; signals: Signal[]; checkedAt: number };
+type TokenInfo = { mint_authority?: string | null; freeze_authority?: string | null; is_honeypot?: string | null;
+  developer_holding_percentage?: string | null; holders?: { count?: number | null; distribution_percentage?: { top_10?: string | number | null } | null };
+  launchpad_details?: { graduation_percentage?: number | null; completed?: boolean | null } | null };
+export type MintAuthorities = { mint: string | null; freeze: string | null };
+
+const num = (v: unknown) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const usd = (n: number) => '$' + (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : n.toFixed(0));
+const pct = (n: number) => (n < 10 ? n.toFixed(1) : n.toFixed(0)) + '%';
+const solana = 'Solana mint account';
+
+/** Grades one pool from what Solana and CoinGecko report. Pure: every input is a real reading passed in. */
+export function gradePool(input: { pool: string; mint: string; createdAt: number; stats?: PoolRow['attributes']; info?: TokenInfo | null; onchain?: MintAuthorities | null; source: string; now?: number }): Check {
+  const { stats, info, onchain, source } = input;
+  const now = input.now ?? Date.now();
+  const s: Signal[] = [];
+  const authority = (key: 'mint' | 'freeze', label: string, bad: string) => {
+    if (onchain) return s.push(onchain[key] ? { key, label, level: 'bad', value: bad, source: solana } : { key, label, level: 'ok', value: 'Revoked', source: solana });
+    const v = info?.[key === 'mint' ? 'mint_authority' : 'freeze_authority'];
+    s.push(v === 'no' ? { key, label, level: 'ok', value: 'Revoked', source } : v === 'yes' ? { key, label, level: 'bad', value: bad, source } : { key, label, level: 'unknown', value: 'Not reported', source });
+  };
+  authority('mint', 'Mint authority', 'Can mint more');
+  authority('freeze', 'Freeze authority', 'Can freeze wallets');
+  const liq = num(stats?.reserve_in_usd);
+  s.push(liq === null ? { key: 'liquidity', label: 'Liquidity', level: 'warn', value: 'Not reported', source }
+    : { key: 'liquidity', label: 'Liquidity', level: liq < 5_000 ? 'bad' : liq < 25_000 ? 'warn' : 'ok', value: usd(liq), source });
+  const ageMin = Math.max(0, (now - input.createdAt) / 60_000);
+  s.push({ key: 'age', label: 'Pool age', level: ageMin < 30 ? 'warn' : 'ok', value: ageMin < 60 ? `${Math.floor(ageMin)} min` : `${Math.floor(ageMin / 60)} h`, source });
+  const tx = stats?.transactions?.h1;
+  const traders = tx ? Math.max(tx.buyers ?? 0, 0) + Math.max(tx.sellers ?? 0, 0) : null;
+  if (tx) s.push({ key: 'traders', label: 'Traders, last hour', level: (traders ?? 0) < 10 ? 'warn' : 'ok', value: `${tx.buyers ?? 0} buyers · ${tx.sellers ?? 0} sellers`, source });
+  const vol = num(stats?.volume_usd?.h1);
+  if (vol !== null && liq) {
+    const churn = vol / liq;
+    s.push({ key: 'churn', label: 'Volume ÷ liquidity, 1 h', level: churn > 20 ? 'warn' : 'ok', value: `${churn.toFixed(churn < 10 ? 1 : 0)}×`, source });
+  }
+  const top10 = num(info?.holders?.distribution_percentage?.top_10);
+  s.push(top10 === null ? { key: 'holders', label: 'Top 10 holders', level: 'unknown', value: 'Not reported yet', source }
+    : { key: 'holders', label: 'Top 10 holders', level: top10 > 50 ? 'bad' : top10 > 30 ? 'warn' : 'ok', value: pct(top10), source });
+  const dev = num(info?.developer_holding_percentage);
+  if (dev !== null) s.push({ key: 'dev', label: 'Developer holds', level: dev > 20 ? 'bad' : dev > 5 ? 'warn' : 'ok', value: pct(dev), source });
+  if (info?.is_honeypot === 'yes') s.push({ key: 'honeypot', label: 'Honeypot', level: 'bad', value: 'Flagged: sells may fail', source });
+  const grad = num(info?.launchpad_details?.graduation_percentage);
+  if (info?.launchpad_details?.completed) s.push({ key: 'launchpad', label: 'Launchpad', level: 'ok', value: 'Graduated', source });
+  else if (grad !== null) s.push({ key: 'launchpad', label: 'Launchpad', level: 'warn', value: `Bonding curve ${pct(grad)}`, source });
+  const grade = s.some((x) => x.level === 'bad') ? 'red' : s.some((x) => x.level === 'warn' || x.level === 'unknown') ? 'amber' : 'green';
+  return { pool: input.pool, mint: input.mint, grade, signals: s, checkedAt: now };
+}
+
+const MINT_RPC = () => (process.env.CLASHY_MAINNET_READ_RPC || 'https://api.mainnet-beta.solana.com');
+const mintCache = new Map<string, { until: number; value: MintAuthorities }>();
+/** The SPL mint account on Solana mainnet: who may still mint or freeze. Null when Solana can't be read. */
+export async function mintAuthorities(mint: string): Promise<MintAuthorities | null> {
+  const hit = mintCache.get(mint);
+  if (hit && hit.until > Date.now()) return hit.value;
+  try {
+    const r = await fetch(MINT_RPC(), { method: 'POST', headers: { 'content-type': 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(8_000),
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [mint, { encoding: 'jsonParsed', commitment: 'confirmed' }] }) });
+    if (!r.ok) return null;
+    const info = (await r.json())?.result?.value?.data?.parsed;
+    if (info?.type !== 'mint') return null;
+    const value = { mint: info.info.mintAuthority ?? null, freeze: info.info.freezeAuthority ?? null };
+    mintCache.set(mint, { until: Date.now() + 600_000, value });
+    return value;
+  } catch { return null; }
+}
+
+/** One pool's rug check. Only a pool this proxy listed can be checked, so the endpoint can't be pointed elsewhere. */
+export async function poolCheck(address: string): Promise<Check> {
+  if (!poolAddress.test(address)) throw new HttpError(400, 'Invalid Solana pool address.');
+  if ((knownPools.get(address) ?? 0) < Date.now() || !poolStats.has(address)) await solanaPools();
+  const stats = poolStats.get(address);
+  if ((knownPools.get(address) ?? 0) < Date.now() || !stats) throw new HttpError(404, 'Pick a current Solana meme pool.');
+  const p = (await solanaPools()).fresh.find((x) => x.address === address);
+  if (!p) throw new HttpError(404, 'Rug check covers the fresh pools only.');
+  const config = planOf();
+  // CoinGecko's keyless API has no token info; GeckoTerminal's public API serves the same record.
+  const path = network + '/tokens/' + p.mint + '/info';
+  const [info, onchain] = await Promise.all([
+    get<{ data?: { attributes?: TokenInfo } }>('onchain', path, () => 600_000).then((j) => j.data?.attributes ?? null),
+    mintAuthorities(p.mint),
+  ]);
+  return gradePool({ pool: address, mint: p.mint, createdAt: p.createdAt, stats, info, onchain, source: config.onchainSource });
+}
+
 export function geckoRoute(parts: string[]) {
   const [resource, address] = parts;
   if (parts.length === 1 && resource === 'quotes') return marketQuotes();
@@ -198,5 +294,6 @@ export function geckoRoute(parts: string[]) {
   if (parts.length === 1 && resource === 'pools') return solanaPools();
   if (parts.length === 1 && resource === 'status') return status();
   if (parts.length === 2 && resource === 'candles') return poolCandles(address);
+  if (parts.length === 2 && resource === 'check') return poolCheck(address);
   throw new HttpError(404, 'Unknown CoinGecko game resource.');
 }
