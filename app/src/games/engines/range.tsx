@@ -66,7 +66,7 @@ export default function Range({ g }: { g: GameApi }) {
     const lo = entry.p * (1 - half), hi = entry.p * (1 + half);
     const b = bellPrice(g, sym, endsAt);
     const bell = typeof b === 'object' ? b : undefined;
-    const path = roundPath(g, sym, entry, bell);
+    const path = roundPath(g, sym, entry, bell, endsAt);
     let fin: Final | null = null;
     if (mode !== 'bell') {
       const hit = path.find((x) => x.p >= hi || x.p <= lo);
