@@ -6,7 +6,7 @@
 // - api      GameApi (what the game screen hands an engine), Line, Phase
 // - format   usd, fmtPx, fmtSecs, lengthOf, mv, absPct, fmtCompactUsd, fmtMetric…
 // - settings pNum, pBool, pStr, pNums (reading def.p with defaults)
-// - round    useClock, bellPrice, bellPrices, roundPath, readEntries, captureAt, pathOf, QUIET_MS
+// - round    useClock, bellPrice, bellPrices, roundPath, readEntries, captureAt, pathOf, QUIET_MS, DELIVERY_MS
 // - markets  poolList, useRoll, useRolled, rollable, rollMarkets, useMemes, long/short sides
 // - candles  useGameCandles, past windows of real 1 m / 5 m candles
 // - ui       Logo, MarketHead, MarketChart, MarketTile, RolledPanel, Clock, Panel, Choice, Go, Pill, BotSays, Note,

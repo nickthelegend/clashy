@@ -9,7 +9,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey } from '../feed';
-import { QUIET_MS, BotSays, Clock, Go, MarketChart, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, type GameApi } from '../kit';
+import { DELIVERY_MS, QUIET_MS, BotSays, Clock, Go, MarketChart, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, type GameApi } from '../kit';
 import { pick, sample, signedPct } from '../odds';
 
 type Metric = 'up' | 'down' | 'abs' | 'quiet';
@@ -84,7 +84,8 @@ export default function Race({ g }: { g: GameApi }) {
           you: { id: mine.replace(/^cg:/, ''), p0: entry[mine]!, t0: entryAt[mine]!, p1: a.p, t1: a.t },
           bot: { id: bot.replace(/^cg:/, ''), p0: entry[bot]!, t0: entryAt[bot]!, p1: b.p, t1: b.t },
         } : undefined);
-    } else if (Date.now() > endsAt + QUIET_MS) {
+    } else if (Date.now() > endsAt + QUIET_MS + DELIVERY_MS) {
+      // the price must be stamped within QUIET_MS of the bell; it can reach the app up to DELIVERY_MS later
       settled.current = true;
       g.abandon('No live price came in at the bell, so your stake is back.');
     }

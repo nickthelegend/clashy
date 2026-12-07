@@ -17,6 +17,9 @@ export function useClock(endsAt?: number | null) {
 
 /** Abandon (refund) a round when no price came within this long of the bell. */
 export const QUIET_MS = 90_000;
+/** How long a price stamped inside that window can take to reach the app: the server's CoinGecko cache (up to 45 s)
+ *  plus the app's 10 s poll. A game waits this much longer before refunding, so a valid bell price is not missed. */
+export const DELIVERY_MS = 60_000;
 /** The first live price at or after `endsAt`: 'wait' until it comes, 'quiet' when none came within the grace period of the bell. */
 export function bellPrice(g: GameApi, sym: string, endsAt: number): Tick | 'wait' | 'quiet' {
   const now = Date.now();
