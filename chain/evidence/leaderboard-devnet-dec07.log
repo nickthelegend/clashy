@@ -1,0 +1,22 @@
+13:33:28 plan demo · onchain CoinGecko · devnet api.devnet.solana.com · fee payer AjdLmw9hedd9o1ATPRRQgxQKUDRop2Lmz79krZLEP4Hz
+(node:85102) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+13:33:28 pools LAURA / SOL 5W7EckbxXRGN2jDuSop2euoazBn1fVovfaqaTebyvEVZ (21097 trades/h) | PumpFrog / SOL 4jMyuPXzdcK9y2h3RZVNYLvyqvE1RighzCsbwQYVt6NR (18896 trades/h) | LAURA / SOL bFFhKc4dHsiBBzgC4NkGWoWvmTQBJkq2NXTFS73PAHN (12485 trades/h)
+13:33:28 minute 2026-12-07T13:34:00.000Z · players Dk6DhtoUZJypQBLsHTSMoVQEqjQVK8LLJyFd5hW2Cgnw C81uxRvvuHRHZJnoTMyNSAQqFkQ4hyLejqUZLPVeZexD AcvZ9iqbbxJKrX9tHdJNf77mgWgTGHaC7Dz4GVVMbhJp
+13:33:33 committed p1 Fresh Pool up 55sh19bKRHQmXFypZgtBMzfGUxTXYB8vNaVvB4XTgWRrbB5LeLfhuEcs9i1MM29WaAsg7vzXZfZ8zR6jsaqMoMaC
+13:33:33 committed p1 Pick the Pump #2 2XPJ1i8iD8SSmgFpeFNJUSv3N1mZ4GmerEVSj8PcoUsXLk4o3Q5ctzNiHZmsWfu5g8TGv8kiBSzUKnba7JcabPZx
+13:33:33 committed p2 Fresh Pool up 4LJ8NjbEiPSPuhsmQhEoKYbHNHXq9zcgySkUZXXeFU8GnT7j3RiTkQuHuZNKPrw1ocxK4xJxzTrRBdmjS8xtpzXQ
+13:33:33 committed p2 Fresh Pool down (same minute) 5tBZGJU9Ehk1cft44sFpXqhiFfYTuwFce6cy4WKqDjEQkFpq1oZm42BzuTKuqNyNephFtSLaWZyERv1ZjvxMsemi
+13:33:34 p1 call landed 2026-12-07T13:33:30.000Z (30 s before its minute)
+13:34:03 committed p3 Fresh Pool up (after the minute began) 58XCm9DeqJ5qX19D21XMJtRno9F29zxhRTZjTRW1ehBFVykrdJkCt88bWxZTsSU5cWwZxxnFmrDFwZ3t8mqtNNqz
+13:36:40 CoinGecko candle LAURA / SOL o 0.00004546736163648779 c 0.00004593904197015066 vol 291.4052016685486
+13:36:40 CoinGecko candle PumpFrog / SOL o 0.0019141504109169542 c 0.0019263202399699322 vol 828.8996599323831
+13:36:41 CoinGecko candle LAURA / SOL o 0.006356062368010675 c 0.005818709621700917 vol 9938.431484920742
+13:36:42 p1 Fresh Pool up → SCORED won
+13:36:43 p1 Pick the Pump #2 → SCORED lost
+13:36:44 p2 Fresh Pool up → REFUSED This wallet committed 2 calls for that game and minute. Only a single call counts.
+13:36:45 p2 Fresh Pool down (same minute) → REFUSED This wallet committed 2 calls for that game and minute. Only a single call counts.
+13:36:45 p3 Fresh Pool up (after the minute began) → REFUSED The call landed on devnet at 2026-12-07T13:34:02.000Z, after its minute began. Only calls made before the minute count.
+13:36:45 leaderboard 2026-12-07 [{"player":"Dk6DhtoUZJypQBLsHTSMoVQEqjQVK8LLJyFd5hW2Cgnw","rounds":2,"won":1,"push":0,"lost":1,"last":1796650440000}]
+13:36:45 checks 5/5
+exit 0
