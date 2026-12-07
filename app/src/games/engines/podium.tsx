@@ -10,7 +10,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool } from '../feed';
-import { QUIET_MS, Clock, Go, Logo, MarketTile, Note, Panel, bellPrices, clampInt, fmtPx, rollable, useClock, noTrade, type GameApi, type Line } from '../kit';
+import { refundDue, Clock, Go, Logo, MarketTile, Note, Panel, bellPrices, clampInt, fmtPx, rollable, useClock, noTrade, type GameApi, type Line } from '../kit';
 import { sample, signedPct } from '../odds';
 
 /** A line of the payout table: the first `k` places in your exact order pay `x` × the stake. */
@@ -88,7 +88,7 @@ export default function Podium({ g }: { g: GameApi }) {
     if (Date.now() < endsAt) return;
     const px = bellPrices(g, syms, endsAt, bell);
     if (!px) {
-      if (Date.now() > endsAt + QUIET_MS) {
+      if (refundDue(endsAt)) {
         settled.current = true;
         g.abandon('Not every market sent a live price at the bell, so your stake is back.');
       }
