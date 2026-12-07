@@ -64,6 +64,26 @@ runs on a MagicBlock Ephemeral Rollup; escrow and settlement are on Solana. The 
 paper money on live prices. Domain: clashy.fun (not hosted yet). Entry for MagicBlock's Solana Blitz v10 (Entertainment
 Finance).
 
+## Solana Perps & Prediction Markets (Dec 2026): a real perp behind every game
+
+Every call you make in a Clashy game is a real position. Since Dec 3, 2026 (during the hackathon), every game whose
+call can be one honest position opens it as a **perp leg on Phoenix**, Solana's on-chain perps order book. The leg is
+managed while the round runs and closed reduce-only at the bell.
+
+| Proof | Result | Where |
+|---|---|---|
+| Every eligible game on a local fork of Solana mainnet | 89 of 89 games, 145 legs: 141 opened, were marked (entry, mark, P&L) and closed flat with realised P&L (54 against the copied mainnet book, 87 against a labelled fork-only maker because mainnet makers don't refresh quotes on a fork); 4 band rounds opened no position, as the app says | [docs/GAME-PERPS.md](docs/GAME-PERPS.md), [docs/proof/games/](docs/proof/games/) |
+| Every proven open against the live mainnet book | 142 of 142 simulate OK (unsigned; a flat public Phoenix trader as the stand-in signer; nothing sent) | `mainnetSimulation` in each receipt |
+| Game trades on devnet, live program | 6/6 (Dec 5): a perp, an "ends above" call and a band call settled by Magic Action; refusals; the cancel guard; the admin withdraw | [chain/evidence/trades-devnet-dec05.log](chain/evidence/trades-devnet-dec05.log) |
+| Venue routing on devnet | 5/5 (Dec 5): SOL perp → Phoenix, WIF long and short → Pacifica perps, a BTC band → a dynamic Phoenix delta hedge, a BTC "ends above" → a Phoenix position sized to its delta; venue orders simulated on mainnet | [chain/evidence/venues-e2e-devnet-dec05.log](chain/evidence/venues-e2e-devnet-dec05.log) |
+| Every game, judged | 151 rows, each with a still, its proof and a score | [docs/judge/JUDGE-TABLE.md](docs/judge/JUDGE-TABLE.md) |
+
+**Real money** needs a stake at which every leg is at least one Phoenix lot (the app reads lot sizes live, so Draft
+Duel starts at $33). A game whose round can't be one position (quizzes, towers, wheels) sits on the Quiz shelf as
+"Practice. No market position." Mainnet is not deployed; real-money fills are signed by the founder only
+([docs/MAINNET-RUN.md](docs/MAINNET-RUN.md)). What was built before the event is listed in
+[HACKATHON_SUBMISSION_FORM-perps-pm.md](HACKATHON_SUBMISSION_FORM-perps-pm.md).
+
 **Everything below runs on Solana devnet with test USDC. No real money moves anywhere.**
 
 [![Clashy demo film v9: the story of two friends, Ana and Ben, who settle who reads the market better in a private 1v1 clash on Solana, then team up for a squad war, trash-talk in squad chat, and play the arena's games (5:27)](docs/media/clashy-demo-poster.jpg)](docs/media/clashy-demo.mp4)

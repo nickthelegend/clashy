@@ -135,7 +135,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'set-replay', radius: 16, title: 'Lost? Run it back.', body: 'Tap here to replay the tour and every screen tip.' },
   ],
   editprofile: [
-    { target: 'ep-avatars', radius: 24, title: 'Pick your face.', body: 'Tap a clay avatar. Saved on Solana, fee on us.' },
+    { target: 'ep-avatars', radius: 24, title: 'Pick your face.', body: 'Tap an NFT you hold to make it your picture. No NFT? Your initials stand in.' },
     { target: 'ep-bio', radius: 18, title: 'Talk your talk.', body: 'Up to 160 characters. Add a link just below.' },
     { target: 'ep-private', radius: 20, title: 'Go private.', body: 'Followers have to ask first. Your record stays public.' },
     { target: 'ep-save', radius: 27, title: 'Lock it in.', body: 'Nothing changes until you tap Save.' },

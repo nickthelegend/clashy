@@ -13,7 +13,7 @@ export function TourTarget({ id, style, children }: { id: string; style?: StyleP
   const ref = useRef<React.ComponentRef<typeof View>>(null);
   const scroller = useContext(ScrollCtx);
   useEffect(() => registerTarget(id, { ref: ref as unknown as { current: null }, scroller }), [id, scroller]);
-  return <View ref={ref} collapsable={false} style={style}>{children}</View>;
+  return <View ref={ref} testID={id} collapsable={false} style={style}>{children}</View>;
 }
 
 type ScrollLike = { scrollTo: (o: { y: number; animated?: boolean }) => void };

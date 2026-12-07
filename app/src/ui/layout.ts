@@ -9,10 +9,17 @@ export function useLayout() {
   return { width, desk, wide: desk && width >= BP.wide };
 }
 
-/** Centers a page's content column on desktop; no-op on phones. */
-export function useDeskColumn(max = 760): ViewStyle {
-  const { desk } = useLayout();
-  return desk ? { width: '100%', maxWidth: max, alignSelf: 'center' } : {};
+/** Centers a page's content column on desktop; no-op on phones. Wide screens (1240+) give the usual 720-820 px
+ *  page columns 160 px more, so a 1440 window isn't a phone strip; narrow forms (under 720) keep their width. */
+const columnCap = (max: number, wide: boolean) => (wide && max >= 720 && max <= 820 ? max + 160 : max);
+export function useDeskColumn(max = 1080): ViewStyle {
+  const { desk, wide } = useLayout();
+  return desk ? { width: '100%', maxWidth: columnCap(max, wide), alignSelf: 'center' } : {};
+}
+/** The width of a useDeskColumn(max) column in this window, for charts sized in pixels. */
+export function useColumnWidth(max = 1080) {
+  const { width, wide } = useLayout();
+  return Math.min(width, columnCap(max, wide));
 }
 
 /** Remembered UI prefs on web (sidebar collapsed). Storage can be blocked, so every access is guarded. */

@@ -9,6 +9,7 @@
  *
  * Built on the Rise SDK (@ellipsis-labs/rise) and Phoenix's REST API (perp-api.phoenix.trade), docs.phoenix.trade.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import * as R from '@ellipsis-labs/rise';
 import { createPhoenixClient, Side, OrderFlags, baseLotsToBaseUnits, baseUnitsToBaseLotsWithMarketParams } from '@ellipsis-labs/rise';
 import {
@@ -21,6 +22,13 @@ export const MAINNET_GENESIS = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
 export const USDC_DECIMALS = 6;
 
 type Client = ReturnType<typeof createPhoenixClient>;
+const sessions = new AsyncLocalStorage<Map<string,Client>>();
+/** A rehearsal reuses exchange metadata across independent traders on the same snapshot. */
+export async function withVenueSession<T>(run: () => Promise<T>): Promise<T> {
+  const clients = new Map<string,Client>();
+  try { return await sessions.run(clients, run); }
+  finally { for (const c of clients.values()) c.dispose(); }
+}
 /** Phoenix Flight (builder codes): orders routed with Clashy's builder authority pay Clashy its builder fee on top of
  *  Phoenix's fee, in the fill transaction (docs.phoenix.trade/builder-codes). */
 export type Flight = { builderAuthority: string; feeBpsOverride?: bigint | null };
@@ -32,6 +40,14 @@ function client(flight?: Flight): Client {
   } as any);
 }
 async function using<T>(fn: (c: Client) => Promise<T>, flight?: Flight): Promise<T> {
+  const clients = sessions.getStore();
+  if (clients) {
+    const key = flight ? flight.builderAuthority + '/' + String(flight.feeBpsOverride ?? '') : '';
+    const c = clients.get(key) ?? client(flight);
+    clients.set(key, c);
+    try { return await fn(c); }
+    catch (e) { c.dispose(); clients.delete(key); throw e; }
+  }
   const c = client(flight);
   try { return await fn(c); } finally { c.dispose(); }
 }
@@ -75,9 +91,31 @@ export async function marketOf(symbol: string): Promise<PhoenixMarket> {
   return m;
 }
 
+/** The two per-market accounts shared by bids, asks and reduce-only orders in the Phoenix instruction builder. */
+export async function marketBookAccounts(symbols: Iterable<string>): Promise<string[]> {
+  return using(async c => {
+    await c.exchange.ready();
+    return Array.from(symbols).flatMap(symbol => {
+      const market = c.exchange.market(symbol);
+      if (!market) throw new Error('Missing Phoenix market metadata for ' + symbol);
+      return [market.marketPubkey, market.splinePubkey];
+    });
+  });
+}
+
 function book(market: string): Promise<{ bids: [number, number][]; asks: [number, number][]; slot: number }> {
   return cached(`book:${market}`, () => using((c) => (c.api as any).orderbook().getOrderbook(market, { includeSplines: true })));
 }
+/** Can the selected side fill the same rounded base quantity that marketOrder would request? */
+export async function canFill(symbol: string, side: 'long' | 'short', notionalUsd: number) {
+  const { baseUnits } = await lotsFor(symbol, notionalUsd);
+  if (baseUnits === 0) return true; // the existing below-one-lot refusal still applies
+  const b = await book(symbol);
+  const depth = (side === 'long' ? b.asks : b.bids)
+    .reduce((sum, [price, size]) => sum + (price > 0 && size > 0 ? size : 0), 0);
+  return baseUnits - depth <= Math.max(1e-12, baseUnits * 1e-12);
+}
+
 /** Walk the live book for `units` base units: the average fill, the worst level touched, and the notional. */
 function walk(b: { bids: [number, number][]; asks: [number, number][] }, side: 'long' | 'short', units: number) {
   const levels = (side === 'long' ? b.asks : b.bids).slice().sort((x, y) => (side === 'long' ? x[0] - y[0] : y[0] - x[0]));
@@ -97,6 +135,20 @@ export async function lotsFor(symbol: string, notionalUsd: number): Promise<{ lo
   if (!(m.markPrice && m.markPrice > 0)) throw new Error(`Phoenix ${m.market} has no mark price`);
   const lots = baseUnitsToBaseLotsWithMarketParams(notionalUsd / m.markPrice, m as any) as bigint;
   return { lots, baseUnits: baseLotsToBaseUnits(lots, m.baseLotsDecimals) as number, market: m };
+}
+
+/** The smallest whole-dollar stake at which every leg (stake × weight) is at least one base lot at the live mark,
+ *  with 3% headroom for the mark moving before the order lands. */
+export async function minStake(legs: { symbol: string; weight: number }[]) {
+  if (!legs.length) throw new Error('no legs');
+  const rows = await Promise.all(legs.map(async l => {
+    if (!(l.weight > 0 && l.weight <= 1)) throw new Error('leg weight must be in (0, 1]');
+    const m = await marketOf(l.symbol);
+    if (!(m.markPrice && m.markPrice > 0)) throw new Error(`Phoenix ${m.market} has no mark price`);
+    const oneLotUsd = m.markPrice * 10 ** -m.baseLotsDecimals;
+    return { symbol: m.market, weight: l.weight, oneLotUsd, minStakeUsd: Math.ceil(oneLotUsd * 1.03 / l.weight) };
+  }));
+  return { minStakeUsd: Math.max(...rows.map(r => r.minStakeUsd)), legs: rows };
 }
 
 /** Phoenix Flight, the builder-code proxy program (wraps Phoenix orders routed with a builder). */
@@ -195,6 +247,24 @@ export async function marketOrder(p: { authority: string; market: string; side: 
     notionalUsd: fill.notionalUsd, takerFeeUsd: fill.notionalUsd * m.takerFeeRate, reduceOnly: !!p.reduceOnly };
 }
 
+/**
+ * One resting limit order for `lots` base lots at `priceUsd`, with no builder code. Used only by the local mainnet-fork
+ * proof, where a fork-only maker quotes the cloned mark because mainnet market makers do not refresh quotes on a fork.
+ */
+export async function limitOrder(p: { authority: string; market: string; side: 'long' | 'short'; lots: bigint; priceUsd: number }) {
+  const m = await marketOf(p.market);
+  if (p.lots <= 0n) throw new Error('order size rounds below one base lot');
+  const units = baseLotsToBaseUnits(p.lots, m.baseLotsDecimals) as number;
+  const size = m.baseLotsDecimals > 0 ? units.toFixed(m.baseLotsDecimals) : String(Math.round(units));
+  const instruction = await using(async (c: any) => {
+    await c.exchange.ready();
+    const orderPacket = await c.orderPackets.buildLimitOrderPacket({ symbol: m.market, side: p.side === 'long' ? Side.Bid : Side.Ask,
+      priceUsd: String(p.priceUsd), baseUnits: size });
+    return web3(await c.ixs.buildPlaceLimitOrder({ authority: new PublicKey(p.authority).toBase58(), symbol: m.market, traderPdaIndex: 0, traderSubaccountIndex: 0, orderPacket }));
+  });
+  return { instruction, market: m.market, side: p.side, lots: p.lots.toString(), priceUsd: p.priceUsd };
+}
+
 /** Register Clashy as a Flight builder: ties `authority` (whose own Phoenix trader account collects the fees) to a
  *  builder fee in bps, charged on top of Phoenix's fee on every order routed with it. One-time, signed by `authority`. */
 export async function registerBuilder(authority: string, feeBps: number): Promise<TransactionInstruction> {
@@ -205,11 +275,13 @@ export async function registerBuilder(authority: string, feeBps: number): Promis
 /** A trader's Phoenix state: registered or not, collateral (USD) and open positions (signed base lots). */
 export async function traderStatus(authority: string) {
   const state: any = await using((c: any) => c.api.traders().getTraderStateSnapshot(new PublicKey(authority).toBase58(), { traderPdaIndex: 0 }));
-  const subs = state.snapshot.subaccounts || [];
+  const subs: { collateral?: string; positions: { symbol: string; basePositionLots: string; entryPriceUsd?: string }[] }[] = state.snapshot.subaccounts || [];
   return {
     authority, state: state.snapshot.capabilities.state as string, registered: state.snapshot.capabilities.state !== 'uninitialized',
     collateralUsd: subs.reduce((n: number, s: any) => n + Number(s.collateral || 0), 0) / 1e6,
-    positions: subs.flatMap((s: any) => s.positions.filter((p: any) => BigInt(p.basePositionLots)).map((p: any) => ({ market: p.symbol as string, baseLots: BigInt(p.basePositionLots) }))),
+    positions: subs.flatMap(s => s.positions.filter(p => BigInt(p.basePositionLots) !== 0n).map(p => ({
+      market: p.symbol, baseLots: BigInt(p.basePositionLots), entry: p.entryPriceUsd == null ? null : Number(p.entryPriceUsd),
+    }))),
   };
 }
 
@@ -234,9 +306,25 @@ export async function transaction(connection: Connection, payer: PublicKey, inst
   return { tx: new VersionedTransaction(message), latest, microLamports };
 }
 
+/** Keep provider URLs out of service errors, status pages and test output. */
+export function mainnetConnection(rpc: string) {
+  try {
+    return new Connection(rpc, { commitment: 'confirmed', fetch: async (input, init) => {
+      try {
+        const response = await fetch(input, init);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response;
+      } catch (error) {
+        const message = (error as Error).message;
+        throw new Error(`Mainnet RPC request failed (${/^HTTP [0-9]{3}$/.test(message) ? message : 'connection error'})`);
+      }
+    } });
+  } catch { throw new Error('Invalid CLASHY_PHOENIX_RPC'); }
+}
+
 /** simulateTransaction on mainnet with signature checks off: Phoenix's program runs on live accounts, nothing is sent. */
-export async function simulate(connection: Connection, tx: VersionedTransaction) {
-  if ((await connection.getGenesisHash()) !== MAINNET_GENESIS) throw new Error('Phoenix simulation needs a mainnet RPC');
-  const r = await connection.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true, commitment: 'confirmed' });
+export async function simulate(connection: Connection, tx: VersionedTransaction, { replaceRecentBlockhash = true } = {}) {
+  if ((await connection.getGenesisHash()) !== MAINNET_GENESIS) throw new Error('Venue simulation needs a mainnet RPC');
+  const r = await connection.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash, commitment: 'confirmed' });
   return { ok: !r.value.err, err: r.value.err, unitsConsumed: r.value.unitsConsumed ?? null, logs: r.value.logs ?? [], slot: r.context.slot };
 }

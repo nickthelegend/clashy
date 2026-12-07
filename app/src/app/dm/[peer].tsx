@@ -32,9 +32,12 @@ export default function DmRoute() {
   return <Thread peer={key} />;
 }
 
-function Thread({ peer }: { peer: PublicKey }) {
-  const insets = useSafeAreaInsets();
-  const col = useDeskColumn(760);
+/** A DM thread. `embedded` is the right pane of the desktop two-pane Chats tab: no back button, no column cap. */
+export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean }) {
+  const safe = useSafeAreaInsets();
+  const insets = embedded ? { ...safe, top: 0 } : safe;
+  const capped = useDeskColumn(760);
+  const col = embedded ? {} : capped;
   const chain = useChain();
   const id = peer.toBase58();
   const me = chain.me?.toBase58();
@@ -85,7 +88,7 @@ function Thread({ peer }: { peer: PublicKey }) {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 9, backgroundColor: '#0B0B0F', borderBottomWidth: 1, borderBottomColor: '#17171D' }}>
         <Row style={[{ gap: 8 }, col]}>
-          <BackBtn onPress={back} />
+          {embedded ? null : <BackBtn onPress={back} />}
           <Pressable onPress={() => router.push(`/u/${id}` as Href)} accessibilityRole="button" accessibilityLabel={`${name}'s profile`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <ProfileAvatar p={p} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>

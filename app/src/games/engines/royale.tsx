@@ -1,3 +1,4 @@
+import { directional } from '../kit/perp-plan';
 // Royale (Nov 20): you and `bots` bots, `hearts` lives each, one rolled market. Every `callSecs` there's a call: every
 // player still in calls UP or DOWN (the bots at random). Calls close halfway through the window and the call is judged
 // on the rest of it: the first live price at or after the close against the first at or after the window's end, so
@@ -50,6 +51,7 @@ export default function Royale({ g }: { g: GameApi }) {
   const [finish, setFinish] = useState<Finish | null>(null);
   const done = useRef(false);
   const resolved = useRef(0);
+  const opened = useRef(0);
   const stats = useRef({ right: 0, wrong: 0, missed: 0, flat: 0 });
   const left = useClock(g.phase === 'live' && win ? (win.locked ? win.endAt : win.lockAt) : null);
 
@@ -72,7 +74,7 @@ export default function Royale({ g }: { g: GameApi }) {
     if (done.current || !sym) return;
     if (g.phase === 'setup') {
       if (!g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
-      if (!(await g.begin(undefined, noTrade("Many calls, each judged from its window's halfway price, not one position")))) return;
+      if (!(await g.begin(undefined, noTrade('Waiting for the call window.')))) return;
       const now = Date.now();
       setMyCall(c); setStartedAt(now); setWin(open(1, seats, now, true));
       return;
@@ -151,7 +153,13 @@ export default function Royale({ g }: { g: GameApi }) {
           setLast({ n: win.n, dir: 'void', lost: [], mine: myCall });
           setMyCall(null);
           setWin(open(win.n + 1, seats, now));
-        } else setWin({ ...win, start: m.p });
+        } else {
+          if (myCall && opened.current < win.n) {
+            opened.current = win.n;
+            g.openLegs?.(directional(sym, myCall === 'up' ? 'long' : 'short', 'exact'), win.endAt, win.n);
+          }
+          setWin({ ...win, start: m.p });
+        }
       } else if (now > win.lockAt + QUIET_MS) {
         done.current = true;
         g.abandon(`No live ${tickerOf(sym)} price came in for round ${win.n}, so your stake is back.`);
@@ -185,6 +193,10 @@ export default function Royale({ g }: { g: GameApi }) {
   if (g.phase === 'setup') {
     return (
       <View style={{ gap: 14 }}>
+        {g.stakeRow}
+        <TourTarget id="g-go">
+          <CallButtons onUp={() => void call('up')} onDown={() => void call('down')} disabled={g.busy} />
+        </TourTarget>
         <TourTarget id="g-pick">
           <Panel style={{ gap: 14 }}>
             <Row style={{ gap: 12 }}>
@@ -202,10 +214,7 @@ export default function Royale({ g }: { g: GameApi }) {
           </Panel>
         </TourTarget>
         <MarketChart g={g} sym={sym} h={130} />
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <CallButtons onUp={() => void call('up')} onDown={() => void call('down')} disabled={g.busy} />
-        </TourTarget>
+
         <Note center>Your first call starts round 1. Then {callWin} s to call each round. Last one standing: {fmtX(pot)}.</Note>
       </View>
     );

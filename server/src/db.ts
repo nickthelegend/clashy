@@ -1,7 +1,8 @@
 // Clashy's off-chain data. Bios, follows (with requests for private accounts), direct messages with read receipts,
 // notifications, and the public archive: every call on the board and every squad message, copied off the MagicBlock
-// rollup by the indexer (chain/scripts/indexer.ts) so nothing is lost when the on-chain rings roll over. Money, games,
-// names and avatars stay on Solana; this database only links wallets and keeps history.
+// rollup by the indexer (chain/scripts/indexer.ts) so nothing is lost when the on-chain rings roll over. Money, games
+// and names stay on Solana; this database links wallets, keeps history, and remembers which NFT a wallet shows as its
+// picture (only after checking on chain that the wallet holds it).
 //
 // Two backends, one set of queries:
 //   SQLite (Node's built-in driver, WAL)   testnet / hackathon: one file on one small box
@@ -98,12 +99,15 @@ export class Store {
         id ${id}, email TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, ref TEXT, referrals INTEGER NOT NULL DEFAULT 0,
         ip TEXT NOT NULL DEFAULT '', created_at BIGINT NOT NULL);
       CREATE INDEX IF NOT EXISTS waitlist_ip ON waitlist (ip, created_at);
+      CREATE TABLE IF NOT EXISTS pfps (
+        owner TEXT PRIMARY KEY, mint TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', image TEXT NOT NULL,
+        checked_at BIGINT NOT NULL, updated_at BIGINT NOT NULL);
     `);
   }
 
   async counts() {
     const c = async (t: string) => n(await this.sql.q<{ n: number }>(`SELECT CAST(COUNT(*) AS INTEGER) AS n FROM ${t}`));
-    return { messages: await c('messages'), follows: await c('follows'), profiles: await c('profiles'), posts: await c('posts'), chat: await c('chat') };
+    return { messages: await c('messages'), follows: await c('follows'), profiles: await c('profiles'), posts: await c('posts'), chat: await c('chat'), pfps: await c('pfps') };
   }
 
   /* ---------- mainnet waitlist ---------- */
@@ -168,6 +172,24 @@ export class Store {
       for (const r of await this.sql.q<{ follower: string }>("SELECT follower FROM follows WHERE followee = ? AND status = 'pending'", [owner])) await this.accept(owner, r.follower);
     }
   }
+
+  /* ---------- NFT profile pictures (checked on chain before they are saved; see nft.ts) ---------- */
+  async pfps(owners: string[]) {
+    if (!owners.length) return [];
+    return (await this.sql.q<{ owner: string; mint: string; name: string; image: string; checked_at: number }>(
+      `SELECT owner, mint, name, image, checked_at FROM pfps WHERE owner IN (${owners.map(() => '?').join(', ')})`, owners))
+      .map((r) => ({ ...r, checked_at: Number(r.checked_at) }));
+  }
+  async setPfp(owner: string, p: { mint: string; name: string; image: string } | null) {
+    if (!p) { await this.sql.q('DELETE FROM pfps WHERE owner = ?', [owner]); return; }
+    const now = Date.now();
+    await this.sql.q(`INSERT INTO pfps (owner, mint, name, image, checked_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (owner) DO UPDATE SET mint = excluded.mint, name = excluded.name, image = excluded.image, checked_at = excluded.checked_at, updated_at = excluded.updated_at`,
+    [owner, p.mint, p.name, p.image, now, now]);
+  }
+  async pfpChecked(owner: string, mint: string) { await this.sql.q('UPDATE pfps SET checked_at = ? WHERE owner = ? AND mint = ?', [Date.now(), owner, mint]); }
+  /** Drops a picture only if it is still the one that was found missing (the owner may have just picked another). */
+  async dropPfp(owner: string, mint: string) { await this.sql.q('DELETE FROM pfps WHERE owner = ? AND mint = ?', [owner, mint]); }
 
   /* ---------- follows ---------- */
   async followOf(follower: string, followee: string): Promise<Follow> {

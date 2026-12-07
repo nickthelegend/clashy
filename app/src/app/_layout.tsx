@@ -6,7 +6,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { ClashyWallet } from '@/chain/wallet';
+import { View } from 'react-native';
+import { Sidebar, RightRail } from '@/ui/desk';
+import { useLayout } from '@/ui/layout';
+import { ClashyWallet, useWallet } from '@/chain/wallet';
+import { restoreVenue } from '@/games/kit/venue-round';
 import { TourOverlay } from '@/tour';
 import { CreateProvider } from '@/ui/create';
 import { C } from '@/ui/tokens';
@@ -36,6 +40,12 @@ if (typeof document !== 'undefined' && !document.getElementById('clashy-web-css'
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, text: C.ink, border: C.line, primary: C.brand } };
 const ONBOARDED_KEY = 'clashy:onboarded';
 
+function RestoreVenueOrders() {
+  const { signer } = useWallet();
+  useEffect(() => { if (signer) void restoreVenue(signer).catch(() => {}); }, [signer]);
+  return null;
+}
+
 export default function Root() {
   const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   const [checked, setChecked] = useState(false);
@@ -44,6 +54,9 @@ export default function Root() {
     AsyncStorage.getItem(ONBOARDED_KEY).then((v) => setFirstOpen(!v)).catch(() => setFirstOpen(false)).finally(() => setChecked(true));
   }, []);
   const path = usePathname();
+  const { desk, wide } = useLayout();
+  const [collapsed, setCollapsed] = useState(false);
+  const sidebars = desk && ['/onchain', '/onchain-clan', '/onchain-royale', '/settings'].includes(path);
   useEffect(() => { if (loaded && checked) SplashScreen.hideAsync(); }, [loaded, checked]);
   // a legal page opened from a link (the landing's footer) shows itself on a first visit instead of the welcome slides;
   // the path is only read once, at that first check
@@ -52,9 +65,13 @@ export default function Root() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bg }}>
       <ClashyWallet>
+      <RestoreVenueOrders />
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
         <CreateProvider>
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+        {sidebars && <Sidebar standalone collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />}
+        <View style={{ flex: 1, minWidth: 0 }}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
@@ -85,6 +102,9 @@ export default function Root() {
           <Stack.Screen name="dm/[peer]" />
           <Stack.Screen name="edit-profile" />
         </Stack>
+        </View>
+        {sidebars && wide && <RightRail />}
+        </View>
         <TourOverlay />
         </CreateProvider>
       </ThemeProvider>

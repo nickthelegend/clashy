@@ -1,0 +1,395 @@
+{
+  "game": "coin-cut",
+  "time": "2026-12-04T03:49:01.231Z",
+  "engine": "elim",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477228127,
+  "status": "closed",
+  "legs": [
+    {
+      "replication": "approximate",
+      "time": "2026-12-04T03:48:08.797Z",
+      "sharedRun": "coin-cut-leg-1",
+      "engine": "elim",
+      "durationSeconds": 70,
+      "stakeUsd": 25,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 11,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "SOL",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long pick / short bot until first cut",
+        "approx": true
+      },
+      "venue": "phoenix-perp",
+      "market": "SOL",
+      "side": "long",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "3qosQLCi2aTsHtdG8t5CeE551mmGABhWhEedeG4WKR19k58SvdQURK7bd7RhmjWAqseS6umBZV9nKP5hoihrKj5W",
+        "slot": 13,
+        "units": 216543,
+        "time": "2026-12-04T03:48:09.652Z"
+      },
+      "position": {
+        "slot": 13,
+        "markSlot": 13,
+        "lots": "18",
+        "size": 0.18,
+        "entry": 68.58,
+        "mark": 68.58,
+        "unrealisedPnlUsd": -1.7763568394002505e-15
+      },
+      "close": {
+        "signature": "5qULai2ASg8xyjH8biKAQrZQisSUUbSWdGGT8NiBQfcXDvtL4U4MVv2Peifm2KP5WejF52KipcgGXZYuYGaPK6i2",
+        "slot": 192,
+        "units": 208654,
+        "time": "2026-12-04T03:49:01.166Z"
+      },
+      "realisedPnlUsd": -0.047963,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477228127,
+      "player": "6PuVfdoTtZfJUX1W1kJiJGCujx2adVhPRN8MErHCW7Lf",
+      "bell": "2026-12-04T03:49:00.951Z",
+      "filledNotionalUsd": 12.344399999999998,
+      "cutMarket": "SOL",
+      "latestPosition": {
+        "slot": 191,
+        "markSlot": 191,
+        "lots": "18",
+        "size": 0.18,
+        "entry": 68.58,
+        "mark": 68.58,
+        "unrealisedPnlUsd": -1.7763568394002505e-15
+      },
+      "finalPosition": {
+        "slot": 192,
+        "markSlot": 192,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 68.57,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:58:12.536Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "18",
+        "slot": 477264641,
+        "units": 150869,
+        "ok": true,
+        "err": null
+      }
+    },
+    {
+      "replication": "approximate",
+      "time": "2026-12-04T03:48:08.798Z",
+      "sharedRun": "coin-cut-leg-2",
+      "engine": "elim",
+      "durationSeconds": 70,
+      "stakeUsd": 25,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 11,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "BTC",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long pick / short bot until first cut",
+        "approx": true
+      },
+      "venue": "phoenix-perp",
+      "market": "BTC",
+      "side": "short",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "2xKsmkRp4zGJR9QhyLC6HUEh2ZyobG4SZfEk1q9zSdNE8jQuEviGiyM1j7MiTn4G6BmaSewmk1MjnuCrrgSDoTGj",
+        "slot": 13,
+        "units": 247595,
+        "time": "2026-12-04T03:48:09.653Z"
+      },
+      "position": {
+        "slot": 13,
+        "markSlot": 13,
+        "lots": "-2",
+        "size": -0.0002,
+        "entry": 52329.99999999999,
+        "mark": 52330,
+        "unrealisedPnlUsd": -1.7763568394002505e-15
+      },
+      "close": {
+        "signature": "RAeyWcpz1jEjFLyWrou4gY5bcwsZ6CAF6YKwnrt5a1VvxLTUVXYqQgSi8bEW7XaNNh7CV6kcpx74Dcoxb2WTvA5",
+        "slot": 192,
+        "units": 242445,
+        "time": "2026-12-04T03:49:01.167Z"
+      },
+      "realisedPnlUsd": -0.047018,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477228127,
+      "player": "HvZvyYG3Qvfe86iof1uQgjKhcWDWdbPYvn9sbggjt9Ti",
+      "bell": "2026-12-04T03:49:00.951Z",
+      "filledNotionalUsd": 10.466,
+      "cutMarket": "SOL",
+      "latestPosition": {
+        "slot": 191,
+        "markSlot": 191,
+        "lots": "-2",
+        "size": -0.0002,
+        "entry": 52329.99999999999,
+        "mark": 52330,
+        "unrealisedPnlUsd": -1.7763568394002505e-15
+      },
+      "finalPosition": {
+        "slot": 192,
+        "markSlot": 192,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 52312,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:58:14.567Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "2",
+        "slot": 477264651,
+        "units": 166489,
+        "ok": true,
+        "err": null
+      }
+    }
+  ],
+  "realisedPnlUsd": -0.094981,
+  "previousAttempts": [
+    {
+      "game": "coin-cut",
+      "time": "2026-12-03T19:11:48.717Z",
+      "engine": "elim",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477083491,
+      "status": "failed",
+      "legs": [
+        {
+          "replication": "approximate",
+          "time": "2026-12-03T19:11:06.373Z",
+          "sharedRun": "coin-cut-leg-1",
+          "engine": "elim",
+          "durationSeconds": 70,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "SOL",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long pick / short bot until first cut",
+            "approx": true
+          },
+          "venue": "phoenix-perp",
+          "market": "SOL",
+          "side": "long",
+          "notionalUsd": 5,
+          "open": {
+            "signature": "3DXKEnLHjaY9snktMNwJ2Fi2sK2wWhmz49x2RgTxHGRDNXWqAQdUNvKviHHY7PE1ZohoMqqR8GQzTccmfBmqUigq",
+            "slot": 13,
+            "units": 214546,
+            "time": "2026-12-03T19:11:07.223Z"
+          },
+          "position": {
+            "slot": 13,
+            "markSlot": 13,
+            "lots": "7",
+            "size": 0.07,
+            "entry": 67.57,
+            "mark": 67.54,
+            "unrealisedPnlUsd": -0.0020999999999986585
+          },
+          "close": {
+            "signature": "qJx6CvABPuWgK5JwjwdGG8w6s6hzzsrCzWLVWm7KeUFHrWHgKQ79iXUCmMfxYRbUMP1mUzYeKsPXpfaTuso8KUd",
+            "slot": 157,
+            "units": 210577,
+            "time": "2026-12-03T19:11:48.682Z"
+          },
+          "realisedPnlUsd": -0.024826,
+          "status": "closed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477083491,
+          "player": "HZFxGJgPMk31QPTUirhaQUHs1eXo63maGgVyhq68ZuZQ",
+          "bell": "2026-12-03T19:11:48.385Z",
+          "filledNotionalUsd": 4.7299,
+          "cutMarket": "SOL",
+          "latestPosition": {
+            "slot": 155,
+            "markSlot": 155,
+            "lots": "7",
+            "size": 0.07,
+            "entry": 67.57,
+            "mark": 67.54,
+            "unrealisedPnlUsd": -0.0020999999999986585
+          },
+          "finalPosition": {
+            "slot": 157,
+            "markSlot": 157,
+            "lots": "0",
+            "size": 0,
+            "entry": null,
+            "mark": 67.5,
+            "unrealisedPnlUsd": 0
+          }
+        },
+        {
+          "replication": "approximate",
+          "time": "2026-12-03T19:11:06.374Z",
+          "sharedRun": "coin-cut-leg-2",
+          "engine": "elim",
+          "durationSeconds": 70,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "BTC",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long pick / short bot until first cut",
+            "approx": true
+          },
+          "venue": "phoenix-perp",
+          "market": "BTC",
+          "side": "short",
+          "notionalUsd": 5,
+          "open": null,
+          "position": null,
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "forkedFromSlot": 477083491,
+          "attemptedMethod": "fork",
+          "error": "order size rounds below one base lot"
+        }
+      ],
+      "realisedPnlUsd": null,
+      "error": "BTC: order size rounds below one base lot"
+    },
+    {
+      "game": "coin-cut",
+      "time": "2026-12-04T01:57:38.634Z",
+      "engine": "elim",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477197176,
+      "status": "failed",
+      "legs": [
+        {
+          "replication": "approximate",
+          "time": "2026-12-04T01:57:27.067Z",
+          "sharedRun": "coin-cut-leg-1",
+          "engine": "elim",
+          "durationSeconds": 70,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "SOL",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long pick / short bot until first cut",
+            "approx": true
+          },
+          "venue": "phoenix-perp",
+          "market": "SOL",
+          "side": "long",
+          "notionalUsd": 5,
+          "open": {
+            "signature": "2axpid1ECUhQjVteJJXzNG9iTzLKg9D5XnJAQNWzutdf94BYctngXJKxSB7PwFDtMUE8pBr6BzicsL3kXdqhghNN",
+            "slot": 13,
+            "units": 214744,
+            "time": "2026-12-04T01:57:27.916Z"
+          },
+          "position": {
+            "slot": 13,
+            "markSlot": 13,
+            "lots": "7",
+            "size": 0.07,
+            "entry": 68.88,
+            "mark": 68.87,
+            "unrealisedPnlUsd": -0.0006999999999992568
+          },
+          "close": {
+            "signature": "2WqMFhvrvP7DcEbp6Xo6qKKtDtDnLG9VYd7XTs9HdB3q3BmazSHGZoBCH3WHzAT44xKawFgNGYCGkjR12MqmPVws",
+            "slot": 50,
+            "units": 205477,
+            "time": "2026-12-04T01:57:38.599Z"
+          },
+          "realisedPnlUsd": -0.020087,
+          "status": "closed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477197176,
+          "player": "4urKJ9grizN8M5DdU2VV5N5sLfPBu26YTXX1MwxEqEUQ",
+          "bell": "2026-12-04T01:57:38.476Z",
+          "filledNotionalUsd": 4.8216,
+          "cutMarket": "SOL",
+          "latestPosition": {
+            "slot": 49,
+            "markSlot": 49,
+            "lots": "7",
+            "size": 0.07,
+            "entry": 68.88,
+            "mark": 68.87,
+            "unrealisedPnlUsd": -0.0006999999999992568
+          },
+          "finalPosition": {
+            "slot": 50,
+            "markSlot": 50,
+            "lots": "0",
+            "size": 0,
+            "entry": null,
+            "mark": 68.85,
+            "unrealisedPnlUsd": 0
+          }
+        },
+        {
+          "replication": "approximate",
+          "time": "2026-12-04T01:57:27.068Z",
+          "sharedRun": "coin-cut-leg-2",
+          "engine": "elim",
+          "durationSeconds": 70,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "BTC",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long pick / short bot until first cut",
+            "approx": true
+          },
+          "venue": "phoenix-perp",
+          "market": "BTC",
+          "side": "short",
+          "notionalUsd": 5,
+          "open": null,
+          "position": null,
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "forkedFromSlot": 477197176,
+          "attemptedMethod": "fork",
+          "error": "order size rounds below one base lot"
+        }
+      ],
+      "realisedPnlUsd": null,
+      "error": "BTC: order size rounds below one base lot"
+    }
+  ]
+}

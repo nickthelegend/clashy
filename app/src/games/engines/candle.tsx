@@ -225,6 +225,15 @@ export default function Candle({ g }: { g: GameApi }) {
     const m = sym ? g.feed.mark(sym) : undefined;
     return (
       <View style={{ gap: 14 }}>
+        {g.stakeRow}
+        <TourTarget id="g-pick">
+          <TourTarget id="g-go">
+            <Row style={{ gap: 12, alignItems: 'stretch' }}>
+              <CallButton title={copy.a} sub={copy.aSub} color={def.tint} size={fs} art={<Glyph s={SHAPES[q].a} color={GT.onTint} />} onPress={() => void go('a')} disabled={!sym || !ready || g.busy} />
+              <CallButton title={copy.b} sub={copy.bSub} color={C.ink} size={fs} art={<Glyph s={SHAPES[q].b} color={GT.onTint} />} onPress={() => void go('b')} disabled={!sym || !ready || g.busy} />
+            </Row>
+          </TourTarget>
+        </TourTarget>
         <RolledPanel g={g} sym={sym} shown={roll.shown} onReroll={g.busy ? undefined : reroll} sub={`${lengthLabel(def.secs)} candle`} />
         <Panel tint={def.tint} style={{ gap: 12 }}>
           <View>
@@ -246,15 +255,7 @@ export default function Candle({ g }: { g: GameApi }) {
           ) : null}
         </Panel>
         {q !== 'range' && sym ? <PxChart g={g} sym={sym} h={140} /> : null}
-        {g.stakeRow}
-        <TourTarget id="g-pick">
-          <TourTarget id="g-go">
-            <Row style={{ gap: 12, alignItems: 'stretch' }}>
-              <CallButton title={copy.a} sub={copy.aSub} color={def.tint} size={fs} art={<Glyph s={SHAPES[q].a} color={GT.onTint} />} onPress={() => void go('a')} disabled={!sym || !ready || g.busy} />
-              <CallButton title={copy.b} sub={copy.bSub} color={C.ink} size={fs} art={<Glyph s={SHAPES[q].b} color={GT.onTint} />} onPress={() => void go('b')} disabled={!sym || !ready || g.busy} />
-            </Row>
-          </TourTarget>
-        </TourTarget>
+
         <Note center>The candle starts when you call it. Clashy Bot takes the other side.</Note>
       </View>
     );

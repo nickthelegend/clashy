@@ -1,4 +1,4 @@
-// Settings: one grouped page for everything about your account. Your profile up top (avatar, name, player number),
+// Settings: one grouped page for everything about your account. Your profile up top (picture, name, player number),
 // then Money (wallet balance, Stash balance), Play safe (your daily limit and break, as the program holds them), Squads,
 // Help, Account (address, explorer, export key, sign out) and Legal (shown signed out too), with the app version at
 // the foot. Every value is read from the chain; rows without a real value say so instead of guessing.
@@ -175,7 +175,7 @@ export default function Settings() {
 
           <Group title="Social">
             <SettingRow first art={ART.chat} label="Messages and requests" sub="Direct messages, follow requests, notifications" onPress={go('/chats')} />
-            <SettingRow art={ART.invite} label="Profile and privacy" sub="Avatar, bio, link, private account" onPress={go('/edit-profile')} />
+            <SettingRow art={ART.invite} label="Profile and privacy" sub="Picture, bio, link, private account" onPress={go('/edit-profile')} />
             <SettingRow art={PACKS[0].cover} label="Sticker packs" sub={`${PACKS.length} packs, ${PACKS.reduce((n, p) => n + p.stickers.length, 0)} stickers in every chat`} onPress={go('/stickers')} />
           </Group>
 

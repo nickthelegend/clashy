@@ -14,7 +14,7 @@ import {
 } from '@/games/kit';
 import { GeckoCredit } from '@/ui/gecko-credit';
 import { BackBtn, Row, Txt } from '@/ui/kit';
-import { useDeskColumn } from '@/ui/layout';
+import { useColumnWidth, useDeskColumn } from '@/ui/layout';
 import { C, FONT, S } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/games' as Href));
@@ -37,7 +37,8 @@ export default function GameKit() {
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
   const { width } = useWindowDimensions();
-  const w = Math.min(width, 720) - 2 * S.gutter;
+  const column = useColumnWidth(720);
+  const w = column - 2 * S.gutter;
   const pr = usePractice();
   const feed = useFeed();
   const { info } = useInfo();

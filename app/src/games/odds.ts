@@ -62,3 +62,18 @@ export function sample<T>(a: readonly T[], n: number): T[] {
   for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j]!, c[i]!]; }
   return c.slice(0, n);
 }
+
+/** The six wheel slots, rounded to the move percentages shown before the round. */
+export function rouletteTable(sigma: number, secs: number) {
+  const sr = sigma * Math.sqrt(Math.max(secs, 1));
+  const a = .6 * sr, b = 1.5 * sr;
+  // decimals of the percent: at least 3, more when the slots are tiny, so the inner edge keeps two digits
+  const dp = Math.max(3, Math.min(6, Math.ceil(-Math.log10(a * 100)) + 1));
+  const u = 10 ** -(dp + 2);
+  const round = (x: number) => Math.max(u, Math.round(x / u) * u);
+  const e1 = round(a), e2 = Math.max(round(b), e1 + u);
+  const p0 = phi(-e2 / sr), p1 = phi(-e1 / sr) - p0, p2 = 0.5 - phi(-e1 / sr);
+  const probs = [p0, p1, p2, p2, p1, p0];
+  const pays = probs.map((p) => Math.round(Math.min(50, 0.97 / Math.max(p, 1e-6)) * 10) / 10);
+  return { sr, e: [-e2, -e1, 0, e1, e2], probs, pays, dp };
+}

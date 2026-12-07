@@ -7,6 +7,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NET } from './client';
+import { isPump, clean } from './pump-tokens';
 import { STOCKS } from './stocks';
 import {
   VENUES, isBookVenue, loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, readBook, type BookVenue, type Venue, type VenueMarket,
@@ -138,10 +139,6 @@ const tokenFacts = (t?: JupToken): Partial<Market> => (t ? {
   createdAt: t.firstPool?.createdAt ?? t.createdAt, organic: t.organicScoreLabel, price: t.usdPrice, change24h: t.stats24h?.priceChange,
 } : {});
 const isXStock = (t: JupToken) => !!t.tags?.includes('xstocks') && (!!t.tags?.includes('verified') || !!t.isVerified) && /x$/.test(t.symbol);
-const isPump = (t: JupToken) => t.launchpad === 'pump.fun';
-/** pump.fun names are user-chosen: slurs and sexual names stay out of a product anyone can open. */
-const BLOCKED = /n[i1!]gg|f[a@]gg?[o0]t|retard|k[i1]ke|ch[i1]nk|tr[a@]nn|whore|sl[u*]t|t[i1]tt|boob|cum\b|porn|nsfw|pussy|d[i1]ck|cock|anal\b|hitler|nazi|rape/i;
-const clean = (t: JupToken) => !BLOCKED.test(`${t.name} ${t.symbol}`);
 const stockFrom = (t: JupToken): Market => ({ ...tokenFacts(t), id: t.id, kind: 'stock', symbol: t.symbol.replace(/x$/, ''), name: t.name.replace(/\s*xStock$/i, ''), mint: t.id, maxLev: 1 });
 const memeFrom = (t: JupToken): Market => ({ ...tokenFacts(t), id: t.id, kind: 'meme', symbol: t.symbol, name: t.name, mint: t.id, maxLev: 1 });
 const spotFrom = (t: JupToken): Market => ({ ...tokenFacts(t), id: t.id, kind: 'crypto', symbol: t.symbol, name: t.name, mint: t.id, maxLev: 1 });

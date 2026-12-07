@@ -52,6 +52,7 @@ sequenceDiagram
 |---|---|---|
 | `phoenix-perp` | IOC market order for the hedge's lots | Same lots, opposite side, reduce-only (live). Simulate mode proves open + close in one transaction |
 | `phoenix-delta` | No order (0 lots) | Rebalanced while live, flattened at the bell |
+| [Jupiter Perps](/trading/jupiter-perps/) | Increase the SOL, ETH or BTC position using wallet USDC | Reduce the recorded USD size. A keeper request waits for a verified fill |
 | `jupiter-spot` | USDC → token, with the slippage retry | Token → USDC (simulate: one buy-and-sell-back transaction) |
 | `pacifica-perp` | Live: signed market order. Simulate: priced on the live book | Opposite side, reduce-only |
 | `jupiter-prediction` | Buy the outcome's shares | Two minutes after the window closes: claim if it won (live) |

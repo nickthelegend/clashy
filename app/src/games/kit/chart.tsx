@@ -42,11 +42,10 @@ export function PxChart({ g, sym, from, until, h = 200, entry, levels = [], band
   const gid = `pxg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const w = g.width;
 
-  let ticks: Tick[] = g.feed.since(sym, from ? from - 1500 : Date.now() - 4 * 60_000);
+  let ticks: Tick[] = g.feed.since(sym, (from ?? Date.now()) - 4 * 60_000);
   if (until !== undefined) ticks = ticks.filter((x) => x.t <= until);
-  if (!ticks.length) { const m = g.feed.mark(sym); if (m) ticks = [{ t: m.t, p: m.p }]; }
+  if (!ticks.length) { const m = g.feed.mark(sym); if (m && (until === undefined || m.t <= until)) ticks = [{ t: m.t, p: m.p }]; }
   if (!ticks.length) return <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}><Txt v="small">Loading price…</Txt></View>;
-  if (ticks.length === 1) ticks = [ticks[0]!, { t: ticks[0]!.t + 1000, p: ticks[0]!.p }];
 
   const last = ticks[ticks.length - 1]!.p;
   let lo = Math.min(...ticks.map((x) => x.p), ...dots.map((x) => x.p), entry ?? Infinity);

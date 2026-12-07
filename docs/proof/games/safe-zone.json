@@ -1,0 +1,230 @@
+{
+  "game": "safe-zone",
+  "replication": "approximate",
+  "time": "2026-12-04T02:29:10.932Z",
+  "sharedRun": "safe-zone",
+  "engine": "survive",
+  "durationSeconds": 45,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "inside",
+    "ticker": "SOL",
+    "side": "yes",
+    "bandBps": 10,
+    "why": "between liquidation levels at bell"
+  },
+  "venue": "phoenix-delta",
+  "market": "SOL",
+  "side": "dynamic",
+  "notionalUsd": 0,
+  "open": null,
+  "position": {
+    "slot": 11,
+    "markSlot": 11,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 68.61,
+    "unrealisedPnlUsd": 0
+  },
+  "close": null,
+  "realisedPnlUsd": null,
+  "status": "no-position",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477206027,
+  "player": "86n4YjHyH9MurQ1GP2qRbygwastCgprFdNbNSZncymw4",
+  "bell": "2026-12-04T02:29:56.588Z",
+  "latestPosition": {
+    "slot": 167,
+    "markSlot": 167,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 68.61,
+    "unrealisedPnlUsd": 0
+  },
+  "finalPosition": {
+    "slot": 168,
+    "markSlot": 168,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 68.61,
+    "unrealisedPnlUsd": 0
+  },
+  "reason": "No position this round: the hedge stayed under one lot",
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:28.562Z",
+      "attemptedMethod": "fork",
+      "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}"
+    },
+    {
+      "game": "safe-zone",
+      "time": "2026-12-03T15:02:15.840Z",
+      "sharedRun": "safe-zone",
+      "engine": "survive",
+      "durationSeconds": 45,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "inside",
+        "ticker": "SOL",
+        "side": "yes",
+        "bandBps": 10,
+        "why": "between liquidation levels at bell"
+      },
+      "venue": "phoenix-delta",
+      "market": "SOL",
+      "side": "dynamic",
+      "notionalUsd": 0,
+      "open": null,
+      "position": {
+        "slot": 26,
+        "markSlot": 26,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 65.86,
+        "unrealisedPnlUsd": 0
+      },
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477013883,
+      "player": "4EuNy7cC4A3suEhucUnhjC4qYr8bJGZ2E6F66DPKbKRc",
+      "bell": "2026-12-03T15:03:01.535Z",
+      "latestPosition": {
+        "slot": 183,
+        "markSlot": 183,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 65.86,
+        "unrealisedPnlUsd": 0
+      },
+      "finalPosition": {
+        "slot": 183,
+        "markSlot": 183,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 65.86,
+        "unrealisedPnlUsd": 0
+      },
+      "error": "Band delta never reached a tradable lot on the fork during this round"
+    },
+    {
+      "game": "safe-zone",
+      "replication": "approximate",
+      "time": "2026-12-03T17:11:37.607Z",
+      "sharedRun": "safe-zone",
+      "engine": "survive",
+      "durationSeconds": 45,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "inside",
+        "ticker": "SOL",
+        "side": "yes",
+        "bandBps": 10,
+        "why": "between liquidation levels at bell"
+      },
+      "venue": "phoenix-delta",
+      "market": "SOL",
+      "side": "dynamic",
+      "notionalUsd": 0,
+      "open": null,
+      "position": {
+        "slot": 12,
+        "markSlot": 12,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 68.33,
+        "unrealisedPnlUsd": 0
+      },
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477050027,
+      "player": "22UAg8cQhJcNtYqHmoLG1AsUNit63kVqGCWcS7JFnWYs",
+      "bell": "2026-12-03T17:12:23.202Z",
+      "latestPosition": {
+        "slot": 168,
+        "markSlot": 168,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 68.33,
+        "unrealisedPnlUsd": 0
+      },
+      "finalPosition": {
+        "slot": 169,
+        "markSlot": 169,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 68.33,
+        "unrealisedPnlUsd": 0
+      },
+      "error": "Band delta never reached a tradable lot on the fork during this round"
+    },
+    {
+      "game": "safe-zone",
+      "replication": "approximate",
+      "time": "2026-12-04T00:16:15.815Z",
+      "sharedRun": "safe-zone",
+      "engine": "survive",
+      "durationSeconds": 45,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "inside",
+        "ticker": "SOL",
+        "side": "yes",
+        "bandBps": 10,
+        "why": "between liquidation levels at bell"
+      },
+      "venue": "phoenix-delta",
+      "market": "SOL",
+      "side": "dynamic",
+      "notionalUsd": 0,
+      "open": null,
+      "position": {
+        "slot": 11,
+        "markSlot": 11,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 68.85,
+        "unrealisedPnlUsd": 0
+      },
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477168796,
+      "player": "4NfQAJ72555mrZ5LVs7eSqVZdkBWNt6b4HdYQTKAMjeY",
+      "bell": "2026-12-04T00:17:01.457Z",
+      "latestPosition": {
+        "slot": 167,
+        "markSlot": 167,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 68.85,
+        "unrealisedPnlUsd": 0
+      },
+      "finalPosition": {
+        "slot": 167,
+        "markSlot": 167,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 68.85,
+        "unrealisedPnlUsd": 0
+      },
+      "error": "Band delta never reached a tradable lot on the fork during this round"
+    }
+  ]
+}

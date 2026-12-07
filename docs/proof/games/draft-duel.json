@@ -1,0 +1,1675 @@
+{
+  "game": "draft-duel",
+  "time": "2026-12-04T03:57:40.698Z",
+  "engine": "draft",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477229963,
+  "status": "closed",
+  "legs": [
+    {
+      "replication": "exact",
+      "time": "2026-12-04T03:54:36.923Z",
+      "sharedRun": "draft-duel-leg-1",
+      "engine": "draft",
+      "durationSeconds": 180,
+      "stakeUsd": 100,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 43,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "SOL",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long player basket / short bot basket",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "SOL",
+      "side": "long",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "TeyZwk52a57PosHpM29ctnZ9grQWL1adU9KiLBmHT3vbwhWViDAa1RWMAjLiLR4ewdFyRCgX2dYvgxof3EkfTvV",
+        "slot": 10,
+        "units": 214052,
+        "time": "2026-12-04T03:54:37.771Z"
+      },
+      "position": {
+        "slot": 10,
+        "markSlot": 10,
+        "lots": "18",
+        "size": 0.18,
+        "entry": 68.38000000000001,
+        "mark": 68.37,
+        "unrealisedPnlUsd": -0.001800000000001134
+      },
+      "close": {
+        "signature": "3ViYuzZW3QyrPdXyrxHUyguLiZ1Qp5fkvduD2ohrM57KmdsMi1cZjA55rmh3wMHD4n7ZKeQXhVuSQogM4V7Y5isU",
+        "slot": 638,
+        "units": 205817,
+        "time": "2026-12-04T03:57:38.486Z"
+      },
+      "realisedPnlUsd": -0.064087,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477229963,
+      "player": "EM3PHdqayymthw22joTV9JMS7TohNM6FETjDUHAJ3dsB",
+      "bell": "2026-12-04T03:57:37.771Z",
+      "filledNotionalUsd": 12.3084,
+      "latestPosition": {
+        "slot": 635,
+        "markSlot": 635,
+        "lots": "18",
+        "size": 0.18,
+        "entry": 68.38000000000001,
+        "mark": 68.37,
+        "unrealisedPnlUsd": -0.001800000000001134
+      },
+      "finalPosition": {
+        "slot": 638,
+        "markSlot": 638,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 68.35,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:58:46.660Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "18",
+        "slot": 477264805,
+        "units": 149963,
+        "ok": true,
+        "err": null
+      }
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-04T03:54:36.924Z",
+      "sharedRun": "draft-duel-leg-2",
+      "engine": "draft",
+      "durationSeconds": 180,
+      "stakeUsd": 100,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 43,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "BTC",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long player basket / short bot basket",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "BTC",
+      "side": "long",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "2J8YbJP3X4U8n7mtEMtS71fV8v4PvFuCxqpVwm18AYoFZKAFCMZE7mR8Ajq4hJ2HdHFF2co5R6DxtudcRVoVYB2C",
+        "slot": 10,
+        "units": 242535,
+        "time": "2026-12-04T03:54:37.775Z"
+      },
+      "position": {
+        "slot": 10,
+        "markSlot": 10,
+        "lots": "2",
+        "size": 0.0002,
+        "entry": 52159,
+        "mark": 52159,
+        "unrealisedPnlUsd": 0
+      },
+      "close": {
+        "signature": "59yzNimT6eCyAsvEyHU7qCu7Ayp8UEJ1HQhjMsVsZeKh51NRjtxfLPNh5vyHZmdnXAihRiwW2vSuLgW8fiAzjXWy",
+        "slot": 645,
+        "units": 234613,
+        "time": "2026-12-04T03:57:40.470Z"
+      },
+      "realisedPnlUsd": -0.017735,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477229963,
+      "player": "BHpdvq2RhM9SGNvcP9PzmXiGRzeMUxu2wKjEfYbTTp4g",
+      "bell": "2026-12-04T03:57:37.775Z",
+      "filledNotionalUsd": 10.4318,
+      "latestPosition": {
+        "slot": 635,
+        "markSlot": 635,
+        "lots": "2",
+        "size": 0.0002,
+        "entry": 52159,
+        "mark": 52159,
+        "unrealisedPnlUsd": 0
+      },
+      "closeFirstAttempt": {
+        "error": "{\"signature\":\"4y5UR2Mn5WADuEkrq5RJFfRH3xi5pC6pJ85Z5JR9aUPfoP1vccVcCvMYWdoPPXU82pS3JsTewRX51vVuvgEcwQbS\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: AE4f4vprrtWAHeKJNZRWN91Yo6ZFW9ABLEKvVLBsxWnm\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+      },
+      "closeLiquidity": {
+        "kind": "fork-maker",
+        "maker": "AZLEGqp1HnHrTCX1wAFdq3HdnyanTBMnuek1CNU5k6mn",
+        "side": "long",
+        "lots": "2",
+        "priceUsd": 52159,
+        "markSlot": 640,
+        "order": {
+          "signature": "2ff5R4pwy5p76PfHns1RkkgzV6BdxgnooDiGghW4Fn2d44wvoXVBz3MRtJktrsR6aU4K9KyTa3LjfnRCx3gzoQRv",
+          "slot": 644,
+          "units": 173217,
+          "time": "2026-12-04T03:57:40.179Z"
+        },
+        "reason": "The cloned book had no resting liquidity for the close; a fork-only maker quoted the cloned mark"
+      },
+      "finalPosition": {
+        "slot": 645,
+        "markSlot": 645,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 52159,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:58:48.368Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "2",
+        "slot": 477264815,
+        "units": 138666,
+        "ok": true,
+        "err": null
+      }
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-04T03:54:36.924Z",
+      "sharedRun": "draft-duel-leg-3",
+      "engine": "draft",
+      "durationSeconds": 180,
+      "stakeUsd": 100,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 43,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "ETH",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long player basket / short bot basket",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "ETH",
+      "side": "long",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "3f4fM6xR1cCPVCKMug2XtQ47yBo4JNuPgsRGfJG4JzMvzu9GircS6QFZxNAz11MZy6B6syy2TzMuJ67c77NqsgrA",
+        "slot": 10,
+        "units": 213934,
+        "time": "2026-12-04T03:54:37.772Z"
+      },
+      "position": {
+        "slot": 10,
+        "markSlot": 10,
+        "lots": "7",
+        "size": 0.007,
+        "entry": 1592,
+        "mark": 1592,
+        "unrealisedPnlUsd": 0
+      },
+      "close": {
+        "signature": "5Jrx8rbZT2VxGyzZfPcSkBbueAFsjN892vRLgQic8gkRY4gwzMNCMoSoRCX1YowdSowwYd3hsw9ko8SJYGz9QVvT",
+        "slot": 645,
+        "units": 205638,
+        "time": "2026-12-04T03:57:40.472Z"
+      },
+      "realisedPnlUsd": -0.018945,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477229963,
+      "player": "7rkF3Sa7TvCz1vSHzKyb3GzwTaFaHHr8y5W4kZ3K9ntk",
+      "bell": "2026-12-04T03:57:37.772Z",
+      "filledNotionalUsd": 11.144,
+      "latestPosition": {
+        "slot": 635,
+        "markSlot": 635,
+        "lots": "7",
+        "size": 0.007,
+        "entry": 1592,
+        "mark": 1592,
+        "unrealisedPnlUsd": 0
+      },
+      "closeFirstAttempt": {
+        "error": "{\"signature\":\"WHSKiKsaVsjUuog6A2cUm37k29utuxYRkPjrUxkYVHYrtTBPL87z9uv2Q4AX81TbNMSTxFZqmRmi8VinxL6BufQ\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: A5r8SciutJDLbYFs3Qa5RHUxeg7vA8yPdaebBJY5nFUQ\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 7 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+      },
+      "closeLiquidity": {
+        "kind": "fork-maker",
+        "maker": "6eWzyJe7eNYAEhD5ACEDrNrTJuJJS5Qaegdp4zpzU763",
+        "side": "long",
+        "lots": "7",
+        "priceUsd": 1592,
+        "markSlot": 640,
+        "order": {
+          "signature": "62F2LpwAVCYsFyJQCtEFVpTL2ofVJgy7d7LiVMhWp8T5Y5hskGEWoUVVPWFVwuXgYrG3BiWA1uYpnEkowzpsRiyE",
+          "slot": 644,
+          "units": 144350,
+          "time": "2026-12-04T03:57:40.181Z"
+        },
+        "reason": "The cloned book had no resting liquidity for the close; a fork-only maker quoted the cloned mark"
+      },
+      "finalPosition": {
+        "slot": 645,
+        "markSlot": 645,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 1592,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:58:50.234Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "8",
+        "slot": 477264823,
+        "units": 140721,
+        "ok": true,
+        "err": null
+      }
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-04T03:54:36.925Z",
+      "sharedRun": "draft-duel-leg-4",
+      "engine": "draft",
+      "durationSeconds": 180,
+      "stakeUsd": 100,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 43,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "HYPE",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long player basket / short bot basket",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "HYPE",
+      "side": "long",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "3ZovUzsNdCC9r26iwvJaJAjBqKpG6NmsL2qGcVZ8kvceizRUnRzG8ZsLtp8yWNwo6ePVsbbno6gfs4gXiz4DbKDW",
+        "slot": 10,
+        "units": 196181,
+        "time": "2026-12-04T03:54:37.775Z"
+      },
+      "position": {
+        "slot": 10,
+        "markSlot": 10,
+        "lots": "19",
+        "size": 0.19,
+        "entry": 63.48500000000001,
+        "mark": 63.485,
+        "unrealisedPnlUsd": 0
+      },
+      "close": {
+        "signature": "3etepSZbFNhmUq1nRL8C9wgVmUt7ydyBqmCs9pGecgaQLtA39NqU2mo6tCnrqMKyHZjuTwzaW4Z2c34dAUyZHTCV",
+        "slot": 645,
+        "units": 185047,
+        "time": "2026-12-04T03:57:40.473Z"
+      },
+      "realisedPnlUsd": -0.020505,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477229963,
+      "player": "HZjSSZWnEtoUd4JjUaCncuYNSmuWcEB1E6pPzn5JEd5K",
+      "bell": "2026-12-04T03:57:37.775Z",
+      "filledNotionalUsd": 12.06215,
+      "latestPosition": {
+        "slot": 635,
+        "markSlot": 635,
+        "lots": "19",
+        "size": 0.19,
+        "entry": 63.48500000000001,
+        "mark": 63.485,
+        "unrealisedPnlUsd": 0
+      },
+      "closeFirstAttempt": {
+        "error": "{\"signature\":\"AW5BfMsvPhj7HLdugHtpB8ybX2d3FeJgL4wbx681C4MTLsgjeS4UySXheVVzVDansCnZdJ4gqJCkQZwiu3nYFMW\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 4VGTe3uf5DY4YnMebxsjnH2SqStdAbtZ384Fuafk8mHF\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 19 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+      },
+      "closeLiquidity": {
+        "kind": "fork-maker",
+        "maker": "GSKLK7TzQTvfJzkwsaePXVugqc5fLciQYEHF1WwioaNm",
+        "side": "long",
+        "lots": "19",
+        "priceUsd": 63.485,
+        "markSlot": 640,
+        "order": {
+          "signature": "59sS12L9b4WgWAGGEVjKjmrVXiHMFadMTEDhWxH3NjRqwaiGkXdn1vc2qFdGsY8SRke3gbT2FwVZ7KjtyNoUmNRS",
+          "slot": 644,
+          "units": 123332,
+          "time": "2026-12-04T03:57:40.180Z"
+        },
+        "reason": "The cloned book had no resting liquidity for the close; a fork-only maker quoted the cloned mark"
+      },
+      "finalPosition": {
+        "slot": 645,
+        "markSlot": 645,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 63.485,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:58:52.380Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "20",
+        "slot": 477264830,
+        "units": 124124,
+        "ok": true,
+        "err": null
+      }
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-04T03:54:36.925Z",
+      "sharedRun": "draft-duel-leg-5",
+      "engine": "draft",
+      "durationSeconds": 180,
+      "stakeUsd": 100,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 43,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "SUI",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long player basket / short bot basket",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "SUI",
+      "side": "short",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "35wteaDFetpg76uDcjN8AZA6F9by9zWFxsPqS1ZMAtjNXhLbavvi8uPyh4AhfeKZEkRvkEsFQV8aE1s7Xy6mp4Qt",
+        "slot": 10,
+        "units": 199596,
+        "time": "2026-12-04T03:54:37.775Z"
+      },
+      "position": {
+        "slot": 10,
+        "markSlot": 10,
+        "lots": "-19",
+        "size": -19,
+        "entry": 0.65025,
+        "mark": 0.65025,
+        "unrealisedPnlUsd": 0
+      },
+      "close": {
+        "signature": "4fuhrhWVfhnK7UHng5J2p4Eov7Xwszc4LwzpyCPB5tH3v49cAWsw1WJfKhKkeNF27Ec3AVu9hH144pkfrTwdzC9",
+        "slot": 645,
+        "units": 195077,
+        "time": "2026-12-04T03:57:40.470Z"
+      },
+      "realisedPnlUsd": -0.021004,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477229963,
+      "player": "BEueEoacFP7hPFRyEG9NqYpQj21zswgMS1Ehjcej6pwz",
+      "bell": "2026-12-04T03:57:37.775Z",
+      "filledNotionalUsd": 12.35475,
+      "latestPosition": {
+        "slot": 635,
+        "markSlot": 635,
+        "lots": "-19",
+        "size": -19,
+        "entry": 0.65025,
+        "mark": 0.65025,
+        "unrealisedPnlUsd": 0
+      },
+      "closeFirstAttempt": {
+        "error": "{\"signature\":\"4kYhfrDNDKK1UPnKC1CfE1N55FMYSfpNwWWvo6Jninw9Ph5AkKoMdCsYCsmedqYHwG6xacyLnUcFF4PzgYVfX3c2\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 9hDUFkoAjU65MuizRxuyGjFVBLDRHtjUxt8e6Z4WgKh7\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 19 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+      },
+      "closeLiquidity": {
+        "kind": "fork-maker",
+        "maker": "9grdy59vi6dM2zddHHw6kyegrP6LcYJXqjUVDM8bZRyX",
+        "side": "short",
+        "lots": "19",
+        "priceUsd": 0.65025,
+        "markSlot": 640,
+        "order": {
+          "signature": "3TrftRESrWYhKBmQ6uoXVviabvJyWS7MpQPddqZo4yD3tAUUN2L2gYGfozF3QtNZtzXAYuc6rAu8NxqjbnqdoQV",
+          "slot": 644,
+          "units": 134122,
+          "time": "2026-12-04T03:57:40.180Z"
+        },
+        "reason": "The cloned book had no resting liquidity for the close; a fork-only maker quoted the cloned mark"
+      },
+      "finalPosition": {
+        "slot": 645,
+        "markSlot": 645,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 0.65025,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:58:54.092Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "19",
+        "slot": 477264840,
+        "units": 130903,
+        "ok": true,
+        "err": null
+      }
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-04T03:54:36.925Z",
+      "sharedRun": "draft-duel-leg-6",
+      "engine": "draft",
+      "durationSeconds": 180,
+      "stakeUsd": 100,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 43,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "XRP",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long player basket / short bot basket",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "XRP",
+      "side": "short",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "RM4h638z96BMpKqDuvPquJD63QbDsdLdZwAhSMGknkDynC5mKtWUan5Y6BiLLN2WLyWQHtPFaidRh3ZJczA3E37",
+        "slot": 10,
+        "units": 171592,
+        "time": "2026-12-04T03:54:37.774Z"
+      },
+      "position": {
+        "slot": 10,
+        "markSlot": 10,
+        "lots": "-1467",
+        "size": -14.67,
+        "entry": 0.852,
+        "mark": 0.852,
+        "unrealisedPnlUsd": 0
+      },
+      "close": {
+        "signature": "nxLBwWBZaWUALgjjzLJDdhgAp85ub5ijnnB59qe8M7aqwcwzhp4RpaG7fp8QQvk42haDLWtu7Uu9zNobXAhNEKq",
+        "slot": 645,
+        "units": 168525,
+        "time": "2026-12-04T03:57:40.471Z"
+      },
+      "realisedPnlUsd": -0.021248,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477229963,
+      "player": "sUMYQSEZjghPsZ17taDxpeqqPjaTZNE8UgckJngDtay",
+      "bell": "2026-12-04T03:57:37.774Z",
+      "filledNotionalUsd": 12.49884,
+      "latestPosition": {
+        "slot": 635,
+        "markSlot": 635,
+        "lots": "-1467",
+        "size": -14.67,
+        "entry": 0.852,
+        "mark": 0.852,
+        "unrealisedPnlUsd": 0
+      },
+      "closeFirstAttempt": {
+        "error": "{\"signature\":\"3bUuvwQWFciWGxEcssFKo5TLHnxcrhaYpMoiYfAYDWASTZA8psQdRk91cnsSESnM92hu8qUiGyTNNU3nrQCMqWmU\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 2tba4WnHiMh9ZAbXGAUVLnwj4E33BxhmLJVy84dHntHW\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1467 base lots, Min quote: 1 quote lots, Filled base: 240 base lots, Filled quote: 2053479 quote lots\"]}"
+      },
+      "closeLiquidity": {
+        "kind": "fork-maker",
+        "maker": "61SBLTbHtY8BgCCaj1V3PiiUjcziZj2sQcgdoSJkD933",
+        "side": "short",
+        "lots": "1467",
+        "priceUsd": 0.852,
+        "markSlot": 640,
+        "order": {
+          "signature": "ZdmhTbge66m78CehqfgYEEvGzAJmk7n4s6Gfhz4KdUUjhCoGoBSBwrx4XWKBmCARmoqGGgJZkmEoERKGx5pwQ8S",
+          "slot": 644,
+          "units": 107632,
+          "time": "2026-12-04T03:57:40.181Z"
+        },
+        "reason": "The cloned book had no resting liquidity for the close; a fork-only maker quoted the cloned mark"
+      },
+      "finalPosition": {
+        "slot": 645,
+        "markSlot": 645,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 0.852,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:58:56.273Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "1502",
+        "slot": 477264850,
+        "units": 103799,
+        "ok": true,
+        "err": null
+      }
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-04T03:54:36.926Z",
+      "sharedRun": "draft-duel-leg-7",
+      "engine": "draft",
+      "durationSeconds": 180,
+      "stakeUsd": 100,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 43,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "DOGE",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long player basket / short bot basket",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "DOGE",
+      "side": "short",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "4CqvJzWRL22fc668mVaSR61PmUDkUt1pAWUkk9huvB2wcaN2bdA3s3ZTuYcWhoFM3Mie7xk6zLhGZfRyYacFMqpA",
+        "slot": 10,
+        "units": 201135,
+        "time": "2026-12-04T03:54:37.771Z"
+      },
+      "position": {
+        "slot": 10,
+        "markSlot": 10,
+        "lots": "-222",
+        "size": -222,
+        "entry": 0.056247,
+        "mark": 0.056247,
+        "unrealisedPnlUsd": 0
+      },
+      "close": {
+        "signature": "4A4jVgMEXgMfEMbB4pYUzPYo9aqKd7kjoW457YYNZNhRxLf5zSh6dCd6TAihpkjwSKR7SeajZfJY81yHNV8NCtE5",
+        "slot": 645,
+        "units": 194475,
+        "time": "2026-12-04T03:57:40.471Z"
+      },
+      "realisedPnlUsd": -0.021228,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477229963,
+      "player": "2Hj2Nyck2NFfUHMS6Exe2SQsY7ggfXq2YxW1WCbQ2Dx4",
+      "bell": "2026-12-04T03:57:37.771Z",
+      "filledNotionalUsd": 12.486834,
+      "latestPosition": {
+        "slot": 635,
+        "markSlot": 635,
+        "lots": "-222",
+        "size": -222,
+        "entry": 0.056247,
+        "mark": 0.056247,
+        "unrealisedPnlUsd": 0
+      },
+      "closeFirstAttempt": {
+        "error": "{\"signature\":\"3u9rWRx7rsQatno4Pgb5jYJHXiCpRprsj6aBE4ucNo38uZ52sqHfowMR6CTcwnH26MwaH5rWAuy6VHPpx2PfdeUy\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 2XQLS72Km1vv5UZ22JDNEXjQ5QQPyJHUzaj56RK2D9uZ\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 222 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+      },
+      "closeLiquidity": {
+        "kind": "fork-maker",
+        "maker": "DCPpfZtVTPUtGe1J32Q3C1LAPHjpaA7EtVXyStPxWjSV",
+        "side": "short",
+        "lots": "222",
+        "priceUsd": 0.056247,
+        "markSlot": 640,
+        "order": {
+          "signature": "65yU77ztXFwmp8XkPCJk4PsPzLci5YNq9uPmtJf5uEzEhJRbDXtiPy3cbLQ2nPjwxvikes2w9eoLBphPWh3Cc6o4",
+          "slot": 644,
+          "units": 133432,
+          "time": "2026-12-04T03:57:40.179Z"
+        },
+        "reason": "The cloned book had no resting liquidity for the close; a fork-only maker quoted the cloned mark"
+      },
+      "finalPosition": {
+        "slot": 645,
+        "markSlot": 645,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 0.056225,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:58:58.434Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "226",
+        "slot": 477264857,
+        "units": 131006,
+        "ok": true,
+        "err": null
+      }
+    },
+    {
+      "replication": "exact",
+      "time": "2026-12-04T03:54:36.926Z",
+      "sharedRun": "draft-duel-leg-8",
+      "engine": "draft",
+      "durationSeconds": 180,
+      "stakeUsd": 100,
+      "defaultStakeUsd": 10,
+      "minRealStakeUsd": 43,
+      "stakeReason": "Real mode refuses a stake that leaves any leg under one lot; proven at the smallest offered stake above that minimum",
+      "call": {
+        "kind": "perp",
+        "ticker": "BNB",
+        "side": "short",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "long player basket / short bot basket",
+        "approx": false
+      },
+      "venue": "phoenix-perp",
+      "market": "BNB",
+      "side": "short",
+      "notionalUsd": 12.5,
+      "open": {
+        "signature": "Jgr69ZKsV3sdb5A4q24Y34L3UKQExSLX1mHVZkdvbErqtHy5sNDmQRnpKBtb9yT8HaPfM3yaYktuiXpHLrT4S5Z",
+        "slot": 10,
+        "units": 179089,
+        "time": "2026-12-04T03:54:37.773Z"
+      },
+      "position": {
+        "slot": 10,
+        "markSlot": 10,
+        "lots": "-2",
+        "size": -0.02,
+        "entry": 513.52,
+        "mark": 513.52,
+        "unrealisedPnlUsd": 0
+      },
+      "close": {
+        "signature": "2kRpWxvrj7s9MmbtPdMLHADF6vTJ97crLcFb9YmUS8jKvs5XwYws4kyLkVst8hm4wAjn67gvAFUBi4Spvz1Gnhji",
+        "slot": 645,
+        "units": 176718,
+        "time": "2026-12-04T03:57:40.473Z"
+      },
+      "realisedPnlUsd": -0.017459,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477229963,
+      "player": "83S2YZGXcHYBr237gUpdTBw5w3nut445JEUFADVRsJaM",
+      "bell": "2026-12-04T03:57:37.773Z",
+      "filledNotionalUsd": 10.2704,
+      "latestPosition": {
+        "slot": 635,
+        "markSlot": 635,
+        "lots": "-2",
+        "size": -0.02,
+        "entry": 513.52,
+        "mark": 513.52,
+        "unrealisedPnlUsd": 0
+      },
+      "closeFirstAttempt": {
+        "error": "{\"signature\":\"4MbZeafuNBkD3UTgSwd3voYsDdtZewC8SQk9JYtfirqm8HqKCuDaTdVdwKyMC8mMZ6ismZcYQdrCtdH2eVyDkFYL\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 4h5BBJAJjCoRwJmsht9F3tmxXS7Hg8FDex65Y2y5fibp\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+      },
+      "closeLiquidity": {
+        "kind": "fork-maker",
+        "maker": "2wzHPMJPiqEgLdNkC3yLNrgv5t98N88meAbRsFX1CZTb",
+        "side": "short",
+        "lots": "2",
+        "priceUsd": 513.52,
+        "markSlot": 640,
+        "order": {
+          "signature": "5tdQ4bz9bydjq8Sw9Mp6Fui9p7NLURTZbhFoGf9RZj4VD54sSRhSLptYLNuzriBvvrMZTuuPbXumEzFCBaEFQfkX",
+          "slot": 644,
+          "units": 114759,
+          "time": "2026-12-04T03:57:40.180Z"
+        },
+        "reason": "The cloned book had no resting liquidity for the close; a fork-only maker quoted the cloned mark"
+      },
+      "finalPosition": {
+        "slot": 645,
+        "markSlot": 645,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 513.45,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T05:59:00.235Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 12.5,
+        "lots": "2",
+        "slot": 477264866,
+        "units": 111163,
+        "ok": true,
+        "err": null
+      }
+    }
+  ],
+  "realisedPnlUsd": -0.202211,
+  "previousAttempts": [
+    {
+      "game": "draft-duel",
+      "time": "2026-12-03T19:19:37.323Z",
+      "engine": "draft",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477085031,
+      "status": "failed",
+      "legs": [
+        {
+          "replication": "exact",
+          "time": "2026-12-03T19:16:35.884Z",
+          "sharedRun": "draft-duel-leg-1",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "SOL",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "SOL",
+          "side": "long",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "64S5TNxZgR7uuP3A1nbT7pG7xUP6SDycMFSV4rXm9hMg7KiSeLEKj7domqQpr3ChBRCeeoa8WgKNBsJod1UJ2Nm5",
+            "slot": 12,
+            "units": 211336,
+            "time": "2026-12-03T19:16:36.749Z"
+          },
+          "position": {
+            "slot": 12,
+            "markSlot": 12,
+            "lots": "1",
+            "size": 0.01,
+            "entry": 67.31,
+            "mark": 67.3,
+            "unrealisedPnlUsd": -0.00010000000000010001
+          },
+          "close": {
+            "signature": "4k4LExirhedy4d8kDTFKxxsg9Tkv5gSQh8ukMTgb1eRJk3weVA4oaBQtdqBiithJtqozyyAxAMyoPqPseJ4dWmwv",
+            "slot": 639,
+            "units": 203295,
+            "time": "2026-12-03T19:19:37.287Z"
+          },
+          "realisedPnlUsd": -0.001444,
+          "status": "closed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477085031,
+          "player": "2x7bN6fRCWRrFQvHfPhFy9ZFykrrpof36BwckpKnrjLA",
+          "bell": "2026-12-03T19:19:36.749Z",
+          "filledNotionalUsd": 0.6731,
+          "latestPosition": {
+            "slot": 637,
+            "markSlot": 637,
+            "lots": "1",
+            "size": 0.01,
+            "entry": 67.31,
+            "mark": 67.3,
+            "unrealisedPnlUsd": -0.00010000000000010001
+          },
+          "finalPosition": {
+            "slot": 639,
+            "markSlot": 639,
+            "lots": "0",
+            "size": 0,
+            "entry": null,
+            "mark": 67.28,
+            "unrealisedPnlUsd": 0
+          }
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-03T19:16:35.924Z",
+          "sharedRun": "draft-duel-leg-2",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "BTC",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "BTC",
+          "side": "long",
+          "notionalUsd": 1.25,
+          "open": null,
+          "position": null,
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "forkedFromSlot": 477085031,
+          "attemptedMethod": "fork",
+          "error": "order size rounds below one base lot"
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-03T19:16:35.924Z",
+          "sharedRun": "draft-duel-leg-3",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "ETH",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "ETH",
+          "side": "long",
+          "notionalUsd": 1.25,
+          "open": null,
+          "position": null,
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "forkedFromSlot": 477085031,
+          "attemptedMethod": "fork",
+          "error": "order size rounds below one base lot"
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-03T19:16:35.924Z",
+          "sharedRun": "draft-duel-leg-4",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "HYPE",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "HYPE",
+          "side": "long",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "4m6UTS9fM3haTnQcCaUodi5rpziX8JbvbXcuXauLQE9jUNE7u5RKumESYyxuRBpfnrQcWUhSrnr6dpMSr6JKRktu",
+            "slot": 12,
+            "units": 188129,
+            "time": "2026-12-03T19:16:36.748Z"
+          },
+          "position": {
+            "slot": 12,
+            "markSlot": 12,
+            "lots": "1",
+            "size": 0.01,
+            "entry": 64.84299999999999,
+            "mark": 64.807,
+            "unrealisedPnlUsd": -0.00035999999999991594
+          },
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477085031,
+          "player": "DbTsnWbjBWvhRfZ7vrr24yVncJVYfmBBveJjFPG4XXwn",
+          "bell": "2026-12-03T19:19:36.748Z",
+          "filledNotionalUsd": 0.64843,
+          "latestPosition": {
+            "slot": 637,
+            "markSlot": 637,
+            "lots": "1",
+            "size": 0.01,
+            "entry": 64.84299999999999,
+            "mark": 64.807,
+            "unrealisedPnlUsd": -0.00035999999999991594
+          },
+          "error": "{\"signature\":\"48vbL4r2bdTJNdRpH8x35BCtjPgGRxE6eMentugYmcuU7gyAyZrKDaALAmosrNKxsb3DqQSJbKoR1btrgk5SYLvz\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 35k7h2XNyenxMJz39LKMtE6yLHnTFVcbZnVUhfiA4BgE\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-03T19:16:35.925Z",
+          "sharedRun": "draft-duel-leg-5",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "SUI",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "SUI",
+          "side": "short",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "5oofMjZNXH992PEDnLTeJursvmYkzbfx6mun9i8gXfSbTnZRYKBoqYoveVixzhFkwfuiH8f9fKmFeNbm87QeEeKD",
+            "slot": 12,
+            "units": 200108,
+            "time": "2026-12-03T19:16:36.748Z"
+          },
+          "position": {
+            "slot": 12,
+            "markSlot": 12,
+            "lots": "-1",
+            "size": -1,
+            "entry": 0.634,
+            "mark": 0.634,
+            "unrealisedPnlUsd": 0
+          },
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477085031,
+          "player": "AGekeQJZNprDCoe4K5kUPhx1KKecur9sGnzt6Ng49v79",
+          "bell": "2026-12-03T19:19:36.748Z",
+          "filledNotionalUsd": 0.634,
+          "latestPosition": {
+            "slot": 637,
+            "markSlot": 637,
+            "lots": "-1",
+            "size": -1,
+            "entry": 0.634,
+            "mark": 0.634,
+            "unrealisedPnlUsd": 0
+          },
+          "error": "{\"signature\":\"1FRFJaa2BNoUM1zBvjfDYN8TfTvA6ZXug2tmBbrss1wxzwKayh88jP9sw8jvFVfmiYXjesVLtxatJK9AGP7cqnw\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: GpMJo5zvhYRcx5qwMVhej3tanXSNrrWSLgcc7oojhes8\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-03T19:16:35.925Z",
+          "sharedRun": "draft-duel-leg-6",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "XRP",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "XRP",
+          "side": "short",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "5Mba3Epm44eSXwRjM1Jndi7q88tJrb4XZHqCJBJgayYgppAJ4CVAB6Nk6WDChft7f6i86276VP57hHDwz4srHKG5",
+            "slot": 12,
+            "units": 169864,
+            "time": "2026-12-03T19:16:36.746Z"
+          },
+          "position": {
+            "slot": 12,
+            "markSlot": 12,
+            "lots": "-148",
+            "size": -1.48,
+            "entry": 0.842,
+            "mark": 0.842,
+            "unrealisedPnlUsd": 0
+          },
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477085031,
+          "player": "rPEvbAmiuiTUrCBHwHhEJbXzuCJomzF8A9t7fExQouP",
+          "bell": "2026-12-03T19:19:36.746Z",
+          "filledNotionalUsd": 1.24616,
+          "latestPosition": {
+            "slot": 637,
+            "markSlot": 637,
+            "lots": "-148",
+            "size": -1.48,
+            "entry": 0.842,
+            "mark": 0.842,
+            "unrealisedPnlUsd": 0
+          },
+          "error": "{\"signature\":\"277dMJWgbN2mAH9uByGpT66Mqqp9woKVuqxuWYwpMrSPoPtxAwy1DWaRmfAstCuCDFGfkfroVs7renpUE7bLD6cQ\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: GciRk8ob7vY52FZDmWd8y9kqhK8qMBLdemv8JW7tHHJW\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 148 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-03T19:16:35.926Z",
+          "sharedRun": "draft-duel-leg-7",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "DOGE",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "DOGE",
+          "side": "short",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "2mVfCXBXsan1WFxRkxZQvftf4ZgjLNp9MWKmxF8BiPtQ5NEszJrRaGqiKPc5kDnPjUbvHJnW2qYNomMHED1kGhkV",
+            "slot": 12,
+            "units": 197802,
+            "time": "2026-12-03T19:16:36.747Z"
+          },
+          "position": {
+            "slot": 12,
+            "markSlot": 12,
+            "lots": "-22",
+            "size": -22,
+            "entry": 0.05507,
+            "mark": 0.055061,
+            "unrealisedPnlUsd": 0.0001980000000001425
+          },
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477085031,
+          "player": "BCn7PKNhoQWXFxhYXq3a1hUp62SsKRzniZyw8YMdB87f",
+          "bell": "2026-12-03T19:19:36.747Z",
+          "filledNotionalUsd": 1.21154,
+          "latestPosition": {
+            "slot": 637,
+            "markSlot": 637,
+            "lots": "-22",
+            "size": -22,
+            "entry": 0.05507,
+            "mark": 0.055061,
+            "unrealisedPnlUsd": 0.0001980000000001425
+          },
+          "error": "{\"signature\":\"2VpCB3FTVYkdtRfQjYR8F5zpVXBFwDcB5kHaiQ7npaKwtw63DjjkW52dtkpFGbK74WgJVan4j3xTquHn5qJdK6ja\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 97KZLSozyFbyYZVRH7NMbnsehJQyrvRd9NsQeJqcp84t\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 22 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-03T19:16:35.926Z",
+          "sharedRun": "draft-duel-leg-8",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "BNB",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "BNB",
+          "side": "short",
+          "notionalUsd": 1.25,
+          "open": null,
+          "position": null,
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "forkedFromSlot": 477085031,
+          "attemptedMethod": "fork",
+          "error": "order size rounds below one base lot"
+        }
+      ],
+      "realisedPnlUsd": null,
+      "error": "BTC: order size rounds below one base lot / ETH: order size rounds below one base lot / HYPE: {\"signature\":\"48vbL4r2bdTJNdRpH8x35BCtjPgGRxE6eMentugYmcuU7gyAyZrKDaALAmosrNKxsb3DqQSJbKoR1btrgk5SYLvz\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 35k7h2XNyenxMJz39LKMtE6yLHnTFVcbZnVUhfiA4BgE\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]} / SUI: {\"signature\":\"1FRFJaa2BNoUM1zBvjfDYN8TfTvA6ZXug2tmBbrss1wxzwKayh88jP9sw8jvFVfmiYXjesVLtxatJK9AGP7cqnw\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: GpMJo5zvhYRcx5qwMVhej3tanXSNrrWSLgcc7oojhes8\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]} / XRP: {\"signature\":\"277dMJWgbN2mAH9uByGpT66Mqqp9woKVuqxuWYwpMrSPoPtxAwy1DWaRmfAstCuCDFGfkfroVs7renpUE7bLD6cQ\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: GciRk8ob7vY52FZDmWd8y9kqhK8qMBLdemv8JW7tHHJW\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 148 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]} / DOGE: {\"signature\":\"2VpCB3FTVYkdtRfQjYR8F5zpVXBFwDcB5kHaiQ7npaKwtw63DjjkW52dtkpFGbK74WgJVan4j3xTquHn5qJdK6ja\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 97KZLSozyFbyYZVRH7NMbnsehJQyrvRd9NsQeJqcp84t\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 22 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]} / BNB: order size rounds below one base lot"
+    },
+    {
+      "game": "draft-duel",
+      "time": "2026-12-04T02:04:46.727Z",
+      "engine": "draft",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477198366,
+      "status": "failed",
+      "legs": [
+        {
+          "replication": "exact",
+          "time": "2026-12-04T02:01:43.038Z",
+          "sharedRun": "draft-duel-leg-1",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "SOL",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "SOL",
+          "side": "long",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "3RzGbwhCzVLfEq966W2EChsMHgwzkJdyuV44byhF1CFezGSqxfdoQXbc9VDNDQ8RKsP18w24n4pgBnVuRVvXggGD",
+            "slot": 11,
+            "units": 217038,
+            "time": "2026-12-04T02:01:43.939Z"
+          },
+          "position": {
+            "slot": 11,
+            "markSlot": 11,
+            "lots": "1",
+            "size": 0.01,
+            "entry": 68.67999999999999,
+            "mark": 68.67,
+            "unrealisedPnlUsd": -0.00009999999999998899
+          },
+          "close": {
+            "signature": "2P6BAytJ2nA2YhARZfN7nW8JyAwWySUxPAXmJYo2aApvQvKBAwr76SyKWC7yNYpZmaNEsaCe3UegSiayZ336cfAa",
+            "slot": 638,
+            "units": 207120,
+            "time": "2026-12-04T02:04:44.353Z"
+          },
+          "realisedPnlUsd": -0.003666,
+          "status": "closed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477198366,
+          "player": "8b9DYKqVZgPDSrQCzA8rzi66LMcfkvBFcJ74CFjSEqVK",
+          "bell": "2026-12-04T02:04:43.939Z",
+          "filledNotionalUsd": 0.6868,
+          "latestPosition": {
+            "slot": 636,
+            "markSlot": 636,
+            "lots": "1",
+            "size": 0.01,
+            "entry": 68.67999999999999,
+            "mark": 68.67,
+            "unrealisedPnlUsd": -0.00009999999999998899
+          },
+          "finalPosition": {
+            "slot": 638,
+            "markSlot": 638,
+            "lots": "0",
+            "size": 0,
+            "entry": null,
+            "mark": 68.65,
+            "unrealisedPnlUsd": 0
+          }
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-04T02:01:43.039Z",
+          "sharedRun": "draft-duel-leg-2",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "BTC",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "BTC",
+          "side": "long",
+          "notionalUsd": 1.25,
+          "open": null,
+          "position": null,
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "forkedFromSlot": 477198366,
+          "attemptedMethod": "fork",
+          "error": "order size rounds below one base lot"
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-04T02:01:43.039Z",
+          "sharedRun": "draft-duel-leg-3",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "ETH",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "ETH",
+          "side": "long",
+          "notionalUsd": 1.25,
+          "open": null,
+          "position": null,
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "forkedFromSlot": 477198366,
+          "attemptedMethod": "fork",
+          "error": "order size rounds below one base lot"
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-04T02:01:43.039Z",
+          "sharedRun": "draft-duel-leg-4",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "HYPE",
+            "side": "long",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "HYPE",
+          "side": "long",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "5QTH7G18BAY2EuM2nEGHJdW9Sfov9CjkuPyHusQQF9runp7LM7PKUDsobw6P6ECJMgGkzoT8VFgUmWqDYvsie561",
+            "slot": 11,
+            "units": 189904,
+            "time": "2026-12-04T02:01:43.942Z"
+          },
+          "position": {
+            "slot": 11,
+            "markSlot": 11,
+            "lots": "1",
+            "size": 0.01,
+            "entry": 64.676,
+            "mark": 64.676,
+            "unrealisedPnlUsd": 0
+          },
+          "close": {
+            "signature": "55aAS7ZMANhorR7qmMETViQUNqUvK9wMxEWiVontcEMgpNZG78XVhPEoupUHZXV4x6JUSBxpbwfZGKEajGdC7YkJ",
+            "slot": 646,
+            "units": 182101,
+            "time": "2026-12-04T02:04:46.660Z"
+          },
+          "realisedPnlUsd": -0.0011,
+          "status": "closed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477198366,
+          "player": "HzzFxhcpXuDMaxUtrujR5GysgdkbhCewXvibXtcTf2ny",
+          "bell": "2026-12-04T02:04:43.942Z",
+          "filledNotionalUsd": 0.64676,
+          "latestPosition": {
+            "slot": 636,
+            "markSlot": 636,
+            "lots": "1",
+            "size": 0.01,
+            "entry": 64.676,
+            "mark": 64.676,
+            "unrealisedPnlUsd": 0
+          },
+          "closeFirstAttempt": {
+            "error": "{\"signature\":\"3jai5AXFGXvdfrtYz3giYucrtZMs6Ax6Kv9kUB9o39o92fzKL3a5ZcLo3rPMsauqy8VCGpA7aQ2evPZ4az7Swb4M\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 61gznUCf4UUdbZ72e1NHqu9uZxTuVDsD9Y61p4DZ2TrM\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+          },
+          "closeLiquidity": {
+            "kind": "fork-maker",
+            "maker": "29epoegAwdXasQYpDD2jyvFQUpdu7Ff37eWsCHwhZtrD",
+            "side": "long",
+            "lots": "1",
+            "priceUsd": 64.676,
+            "markSlot": 640,
+            "order": {
+              "signature": "3cW8hp2DXyVZMdJjAtKdWw5Q1U2otZitxF3UScWP53BtLjpeq4QypdtYp2pPy5PEpdFQ3psjnUgguGaWxvnae6Re",
+              "slot": 645,
+              "units": 121961,
+              "time": "2026-12-04T02:04:46.363Z"
+            },
+            "reason": "The cloned book had no resting liquidity for the close at the bell; a fork-only maker quoted the cloned mark"
+          },
+          "finalPosition": {
+            "slot": 646,
+            "markSlot": 646,
+            "lots": "0",
+            "size": 0,
+            "entry": null,
+            "mark": 64.676,
+            "unrealisedPnlUsd": 0
+          }
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-04T02:01:43.040Z",
+          "sharedRun": "draft-duel-leg-5",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "SUI",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "SUI",
+          "side": "short",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "BC2NGXGueAszTuyMEnocRUssFEeifaLbxRgtDqY4kfMy6Qf7ZZxqNETgPQ7dwNxdVHUYzvLiazyCsMMG6zN6FCV",
+            "slot": 11,
+            "units": 200239,
+            "time": "2026-12-04T02:01:43.943Z"
+          },
+          "position": {
+            "slot": 11,
+            "markSlot": 11,
+            "lots": "-1",
+            "size": -1,
+            "entry": 0.65879,
+            "mark": 0.65879,
+            "unrealisedPnlUsd": 0
+          },
+          "close": {
+            "signature": "EEx93vX9SBWjQqZjRbTn7eA6FKrnWKREqKxTdyfhDmygZoosZwmcvgg4gqsQabuQ2kx4dwvTQM3oNCPVz8Ti12i",
+            "slot": 645,
+            "units": 194321,
+            "time": "2026-12-04T02:04:46.364Z"
+          },
+          "realisedPnlUsd": -0.00112,
+          "status": "closed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477198366,
+          "player": "FmTp8JfrX5Z7DxxRkDuV5vaFDGnNMTkSVobTE1DpFRJx",
+          "bell": "2026-12-04T02:04:43.943Z",
+          "filledNotionalUsd": 0.65879,
+          "latestPosition": {
+            "slot": 636,
+            "markSlot": 636,
+            "lots": "-1",
+            "size": -1,
+            "entry": 0.65879,
+            "mark": 0.65879,
+            "unrealisedPnlUsd": 0
+          },
+          "closeFirstAttempt": {
+            "error": "{\"signature\":\"5AVYrcLuBJKCpPPsyFkBny7WKi1tetMXuJCxbJVM1iGfYwiV22r8gGpSWJqoQfW2AiGxoH9vPYUxqdBaRYYzLeAY\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: Fz6gx1hgr1bUWKWZrBd6eeeTC4msiaPYhJa7UtYf4CYm\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 1 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+          },
+          "closeLiquidity": {
+            "kind": "fork-maker",
+            "maker": "FpYi3M8qnBWcJyK1GB8jmViHUuw7zhMQ5npkKsLDLrZH",
+            "side": "short",
+            "lots": "1",
+            "priceUsd": 0.65879,
+            "markSlot": 640,
+            "order": {
+              "signature": "4ypBDHkN2tFhqxe61kLQa49iV41WVD4BMTNxmpJziLQS4sFaWQXVE2rcpfBsdiMvb1RFMJLQiSC5EiVAqKNpjM1M",
+              "slot": 644,
+              "units": 135035,
+              "time": "2026-12-04T02:04:46.055Z"
+            },
+            "reason": "The cloned book had no resting liquidity for the close at the bell; a fork-only maker quoted the cloned mark"
+          },
+          "finalPosition": {
+            "slot": 645,
+            "markSlot": 645,
+            "lots": "0",
+            "size": 0,
+            "entry": null,
+            "mark": 0.65879,
+            "unrealisedPnlUsd": 0
+          }
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-04T02:01:43.040Z",
+          "sharedRun": "draft-duel-leg-6",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "XRP",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "XRP",
+          "side": "short",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "CG3uacvqCcvehvZft94K8ekDCU449JLaELnS64vsXQiX9aRAd2RAwinCbrSJAM4asYcMKVWB2mNUqF3bmY2kmMo",
+            "slot": 11,
+            "units": 170442,
+            "time": "2026-12-04T02:01:43.941Z"
+          },
+          "position": {
+            "slot": 11,
+            "markSlot": 11,
+            "lots": "-146",
+            "size": -1.46,
+            "entry": 0.855,
+            "mark": 0.855,
+            "unrealisedPnlUsd": 0
+          },
+          "close": {
+            "signature": "2waVyFeFRgFoB96tvy6fNe4VUobxo9Q1M478zfPCDf6fHHa8ZmtVD6nHaMRYZcoWATCdtDmziHDakcNN7H1LkydX",
+            "slot": 646,
+            "units": 167314,
+            "time": "2026-12-04T02:04:46.661Z"
+          },
+          "realisedPnlUsd": -0.002121,
+          "status": "closed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477198366,
+          "player": "73pEeriXC4YQxaaw5BcLJSM4n6jzHKCAB2FFGYZL6Kxp",
+          "bell": "2026-12-04T02:04:43.941Z",
+          "filledNotionalUsd": 1.2483,
+          "latestPosition": {
+            "slot": 636,
+            "markSlot": 636,
+            "lots": "-146",
+            "size": -1.46,
+            "entry": 0.855,
+            "mark": 0.855,
+            "unrealisedPnlUsd": 0
+          },
+          "closeFirstAttempt": {
+            "error": "{\"signature\":\"ufoCchBsc6hQKBD8uBCrWt8Cu8C9hSCdGgdMcy4uE1KjzQ2k9SvhCo9zQKnTHBieofSeLdaxvQuxeukfFEuX1eK\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: GdXZ73hpJXjkJYhB7wuQXP53SpeGcXeTc8c9bM6GDdEN\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 146 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+          },
+          "closeLiquidity": {
+            "kind": "fork-maker",
+            "maker": "DFS7k6V2cSfZtqgnZvmdcC98YXUpgcPvswaA3CvzH83w",
+            "side": "short",
+            "lots": "146",
+            "priceUsd": 0.855,
+            "markSlot": 640,
+            "order": {
+              "signature": "3mjtytzFEW89SMdBTCNMP6VwWYZpAx1P2kSiq2fpGttokcr9yWUCC55DVSvbn4zwqK4Tj3K3u4rvJCwi5Ks4Hksq",
+              "slot": 645,
+              "units": 108047,
+              "time": "2026-12-04T02:04:46.363Z"
+            },
+            "reason": "The cloned book had no resting liquidity for the close at the bell; a fork-only maker quoted the cloned mark"
+          },
+          "finalPosition": {
+            "slot": 646,
+            "markSlot": 646,
+            "lots": "0",
+            "size": 0,
+            "entry": null,
+            "mark": 0.855,
+            "unrealisedPnlUsd": 0
+          }
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-04T02:01:43.040Z",
+          "sharedRun": "draft-duel-leg-7",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "DOGE",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "DOGE",
+          "side": "short",
+          "notionalUsd": 1.25,
+          "open": {
+            "signature": "3A5t1A4pu4bWpR12gQq9VKhTpN5CwhtFHXeLEgpMaaBy6s3CRmD2PzPtGAzrNxbQu7kx3k4N93oD8aiLS9um6Sm4",
+            "slot": 11,
+            "units": 199820,
+            "time": "2026-12-04T02:01:43.940Z"
+          },
+          "position": {
+            "slot": 11,
+            "markSlot": 11,
+            "lots": "-21",
+            "size": -21,
+            "entry": 0.056927000000000005,
+            "mark": 0.056927,
+            "unrealisedPnlUsd": 0
+          },
+          "close": {
+            "signature": "2FcPyXuUZYREakRHEgoFpC2oSFyAJuDtGTLm9UB8FQ7mukY3MSnGKrKSqVCMsGFcRmkV1c18g1JTo7rYhAiTinbQ",
+            "slot": 645,
+            "units": 192149,
+            "time": "2026-12-04T02:04:46.364Z"
+          },
+          "realisedPnlUsd": -0.002032,
+          "status": "closed",
+          "rpcKind": "fork",
+          "forkedFromSlot": 477198366,
+          "player": "HMYBaKvvLb728vzwrMhWCxuXFAcHcwCQ43Wmci3EY68K",
+          "bell": "2026-12-04T02:04:43.940Z",
+          "filledNotionalUsd": 1.195467,
+          "latestPosition": {
+            "slot": 636,
+            "markSlot": 636,
+            "lots": "-21",
+            "size": -21,
+            "entry": 0.056927000000000005,
+            "mark": 0.056927,
+            "unrealisedPnlUsd": 0
+          },
+          "closeFirstAttempt": {
+            "error": "{\"signature\":\"yXn3xJhjLpnAEBxMBMmhiP8EzCQmqrYYpnYQrh4uHmPChL5seNy6CoPr32ycc1qC52DE9fppHvspY7DehKSAKWu\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: HQEqre7W9Dw8htFwZp9qohVoH57rRrmTRSJtXiDANa1d\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 21 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+          },
+          "closeLiquidity": {
+            "kind": "fork-maker",
+            "maker": "5MdqnaFTTuzrXPTw8L6F6pVnriiys7a3pg22bYnEDDbQ",
+            "side": "short",
+            "lots": "21",
+            "priceUsd": 0.056927,
+            "markSlot": 640,
+            "order": {
+              "signature": "271LzGW2X9n5K9GMKbxHEJyNQATxkjz3SUuwPR5RYHETNFKd58dB5zmBzxChihh3Vp6XDY5wzNBBf99UjBDgzgrV",
+              "slot": 644,
+              "units": 133259,
+              "time": "2026-12-04T02:04:46.054Z"
+            },
+            "reason": "The cloned book had no resting liquidity for the close at the bell; a fork-only maker quoted the cloned mark"
+          },
+          "finalPosition": {
+            "slot": 645,
+            "markSlot": 645,
+            "lots": "0",
+            "size": 0,
+            "entry": null,
+            "mark": 0.056908,
+            "unrealisedPnlUsd": 0
+          }
+        },
+        {
+          "replication": "exact",
+          "time": "2026-12-04T02:01:43.041Z",
+          "sharedRun": "draft-duel-leg-8",
+          "engine": "draft",
+          "durationSeconds": 180,
+          "stakeUsd": 10,
+          "call": {
+            "kind": "perp",
+            "ticker": "BNB",
+            "side": "short",
+            "lev": 1,
+            "gameLev": 1,
+            "why": "long player basket / short bot basket",
+            "approx": false
+          },
+          "venue": "phoenix-perp",
+          "market": "BNB",
+          "side": "short",
+          "notionalUsd": 1.25,
+          "open": null,
+          "position": null,
+          "close": null,
+          "realisedPnlUsd": null,
+          "status": "failed",
+          "forkedFromSlot": 477198366,
+          "attemptedMethod": "fork",
+          "error": "order size rounds below one base lot"
+        }
+      ],
+      "realisedPnlUsd": null,
+      "error": "BTC: order size rounds below one base lot / ETH: order size rounds below one base lot / BNB: order size rounds below one base lot"
+    }
+  ]
+}

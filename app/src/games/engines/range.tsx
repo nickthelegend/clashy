@@ -109,6 +109,13 @@ export default function Range({ g }: { g: GameApi }) {
     const edge = (f: number, lab: string, color: string): Level => ({ p: (p ?? 0) * (1 + f), color, label: lab, fit: true });
     return (
       <View style={{ gap: 14 }}>
+        {g.stakeRow}
+        <TourTarget id="g-go">
+          <Row style={{ gap: 12 }}>
+            <Choice title={copy.a} sub={copy.aSub} color={colorOf('a')} onPress={() => void go('a')} disabled={!sym || g.busy} h={104} />
+            <Choice title={copy.b} sub={copy.bSub} color={colorOf('b')} onPress={() => void go('b')} disabled={!sym || g.busy} h={104} />
+          </Row>
+        </TourTarget>
         <TourTarget id="g-pick">
           <RolledPanel g={g} sym={sym} shown={shown} onReroll={reroll} sub={`${def.secs} s round`} />
         </TourTarget>
@@ -123,13 +130,7 @@ export default function Range({ g }: { g: GameApi }) {
             <StatTile k="Right side" v="2×" />
           </Row>
         ) : null}
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Row style={{ gap: 12 }}>
-            <Choice title={copy.a} sub={copy.aSub} color={colorOf('a')} onPress={() => void go('a')} disabled={!sym || g.busy} h={104} />
-            <Choice title={copy.b} sub={copy.bSub} color={colorOf('b')} onPress={() => void go('b')} disabled={!sym || g.busy} h={104} />
-          </Row>
-        </TourTarget>
+
         <Note center>Clashy Bot takes the other side. Right side: 2× your stake.</Note>
       </View>
     );

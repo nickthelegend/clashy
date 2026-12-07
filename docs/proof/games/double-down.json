@@ -1,0 +1,138 @@
+{
+  "game": "double-down",
+  "replication": "approximate",
+  "time": "2026-12-03T16:44:46.517Z",
+  "sharedRun": "double-down",
+  "engine": "addonce",
+  "durationSeconds": 75,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "perp",
+    "ticker": "HYPE",
+    "side": "long",
+    "lev": 100,
+    "why": "initial leveraged side to the bell",
+    "approx": true
+  },
+  "venue": "phoenix-perp",
+  "market": "HYPE",
+  "side": "long",
+  "notionalUsd": 250,
+  "open": {
+    "signature": "39LtgEAQ2Geyep3VSmXJvjtSxziYeVX95KF6pdcPC5jAVuhnKjYxF9cPkAv7FwQ66ZV9cayYdkssRb82F2wYEWXx",
+    "slot": 13,
+    "units": 209690,
+    "time": "2026-12-03T16:44:47.380Z"
+  },
+  "position": {
+    "slot": 13,
+    "markSlot": 13,
+    "lots": "378",
+    "size": 3.7800000000000002,
+    "entry": 65.94766666666666,
+    "mark": 65.964,
+    "unrealisedPnlUsd": 0.06173999999998614
+  },
+  "close": {
+    "signature": "59Skr5SfAbTftKMvsgyrQr3ed1d9aMLU91uxbVXgUq8MwounNxtJRFQinr8EkEu4XP12Kj1bh2iy9nBr28kULw3y",
+    "slot": 274,
+    "units": 186457,
+    "time": "2026-12-03T16:46:02.658Z"
+  },
+  "realisedPnlUsd": -2.114521,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477042523,
+  "player": "5iQrG7DqKnzbYKSYFiqDxQAm25CsUtFugNDpQGQyae99",
+  "bell": "2026-12-03T16:46:02.380Z",
+  "filledNotionalUsd": 249.28218,
+  "latestPosition": {
+    "slot": 273,
+    "markSlot": 273,
+    "lots": "378",
+    "size": 3.7800000000000002,
+    "entry": 65.94766666666666,
+    "mark": 65.964,
+    "unrealisedPnlUsd": 0.06173999999998614
+  },
+  "finalPosition": {
+    "slot": 274,
+    "markSlot": 274,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.982,
+    "unrealisedPnlUsd": 0
+  },
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:30.073Z",
+      "attemptedMethod": "fork",
+      "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}"
+    },
+    {
+      "game": "double-down",
+      "time": "2026-12-03T15:02:17.384Z",
+      "sharedRun": "double-down",
+      "engine": "addonce",
+      "durationSeconds": 75,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "HYPE",
+        "side": "long",
+        "lev": 100,
+        "why": "initial leveraged side to the bell",
+        "approx": true
+      },
+      "venue": "phoenix-perp",
+      "market": "HYPE",
+      "side": "long",
+      "notionalUsd": 250,
+      "open": {
+        "signature": "sAuQSZi6iAKnwcYSmpuYLX7sCZEbnj7uk41UxQmY8zU2tKJufdscq2gJNPGW75rLsnAe5XctEYTovD1csanPA4s",
+        "slot": 32,
+        "units": 201210,
+        "time": "2026-12-03T15:02:18.126Z"
+      },
+      "position": {
+        "slot": 32,
+        "markSlot": 32,
+        "lots": "395",
+        "size": 3.95,
+        "entry": 63.25718987341772,
+        "mark": 63.219,
+        "unrealisedPnlUsd": -0.15084999999999127
+      },
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477013883,
+      "player": "2hxg9GcvS96QwV7XgwYmpyEWqRXxHhUARoBcLRjwxx5A",
+      "bell": "2026-12-03T15:03:33.126Z",
+      "filledNotionalUsd": 249.8659,
+      "latestPosition": {
+        "slot": 293,
+        "markSlot": 293,
+        "lots": "395",
+        "size": 3.95,
+        "entry": 63.25718987341772,
+        "mark": 63.22,
+        "unrealisedPnlUsd": -0.14690000000001646
+      },
+      "error": "{\"signature\":\"45pfhtz2Un84CjamDppNEGQuADrmFsUstPuwHXqW2FoZCNuoLBthS8WXsqHzXKxG2yWSNx1fyS35bibf2MHUHbt9\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 9bkriugZfcxrs5f5VKn9KWY2dtgw8FJqVv3murHkm489\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 395 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+    }
+  ],
+  "mainnetSimulation": {
+    "at": "2026-12-04T05:58:42.441Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 250,
+    "lots": "403",
+    "slot": 477264787,
+    "units": 126189,
+    "ok": true,
+    "err": null
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "game": "range-break",
+  "time": "2026-12-03T15:02:16.882Z",
+  "sharedRun": "range-break",
+  "engine": "range",
+  "durationSeconds": 90,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "above",
+    "ticker": "SOL",
+    "side": "yes",
+    "offsetBps": 0,
+    "why": "first-edge approximation"
+  },
+  "venue": "phoenix-perp",
+  "market": "SOL",
+  "side": "long",
+  "notionalUsd": 194,
+  "open": {
+    "signature": "4uyMXoZHVpWMCbPbX7sEnGW9ni9APauBYY5qH43gBHYuVY6FvPhLceJxLz91e8rFW8Ares8aSCeebu7XgQ1grXGP",
+    "slot": 30,
+    "units": 215824,
+    "time": "2026-12-03T15:02:17.574Z"
+  },
+  "position": {
+    "slot": 30,
+    "markSlot": 30,
+    "lots": "294",
+    "size": 2.94,
+    "entry": 65.91,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.14699999999999136
+  },
+  "close": {
+    "signature": "ZRJLytoLmp3u4mJcXRHmeYZxQ2D7q8718T9JuaJFA624JEP3AjMDymyx7gU9MkhwYpACssKEe2MHpdkwYqpA19T",
+    "slot": 344,
+    "units": 210763,
+    "time": "2026-12-03T15:03:47.739Z"
+  },
+  "realisedPnlUsd": -1.151919,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "6K9ZVrHfg4GrqQ8u9upwmXQDofxxB8k56VQ5BiqS79gr",
+  "bell": "2026-12-03T15:03:47.574Z",
+  "filledNotionalUsd": 193.7754,
+  "latestPosition": {
+    "slot": 343,
+    "markSlot": 343,
+    "lots": "294",
+    "size": 2.94,
+    "entry": 65.91,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.14699999999999136
+  },
+  "finalPosition": {
+    "slot": 344,
+    "markSlot": 344,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.86,
+    "unrealisedPnlUsd": 0
+  },
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:29.567Z",
+      "attemptedMethod": "fork",
+      "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}"
+    }
+  ],
+  "mainnetSimulation": {
+    "at": "2026-12-04T06:02:40.726Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 194,
+    "lots": "290",
+    "slot": 477265898,
+    "units": 128087,
+    "ok": true,
+    "err": null
+  }
+}

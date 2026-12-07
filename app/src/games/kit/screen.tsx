@@ -1,3 +1,4 @@
+import { useState } from 'react';
 // The game screens' building blocks (Nov 21, lifted out of the Games page and the game screen): the hot card and the
 // grid card, badges, the practice balance pill, category chips, the "jump back in" chip, a game's hero, the
 // market-closed banner, the How to play sheet and the result card with its receipt. A new games screen (a weekly cup,
@@ -12,7 +13,7 @@ import { Sheet } from '@/ui/sheet';
 import { C, FONT } from '@/ui/tokens';
 import { ENGINE_ART } from '../art';
 import { POOLS, poolOf, type PoolKey } from '../feed';
-import { CATEGORIES, type Category, type GameDef } from '../types';
+import { CATEGORIES, QUIZ_LABEL, isQuiz, type Category, type GameDef } from '../types';
 import type { Line } from './api';
 import { lengthOf, usd } from './format';
 import { GS, GT } from './tokens';
@@ -70,7 +71,7 @@ export function GameCard({ g, w, onPress = () => openGame(g) }: { g: GameDef; w:
         {g.badge ? <Badge text={g.badge} /> : null}
       </Row>
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 18, letterSpacing: -0.4, color: g.tint, marginTop: 8 }}>{g.name}</Text>
-      <Txt v="small" color={GT.subCard} lines={2} style={{ marginTop: 2, lineHeight: 17, minHeight: 34 }}>{g.hook}</Txt>
+      <Txt v="small" color={GT.subCard} lines={2} style={{ marginTop: 2, lineHeight: 17, minHeight: 34 }}>{isQuiz(g) ? QUIZ_LABEL : g.hook}</Txt>
       <View style={{ flex: 1 }} />
       <Row style={{ gap: 5, marginTop: 8, overflow: 'hidden' }}>
         <View style={{ backgroundColor: GT.chip, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" lines={1} color={C.ink} style={{ fontSize: 11, ...FONT.semi }}>{lengthOf(g)}</Txt></View>
@@ -197,6 +198,8 @@ export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.
   const won = run.result === 'won', lost = run.result === 'lost';
   const color = won ? C.up : lost ? C.down : C.muted;
   const big = won ? `+${usd(run.pnl ?? 0)}` : lost ? `−${usd(Math.abs(run.pnl ?? 0))}` : 'Stake back';
+  // The big number says what happened; the round's numbers open on a tap.
+  const [open, setOpen] = useState(false);
   return (
     <Animated.View entering={ZoomIn.springify().damping(14)} style={{ marginTop: 18, borderRadius: GS.radius.hero, backgroundColor: GT.result, borderWidth: 1.5, borderColor: `${color}66`, padding: 18 }}>
       <Sprite name={won ? ((run.payout ?? 0) >= 3 * run.stake ? 'bo-trophy' : 'bo-win') : lost ? 'bo-lose' : run.result === 'push' ? 'bo-shrug' : 'bo-idle'} size={92} style={{ position: 'absolute', right: 14, top: 10 }} />
@@ -204,7 +207,12 @@ export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.
       <Text style={{ ...FONT.displayB, fontSize: 46, letterSpacing: -1.6, color, marginTop: 2, fontVariant: ['tabular-nums'] }}>{big}</Text>
       <Txt v="body" color={C.ink} style={{ marginTop: 2 }}>{verdict}</Txt>
       {run.lines?.length ? (
-        <View style={{ marginTop: 14, borderTopWidth: 1, borderTopColor: GT.hair, paddingTop: 10, gap: 7 }}>
+        <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" hitSlop={6} style={{ marginTop: 10, alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}>
+          <Txt v="small" color={C.brandSoft}>{open ? 'Hide the round' : 'See the round ›'}</Txt>
+        </Pressable>
+      ) : null}
+      {open && run.lines?.length ? (
+        <View style={{ marginTop: 6, borderTopWidth: 1, borderTopColor: GT.hair, paddingTop: 10, gap: 7 }}>
           {[...run.lines, ['Stake', usd(run.stake)] as Line, ['Paid out', usd(run.payout ?? 0)] as Line].map(([k, v]) => (
             <Row key={k} style={{ justifyContent: 'space-between', gap: 12 }}>
               <Txt v="small">{k}</Txt>

@@ -1,3 +1,4 @@
+import { directional } from '../kit/perp-plan';
 // More or Less (Nov 21, PrizePicks style): solo. `n` lines on the board, each a market and a number, and every line
 // settles at one bell after def.secs. Two kinds of line, mixed about half and half (at least one of each from 3 up):
 //  - price: "BTC price at the bell". The number is the live price (locked at the entry when the round starts).
@@ -21,7 +22,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, above, inside, noTrade, absPct, type Feed, type GameApi, type Line } from '../kit';
+import { Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, type Feed, type GameApi, type Line } from '../kit';
 
 type Kind = 'price' | 'move';
 type Call = 'more' | 'less';
@@ -69,6 +70,10 @@ function stirring(f: Feed, s: string) {
   return hi / lo - 1 > 0.00005;
 }
 /** A fresh board: n markets (moving ones first), about half of them move lines, on markets that are really moving. */
+function dealBoard(feed: Feed, markets: string[], n: number, directionalOnly: boolean): Prop[] | null {
+  return directionalOnly ? sample(markets, n).map(sym => ({ sym, kind: 'price' })) : deal(feed, markets, n);
+}
+
 function deal(f: Feed, live: string[], n: number): Prop[] | null {
   const syms = rollMarkets(f, live, n);
   if (!syms) return null;
@@ -112,7 +117,7 @@ export default function Picks({ g }: { g: GameApi }) {
   const flexOK = def.p?.flex !== false && n >= 3;
   const live = useLivePool(def.pool);
   // markets the feed has watched long enough to tell whether they're moving (about 9 s from a cold start)
-  const watched = live.filter((s) => g.feed.since(s, Date.now() - 180_000).length >= 3);
+  const watched = def.p?.directionalLines ? live : live.filter((s) => g.feed.since(s, Date.now() - 180_000).length >= 3);
   const [board, setBoard] = useState<Prop[] | null>(null);
   const [calls, setCalls] = useState<Record<string, Call>>({});
   const [mode, setMode] = useState<Mode>('power');
@@ -125,8 +130,10 @@ export default function Picks({ g }: { g: GameApi }) {
   const settled = useRef(false);
   const bell = useRef<Record<string, number>>({});
 
-  // deal once enough markets have been watched (no deps: it waits on the feed)
-  useEffect(() => { if (!board && watched.length >= n) setBoard(deal(g.feed, watched, n)); });
+  const directionalOnly = !!def.p?.directionalLines;
+  useEffect(() => {
+    if (!board && watched.length >= n) setBoard(dealBoard(g.feed, watched, n, directionalOnly));
+  }, [board, g.feed, watched, n, directionalOnly]);
 
   const moveLine = (s: string) => roundMove(evenMove(sigmaOf(g.feed, s, fallbackSigma(s)), def.secs));
   const count = Object.keys(calls).length;
@@ -138,7 +145,7 @@ export default function Picks({ g }: { g: GameApi }) {
     if (y[s] === c) delete y[s]; else y[s] = c;
     return y;
   });
-  const reroll = () => { setCalls({}); setBoard(deal(g.feed, watched.length >= n ? watched : live, n)); };
+  const reroll = () => { setCalls({}); setBoard(dealBoard(g.feed, watched.length >= n ? watched : live, n, directionalOnly)); };
 
   const go = async () => {
     if (!board || count < min) return;
@@ -152,13 +159,11 @@ export default function Picks({ g }: { g: GameApi }) {
       return { ...b, entry: e, line: b.kind === 'price' ? e : sc, scale: sc };
     });
     const at = Date.now() + def.secs * 1000;
-    // one line is one prediction; a slip of several lines (all must hit) has no single on-chain position
-    const one = mine.length === 1 ? lk.find((x) => x.sym === mine[0]!.sym)! : null;
-    const c1 = one ? calls[one.sym]! : null;
-    const call = !one ? noTrade(`A ${mine.length}-line slip (all must hit) has no single on-chain position`)
-      : one.kind === 'price' ? above(tickerOf(one.sym), c1 === 'more' ? 'yes' : 'no', 0, `${tickerOf(one.sym)} ends ${c1 === 'more' ? 'above' : 'below'} its line`)
-      : inside(tickerOf(one.sym), c1 === 'less' ? 'yes' : 'no', one.line * 1e4, `${tickerOf(one.sym)} moves ${c1} than ${absPct(one.line)}`);
-    if (!(await g.begin(at, call))) return;
+    const legs = mine.map(b => ({
+      ...directional(b.sym, calls[b.sym] === 'more' ? 'long' : 'short', b.kind === 'price' ? 'exact' : 'approximate').legs[0]!,
+      weight: 1 / mine.length,
+    }));
+    if (!(await g.begin(at, { kind: 'legs', legs }))) return;
     setSlip(play); setLocked(lk); setEndsAt(at);
   };
 
@@ -216,6 +221,16 @@ export default function Picks({ g }: { g: GameApi }) {
   if (g.phase === 'setup' || !locked) {
     return (
       <View style={{ gap: 14 }}>
+        {g.stakeRow}
+        <TourTarget id="g-go">
+          <View style={{ gap: 12 }}>
+            {flexOK ? <ModeToggle mode={play} canFlex={count >= 3} onChange={setMode} tint={def.tint} disabled={g.busy} /> : null}
+            <PayPanel mode={play} count={count} n={n} min={min} tint={def.tint} />
+            <Go title={count >= min ? `Lock ${count} picks · ${fx(top)}` : `Pick ${min - count} more`}
+              sub={count >= min ? `${usd(g.stake)} pays ${play === 'flex' ? 'up to ' : ''}${usd(g.stake * top)} · ${lengthLabel(def.secs)}` : `${lengthLabel(def.secs)} round`}
+              onPress={() => void go()} disabled={count < min || g.busy} color={def.tint} ink={GT.onTint} />
+          </View>
+        </TourTarget>
         <TourTarget id="g-pick">
           <View style={{ gap: 10 }}>
             <Row style={{ justifyContent: 'space-between', gap: 10 }}>
@@ -240,16 +255,7 @@ export default function Picks({ g }: { g: GameApi }) {
             })}
           </View>
         </TourTarget>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <View style={{ gap: 12 }}>
-            {flexOK ? <ModeToggle mode={play} canFlex={count >= 3} onChange={setMode} tint={def.tint} disabled={g.busy} /> : null}
-            <PayPanel mode={play} count={count} n={n} min={min} tint={def.tint} />
-            <Go title={count >= min ? `Lock ${count} picks · ${fx(top)}` : `Pick ${min - count} more`}
-              sub={count >= min ? `${usd(g.stake)} pays ${play === 'flex' ? 'up to ' : ''}${usd(g.stake * top)} · ${lengthLabel(def.secs)}` : `${lengthLabel(def.secs)} round`}
-              onPress={() => void go()} disabled={count < min || g.busy} color={def.tint} ink={GT.onTint} />
-          </View>
-        </TourTarget>
+
         <Note center>A pick that lands exactly on its number is dropped.</Note>
       </View>
     );

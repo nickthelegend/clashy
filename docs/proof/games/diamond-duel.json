@@ -1,0 +1,206 @@
+{
+  "game": "diamond-duel",
+  "replication": "approximate",
+  "time": "2026-12-04T00:02:26.380Z",
+  "sharedRun": "diamond-duel",
+  "engine": "cashout",
+  "durationSeconds": 120,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "perp",
+    "ticker": "FARTCOIN",
+    "side": "long",
+    "lev": 100,
+    "gameLev": 100,
+    "why": "initial leveraged side to the bell",
+    "approx": true
+  },
+  "venue": "phoenix-perp",
+  "market": "FARTCOIN",
+  "side": "long",
+  "notionalUsd": 250,
+  "open": {
+    "signature": "3NfT1iMJDzgytPGGDUVBELizAVo4P8UKhcJiiqSbkieQjMAC7jsqWwQvQrHbWVxtQzPTwYd7ycxawjNNW15yNnf",
+    "slot": 12,
+    "units": 202922,
+    "time": "2026-12-04T00:02:27.229Z"
+  },
+  "position": {
+    "slot": 12,
+    "markSlot": 12,
+    "lots": "3074",
+    "size": 3074,
+    "entry": 0.08129,
+    "mark": 0.08129,
+    "unrealisedPnlUsd": 0
+  },
+  "close": {
+    "signature": "25Rqp5ERBt9PDtToyoARKWkMdeGXoNLPDcvJ65yBnAZJJqv27MTA74cLnT6VNQCxq3ZMnu1JA19jPB7aiKJHExxv",
+    "slot": 436,
+    "units": 198352,
+    "time": "2026-12-04T00:04:29.229Z"
+  },
+  "realisedPnlUsd": -0.424805,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477164948,
+  "player": "2ybCWmiUAkNhTBbjFRC5M1kSQVJfn5qL8rcE28gAYiQs",
+  "bell": "2026-12-04T00:04:27.229Z",
+  "filledNotionalUsd": 249.88546,
+  "latestPosition": {
+    "slot": 429,
+    "markSlot": 429,
+    "lots": "3074",
+    "size": 3074,
+    "entry": 0.08129,
+    "mark": 0.08129,
+    "unrealisedPnlUsd": 0
+  },
+  "closeFirstAttempt": {
+    "error": "{\"signature\":\"2eNEvDJNGZvoD5ufmjMW7TeBAwwuLJte5E6bGve6sgyQFaYFP259dWq8RdRave7TFXeaN84ULk2Bi3Chk4qLF5kQ\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: 4mMWfXjpPv8mnsCk9S8tiQLCmVr8dbSdDgZEJfKspbgZ\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 3074 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+  },
+  "closeLiquidity": {
+    "kind": "fork-maker",
+    "maker": "49jUJGKNJW31tU2PKiGQvGuaV6dAebybt2hRyHjnosVE",
+    "side": "long",
+    "lots": "3074",
+    "priceUsd": 0.08129,
+    "markSlot": 432,
+    "order": {
+      "signature": "2s5TuBHWaFAbzf55h3NeXBu6SdYuApwGeMHY2BHNooE5GDFu1dNs88dYy5To3fgXgC2RFRUaUT2vJPvQAUzMKjYg",
+      "slot": 435,
+      "units": 136244,
+      "time": "2026-12-04T00:04:28.977Z"
+    },
+    "reason": "The cloned book had no resting liquidity for the close at the bell; a fork-only maker quoted the cloned mark"
+  },
+  "finalPosition": {
+    "slot": 436,
+    "markSlot": 436,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 0.08129,
+    "unrealisedPnlUsd": 0
+  },
+  "previousAttempts": [
+    {
+      "game": "diamond-duel",
+      "time": "2026-12-03T14:57:22.825Z",
+      "sharedRun": "diamond-duel",
+      "engine": "cashout",
+      "durationSeconds": 120,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "FARTCOIN",
+        "side": "long",
+        "lev": 100,
+        "why": "initial leveraged side to the bell",
+        "approx": true
+      },
+      "venue": "phoenix-perp",
+      "market": "FARTCOIN",
+      "side": "long",
+      "notionalUsd": 250,
+      "open": {
+        "signature": "5xEuswpngUnZ7kL1SPMMMTTcxCQTzRni6CVohK5L5ryyp8XfifkbxHzP1ns3t9GhAMcksSQdyfezEsF7sWsLXSEo",
+        "slot": 14,
+        "units": 201342,
+        "time": "2026-12-03T14:57:23.469Z"
+      },
+      "position": {
+        "slot": 14,
+        "markSlot": 14,
+        "lots": "2972",
+        "size": 2972,
+        "entry": 0.08453619111709286,
+        "mark": 0.08431,
+        "unrealisedPnlUsd": -0.6722400000000164
+      },
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477012527,
+      "player": "6ehMNQe7w7jFr9mu5BY2wcA4zTvgajFdW3p4wKWJikDt",
+      "bell": "2026-12-03T14:59:23.469Z",
+      "filledNotionalUsd": 251.24156,
+      "latestPosition": {
+        "slot": 430,
+        "markSlot": 430,
+        "lots": "2972",
+        "size": 2972,
+        "entry": 0.08453619111709286,
+        "mark": 0.08431,
+        "unrealisedPnlUsd": -0.6722400000000164
+      },
+      "error": "{\"signature\":\"5JPxRTX7gCsAqKdrweV9CkKqRqR5gqvWca5UjFm4Zv1xVmZyoq7uG7VbnKi3VS1824t8kKYRdxQ6j37up9LSEbnJ\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: D8Ponz2ptepAuPV9cmeHZWaFughGnpLLcWp4VbMeareU\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 2972 base lots, Min quote: 1 quote lots, Filled base: 38 base lots, Filled quote: 3192402 quote lots\"]}"
+    },
+    {
+      "game": "diamond-duel",
+      "replication": "approximate",
+      "time": "2026-12-03T16:42:33.188Z",
+      "sharedRun": "diamond-duel",
+      "engine": "cashout",
+      "durationSeconds": 120,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "FARTCOIN",
+        "side": "long",
+        "lev": 100,
+        "why": "initial leveraged side to the bell",
+        "approx": true
+      },
+      "venue": "phoenix-perp",
+      "market": "FARTCOIN",
+      "side": "long",
+      "notionalUsd": 250,
+      "open": {
+        "signature": "5Lt3ueFNXPTYWsikMJ91EBPCGTH1k3iWirER3MBQKPcySZi5E7ZBeMGS99ignakJdDE4KQ2Put9d6vHTjDrvomD1",
+        "slot": 12,
+        "units": 201296,
+        "time": "2026-12-03T16:42:34.042Z"
+      },
+      "position": {
+        "slot": 12,
+        "markSlot": 12,
+        "lots": "3014",
+        "size": 3014,
+        "entry": 0.08299,
+        "mark": 0.08291,
+        "unrealisedPnlUsd": -0.24111999999999512
+      },
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477041914,
+      "player": "4gfx7s5ztye6dpgccXVsjGSSA2rD2JXtYkfBQNfQEdLC",
+      "bell": "2026-12-03T16:44:34.042Z",
+      "filledNotionalUsd": 250.13186,
+      "latestPosition": {
+        "slot": 428,
+        "markSlot": 428,
+        "lots": "3014",
+        "size": 3014,
+        "entry": 0.08299,
+        "mark": 0.08291,
+        "unrealisedPnlUsd": -0.24111999999999512
+      },
+      "error": "{\"signature\":\"vNXd2zc4QyJptsso2UiAmoZxAYGeR4oMyEZPsvq4kZKfwP4sdAPWQfgFmqd4uUGbiRbVVJrXLSwQpCyvJKEDhD3\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: EzGndyu2mrqKpPKHhxZjraSaaFowV5gVCQpcKxS3uzVw\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 3014 base lots, Min quote: 1 quote lots, Filled base: 60 base lots, Filled quote: 4972259 quote lots\"]}"
+    }
+  ],
+  "mainnetSimulation": {
+    "at": "2026-12-04T05:58:22.233Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 250,
+    "lots": "3229",
+    "slot": 477264768,
+    "units": 110688,
+    "ok": true,
+    "err": null
+  }
+}

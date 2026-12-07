@@ -41,9 +41,9 @@ export default function Survive({ g }: { g: GameApi }) {
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
     const tk = tickerOf(sym);
-    const call = d === 'long' ? above(tk, 'yes', -1e4 / lev, `${tk} ends above your ${lev}x liquidation`, { approx: true })
-      : d === 'short' ? above(tk, 'no', 1e4 / lev, `${tk} ends below your ${lev}x liquidation`, { approx: true })
-      : inside(tk, 'yes', 1e4 / lev, `${tk} ends inside both ${lev}x liquidations`, { approx: true });
+    const call = d === 'long' ? above(tk, 'yes', -1e4 / lev, `${tk} ends above your ${lev}x liquidation`, { approx: true, gameLev: lev })
+      : d === 'short' ? above(tk, 'no', 1e4 / lev, `${tk} ends below your ${lev}x liquidation`, { approx: true, gameLev: lev })
+      : inside(tk, 'yes', 1e4 / lev, `${tk} ends inside both ${lev}x liquidations`, { approx: true, gameLev: lev });
     if (!(await g.begin(end, call))) return;
     setDir(d); setEntry({ t: t0, p: m.p }); setEndsAt(end); setLocked({ lev, mult });
   };

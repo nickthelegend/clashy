@@ -14,7 +14,10 @@ key or the player's money.
 
 Code: `chain/scripts/real/orders.ts` (logic and rails) and `chain/scripts/real-router.ts` (the HTTP service).
 
-## How a real round runs
+SOL, ETH and BTC orders can also route to [Jupiter Perps](/trading/jupiter-perps/). A Jupiter order uses wallet USDC
+and returns the action and relay URL for the player signature. The Phoenix flow below uses deposited margin and Flight.
+
+## How a Phoenix round runs
 
 ```mermaid
 sequenceDiagram

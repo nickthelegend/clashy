@@ -1,5 +1,57 @@
 # Testing
 
+## December 5: current results (read these first)
+
+| Suite | Command (from `chain/`) | Result |
+|---|---|---|
+| Game trades on devnet, live program `FQKy8f…` (deployed bytes match `target/deploy/clashy.so`) | `source .devnet.env && unset CLASHY_FAUCET && CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json npx tsx --test --test-concurrency=1 tests/trades.test.ts` | **6/6** ([log](chain/evidence/trades-devnet-dec05.log); the first two attempts in the log failed on test funding: the local faucet key is no longer the mint authority, then the admin's test-USDC bank ran dry, refilled with `scripts/house-to-admin.ts`) |
+| Every venue route on devnet (perps only since `daf7ab6`) | `CLASHY_PHOENIX_RPC=<mainnet> CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json CLASHY_PHOENIX_SIM_AS=<funded public Phoenix trader> bash scripts/venues-e2e-devnet.sh` | **5/5** ([log](chain/evidence/venues-e2e-devnet-dec05.log); two earlier failed runs kept) |
+| Every eligible game's perp legs on a Solana mainnet fork | `CLASHY_GAME_IDS=<id> bash scripts/with-rehearsal-locks.sh chain bash scripts/phoenix-fork/game-rounds.sh --fork-only` | **89/89 games; 145 legs: 141 closed, 4 no position, 0 failed** ([docs/GAME-PERPS.md](docs/GAME-PERPS.md)) |
+| Unsigned mainnet simulation of every proven open | `CLASHY_PHOENIX_RPC=<mainnet> npx tsx scripts/phoenix-fork/mainnet-sims.ts` | **142/142 OK** (each receipt's `mainnetSimulation`) |
+
+## December 3 round-three fork proofs
+
+| Requested legs | Recorded | Closed with realised P&L | Failed |
+|---|---:|---:|---:|
+| Historical Phoenix retries | 39 | 15 | 24 |
+| Rehearsal plans across 38 games | 94 | 15 | 79 |
+| Total | 133 | 30 | 103 |
+
+Each game ran against a fresh Phoenix account snapshot on a local validator. A completed leg has an open signature, an account readback with entry, mark and unrealised P&L, a close signature, zero remaining lots and the realised change in collateral. The retries retain the original receipts in `previousAttempts`. [Per-game receipts](docs/proof/games) · [Append-only run evidence](chain/evidence/game-perps-dec03.log)
+
+Of the 39 retries, 20 opened and then failed to meet the immediate-or-cancel minimum on their reduce-only close. Four band hedges stayed below one tradable lot through the bell. Of the 94 planned legs, 67 hit the same minimum on close and three on open (`OrderIocMinimumNotMet`, Phoenix error 24578). Nine rounded below one base lot before submission. Twelve of the 77 exact legs and three of the 17 approximate legs closed. Big Tech Royale's second window originally expired during setup. A fresh fork reproduced the first window's close rejection and recorded a minimum-fill rejection on the second window's open. Both attempts are in its receipt. [Big Tech Royale](docs/proof/games/big-tech-royale.json)
+
+The current inventory has 142 receipt legs across 86 eligible games, with 38 closed and 104 failed. It includes nine earlier confirmed round trips and the Pacifica Gold Rush quote. Pacifica matches orders off-chain. The separately repeated quote supplied no unsigned Solana order to execute. The 39 historical retries also include Price Is Close, which now sits on the Quiz shelf. [Inventory and proof counts](docs/GAME-PERPS.md) · [Gold Rush](docs/proof/games/gold-rush.json)
+
+The signed capture used a separate local desk ledger (`CLASHY_LOCALNET_RUN_DIR`) with a configurable shred limit (`CLASHY_LOCALNET_LEDGER_SHREDS`). The first desk used 200,000. Subsequent captures used 50,000 to limit disk use. Set `CLASHY_LOCALNET_PRELOAD_PROGRAM=1` on a fresh ledger to load the built Clashy ELF in genesis. Its on-chain bytes matched SHA-256 `51d4259745ec564902bee20a16fb81ce8342f9e9637a5123c087f47773b8df63`. The local desk held 2,000 test USDC. The capture driver creates a device-signed player wallet and a separate Phoenix genesis per game.
+
+The local rollup lacked the 34 native MagicBlock price accounts. On this desk, run `node --import tsx scripts/signed-local-prices.ts` from `chain` with `CLASHY_LOCAL=1`, `CLASHY_SIGNED_STILLS=1` and `CLASHY_CAPTURE_ORACLE_RPC` set to the published devnet rollup in `app/env/devnet.env`. The relay checks account owner, format and publish time, then submits the raw price to the local crank program. The evidence log matches all 34 published mantissas to independent local account reads. The ordinary local crank supplies SPY and GOOGL. [Source and local readbacks](chain/evidence/game-perps-dec03.log)
+
+## December 3 round-two inventory and rerun commands
+
+The live inventory covers 151 games. It lists 54 with full perp coverage, 32 with partial coverage, 51 Quiz games and 14 additional practice-only games. The 33 multi-leg games count toward full or partial coverage. The seven new engine routes have 94 planned rehearsal legs across 38 games, including five single-leg tap games. [Coverage and per-leg replication](docs/GAME-PERPS.md)
+
+Round one produced nine confirmed opens, mark readbacks and closes. Its other 40 receipts record 35 Phoenix IOC minimum failures, four band deltas below one lot and one Pacifica off-chain quote. The December 3 Pacifica recheck returned a fresh quote and the same execution limit. Its original receipt is in `previousAttempts`. The shared chain lock held by `clashy-base-codex-r2` blocked fresh Phoenix proofs and signed venue stills during this pass. [Observed receipts and capture status](docs/judge/JUDGE-TABLE.md)
+
+From the repository root, with the read-only Phoenix source configured in the environment, run the historical retries and the current game plans separately. The harness creates an independent temporary genesis per game and preserves earlier receipts.
+
+```bash
+bash chain/scripts/with-rehearsal-locks.sh chain bash chain/scripts/phoenix-fork/game-rounds.sh --retry-failed
+bash chain/scripts/with-rehearsal-locks.sh chain bash chain/scripts/phoenix-fork/game-rounds.sh --plans
+```
+
+For signed stills, use the local MagicBlock base and rollup, funded house desk, sponsor and crank. Serve the local Expo export on `127.0.0.1:18964` with `EXPO_PUBLIC_CLASHY_DEV_WALLET=1` and `EXPO_PUBLIC_CLASHY_CAPTURE=1`. Set `work` to a private temporary directory for the Chrome profile. The capture reads the public address through the wallet screen. The browser signs its own profile, Phoenix registration and deposit. The driver records confirmed marked positions, terminal errors and image digests.
+
+```bash
+export CLASHY_SIGNED_STILLS=1 CLASHY_CAPTURE_PROFILE="$work/chrome" CLASHY_CAPTURE_ADDRESS_FILE="$work/public-address"
+bash chain/scripts/with-rehearsal-locks.sh heavy node chain/scripts/game-stills.mjs --public-wallet
+export CLASHY_CAPTURE_WALLET="$(cat "$work/public-address")"
+CLASHY_GAME_IDS=coin-clash bash chain/scripts/with-rehearsal-locks.sh chain bash chain/scripts/phoenix-fork/game-rounds.sh --capture
+bash chain/scripts/with-rehearsal-locks.sh heavy python3 chain/scripts/game-judge.py --clear-game-feedback
+```
+
+Browser measurements at 390 × 844 put the primary actions in view on all eight flagged engines. The last mine tile ended at y=767 and the Tower lane choices ended at y=391. The judging table labels older guest evidence explicitly. All 51 Quiz games and 14 other practice games have fresh before/live captures. All ten screens have 390 px and 1440 px captures. [Judging table and contact sheets](docs/judge/JUDGE-TABLE.md)
+
 Every suite below was re-run on **Nov 26, 2026 (04:38–05:05 UTC)** on a Mac, unless the row says otherwise. The
 program, tests and server are unchanged since `9e0a58e` (later commits change the app, the landing page, the docs, the
 proof scripts and `chain/scripts/close-war-trades.ts`, and on Nov 27 seven tagline lines in `web/`, whose build and
@@ -13,6 +65,43 @@ Agave 4.5.0-beta.0 test validator that copies devnet's feature set (`chain/scrip
 `CLASHY_RESET=1`). Prices are live: MagicBlock oracle accounts or Coinbase through the crank. The one staged value is
 the 50x liquidation test's price drop, written on chain with the crank key. Every test player holds USDC and 0 SOL;
 the sponsor pays all fees and rent.
+
+## Venue routing and Jupiter Perps (Dec 3, 2026)
+
+The Mac ran five suites against live venue APIs. **32 passed, 26 skipped, 0 failed**.
+The RPC-dependent cases below need the VPS environment with `CLASHY_PHOENIX_RPC`.
+[Complete test output](chain/evidence/venues-dec03.log)
+
+| Suite in `chain/tests/` | Passed | Skipped | What the run established |
+|---|---:|---:|---|
+| `jupiter-perps-live.test.ts` | 18 | 19 | SOL, ETH and BTC, both sides. Six opens, six sized reductions and six full closes built for public wallets. All opens and full closes verified Jupiter's existing signature. Three sized reductions produced an owner-only keeper request. The 18 transaction simulations and the player-router integration need the VPS. |
+| `venue-live.test.ts` | 1 | 3 | Pacifica quoted both sides of 25 USD WIF on its live book. The Phoenix round trip, Jupiter spot round trip and Jupiter Prediction order need the VPS. |
+| `venues-route.test.ts` | 8 | 0 | The Jupiter override preserved collateral sizing on all three assets. The live Phoenix SOL book accepted the ordinary sizes on each side and routed oversized calls to Jupiter. The 36-market rules also passed. |
+| `phoenix-hedge.test.ts` | 5 | 0 | Phoenix market lookup, sizing and conversion to lots passed against live market data. |
+| `real-router.test.ts` | 0 | 4 | The existing Phoenix player-order checks need the VPS and a funded public Phoenix trader. Their earlier result is [4/4 on Nov 30](chain/evidence/real-router-mainnet-nov30.log). |
+
+Reproduce from `chain/`. `CLASHY_JUPITER_PERPS_SIM_AS` below is a funded **public address**. The test finds separate
+holders with existing positions for close simulations. Phoenix simulation needs `CLASHY_PHOENIX_SIM_AS` set to a
+funded public Phoenix trader flat on SOL. `CLASHY_USDC_SIM_AS` can override the public USDC actor for spot and Prediction.
+
+```sh
+CLASHY_JUPITER_PERPS_SIM_AS=9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM \
+CLASHY_PACIFICA_API=https://api.pacifica.fi \
+node --import tsx --test --test-concurrency=1 --test-reporter=spec \
+  tests/jupiter-perps-live.test.ts tests/venue-live.test.ts tests/venues-route.test.ts \
+  tests/phoenix-hedge.test.ts tests/real-router.test.ts
+```
+
+The first build run exposed three owner-only partial decreases. A subsequent run found Jupiter could return a newer
+blockhash in its metadata than the one it signed. The final run checked both transaction shapes and kept the original
+transaction blockhash. On the VPS, simulations use `sigVerify: false` with the original message. No execute call or
+mainnet spend occurred during the Dec 3 run.
+
+The existing fork runner clones Phoenix and Flight accounts. Jupiter's instant fills need a relay signature bound to
+the mainnet message. The owner-only reduction creates a request that requires a separate keeper fill. The Phoenix fork
+provides neither service. No validator was started for this run. The existing [Phoenix and Flight fork proof](docs/proof/phoenix-fork.json)
+records 9/9 steps. The [hosted venue run](chain/evidence/venues-e2e-hosted-nov29.log) records 5/5 earlier routes.
+The Dec 3 docs build and internal link check passed for 58 pages with zero broken targets.
 
 ## Game trades (Nov 27, 2026, commits 4d9a7ff..d01dae9)
 Each mini-game round's call as a real position (design: [docs/GAME-TRADES.md](docs/GAME-TRADES.md)).

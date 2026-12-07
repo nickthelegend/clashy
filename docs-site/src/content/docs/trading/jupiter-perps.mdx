@@ -1,0 +1,73 @@
+---
+title: Jupiter Perps
+description: How Clashy routes SOL, ETH and BTC perps to Jupiter, sizes house hedges, and builds player orders for Jupiter's execute relay.
+sidebar:
+  order: 3.5
+---
+import { Aside } from '@astrojs/starlight/components';
+
+A SOL, ETH or BTC perp goes to Jupiter when the selected side of the Phoenix book cannot fill its rounded order size.
+Set `CLASHY_PERPS_VENUE=jupiter` to choose Jupiter for those three markets even when Phoenix has depth. Longs and shorts
+use USDC from the trading wallet. The [venue router](/trading/venue-router/) keeps the existing routes for binary and band calls.
+
+<Aside type="caution" title="Verification on December 3, 2026">
+The live Jupiter API built 18 transactions covering opens, partial reductions and full closes. The Mac lacked
+`CLASHY_PHOENIX_RPC`. RPC simulations, relay acceptance and fills remain unverified for this integration.
+</Aside>
+
+## House hedges
+
+At the start of a live game, the hedger multiplies the stake by leverage and applies the house notional cap
+(`CLASHY_PHOENIX_MAX_USD`, default 250). It divides the capped size by the game's leverage to get the USDC collateral.
+A 10 USDC stake at 2× uses 10 USDC to open a 20 USD position.
+
+Jupiter aggregates increases on the same position. The hedger journals the owner, position address, side and notional.
+At the bell it looks up that position and reduces it by the game's recorded size. Before handing a signed transaction
+to the relay it saves the signature, so a restart can check confirmation without sending the order again.
+
+## Transactions and signatures
+
+| Operation | Jupiter v2 build | Relay action |
+|---|---|---|
+| Open long or short | `POST /positions/increase` with asset, side, owner, USDC input and size | `increase-position` |
+| Reduce a house hedge | `POST /positions/decrease` with position address and size | `decrease-position` |
+| Close a player's full position | `POST /positions/decrease` with position address and `entirePosition: true` | `decrease-position` |
+
+Amounts sent to Jupiter are integer strings in millionths of a dollar. The 12 open and full-close builds had three
+signer slots. Clashy verifies Jupiter's existing signature, leaves the signed blockhash intact, and the owner signs
+their slot. In live mode the signed bytes and the relay action go to `POST /v2/transaction/execute` as
+`{ action, serializedTxBase64 }`. Jupiter's CLI labels a full close `close-position` in its output and sends
+`decrease-position` on the wire. [Jupiter CLI implementation](https://github.com/jup-ag/cli/blob/main/src/commands/PerpsCommand.ts)
+
+Three of the six partial reductions returned an owner-only `create_decrease_position_market_request`. Clashy checks
+the instruction, position, size and USDC recipient. The live journal waits for a confirmed keeper transaction that
+references that request and appears in Jupiter's trade history as a decrease for the same owner and position.
+A simulation of the request can establish only that the request was created.
+
+## Player orders
+
+`POST /real/open` accepts the player's wallet, symbol, side and `notionalUsd`. Pass `venue: "jupiter"` to select Jupiter
+explicitly and `collateralUsd` to set the USDC input. If omitted, collateral defaults to the minimum to meet the
+configured leverage cap, rounded up to the next microdollar. The order is subject to the player's size and leverage
+rails and to Jupiter's balance checks.
+
+The response includes `venue`, `order.position`, the transaction awaiting the player's signature, the simulation result
+and `execution.url` and `execution.action`. Jupiter orders have `builder: null`. Pass the returned venue and position to
+`POST /real/close` with the wallet and symbol. If both venues hold a matching position, specify the venue. If the wallet
+has multiple matching Jupiter positions, specify the side or position address.
+
+## Reproduce the proof
+
+From `chain/`, with a funded **public address** in `CLASHY_JUPITER_PERPS_SIM_AS`, run:
+
+```sh
+node --import tsx --test tests/jupiter-perps-live.test.ts
+```
+
+Each open uses 10 USDC of collateral and 20 USD notional. The test finds actual holders on Jupiter's public leaderboard
+for the reductions and full closes. Each simulation runs against the original built message with signature verification
+off when `CLASHY_PHOENIX_RPC` is available on the VPS. A simulated open leaves no position for a subsequent close.
+
+The console evidence is in `chain/evidence/venues-dec03.log`. The Phoenix fork rehearses transactions against cloned
+Phoenix accounts. A Jupiter fill on that fork would require Jupiter's relay signature on a fork-valid message and keeper
+services. The relay broadcasts to mainnet. The Dec 3 proof stopped at building the transactions.

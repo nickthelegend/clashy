@@ -159,6 +159,7 @@ export default function Mines({ g }: { g: GameApi }) {
   const boardW = Math.min(g.width, cols === 4 ? 420 : 372);
   const size = Math.floor((boardW - gap * (cols - 1)) / cols);
   const locked = over || g.busy;
+  const potBar = <PotBar g={g} mult={pot} streak={k} streakLabel="Safe flips" canCash={k > 0 && g.phase === 'live' && boom === null} onCash={cashOut} />;
   const nextX = k < N - m ? potAt(k + 1, N, m) : null;
 
   return (
@@ -173,6 +174,7 @@ export default function Mines({ g }: { g: GameApi }) {
         {g.phase === 'setup' ? <Pill label="New board" onPress={fresh} disabled={g.busy} /> : null}
       </Row>
       {g.phase === 'setup' ? g.stakeRow : null}
+      {g.phase !== 'setup' ? potBar : null}
       <TourTarget id="g-pick" style={{ alignItems: 'center' }}>
         <Animated.View style={[{ width: boardW, flexDirection: 'row', flexWrap: 'wrap', gap }, shakeStyle]}>
           {board.tiles.map((t, i) => {
@@ -185,6 +187,7 @@ export default function Mines({ g }: { g: GameApi }) {
           })}
         </Animated.View>
       </TourTarget>
+      {g.phase === 'setup' ? potBar : null}
       <View style={{ minHeight: 22, alignItems: 'center' }}>
         {boom !== null ? (
           <Animated.View entering={ZoomIn.springify()}><Txt v="label" color={C.down}>Mine. The pot is gone.</Txt></Animated.View>
@@ -196,7 +199,7 @@ export default function Mines({ g }: { g: GameApi }) {
           <Animated.View key={k} entering={FadeIn.duration(220)}><Txt v="small">Next safe flip: <Text style={{ ...FONT.bold, color: def.tint }}>{fmtX(nextX)}</Text></Txt></Animated.View>
         ) : null}
       </View>
-      <PotBar g={g} mult={pot} streak={k} streakLabel="Safe flips" canCash={k > 0 && g.phase === 'live' && boom === null} onCash={cashOut} />
+
     </View>
   );
 }

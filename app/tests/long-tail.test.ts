@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { POOLS } from '../src/games/market-pools.ts';
+import { POOLS } from '../src/games/pools.ts';
 import { MINUTE, nextMinute, scorePoolMinute } from '../src/games/pool-minute.ts';
 import { coinIds } from '../../server/src/gecko-markets.ts';
 

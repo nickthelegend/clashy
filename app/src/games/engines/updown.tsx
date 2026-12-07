@@ -37,7 +37,7 @@ export default function UpDown({ g }: { g: GameApi }) {
     const m = g.feed.mark(sym);
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} from the entry`)))) return;
+    if (!(await g.begin(end, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} from the entry`, { gameLev: lev })))) return;
     setCall(c); setEntry(m.p); setStartedAt(Date.now()); setEndsAt(end);
   };
 
@@ -115,7 +115,7 @@ export default function UpDown({ g }: { g: GameApi }) {
         ) : sym ? <MarketHead g={g} sym={sym} from={entry ?? undefined} /> : null}
         <View style={{ marginTop: 12 }}><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></View>
       </Panel>
-      {sym && entry ? <MarketChart g={g} sym={sym} from={startedAt ?? undefined} entry={entry} h={200} /> : null}
+      {sym && entry ? <MarketChart g={g} sym={sym} hidden={blind && g.phase === 'live'} from={startedAt ?? undefined} entry={entry} h={200} /> : null}
       <Row style={{ gap: 10 }}>
         <Panel style={{ flex: 1, alignItems: 'center', gap: 6 }} tint={winning ? C.up : undefined}>
           <Tag text="YOU" color={C.brand} />

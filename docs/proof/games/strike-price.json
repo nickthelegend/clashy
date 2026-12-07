@@ -1,0 +1,95 @@
+{
+  "game": "strike-price",
+  "replication": "approximate",
+  "time": "2026-12-04T04:28:46.354Z",
+  "sharedRun": "strike-price",
+  "engine": "touch",
+  "durationSeconds": 300,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "above",
+    "ticker": "NVDA",
+    "side": "yes",
+    "offsetBps": 8,
+    "why": "upper target at bell"
+  },
+  "venue": "phoenix-perp",
+  "market": "NVDA",
+  "side": "long",
+  "notionalUsd": 10,
+  "open": {
+    "signature": "2TuGSAur8AtUkqCJ2YgyZQ1mx9R8mKR8haM3XvUjURcTZeCstTC3NkFXEpvjYAeVtqQfS25uGxjBxZbAxZTbJbHJ",
+    "slot": 12,
+    "units": 221280,
+    "time": "2026-12-04T04:28:47.206Z"
+  },
+  "position": {
+    "slot": 12,
+    "markSlot": 12,
+    "lots": "68",
+    "size": 0.068,
+    "entry": 145.84,
+    "mark": 145.71,
+    "unrealisedPnlUsd": -0.008839999999999293
+  },
+  "close": {
+    "signature": "36DhWXxj2RkgrF9eCJTcrWQEY8Ak86w4Kjjd1kdbfp6AA91xrkfs9vVvMnEs8F5mKZHrju54zn6b95wJ7TWtZBDQ",
+    "slot": 1062,
+    "units": 215111,
+    "time": "2026-12-04T04:33:49.441Z"
+  },
+  "realisedPnlUsd": -0.025691,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477239543,
+  "player": "5S7UpraUieaQnvSzD4ckcsXGZFihqHiDa1ZeLriA89AG",
+  "bell": "2026-12-04T04:33:47.206Z",
+  "filledNotionalUsd": 9.91712,
+  "latestPosition": {
+    "slot": 1054,
+    "markSlot": 1054,
+    "lots": "68",
+    "size": 0.068,
+    "entry": 145.84,
+    "mark": 145.71,
+    "unrealisedPnlUsd": -0.008839999999999293
+  },
+  "closeFirstAttempt": {
+    "error": "{\"signature\":\"4Liu61EVtFEqA2ZrP4cbs9fz9P6AzrGLJCtDNuPY4dY63LMGc3r8DWxyvuAy3qBMZmqSKLiC1TZdXtPFhdZiZjGb\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: AWvoTxpXjXopg9R17nZNv4tegH4hwaaDuuX3HLFozS73\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 68 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+  },
+  "closeLiquidity": {
+    "kind": "fork-maker",
+    "maker": "FjUxMVDKD5o8qjyns82N7zKE7yyxSiwHfk2Y5ixtAfpj",
+    "side": "long",
+    "lots": "68",
+    "priceUsd": 145.71,
+    "markSlot": 1057,
+    "order": {
+      "signature": "46wg4jw5z9ZruT3CywG2AVgm3Rxnfmp1ZjGuwWijg8gLQqAk8xvnwVF7j2zMr7eKq5eq5MQj7jK7dR9ABrSiHkmE",
+      "slot": 1061,
+      "units": 153644,
+      "time": "2026-12-04T04:33:49.136Z"
+    },
+    "reason": "The cloned book had no resting liquidity for the close; a fork-only maker quoted the cloned mark"
+  },
+  "finalPosition": {
+    "slot": 1062,
+    "markSlot": 1062,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 145.71,
+    "unrealisedPnlUsd": 0
+  },
+  "mainnetSimulation": {
+    "at": "2026-12-04T06:03:46.451Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 10,
+    "lots": "69",
+    "slot": 477266205,
+    "units": 120734,
+    "ok": true,
+    "err": null
+  }
+}

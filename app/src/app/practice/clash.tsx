@@ -4,7 +4,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -20,7 +20,7 @@ import { CoinToken, LiveBoard, coinName } from '@/ui/clash';
 import { GeckoCredit } from '@/ui/gecko-credit';
 import { ProfileAvatar } from '@/ui/feed';
 import { BackBtn, ErrorLine, LiveChart, LiveDot, Row, Txt } from '@/ui/kit';
-import { useDeskColumn } from '@/ui/layout';
+import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { BarBtn, BotPic, BotTag, PaperBadge } from '@/ui/practice-kit';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 
@@ -48,8 +48,8 @@ function Chips<T extends string | number>({ items, value, onChange, label }: { i
 export default function PracticeClash() {
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
-  const { width } = useWindowDimensions();
-  const chartW = Math.min(width, 720) - 2 * S.gutter;
+  const column = useColumnWidth(720);
+  const chartW = column - 2 * S.gutter;
   const pr = usePractice();
   const w = useWallet();
   const profiles = useProfiles();

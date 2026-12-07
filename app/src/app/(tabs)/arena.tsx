@@ -20,6 +20,8 @@ import { ART, ErrorLine, LiveDot, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 import { TourScroll, TourTarget, useTourScroll } from '@/tour';
 import { ENGINE_ART } from '@/games/art';
+import { QUIZ_LABEL, isQuiz } from '@/games/types';
+import { GameCard } from '@/games/kit';
 import { GAMES } from '@/games/catalog';
 
 /** Monday 00:00 UTC of the current week (the Weekly Cup resets then). */
@@ -87,7 +89,7 @@ export default function Play() {
   const top = board.status === 'ready' ? board.data.filter((p) => names.has(p.owner.toBase58()) && !isTestAccount(names.get(p.owner.toBase58()))).slice(0, 3) : [];
 
   return (
-    <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: insets.top + 10, paddingHorizontal: S.gutter, paddingBottom: 120, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+    <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: insets.top + 10, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 148, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <TourScroll value={ts.scroller}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt v="title">Play</Txt>
@@ -110,7 +112,7 @@ export default function Play() {
                 {waiting ? <><LiveDot /><Txt v="small" color={C.down} style={{ ...FONT.bold, letterSpacing: 0.6 }}>{waiting} WAITING</Txt></> : <Txt v="small" style={{ ...FONT.bold, letterSpacing: 0.6 }}>1 V 1</Txt>}
               </Row>
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: '#fff', marginTop: 4, lineHeight: 60 }}>Clash</Text>
-              <Txt v="small" color="#C9C3D6" style={{ marginTop: 6, lineHeight: 18, maxWidth: 230 }}>Same coin, two calls. A stock in 1 hour or crypto in 60 seconds. Best call takes the pot.</Txt>
+              <Txt v="small" color="#C9C3D6" style={{ marginTop: 6, lineHeight: 18, maxWidth: 230 }}>Same coin, two calls. Best call takes the pot.</Txt>
             </View>
           </View>
           <View style={{ margin: 14, marginTop: 14, height: 56, borderRadius: 18, backgroundColor: C.opp, alignItems: 'center', justifyContent: 'center', shadowColor: C.opp, shadowOpacity: 0.5, shadowRadius: 18 }}>
@@ -129,20 +131,7 @@ export default function Play() {
             <View style={{ padding: 18, paddingBottom: 0 }}>
               <Txt v="small" color={C.brandSoft} style={{ ...FONT.bold, letterSpacing: 0.6 }}>SQUAD VS SQUAD</Txt>
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 36, letterSpacing: -1.2, color: '#fff', marginTop: 4, lineHeight: 50, maxWidth: '58%' }}>Squad war</Text>
-              <View style={{ gap: 7, marginTop: 8 }}>
-                {[
-                  ['1', 'Pool USDC in your squad chest'],
-                  ['2', 'Members vote every call, up or down'],
-                  ['3', 'Better return takes both stakes'],
-                ].map(([n, t]) => (
-                  <Row key={n} style={{ gap: 10 }}>
-                    <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#22264A', alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ ...FONT.bold, fontSize: 12, color: C.brandSoft }}>{n}</Text>
-                    </View>
-                    <Txt v="small" color="#C9C3D6" style={{ flex: 1 }}>{t}</Txt>
-                  </Row>
-                ))}
-              </View>
+              <Txt v="small" color="#C9C3D6" style={{ marginTop: 4, maxWidth: '58%' }}>One chest. Every call voted. Winner takes both.</Txt>
             </View>
             <View style={{ margin: 14, marginTop: 16, height: 52, borderRadius: 18, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ ...FONT.semi, fontSize: 18, letterSpacing: -0.3, color: '#0B0A12' }}>Find your squad</Text>
@@ -228,6 +217,14 @@ export default function Play() {
         </TourTarget>
       </Row>
 
+      <Head title="Quiz" />
+      <Txt v="small">{QUIZ_LABEL}</Txt>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
+        {GAMES.filter(g => isQuiz(g)).slice(0, 6).map(g => <GameCard key={g.id} g={g} w={160} />)}
+      </ScrollView>
+      <Pressable accessibilityRole="button" onPress={go('/games?shelf=quiz')} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Txt v="label" color={C.brandSoft}>See all quiz games ›</Txt>
+      </Pressable>
       </TourScroll>
     </ScrollView>
   );

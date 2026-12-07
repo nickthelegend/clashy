@@ -1,0 +1,136 @@
+{
+  "game": "liq-hunt",
+  "replication": "approximate",
+  "time": "2026-12-03T16:51:21.370Z",
+  "sharedRun": "liq-hunt",
+  "engine": "ko",
+  "durationSeconds": 180,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "above",
+    "ticker": "HYPE",
+    "side": "yes",
+    "offsetBps": 0,
+    "why": "direction at game leverage above 100x"
+  },
+  "venue": "phoenix-perp",
+  "market": "HYPE",
+  "side": "long",
+  "notionalUsd": 194,
+  "open": {
+    "signature": "248THYMj7zTEGaDr3kMLmJe8WmTNWEnpujKvLidHDyLHkjH7NufNWbb2qFkRc8Ydn1XH98ieFArEL9PucFXWErxR",
+    "slot": 15,
+    "units": 191962,
+    "time": "2026-12-03T16:51:22.284Z"
+  },
+  "position": {
+    "slot": 15,
+    "markSlot": 15,
+    "lots": "296",
+    "size": 2.96,
+    "entry": 65.645,
+    "mark": 65.605,
+    "unrealisedPnlUsd": -0.11840000000000828
+  },
+  "close": {
+    "signature": "GuhMffapVeQC5ye1ndhd19CeqHU8z9qvbCcN9e2vJ3N5QfTKyjQsnwJ4PqvvdkxaYNWFenNvhcverNVcsfhhEy8",
+    "slot": 641,
+    "units": 186205,
+    "time": "2026-12-03T16:54:22.447Z"
+  },
+  "realisedPnlUsd": -0.759161,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477044351,
+  "player": "DNbwmpE37ponbtE4aacYdszehCyMpxqrs5YUn8U9Wuc4",
+  "bell": "2026-12-03T16:54:22.284Z",
+  "filledNotionalUsd": 194.30919999999998,
+  "latestPosition": {
+    "slot": 640,
+    "markSlot": 640,
+    "lots": "296",
+    "size": 2.96,
+    "entry": 65.645,
+    "mark": 65.605,
+    "unrealisedPnlUsd": -0.11840000000000828
+  },
+  "finalPosition": {
+    "slot": 641,
+    "markSlot": 641,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.591,
+    "unrealisedPnlUsd": 0
+  },
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:31.609Z",
+      "attemptedMethod": "fork",
+      "error": "Phoenix build-register-ixs HTTP 429: {\"error\":\"rate_limited\"}"
+    },
+    {
+      "game": "liq-hunt",
+      "time": "2026-12-03T15:02:18.920Z",
+      "sharedRun": "liq-hunt",
+      "engine": "ko",
+      "durationSeconds": 180,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "above",
+        "ticker": "HYPE",
+        "side": "yes",
+        "offsetBps": 0,
+        "why": "direction at game leverage above 100x"
+      },
+      "venue": "phoenix-perp",
+      "market": "HYPE",
+      "side": "long",
+      "notionalUsd": 194,
+      "open": {
+        "signature": "2f6uTvzC5AgEzqHCbsBCQMd1F1FWpRqMmzA4zBN6nA8Nrh6idtnp4roq6CEiTmr8jiju3vsZCgdaPU2A2DE4rc8J",
+        "slot": 37,
+        "units": 190585,
+        "time": "2026-12-03T15:02:19.576Z"
+      },
+      "position": {
+        "slot": 37,
+        "markSlot": 37,
+        "lots": "306",
+        "size": 3.06,
+        "entry": 63.282000000000004,
+        "mark": 63.22,
+        "unrealisedPnlUsd": -0.18971999999999412
+      },
+      "close": null,
+      "realisedPnlUsd": null,
+      "status": "failed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477013883,
+      "player": "8ZFiT4auh4B21i4DXFzHpUX7fuKGHCBLz8fqRpSe9rSd",
+      "bell": "2026-12-03T15:05:19.576Z",
+      "filledNotionalUsd": 193.64292,
+      "latestPosition": {
+        "slot": 663,
+        "markSlot": 663,
+        "lots": "306",
+        "size": 3.06,
+        "entry": 63.282000000000004,
+        "mark": 63.22,
+        "unrealisedPnlUsd": -0.18971999999999412
+      },
+      "error": "{\"signature\":\"4uauW9nuQHR7674w62TmgwthcMYFN5svRwpBexn8fronod2UQHMVHrg2FieAZP58evbSt4qRFuu1cur1fyxCMmH6\",\"error\":{\"InstructionError\":[1,{\"Custom\":24578}]},\"logs\":[\"Program log: Phoenix Eternal: Place Market Order\",\"Program log: Attempting to add position to trader\",\"Program log: EijNGS3P6dS1GedMpzndRX9z5ePff3PZVf1WzzRYDaWD\",\"Program log: Successfully added position to selected trader\",\"Program log: Failed to perform MatchingEngine::place_order\",\"Program log: OrderIocMinimumNotMet: IOC order does not meet minimum requirements. Min base: 306 base lots, Min quote: 1 quote lots, Filled base: 0 base lots, Filled quote: 0 quote lots\"]}"
+    }
+  ],
+  "mainnetSimulation": {
+    "at": "2026-12-04T05:59:48.088Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 194,
+    "lots": "312",
+    "slot": 477265091,
+    "units": 100718,
+    "ok": true,
+    "err": null
+  }
+}

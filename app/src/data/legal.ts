@@ -115,7 +115,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
       {
         h: 'On our servers',
         body: [
-          'Our social server stores your bio, link and private-account setting, who you follow and follow requests, your direct messages and read receipts, and notifications. It also keeps a copy of public calls, squad chat and squad member lists, so history survives when the on-chain feed rolls over.',
+          'Our social server stores your bio, link and private-account setting, the NFT you pick as your picture (its mint, name and image link, after checking on chain that your wallet holds it), who you follow and follow requests, your direct messages and read receipts, and notifications. It also keeps a copy of public calls, squad chat and squad member lists, so history survives when the on-chain feed rolls over.',
           "Direct messages are not end-to-end encrypted. They sit on our server so the other person can read them, so don't send passwords, keys or anything secret.",
           'Our relay pays network fees for you, so it sees the transactions you sign and your wallet address. It keeps no record of players.',
           "Both servers see your IP address when your device connects, as any website does. They use it only to limit how many requests one address can make, and don't store it in a database.",
@@ -152,7 +152,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
         h: 'Your choices',
         body: [
           'Edit your bio and link, make your account private, or sign out any time in Settings.',
-          `To delete what our server holds for your wallet (bio, follows, messages and notifications), write to ${CONTACT}. We check that the wallet is yours first. What is on chain can't be deleted.`,
+          `To delete what our server holds for your wallet (bio, picture, follows, messages and notifications), write to ${CONTACT}. We check that the wallet is yours first. What is on chain can't be deleted.`,
         ],
       },
       {

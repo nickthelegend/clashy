@@ -9,14 +9,16 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChain } from '@/chain/useChain';
-import { isTestAccount, usePoll, useProfiles, type Profile } from '@/chain/social';
+import { isTestAccount, useBoard, usePoll, useProfiles, type Profile } from '@/chain/social';
 import { CHANNELS, metaOf, readChannelMetas, readMySquads, readSeen, seenOf } from '@/chain/squads';
 import { social, useInbox, type FollowState, type Note, type Thread } from '@/chain/social-api';
 import { ProfileAvatar } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
 import { Plus, Search } from '@/ui/icons';
 import { ART, CRESTS, ErrorLine, IconBtn, Pending, Row, SearchBar, SkeletonRows, Txt } from '@/ui/kit';
-import { useDeskColumn } from '@/ui/layout';
+import { useDeskColumn, useLayout } from '@/ui/layout';
+import { PublicKey } from '@solana/web3.js';
+import { Thread as DmThread } from '@/app/dm/[peer]';
 import { Sheet } from '@/ui/sheet';
 import { C, FONT, S } from '@/ui/tokens';
 import { previewText } from '@/stickers';
@@ -32,7 +34,13 @@ const dm = (peer: string) => router.push(`/dm/${peer}` as Href);
 
 export default function Chats() {
   const insets = useSafeAreaInsets();
-  const col = useDeskColumn();
+  const { desk } = useLayout();
+  const deskCol = useDeskColumn();
+  // Desktop: two panes, the list on the left and the open thread on the right (as on Instagram and Telegram web).
+  const [open, setOpen] = useState<string | null>(null);
+  const openPeer = useMemo(() => { try { return open ? new PublicKey(open) : null; } catch { return null; } }, [open]);
+  const col = desk ? {} : deskCol;
+  const pick = desk ? setOpen : dm;
   const chain = useChain();
   const me = chain.me;
   const [tab, setTab] = useState<Tab>('messages');
@@ -58,8 +66,8 @@ export default function Chats() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+    <View style={{ flex: 1, backgroundColor: C.bg, flexDirection: desk ? 'row' : 'column' }}>
+      <ScrollView style={desk ? { width: 400, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderRightColor: C.line } : { flex: 1 }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
         <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
           <Txt v="title">Chats</Txt>
           <Row style={{ gap: 8 }}>
@@ -75,7 +83,7 @@ export default function Chats() {
         {searching ? <View style={{ marginBottom: 12 }}><SearchBar value={q} onChange={setQ} placeholder="Search your messages" /></View> : null}
 
         {!me ? (
-          <TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="Message any player, see who followed you, and answer follow requests." action="Sign in" onAction={() => chain.wallet.login?.()} /></TourTarget>
+          <><PublicArena /><TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="Message any player, see who followed you, and answer follow requests." action="Sign in" onAction={() => chain.wallet.login?.()} /></TourTarget></>
         ) : (
           <>
             <TourTarget id="chats-squads"><SquadStrip me={me} /></TourTarget>
@@ -86,7 +94,7 @@ export default function Chats() {
                   threads.length === 0 ? (
                     <Pending art={ART.emptyChats} title={q ? 'No chats match' : 'No messages yet'} body={q ? 'Try another name.' : 'Message a player from their profile, or start one here.'}
                       action={q ? undefined : 'New message'} onAction={() => setComposing(true)} />
-                  ) : threads.map((t) => <ThreadRow key={t.peer} t={t} me={me.toBase58()} p={names?.get(t.peer)} name={nameOf(t.peer)} />)
+                  ) : threads.map((t) => <ThreadRow key={t.peer} t={t} me={me.toBase58()} p={names?.get(t.peer)} name={nameOf(t.peer)} on={desk && t.peer === open} onOpen={pick} />)
                 ) : tab === 'notifications' ? (
                   <Notifications notes={inbox.data?.notifications ?? []} names={names} nameOf={nameOf} onChange={inbox.reload} />
                 ) : (
@@ -96,9 +104,32 @@ export default function Chats() {
           </>
         )}
       </ScrollView>
+      {desk ? (
+        <View style={{ flex: 1, minWidth: 0 }}>
+          {openPeer ? <DmThread key={open!} peer={openPeer} embedded /> : (
+            <View style={{ flex: 1, justifyContent: 'center', padding: S.gutter, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
+              <Pending art={ART.emptyChats} title="Your messages" body={me ? 'Pick a chat on the left, or start a new one.' : 'Sign in to message any player.'}
+                action={me ? 'New message' : 'Sign in'} onAction={() => (me ? setComposing(true) : chain.wallet.login?.())} />
+            </View>
+          )}
+        </View>
+      ) : null}
       <NewMessage open={composing} onClose={() => setComposing(false)} names={names} me={me?.toBase58()} />
     </View>
   );
+}
+
+function PublicArena() {
+  const board = useBoard();
+  const profiles = useProfiles();
+  const names = profiles.status === 'ready' ? profiles.data : null;
+  const messages = board.status === 'ready' ? board.data.filter(p => p.text && !isTestAccount(names?.get(p.author.toBase58()))).slice(0, 3) : [];
+  return <View style={{ gap: 10, backgroundColor: C.s1, padding: 16, borderRadius: 20, marginBottom: 12 }}>
+    <Txt v="h2">Public arena</Txt>
+    {board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} />
+      : board.status === 'loading' ? <SkeletonRows n={2} /> : !messages.length ? <Txt v="small">No public posts yet.</Txt>
+      : messages.map(p => <View key={p.seq}><Txt v="label">{names?.get(p.author.toBase58())?.name ?? short(p.author.toBase58())}</Txt><Txt lines={2}>{p.text}</Txt></View>)}
+  </View>;
 }
 
 function UnderTabsWide({ items, value, onChange }: { items: { key: Tab; label: string }[]; value: Tab; onChange: (k: Tab) => void }) {
@@ -154,11 +185,11 @@ function SquadStrip({ me }: { me: import('@solana/web3.js').PublicKey }) {
   );
 }
 
-function ThreadRow({ t, me, p, name }: { t: Thread; me: string; p?: Profile; name: string }) {
+function ThreadRow({ t, me, p, name, on, onOpen = dm }: { t: Thread; me: string; p?: Profile; name: string; on?: boolean; onOpen?: (peer: string) => void }) {
   const mine = t.last.sender === me;
   return (
-    <Pressable onPress={() => dm(t.peer)} accessibilityRole="button" accessibilityLabel={`Chat with ${name}${t.unread ? `, ${t.unread} unread` : ''}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
+    <Pressable onPress={() => onOpen(t.peer)} accessibilityRole="button" accessibilityLabel={`Chat with ${name}${t.unread ? `, ${t.unread} unread` : ''}`}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.6 : 1, ...(on ? { backgroundColor: C.s1, marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 14 } : {}) })}>
       <ProfileAvatar p={p} size={54} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} style={{ ...(t.unread ? FONT.bold : FONT.semi) }}>{name}</Txt>

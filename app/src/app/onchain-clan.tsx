@@ -68,6 +68,7 @@ export default function OnchainClan() {
   const [loadErr, setLoadErr] = useState<string>();
   /** Which wallet + squad the last completed read was for (so the empty state never flashes before the first read). */
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [publicWars, setPublicWars] = useState<{ id: string; names: string; pot: number }[]>([]);
   const [wars, setWars] = useState<WarView[]>([]);
   const [rival, setRival] = useState<string>('');
   const [rivalQ, setRivalQ] = useState('');
@@ -101,6 +102,14 @@ export default function OnchainClan() {
           score: Number(c.scorePnl), proposals: Number(c.proposals), war: c.war, wins: c.wins, losses: c.losses,
         });
         const all = (await rp.account.clan.all()).map((a) => toView(a.publicKey, a.account));
+        if (!wallet) {
+          const active = (await rp.account.war.all()).filter(w => w.account.status === 1);
+          const names = new Map(all.map(c => [c.key.toBase58(), c.name]));
+          if (alive) setPublicWars(active.map(({ publicKey, account }) => ({
+            id: publicKey.toBase58(), names: [account.clanA, account.clanB].map(k => names.get(k.toBase58()) ?? k.toBase58().slice(0, 6)).join(' vs '),
+            pot: Number(account.stake) * 2 / 1e6,
+          })));
+        }
         const player = wallet ? await rp.account.player.fetch(P.player(wallet)).catch(() => null) : null;
         let myKey = player && !player.clan.equals(PublicKey.default) ? player.clan : null;
         if (wantClan && wallet) {
@@ -267,9 +276,15 @@ export default function OnchainClan() {
         ) : status === 'setup' || status === 'error' ? (
           <ArtCard art={<ClayLoop name="stash" size={110} style={{ borderRadius: 24 }} />} title="Setup required" body={chain.wallet.error ?? 'The wallet could not start on this device.'} />
         ) : status === 'out' ? (
-          <ArtCard art={<ClayLoop name="clubhouse" size={150} style={{ borderRadius: 28 }} />} title="Sign in to see your squad" body="Your squad's chest, its trade votes and its wars live on Solana. Sign in with email or Google; every fee is on Clashy.">
+          <><View style={{ padding: 16, gap: 8, backgroundColor: CARD, borderRadius: 20, marginBottom: 12 }}>
+            <Txt v="h2">Squad war</Txt>
+            <Txt>Two captains stake USDC from their squad chests. Members vote on trades. The squad with the higher return wins the pot.</Txt>
+            <Txt v="label">Live wars</Txt>
+            {publicWars.map(w => <Txt key={w.id}>{w.names} · {w.pot.toFixed(2)} USDC</Txt>)}
+            {!publicWars.length && !loadErr && <Txt v="small">No wars are live right now.</Txt>}
+          </View><ArtCard art={<ClayLoop name="clubhouse" size={150} style={{ borderRadius: 28 }} />} title="Sign in to see your squad" body="Your squad's chest, its trade votes and its wars live on Solana. Sign in with email or Google; every fee is on Clashy.">
             <Btn title="Sign in" kind="white" h={52} onPress={() => chain.wallet.login?.()} />
-          </ArtCard>
+          </ArtCard></>
         ) : !mine ? (
           <ArtCard art={<ClayLoop name="clubhouse" size={150} style={{ borderRadius: 28 }} />}
             title={wantClan ? "You're not in this squad" : 'No squad yet'}

@@ -1,0 +1,89 @@
+{
+  "game": "sniper",
+  "time": "2026-12-03T19:07:48.356Z",
+  "engine": "snipe",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477082406,
+  "status": "closed",
+  "legs": [
+    {
+      "replication": "approximate",
+      "time": "2026-12-03T19:07:17.233Z",
+      "sharedRun": "sniper-leg-1",
+      "engine": "snipe",
+      "durationSeconds": 30,
+      "stakeUsd": 10,
+      "call": {
+        "kind": "perp",
+        "ticker": "SOL",
+        "side": "long",
+        "lev": 1,
+        "gameLev": 1,
+        "why": "buy/sell tap to bell",
+        "approx": true
+      },
+      "venue": "phoenix-perp",
+      "market": "SOL",
+      "side": "long",
+      "notionalUsd": 10,
+      "open": {
+        "signature": "3wK8TkHwQg2pXd6h5Ygs87GyWEM8XCeGJk58qxEkHJzZ8v5TPoV7VbmEtZ1c22SYyWy1c3bCLLtBaJpQFoQEF1U4",
+        "slot": 17,
+        "units": 213779,
+        "time": "2026-12-03T19:07:18.077Z"
+      },
+      "position": {
+        "slot": 17,
+        "markSlot": 17,
+        "lots": "14",
+        "size": 0.14,
+        "entry": 67.64999999999999,
+        "mark": 67.62,
+        "unrealisedPnlUsd": -0.004199999999999093
+      },
+      "close": {
+        "signature": "3QKDvrDcow2DBq5AT7ThVsH2pUmKftqVnEVPK3PPzUcA17tMMEauF3wTE4wfEEh2zKMrqo5memvF5mY3ahqRKLRa",
+        "slot": 122,
+        "units": 210516,
+        "time": "2026-12-03T19:07:48.317Z"
+      },
+      "realisedPnlUsd": -0.049673,
+      "status": "closed",
+      "rpcKind": "fork",
+      "forkedFromSlot": 477082406,
+      "player": "5MDy5qa1wCUEDE4YhMMJD1HcaySifTxEsB13Ja8iu5ai",
+      "bell": "2026-12-03T19:07:48.077Z",
+      "filledNotionalUsd": 9.471,
+      "latestPosition": {
+        "slot": 121,
+        "markSlot": 121,
+        "lots": "14",
+        "size": 0.14,
+        "entry": 67.64999999999999,
+        "mark": 67.62,
+        "unrealisedPnlUsd": -0.004199999999999093
+      },
+      "finalPosition": {
+        "slot": 122,
+        "markSlot": 122,
+        "lots": "0",
+        "size": 0,
+        "entry": null,
+        "mark": 67.59,
+        "unrealisedPnlUsd": 0
+      },
+      "mainnetSimulation": {
+        "at": "2026-12-04T06:03:31.145Z",
+        "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+        "actorFlat": true,
+        "notionalUsd": 10,
+        "lots": "14",
+        "slot": 477266134,
+        "units": 149989,
+        "ok": true,
+        "err": null
+      }
+    }
+  ],
+  "realisedPnlUsd": -0.049673
+}

@@ -1,0 +1,84 @@
+{
+  "game": "leverage-ladder",
+  "time": "2026-12-03T15:02:15.250Z",
+  "sharedRun": "leverage-ladder",
+  "engine": "cashout",
+  "durationSeconds": 240,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "perp",
+    "ticker": "SOL",
+    "side": "long",
+    "lev": 100,
+    "why": "initial leveraged side to the bell",
+    "approx": true
+  },
+  "venue": "phoenix-perp",
+  "market": "SOL",
+  "side": "long",
+  "notionalUsd": 250,
+  "open": {
+    "signature": "3McntVMuuXsGVxkHRCkGar9PR7v7C9iBHEEGy61AxRBG3VyMETqjMn6YfCPEoSSVh7oeHh7iAvGdy1nXCPdYdvVe",
+    "slot": 26,
+    "units": 216065,
+    "time": "2026-12-03T15:02:16.435Z"
+  },
+  "position": {
+    "slot": 26,
+    "markSlot": 26,
+    "lots": "377",
+    "size": 3.77,
+    "entry": 65.91,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.18850000000000477
+  },
+  "close": {
+    "signature": "cDY8T4Wt9JXVCHWAMLC1XxTAx2zPeSWQZ7pd95SW4CzjMujnKzw7sU56qokAXNMncEA9PTAasmzSRUFV6BMcphh",
+    "slot": 862,
+    "units": 210805,
+    "time": "2026-12-03T15:06:16.558Z"
+  },
+  "realisedPnlUsd": -1.47712,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477013883,
+  "player": "B6DhCqtKRC4PCHpk2ArydEwbjr21dieTCf2myGTbybkg",
+  "bell": "2026-12-03T15:06:16.435Z",
+  "filledNotionalUsd": 248.48069999999998,
+  "latestPosition": {
+    "slot": 861,
+    "markSlot": 861,
+    "lots": "377",
+    "size": 3.77,
+    "entry": 65.91,
+    "mark": 65.86,
+    "unrealisedPnlUsd": -0.18850000000000477
+  },
+  "finalPosition": {
+    "slot": 862,
+    "markSlot": 862,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 65.86,
+    "unrealisedPnlUsd": 0
+  },
+  "previousAttempts": [
+    {
+      "time": "2026-12-03T14:57:28.060Z",
+      "attemptedMethod": "fork",
+      "error": "GET [endpoint omitted] failed with HTTP 429\n{\"error\":\"rate_limited\"}"
+    }
+  ],
+  "mainnetSimulation": {
+    "at": "2026-12-04T05:59:46.035Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 250,
+    "lots": "374",
+    "slot": 477265082,
+    "units": 149596,
+    "ok": true,
+    "err": null
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "game": "fx-duel",
+  "replication": "approximate",
+  "time": "2026-12-04T04:34:01.050Z",
+  "sharedRun": "fx-duel",
+  "engine": "updown",
+  "durationSeconds": 120,
+  "stakeUsd": 10,
+  "call": {
+    "kind": "above",
+    "ticker": "EURUSD",
+    "side": "yes",
+    "offsetBps": 0,
+    "why": "direction at the bell"
+  },
+  "venue": "phoenix-perp",
+  "market": "EURUSD",
+  "side": "long",
+  "notionalUsd": 10,
+  "open": {
+    "signature": "4NTZCYp5CuDuWymnvdjgaE87ydBMU1Z4zxp5sy32PA6nLruHNFhmayYZhk4ZxPsCuPBM6Zp8Kg8e9ra9c1p8kYf2",
+    "slot": 12,
+    "units": 189169,
+    "time": "2026-12-04T04:34:01.910Z"
+  },
+  "position": {
+    "slot": 12,
+    "markSlot": 12,
+    "lots": "92",
+    "size": 9.200000000000001,
+    "entry": 1.0818999999999999,
+    "mark": 1.08165,
+    "unrealisedPnlUsd": -0.0022999999999999687
+  },
+  "close": {
+    "signature": "3wZVAo89G3p673AMn18eC9YT1EV61v4ioWaWBBk3oJXRZBa3w7PiFu8oHn5PVHwGxNQn1N4PXS4wuFLHWBnE1RyF",
+    "slot": 430,
+    "units": 178459,
+    "time": "2026-12-04T04:36:02.281Z"
+  },
+  "realisedPnlUsd": -0.014972,
+  "status": "closed",
+  "rpcKind": "fork",
+  "forkedFromSlot": 477241019,
+  "player": "3UFZEz7tN4qcnqp5x6U2J7JFBoec6PRyxYNNqmxRBTW6",
+  "bell": "2026-12-04T04:36:01.910Z",
+  "filledNotionalUsd": 9.953479999999999,
+  "latestPosition": {
+    "slot": 428,
+    "markSlot": 428,
+    "lots": "92",
+    "size": 9.200000000000001,
+    "entry": 1.0818999999999999,
+    "mark": 1.08165,
+    "unrealisedPnlUsd": -0.0022999999999999687
+  },
+  "finalPosition": {
+    "slot": 430,
+    "markSlot": 430,
+    "lots": "0",
+    "size": 0,
+    "entry": null,
+    "mark": 1.08143,
+    "unrealisedPnlUsd": 0
+  },
+  "mainnetSimulation": {
+    "at": "2026-12-04T05:59:26.315Z",
+    "as": "CUJAyyFJrngLFHRcrqihND21gVNj926XDaJskT47T1e3",
+    "actorFlat": true,
+    "notionalUsd": 10,
+    "lots": "92",
+    "slot": 477264990,
+    "units": 82194,
+    "ok": true,
+    "err": null
+  }
+}

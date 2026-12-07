@@ -9,9 +9,9 @@ import { Aside, LinkCard, CardGrid } from '@astrojs/starlight/components';
 Every live game call is a position against Clashy's house desk. The venue router decides which real Solana market
 mirrors that position, or says in plain words why the call stays on paper.
 
-<Aside type="caution" title="Status, Nov 30, 2026">
+<Aside type="caution" title="Status, Dec 3, 2026">
 Clashy runs on Solana devnet with test USDC. Venue orders are built and run through `simulateTransaction` on mainnet
-(nothing is sent), except the Phoenix rehearsal on a local mainnet fork. No real money has been routed yet.
+(nothing is sent), except the Phoenix rehearsal on a local mainnet fork. Jupiter Perps has live API build evidence and awaits mainnet RPC simulation. No real money has been routed yet.
 </Aside>
 
 ## Where the code lives
@@ -19,13 +19,14 @@ Clashy runs on Solana devnet with test USDC. Venue orders are built and run thro
 | File | Role |
 |---|---|
 | `chain/scripts/venues/route.ts` | `routeFor(trade, ctx)`: the rules. Pure, no network |
+| `chain/scripts/venues/jupiter-perps.ts` | Jupiter Perps position lookup, transaction builds and execute relay |
 | `chain/scripts/phoenix/hedge.ts` | `hedgeFor()`: Phoenix sizing (stake × leverage, or a binary's delta) |
 | `chain/markets.json` | The desk's 36 markets, in desk order (a trade's `market` field is the index) |
 | `chain/venues.json` | `spotMints`: SPL mints for the memes Phoenix doesn't list, read from Jupiter's verified token list |
 | `docs/VENUES.md` | The research behind the table, and the venues looked at and not used |
 
 `routeFor` is pure on purpose. The caller passes in Phoenix's live market rows, Pacifica's markets, the spot mints and
-the open Jupiter Prediction rounds. The same function runs in unit tests and inside [the hedger](/trading/the-hedger/).
+the open Jupiter Prediction rounds. For SOL/ETH/BTC perps, `routeWithBook` checks the executable side of the live Phoenix book at the capped size and passes the venue choice to `routeFor`. The same rules run in tests and inside [the hedger](/trading/the-hedger/).
 
 ## The rules
 
@@ -36,11 +37,12 @@ multiplier (`multBps`), strike offset (`offsetBps`), length and market. `routeFo
    cross-margin perp for the coin and the desk has a volatility for it. Otherwise paper.
 2. **"Ends above its start"** (offset 0) on BTC or ETH, 5 or 15 minutes → [Jupiter Prediction](/trading/jupiter-prediction/),
    if a live Up/Down round of the same length opened within 20 seconds of the game round's start.
-3. **Anything Phoenix lists as an active cross-margin perp** → [Phoenix perps](/trading/phoenix-perps/), sized by `hedgeFor`.
-4. **A long on a token Phoenix doesn't list** → [Jupiter spot](/trading/jupiter-spot/): buy the token.
-5. **Everything else Pacifica lists** (meme shorts, gold, silver) → [Pacifica perps](/trading/pacifica/), if the size
+3. **SOL, ETH or BTC perp** → [Jupiter Perps](/trading/jupiter-perps/) when the Phoenix book cannot fill the order or `CLASHY_PERPS_VENUE=jupiter`. An active Phoenix book with enough depth remains the default.
+4. **Anything Phoenix lists as an active cross-margin perp** → [Phoenix perps](/trading/phoenix-perps/), sized by `hedgeFor`.
+5. **A long on a token Phoenix doesn't list** → [Jupiter spot](/trading/jupiter-spot/): buy the token.
+6. **Everything else Pacifica lists** (meme shorts, gold, silver) → [Pacifica perps](/trading/pacifica/), if the size
    clears Pacifica's minimum order (10 USD in the Nov 29 proof).
-6. **Otherwise paper**, with the reason (for example "under Pacifica's 10 USD minimum order").
+7. **Otherwise paper**, with the reason (for example "under Pacifica's 10 USD minimum order").
 
 ```mermaid
 flowchart TD
@@ -48,7 +50,9 @@ flowchart TD
   B -- yes --> C[Phoenix delta hedge]
   B -- no --> D{BTC/ETH above start,<br/>5 or 15 min, on the window?}
   D -- yes --> E[Jupiter Prediction]
-  D -- no --> F{Phoenix cross-margin perp?}
+  D -- no --> M{SOL/ETH/BTC perp and Jupiter selected<br/>or insufficient Phoenix depth?}
+  M -- yes --> N[Jupiter Perps]
+  M -- no --> F{Phoenix cross-margin perp?}
   F -- yes --> G[Phoenix perps]
   F -- no --> H{Long, with a spot mint?}
   H -- yes --> I[Jupiter spot]
@@ -69,7 +73,8 @@ For a perp call. Phoenix's list is read live, so this is the table as of Nov 29,
 
 | Desk markets | Long | Short |
 |---|---|---|
-| SOL, BTC, ETH, AAVE, ADA, AVAX, BNB, DOGE, ENA, HYPE, JUP, LINK, LTC, NEAR, ONDO, RENDER, SUI, TAO, UNI, XRP, ZEC | Phoenix perps | Phoenix perps |
+| SOL, BTC, ETH | Phoenix or Jupiter Perps | Phoenix or Jupiter Perps |
+| AAVE, ADA, AVAX, BNB, DOGE, ENA, HYPE, JUP, LINK, LTC, NEAR, ONDO, RENDER, SUI, TAO, UNI, XRP, ZEC | Phoenix perps | Phoenix perps |
 | BONK, PEPE, SHIB (Phoenix's `kBONK`, `kPEPE`, `kSHIB`), FARTCOIN | Phoenix perps | Phoenix perps |
 | NVDA, TSLA, AAPL, SPY, GOOGL | Phoenix perps | Phoenix perps |
 | WIF, TRUMP, PENGU, USELESS | Jupiter spot (buy the token) | Pacifica perps |
@@ -84,6 +89,11 @@ Jupiter-spot meme can't be mirrored by spot, so it falls through to Pacifica. A 
 cross-margin perp (the four memes, gold, silver) stays on paper, because the delta hedge needs one.
 
 ## Tests
+
+On Dec 3 all eight routing checks passed. The two new checks cover the override for both sides of all three markets,
+capped collateral sizing, unchanged routes for stock and binary calls, and orders inside and beyond live SOL book depth.
+All 18 Jupiter Perps builds passed. The RPC simulations need the VPS. See `chain/evidence/venues-dec03.log`.
+
 
 `chain/tests/venues-route.test.ts` runs the rules against Phoenix's **live** market list and Pacifica's live markets, with
 no mocks. 6/6 pass (Nov 29, commit `50683e4`, see `TESTING.md`):

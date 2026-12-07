@@ -1,7 +1,7 @@
 // What a game is (Nov 20). Every game is one of a handful of engines (a way to play: a call, a race, a cash-out…) set
 // up with its own markets, clock and rules. The catalog (./catalog.ts) lists them; the game screen (app/games/[id])
 // runs the engine. Every game is played with practice money on live prices, against Clashy Bot or on your own.
-import type { PoolKey } from './feed';
+import type { PoolKey } from './pools';
 
 export type EngineId =
   | 'updown' // call up or down on one market; Clashy Bot takes the other side
@@ -39,6 +39,18 @@ export type EngineId =
   | 'timer' // set your exit second before the round; the better exit wins
   | 'freshpool'
   | 'drawline'; // draw the next seconds; touch the real line more than Clashy Bot
+
+export const QUIZ_ENGINES: ReadonlySet<string> = new Set([
+  'rewind', 'whochart', 'mines', 'compare', 'capguess', 'tapgrid', 'sync',
+  'podium', 'bracket', 'bingo', 'candle', 'guess', 'drawline',
+]);
+export const QUIZ_LABEL = 'Practice. No market position.';
+/** Games whose round has no honest single perp position: a tower climbs floors too short for any trade window, and a
+ *  wheel spreads chips on markets the desk cannot quote. Gold Rush's metals are isolated-margin only on Phoenix, so the
+ *  cross-margin trader cannot open them, and Pacifica matches off-chain with no on-chain receipt. They live on the Quiz
+ *  shelf with the practice label. */
+export const PRACTICE_GAMES: ReadonlySet<string> = new Set(['meme-tower', 'stock-tower', 'sky-tower', 'gold-wheel', 'stock-roulette', 'gold-rush']);
+export const isQuiz = (g: { id: string; engine: string }) => QUIZ_ENGINES.has(g.engine) || PRACTICE_GAMES.has(g.id);
 
 export type Category = 'memes' | 'perps' | 'stocks' | 'crypto' | 'party';
 export const CATEGORIES: { key: Category; label: string }[] = [

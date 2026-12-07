@@ -314,7 +314,7 @@ export const TRADE_COINS = TRADE_MARKETS.map((m) => m.sym);
 /** `why` is what the receipt says the trade stands for; `approx` marks a trade that only approximates the game's call
  *  (the game also scores touches or extra moves the program can't); `secs` overrides the round length (for games whose
  *  first call has its own clock). */
-type Common = { ticker: string; why: string; approx?: boolean; secs?: number };
+type Common = { ticker: string; why: string; gameLev?: number; approx?: boolean; secs?: number };
 export type PerpCall = Common & { kind: 'perp'; side: 'long' | 'short'; lev: number };
 export type AboveCall = Common & { kind: 'above'; side: 'yes' | 'no'; offsetBps: number };
 export type InsideCall = Common & { kind: 'inside'; side: 'yes' | 'no'; bandBps: number };
@@ -410,8 +410,8 @@ export function quote(call: TradeCall, stake: number, lenSecs: number, desk: Des
 }
 
 /** Helpers engines use to state their call. */
-type Opts = { approx?: boolean; secs?: number };
-export const perp = (ticker: string, side: 'long' | 'short', lev: number, why: string, o: Opts = {}): PerpCall => ({ kind: 'perp', ticker, side, lev: Math.max(1, Math.min(MAX_LEV, Math.round(lev))), why, ...o });
+type Opts = { gameLev?: number; approx?: boolean; secs?: number };
+export const perp = (ticker: string, side: 'long' | 'short', lev: number, why: string, o: Opts = {}): PerpCall => ({ kind: 'perp', ticker, side, lev: Math.max(1, Math.min(MAX_LEV, Math.round(lev))), gameLev: lev, why, ...o });
 export const above = (ticker: string, side: 'yes' | 'no', offsetBps: number, why: string, o: Opts = {}): AboveCall => ({ kind: 'above', ticker, side, offsetBps: Math.round(offsetBps), why, ...o });
 export const inside = (ticker: string, side: 'yes' | 'no', bandBps: number, why: string, o: Opts = {}): InsideCall => ({ kind: 'inside', ticker, side, bandBps: Math.max(1, Math.round(bandBps)), why, ...o });
 export const noTrade = (why: string): NoTrade => ({ kind: 'none', why });

@@ -13,6 +13,7 @@ mkdir -p .phoenix-run .phoenix
 node_modules/.bin/esbuild scripts/phoenix-hedger.ts --bundle --platform=node --format=esm --packages=external --outfile=.phoenix-run/hedger.mjs --log-level=warning
 node_modules/.bin/esbuild tests/venues-e2e.test.ts --bundle --platform=node --format=esm --packages=external --outfile=.phoenix-run/venues-e2e.test.mjs --log-level=warning
 [ -n "${KEEP_JOURNAL:-}" ] || mv -f .phoenix/hedges.json ".phoenix/hedges-$(date +%s).json" 2>/dev/null || true
+: "${CLASHY_PHOENIX_SIM_AS:?Setup required: CLASHY_PHOENIX_SIM_AS (a funded public Phoenix trader, the simulation stand-in)}"
 CLASHY_PHOENIX_MODE=simulate node .phoenix-run/hedger.mjs > .phoenix-run/hedger-devnet.log 2>&1 &
 HEDGER=$!
 trap 'kill $HEDGER 2>/dev/null || true' EXIT

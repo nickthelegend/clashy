@@ -1,0 +1,356 @@
+== 2026-12-05T18:37:18Z devnet, program FQKy8f… (deployed bytes match target/deploy/clashy.so sha256 51d4259745ec)
+▶ game trades
+  ✖ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (2299.710292ms)
+  ✖ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (1972.573083ms)
+  ✖ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (1697.086041ms)
+  ✖ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1119.514ms)
+  ✖ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1361.798791ms)
+  ✖ the admin can take free USDC out of the house; nobody else can, and never more than it holds (945.81775ms)
+✖ game trades (39229.620875ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47554.046458
+
+✖ failing tests:
+
+test at tests/trades.test.ts:1:5414
+✖ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (2299.710292ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: owner does not match",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async mintTo (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/mintTo.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:236:3)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:125:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: owner does not match', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4' ]
+  }
+
+test at tests/trades.test.ts:1:6897
+✖ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (1972.573083ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: owner does not match",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async mintTo (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/mintTo.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:236:3)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:149:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: owner does not match', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4' ]
+  }
+
+test at tests/trades.test.ts:1:7756
+✖ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (1697.086041ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: owner does not match",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async mintTo (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/mintTo.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:236:3)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:165:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: owner does not match', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4' ]
+  }
+
+test at tests/trades.test.ts:1:8589
+✖ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1119.514ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: owner does not match",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async mintTo (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/mintTo.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:236:3)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:180:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: owner does not match', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4' ]
+  }
+
+test at tests/trades.test.ts:1:9990
+✖ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1361.798791ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: owner does not match",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async mintTo (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/mintTo.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:236:3)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:201:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: owner does not match', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4' ]
+  }
+
+test at tests/trades.test.ts:1:10626
+✖ the admin can take free USDC out of the house; nobody else can, and never more than it holds (945.81775ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: owner does not match",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async mintTo (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/mintTo.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:236:3)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:210:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: owner does not match', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 234 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x4' ]
+  }
+== 2026-12-05T18:38:48Z rerun: players funded from the admin key (CLASHY_TEST_USDC_FROM); the earlier run's local faucet key is no longer the test-USDC mint authority
+  perp SOL 10x long: entry 5602729457 exit 5608721259 pnl 106 bps payout 5051410 fee 1590 (magic action)
+▶ game trades
+  ✔ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (49480.746916ms)
+  ✖ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (3837.252292ms)
+  ✖ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (1181.690416ms)
+  ✖ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1313.807708ms)
+  ✖ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1159.803542ms)
+  ✖ the admin can take free USDC out of the house; nobody else can, and never more than it holds (1441.858583ms)
+✖ game trades (84122.655708ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91146.192875
+
+✖ failing tests:
+
+test at tests/trades.test.ts:1:6897
+✖ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (3837.252292ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async transfer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/transfer.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:233:5)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:149:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+  }
+
+test at tests/trades.test.ts:1:7756
+✖ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (1181.690416ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async transfer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/transfer.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:233:5)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:165:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+  }
+
+test at tests/trades.test.ts:1:8589
+✖ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1313.807708ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async transfer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/transfer.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:233:5)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:180:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+  }
+
+test at tests/trades.test.ts:1:9990
+✖ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1159.803542ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async transfer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/transfer.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:233:5)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:201:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+  }
+
+test at tests/trades.test.ts:1:10626
+✖ the admin can take free USDC out of the house; nobody else can, and never more than it holds (1441.858583ms)
+  Error: Simulation failed. 
+  Message: Transaction simulation failed. 
+  Logs: 
+  [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]",
+    "Program log: Error: insufficient funds",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1"
+  ]. 
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+      at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+      at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+      at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+      at async transfer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/spl-token/src/actions/transfer.ts:39:12)
+      at async giveUsdc (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:233:5)
+      at async usdcPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/common.ts:243:3)
+      at async newPlayer (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:69:14)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/trades.test.ts:210:15) {
+    signature: '',
+    transactionMessage: 'Transaction simulation failed',
+    transactionLogs: [ 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [1]', 'Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 181 of 200000 compute units', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1' ]
+  }
+== 2026-12-05T18:41:13Z rerun 3: the admin's test-USDC bank ran dry after the perp test (100 per player); refilled with withdraw_house 800 (tx 5rfyU6XX…, scripts/house-to-admin.ts), full suite again
+  perp SOL 10x long: entry 5611529680 exit 5610996605 pnl -9 bps payout 4995500 fee 0 (magic action)
+▶ game trades
+  ✔ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (24755.491208ms)
+  above-no SOL: strike 5608721655 exit 5612195592 payout 0 (magic action)
+  ✔ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (21390.806584ms)
+  inside BTC ±10 bps: [4348576951753, 4357282811516] exit 4352608500000 payout 7103500 (magic action)
+  ✔ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (25514.306792ms)
+  ✔ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (6731.825917ms)
+  ✔ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (5501.717125ms)
+  ✔ the admin can take free USDC out of the house; nobody else can, and never more than it holds (6990.24575ms)
+✔ game trades (104387.608125ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110269.167041

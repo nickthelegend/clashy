@@ -2,8 +2,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, type VenueMarket, type VenueQuote } from '@/chain/venues';
 import { getFeatured, getGameQuotes, type FeaturedCoin } from '@/data/coingecko';
-import { POOLS } from './market-pools';
-export { POOLS } from './market-pools';
+import { POOLS, poolOf, type PoolKey } from './pools';
 
 export type Tick = { t: number; p: number };
 export type Mark = { p: number; t: number; ch24?: number };
@@ -182,9 +181,7 @@ export function nameOf(info: Map<string, Info> | null, sym: string) {
 export const tickerOf = (sym: string) => featuredByKey.get(sym)?.symbol ?? (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
 
 const stockSymbols = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
-export type PoolKey = keyof typeof POOLS;
-/** The symbols of a game's pool: pool names, exact symbols, or a mix. */
-export const poolOf = (k: PoolKey | readonly string[]): string[] => (typeof k === 'string' ? [...POOLS[k]] : [...new Set(k.flatMap((x) => (x in POOLS ? [...POOLS[x as PoolKey]] : [x])))]);
+export { POOLS, poolOf, fallbackSigma, type PoolKey } from './pools';
 
 /** Symbols in the pool that have a fresh price right now, so a game never rolls a market that isn't answering. */
 export function useLivePool(keys: PoolKey | PoolKey[] | readonly string[]) {
@@ -193,15 +190,3 @@ export function useLivePool(keys: PoolKey | PoolKey[] | readonly string[]) {
   const pool = keys === 'trending' ? (f.featured() ?? []).map((c) => featureKey(c.id)) : list;
   return pool.filter((s) => f.fresh(s));
 }
-
-/** A sensible volatility (per √second) before a market has ten minutes of ticks: majors calmest, memecoins wildest. */
-export function fallbackSigma(sym: string) {
-  const inP = (k: PoolKey) => (POOLS[k] as readonly string[]).includes(sym);
-  if (inP('memes')) return 3e-4;
-  if (inP('alts')) return 1.6e-4;
-  if (inP('stocks') || inP('indexes')) return 1e-4;
-  if (inP('commodities')) return 6e-5;
-  if (inP('fx')) return 3e-5;
-  return 9e-5;
-}
-

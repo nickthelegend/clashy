@@ -117,7 +117,7 @@ export default function Squads() {
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
       <View style={[{ flex: 1, flexDirection: 'row' }, col]}>
         {/* rail: every squad I'm in, then discover and create */}
-        <View style={{ width: RAIL, backgroundColor: '#07070A', borderRightWidth: 1, borderRightColor: '#16161C' }}>
+        {me ? <View style={{ width: RAIL, backgroundColor: '#07070A', borderRightWidth: 1, borderRightColor: '#16161C' }}>
           <ScrollView contentContainerStyle={{ alignItems: 'center', paddingTop: 10, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
             <TourTarget id="squads-rail" style={{ alignItems: 'center', alignSelf: 'stretch' }}>
             {loading ? [0, 1].map((i) => <Bone key={i} w={48} h={48} r={24} style={{ marginVertical: 3 }} />) : null}
@@ -129,7 +129,7 @@ export default function Squads() {
             <RailButton glyph="+" label="Start a squad" onPress={() => (me ? setCreating(true) : wallet.login?.())} />
             </TourTarget>
           </ScrollView>
-        </View>
+        </View> : null}
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
           {loading ? (

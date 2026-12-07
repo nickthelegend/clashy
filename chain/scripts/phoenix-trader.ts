@@ -14,17 +14,27 @@
  * Every transaction is simulated on mainnet first and not sent if the simulation fails.
  */
 import { existsSync } from 'node:fs';
-import { Connection } from '@solana/web3.js';
-import { loadKeypair } from '../tests/common.ts';
+import { PublicKey } from '@solana/web3.js';
 import * as phx from './phoenix/venue.ts';
 
 const [cmd, amount] = process.argv.slice(2);
 const rpc = process.env.CLASHY_PHOENIX_RPC;
 const file = process.env.CLASHY_PHOENIX_TRADER;
 if (!rpc) throw new Error('Setup required: CLASHY_PHOENIX_RPC (a Solana mainnet RPC)');
-if (!file || !existsSync(file)) throw new Error('Setup required: CLASHY_PHOENIX_TRADER (the trader keypair file; make one with solana-keygen new --no-bip39-passphrase -o <file>)');
-const conn = new Connection(rpc, 'confirmed');
+const conn = phx.mainnetConnection(rpc);
 if ((await conn.getGenesisHash()) !== phx.MAINNET_GENESIS) throw new Error('CLASHY_PHOENIX_RPC is not a mainnet RPC');
+if (process.argv[4] === '--unsigned') {
+  if (cmd !== 'builder') throw new Error('Unsigned usage: builder <bps> --unsigned <public address>');
+  const payer = new PublicKey(process.argv[5]);
+  const ix = await phx.registerBuilder(payer.toBase58(), Number(amount));
+  const { tx } = await phx.transaction(conn, payer, [ix], { cuLimit: 600_000 });
+  const sim = await phx.simulate(conn, tx);
+  if (!sim.ok) throw new Error('Builder simulation failed: ' + JSON.stringify(sim.err));
+  console.log(JSON.stringify({ tx: Buffer.from(tx.serialize()).toString('base64'), simulation: { ok: true, slot: sim.slot, units: sim.unitsConsumed }, builder: payer.toBase58(), feeBps: Number(amount) }));
+  process.exit(0);
+}
+if (!file || !existsSync(file)) throw new Error('Setup required: CLASHY_PHOENIX_TRADER (the trader keypair file; make one with solana-keygen new --no-bip39-passphrase -o <file>)');
+const { loadKeypair } = await import('../tests/common.ts');
 const trader = loadKeypair(file);
 const me = trader.publicKey.toBase58();
 

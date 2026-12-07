@@ -5,7 +5,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { Pressable, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
-import { C, F, FONT, R, fmtPct } from './tokens';
+import { C, DISC, F, FONT, R, fmtPct } from './tokens';
 import { Scrub, fmtNum, fmtWhen } from './scrub';
 /** "+0.42%" from a reference value. */
 const signedMove = (v: number, ref: number) => { const p = ref ? (v / ref - 1) * 100 : 0; return `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(2)}%`; };
@@ -125,11 +125,27 @@ export const Chips = <K extends string>({ items, value, onChange, light }: { ite
 
 /* ---------- avatars & token art ---------- */
 const AV = [['#5B6CFF', '#C9D0FF'], ['#F0468C', '#FFC1DA'], ['#FFB547', '#FFE3B0'], ['#30D158', '#B9F2CC'], ['#8E7BFF', '#E6DCFF']];
+/** A player with no NFT picture: a disc in a colour picked from their wallet address, with their name's first letter. */
+export const InitialsDisc = ({ seed, label, size = 40, style }: { seed?: string; label?: string; size?: number; style?: StyleProp<ViewStyle> }) => {
+  const ch = (label?.replace(/[^a-z0-9]/gi, '')[0] ?? seed?.[0] ?? '').toUpperCase();
+  return (
+    <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: seed ? DISC[hash(seed) % DISC.length] : C.s2, alignItems: 'center', justifyContent: 'center' }, style]}>
+      {seed && ch ? <Text style={{ ...FONT.bold, fontSize: Math.max(8, size * 0.42), lineHeight: Math.max(10, size * 0.5), color: C.onBrand }} allowFontScaling={false}>{ch}</Text> : null}
+    </View>
+  );
+};
+/** An NFT picture in a circle; the initials disc while there is none or if the image won't load. */
+export function PfpImage({ uri, seed, label, size = 40 }: { uri?: string | null; seed?: string; label?: string; size?: number }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!uri || failed === uri) return <InitialsDisc seed={seed} label={label} size={size} />;
+  return <Image source={{ uri }} recyclingKey={uri} onError={() => setFailed(uri)} accessibilityIgnoresInvertColors
+    style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.s2 }} contentFit="cover" transition={120} />;
+}
 export const Avatar = ({ name, size = 38, uri, ring, sticker = true }: { name: string; size?: number; uri?: string; ring?: string; sticker?: boolean }) => {
   const i = [...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AV.length;
   const border = ring ? { borderWidth: 2.5, borderColor: ring } : null;
   if (uri) return <Image source={{ uri }} style={[{ width: size, height: size, borderRadius: size / 2 }, border]} contentFit="cover" />;
-  if (sticker) return <Image source={stickerFor(name)} style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#000' }, border]} contentFit="cover" />;
+  if (sticker) return <InitialsDisc seed={name} label={name} size={size} style={border} />;
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: AV[i][0], alignItems: 'center', justifyContent: 'center' }, border]}>
       <Text style={{ ...FONT.bold, fontSize: size * 0.36, color: '#07071A' }}>{name.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase()}</Text>
@@ -290,25 +306,6 @@ export const ART = {
   onboarding: require('../../assets/art/onboarding.webp'),
   matchmaking: require('../../assets/art/matchmaking.webp'),
 };
-/** Sticker sets. Same filenames as assets/mobile, so a new art pass upgrades the whole app on re-copy. */
-export const AVATARS = [
-  require('../../assets/art/avatar-racer.webp'), require('../../assets/art/avatar-hood.webp'),
-  require('../../assets/art/avatar-bot.webp'), require('../../assets/art/avatar-gladiator.webp'),
-  require('../../assets/art/avatar-cat.webp'), require('../../assets/art/avatar-shark.webp'),
-  require('../../assets/art/avatar-bull.webp'), require('../../assets/art/avatar-ghost.webp'),
-  require('../../assets/art/avatar-nova.webp'),
-  require('../../assets/art/avatar-beanie.webp'),
-  require('../../assets/art/avatar-punk.webp'),
-  require('../../assets/art/avatar-panda.webp'),
-  require('../../assets/art/avatar-alien.webp'),
-  require('../../assets/art/avatar-monkey.webp'),
-  require('../../assets/art/avatar-wizard.webp'),
-  require('../../assets/art/avatar-dog.webp'),
-  require('../../assets/art/avatar-cyborg.webp'),
-  require('../../assets/art/avatar-dragon.webp'),
-  require('../../assets/art/avatar-skater.webp'),
-  require('../../assets/art/avatar-tiger.webp'),
-];
 /** Rank tiers, lowest first. */
 /** Ten ranked tiers with degen names, each with its own clay emblem (rank-1 … rank-10). Points needed to reach each tier. */
 export const RANKS: { n: number; key: string; label: string; pts: number; color: string; src: number }[] = [
@@ -346,8 +343,6 @@ export const BADGES: { key: string; label: string; src: number }[] = [
   { key: 'giant-slayer', label: 'Giant slayer', src: require('../../assets/art/badge-giant-slayer.webp') },
 ];
 const hash = (s: string) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
-/** Every player gets a default sticker avatar picked from their name; a real profile picture overrides it. */
-export const stickerFor = (name: string) => AVATARS[hash(name) % AVATARS.length];
 export const crestFor = (name: string) => CRESTS[hash(name) % CRESTS.length];
 /** Sticker art has real transparency, so it sits straight on any surface. */
 export const Art = ({ src, size = 96, radius = 18 }: { src: number; size?: number; radius?: number }) => (
@@ -429,18 +424,18 @@ const smooth = (pts: [number, number][]) => {
 };
 /** Price chart for games: real history plus live ticks, a smoothed line, at least ±minSpan of range so quiet markets
  *  don't look like stairs, an optional reference line (e.g. a round's start price), and a pulsing live dot. */
-export const LiveChart = ({ data, w, h = 240, refLine, refLabel, minSpan = 0.0008, color = C.brand, times, fmt = fmtNum }: { data: number[]; w: number; h?: number; refLine?: number; refLabel?: string; minSpan?: number; color?: string; /** ms per point, for the crosshair's time */ times?: number[]; fmt?: (v: number) => string }) => {
+export const LiveChart = ({ data, w, h = 240, refLine, refLabel, minSpan = 0.0008, color = C.brand, times, hidden = false, fmt = fmtNum }: { hidden?: boolean; data: number[]; w: number; h?: number; refLine?: number; refLabel?: string; minSpan?: number; color?: string; /** ms per point, for the crosshair's time */ times?: number[]; fmt?: (v: number) => string }) => {
   const pulse = useSharedValue(1);
   useEffect(() => { pulse.value = withRepeat(withTiming(2.4, { duration: 1100 }), -1, false); }, [pulse]);
   const ring = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }], opacity: 1.4 - pulse.value / 2 }));
-  if (data.length < 2) return <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}><Txt v="small">Loading price…</Txt></View>;
+  if (!data.length) return <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}><Txt v="small">Loading price…</Txt></View>;
   const last = data[data.length - 1];
   let lo = Math.min(...data, refLine ?? Infinity), hi = Math.max(...data, refLine ?? -Infinity);
   const need = last * minSpan;
   if (hi - lo < need) { const mid = (hi + lo) / 2; lo = mid - need / 2; hi = mid + need / 2; }
   const pad = (hi - lo) * 0.14; lo -= pad; hi += pad;
-  const R_ = 74; // right gutter for the price tag
-  const X = (i: number) => 4 + (i / (data.length - 1)) * (w - R_);
+  const R_ = hidden ? 8 : 74; // right gutter for the price tag
+  const X = (i: number) => 4 + (i / Math.max(1, data.length - 1)) * (w - R_);
   const Y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (h - 16);
   const pts = data.map((v, i) => [X(i), Y(v)] as [number, number]);
   const d = smooth(pts);
@@ -460,12 +455,12 @@ export const LiveChart = ({ data, w, h = 240, refLine, refLabel, minSpan = 0.000
       </Svg>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ex - 6, top: ey - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: lc }, ring]} />
       <View pointerEvents="none" style={{ position: 'absolute', left: ex - 5, top: ey - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: lc, borderWidth: 2, borderColor: '#000' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
+      {!hidden && <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
         <Text style={{ ...FONT.bold, fontSize: 11, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
-      </View>
+      </View>}
       {refLine !== undefined && refLabel ? <Text style={{ position: 'absolute', left: 8, top: Math.max(2, Y(refLine) - 18), ...FONT.semi, fontSize: 10.5, color: C.brandSoft }}>{refLabel}</Text> : null}
       <Scrub w={w} h={h} n={data.length} xAt={X} yAt={(i) => Y(data[i])} color={lc}
-        label={(i) => ({ value: fmt(data[i]), sub: [`${signedMove(data[i], refLine ?? data[0])} ${refLine !== undefined ? 'from entry' : 'from the start'}`, times?.[i] ? fmtWhen(times[i]) : null].filter(Boolean).join(' · ') })} />
+        label={(i) => ({ value: hidden ? signedMove(data[i], refLine ?? data[0]) : fmt(data[i]), sub: [`${signedMove(data[i], refLine ?? data[0])} ${refLine !== undefined ? 'from entry' : 'from the start'}`, times?.[i] ? fmtWhen(times[i]) : null].filter(Boolean).join(' · ') })} />
     </View>
   );
 };
