@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DELIVERY_MS, QUIET_MS, bellPrice } from '../src/games/kit/round.ts';
+import { DELIVERY_MS, QUIET_MS, bellPrice, bellPrices, captureAt, inBell, refundDue } from '../src/games/kit/round.ts';
 
 // The app's own feed, held in memory: the ticks a round has received so far, each with its source time.
 function game(ticks: { t: number; p: number }[]) {
@@ -27,4 +27,22 @@ test('no bell price: the round is refunded once the delivery wait is over', () =
   assert.equal(bellPrice(game([{ t: late - 5_000, p: 1 }]), 'X', late), 'quiet');
   const early = Date.now() + 10_000;
   assert.equal(bellPrice(game([]), 'X', early), 'wait');
+});
+
+test('captureAt and bellPrices keep only prices stamped inside the bell window', () => {
+  const at = 1_000_000;
+  assert.equal(inBell(at, at), true);
+  assert.equal(inBell(at + QUIET_MS, at), true);
+  assert.equal(inBell(at + QUIET_MS + 1, at), false);
+  assert.equal(inBell(at - 1, at), false);
+  assert.equal(refundDue(at, at + QUIET_MS + DELIVERY_MS), false);
+  assert.equal(refundDue(at, at + QUIET_MS + DELIVERY_MS + 1), true);
+  const marks: Record<string, { t: number; p: number }> = { A: { t: at + 40_000, p: 2 }, B: { t: at + QUIET_MS + 5_000, p: 3 } };
+  const feed = { mark: (s: string) => marks[s] } as unknown as Parameters<typeof captureAt>[1];
+  const store = new Map();
+  assert.equal(captureAt(store, feed, ['A', 'B'], at), false);
+  assert.deepEqual([...store.keys()], ['A']);
+  const ref = { current: {} as Record<string, number> };
+  assert.equal(bellPrices({ feed } as unknown as Parameters<typeof bellPrices>[0], ['A', 'B'], at, ref), null);
+  assert.deepEqual(ref.current, { A: 2 });
 });

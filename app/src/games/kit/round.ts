@@ -20,6 +20,10 @@ export const QUIET_MS = 90_000;
 /** How long a price stamped inside that window can take to reach the app: the server's CoinGecko cache (up to 45 s)
  *  plus the app's 10 s poll. A game waits this much longer before refunding, so a valid bell price is not missed. */
 export const DELIVERY_MS = 60_000;
+/** A price time counts for a bell at `at` when it is stamped at the bell or within QUIET_MS after it. */
+export const inBell = (t: number, at: number) => t >= at && t <= at + QUIET_MS;
+/** Refund a round whose bell price never came: none stamped within QUIET_MS, after waiting DELIVERY_MS for delivery. */
+export const refundDue = (at: number, now = Date.now()) => now > at + QUIET_MS + DELIVERY_MS;
 /** The first live price at or after `endsAt`: 'wait' until it comes, 'quiet' when none was stamped within QUIET_MS of
  *  the bell. A price stamped in time can reach the app up to DELIVERY_MS later, so the wait runs that much longer. */
 export function bellPrice(g: GameApi, sym: string, endsAt: number): Tick | 'wait' | 'quiet' {
@@ -27,16 +31,17 @@ export function bellPrice(g: GameApi, sym: string, endsAt: number): Tick | 'wait
   if (now < endsAt) return 'wait';
   const m = g.feed.mark(sym);
   const first = g.feed.since(sym, endsAt)[0] ?? (m && m.t >= endsAt ? { t: m.t, p: m.p } : undefined);
-  if (first) return first.t <= endsAt + QUIET_MS ? first : 'quiet';
-  return now > endsAt + QUIET_MS + DELIVERY_MS ? 'quiet' : 'wait';
+  if (first) return inBell(first.t, endsAt) ? first : 'quiet';
+  return refundDue(endsAt, now) ? 'quiet' : 'wait';
 }
 
-/** Keeps the first price at or after `at` for each symbol in `ref` as it arrives; returns them once every one is in. */
+/** Keeps the first price stamped at or within QUIET_MS after `at` for each symbol in `ref` as it arrives; returns them
+ *  once every one is in. */
 export function bellPrices(g: GameApi, syms: readonly string[], at: number, ref: { current: Record<string, number> }) {
   for (const s of syms) {
     if (ref.current[s] !== undefined) continue;
     const m = g.feed.mark(s);
-    if (m && m.t >= at) ref.current[s] = m.p;
+    if (m && inBell(m.t, at)) ref.current[s] = m.p;
   }
   return syms.every((s) => ref.current[s] !== undefined) ? { ...ref.current } : null;
 }
@@ -60,14 +65,14 @@ export function readEntries(feed: Feed, syms: readonly string[]): { ok: true; at
 }
 
 /**
- * Keeps each symbol's first price at or after `t` (the feed re-renders on every poll, so calling this on every render
+ * Keeps each symbol's first price stamped at or within QUIET_MS after `t` (the feed re-renders on every poll, so calling this on every render
  * catches the first poll after the moment). True once every symbol has one.
  */
 export function captureAt(store: Map<string, Tick>, feed: Feed, syms: readonly string[], t: number) {
   for (const s of syms) {
     if (store.has(s)) continue;
     const m = feed.mark(s);
-    if (m && m.t >= t) store.set(s, { t: m.t, p: m.p });
+    if (m && inBell(m.t, t)) store.set(s, { t: m.t, p: m.p });
   }
   return syms.every((s) => store.has(s));
 }
