@@ -12,7 +12,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { QUIET_MS, BotSays, Clock, Go, Logo, Note, Panel, Pill, Tag, Waiting, captureAt, fmtPx, readEntries, rollMarkets, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
+import { refundDue, BotSays, Clock, Go, Logo, Note, Panel, Pill, Tag, Waiting, captureAt, fmtPx, readEntries, rollMarkets, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
 import { signedPct } from '../odds';
 
 type Slot = string | null;
@@ -108,7 +108,7 @@ export default function Bracket({ g }: { g: GameApi }) {
       if (mine === theirs) g.end(1, `${mine} right calls each. Push.`, lines);
       else if (mine > theirs) g.end(2, `${mine} right calls to Clashy Bot's ${theirs}. ${tickerOf(champ)} took the bracket.`, lines);
       else g.end(0, `Clashy Bot called ${theirs} to your ${mine}. ${tickerOf(champ)} took the bracket.`, lines);
-    } else if (now > endsAt + QUIET_MS) {
+    } else if (refundDue(endsAt, now)) {
       settled.current = true;
       const miss = syms.find((s) => !bell.current.has(s))!;
       g.abandon(`No live ${tickerOf(miss)} price came in at the bell, so your stake is back.`);
