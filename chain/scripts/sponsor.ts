@@ -13,6 +13,8 @@
 //   - with CLASHY_PRIVY_APP_SECRET set (chain/.env, gitignored): a valid Privy access token, and every wallet that signs
 //     the transaction must be one of that Privy user's wallets. Off the local stack this is required; locally, a request
 //     without a token is still served so device test wallets (automated browser tests) keep working.
+// Long Tail edition (Dec 2026): it also pays the fee of a round receipt, an SPL Memo signed by the player alone whose
+// text is a Clashy receipt (JSON with app "clashy", v 1, at most 400 bytes), on devnet or the local stack, never mainnet.
 // Besides game actions it pays for one plain-money move: sending USDC out of the player's own USDC account
 // (TransferChecked on the USDC mint, signed by the player), so a USDC-only wallet can always withdraw.
 // On the local stack it also runs a test-USDC faucet (the local mint authority is the local admin key).
@@ -72,6 +74,18 @@ const ER_IXS = new Set(['start_duel', 'check_duel', 'void_duel', 'start_tourname
   'start_duel_cranked', 'start_tournament_cranked', 'lock_pick', 'start_private_duel', 'abandon_private_duel', 'lock_pick_session', 'call_round_session',
   'start_trade', 'check_trade', 'void_trade']);
 const SPONSOR_SLOTS = new Set(['payer', 'rent_payer']);
+/** Round receipts: SPL Memo v2. A memo creates no account, so the sponsor pays only the signature fee. */
+export const MEMO_PROGRAM = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
+const MAX_MEMO_BYTES = 400;
+function vetReceipt(ix: Transaction['instructions'][number], layer: Layer, me: PublicKey) {
+  if (IS_MAINNET) throw new Refused('round receipts are written on devnet only');
+  if (layer !== 'base') throw new Refused('round receipts are written on Solana');
+  if (ix.keys.length !== 1 || !ix.keys[0]!.isSigner || ix.keys[0]!.pubkey.equals(me)) throw new Refused('a round receipt is signed by the player alone');
+  if (ix.data.length === 0 || ix.data.length > MAX_MEMO_BYTES) throw new Refused(`a round receipt is 1 to ${MAX_MEMO_BYTES} bytes`);
+  let body: { app?: unknown; v?: unknown };
+  try { body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(ix.data)); } catch { throw new Refused('a round receipt is JSON'); }
+  if (body?.app !== 'clashy' || body.v !== 1) throw new Refused('only Clashy round receipts');
+}
 const PRIVY = process.env.CLASHY_PRIVY_APP_ID && process.env.CLASHY_PRIVY_APP_SECRET
   ? new PrivyClient(process.env.CLASHY_PRIVY_APP_ID, process.env.CLASHY_PRIVY_APP_SECRET) : null;
 /** Devnet test mode for automated browser tests with a device test wallet: no Privy sign-in, loopback only. It can
@@ -157,6 +171,11 @@ export function vet(tx: Transaction, layer: Layer): string[] {
       creates.push('create_session');
       continue;
     }
+    if (ix.programId.equals(MEMO_PROGRAM)) {
+      vetReceipt(ix, layer, me);
+      creates.push('round_receipt');
+      continue;
+    }
     if (!ix.programId.equals(programId)) throw new Refused(`program ${ix.programId.toBase58()} is not sponsored`);
     const def = byDisc.get(ix.data.subarray(0, 8).toString('hex'));
     if (!def || !PLAYER_IXS.has(def.name)) throw new Refused(`instruction ${def?.name ?? 'unknown'} is not sponsored`);
@@ -209,8 +228,9 @@ function limit(wallets: string[]) {
   }
 }
 
-/** Daily caps per player on what makes the sponsor pay lasting rent (audit H1/C2): new squads, channels, token accounts. */
-const QUOTA: Record<string, number> = { create_clan: 2, open_channel: 8, ata: 6, create_session: 24 };
+/** Daily caps per player on what makes the sponsor pay lasting rent (audit H1/C2): new squads, channels, token accounts;
+ *  and on round receipts, which cost only a fee each. */
+const QUOTA: Record<string, number> = { create_clan: 2, open_channel: 8, ata: 6, create_session: 24, round_receipt: 300 };
 const quotas = new Map<string, { day: number; n: Record<string, number> }>();
 function quota(who: string, names: string[], tx: Transaction) {
   const day = Math.floor(Date.now() / 86_400_000);
