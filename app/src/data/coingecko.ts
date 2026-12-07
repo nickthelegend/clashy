@@ -25,5 +25,7 @@ async function read<T>(resource: string): Promise<T> {
 
 export const getGameQuotes = () => read<Record<string, GeckoQuote & { id: string }>>('quotes');
 export const getFeatured = () => read<FeaturedCoin[]>('featured');
-export const getSolanaPools = () => read<{ fresh: GeckoPool[]; top: GeckoPool[] }>('pools');
+/** `source` names who served the pool data: CoinGecko's onchain API (with a key) or GeckoTerminal (keyless). */
+export type PoolSource = 'CoinGecko' | 'GeckoTerminal by CoinGecko';
+export const getSolanaPools = () => read<{ fresh: GeckoPool[]; top: GeckoPool[]; source: PoolSource }>('pools');
 export const getPoolCandles = (address: string) => read<GeckoCandle[]>('candles/' + encodeURIComponent(address));
