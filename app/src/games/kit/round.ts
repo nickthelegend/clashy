@@ -46,9 +46,11 @@ export function bellPrices(g: GameApi, syms: readonly string[], at: number, ref:
   return syms.every((s) => ref.current[s] !== undefined) ? { ...ref.current } : null;
 }
 
-/** A round's prices in order: the entry, every tick after it, and (once it has come) the bell's price, nothing later. */
-export function roundPath(g: GameApi, sym: string, entry: Tick, bell?: Tick): Tick[] {
-  const out = [entry, ...g.feed.since(sym, entry.t + 1).filter((x) => !bell || x.t <= bell.t)];
+/** A round's prices in order: the entry, every tick after it, and (once it has come) the bell's price, nothing later.
+ *  Before a bell price has come, `until` (the bell time) keeps out prices stamped after the bell. */
+export function roundPath(g: GameApi, sym: string, entry: Tick, bell?: Tick, until = Infinity): Tick[] {
+  const last = bell ? bell.t : until;
+  const out = [entry, ...g.feed.since(sym, entry.t + 1).filter((x) => x.t <= last)];
   if (bell && out[out.length - 1]!.t < bell.t) out.push(bell);
   return out;
 }

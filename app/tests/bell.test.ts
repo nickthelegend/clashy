@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DELIVERY_MS, QUIET_MS, bellPrice, bellPrices, captureAt, inBell, refundDue } from '../src/games/kit/round.ts';
+import { DELIVERY_MS, QUIET_MS, bellPrice, bellPrices, captureAt, inBell, refundDue, roundPath } from '../src/games/kit/round.ts';
 
 // The app's own feed, held in memory: the ticks a round has received so far, each with its source time.
 function game(ticks: { t: number; p: number }[]) {
@@ -45,4 +45,14 @@ test('captureAt and bellPrices keep only prices stamped inside the bell window',
   const ref = { current: {} as Record<string, number> };
   assert.equal(bellPrices({ feed } as unknown as Parameters<typeof bellPrices>[0], ['A', 'B'], at, ref), null);
   assert.deepEqual(ref.current, { A: 2 });
+});
+
+test('roundPath keeps out prices stamped after the bell until a bell price has come', () => {
+  const entry = { t: 1_000, p: 1 };
+  const endsAt = 61_000;
+  const ticks = [{ t: 30_000, p: 1.1 }, { t: endsAt + QUIET_MS + 5_000, p: 9 }];
+  const g = game(ticks);
+  assert.deepEqual(roundPath(g, 'X', entry, undefined, endsAt).map((x) => x.p), [1, 1.1]);
+  assert.deepEqual(roundPath(g, 'X', entry).map((x) => x.p), [1, 1.1, 9]);
+  assert.deepEqual(roundPath(g, 'X', entry, { t: 62_000, p: 1.2 }, endsAt).map((x) => x.p), [1, 1.1, 1.2]);
 });
