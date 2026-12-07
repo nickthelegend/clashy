@@ -22,7 +22,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, type Feed, type GameApi, type Line } from '../kit';
+import { refundDue, Clock, GS, GT, Go, Logo, Note, Panel, Pill, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, type Feed, type GameApi, type Line } from '../kit';
 
 type Kind = 'price' | 'move';
 type Call = 'more' | 'less';
@@ -173,7 +173,7 @@ export default function Picks({ g }: { g: GameApi }) {
     const mine = locked.filter((l) => calls[l.sym]);
     const px = bellPrices(g, mine.map((l) => l.sym), endsAt, bell);
     if (!px) {
-      if (Date.now() > endsAt + QUIET_MS) { settled.current = true; g.abandon('Not every line sent a live price at the bell, so your stake is back.'); }
+      if (refundDue(endsAt)) { settled.current = true; g.abandon('Not every line sent a live price at the bell, so your stake is back.'); }
       return;
     }
     settled.current = true;
