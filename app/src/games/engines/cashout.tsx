@@ -71,7 +71,7 @@ export default function Cashout({ g }: { g: GameApi }) {
     if (!sym || !entry || !dir || !endsAt || settled.current || g.phase !== 'live') return;
     const b = bellPrice(g, sym, endsAt);
     const bell = typeof b === 'object' ? b : undefined;
-    const path = roundPath(g, sym, entry, bell);
+    const path = roundPath(g, sym, entry, bell, endsAt);
     const quiet = () => { settled.current = true; g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`); };
 
     // you: liquidated before you cashed out, or cashed out by the bell
