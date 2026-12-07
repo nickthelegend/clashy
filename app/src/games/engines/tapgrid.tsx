@@ -20,7 +20,7 @@ import Svg, { Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, QUIET_MS, StatTile, Waiting, absPct, clampInt, fallbackSigma, fmtPx, mktLine, sigmaOf, tickerOf, usd, useClock, useRolled, noTrade, type GameApi, type Line as RLine, type Tick } from '../kit';
+import { refundDue, Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, QUIET_MS, StatTile, Waiting, absPct, clampInt, fallbackSigma, fmtPx, mktLine, sigmaOf, tickerOf, usd, useClock, useRolled, noTrade, type GameApi, type Line as RLine, type Tick } from '../kit';
 
 /** Monte Carlo paths per pricing (the second half mirrors the first). */
 const PATHS = 500;
@@ -242,7 +242,7 @@ export default function Tapgrid({ g }: { g: GameApi }) {
         }),
         ['Chips unused', unused ? `${unused} of ${chips}, back` : 'None'],
       ]);
-    } else if (now > endsAt + QUIET_MS) {
+    } else if (refundDue(endsAt, now)) {
       settled.current = true;
       g.abandon(`No live ${tickerOf(sym)} price came in after the last column, so your stake is back.`);
     }
