@@ -20,15 +20,15 @@ export const QUIET_MS = 90_000;
 /** How long a price stamped inside that window can take to reach the app: the server's CoinGecko cache (up to 45 s)
  *  plus the app's 10 s poll. A game waits this much longer before refunding, so a valid bell price is not missed. */
 export const DELIVERY_MS = 60_000;
-/** The first live price at or after `endsAt`: 'wait' until it comes, 'quiet' when none came within the grace period of the bell. */
+/** The first live price at or after `endsAt`: 'wait' until it comes, 'quiet' when none was stamped within QUIET_MS of
+ *  the bell. A price stamped in time can reach the app up to DELIVERY_MS later, so the wait runs that much longer. */
 export function bellPrice(g: GameApi, sym: string, endsAt: number): Tick | 'wait' | 'quiet' {
   const now = Date.now();
   if (now < endsAt) return 'wait';
-  const first = g.feed.since(sym, endsAt)[0];
-  if (first) return first;
   const m = g.feed.mark(sym);
-  if (m && m.t >= endsAt) return { t: m.t, p: m.p };
-  return now > endsAt + QUIET_MS ? 'quiet' : 'wait';
+  const first = g.feed.since(sym, endsAt)[0] ?? (m && m.t >= endsAt ? { t: m.t, p: m.p } : undefined);
+  if (first) return first.t <= endsAt + QUIET_MS ? first : 'quiet';
+  return now > endsAt + QUIET_MS + DELIVERY_MS ? 'quiet' : 'wait';
 }
 
 /** Keeps the first price at or after `at` for each symbol in `ref` as it arrives; returns them once every one is in. */
