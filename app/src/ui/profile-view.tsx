@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { PublicKey } from '@solana/web3.js';
 import { COIN_SYMBOLS, readPlayer, usdcBalance } from '@/chain/client';
-import { duelPnl, duelPnlSince, pnlSeries, readPostsBy, type PnlPoint, type Range } from '@/chain/history';
+import { duelPnl, pnlSeries, readPostsBy, type PnlPoint, type Range } from '@/chain/history';
 import { readClans, useLeaderboardOnchain, useMyDuels, type DuelRow } from '@/chain/reads';
 import { ago, readPortfolio, readProfile, readStash, usePoll, usePrices, useProfiles, type Post, type Profile } from '@/chain/social';
 import { errText, useChain } from '@/chain/useChain';
@@ -43,7 +43,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
   const insets = useSafeAreaInsets();
   const col = useDeskColumn();
   const id = owner.toBase58();
-  const [tab, setTab] = useState<Tab>('positions');
+  const [tab, setTab] = useState<Tab>('clashes');
   const [range, setRange] = useState<Range>('all');
   const wallet = useWallet();
   const soc = useSocialProfile(id);
@@ -76,8 +76,6 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
   const stashBal = stash.status === 'ready' && stash.data ? stash.data.balance : 0;
   const worth = (usdc.status === 'ready' ? usdc.data : 0) + stashBal + stockValue;
   const now = Date.now() / 1000;
-  const today = duelPnlSince(history, now - 86_400);
-  const allTime = history.reduce((a, d) => a + duelPnl(d), 0) + openStockPnl + realized;
   const series = useMemo(() => pnlSeries(history, openStockPnl, range), [history, openStockPnl, range]);
   const delta = series.length ? series[series.length - 1].v - series[0].v : 0;
 
@@ -174,9 +172,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
         {prof.status === 'loading' ? <Bone w={180} h={28} r={8} /> : (
           <Txt v="title" lines={1} style={{ ...FONT.display, fontSize: 30, letterSpacing: -0.6, lineHeight: 36 }}>{handle}</Txt>
         )}
-        <Txt v="small" lines={1} style={{ marginTop: 2 }}>
-          {[p ? `Player #${p.number + 1}` : null, clan ? clan.name : null, short(id)].filter(Boolean).join(' · ')}
-        </Txt>
+        {clan ? <Txt v="small" lines={1} style={{ marginTop: 2 }}>{clan.name}</Txt> : null}
         {soc.data?.bio ? <Txt v="body" style={{ marginTop: 8, lineHeight: 21 }}>{soc.data.bio}</Txt> : null}
         {soc.data?.link ? <Txt v="small" color={C.brandSoft} lines={1} style={{ marginTop: 4, ...FONT.semi }} >{soc.data.link.replace(/^https:\/\//, '')}</Txt> : null}
         <Row style={{ gap: 16, marginTop: 8 }}>
@@ -184,11 +180,6 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
           <Txt v="small" color={C.muted}><Txt v="small" color={C.ink} style={{ ...FONT.bold }}>{soc.data ? soc.data.following.toLocaleString('en-US') : '–'}</Txt> following</Txt>
           {soc.data?.you?.followsYou ? <View style={{ backgroundColor: C.s2, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 1 }}><Txt v="small" color={C.ink} style={{ fontSize: 11.5 }}>Follows you</Txt></View> : null}
           {soc.data?.private ? <Txt v="small" color={C.dim}>Private</Txt> : null}
-        </Row>
-        <Row style={{ gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-          <Chip art={ART.streak} text={p && p.dayStreak > 0 ? `${p.dayStreak}-day streak` : 'No streak'} color={p && p.dayStreak > 0 ? '#FF9F45' : C.muted} />
-          <Chip art={rank.src} text={rank.label} color={rank.color} />
-          {place >= 0 && place < 10 ? <Chip art={ART.crown} text="Top 10" color={GOLD} /> : place >= 0 ? <Chip text={`#${place + 1} on the board`} color={C.brandSoft} /> : null}
         </Row>
         {isMe && prof.status === 'ready' && !p ? (
           <Btn title="Pick your name" style={{ marginTop: 12 }} onPress={() => router.push('/welcome')} />
@@ -204,15 +195,6 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
         <View style={{ marginTop: 2, minHeight: 56, justifyContent: 'center' }}>
           {worthReady ? <Money value={worth} size={48} /> : <Bone w={190} h={40} r={10} />}
         </View>
-        <Row style={{ gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-          <View style={{ backgroundColor: Math.abs(today) < 0.005 ? C.s2 : today > 0 ? C.upBg : C.downBg, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 }}>
-            <Txt v="label" color={tone(today)} style={{ fontSize: 13 }}>{signed(today)}</Txt>
-          </View>
-          <Txt v="small">today</Txt>
-          <Txt v="small" color={C.dim}>·</Txt>
-          <Txt v="small" color={tone(allTime)} style={{ ...FONT.semi }}>{signed(allTime)}</Txt>
-          <Txt v="small">all time</Txt>
-        </Row>
         </TourTarget>
 
         <View style={{ marginTop: 16, backgroundColor: CARD, borderRadius: 22, paddingTop: 14, paddingBottom: 10, overflow: 'hidden' }}>
@@ -232,7 +214,6 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
           <Row style={{ paddingHorizontal: 10, marginTop: 6, justifyContent: 'space-between' }}>
             <Chips<Range> value={range} onChange={setRange} items={[{ key: '24h', label: '24h' }, { key: '7d', label: '7d' }, { key: '30d', label: '30d' }, { key: 'all', label: 'All' }]} />
           </Row>
-          <Txt v="small" color={C.dim} style={{ paddingHorizontal: 14, fontSize: 11.5 }}>Settled clashes, then open stock P&amp;L at live prices</Txt>
         </View>
       </View>
 
@@ -264,9 +245,9 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
       <TourTarget id="you-tabs">
       <View style={{ flexDirection: 'row', marginTop: 22, borderBottomWidth: 1, borderBottomColor: HAIR }}>
         {([
-          ['positions', 'Positions', positions.length],
-          ['calls', 'Calls', posts.status === 'ready' ? posts.data.length : 0],
           ['clashes', 'Clashes', history.length],
+          ['calls', 'Calls', posts.status === 'ready' ? posts.data.length : 0],
+          ['positions', 'Positions', positions.length],
           ['trophies', 'Trophies', trophies],
         ] as [Tab, string, number][]).map(([k, label, n]) => {
           const on = tab === k;
