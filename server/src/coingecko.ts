@@ -1,69 +1,117 @@
 // The client can request game resources, never a caller-supplied upstream URL.
+// The plan comes from the environment: COINGECKO_API_KEY with COINGECKO_PLAN=pro (Analyst and up, the default when a key
+// is set) or demo, or no key at all (CoinGecko's keyless public API). Keyless, the Solana pool data comes from the public
+// GeckoTerminal API, CoinGecko's own on-chain product, because api.coingecko.com refuses its onchain routes without a key.
 import { HttpError } from './auth.ts';
 import { coinIds } from './gecko-markets.ts';
 
-const base = 'https://pro-api.coingecko.com/api/v3';
-const network = '/onchain/networks/solana';
+export type Plan = 'pro' | 'demo' | 'public';
+type Upstream = { base: string; header?: Record<string, string>; host: string };
+export type PlanConfig = { plan: Plan; rest: Upstream; onchain: Upstream; onchainSource: 'CoinGecko' | 'GeckoTerminal by CoinGecko'; ttl: { prices: number; trending: number; pools: number; candles: number } };
+
+const network = '/networks/solana';
 const day = 86_400_000;
 export const setup = 'Setup required: COINGECKO_API_KEY';
+
+/** Which CoinGecko API this server reads, from COINGECKO_API_KEY and COINGECKO_PLAN. Throws a readable setup error. */
+export function planOf(env: Record<string, string | undefined> = process.env): PlanConfig {
+  const key = env.COINGECKO_API_KEY?.trim() ?? '';
+  const named = (env.COINGECKO_PLAN ?? '').trim().toLowerCase();
+  if (named && !['pro', 'demo', 'public'].includes(named)) throw new HttpError(503, 'Setup required: COINGECKO_PLAN must be pro, demo or public');
+  if (!key && (named === 'pro' || named === 'demo')) throw new HttpError(503, `${setup} for COINGECKO_PLAN=${named}`);
+  const plan: Plan = !key || named === 'public' ? 'public' : named === 'demo' ? 'demo' : 'pro';
+  if (plan === 'pro') {
+    const rest = { base: 'https://pro-api.coingecko.com/api/v3', header: { 'x-cg-pro-api-key': key }, host: 'pro-api.coingecko.com' };
+    return { plan, rest, onchain: { ...rest, base: rest.base + '/onchain' }, onchainSource: 'CoinGecko', ttl: { prices: 10_000, trending: 300_000, pools: 60_000, candles: 10_000 } };
+  }
+  if (plan === 'demo') {
+    // Demo: 30 calls a minute and a monthly cap, so prices are read at most twice a minute.
+    const rest = { base: 'https://api.coingecko.com/api/v3', header: { 'x-cg-demo-api-key': key }, host: 'api.coingecko.com' };
+    return { plan, rest, onchain: { ...rest, base: rest.base + '/onchain' }, onchainSource: 'CoinGecko', ttl: { prices: 30_000, trending: 600_000, pools: 120_000, candles: 20_000 } };
+  }
+  // Keyless: CoinGecko's public API refreshes simple/price about once a minute and asks for a few calls a minute;
+  // GeckoTerminal's public API allows about 30 a minute.
+  return {
+    plan, rest: { base: 'https://api.coingecko.com/api/v3', host: 'api.coingecko.com' },
+    onchain: { base: 'https://api.geckoterminal.com/api/v2', header: { accept: 'application/json;version=20230302' }, host: 'api.geckoterminal.com' },
+    onchainSource: 'GeckoTerminal by CoinGecko', ttl: { prices: 30_000, trending: 600_000, pools: 120_000, candles: 20_000 },
+  };
+}
+
 const cache = new Map<string, { until: number; value: unknown }>();
 const pending = new Map<string, Promise<unknown>>();
-let retryAt = 0;
+const retryAt = new Map<string, number>();
+/** Upstream calls and cache hits since start, per upstream host: the proxy's own evidence of how hard it reads. */
+const counts: Record<string, { upstream: number; cached: number; coalesced: number; limited: number }> = {};
+const count = (host: string) => (counts[host] ??= { upstream: 0, cached: 0, coalesced: 0, limited: 0 });
+export function status() {
+  const config = planOf();
+  return { plan: config.plan, rest: config.rest.host, onchain: config.onchain.host, onchainSource: config.onchainSource, ttlMs: config.ttl, counts: structuredClone(counts) };
+}
 
 export class GeckoLimit extends HttpError {
   seconds: number;
-  constructor(ms: number) {
+  constructor(ms: number, source = 'CoinGecko') {
     const seconds = Math.max(1, Math.ceil(ms / 1000));
-    super(429, `CoinGecko rate limit. Retry in ${seconds}s.`);
+    super(429, `${source} rate limit. Retry in ${seconds}s.`);
     this.seconds = seconds;
   }
 }
 
-async function get<T>(path: string, ttl: number): Promise<T> {
-  const key = process.env.COINGECKO_API_KEY;
-  if (!key) throw new HttpError(503, setup);
+async function get<T>(api: 'rest' | 'onchain', path: string, ttl: (t: PlanConfig['ttl']) => number): Promise<T> {
+  const config = planOf();
+  const up = config[api];
+  const label = api === 'onchain' ? config.onchainSource : 'CoinGecko';
+  const url = up.base + path;
+  const c = count(up.host);
   const now = Date.now();
-  const hit = cache.get(path);
-  if (hit && hit.until > now) return hit.value as T;
-  if (now < retryAt) throw new GeckoLimit(retryAt - now);
-  const existing = pending.get(path);
-  if (existing) return existing as Promise<T>;
+  const hit = cache.get(url);
+  if (hit && hit.until > now) { c.cached++; return hit.value as T; }
+  const blocked = retryAt.get(up.host) ?? 0;
+  if (now < blocked) throw new GeckoLimit(blocked - now, label);
+  const existing = pending.get(url);
+  if (existing) { c.coalesced++; return existing as Promise<T>; }
   const request = (async () => {
     let response: Response;
+    c.upstream++;
     try {
-      response = await fetch(base + path, { headers: { 'x-cg-pro-api-key': key }, redirect: 'error', signal: AbortSignal.timeout(10_000) });
-    } catch { throw new HttpError(502, 'CoinGecko could not be reached.'); }
+      response = await fetch(url, { headers: up.header ?? {}, redirect: 'error', signal: AbortSignal.timeout(10_000) });
+    } catch { throw new HttpError(502, `${label} could not be reached.`); }
     if (response.status === 429) {
+      c.limited++;
       const value = response.headers.get('retry-after');
       const ms = value && /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value ?? '') - Date.now();
-      retryAt = Math.max(retryAt, Date.now() + (ms > 0 ? ms : 60_000));
-      throw new GeckoLimit(retryAt - Date.now());
+      const until = Math.max(retryAt.get(up.host) ?? 0, Date.now() + (ms > 0 ? ms : 60_000));
+      retryAt.set(up.host, until);
+      throw new GeckoLimit(until - Date.now(), label);
     }
-    if (!response.ok) throw new HttpError(502, `CoinGecko returned HTTP ${response.status}. Check the server's Analyst access.`);
-    const value: T = await response.json().catch(() => { throw new HttpError(502, 'CoinGecko returned unreadable data.'); });
-    for (const [k, entry] of cache) if (entry.until <= now) cache.delete(k);
-    cache.set(path, { until: Date.now() + ttl, value });
+    if (!response.ok) {
+      const hint = config.plan === 'public' ? 'The keyless public API refused it; set COINGECKO_API_KEY.' : `Check the server's ${config.plan === 'pro' ? 'Pro' : 'Demo'} key.`;
+      throw new HttpError(502, `${label} returned HTTP ${response.status}. ${hint}`);
+    }
+    const value: T = await response.json().catch(() => { throw new HttpError(502, `${label} returned unreadable data.`); });
+    for (const [k, entry] of cache) if (entry.until <= Date.now()) cache.delete(k);
+    cache.set(url, { until: Date.now() + ttl(config.ttl), value });
     return value;
   })();
-  pending.set(path, request);
-  try { return await request; } finally { pending.delete(path); }
+  pending.set(url, request);
+  try { return await request; } finally { pending.delete(url); }
 }
 
 type Price = { usd?: number; last_updated_at?: number; usd_24h_change?: number | null };
 const positive = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
-async function prices(ids: string[]) {
-  const query = new URLSearchParams({
-    ids: [...new Set(ids)].sort().join(','), vs_currencies: 'usd',
-    include_last_updated_at: 'true', include_24hr_change: 'true',
-  });
-  return get<Record<string, Price>>('/simple/price?' + query, 10_000);
+/** One /simple/price read covers every game coin and the current trending lineup, so the two never cost two calls. */
+async function prices() {
+  const ids = [...new Set([...Object.values(coinIds), ...recent.keys()])].sort();
+  const query = new URLSearchParams({ ids: ids.join(','), vs_currencies: 'usd', include_last_updated_at: 'true', include_24hr_change: 'true' });
+  return get<Record<string, Price>>('rest', '/simple/price?' + query, (t) => t.prices);
 }
 function quote(row?: Price) {
   if (!positive(row?.usd) || !positive(row.last_updated_at) || row.last_updated_at * 1000 > Date.now()) return null;
   return { p: row.usd, t: row.last_updated_at * 1000, ...(Number.isFinite(row.usd_24h_change) && { ch24: row.usd_24h_change! }) };
 }
 export async function marketQuotes() {
-  const rows = await prices(Object.values(coinIds));
+  const rows = await prices();
   return Object.fromEntries(Object.entries(coinIds).flatMap(([sym, id]) => {
     const mark = quote(rows[id]);
     return mark ? [[sym, { ...mark, id }]] : [];
@@ -73,7 +121,7 @@ export async function marketQuotes() {
 type Featured = { id: string; symbol: string; name: string; thumb?: string };
 const recent = new Map<string, { coin: Featured; at: number }>();
 export async function featuredCoins() {
-  const list = await get<{ coins: { item: Featured }[] }>('/search/trending', 300_000);
+  const list = await get<{ coins: { item: Featured }[] }>('rest', '/search/trending', (t) => t.trending);
   if (!Array.isArray(list.coins)) throw new HttpError(502, 'CoinGecko returned an unreadable trending list.');
   const current = new Set<string>();
   const now = Date.now();
@@ -85,7 +133,7 @@ export async function featuredCoins() {
   // Keep quoting the previous lineup long enough for an open race to settle.
   for (const [id, row] of recent) if (now - row.at > 600_000) recent.delete(id);
   const ids = [...new Set([...current, ...recent.keys()])];
-  const quotes = ids.length ? await prices(ids) : {};
+  const quotes = ids.length ? await prices() : {};
   return ids.map((id) => ({ ...recent.get(id)!.coin, featured: current.has(id), quote: quote(quotes[id]) }));
 }
 
@@ -104,10 +152,11 @@ function pool(row: PoolRow) {
 }
 export async function solanaPools() {
   const [latest, top] = await Promise.all([
-    get<{ data: PoolRow[] }>(network + '/new_pools', 60_000),
-    get<{ data: PoolRow[] }>(network + '/pools', 60_000),
+    get<{ data: PoolRow[] }>('onchain', network + '/new_pools', (t) => t.pools),
+    get<{ data: PoolRow[] }>('onchain', network + '/pools', (t) => t.pools),
   ]);
-  if (!Array.isArray(latest.data) || !Array.isArray(top.data)) throw new HttpError(502, 'CoinGecko returned unreadable Solana pools.');
+  const source = planOf().onchainSource;
+  if (!Array.isArray(latest.data) || !Array.isArray(top.data)) throw new HttpError(502, `${source} returned unreadable Solana pools.`);
   const leaders = top.data.map(pool);
   const now = Date.now();
   for (const [a, until] of knownPools) if (until < now) knownPools.delete(a);
@@ -120,16 +169,16 @@ export async function solanaPools() {
       knownPools.set(p.address, now + 600_000);
     }
   }
-  return { fresh: [...fresh.values()], top: leaders.slice(0, 3) };
+  return { fresh: [...fresh.values()], top: leaders.slice(0, 3), source };
 }
 export async function poolCandles(address: string) {
   if (!poolAddress.test(address)) throw new HttpError(400, 'Invalid Solana pool address.');
   if ((knownPools.get(address) ?? 0) < Date.now()) await solanaPools();
   if ((knownPools.get(address) ?? 0) < Date.now()) throw new HttpError(404, 'Pick a current Solana meme pool.');
   const path = network + '/pools/' + address + '/ohlcv/minute?aggregate=1&limit=30&currency=usd&token=base&include_empty_intervals=false';
-  const raw = await get<{ data: { attributes: { ohlcv_list: number[][] } } }>(path, 10_000);
+  const raw = await get<{ data: { attributes: { ohlcv_list: number[][] } } }>('onchain', path, (t) => t.candles);
   const rows = raw.data?.attributes?.ohlcv_list;
-  if (!Array.isArray(rows)) throw new HttpError(502, 'CoinGecko returned unreadable OHLCV.');
+  if (!Array.isArray(rows)) throw new HttpError(502, `${planOf().onchainSource} returned unreadable OHLCV.`);
   const now = Date.now();
   return rows.filter(([t,o,h,l,c,v]) => [t,o,h,l,c,v].every(positive) && t % 60 === 0 && (t + 60) * 1000 <= now)
     .map(([t,o,h,l,c,v]) => ({ t: t * 1000, o,h,l,c,v })).sort((a,b) => a.t - b.t);
@@ -140,6 +189,7 @@ export function geckoRoute(parts: string[]) {
   if (parts.length === 1 && resource === 'quotes') return marketQuotes();
   if (parts.length === 1 && resource === 'featured') return featuredCoins();
   if (parts.length === 1 && resource === 'pools') return solanaPools();
+  if (parts.length === 1 && resource === 'status') return status();
   if (parts.length === 2 && resource === 'candles') return poolCandles(address);
   throw new HttpError(404, 'Unknown CoinGecko game resource.');
 }

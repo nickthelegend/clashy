@@ -52,7 +52,7 @@ async function signIn(w: W, tamper?: 'other' | 'sendable' | 'text') {
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'clashy-social-'));
-  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_DATA: dir, CLASHY_ENV: 'local', COINGECKO_API_KEY: '', CLASHY_INDEXER_SECRET: INDEXER, CLASHY_RPC: RPC, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
+  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_DATA: dir, CLASHY_ENV: 'local', COINGECKO_API_KEY: '', COINGECKO_PLAN: 'demo', CLASHY_INDEXER_SECRET: INDEXER, CLASHY_RPC: RPC, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
   for (let i = 0; i < 50; i++) {
     try { if ((await fetch(URL_ + '/health')).ok) return; } catch { /* starting */ }
     await new Promise((r) => setTimeout(r, 100));
@@ -167,11 +167,13 @@ test('waitlist: join, referral moves the referrer up, no emails leak, per-networ
   assert.equal((await call('POST', '/v1/waitlist', undefined, { email: 'sixth@example.com' })).status, 429, 'five sign-ups per network per day');
 });
 
+// The test server asks for the Demo plan without a key: a half-configured plan fails loudly instead of going keyless.
+const demoSetup = 'Setup required: COINGECKO_API_KEY for COINGECKO_PLAN=demo';
 test('game proxy reports missing setup over HTTP', async () => {
-  for (const resource of ['quotes', 'featured', 'pools']) {
+  for (const resource of ['quotes', 'featured', 'pools', 'status']) {
     const response = await fetch(URL_ + '/v1/coingecko/' + resource);
     assert.equal(response.status, 503);
-    assert.deepEqual(await response.json(), { error: 'Setup required: COINGECKO_API_KEY' });
+    assert.deepEqual(await response.json(), { error: demoSetup });
   }
 });
 
@@ -179,7 +181,7 @@ test('Expo data client surfaces the real proxy setup response', async () => {
   process.env.EXPO_PUBLIC_CLASHY_SOCIAL = URL_;
   const { getGameQuotes, getFeatured, getSolanaPools } = await import('../../app/src/data/coingecko.ts');
   for (const read of [getGameQuotes, getFeatured, getSolanaPools]) {
-    await assert.rejects(read(), { message: 'Setup required: COINGECKO_API_KEY' });
+    await assert.rejects(read(), { message: demoSetup });
   }
 });
 
