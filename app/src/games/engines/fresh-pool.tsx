@@ -10,6 +10,7 @@ import { C } from '@/ui/tokens';
 import { CandleChart, Choice, Clock, Note, Panel, fmtCompactUsd, fmtPx, noTrade, type GameApi } from '../kit';
 
 import { MINUTE as minute, nextMinute, scorePoolMinute } from '../pool-minute';
+import { COMMIT_LEAD } from '@/chain/round-receipt';
 
 const utc = (t: number) => new Date(t).toISOString().slice(11, 19) + ' UTC';
 type Call = { pool: GeckoPool; side: 'up' | 'down'; target: number; source: PoolSource };
@@ -83,9 +84,13 @@ export default function FreshPool({ g }: { g: GameApi }) {
     const lockedAt = Date.now();
     if (!recent(latest, lockedAt) || lockedAt - pool.createdAt >= 86_400_000) return;
     starting.current = true;
-    const target = nextMinute(lockedAt);
+    const target = nextMinute(lockedAt + COMMIT_LEAD);
     try {
-      if (await g.begin(target + minute, noTrade('A practice call on a newly traded Solana pool.'))) setCall({ pool, target, side, source: pools.data?.source ?? 'CoinGecko' });
+      const source = pools.data?.source ?? 'CoinGecko';
+      if (await g.begin(target + minute, noTrade('A practice call on a newly traded Solana pool.'))) {
+        setCall({ pool, target, side, source });
+        g.commit?.({ mode: 'fresh-pool', source: source === 'CoinGecko' ? 'coingecko' : 'geckoterminal', pool: pool.address, side, minute: target });
+      }
     } finally { starting.current = false; }
   };
 

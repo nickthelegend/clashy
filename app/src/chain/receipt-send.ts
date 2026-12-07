@@ -3,7 +3,7 @@
 // missing wallet, network or relay comes back as a "Setup required" reason instead of a signature.
 import { Transaction } from '@solana/web3.js';
 import { IS_MAINNET, NET, sendSponsored, type WalletSigner } from './client';
-import { devnetTxUrl, encodeReceipt, receiptInstruction, type RoundReceipt } from './round-receipt';
+import { devnetTxUrl, encodeCall, encodeReceipt, receiptInstruction, type CallCommit, type RoundReceipt } from './round-receipt';
 
 /** Receipts go to devnet only: EXPO_PUBLIC_CLASHY_NET=devnet and a devnet RPC in EXPO_PUBLIC_CLASHY_BASE. */
 export const RECEIPTS_ON = !IS_MAINNET && (process.env.EXPO_PUBLIC_CLASHY_NET ?? '').toLowerCase() === 'devnet';
@@ -19,8 +19,11 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Only a failure before anything reached the relay is retried (no blockhash yet), so a receipt is never sent twice. */
 const beforeSend = (e: unknown) => /failed to get recent blockhash/i.test(String((e as Error)?.message ?? e));
 
-export async function sendRoundReceipt(signer: WalletSigner, receipt: RoundReceipt) {
-  const memo = encodeReceipt(receipt);
+export const sendRoundReceipt = (signer: WalletSigner, receipt: RoundReceipt) => sendMemo(signer, encodeReceipt(receipt));
+/** The call, committed on devnet before its minute: what the daily leaderboard scores. */
+export const sendCallCommit = (signer: WalletSigner, call: CallCommit) => sendMemo(signer, encodeCall(call));
+
+async function sendMemo(signer: WalletSigner, memo: string) {
   for (let attempt = 0; ; attempt++) {
     try {
       const signature = await sendSponsored(new Transaction().add(receiptInstruction(signer.publicKey, memo)), 'base', signer);

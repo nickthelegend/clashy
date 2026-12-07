@@ -32,4 +32,21 @@ export const getPoolCandles = (address: string) => read<GeckoCandle[]>('candles/
 /** A fresh pool's rug check: each signal says which source read it (the Solana mint account or CoinGecko). */
 export type RugSignal = { key: string; label: string; level: 'ok' | 'warn' | 'bad' | 'unknown'; value: string; source: string };
 export type RugCheck = { pool: string; mint: string; grade: 'green' | 'amber' | 'red'; signals: RugSignal[]; checkedAt: number };
+/** The daily leaderboard: calls committed on devnet before their minute, scored by the server on CoinGecko candles. */
+export type BoardRow = { player: string; rounds: number; won: number; push: number; lost: number; last: number };
+export async function getLeaderboard(): Promise<{ day: string; rows: BoardRow[]; rule: string }> {
+  let res: Response;
+  try { res = await fetch(`${server}/v1/leaderboard/today`); } catch { throw new Error("Can't reach Clashy's server."); }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.error ?? `Leaderboard returned HTTP ${res.status}.`);
+  return body;
+}
+export async function submitRound(signature: string): Promise<{ counted: boolean; round: { outcome: string } }> {
+  let res: Response;
+  try { res = await fetch(`${server}/v1/leaderboard/rounds`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ signature }) }); }
+  catch { throw new Error("Can't reach Clashy's server."); }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw Object.assign(new Error(body?.error ?? `Leaderboard returned HTTP ${res.status}.`), { status: res.status });
+  return body;
+}
 export const getPoolCheck = (address: string) => read<RugCheck>('check/' + encodeURIComponent(address));

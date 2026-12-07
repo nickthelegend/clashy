@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Feed, Info } from '../feed';
 import type { GameDef } from '../types';
-import type { RoundReceipt } from '@/chain/round-receipt';
+import type { CallCommit, RoundReceipt } from '@/chain/round-receipt';
 import type { PerpPlan } from './perp-plan';
 import type { NoTrade, TradeCall } from './trade-call';
 
@@ -25,6 +25,9 @@ export type GameApi = {
   /** Ends the round: pays stake × mult (0 lost, 1 push, 2 a win against Clashy Bot…) with a verdict and receipt. A
    *  RoundReceipt (CoinGecko modes) is also written to Solana devnet as a memo signed by the player's wallet. */
   end: (mult: number, verdict: string, lines: Line[], receipt?: RoundReceipt) => void;
+  /** Commits the locked call on Solana devnet before its minute (Fresh Pool, Pick the Pump), so the round can count
+   *  on the daily leaderboard. Runs in the background; never blocks the round. */
+  commit?: (call: CallCommit) => void;
   /** No fair way to settle (the feed went quiet): the stake comes back. */
   abandon: (why: string) => void;
   /** Shows a problem under the game (undefined clears it). */

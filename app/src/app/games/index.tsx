@@ -13,6 +13,7 @@ import { CATEGORIES, isQuiz, type Category, type GameDef } from '@/games/types';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { GeckoCredit } from '@/ui/gecko-credit';
 import { geckoStreak } from '@/games/streak';
+import { TodayBoard } from '@/ui/leaderboard';
 import { BackBtn, Btn, Card, ErrorLine, Row, SearchBar, Txt } from '@/ui/kit';
 import { C, FONT, S } from '@/ui/tokens';
 
@@ -101,6 +102,7 @@ export default function Games() {
               : 'Finish one of these rounds today to start a daily streak.'}</Txt>
             <GeckoCredit />
           </Card>
+          <Card style={{ marginTop: 10 }}><TodayBoard /></Card>
         </View>
         {/* hot right now */}
         <TourTarget id="games-hot" style={{ marginTop: 16 }}>

@@ -104,3 +104,14 @@ test('the CoinGecko streak counts consecutive UTC days with a finished round, an
   assert.equal(tomorrow.playedToday, false);
   assert.equal(geckoStreak(games, now + 2 * day).streak, 0);
 });
+
+test('call memos are what the server leaderboard parses, and leave time to land before their minute', async () => {
+  const { encodeCall, COMMIT_LEAD } = await import('../src/chain/round-receipt.ts');
+  const { parseCall } = await import('../../server/src/leaderboard.ts');
+  const A = 'So11111111111111111111111111111111111111112', B = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', C = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+  assert.deepEqual(parseCall(encodeCall({ mode: 'fresh-pool', source: 'coingecko', pool: A, side: 'down', minute: target })), { k: 'call', m: 'fp', pool: A, call: 'down', min: target / 1000 });
+  assert.deepEqual(parseCall(encodeCall({ mode: 'pick-pump', source: 'geckoterminal', pools: [A, B, C], pick: 2, minute: target })), { k: 'call', m: 'pp', pools: [A, B, C], pick: 2, min: target / 1000 });
+  // locking 3 s before a minute starts can't be committed in time, so the call covers the minute after
+  assert.equal(nextMinute(target - 3_000 + COMMIT_LEAD), close);
+  assert.equal(nextMinute(target - 20_000 + COMMIT_LEAD), target);
+});

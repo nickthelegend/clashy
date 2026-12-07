@@ -26,8 +26,10 @@ import { GeckoCredit } from '@/ui/gecko-credit';
 import { RoundReceiptLine, type ReceiptState } from '@/ui/round-receipt-line';
 import { ShareRoundButton } from '@/ui/share-round';
 import { geckoStreak } from '@/games/streak';
-import { receiptBlocker, sendRoundReceipt } from '@/chain/receipt-send';
-import type { RoundReceipt } from '@/chain/round-receipt';
+import { receiptBlocker, sendCallCommit, sendRoundReceipt } from '@/chain/receipt-send';
+import { submitRound } from '@/data/coingecko';
+import { CallLine, type BoardState, type CallState } from '@/ui/leaderboard';
+import type { CallCommit, RoundReceipt } from '@/chain/round-receipt';
 import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { PaperBadge } from '@/ui/practice-kit';
@@ -92,6 +94,34 @@ export default function GameScreen() {
       .then((r) => setReceipt({ state: { kind: 'sent', signature: r.signature, memo: r.memo }, source, memo }))
       .catch((e) => setReceipt({ state: { kind: 'failed', why: errText(e) }, source, memo }));
   }, [signer]);
+  // the leaderboard: the call committed on devnet before its minute, then scored by the server after the round
+  const [called, setCalled] = useState<CallState | null>(null);
+  const [board, setBoard] = useState<BoardState | null>(null);
+  const callSig = useRef<Promise<string | null> | null>(null);
+  const commit = useCallback((c: CallCommit) => {
+    const why = receiptBlocker(signer);
+    if (why || !signer) { setCalled({ kind: 'blocked', why: why ?? 'No wallet.' }); callSig.current = null; return; }
+    setCalled({ kind: 'sending' });
+    callSig.current = sendCallCommit(signer, c)
+      .then((r) => { setCalled({ kind: 'sent', signature: r.signature }); return r.signature; })
+      .catch((e) => { setCalled({ kind: 'failed', why: errText(e) }); return null; });
+  }, [signer]);
+  const score = useCallback(async () => {
+    const signature = await callSig.current;
+    if (!signature) return;
+    setBoard({ kind: 'checking' });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const r = await submitRound(signature);
+        return setBoard(r.counted ? { kind: 'counted', outcome: r.round.outcome } : { kind: 'void' });
+      } catch (e) {
+        const status = (e as { status?: number }).status;
+        // not closed yet on CoinGecko, devnet not confirmed yet, or busy: wait and ask again
+        if ((status === 409 || status === 404 || status === 429) && attempt < 5) { await new Promise((r) => setTimeout(r, 20_000)); continue; }
+        return setBoard({ kind: 'refused', why: errText(e) });
+      }
+    }
+  }, []);
   const [venue, setVenue] = useState<ReturnType<typeof currentVenue>>();
   const [venueId, setVenueId] = useState<string | null>(null);
   useEffect(() => {
@@ -159,6 +189,7 @@ export default function GameScreen() {
     runId.current = null;
     setPhase('done');
     if (memo) writeReceipt(memo);
+    if (callSig.current) void score();
     if (signer) finishVenue(signer, rid);
     gt.finish();
     pr.finishGame(rid, mult, lines).then((run) => {
@@ -166,7 +197,7 @@ export default function GameScreen() {
       Haptics.notificationAsync(run.result === 'won' ? Haptics.NotificationFeedbackType.Success : run.result === 'lost' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Warning);
       setTimeout(() => ts.scroller.by(10_000), 120);
     }).catch((e) => setErr(errText(e)));
-  }, [pr, ts.scroller, gt.finish, signer, writeReceipt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pr, ts.scroller, gt.finish, signer, writeReceipt, score]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abandon = useCallback((why: string) => {
     const rid = runId.current;
@@ -179,7 +210,7 @@ export default function GameScreen() {
       .catch((e) => setErr(errText(e)));
   }, [pr, def, stake, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = () => { gt.reset(); setVenueId(null); setResult(null); setReceipt(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
+  const again = () => { gt.reset(); setVenueId(null); setResult(null); setReceipt(null); setCalled(null); setBoard(null); callSig.current = null; setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
 
   if (!def) {
     return (
@@ -193,7 +224,7 @@ export default function GameScreen() {
   const Engine = ENGINES[def.engine];
   const api: GameApi = {
     def: engineDef!, feed, info, stake, balance, phase, busy, round, width: chartW,
-    begin, end, abandon, openLegs, fail: setErr,
+    begin, end, abandon, openLegs, commit, fail: setErr,
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} minReal={minReal} />,
   };
   const history = (pr.book?.games ?? []).filter((x) => x.gameId === def.id && x.result !== 'abandoned').slice(0, 20);
@@ -237,6 +268,7 @@ export default function GameScreen() {
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
         {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} onRetry={() => writeReceipt(receipt.memo)} /> : null}
+        {result && called ? <CallLine call={called} board={board} /> : null}
         {result && receipt && receipt.state.kind !== 'sending' ? <ShareRoundButton memo={receipt.memo} run={result.run} verdict={result.verdict} source={receipt.source}
           signature={receipt.state.kind === 'sent' ? receipt.state.signature : undefined} streak={geckoStreak(pr.book?.games ?? []).streak} /> : null}
       </TourScroll>

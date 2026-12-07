@@ -11,6 +11,7 @@ import { TourTarget } from '@/tour';
 import { C, FONT } from '@/ui/tokens';
 import { CandleChart, Clock, GS, GT, Go, Note, Panel, fmtCompactUsd, fmtPctUnits, fmtPx, noTrade, type GameApi } from '../kit';
 import { MINUTE as minute, PUMP_GRACE, PUMP_PAYS, nextMinute, scorePump } from '../pool-minute';
+import { COMMIT_LEAD } from '@/chain/round-receipt';
 
 const utc = (t: number) => new Date(t).toISOString().slice(11, 16) + ' UTC';
 const DAY = 86_400_000;
@@ -103,9 +104,13 @@ export default function PickPump({ g }: { g: GameApi }) {
     if (starting.current || !ready || picked === undefined) return;
     const lockedAt = Date.now();
     starting.current = true;
-    const target = nextMinute(lockedAt);
+    const target = nextMinute(lockedAt + COMMIT_LEAD);
     try {
-      if (await g.begin(target + minute + PUMP_GRACE, noTrade('A practice pick across three new Solana pools.'))) setCall({ pools: lineup, pick: picked, target, source: pools.data?.source ?? 'CoinGecko' });
+      const source = pools.data?.source ?? 'CoinGecko';
+      if (await g.begin(target + minute + PUMP_GRACE, noTrade('A practice pick across three new Solana pools.'))) {
+        setCall({ pools: lineup, pick: picked, target, source });
+        g.commit?.({ mode: 'pick-pump', source: source === 'CoinGecko' ? 'coingecko' : 'geckoterminal', pools: lineup.map((p) => p.address), pick: picked, minute: target });
+      }
     } finally { starting.current = false; }
   };
 
@@ -140,7 +145,7 @@ export default function PickPump({ g }: { g: GameApi }) {
       : <>
         <Note>Which one gains most in the next full minute? The biggest gain pays {PUMP_PAYS}×. No trades that minute counts as 0%.</Note>
         {g.stakeRow}
-        <TourTarget id="g-go"><Go title={picked === undefined ? 'Pick a pool' : `Pick ${lineup[picked]!.name.split(' / ')[0]}`} sub={`for the ${utc(nextMinute(now))} minute`} color={g.def.tint} ink={GT.onTint}
+        <TourTarget id="g-go"><Go title={picked === undefined ? 'Pick a pool' : `Pick ${lineup[picked]!.name.split(' / ')[0]}`} sub={`for the ${utc(nextMinute(now + COMMIT_LEAD))} minute`} color={g.def.tint} ink={GT.onTint}
           disabled={!ready || picked === undefined || g.busy} onPress={() => void go()} /></TourTarget>
         {!ready ? <Note>Waiting for all three pools to trade again.</Note> : null}
       </>}

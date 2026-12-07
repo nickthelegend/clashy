@@ -17,6 +17,13 @@ export type RoundReceipt =
   /** Pick the Pump: the pools in the order shown, with their minute's open and close (0 when it had no trades). */
   | { mode: 'pick-pump'; source: 'coingecko' | 'geckoterminal'; minute: number; pick: number; pools: { pool: string; o: number; c: number }[]; mult: number };
 
+/** A call, committed before its minute starts (the leaderboard only ranks these, see server/src/leaderboard.ts). */
+export type CallCommit =
+  | { mode: 'fresh-pool'; source: 'coingecko' | 'geckoterminal'; pool: string; side: 'up' | 'down'; minute: number }
+  | { mode: 'pick-pump'; source: 'coingecko' | 'geckoterminal'; pools: string[]; pick: number; minute: number };
+/** Leave this long between locking a call and the start of its minute, so the call lands on devnet first. */
+export const COMMIT_LEAD = 8_000;
+
 const sig = (n: number) => Number(n.toPrecision(8));
 const secs = (ms: number) => Math.floor(ms / 1000);
 const short = (n: number) => Number(n.toPrecision(6));
@@ -32,6 +39,16 @@ export function encodeReceipt(r: RoundReceipt): string {
     : { app: 'clashy', v: 1, m: 'fp', src: r.source, pool: r.pool, call: r.side, min: secs(r.minute), o: sig(r.o), c: sig(r.c), vol: sig(r.v), res: outcome(r.mult), x: r.mult };
   const text = JSON.stringify(body);
   if (new TextEncoder().encode(text).length > MAX_RECEIPT_BYTES) throw new Error(`Round receipt is over ${MAX_RECEIPT_BYTES} bytes.`);
+  return text;
+}
+
+/** The call memo: written when the player locks the call, before the minute it covers. */
+export function encodeCall(c: CallCommit): string {
+  const body = c.mode === 'fresh-pool'
+    ? { app: 'clashy', v: 1, k: 'call', m: 'fp', src: c.source, pool: c.pool, call: c.side, min: secs(c.minute) }
+    : { app: 'clashy', v: 1, k: 'call', m: 'pp', src: c.source, pools: c.pools, pick: c.pick, min: secs(c.minute) };
+  const text = JSON.stringify(body);
+  if (new TextEncoder().encode(text).length > MAX_RECEIPT_BYTES) throw new Error(`Call memo is over ${MAX_RECEIPT_BYTES} bytes.`);
   return text;
 }
 
