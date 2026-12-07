@@ -13,7 +13,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { fallbackSigma, nameOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { QUIET_MS, Clock, Go, Logo, Note, Panel, Pill, Waiting, captureAt, fmtPx, pathOf, readEntries, rollMarkets, useClock, noTrade, type GameApi, type Line } from '../kit';
+import { refundDue, Clock, Go, Logo, Note, Panel, Pill, Waiting, captureAt, fmtPx, pathOf, readEntries, rollMarkets, useClock, noTrade, type GameApi, type Line } from '../kit';
 import { fmtPct, fmtX, payoutFor, pStay, pTouch, sample, sigmaOf, signedPct } from '../odds';
 
 type Kind = 'up' | 'down' | 'either';
@@ -182,7 +182,7 @@ export default function Bingo({ g }: { g: GameApi }) {
       settled.current = true;
       setFinal({ mask, line: -1 });
       g.end(0, `No line by the bell. Best was ${bestLine(mask)} of 3.`, lines());
-    } else if (now > endsAt + QUIET_MS) {
+    } else if (refundDue(endsAt, now)) {
       settled.current = true;
       const miss = syms.find((s) => !bell.current.has(s))!;
       g.abandon(`No live ${tickerOf(miss)} price came in at the bell, so your stake is back.`);
