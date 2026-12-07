@@ -4,7 +4,7 @@
 
 | Suite | Command | Result |
 |---|---|---|
-| App rules and receipt encoding | `cd app && node --test tests/*.test.ts` | **14/14** (was 10; Pick the Pump payouts, its receipt, call memos the server parses, the daily streak) |
+| App rules and receipt encoding | `cd app && node --test tests/*.test.ts` | **19/19** (was 14; the bell window: a price stamped in time settles even when it arrives late, one stamped after 90 s never does, and no round path scores past the bell) |
 | App types | `cd app && npx tsc --noEmit` | **0 errors** |
 | Server, keyless plan (social API, plan selection, live CoinGecko prices/trending, GeckoTerminal pools/candles, cache) | `cd server && npm test` | **16/16** keyless (twice). The live checks wait out one Retry-After when CoinGecko's per-IP public limit answers 429, then fail loudly. Demo/Pro not run: no key on this machine |
 | Server, **Demo plan** (`COINGECKO_API_KEY` + `COINGECKO_PLAN=demo`, key read from the gitignored `.env`, never logged) | `cd server && COINGECKO_PLAN=demo npm test` | **16/16** on Dec 7: quotes, trending, cache, and Solana pools + 1-minute candles all from `api.coingecko.com` (onchain source = CoinGecko); 6 upstream calls, 0 rate-limited. A live server on the same key answered `/v1/coingecko/{status,quotes,featured,pools,candles/<pool>}`; the key appeared in no log or response. Pro (Analyst) not run yet |
