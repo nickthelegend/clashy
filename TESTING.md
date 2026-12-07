@@ -6,7 +6,7 @@
 |---|---|---|
 | App rules and receipt encoding | `cd app && node --test tests/*.test.ts` | **10/10** |
 | App types | `cd app && npx tsc --noEmit` | **0 errors** |
-| Server, keyless plan (social API, plan selection, live CoinGecko prices/trending, GeckoTerminal pools/candles, cache) | `cd server && npm test` | **16/16** on a fresh IP; later runs on the same IP hit CoinGecko's public 429s (the live checks then wait out one Retry-After and fail loudly). Demo/Pro not run: no key on this machine |
+| Server, keyless plan (social API, plan selection, live CoinGecko prices/trending, GeckoTerminal pools/candles, cache) | `cd server && npm test` | **16/16** keyless (twice). The live checks wait out one Retry-After when CoinGecko's per-IP public limit answers 429, then fail loudly. Demo/Pro not run: no key on this machine |
 | Relay pays only Clashy receipt memos, never on mainnet | `cd chain && npx tsx --test tests/sponsor-receipt.test.ts` | **3/3** |
 | Two real round receipts on Solana devnet through the app's send path | `app/scripts/round-receipt-devnet.mts` (README, Tests) | **2 transactions** ([log](chain/evidence/round-receipts-devnet-dec07.log)); a third from a Fresh Pool round played in the web app: `4sPZWEE5…Rr2Vo16` |
 

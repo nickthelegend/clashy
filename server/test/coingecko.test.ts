@@ -2,12 +2,21 @@
 // COINGECKO_API_KEY (+ COINGECKO_PLAN), or keyless (CoinGecko public API + GeckoTerminal). No credentials are logged.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { featuredCoins, marketQuotes, planOf, poolCandles, solanaPools, status } from '../src/coingecko.ts';
+import { GeckoLimit, featuredCoins as featuredRaw, marketQuotes as quotesRaw, planOf, poolCandles as candlesRaw, solanaPools as poolsRaw, status } from '../src/coingecko.ts';
 import { coinIds } from '../src/gecko-markets.ts';
 
 const configured = (() => { try { return planOf(); } catch (e) { return (e as Error).message; } })();
 const live = { skip: typeof configured === 'string' ? configured : false };
 const plan = typeof configured === 'string' ? 'unconfigured' : configured.plan;
+// The keyless plan shares CoinGecko's per-IP public limits: a 429 is waited out once, as its Retry-After asks, then fails.
+const patient = <A extends unknown[], T>(read: (...a: A) => Promise<T>) => async (...a: A): Promise<T> => {
+  try { return await read(...a); } catch (e) {
+    if (!(e instanceof GeckoLimit) || e.seconds > 90) throw e;
+    await new Promise((r) => setTimeout(r, e.seconds * 1000 + 1000));
+    return read(...a);
+  }
+};
+const marketQuotes = patient(quotesRaw), featuredCoins = patient(featuredRaw), solanaPools = patient(poolsRaw), poolCandles = patient(candlesRaw);
 
 test('the plan comes from COINGECKO_API_KEY and COINGECKO_PLAN', () => {
   const k = 'test-value';
