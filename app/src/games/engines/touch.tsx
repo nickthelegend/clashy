@@ -52,7 +52,7 @@ export default function Touch({ g }: { g: GameApi }) {
   useEffect(() => {
     if (!sym || !entry || !locked || !endsAt || !target || settled.current || g.phase !== 'live') return;
     const m = g.feed.mark(sym);
-    const touched = m && m.t >= (startedAt ?? 0) && (locked.up ? m.p >= target : m.p <= target);
+    const touched = m && m.t >= (startedAt ?? 0) && m.t <= endsAt && (locked.up ? m.p >= target : m.p <= target); // a touch counts only before the bell
     const lines = (p: number): [string, string][] => [
       ['Market', `${nameOf(g.info, sym)} (${tickerOf(sym)})`],
       ['Entry', fmtPx(entry)],
