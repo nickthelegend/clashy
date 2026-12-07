@@ -93,6 +93,7 @@ export default function Games() {
               <Btn title="Trending War" style={{ flex: 1 }} onPress={() => router.push('/games/trending-war')} />
               <Btn title="Fresh Pool" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/fresh-pool')} />
             </Row>
+            <Btn title="Pick the Pump" kind="ghost" onPress={() => router.push('/games/pick-the-pump')} />
             <GeckoCredit />
           </Card>
         </View>

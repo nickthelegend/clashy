@@ -13,10 +13,13 @@ export const MAX_RECEIPT_BYTES = 400;
 export type TrendingLeg = { id: string; p0: number; t0: number; p1: number; t1: number };
 export type RoundReceipt =
   | { mode: 'trending-war'; you: TrendingLeg; bot: TrendingLeg; mult: number }
-  | { mode: 'fresh-pool'; pool: string; source: 'coingecko' | 'geckoterminal'; side: 'up' | 'down'; minute: number; o: number; c: number; v: number; mult: number };
+  | { mode: 'fresh-pool'; pool: string; source: 'coingecko' | 'geckoterminal'; side: 'up' | 'down'; minute: number; o: number; c: number; v: number; mult: number }
+  /** Pick the Pump: the pools in the order shown, with their minute's open and close (0 when it had no trades). */
+  | { mode: 'pick-pump'; source: 'coingecko' | 'geckoterminal'; minute: number; pick: number; pools: { pool: string; o: number; c: number }[]; mult: number };
 
 const sig = (n: number) => Number(n.toPrecision(8));
 const secs = (ms: number) => Math.floor(ms / 1000);
+const short = (n: number) => Number(n.toPrecision(6));
 const leg = (l: TrendingLeg) => [l.id, sig(l.p0), secs(l.t0), sig(l.p1), secs(l.t1)];
 const outcome = (mult: number) => (mult > 1 ? 'won' : mult === 1 ? 'push' : 'lost');
 
@@ -24,6 +27,8 @@ const outcome = (mult: number) => (mult > 1 ? 'won' : mult === 1 ? 'push' : 'los
 export function encodeReceipt(r: RoundReceipt): string {
   const body = r.mode === 'trending-war'
     ? { app: 'clashy', v: 1, m: 'tw', src: 'coingecko', you: leg(r.you), bot: leg(r.bot), res: outcome(r.mult), x: r.mult }
+    : r.mode === 'pick-pump'
+    ? { app: 'clashy', v: 1, m: 'pp', src: r.source, min: secs(r.minute), pick: r.pick, pools: r.pools.map((p) => [p.pool, short(p.o), short(p.c)]), res: outcome(r.mult), x: r.mult }
     : { app: 'clashy', v: 1, m: 'fp', src: r.source, pool: r.pool, call: r.side, min: secs(r.minute), o: sig(r.o), c: sig(r.c), vol: sig(r.v), res: outcome(r.mult), x: r.mult };
   const text = JSON.stringify(body);
   if (new TextEncoder().encode(text).length > MAX_RECEIPT_BYTES) throw new Error(`Round receipt is over ${MAX_RECEIPT_BYTES} bytes.`);

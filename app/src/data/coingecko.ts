@@ -2,7 +2,7 @@
 const server = (process.env.EXPO_PUBLIC_CLASHY_SOCIAL ?? 'http://127.0.0.1:8791').replace(/\/$/, '');
 export type GeckoQuote = { p: number; t: number; ch24?: number };
 export type FeaturedCoin = { id: string; name: string; symbol: string; thumb?: string; featured: boolean; quote: GeckoQuote | null };
-export type GeckoPool = { address: string; name: string; dex: string; mint: string; createdAt: number; liquidity: number | null };
+export type GeckoPool = { address: string; name: string; dex: string; mint: string; createdAt: number; liquidity: number | null; trades1h?: number | null };
 export type GeckoCandle = { t: number; o: number; h: number; l: number; c: number; v: number };
 
 let limitedUntil = 0;

@@ -38,6 +38,7 @@ export type EngineId =
   | 'sync' // two markets: same way or split?
   | 'timer' // set your exit second before the round; the better exit wins
   | 'freshpool'
+  | 'pickpump' // three fresh pools: which gains most next minute
   | 'drawline'; // draw the next seconds; touch the real line more than Clashy Bot
 
 export const QUIZ_ENGINES: ReadonlySet<string> = new Set([

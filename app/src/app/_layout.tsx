@@ -60,7 +60,7 @@ export default function Root() {
   useEffect(() => { if (loaded && checked) SplashScreen.hideAsync(); }, [loaded, checked]);
   // a legal page opened from a link (the landing's footer) shows itself on a first visit instead of the welcome slides;
   // the path is only read once, at that first check
-  useEffect(() => { if (loaded && checked && firstOpen && !path.startsWith('/legal') && !['/games', '/games/trending-war', '/games/fresh-pool'].includes(path)) router.replace('/welcome'); }, [loaded, checked, firstOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (loaded && checked && firstOpen && !path.startsWith('/legal') && !['/games', '/games/trending-war', '/games/fresh-pool', '/games/pick-the-pump'].includes(path)) router.replace('/welcome'); }, [loaded, checked, firstOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!loaded || !checked) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bg }}>

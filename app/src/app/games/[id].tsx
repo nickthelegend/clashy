@@ -82,7 +82,7 @@ export default function GameScreen() {
   const [receipt, setReceipt] = useState<{ state: ReceiptState; source: 'CoinGecko' | 'GeckoTerminal by CoinGecko'; memo: RoundReceipt } | null>(null);
   const writeReceipt = useCallback((memo: RoundReceipt) => {
     // the round receipt on Solana devnet: signed by the player's wallet, fee paid by the sponsor relay
-    const source = memo.mode === 'fresh-pool' && memo.source === 'geckoterminal' ? 'GeckoTerminal by CoinGecko' as const : 'CoinGecko' as const;
+    const source = memo.mode !== 'trending-war' && memo.source === 'geckoterminal' ? 'GeckoTerminal by CoinGecko' as const : 'CoinGecko' as const;
     const why = receiptBlocker(signer);
     if (why || !signer) { setReceipt({ state: { kind: 'blocked', why: why ?? 'No wallet.' }, source, memo }); return; }
     setReceipt({ state: { kind: 'sending' }, source, memo });

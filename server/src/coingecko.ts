@@ -158,8 +158,11 @@ function pool(row: PoolRow) {
   const a = row.attributes;
   const dex = row.relationships.dex.data.id;
   const mint = row.relationships.base_token.data.id.replace(/^solana_/, '');
+  const h1 = a.transactions?.h1;
   return { address: a.address, name: a.name, createdAt: Date.parse(a.pool_created_at), dex, mint,
-    liquidity: a.reserve_in_usd && Number.isFinite(Number(a.reserve_in_usd)) ? Number(a.reserve_in_usd) : null };
+    liquidity: a.reserve_in_usd && Number.isFinite(Number(a.reserve_in_usd)) ? Number(a.reserve_in_usd) : null,
+    // trades in the last hour, as CoinGecko counts them: Pick the Pump deals the busiest fresh pools
+    trades1h: h1 ? Math.max(0, h1.buys ?? 0) + Math.max(0, h1.sells ?? 0) : null };
 }
 export async function solanaPools() {
   const [latest, top] = await Promise.all([
