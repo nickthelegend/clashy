@@ -19,7 +19,7 @@ import Svg, { G, Line as SvgLine, Rect } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { BotSays, Clock, GS, GT, MarketHead, Note, Panel, PxChart, QUIET_MS, RolledPanel, Sides, Waiting, captureAt, fallbackSigma, fmtPx, lengthLabel, mktLine, pStr, pathOf, pick, rollable, sigmaOf, tickerOf, useClock, useRolled, noTrade, type Feed, type GameApi, type Line, type Tick } from '../kit';
+import { refundDue, BotSays, Clock, GS, GT, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, Waiting, captureAt, fallbackSigma, fmtPx, lengthLabel, mktLine, pStr, pathOf, pick, rollable, sigmaOf, tickerOf, useClock, useRolled, noTrade, type Feed, type GameApi, type Line, type Tick } from '../kit';
 
 type Q = 'wick' | 'close' | 'body' | 'range';
 /** 'a' is TOP WICK / TOP HALF / BODY / BIGGER, 'b' the other. */
@@ -183,7 +183,7 @@ export default function Candle({ g }: { g: GameApi }) {
   useEffect(() => {
     if (g.phase !== 'live' || !sym || !entry || !endsAt || !call || settled.current || Date.now() < endsAt) return;
     if (!captureAt(store.current, g.feed, [sym], endsAt)) {
-      if (Date.now() > endsAt + QUIET_MS) { settled.current = true; g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`); }
+      if (refundDue(endsAt)) { settled.current = true; g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`); }
       return;
     }
     settled.current = true;
