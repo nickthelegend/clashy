@@ -9,7 +9,7 @@ import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { RugCheckBadge } from '@/ui/rug-check';
 import { TourTarget } from '@/tour';
 import { C, FONT } from '@/ui/tokens';
-import { CandleChart, Clock, GS, GT, Go, Note, Panel, fmtCompactUsd, fmtPctUnits, fmtPx, noTrade, type GameApi } from '../kit';
+import { CandleChart, Clock, GS, GT, Go, Note, Panel, fmtCompactUsd, fmtCount, fmtPctUnits, fmtPx, noTrade, type GameApi } from '../kit';
 import { MINUTE as minute, PUMP_GRACE, PUMP_PAYS, nextMinute, scorePump } from '../pool-minute';
 import { COMMIT_LEAD } from '@/chain/round-receipt';
 
@@ -129,7 +129,7 @@ export default function PickPump({ g }: { g: GameApi }) {
             <Txt v="label" lines={1} style={{ flexShrink: 1 }}>{p.name}</Txt>
             {sel ? <Txt v="small" color={g.def.tint} style={{ ...FONT.bold }}>{call ? 'YOUR PICK' : 'PICKED'}</Txt> : null}
           </Row>
-          <Note>{p.trades1h ?? 0} trades last hour{p.liquidity !== null ? ` · liquidity ${fmtCompactUsd(p.liquidity)}` : ''} · {Math.max(1, Math.floor((now - p.createdAt) / 3_600_000))} h old</Note>
+          <Note>{fmtCount(p.trades1h ?? 0)} trades last hour{p.liquidity !== null ? ` · liquidity ${fmtCompactUsd(p.liquidity)}` : ''} · {Math.max(1, Math.floor((now - p.createdAt) / 3_600_000))} h old</Note>
           <RugCheckBadge address={p.address} />
           {tape?.length ? <CandleChart seen={tape.slice(-12)} w={g.width - 28} h={72} labels={false} tint={g.def.tint} />
             : <Note>{errors[i] ? `Candles: ${errors[i]}` : 'Loading candles…'}</Note>}

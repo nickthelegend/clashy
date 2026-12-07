@@ -218,7 +218,7 @@ type TokenInfo = { mint_authority?: string | null; freeze_authority?: string | n
 export type MintAuthorities = { mint: string | null; freeze: string | null };
 
 const num = (v: unknown) => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-const usd = (n: number) => '$' + (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : n.toFixed(0));
+const usd = (n: number) => '$' + (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : n.toFixed(0));
 const pct = (n: number) => (n < 10 ? n.toFixed(1) : n.toFixed(0)) + '%';
 const solana = 'Solana mint account';
 

@@ -268,7 +268,7 @@ export default function GameScreen() {
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
         {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} onRetry={() => writeReceipt(receipt.memo)} /> : null}
-        {result && called ? <CallLine call={called} board={board} /> : null}
+        {called ? <CallLine call={called} board={board} /> : null}
         {result && receipt && receipt.state.kind !== 'sending' ? <ShareRoundButton memo={receipt.memo} run={result.run} verdict={result.verdict} source={receipt.source}
           signature={receipt.state.kind === 'sent' ? receipt.state.signature : undefined} streak={geckoStreak(pr.book?.games ?? []).streak} /> : null}
       </TourScroll>
