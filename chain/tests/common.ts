@@ -350,6 +350,21 @@ export async function sendEr(builder: { transaction(): Promise<Transaction> }, s
   return sig;
 }
 
+let returnCrankTo: PublicKey | null = null;
+async function giveCrankBack() {
+  const to = returnCrankTo;
+  if (!to) return;
+  returnCrankTo = null;
+  try {
+    const c = await baseProgram.account.config.fetch(P.config);
+    if (c.crank.equals(crank.publicKey)) await baseProgram.methods.updateConfig(c.rakeBps, c.vrfRequired, to, c.treasury).accountsPartial({ authority: authority.publicKey }).rpc();
+    console.log(`[setup] the crank role is back with ${to.toBase58()}`);
+  } catch (e) {
+    console.error(`[setup] FAILED to hand the crank back to ${to.toBase58()}: ${(e as Error).message}; run scripts/set-crank.ts ${to.toBase58()}`);
+    process.exitCode = 1;
+  }
+}
+
 /** Idempotent setup: config (no VRF on the local stack), three Clashy feeds with live prices, delegated to the ER. */
 export async function ensureSetup(treasuryOwner: PublicKey) {
   const cfg = await base.getAccountInfo(P.config);
@@ -363,6 +378,13 @@ export async function ensureSetup(treasuryOwner: PublicKey) {
   const cur = await baseProgram.account.config.fetch(P.config);
   if (!cur.crank.equals(crank.publicKey)) {
     await baseProgram.methods.updateConfig(cur.rakeBps, cur.vrfRequired, crank.publicKey, cur.treasury).accountsPartial({ authority: authority.publicKey }).rpc();
+    // off the local stack the crank is a hosted service (its key stays on the VPS): a test run borrows the role and
+    // hands it back when the run ends, or the hosted crank refuses to start (Dec 5–7: it crash-looped for two days)
+    if (!IS_LOCAL && !returnCrankTo) {
+      returnCrankTo = cur.crank;
+      console.log(`[setup] the crank role moves to this run's key; it goes back to ${cur.crank.toBase58()} when the run ends (else: scripts/set-crank.ts)`);
+      process.once('beforeExit', () => void giveCrankBack());
+    }
   }
   if (IS_LOCAL && (await base.getBalance(crank.publicKey)) < LAMPORTS_PER_SOL) {
     await base.confirmTransaction(await base.requestAirdrop(crank.publicKey, 5 * LAMPORTS_PER_SOL), 'confirmed');
