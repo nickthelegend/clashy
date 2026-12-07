@@ -19,6 +19,7 @@
 //   POST /v1/waitlist {email, ref?}  GET /v1/waitlist/:code  GET /v1/waitlist/stats   the mainnet waitlist (referrals move you up)
 //   PUT  /v1/me/pfp {mint | null}                    show an NFT you hold as your picture (checked on chain first)
 //   GET  /v1/pfp?owners=a,b,…                        pictures for up to 100 wallets (re-checked on chain every 10 min)
+//   GET  /v1/leaderboard/today|YYYY-MM-DD   POST /v1/leaderboard/rounds {signature}   the daily CoinGecko leaderboard (./leaderboard.ts)
 //   POST /internal/archive {posts, chat, members}     the indexer only (x-clashy-indexer: CLASHY_INDEXER_SECRET)
 //
 // Env: PORT (8791), CLASHY_DATA (./data, SQLite), CLASHY_DATABASE_URL (Postgres / Supabase instead of SQLite),
@@ -31,6 +32,7 @@ import http from 'node:http';
 import { join, resolve } from 'node:path';
 import { challenge, HttpError, issueToken, loadSecret, readToken, verifySignIn } from './auth.ts';
 import { geckoRoute, GeckoLimit } from './coingecko.ts';
+import { budget, verifyCall } from './leaderboard.ts';
 import { isWallet } from './b58.ts';
 import { Store, type ArchivedChat, type ArchivedPost } from './db.ts';
 import { Rpc, type Pfp } from './nft.ts';
@@ -147,6 +149,23 @@ async function route(c: Ctx): Promise<unknown> {
   }
   if (v !== 'v1') throw new HttpError(404, 'Not found');
   if (m === 'GET' && a === 'coingecko') return geckoRoute(parts.slice(2));
+  if (a === 'leaderboard') {
+    // the daily CoinGecko leaderboard: calls committed on Solana devnet before their minute, scored here on CoinGecko candles
+    if (m === 'GET' && (b === 'today' || (b && /^\d{4}-\d{2}-\d{2}$/.test(b))) && !d) {
+      const day = b === 'today' ? new Date().toISOString().slice(0, 10) : b;
+      return { day, rows: await store.leaderboard(day), rule: 'Fresh Pool and Pick the Pump calls committed on Solana devnet before their minute, one per wallet per minute, scored by Clashy on CoinGecko one-minute candles.' };
+    }
+    if (m === 'POST' && b === 'rounds' && !d) {
+      const signature = String((await body(req, 1_000)).signature ?? '');
+      const known = await store.roundBySignature(signature);
+      if (known) return { counted: known.outcome !== 'void', round: known };
+      budget();
+      const scored = await verifyCall(signature);
+      const row = await store.recordRound(scored);
+      if (row?.signature !== signature) throw new HttpError(400, 'This wallet already has a scored call for that game and minute.');
+      return { counted: scored.outcome !== 'void', round: scored };
+    }
+  }
   if (a === 'waitlist') {
     if (m === 'POST' && !b) { const x = await body(c.req, 2_000); return store.joinWaitlist(x.email, x.ref, ipOf(c.req)); }
     if (m === 'GET' && b === 'stats') return { total: await store.waitlistTotal() };

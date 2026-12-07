@@ -99,10 +99,35 @@ export class Store {
         id ${id}, email TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, ref TEXT, referrals INTEGER NOT NULL DEFAULT 0,
         ip TEXT NOT NULL DEFAULT '', created_at BIGINT NOT NULL);
       CREATE INDEX IF NOT EXISTS waitlist_ip ON waitlist (ip, created_at);
+      CREATE TABLE IF NOT EXISTS gecko_rounds (
+        signature TEXT PRIMARY KEY, player TEXT NOT NULL, mode TEXT NOT NULL, minute BIGINT NOT NULL, outcome TEXT NOT NULL,
+        day TEXT NOT NULL, source TEXT NOT NULL, scored_at BIGINT NOT NULL, UNIQUE (player, mode, minute));
+      CREATE INDEX IF NOT EXISTS gecko_rounds_day ON gecko_rounds (day, player);
       CREATE TABLE IF NOT EXISTS pfps (
         owner TEXT PRIMARY KEY, mint TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', image TEXT NOT NULL,
         checked_at BIGINT NOT NULL, updated_at BIGINT NOT NULL);
     `);
+  }
+
+  /** A verified, server-scored CoinGecko round (./leaderboard.ts). Recording the same call twice is a no-op. */
+  async recordRound(r: { signature: string; player: string; mode: string; minute: number; outcome: string; day: string; source: string }) {
+    await this.sql.q('INSERT INTO gecko_rounds (signature, player, mode, minute, outcome, day, source, scored_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
+      [r.signature, r.player, r.mode, r.minute, r.outcome, r.day, r.source, Date.now()]);
+    return (await this.sql.q<{ signature: string; outcome: string }>('SELECT signature, outcome FROM gecko_rounds WHERE player = ? AND mode = ? AND minute = ?', [r.player, r.mode, r.minute]))[0];
+  }
+  async roundBySignature(signature: string) {
+    return (await this.sql.q<{ signature: string; player: string; mode: string; minute: number; outcome: string; day: string }>('SELECT signature, player, mode, minute, outcome, day FROM gecko_rounds WHERE signature = ?', [signature]))[0] ?? null;
+  }
+  /** One UTC day's table: most wins, then best win rate, then fewest rounds to get there. Void rounds don't count. */
+  async leaderboard(day: string, limit = 20) {
+    const rows = await this.sql.q<{ player: string; rounds: number; won: number; push: number; lost: number; last: number }>(`
+      SELECT player, CAST(COUNT(*) AS INTEGER) AS rounds,
+        CAST(SUM(CASE WHEN outcome = 'won' THEN 1 ELSE 0 END) AS INTEGER) AS won,
+        CAST(SUM(CASE WHEN outcome = 'push' THEN 1 ELSE 0 END) AS INTEGER) AS push,
+        CAST(SUM(CASE WHEN outcome = 'lost' THEN 1 ELSE 0 END) AS INTEGER) AS lost, MAX(minute) AS last
+      FROM gecko_rounds WHERE day = ? AND outcome <> 'void' GROUP BY player
+      ORDER BY won DESC, CAST(SUM(CASE WHEN outcome = 'won' THEN 1 ELSE 0 END) AS REAL) / COUNT(*) DESC, COUNT(*) ASC, MAX(minute) ASC LIMIT ?`, [day, limit]);
+    return rows.map((r) => ({ ...r, rounds: Number(r.rounds), won: Number(r.won), push: Number(r.push), lost: Number(r.lost), last: Number(r.last) }));
   }
 
   async counts() {

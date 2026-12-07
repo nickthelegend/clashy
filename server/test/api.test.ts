@@ -185,6 +185,20 @@ test('Expo data client surfaces the real proxy setup response', async () => {
   }
 });
 
+test('leaderboard: an empty day, and only a committed call memo can be submitted (real devnet reads)', async () => {
+  const today = await fetch(URL_ + '/v1/leaderboard/today');
+  assert.equal(today.status, 200);
+  const body = await today.json();
+  assert.equal(body.day, new Date().toISOString().slice(0, 10));
+  assert.deepEqual(body.rows, []);
+  const post = (signature: string) => fetch(URL_ + '/v1/leaderboard/rounds', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ signature }) });
+  assert.equal((await post('nope')).status, 400);
+  // a real round RESULT receipt from Dec 7 (README): written after the round, so it is not a call and can't rank
+  const receipt = await post('4JHKSSJoCbKzyEdQRPDwFZjJozTyV5PkN7RVqE1CXEbDnMH9E4GVhV9zvgVUWx36ZuGVFcQC3PSsoPRun8G9tTwH');
+  assert.equal(receipt.status, 400);
+  assert.match((await receipt.json()).error, /Not a Clashy call memo/);
+});
+
 test('NFT picture: refuses a mint the wallet does not hold, and drops one it no longer holds', async () => {
   const r = await call('PUT', '/v1/me/pfp', ann, { mint: DEVNET_NFT });
   assert.equal(r.status, 403, JSON.stringify(r.json));

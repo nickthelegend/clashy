@@ -190,6 +190,12 @@ export async function poolCandles(address: string) {
   if (!poolAddress.test(address)) throw new HttpError(400, 'Invalid Solana pool address.');
   if ((knownPools.get(address) ?? 0) < Date.now()) await solanaPools();
   if ((knownPools.get(address) ?? 0) < Date.now()) throw new HttpError(404, 'Pick a current Solana meme pool.');
+  return candlesOf(address);
+}
+/** Closed one-minute candles of any Solana pool (the last 30 minutes). Not routed: the leaderboard calls it only for a
+ *  pool named in a call the player committed on Solana. */
+export async function candlesOf(address: string) {
+  if (!poolAddress.test(address)) throw new HttpError(400, 'Invalid Solana pool address.');
   const path = network + '/pools/' + address + '/ohlcv/minute?aggregate=1&limit=30&currency=usd&token=base&include_empty_intervals=false';
   const raw = await get<{ data: { attributes: { ohlcv_list: number[][] } } }>('onchain', path, (t) => t.candles);
   const rows = raw.data?.attributes?.ohlcv_list;
