@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { getPoolCandles, getSolanaPools, type GeckoCandle, type GeckoPool, type PoolSource } from '@/data/coingecko';
 import { GeckoCredit } from '@/ui/gecko-credit';
+import { RugCheckBadge } from '@/ui/rug-check';
 import { Btn, ErrorLine, Txt } from '@/ui/kit';
 import { TourTarget } from '@/tour';
 import { C } from '@/ui/tokens';
@@ -94,6 +95,7 @@ export default function FreshPool({ g }: { g: GameApi }) {
   return <View style={{ gap: 12 }}>
     <TourTarget id="g-pick"><Panel>
       <Txt v="label">{pool.name}</Txt>
+      <View style={{ marginVertical: 6 }}><RugCheckBadge address={pool.address} /></View>
       <Note>{pool.dex} · Created {new Date(pool.createdAt).toISOString().slice(0, 16).replace('T', ' ')} UTC</Note>
       {pool.liquidity !== null ? <Note>Pool liquidity · {fmtCompactUsd(pool.liquidity)}</Note> : null}
       <Btn kind="ghost" title="View Solana pool on GeckoTerminal" onPress={() => void Linking.openURL('https://www.geckoterminal.com/solana/pools/' + pool.address)} />

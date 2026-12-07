@@ -29,3 +29,7 @@ export const getFeatured = () => read<FeaturedCoin[]>('featured');
 export type PoolSource = 'CoinGecko' | 'GeckoTerminal by CoinGecko';
 export const getSolanaPools = () => read<{ fresh: GeckoPool[]; top: GeckoPool[]; source: PoolSource }>('pools');
 export const getPoolCandles = (address: string) => read<GeckoCandle[]>('candles/' + encodeURIComponent(address));
+/** A fresh pool's rug check: each signal says which source read it (the Solana mint account or CoinGecko). */
+export type RugSignal = { key: string; label: string; level: 'ok' | 'warn' | 'bad' | 'unknown'; value: string; source: string };
+export type RugCheck = { pool: string; mint: string; grade: 'green' | 'amber' | 'red'; signals: RugSignal[]; checkedAt: number };
+export const getPoolCheck = (address: string) => read<RugCheck>('check/' + encodeURIComponent(address));
