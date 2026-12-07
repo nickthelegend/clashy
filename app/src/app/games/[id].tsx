@@ -73,13 +73,23 @@ export default function GameScreen() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string>();
   const [result, setResult] = useState<Result | null>(null);
-  const [receipt, setReceipt] = useState<{ state: ReceiptState; source: 'CoinGecko' | 'GeckoTerminal by CoinGecko' } | null>(null);
   const [rules, setRules] = useState(false);
   const runId = useRef<string | null>(null);
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const balance = pr.book?.balance ?? 0;
   const gt = useGameTrade();
   const { signer } = useWallet();
+  const [receipt, setReceipt] = useState<{ state: ReceiptState; source: 'CoinGecko' | 'GeckoTerminal by CoinGecko'; memo: RoundReceipt } | null>(null);
+  const writeReceipt = useCallback((memo: RoundReceipt) => {
+    // the round receipt on Solana devnet: signed by the player's wallet, fee paid by the sponsor relay
+    const source = memo.mode === 'fresh-pool' && memo.source === 'geckoterminal' ? 'GeckoTerminal by CoinGecko' as const : 'CoinGecko' as const;
+    const why = receiptBlocker(signer);
+    if (why || !signer) { setReceipt({ state: { kind: 'blocked', why: why ?? 'No wallet.' }, source, memo }); return; }
+    setReceipt({ state: { kind: 'sending' }, source, memo });
+    sendRoundReceipt(signer, memo)
+      .then((r) => setReceipt({ state: { kind: 'sent', signature: r.signature, memo: r.memo }, source, memo }))
+      .catch((e) => setReceipt({ state: { kind: 'failed', why: errText(e) }, source, memo }));
+  }, [signer]);
   const [venue, setVenue] = useState<ReturnType<typeof currentVenue>>();
   const [venueId, setVenueId] = useState<string | null>(null);
   useEffect(() => {
@@ -146,18 +156,7 @@ export default function GameScreen() {
     if (!rid) return;
     runId.current = null;
     setPhase('done');
-    if (memo) {
-      // the round receipt on Solana devnet: signed by the player's wallet, fee paid by the sponsor relay
-      const source = memo.mode === 'fresh-pool' && memo.source === 'geckoterminal' ? 'GeckoTerminal by CoinGecko' as const : 'CoinGecko' as const;
-      const why = receiptBlocker(signer);
-      if (why || !signer) setReceipt({ state: { kind: 'blocked', why: why ?? 'No wallet.' }, source });
-      else {
-        setReceipt({ state: { kind: 'sending' }, source });
-        sendRoundReceipt(signer, memo)
-          .then((r) => setReceipt({ state: { kind: 'sent', signature: r.signature, memo: r.memo }, source }))
-          .catch((e) => setReceipt({ state: { kind: 'failed', why: errText(e) }, source }));
-      }
-    }
+    if (memo) writeReceipt(memo);
     if (signer) finishVenue(signer, rid);
     gt.finish();
     pr.finishGame(rid, mult, lines).then((run) => {
@@ -165,7 +164,7 @@ export default function GameScreen() {
       Haptics.notificationAsync(run.result === 'won' ? Haptics.NotificationFeedbackType.Success : run.result === 'lost' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Warning);
       setTimeout(() => ts.scroller.by(10_000), 120);
     }).catch((e) => setErr(errText(e)));
-  }, [pr, ts.scroller, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pr, ts.scroller, gt.finish, signer, writeReceipt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abandon = useCallback((why: string) => {
     const rid = runId.current;
@@ -235,7 +234,7 @@ export default function GameScreen() {
         {venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
-        {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} /> : null}
+        {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} onRetry={() => writeReceipt(receipt.memo)} /> : null}
       </TourScroll>
 
       <RulesSheet def={def} open={rules} onClose={() => setRules(false)} />

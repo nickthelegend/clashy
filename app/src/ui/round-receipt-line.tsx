@@ -11,7 +11,7 @@ export type ReceiptState =
   | { kind: 'blocked'; why: string }
   | { kind: 'failed'; why: string };
 
-export function RoundReceiptLine({ state, source }: { state: ReceiptState; source: 'CoinGecko' | 'GeckoTerminal by CoinGecko' }) {
+export function RoundReceiptLine({ state, source, onRetry }: { state: ReceiptState; source: 'CoinGecko' | 'GeckoTerminal by CoinGecko'; onRetry?: () => void }) {
   return (
     <View style={{ marginTop: 10, gap: 4 }} testID={`round-receipt-${state.kind}`}>
       {state.kind === 'sending' ? <Txt v="small">Writing your round receipt on Solana devnet…</Txt> : null}
@@ -22,7 +22,10 @@ export function RoundReceiptLine({ state, source }: { state: ReceiptState; sourc
       ) : null}
       {state.kind === 'sent' ? <Txt v="small" color={C.dim} lines={3}>Memo: {state.memo}</Txt> : null}
       {state.kind === 'blocked' ? <Txt v="small">No round receipt. {state.why}</Txt> : null}
-      {state.kind === 'failed' ? <Txt v="small" color={C.down}>Round receipt not written: {state.why}</Txt> : null}
+      {state.kind === 'failed' ? <Txt v="small" color={C.down} lines={4}>Round receipt not written: {state.why}</Txt> : null}
+      {state.kind === 'failed' && onRetry ? (
+        <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={6}><Txt v="small" color={C.brandSoft}>Write the receipt again</Txt></Pressable>
+      ) : null}
       <GeckoCredit source={source} />
     </View>
   );

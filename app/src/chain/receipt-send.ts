@@ -15,8 +15,22 @@ export function receiptBlocker(signer: WalletSigner | null | undefined): string 
   return null;
 }
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Only a failure before anything reached the relay is retried (no blockhash yet), so a receipt is never sent twice. */
+const beforeSend = (e: unknown) => /failed to get recent blockhash/i.test(String((e as Error)?.message ?? e));
+
 export async function sendRoundReceipt(signer: WalletSigner, receipt: RoundReceipt) {
   const memo = encodeReceipt(receipt);
-  const signature = await sendSponsored(new Transaction().add(receiptInstruction(signer.publicKey, memo)), 'base', signer);
-  return { signature, memo, url: devnetTxUrl(signature), rpc: NET.base };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const signature = await sendSponsored(new Transaction().add(receiptInstruction(signer.publicKey, memo)), 'base', signer);
+      return { signature, memo, url: devnetTxUrl(signature), rpc: NET.base };
+    } catch (e) {
+      if (beforeSend(e) && attempt < 2) { await wait(4_000 * (attempt + 1)); continue; }
+      if (beforeSend(e) && /429/.test(String((e as Error).message))) {
+        throw new Error(`the Solana devnet RPC (${new URL(NET.base).host}) is rate-limiting this app. Try again in a minute, or set EXPO_PUBLIC_CLASHY_BASE to a devnet RPC with more room.`);
+      }
+      throw e;
+    }
+  }
 }
