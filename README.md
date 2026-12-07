@@ -2,21 +2,24 @@
 
 ## Long Tail edition for CoinGecko
 
-**Open Games → Trending War or Fresh Pool.** Back a trending coin against Clashy Bot for one minute, or call the next one-minute candle on a Solana meme pool that launched today. Both play on the device’s practice balance, so a newcomer needs no funded wallet. When a round ends, your wallet writes a receipt of the CoinGecko numbers that decided it to Solana devnet, and the result card links it on Solana Explorer. Direct routes are `/games`, `/games/trending-war` and `/games/fresh-pool`. Consumer Apps track.
+**Open Games → Trending War, Fresh Pool or Pick the Pump.** Back a trending coin against Clashy Bot for one minute, call the next one-minute candle on a Solana meme pool that launched today, or pick which of the three busiest new pools pumps most in the next minute. Every fresh pool carries a **rug check** (green, amber or red) before you pick it. Fresh Pool and Pick the Pump calls are committed on Solana devnet before their minute and ranked on a **daily leaderboard** that Clashy scores itself on CoinGecko candles. All three play on the device’s practice balance, so a newcomer needs no funded wallet. When a round ends, your wallet writes a receipt of the CoinGecko numbers that decided it to Solana devnet, and the result card links it on Solana Explorer. Direct routes are `/games`, `/games/trending-war`, `/games/fresh-pool` and `/games/pick-the-pump`. Consumer Apps track.
 
 ![Fresh Pool: a pool launched today, its closed one-minute candles, and the up/down call](docs/screens/longtail-fresh-pool-call.jpg)
 ![Fresh Pool result at 375 px with the devnet round receipt and the data credit](docs/screens/longtail-fresh-pool-receipt-mobile.jpg)
 
 ### How CoinGecko API is used
 
-CoinGecko data decides every round of the two new modes. Nothing is scored on any other source.
+CoinGecko data decides every round of the three new modes. Nothing is scored on any other source.
 
 | Game input | Endpoint | What it decides |
 | --- | --- | --- |
 | Featured clash coins | `/search/trending` | The Games page lists today’s trending coins. Trending War draws two of them that have a fresh price. |
 | Live USD prices | `/simple/price` with `include_last_updated_at` and 24-hour change | One batched read covers the 51 game coins, xStocks and ETF tokens plus the trending lineup. Trending War scores each side’s percentage move from its entry quote to the first CoinGecko quote at or after the bell, using CoinGecko’s own `last_updated_at` times. A quote older than 90 s can’t start or settle a round. |
 | Fresh Solana meme pools | `/onchain/networks/solana/new_pools` and `/onchain/networks/solana/pools` | Pools under 24 hours old on pump.fun (or with a base mint ending in `pump`) become Fresh Pool rounds. The leading Solana pool is shown for comparison. |
-| Pool outcome | `/onchain/networks/solana/pools/{address}/ohlcv/minute` | You call the next whole UTC minute before it starts. That minute’s closed candle with traded volume decides up or down. A flat candle pushes; no traded candle within 90 s refunds. |
+| Pool outcome | `/onchain/networks/solana/pools/{address}/ohlcv/minute` | You call the next whole UTC minute before it starts. That minute’s closed candle with traded volume decides up or down. A flat candle pushes; no traded candle within 90 s refunds. In Pick the Pump, the three pools’ candles for the same minute decide which gained most (3× practice; a tie at the top pushes; an untraded pool counts as 0%; none traded refunds). |
+| Pick the Pump lineup | the pool rows’ `transactions.h1` | The three fresh pools with the most trades in the last hour. |
+| Rug check | `/onchain/networks/solana/tokens/{mint}/info`, plus the pool row’s `reserve_in_usd`, `volume_usd.h1` and `transactions.h1` | Top-10 holder share, developer holding, honeypot flag and launchpad state; liquidity, pool age, buyers and sellers, and 1-hour volume ÷ liquidity. Mint and freeze authority are read from the token’s SPL mint account on Solana mainnet (CoinGecko’s token info if Solana can’t be reached). Any red signal grades the pool red; a caution or an unreported value grades it amber. Every signal names its source ([server/src/coingecko.ts](server/src/coingecko.ts) `gradePool`). |
+| Daily leaderboard | the same OHLCV, read by the server | A committed call is scored by the server from CoinGecko’s candles, never from the player’s own claim ([server/src/leaderboard.ts](server/src/leaderboard.ts)). |
 
 **Plans.** The server proxy ([server/src/coingecko.ts](server/src/coingecko.ts)) picks the API from its environment:
 
@@ -26,19 +29,24 @@ CoinGecko data decides every round of the two new modes. Nothing is scored on an
 | set | `demo` | `api.coingecko.com`, `x-cg-demo-api-key` | CoinGecko onchain on the same host | 30 s / 20 s |
 | empty | empty | `api.coingecko.com`, keyless | public GeckoTerminal API (`api.geckoterminal.com/api/v2`), because `api.coingecko.com` refuses its onchain routes without a key (checked 7 Dec: HTTP 401) | 45 s / 20 s |
 
+**Sharing and streaks.** Every CoinGecko round’s result card has *Share this round*: the result, the “Data: CoinGecko” credit and the devnet receipt link (system share sheet, or a post on X). The Games page shows your daily streak (consecutive UTC days with a finished CoinGecko round, from this device’s history) and today’s leaderboard.
+
 The proxy coalesces concurrent reads, caches each one, tracks rate limits per upstream host and, while a host is cooling down, serves its last answer from the past five minutes unchanged, timestamps included, so the games still refuse anything too old. `GET /v1/coingecko/status` reports the plan and the upstream, cached and rate-limited call counts. The app credits “Data: CoinGecko” wherever its data shows (Games lineup, every game screen, result receipts) and “Data: GeckoTerminal by CoinGecko” under pools, candles and pool receipts when GeckoTerminal served them. [App client](app/src/data/coingecko.ts)
 
 ### How Solana is used
 
 - **Round receipts on Solana devnet.** At the end of every Trending War and Fresh Pool round the player’s wallet (Privy, or the device test wallet) signs an SPL Memo transaction (`MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr`). The memo holds the round: mode, the CoinGecko coin IDs with entry and bell prices and their CoinGecko timestamps, or the pool address with the called minute, open, close and volume, plus the call and the result. Clashy’s sponsor relay pays the fee, so the wallet needs no SOL. It accepts only a Clashy receipt (JSON, at most 400 bytes) signed by the player alone, never on mainnet, at most 300 a day per player ([chain/scripts/sponsor.ts](chain/scripts/sponsor.ts)). The result card links the transaction on Solana Explorer. Without a wallet, a devnet build or a reachable relay it says “Setup required” or shows the relay’s error and a retry, and never shows a made-up signature. Code: [encode](app/src/chain/round-receipt.ts) · [send](app/src/chain/receipt-send.ts).
+- **Calls committed before the minute, for the daily leaderboard.** When you lock a Fresh Pool or Pick the Pump call, your wallet writes it to devnet as a memo (`{"k":"call","m":"fp","pool":…,"call":"up","min":…}`) at least 8 s before the minute it covers. After the round the app sends only the transaction signature to `POST /v1/leaderboard/rounds`. The server reads the transaction from devnet and checks that the call is a single Clashy memo signed by the player, that it landed before its minute began (and at most 3 minutes before), and, from the wallet’s own devnet history, that it is the wallet’s only call for that game and minute. It then scores the call from CoinGecko candles and stores it once. A receipt written after the result, or two opposite calls for the same minute, can’t rank. `GET /v1/leaderboard/today` ranks wallets by wins, then win rate. A wallet is a wallet: someone running several still gets one row per wallet.
 - **Solana market data.** Fresh Pool rounds are Solana DEX pools read through CoinGecko’s onchain data. The pool address stays pinned through the round and links to GeckoTerminal.
 - Real receipts from the app’s code path, 7 Dec 2026 (relay fee payer `AjdLmw9h…P4Hz`): Trending War [`4JHKSSJo…`](https://explorer.solana.com/tx/4JHKSSJoCbKzyEdQRPDwFZjJozTyV5PkN7RVqE1CXEbDnMH9E4GVhV9zvgVUWx36ZuGVFcQC3PSsoPRun8G9tTwH?cluster=devnet), Fresh Pool [`axeBPa4M…`](https://explorer.solana.com/tx/axeBPa4MAXozFb3PCrK5dU457Xo4CbsUm7pKKu6uTwry7YWtn24Dv6VpbGwiTxr5WWU8psXQanLVBZd1AyorPmj?cluster=devnet) ([log](chain/evidence/round-receipts-devnet-dec07.log)), and one from a Fresh Pool round played in the web app [`4sPZWEE5…`](https://explorer.solana.com/tx/4sPZWEE5nz8Bh9JXuM4pTKvVH45s75fN3huTkNm4iNtQVJfbjYw15qJGczBTroMFGBoAX7a4wykmJL9f6Rr2Vo16?cluster=devnet).
 
-The receipts need no change to the deployed Clashy program. Funded PvP clashes, squads and MagicBlock rollups are the original Clashy and are described below.
+- **Mint accounts.** The rug check reads each fresh token’s SPL mint account on Solana mainnet (`getAccountInfo`, read-only) for its mint and freeze authority.
+
+The receipts and calls need no change to the deployed Clashy program. Funded PvP clashes, squads and MagicBlock rollups are the original Clashy and are described below.
 
 ### What was built from 1 December 2026
 
-Clashy already had the clay UI, 150+ practice games, paper ledger, wallets, the Solana PvP program and MagicBlock rollups. The edition is separate, new work on the `coingecko` branch: the CoinGecko proxy and its plans, CoinGecko prices for Games and practice clashes, featured coins, Trending War, Fresh Pool, round receipts on devnet and the relay rule that pays for them. Funded PvP keeps its onchain oracles; historical venue-replay games keep their original candles. Commits (UTC):
+Clashy already had the clay UI, 150+ practice games, paper ledger, wallets, the Solana PvP program and MagicBlock rollups. The edition is separate, new work on the `coingecko` branch: the CoinGecko proxy and its plans, CoinGecko prices for Games and practice clashes, featured coins, Trending War, Fresh Pool, round receipts on devnet and the relay rule that pays for them. Then, on 7 Dec: the rug check, Pick the Pump, round sharing with a daily streak, and the devnet-committed daily leaderboard. Funded PvP keeps its onchain oracles; historical venue-replay games keep their original candles. Commits (UTC):
 
 | Commit | Date | Change |
 | --- | --- | --- |
@@ -57,6 +65,13 @@ Clashy already had the clay UI, 150+ practice games, paper ledger, wallets, the 
 | `fba25f9` | Dec 07 10:05 | Write each Trending War and Fresh Pool round to Solana devnet as a memo |
 | `018884a` | Dec 07 10:20 | Serve the last CoinGecko answer through a rate-limit cooldown |
 | `b728e78` | Dec 07 10:20 | Retry a round receipt that never reached the relay, and offer a retry |
+| `4151ed0` | Dec 07 13:20 | Rug-check each fresh Solana pool from its mint account and CoinGecko token info |
+| `bce0be6` | Dec 07 13:25 | Show a rug check on the Fresh Pool before the call |
+| `e5eea5e` | Dec 07 13:25 | Add Pick the Pump: call which of three fresh Solana pools gains most next minute |
+| `215a45b` | Dec 07 13:26 | Share a CoinGecko round and keep a daily streak |
+| `299991c` | Dec 07 13:37 | Rank committed Fresh Pool and Pick the Pump calls on a daily leaderboard |
+| `0c60972` | Dec 07 13:37 | Commit each Fresh Pool and Pick the Pump call on devnet before its minute |
+| `86c2a28` | Dec 07 13:37 | Prove the leaderboard rules on devnet with live CoinGecko candles |
 
 The full list: `TZ=UTC git log --format='%h %ad %s' --date=format-local:'%b %d %H:%M' main..coingecko`.
 
@@ -98,19 +113,20 @@ EXPO_PUBLIC_CLASHY_SPONSOR=http://127.0.0.1:8795 EXPO_PUBLIC_CLASHY_DEV_WALLET=1
 npx expo start --web
 ```
 
-Open `/games`, then Trending War or Fresh Pool. Only `EXPO_PUBLIC_CLASHY_SOCIAL` is needed to play; the other four turn on devnet receipts with a device test wallet. A hosted build needs a reachable HTTPS proxy and relay, and its web origin in the server’s `CLASHY_APP_ORIGIN`.
+Open `/games`, then Trending War, Fresh Pool or Pick the Pump. Only `EXPO_PUBLIC_CLASHY_SOCIAL` is needed to play; the other four turn on devnet receipts with a device test wallet. A hosted build needs a reachable HTTPS proxy and relay, and its web origin in the server’s `CLASHY_APP_ORIGIN`.
 
 ### Tests
 
 | Suite | Command | What it checks | Result (7 Dec) |
 | --- | --- | --- | --- |
-| App rules | `cd app && node --test tests/*.test.ts` | catalog coin IDs, candle minute boundaries, pool payouts, receipt encoding and memo instruction, trade-call math | 10/10 |
+| App rules | `cd app && node --test tests/*.test.ts` | catalog coin IDs, candle minute boundaries, Fresh Pool and Pick the Pump payouts, receipt and call encoding (calls parse exactly as the server reads them), the daily streak, trade-call math | 14/14 |
 | Types | `cd app && npx tsc --noEmit` | the whole app | 0 errors |
-| Server | `cd server && npm test` | social API; the missing-key HTTP response with `COINGECKO_PLAN=demo` and no key; plan selection; **live** prices, trending, pools and one-minute candles on the plan the environment selects, and that repeat reads in the cache window cost no upstream call; NFT pictures on devnet | 16/16 keyless, 16/16 on the Demo plan (Dec 7). The keyless live checks fail loudly when CoinGecko rate-limits the machine’s IP; rerun after a minute or use a Demo key |
+| Server | `cd server && npm test` | social API; the missing-key HTTP response with `COINGECKO_PLAN=demo` and no key; plan selection; **live** prices, trending, pools and one-minute candles on the plan the environment selects, and that repeat reads in the cache window cost no upstream call; the rug-check grading rules, a real Solana mint account (USDC) and a live fresh pool graded end to end; leaderboard call parsing, scoring and budget, and the HTTP route refusing a real devnet result receipt as a call; NFT pictures on devnet | 24/24 keyless, 24/24 on the Demo plan (Dec 7). The keyless live checks fail loudly when CoinGecko rate-limits the machine’s IP; rerun after a minute or use a Demo key |
 | Relay receipts | `cd chain && npx tsx --test tests/sponsor-receipt.test.ts` | the relay pays for a Clashy receipt signed by the player, and refuses other memos, the sponsor as signer, extra signers, the rollup, oversize, a SOL transfer riding along, and any receipt on a mainnet relay | 3/3 |
+| Daily leaderboard on devnet | `cd chain && CLASHY_SPONSOR=<devnet fee payer> COINGECKO_API_KEY=… COINGECKO_PLAN=demo npx tsx scripts/leaderboard-devnet.ts` | three fresh wallets commit real call memos on devnet; the server's own code scores the honest Fresh Pool and Pick the Pump calls on CoinGecko candles and refuses a wallet's two opposite calls for one minute and a call sent after its minute began | 5/5 ([log](chain/evidence/leaderboard-devnet-dec07.log)) |
 | Devnet receipts | relay from step 2, then `cd app && EXPO_PUBLIC_CLASHY_NET=devnet EXPO_PUBLIC_CLASHY_BASE=https://api.devnet.solana.com EXPO_PUBLIC_CLASHY_SPONSOR=http://127.0.0.1:8795 npx tsx --tsconfig tsconfig.json scripts/round-receipt-devnet.mts` | plays one Trending War and one Fresh Pool round on live data and writes both receipts through the app’s own send path | 2 receipts ([log](chain/evidence/round-receipts-devnet-dec07.log)) |
 
-The resources the app reads are at `/v1/coingecko/quotes`, `/featured`, `/pools`, `/candles/{address}` and `/status` on the proxy.
+The resources the app reads are at `/v1/coingecko/quotes`, `/featured`, `/pools`, `/candles/{address}`, `/check/{address}` and `/status` on the proxy, and `/v1/leaderboard/today` and `POST /v1/leaderboard/rounds` on the same server.
 
 [Submission answers](SUBMISSION.md) · [Recording brief](FILM-BRIEF.md) · [Consumer Apps track](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/)
 

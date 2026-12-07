@@ -4,10 +4,12 @@
 
 | Suite | Command | Result |
 |---|---|---|
-| App rules and receipt encoding | `cd app && node --test tests/*.test.ts` | **10/10** |
+| App rules and receipt encoding | `cd app && node --test tests/*.test.ts` | **14/14** (was 10; Pick the Pump payouts, its receipt, call memos the server parses, the daily streak) |
 | App types | `cd app && npx tsc --noEmit` | **0 errors** |
 | Server, keyless plan (social API, plan selection, live CoinGecko prices/trending, GeckoTerminal pools/candles, cache) | `cd server && npm test` | **16/16** keyless (twice). The live checks wait out one Retry-After when CoinGecko's per-IP public limit answers 429, then fail loudly. Demo/Pro not run: no key on this machine |
 | Server, **Demo plan** (`COINGECKO_API_KEY` + `COINGECKO_PLAN=demo`, key read from the gitignored `.env`, never logged) | `cd server && COINGECKO_PLAN=demo npm test` | **16/16** on Dec 7: quotes, trending, cache, and Solana pools + 1-minute candles all from `api.coingecko.com` (onchain source = CoinGecko); 6 upstream calls, 0 rate-limited. A live server on the same key answered `/v1/coingecko/{status,quotes,featured,pools,candles/<pool>}`; the key appeared in no log or response. Pro (Analyst) not run yet |
+| Server after the rug check and leaderboard (rug-check grading, a real mint account, a live pool graded; leaderboard parsing, scoring, budget, the HTTP route on real devnet) | `cd server && npm test` | **24/24** keyless and **24/24** on the Demo plan |
+| Daily leaderboard on devnet: honest calls scored on CoinGecko candles; two opposite calls and a late call refused | `chain/scripts/leaderboard-devnet.ts` (README, Tests) | **5/5** ([log](chain/evidence/leaderboard-devnet-dec07.log)) |
 | Relay pays only Clashy receipt memos, never on mainnet | `cd chain && npx tsx --test tests/sponsor-receipt.test.ts` | **3/3** |
 | Two real round receipts on Solana devnet through the app's send path | `app/scripts/round-receipt-devnet.mts` (README, Tests) | **2 transactions** ([log](chain/evidence/round-receipts-devnet-dec07.log)); a third from a Fresh Pool round played in the web app: `4sPZWEE5…Rr2Vo16` |
 
