@@ -55,7 +55,7 @@ export default function Survive({ g }: { g: GameApi }) {
     const { lo, hi } = liqOf(entry.p, locked.lev, dir);
     const b = bellPrice(g, sym, endsAt);
     const bell = typeof b === 'object' ? b : undefined;
-    const path = roundPath(g, sym, entry, bell);
+    const path = roundPath(g, sym, entry, bell, endsAt);
     const dead = path.find((x) => (lo !== null && x.p <= lo) || (hi !== null && x.p >= hi));
     if (!dead && !bell) {
       if (b === 'quiet') { settled.current = true; g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`); }
