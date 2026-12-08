@@ -19,7 +19,7 @@ import { useDeskColumn } from './layout';
 import { Keypad, editAmount, type Key } from './keypad';
 import { CandleChart, OrderBookView, TapeView, VenueChip, decimalsFor, fmtP, fmtUsdC } from './orderbook';
 import {
-  BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, myTradeHref, CopyNote, type CopyArgs,
+  BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, myTradeHref, CopyBanner, copyLabel, type CopyArgs,
 } from './practice-kit';
 import { Sheet } from './sheet';
 import { C, F, FONT, S } from './tokens';
@@ -254,6 +254,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
 
           {/* the order form, always open */}
           <ScrollView style={{ width: 360, flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 12 }}>
+            {copy && !preset ? <CopyBanner c={copy} m={m} now={mark} onPress={() => { setPreset(copy); setPick(null); setFormKey((k) => k + 1); }} /> : null}
             <BookOrderSheet key={formKey} inline open side={pick?.side ?? preset?.side ?? 'long'} limit0={pick?.limit} preset={preset} onClose={() => { setFormKey((k) => k + 1); setPick(null); setPreset(undefined); }}
               m={m} px={px} feed={feed} funding={funding} pr={pr} />
           </ScrollView>
@@ -278,6 +279,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           </View>
           <PaperBadge />
         </Row>
+        {copy ? <CopyBanner c={copy} m={m} now={mark} onPress={pr.ready ? () => { setPreset(copy); setTrade({ side: copy.side }); } : undefined} /> : null}
 
         <Animated.View entering={FadeInDown.duration(320)} style={{ marginTop: 20 }}>
           {mark === undefined ? (pxErr ? <Txt v="title" color={C.muted}>No price yet</Txt> : <Bone w={190} h={50} r={12} />)
@@ -453,7 +455,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
   const d = decimalsFor(b ? mid(b) : px?.usdPrice);
   useEffect(() => {
     if (!open) return;
-    setSide(side0); setV(preset ? String(preset.margin) : ''); setErr(undefined); setDone(null);
+    setSide(side0); setV(preset?.margin ? String(preset.margin) : ''); setErr(undefined); setDone(null);
     if (preset && copyLev) setLev(copyLev);
     if (limit0) { setType('limit'); setLim(fmtP(limit0, d).replace(/,/g, '')); setField('margin'); } else { setType('market'); setLim(''); setField('margin'); }
   }, [open, side0, limit0]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -501,7 +503,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
   };
   const actColor = side === 'long' ? C.up : C.down;
   const label = !v ? 'Enter a margin' : type === 'limit' && !(limit > 0) ? 'Set a limit price' : busy ? 'Placing…'
-    : type === 'market' ? `${side === 'long' ? 'Long' : 'Short'} ${lev}x at market · ${usd2(amt)}` : `Place limit ${side === 'long' ? 'buy' : 'sell'} · ${usd2(amt)}`;
+    : type === 'market' ? copyLabel(preset, m, side, lev, amt) ?? `${side === 'long' ? 'Long' : 'Short'} ${lev}x at market · ${usd2(amt)}` : `Place limit ${side === 'long' ? 'buy' : 'sell'} · ${usd2(amt)}`;
   const box = (k: 'margin' | 'price', title: string, val: string, hint: string) => {
     const on = field === k;
     return (
@@ -547,7 +549,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
               </Txt>
             </View>
           </Row>
-          {preset ? <CopyNote c={preset} maxLev={m.maxLev} /> : null}
+          {preset ? <CopyBanner c={preset} m={m} now={b ? mid(b) : px?.usdPrice} /> : null}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
             <View style={{ flex: 1 }}>
               <Seg value={side} onChange={(k) => { setSide(k); setErr(undefined); }} options={[{ k: 'long', label: 'Long', color: C.up, fg: '#04120A' }, { k: 'short', label: 'Short', color: C.down, fg: '#fff' }]} />

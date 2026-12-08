@@ -91,7 +91,7 @@ export function TradeDetail({ v }: { v: TradeView }) {
 
   const chart = useTradeCandles(m, t.openedAt, t.closedAt);
   const name = author?.name ?? (post ? `${post.author.toBase58().slice(0, 4)}…` : undefined);
-  const copyHref = `/practice/${m.id}?copy=${t.side}&lev=${t.lev}&amt=${t.margin}${name && !mine ? `&who=${encodeURIComponent(name)}` : ''}` as Href;
+  const copyHref = `/practice/${m.id}?copy=${t.side}&lev=${t.lev}&amt=${t.margin}${name && !mine ? `&who=${encodeURIComponent(name)}` : ''}${post && !mine ? `&by=${post.author.toBase58()}&at=${t.entry}` : ''}` as Href;
   const share = () => mine && openCall(null, { marketId: m.id, trade: tradeOf(mine) });
   const barH = 54 + 12 + insets.bottom + 10;
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();

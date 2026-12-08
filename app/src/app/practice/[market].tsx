@@ -21,7 +21,7 @@ import { ART, BackBtn, Bone, ErrorLine, LiveDot, Money, Pending, Row, SkeletonRo
 import { useDeskColumn } from '@/ui/layout';
 import { PriceChart } from '@/ui/price-chart';
 import {
-  BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, copyArgs, myTradeHref, CopyNote, type CopyArgs,
+  BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, copyArgs, copyLabel, myTradeHref, CopyBanner, type CopyArgs,
 } from '@/ui/practice-kit';
 import { Sheet } from '@/ui/sheet';
 import { C, S, fmtUsd } from '@/ui/tokens';
@@ -51,9 +51,9 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export default function PracticeMarketRoute() {
-  const q = useLocalSearchParams<{ market: string; copy?: string; lev?: string; amt?: string; who?: string }>();
+  const q = useLocalSearchParams<{ market: string; copy?: string; lev?: string; amt?: string; who?: string; by?: string; at?: string; fade?: string }>();
   const id = String(q.market ?? '');
-  const copy = useMemo(() => copyArgs(q), [q.copy, q.lev, q.amt, q.who]); // eslint-disable-line react-hooks/exhaustive-deps
+  const copy = useMemo(() => copyArgs(q), [q.copy, q.lev, q.amt, q.who, q.by, q.at, q.fade]); // eslint-disable-line react-hooks/exhaustive-deps
   const [m, setM] = useState<Market | null | undefined>(undefined);
   const [err, setErr] = useState<string>();
   const [n, setN] = useState(0);
@@ -127,6 +127,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           </View>
           <PaperBadge />
         </Row>
+        {copy ? <CopyBanner c={copy} m={m} now={price} onPress={pr.ready ? () => { setPreset(copy); setTrade(perp ? copy.side : 'long'); } : undefined} /> : null}
 
         {/* price */}
         <TourTarget id="mk-price" style={{ marginTop: 22 }}>
@@ -280,7 +281,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
   useEffect(() => {
     if (!open) return;
     setSide(side0); setErr(undefined); setDone(null);
-    setV(preset ? String(preset.margin) : '');
+    setV(preset?.margin ? String(preset.margin) : '');
     if (preset && perp && copyLev) setLev(copyLev);
   }, [open, side0]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -311,7 +312,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
   };
   const [whole, cents] = (v || '0').split('.');
   const actColor = side === 'long' ? C.up : C.down;
-  const label = !v ? 'Enter an amount' : busy ? 'Opening…' : perp ? `Open ${L}x ${side} · ${usd2(amt)}` : `Buy ${usd2(amt)} of ${m.symbol}`;
+  const label = !v ? 'Enter an amount' : busy ? 'Opening…' : copyLabel(preset, m, side, L, amt) ?? (perp ? `Open ${L}x ${side} · ${usd2(amt)}` : `Buy ${usd2(amt)} of ${m.symbol}`);
 
   return (
     <Sheet open={open} onClose={onClose}>
@@ -340,7 +341,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
               <Txt v="small" lines={1}>{price !== undefined ? `${fmtPrice(price)} live` : 'Reading the live price'} · paper cash {usd2(cash)}</Txt>
             </View>
           </Row>
-          {preset ? <CopyNote c={preset} maxLev={perp ? m.maxLev : undefined} spot={!perp} /> : null}
+          {preset ? <CopyBanner c={preset} m={m} now={price} /> : null}
 
           {perp ? (
             <>

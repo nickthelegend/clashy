@@ -14,11 +14,11 @@ import {
 import { bookFresh, fillQty, useBookFeed, type BookFeed } from '@/chain/venues';
 import type { TradeTag } from '@/chain/calls';
 import { useCreate } from './create';
-import { STOCK_ART } from './feed';
+import { ProfileAvatar, STOCK_ART } from './feed';
 import { Share as ShareIcon } from './icons';
 import { ART, ErrorLine, Row, Txt } from './kit';
 import { Sheet } from './sheet';
-import { C } from './tokens';
+import { C, FONT } from './tokens';
 
 export const CARD = '#111116';
 export const HAIR = '#1F1F27';
@@ -139,28 +139,66 @@ export const tradeOf = (p: Position | Closed): TradeTag => ({
   side: p.side, lev: p.lev, entry: p.entry, margin: p.margin, openedAt: p.openedAt,
   ...('exit' in p ? { exit: p.exit, closedAt: p.closedAt, pnl: p.pnl, liquidated: p.reason === 'liquidated' } : {}),
 });
-/** Copying a trade into Practice: the same side and leverage, and its margin as the starting amount. Comes in on the
- *  market's URL (/practice/<id>?copy=long&lev=10&amt=500&who=nova) from a trade's page. */
-export type CopyArgs = { side: 'long' | 'short'; lev: number; margin: number; who?: string };
-export function copyArgs(q: { copy?: string | string[]; lev?: string | string[]; amt?: string | string[]; who?: string | string[] }): CopyArgs | undefined {
-  const one = (x?: string | string[]) => (Array.isArray(x) ? x[0] : x);
-  const side = one(q.copy), lev = Number(one(q.lev)), margin = Number(one(q.amt));
-  if ((side !== 'long' && side !== 'short') || !(lev >= 1 && lev <= 1000) || !(margin > 0 && margin < 1e9)) return undefined;
+/** Copying a trade into Practice: the same side and leverage, and its margin (when given) as the starting amount. Comes
+ *  in on the market's URL from a trade's page or a chat's trade card:
+ *  /practice/<id>?copy=long&lev=10&amt=500&who=nova&by=<wallet>&at=<their entry>&fade=1 (everything after lev optional).
+ *  On a fade, `side` is already the opposite of the caller's. */
+export type CopyArgs = { side: 'long' | 'short'; lev: number; margin?: number; who?: string; by?: string; at?: number; fade?: boolean };
+type Q = string | string[] | undefined;
+export function copyArgs(q: { copy?: Q; lev?: Q; amt?: Q; who?: Q; by?: Q; at?: Q; fade?: Q }): CopyArgs | undefined {
+  const one = (x?: Q) => (Array.isArray(x) ? x[0] : x);
+  const side = one(q.copy), lev = Number(one(q.lev)), margin = Number(one(q.amt)), at = Number(one(q.at));
+  if ((side !== 'long' && side !== 'short') || !(lev >= 1 && lev <= 1000)) return undefined;
   const who = one(q.who)?.slice(0, 32);
-  return { side, lev: Math.round(lev), margin: Math.round(margin * 100) / 100, who: who || undefined };
+  const by = one(q.by);
+  return {
+    side, lev: Math.round(lev),
+    margin: margin > 0 && margin < 1e9 ? Math.round(margin * 100) / 100 : undefined,
+    who: who || undefined,
+    by: by && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(by) ? by : undefined,
+    at: at > 0 && Number.isFinite(at) ? at : undefined,
+    fade: one(q.fade) === '1',
+  };
 }
-/** "Copying @nova's trade": what the order drawer opened with. */
-export function CopyNote({ c, maxLev, spot }: { c: CopyArgs; maxLev?: number; spot?: boolean }) {
-  const capped = maxLev !== undefined && c.lev > maxLev;
-  const amt = `$${c.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+/** The ticker a person reads in a copy: SOL for SOL-PERP and phoenix-SOL. */
+const copySym = (m: Pick<Market, 'kind' | 'symbol' | 'venueSym'>) => (m.kind === 'perp' ? (m.venueSym ?? m.symbol.replace(/-PERP$/, '')) : m.symbol);
+/** What a copy does, in the words the button and banner use: "Long SOL 5×", "Buy BONK" (leverage capped at the market's). */
+export function copyTarget(c: CopyArgs, m: Pick<Market, 'kind' | 'symbol' | 'venueSym' | 'maxLev'>, side = c.side, lev = c.lev) {
+  if (m.kind !== 'perp') return `Buy ${copySym(m)}`;
+  return `${side === 'long' ? 'Long' : 'Short'} ${copySym(m)} ${Math.min(lev, m.maxLev)}×`;
+}
+/** The main button on a copy: "Copy · Long SOL 5× · $10" (Fade on a fade), or null once the form no longer matches. */
+export function copyLabel(c: CopyArgs | undefined, m: Pick<Market, 'kind' | 'symbol' | 'venueSym' | 'maxLev'>, side: 'long' | 'short', lev: number, amt: number) {
+  if (!c || (m.kind === 'perp' && side !== c.side)) return null;
+  return `${c.fade ? 'Fade' : 'Copy'} · ${copyTarget(c, m, side, lev)} · $${amt.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+}
+/** The copy banner at the top of the terminal: the caller, "Copying @ben" (or "Fading"), the target and their entry
+ *  against the live price. One line each. Tapping it reopens the prefilled order form. */
+export function CopyBanner({ c, m, now, onPress }: { c: CopyArgs; m: Pick<Market, 'kind' | 'symbol' | 'venueSym' | 'maxLev'>; now?: number; onPress?: () => void }) {
+  const who = c.who ? (c.who.includes('…') ? c.who : `@${c.who}`) : 'a call';
+  const verb = c.fade && m.kind === 'perp' ? 'Fading' : 'Copying';
+  const target = copyTarget(c, m);
+  const col = m.kind !== 'perp' || c.side === 'long' ? C.up : C.down;
+  const body = (
+    <>
+      {c.by ? <ProfileAvatar wallet={c.by} size={34} /> : <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(171,159,242,0.22)', alignItems: 'center', justifyContent: 'center' }}><ShareIcon size={15} color={C.brandSoft} /></View>}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt v="label" lines={1} style={{ fontSize: 14.5 }}>{verb} {who}</Txt>
+        <Txt v="small" lines={1} style={{ fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
+          <Txt v="small" color={col} style={{ ...FONT.semi, fontSize: 12.5 }}>{target}</Txt>
+          {c.at !== undefined ? ` · ${fmtPrice(c.at)} → ${now !== undefined ? fmtPrice(now) : '…'}` : ''}
+        </Txt>
+      </View>
+      {onPress ? <Txt v="label" color={C.brandSoft} style={{ fontSize: 18 }}>›</Txt> : null}
+    </>
+  );
+  const style = { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(171,159,242,0.13)', borderRadius: 18, paddingHorizontal: 12, minHeight: 54, paddingVertical: 8, marginTop: 12 } as const;
+  if (!onPress) return <View style={style} accessibilityLabel={`${verb} ${who}: ${target}`}>{body}</View>;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(171,159,242,0.14)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9, marginTop: 12 }}>
-      <ShareIcon size={15} color={C.brandSoft} />
-      <Txt v="small" color={C.ink} style={{ flex: 1, lineHeight: 17 }}>
-        {spot ? `Copying ${c.who ? `@${c.who}'s` : 'the'} buy: ${amt} at today's price.`
-          : `Copying ${c.who ? `@${c.who}'s` : 'the'} trade: ${c.side} ${capped ? `${maxLev}x (this market's max; they used ${c.lev}x)` : `${c.lev}x`}, ${amt}, at today's price.`}
-      </Txt>
-    </View>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${verb} ${who}: ${target}. Open the order form`}
+      style={({ pressed }) => [style, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+      {body}
+    </Pressable>
   );
 }
 /** Where one of your own Practice trades opens up: chart, profit, details, Close or Share. */
