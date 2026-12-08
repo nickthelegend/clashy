@@ -31,3 +31,16 @@ site icons) uploaded as a reference next to the Clashy sticker sheet as the styl
 ChatGPT sheets (slots 1–24); `src/stickers/spec.json` lists the captions, emoji and tags, and `keep` picks the 20 that
 ship. Cut with a blob-per-cell slicer (real alpha, or an edge flood fill when ChatGPT returned a white or painted
 checkerboard backdrop), then `python3 -I app/scripts/make-stickers.py <cut dir>` writes 384 px WebP and the catalogue.
+
+**Default pfps (Dec 8):** `app/assets/pfp/{ape,crew}-NN.webp`, 32 original NFT-style portraits (16 apes; cats, frogs,
+punks, robots, aliens, a dog, a penguin and a bear) in one bold cartoon style: thick outlines, flat cel shading, flat
+pastel backgrounds. Nick asked for NFT-looking pictures instead of letter discs. They were generated with ChatGPT as two
+4×4 sheets in one chat, so the style matches, and are original characters (no existing collection's art). They are cut
+into 256 px tiles. `ui/pfp-art.ts` lists them, and `InitialsDisc` in `ui/kit.tsx` picks one from the wallet address
+for any player without an NFT picture. They are app art, not NFTs: an NFT the player holds, set in Edit profile,
+always shows instead.
+
+**Squad logos (Dec 8):** `app/assets/art/crests/crest-NN.webp`, 16 original esports-style team mascots (wolf pack,
+ape gang, frog army, shark, bull, bear, eagle, dragon, viking, ninja cat, robot fist, octopus on a rocket, lion, cobra,
+rhino, phoenix) in rounded badges with coloured rims, in the same style as the default pfps. They replace the eight
+clay crests. `CRESTS` in `ui/kit.tsx` lists them, and a squad's on-chain crest number picks one.
