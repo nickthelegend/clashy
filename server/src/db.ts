@@ -254,7 +254,9 @@ export class Store {
   async isRequest(me: string, them: string) {
     if ((await this.followOf(me, them)) === 'accepted') return false;
     const [lo, hi] = pair(me, them);
-    return !(await this.sql.q('SELECT 1 AS x FROM messages WHERE lo = ? AND hi = ? AND sender = ? LIMIT 1', [lo, hi, me])).length;
+    // a request is their message you haven't answered: an empty thread you just opened is not one
+    const sent = async (who: string) => (await this.sql.q('SELECT 1 AS x FROM messages WHERE lo = ? AND hi = ? AND sender = ? LIMIT 1', [lo, hi, who])).length > 0;
+    return (await sent(them)) && !(await sent(me));
   }
   async threads(me: string) {
     const rows = await this.sql.q<{ peer: string; id: number; sender: string; body: string; at: number }>(`

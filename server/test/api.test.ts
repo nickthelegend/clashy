@@ -102,10 +102,13 @@ test('public follow is instant; a private account gets a request it can accept',
 });
 
 test('messages: requests until you reply, unread counts and read receipts', async () => {
+  assert.equal((await call('GET', `/v1/dm/${bo.addr}`, cy)).json.request, false, 'an empty thread you open is not a request');
   const sent = await call('POST', `/v1/dm/${bo.addr}`, cy, { body: 'gm, want a 5 USDC clash?' });
   assert.equal(sent.status, 200);
   let inbox = (await call('GET', '/v1/inbox', bo)).json;
   assert.equal(inbox.counts.messageRequests, 1, 'bo does not follow cy: a request');
+  assert.equal((await call('GET', `/v1/dm/${cy.addr}`, bo)).json.request, true, 'bo sees the thread as a request');
+  assert.equal((await call('GET', `/v1/dm/${bo.addr}`, cy)).json.request, false, 'the sender never sees their own thread as a request');
   await call('POST', `/v1/dm/${cy.addr}`, bo, { body: 'you are on' });
   inbox = (await call('GET', '/v1/inbox', bo)).json;
   assert.equal(inbox.counts.messageRequests, 0, 'replying accepts it');
