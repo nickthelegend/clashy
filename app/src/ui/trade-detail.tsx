@@ -135,7 +135,7 @@ export function TradeDetail({ v }: { v: TradeView }) {
               <Txt v="hero" color={pnlCol} lines={1} style={{ fontSize: 42, letterSpacing: -1.5, fontVariant: ['tabular-nums'], flexShrink: 1 }}>{pnl === undefined ? '…' : signedUsd(pnl)}</Txt>
             </Row>
             <Row style={{ gap: 8, marginTop: 4 }}>
-              <Txt v="label" color={pnlCol} style={{ fontVariant: ['tabular-nums'] }}>{roi === undefined ? 'waiting for the price' : `${signedPct(roi)} ROI`}</Txt>
+              <Txt v="label" color={pnlCol} style={{ fontVariant: ['tabular-nums'] }}>{roi === undefined ? 'Waiting for price' : `${signedPct(roi)} ROI`}</Txt>
               <Txt v="small" style={{ flexShrink: 1 }} lines={1}>· {net ? 'after fees' : 'before fees'}{open ? ' · live' : ''}</Txt>
             </Row>
             {stick ? <Image source={sticker(stick)} style={{ position: 'absolute', right: 10, top: 10, width: 74, height: 74, transform: [{ rotate: '8deg' }] }} contentFit="contain" accessibilityLabel={stick} /> : null}
@@ -148,17 +148,17 @@ export function TradeDetail({ v }: { v: TradeView }) {
         <TourTarget id="trade-chart" style={{ marginTop: 12 }}>
         <View style={{ backgroundColor: CARD, borderRadius: 24, padding: 12, paddingTop: 14 }}>
           <Row style={{ justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 2 }}>
-            <Txt v="label">On the chart</Txt>
+            <Txt v="label">Chart</Txt>
             {chart.data ? <Txt v="small" style={{ fontSize: 12 }}>{chart.data.tf} candles · {held((chart.data.to - chart.data.from) + CHART_TF_MS[chart.data.tf])}</Txt> : null}
           </Row>
           <View onLayout={(e) => setCw(Math.floor(e.nativeEvent.layout.width))}>
             {!t.openedAt ? (
-              <Empty title="No open time on this trade" body="It was posted before Clashy saved when trades open and close, so there's no window to chart. Newer trades show it." />
+              <Empty title="No open time" body="Posted before times were saved" />
             ) : cw === 0 ? <View style={{ height: 250 }} />
               : chart.data && chart.data.candles.length > 1 ? (
                 <TradeChart data={chart.data} w={cw} t={{ side: t.side, entry: t.entry, exit: t.exit, openedAt: t.openedAt, closedAt: t.closedAt, now, liq, liquidated, win }} />
               ) : chart.error ? <View style={{ height: 250, justifyContent: 'center' }}><ErrorLine msg={chart.error} onRetry={chart.reload} /></View>
-                : chart.data ? <Empty title="No candles for this window" body={`${chart.data.source.split(' · ').slice(-1)[0]} has no trades recorded for the time this trade was open.`} />
+                : chart.data ? <Empty title="No candles" body={`${chart.data.source.split(' · ').slice(-1)[0]}: no trades then`} />
                   : <Bone w={'100%'} h={250} r={16} />}
           </View>
           {t.openedAt ? (
@@ -182,12 +182,12 @@ export function TradeDetail({ v }: { v: TradeView }) {
           <Item k="Size" v={`${usd(size)} · ${qty(size / t.entry)} ${m.venueSym ?? m.symbol.replace(/-PERP$/, '')}`} />
           <Item k={perp ? 'Margin' : 'Put in'} v={usd(t.margin)} />
           <Item k="Leverage" v={perp ? `${t.lev}x ${t.side}` : 'None (spot)'} color={perp ? sideCol : undefined} />
-          {open && perp ? <Item k={myOpen ? 'Liquidation price' : 'Liquidation, about'} v={liq ? fmtPrice(liq) : 'None'} color={liq ? C.down : undefined} /> : null}
+          {open && perp ? <Item k={myOpen ? 'Liquidation' : 'Liquidation (est.)'} v={liq ? fmtPrice(liq) : 'None'} color={liq ? C.down : undefined} /> : null}
           {t.openedAt ? <Item k="Opened" v={when(t.openedAt)} /> : null}
           {t.closedAt ? <Item k="Closed" v={when(t.closedAt)} /> : null}
           {t.openedAt ? <Item k={open ? 'Open for' : 'Held for'} v={held((t.closedAt ?? Date.now()) - t.openedAt)} /> : null}
-          {mine ? <Item k="Fees" v={feesOf(mine)} /> : <Item k="Fees" v={net ? 'In the profit (author’s book)' : 'Not included'} />}
-          <Item k="Where" v={perp ? VENUES[venue].name : 'Jupiter price, spot'} last />
+          {mine ? <Item k="Fees" v={feesOf(mine)} /> : <Item k="Fees" v={net ? 'Included' : 'Not included'} />}
+          <Item k="Where" v={perp ? VENUES[venue].name : 'Jupiter spot'} last />
         </View>
         </TourTarget>
 
@@ -201,7 +201,7 @@ export function TradeDetail({ v }: { v: TradeView }) {
               </Pressable>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt v="label" lines={1}>@{name}</Txt>
-                <Txt v="small" lines={1}>Posted {ago(post.ts)} ago · {post.likes} likes · {post.replies} replies</Txt>
+                <Txt v="small" lines={1}>{ago(post.ts)} ago · {post.likes} likes · {post.replies} replies</Txt>
               </View>
               <Txt v="label" color={C.dim} style={{ fontSize: 18 }}>›</Txt>
             </Row>
@@ -209,9 +209,7 @@ export function TradeDetail({ v }: { v: TradeView }) {
           </Pressable>
         ) : null}
 
-        <Txt v="small" style={{ marginTop: 18, lineHeight: 18, textAlign: 'center' }}>
-          Practice trade · paper money.{post && !mine ? ' Posted from its author’s Practice book on their device, not checked on chain.' : ''}{myOpen ? '' : ' Copying opens the same side and leverage at today’s price.'}
-        </Txt>
+        {post && !mine ? <Txt v="small" style={{ marginTop: 18, lineHeight: 18, textAlign: 'center' }}>Author’s device · not on-chain</Txt> : null}
         </TourScroll>
       </ScrollView>
 

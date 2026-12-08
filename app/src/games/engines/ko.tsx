@@ -148,7 +148,7 @@ export default function Knockout({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <CallButtons upLabel="LONG" downLabel="SHORT" onUp={() => void go('long')} onDown={() => void go('short')} disabled={g.busy} />
         </TourTarget>
-        <Note center>Clashy Bot takes the other side at {lev}×. First one knocked out loses.</Note>
+        <Note center>Bot takes the other side · first KO loses</Note>
       </View>
     );
   }

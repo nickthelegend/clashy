@@ -145,7 +145,7 @@ export default function PathPick({ g }: { g: GameApi }) {
           <Go title={choice ? `Lock path · ${fmtX(pays)}` : 'Pick a path first'} sub={choice ? words(choice) : undefined}
             color={def.tint} ink={GT.onTint} onPress={() => void go()} disabled={!sym || !choice || g.busy} />
         </TourTarget>
-        <Note center>Up or down on every leg. A wrong leg ends it.</Note>
+        <Note center>A wrong leg ends it.</Note>
       </View>
     );
   }

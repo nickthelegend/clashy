@@ -84,12 +84,12 @@ const SquadResult = ({ c, first }: { c: ClanRow; first: boolean }) => (
   <ResultRow first={first} onPress={go(`/squad/${c.key.toBase58()}`)}
     left={<View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#1A1A22', alignItems: 'center', justifyContent: 'center' }}><Image source={crestSrc(c.crest)} style={{ width: 36, height: 36 }} contentFit="contain" /></View>}
     title={c.name} sub={`${c.members} member${c.members === 1 ? '' : 's'} · ${c.wins}W ${c.losses}L${c.atWar ? ' · at war' : ''}`}
-    right={fmtUsd(c.chest, { compact: true })} rightSub="in the chest" rightColor={C.muted} />
+    right={fmtUsd(c.chest, { compact: true })} rightSub="chest" rightColor={C.muted} />
 );
 const StockResult = ({ st, price, first }: { st: Stock; price?: number; first: boolean }) => (
   <ResultRow first={first} onPress={go(`/stock/${st.symbol}`)}
     left={<View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#1A1A22', alignItems: 'center', justifyContent: 'center' }}><Image source={STOCK_ART[st.symbol]} style={{ width: 36, height: 36 }} contentFit="contain" /></View>}
-    title={st.name} sub={`${st.symbol} · tokenized stock`} right={price ? fmtUsd(price) : '…'} rightSub="live" rightColor={C.up} />
+    title={st.name} sub={st.symbol} right={price ? fmtUsd(price) : '…'} rightSub="live" rightColor={C.up} />
 );
 
 export default function SearchScreen() {
@@ -155,7 +155,7 @@ export default function SearchScreen() {
       <Head title={title} right={more && list.length > cap ? `All ${list.length}` : undefined} onRight={() => setTab('squads')} />
       {squadsLoading ? <SkeletonRows n={3} square /> : clans.status === 'error' ? <ErrorLine msg={clans.error} /> : list.length ? (
         <Group>{list.slice(0, cap).map((c, i) => <SquadResult key={c.key.toBase58()} c={c} first={i === 0} />)}</Group>
-      ) : <Txt v="small">{query ? `No squads match "${q.trim()}".` : 'No squads yet. Start one from the Squads tab.'}</Txt>}
+      ) : <Txt v="small">{query ? `No squads match "${q.trim()}".` : 'No squads yet'}</Txt>}
     </>
   );
   const stocksBlock = (title: string, list: Stock[]) => (
@@ -210,7 +210,7 @@ export default function SearchScreen() {
             <Image source={ART.emptySearch} style={{ width: 150, height: 150 }} contentFit="contain" />
             <Txt v="title" style={{ marginTop: 8, textAlign: 'center' }}>Nothing found</Txt>
             <Txt v="small" style={{ textAlign: 'center', marginTop: 6, lineHeight: 19 }}>
-              No {tab === 'all' ? 'players, squads or stocks' : tab} match "{q.trim()}". Check the spelling, or try a name, a squad or a ticker like NVDA.
+              No match for "{q.trim()}"
             </Txt>
             {tab !== 'all' ? (
               <Pressable onPress={() => setTab('all')} style={({ pressed }) => ({ marginTop: 16, height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: C.s2, justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
@@ -238,7 +238,7 @@ export default function SearchScreen() {
                 })}
               </ScrollView>
               </TourTarget>
-            ) : <Txt v="small">Win a clash to get on the board.</Txt>}
+            ) : <Txt v="small">No ranked players yet</Txt>}
             {squadsBlock('Top squads', squads.slice(0, 3))}
             {stocksBlock('Stocks', STOCKS)}
           </>
@@ -249,7 +249,7 @@ export default function SearchScreen() {
             {tab === 'squads' || (tab === 'all' && (squadsLoading || squads.length > 0)) ? squadsBlock(query ? 'Squads' : 'All squads', squads, tab === 'all') : null}
             {tab === 'stocks' || (tab === 'all' && stocks.length > 0) ? stocksBlock('Stocks', stocks) : null}
             {tab !== 'all' && tab !== 'stocks' && (tab === 'players' ? players.length : squads.length) > cap ? (
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 12 }}>Showing the first {cap}. Type to narrow it down.</Txt>
+              <Txt v="small" style={{ textAlign: 'center', marginTop: 12 }}>First {cap} shown</Txt>
             ) : null}
           </>
         )}

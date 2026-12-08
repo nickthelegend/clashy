@@ -312,15 +312,15 @@ export function CloseSheet({ p, px, pr, onClose, feed: given }: { p: Position | 
             {onBook && price !== undefined ? <Line k={`Closing fee (taker ${Number(q.closeFeePct!.toFixed(4))}%)`} v={fmtUsdSmall(closeFeeAt(q, price))} /> : null}
             {q.kind === 'perp' ? <Line k={onBook ? 'Funding so far (approx.)' : 'Borrow so far (approx.)'} v={onBook ? fundingText(borrowCost(q)) : fmtUsdSmall(borrowCost(q))} /> : null}
           </View>
-          {!isFresh(px) ? <ErrorLine msg="Waiting for a fresh live price before closing." /> : null}
+          {!isFresh(px) ? <ErrorLine msg="Waiting for a live price" /> : null}
           {onBook && !book ? <ErrorLine msg={feed.error ?? `Waiting for ${VENUES[q.venue!].name}'s live order book.`} /> : null}
-          {onBook && fill && !fill.complete ? <ErrorLine msg="The book doesn't show enough size to close all of it at once right now." /> : null}
+          {onBook && fill && !fill.complete ? <ErrorLine msg="Not enough book depth to close it all" /> : null}
           {err ? <ErrorLine msg={err} /> : null}
           <View style={{ flexDirection: 'row', marginTop: 14 }}>
             <BarBtn title={busy ? 'Closing…' : price !== undefined ? `Close at ${fmtPrice(price)}${onBook ? ' avg' : ''}` : 'Waiting for price'} bg={C.ink} fg="#000" h={56}
               onPress={go} disabled={busy || !ready} />
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice · paper money. No real USDC moves.</Txt>
+          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Paper money</Txt>
         </View>
       )}
     </Sheet>
@@ -342,7 +342,7 @@ export function LiquidatedNotice({ c, onDismiss }: { c: Closed; onDismiss: () =>
     <Animated.View entering={FadeIn.duration(220)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.downBg, borderRadius: 18, padding: 12, marginTop: 14 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" color={C.down}>{c.symbol} {c.side} {c.lev}x was liquidated</Txt>
-        <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>The live price reached {fmtPrice(c.exit)} and the loss used up the ${c.margin.toFixed(2)} margin.</Txt>
+        <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>Hit {fmtPrice(c.exit)} · ${c.margin.toFixed(2)} margin lost</Txt>
       </View>
       <Pressable onPress={onDismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
     </Animated.View>

@@ -7,7 +7,7 @@ export default function ProfileTab() {
   const wallet = useWallet();
   const me = wallet.signer?.publicKey ?? null;
   if (me) return <ProfileView owner={me} isMe />;
-  if (wallet.status === 'setup') return <ProfileSignedOut error={wallet.error ?? 'Setup required'} />;
+  if (wallet.status === 'setup') return <ProfileSignedOut error="Setup required" />;
   if (wallet.status === 'out') return <ProfileSignedOut onSignIn={() => wallet.login?.()} />;
   return <ProfileSignedOut loading />;
 }

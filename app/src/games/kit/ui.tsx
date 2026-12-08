@@ -191,7 +191,7 @@ export function StakeRow({ value, onChange, balance, disabled, minReal }: { valu
           );
         })}
       </View>
-      {minReal ? <Txt v="small" style={{ marginTop: 6 }}>{`Real money from $${minReal}: every leg must be at least one venue lot.`}</Txt> : null}
+      {minReal ? <Txt v="small" style={{ marginTop: 6 }}>{`Real money from $${minReal}`}</Txt> : null}
     </TourTarget>
   );
 }
@@ -307,7 +307,7 @@ export function PotBar({ g, mult, streak, canCash, onCash, streakLabel = 'Streak
         </Panel>
       </Row>
       <TourTarget id="g-go">
-        <Go title={canCash ? `Cash out ${usd(g.stake * mult)}` : 'Cash out'} sub={canCash ? undefined : 'After your first right answer'} onPress={() => { setCashed(true); onCash(); }} disabled={!canCash} color={def.tint} ink={GT.onTint} />
+        <Go title={canCash ? `Cash out ${usd(g.stake * mult)}` : 'Cash out'} sub={canCash ? undefined : 'After one right answer'} onPress={() => { setCashed(true); onCash(); }} disabled={!canCash} color={def.tint} ink={GT.onTint} />
       </TourTarget>
     </View>
   );

@@ -75,7 +75,7 @@ export function CrankBeat({ ticks }: { ticks: number }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Animated.View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: MB_GLOW }, glow]} />
-      <Text style={{ ...FONT.semi, fontSize: 13, color: C.ink, fontVariant: ['tabular-nums'] }}>{ticks} crank {ticks === 1 ? 'check' : 'checks'} on the rollup · 0 fees</Text>
+      <Text style={{ ...FONT.semi, fontSize: 13, color: C.ink, fontVariant: ['tabular-nums'] }}>{ticks} crank {ticks === 1 ? 'check' : 'checks'} · 0 fees</Text>
     </View>
   );
 }

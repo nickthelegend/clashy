@@ -82,7 +82,7 @@ function NotFound({ sym }: { sym: string }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 30 }}>
       <Row style={{ marginBottom: 14 }}><BackBtn onPress={back} /></Row>
-      <Pending art={ART.emptySearch} title={`No stock called ${sym || '…'}`} body="Clashy has five real tokenized stocks. Pick one of them." />
+      <Pending art={ART.emptySearch} title={`No stock called ${sym || '…'}`} body="Pick one of these five." />
       <View style={{ marginTop: 12, gap: 8 }}>
         {STOCKS.map((st) => (
           <Pressable key={st.symbol} onPress={() => router.replace(`/stock/${st.symbol}` as Href)}
@@ -249,7 +249,7 @@ function StockPage({ st }: { st: Stock }) {
           <Row style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
             <Row style={{ gap: 6 }}>
               <LiveDot color={C.up} />
-              <Txt v="small">Live on-chain price · updates every few seconds</Txt>
+              <Txt v="small">Live on-chain</Txt>
             </Row>
           </Row>
           {prices.status === 'error' ? <ErrorLine msg={prices.error} onRetry={prices.reload} /> : null}
@@ -272,7 +272,7 @@ function StockPage({ st }: { st: Stock }) {
             <Image source={STOCK_ART[st.symbol]} style={{ width: 56, height: 56 }} contentFit="contain" />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="label">Sign in to buy {st.symbol}</Txt>
-              <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>Real tokenized shares from $1, in your own wallet. No fees to pay.</Txt>
+              <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>From $1 · no fees</Txt>
             </View>
             <Btn title="Sign in" kind="white" h={44} onPress={() => (wallet.login ? wallet.login() : setErr('Sign in from Home to trade'))} />
           </View>
@@ -294,7 +294,7 @@ function StockPage({ st }: { st: Stock }) {
               <Cell label="You paid" value={fmtUsd(pos!.cost)} />
               <Cell label="Avg. price" value={pos!.shares > 0 ? fmtUsd(pos!.cost / pos!.shares) : '–'} align="right" />
             </Row>
-            {pos!.realized !== 0 ? <Txt v="small" style={{ marginTop: 10 }}>Already taken off the table: <Txt v="small" color={pos!.realized >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{signed(pos!.realized)}</Txt></Txt> : null}
+            {pos!.realized !== 0 ? <Txt v="small" style={{ marginTop: 10 }}>Realized <Txt v="small" color={pos!.realized >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{signed(pos!.realized)}</Txt></Txt> : null}
           </Animated.View>
         ) : (
           <Pressable onPress={openBuy} style={({ pressed }) => ({ backgroundColor: '#0E0E12', borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
@@ -302,7 +302,7 @@ function StockPage({ st }: { st: Stock }) {
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="label">You don't own {st.symbol} yet</Txt>
               <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>
-                {pos && pos.realized !== 0 ? `You sold out with ${signed(pos.realized)}. ` : ''}Buy from $1 out of your Stash. Your calls on {st.symbol} will show your position.
+                {pos && pos.realized !== 0 ? `Sold out ${signed(pos.realized)}` : 'Buy from $1'}
               </Txt>
             </View>
             <Txt v="label" color={C.dim}>›</Txt>
@@ -311,13 +311,12 @@ function StockPage({ st }: { st: Stock }) {
         {err ? <ErrorLine msg={err} /> : null}
 
         {/* who holds it */}
-        <Head title="Who holds it" right={holders.length ? `${holders.length} player${holders.length === 1 ? '' : 's'}` : undefined} />
+        <Head title="Holders" right={holders.length ? `${holders.length} player${holders.length === 1 ? '' : 's'}` : undefined} />
         <TourTarget id="stock-holders">
         {holdings.status === 'loading' || profiles.status === 'loading' ? <SkeletonRows n={3} /> : holdings.status === 'error' ? <ErrorLine msg={holdings.error} onRetry={holdings.reload} /> : profiles.status === 'error' ? <ErrorLine msg={profiles.error} onRetry={profiles.reload} /> : holders.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: 18, paddingHorizontal: 20, borderRadius: 24, backgroundColor: '#0E0E12' }}>
             <Image source={STOCK_ART[st.symbol]} style={{ width: 72, height: 72 }} contentFit="contain" />
-            <Txt v="label" style={{ marginTop: 6 }}>Nobody holds {st.symbol} yet</Txt>
-            <Txt v="small" style={{ marginTop: 3, textAlign: 'center', lineHeight: 18 }}>Be the first. Everyone who buys shows up here with what they paid and how it's doing.</Txt>
+            <Txt v="label" style={{ marginTop: 6 }}>No holders yet</Txt>
           </View>
         ) : (
           <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
@@ -350,12 +349,11 @@ function StockPage({ st }: { st: Stock }) {
         </TourTarget>
 
         {/* calls */}
-        <Head title={`Calls on ${st.symbol}`} right={calls.length ? `${calls.length} call${calls.length === 1 ? '' : 's'}` : undefined} />
+        <Head title="Calls" right={calls.length ? String(calls.length) : undefined} />
         {board.status === 'loading' ? <SkeletonRows n={2} /> : board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} /> : calls.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: 18, paddingHorizontal: 20, borderRadius: 24, backgroundColor: '#0E0E12' }}>
             <Image source={ART.megaphone} style={{ width: 72, height: 72 }} contentFit="contain" />
-            <Txt v="label" style={{ marginTop: 6 }}>No calls on {st.symbol} yet</Txt>
-            <Txt v="small" style={{ marginTop: 3, textAlign: 'center', lineHeight: 18 }}>Post one from Home and attach {st.symbol}. Your real position rides along with it.</Txt>
+            <Txt v="label" style={{ marginTop: 6 }}>No calls yet</Txt>
           </View>
         ) : (
           <View style={{ backgroundColor: CARD, borderRadius: 24, paddingHorizontal: 14 }}>
@@ -365,13 +363,10 @@ function StockPage({ st }: { st: Stock }) {
                   onReply={(x) => router.push(`/post/${x.seq}` as Href)} onLike={like} liking={liking} />
               </Pressable>
             ))}
-            {calls.length > 20 ? <Txt v="small" style={{ textAlign: 'center', paddingVertical: 12 }}>The 20 newest of {calls.length} calls</Txt> : null}
+            {calls.length > 20 ? <Txt v="small" style={{ textAlign: 'center', paddingVertical: 12 }}>Newest 20 of {calls.length}</Txt> : null}
           </View>
         )}
 
-        <Txt v="small" style={{ marginTop: 22, lineHeight: 18, textAlign: 'center' }}>
-          {st.name} as a real tokenized share. Prices, positions and calls are read live from Solana. Clashy pays every fee.
-        </Txt>
         </TourScroll>
       </ScrollView>
 
@@ -387,11 +382,11 @@ function StockPage({ st }: { st: Stock }) {
       </View>
 
       <AmountSheet open={buying} onClose={() => setBuying(false)} title={`Buy ${st.name}`}
-        sub={`${st.symbol} at ${price ? fmtUsd(price) : '…'} · from your Stash, topped up from your wallet`}
+        sub={`${st.symbol} at ${price ? fmtUsd(price) : '…'}`}
         art={<Image source={STOCK_ART[st.symbol]} style={{ width: 80, height: 80 }} contentFit="contain" />}
         min={1} max={(s?.balance ?? 0) + (bal ?? 0)} presets={[5, 10, 25]}
         confirm={(n) => `Buy $${n.toFixed(2)} of ${st.symbol}`} success={`You own more ${st.name}`}
-        successSub="Real tokenized shares, bought through Orca, now in your own wallet."
+        successSub="In your wallet"
         onConfirm={async (n) => { await buyNow(n); after(); }} />
 
       <Sheet open={selling} onClose={() => setSelling(false)} title={`Sell ${st.name}`}>
@@ -402,8 +397,7 @@ function StockPage({ st }: { st: Stock }) {
           {held && price ? <Txt v="small" color={pnl >= 0 ? C.up : C.down} style={{ ...FONT.semi, marginTop: 4 }}>{signed(pnl)} if you sell now</Txt> : null}
         </View>
         {err ? <ErrorLine msg={err} /> : null}
-        <Btn title={busy === 'sell' ? 'Selling…' : 'Sell all into the Stash'} kind="white" h={52} style={{ marginTop: 16 }} disabled={!!busy || !held} onPress={sellAll} />
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Sold at the pool price. The USDC lands in your Stash.</Txt>
+        <Btn title={busy === 'sell' ? 'Selling…' : 'Sell to Stash'} kind="white" h={52} style={{ marginTop: 16 }} disabled={!!busy || !held} onPress={sellAll} />
       </Sheet>
     </View>
   );

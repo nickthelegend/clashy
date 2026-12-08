@@ -140,9 +140,9 @@ export default function Cashout({ g }: { g: GameApi }) {
   }
 
   const m = sym ? g.feed.mark(sym) : undefined;
-  const note = vsBot ? 'Clashy Bot cashes out at a secret moment. Higher cash-out wins 2×.'
-    : rungs.length ? 'Cash out early only on a rung. The bell pays the live multiplier.'
-      : 'Cash out any time. At 0× you are liquidated; the bell cashes you out.';
+  const note = vsBot ? 'Higher cash-out than the bot wins 2×'
+    : rungs.length ? 'Cash out on a rung, or at the bell'
+      : 'Cash out any time, or at the bell';
 
   if (g.phase === 'setup' || !dir || !entry || !sym) {
     return (
@@ -238,7 +238,7 @@ export default function Cashout({ g }: { g: GameApi }) {
           bot={{ title: !bot ? 'Riding' : bot.how === 'bust' ? 'Liquidated' : fmtX(bot.mult), color: bot?.how === 'bust' ? C.down : C.ink, sub: bot ? secsIn(bot.t, entry.t) : `planned ${secsIn(botAt.current ?? endsAt!, entry.t)}` }} />
       ) : null}
       {vsBot && g.phase === 'live' ? (
-        <BotSays text={waiting ? `You're out at ${fmtX(you!.mult)}. My moment hasn't come yet…` : "I'm riding this too. I cash out at a moment I picked at random."} />
+        <BotSays text={waiting ? `You're out at ${fmtX(you!.mult)}. My moment hasn't come yet…` : "Riding too. My exit is a secret."} />
       ) : null}
     </View>
   );

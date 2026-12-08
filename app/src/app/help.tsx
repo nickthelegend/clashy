@@ -192,7 +192,7 @@ export default function Help() {
         <ClayLoop name="journey" width="100%" height={180} cover />
         <View style={{ padding: 18, paddingTop: 14 }}>
           <Txt v="title" style={{ fontSize: 30, lineHeight: 35, letterSpacing: -1 }}>How Clashy works</Txt>
-          <Txt v="body" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 20 }}>Call where a price goes next. Beat a friend 1 v 1, outlast a whole table, team up with a squad, and save what you win. {REAL_MONEY ? 'Real USDC, real rules, no small print.' : 'The public beta is free, on practice money; on-chain duels use test USDC with no value.'}</Txt>
+          <Txt v="body" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 20 }}>Call the price. Win the pot. {REAL_MONEY ? 'Real USDC.' : 'Beta: practice money and test USDC.'}</Txt>
         </View>
       </View>
 
@@ -212,81 +212,81 @@ export default function Help() {
       </TourTarget>
 
       <Section id="clash" focus={focus === 'clash'} onLayout={onLayout} title="Clash" tint={C.opp} loop="duel" still={ART.tileDuel}
-        lead="1 v 1. Same coin, two sealed calls. Whoever calls it best takes the pot."
+        lead="1 v 1 sealed calls. Best call takes the pot."
         facts={[{ text: '$5 · $10 · $25' }, { text: 'Stocks · 1 hour', color: '#FFC94A' }, { text: 'Crypto · 60 s', color: C.brandSoft }, { text: 'Ties refund', color: C.up }]}
         faqs={[
-          { q: 'How does a clash work?', a: <A>Pick a stake (<B>$5, $10 or $25</B>) and a market: a real stock over <B>1 hour</B> (NVIDIA, Tesla, Apple, the S&P 500 or Alphabet) or crypto over <B>60 seconds</B> (SOL, BTC or ETH). A rival puts in the same stake, the coin is picked at random for both of you, and you each call it up or down. Best call wins the pot.</A> },
-          { q: 'Can my rival see my call?', a: <A>No. Your call is sealed until you have both locked in, so nobody can wait and copy you. No leverage either: it is your call against theirs.</A> },
-          { q: 'What does the winner get?', a: <A>Both stakes minus the {rate} fee. On a $10 clash the pot is $20 and the winner gets <B color={C.up}>{fmtUsd(ten.rest)}</B> back: their own $10 plus {fmtUsd(ten.rest - 10)}.</A> },
-          { q: 'What if it is a tie?', a: <A>You both get your full stake back. No fee is taken on a tie.</A> },
-          { q: 'What if nobody joins, or my rival vanishes?', a: <A>An open clash nobody has joined can be cancelled for a full refund, no fee. If a matched clash never gets going, either player can end it after 10 minutes: both stakes come back, unless one player locked in a call and the other never showed it, in which case the one who played wins the pot.</A> },
+          { q: 'How does it work?', a: <A>Stake <B>$5, $10 or $25</B> on a stock (<B>1 hour</B>) or crypto (<B>60 s</B>). You each call up or down; the best call wins.</A> },
+          { q: 'Can my rival see my call?', a: <A>No. Calls stay sealed until you both lock in.</A> },
+          { q: 'What does the winner get?', a: <A>Both stakes minus the {rate} fee. A $10 clash pays <B color={C.up}>{fmtUsd(ten.rest)}</B>.</A> },
+          { q: 'A tie?', a: <A>Both stakes back, no fee.</A> },
+          { q: 'Nobody joins?', a: <A>Cancel an unjoined clash for a full refund. After 10 idle minutes either player can end it; a no-show forfeits.</A> },
         ]} />
 
       <Section id="royale" focus={focus === 'royale'} onLayout={onLayout} title="Royale" tint="#FFC94A" loop="royale" still={ART.tileRoyale}
-        lead="A table of up to 16 players. Call each round, lose a heart when you're wrong, last one standing wins."
+        lead="Up to 16 players. Wrong call, lose a heart."
         facts={[{ text: '$2 entry' }, { text: '2 to 16 seats' }, { text: '1 to 3 hearts', color: C.opp }, { text: '10 s rounds', color: C.brandSoft }]}
         faqs={[
-          { q: 'How does a Royale work?', a: <A>Join a table for <B>2 USDC</B>. The host picks the size (2, 4, 8 or 16 seats) and how many hearts everyone starts with (1 to 3). Every round lasts 10 seconds: call up or down, and a wrong call costs you a heart. Run out of hearts and you are out.</A> },
-          { q: 'Who wins?', a: <A>The last player standing takes the pot. If the rounds run out with more than one player left, the ones with the most hearts split it. If everyone falls in the same round, the players who were still in before that round share the win.</A> },
-          { q: 'How big is the pot?', a: <A>Every entry minus the {rate} fee. A full 16-seat table is $32 in, so <B color={C.up}>{fmtUsd(royale.rest)}</B> goes to whoever is left.</A> },
-          { q: 'What if the table never fills?', a: <A>A Royale cancelled before round 1 sends every entry straight back to its player, in full.</A> },
+          { q: 'How does it work?', a: <A>Join for <B>2 USDC</B> and call up or down every 10 seconds. A wrong call costs a heart; no hearts, you're out.</A> },
+          { q: 'Who wins?', a: <A>The last one standing. If the rounds run out, the most hearts split the pot.</A> },
+          { q: 'How big is the pot?', a: <A>Every entry minus the {rate} fee. A full table pays <B color={C.up}>{fmtUsd(royale.rest)}</B>.</A> },
+          { q: 'Table never fills?', a: <A>Cancelled before round 1, every entry comes back in full.</A> },
         ]} />
 
       <Section id="squads" focus={focus === 'squads'} onLayout={onLayout} title="Squads" tint={C.brandSoft} loop="onSquad" still={ART.onSquad}
-        lead="Your crew. Chat, pool money in a shared chest, vote on trades and take on other squads."
-        facts={[{ text: 'Join as many as you like' }, { text: 'Free to join', color: C.up }, { text: 'Squad wars', color: C.opp }]}
+        lead="Your crew: chat, a shared chest, squad wars."
+        facts={[{ text: 'No squad limit' }, { text: 'Free to join', color: C.up }, { text: 'Squad wars', color: C.opp }]}
         faqs={[
-          { q: 'What is a squad?', a: <A>A group of players with its own chat (#general and #trades), a shared USDC chest and a level that grows with members, chest size and wars won. You can be in <B>as many squads as you like</B>, and starting one is free.</A> },
-          { q: 'How does the shared chest work?', a: <A>Members put USDC in and get shares of the chest. The squad trades with it by vote, and votes weigh by shares, so the people with more in have more say. You can cash out your shares at any time; that is also the one thing to do before you leave a squad.</A> },
-          { q: 'What is a squad war?', a: <A>Two squads put up a stake from their chests and trade for a set window. The squad with the better return on its chest wins both stakes, minus the {rate} fee, straight into its chest. A tie refunds both sides.</A> },
-          { q: 'Who runs the squad?', a: <A>The captain: whoever started it. The captain declares wars; members chat, deposit, vote and clash each other.</A> },
+          { q: 'What is a squad?', a: <A>Players with a chat, a shared USDC chest and a level. Join <B>as many as you like</B>; starting one is free.</A> },
+          { q: 'How does the chest work?', a: <A>Deposit USDC for shares; trades go by share-weighted vote. Cash out any time, and before you leave.</A> },
+          { q: 'What is a squad war?', a: <A>Two chests stake and trade for a set window. Best return wins both stakes minus the {rate} fee; a tie refunds.</A> },
+          { q: 'Who runs it?', a: <A>The captain, who started it, declares wars. Members chat, deposit, vote and clash.</A> },
         ]} />
 
       <Section id="stash" focus={focus === 'stash'} onLayout={onLayout} title="Stash" tint={C.up} loop="stash" still={ART.stash}
-        lead="A savings jar only you can open. Save the change, keep part of every win, own real stocks."
+        lead="Savings only you can open."
         facts={[{ text: 'Only you can open it' }, { text: 'No lockups', color: C.up }, { text: 'Real stocks via Orca', color: '#FFC94A' }]}
         faqs={[
-          { q: 'What is the Stash?', a: <A>Your own savings jar, kept apart from the money you play with. Nobody else can take money out of it, Clashy included. Set a goal and watch it fill.</A> },
-          { q: 'How do round-ups work?', a: <A>When you pay someone from Clashy, the change up to your round-up step (say, the next $1) goes into your Stash in the same payment. Small amounts, saved without thinking about it.</A> },
-          { q: 'Can I save part of my wins?', a: <A>Yes. Pick a share of every win and it moves into your Stash the moment you win.</A> },
-          { q: 'Are the stocks real?', a: <A>Yes: real tokenized shares (NVIDIA, Tesla, Apple, the S&P 500, Alphabet) bought and sold through Orca at the pool price, landing in your own wallet. What you paid is kept on record so you always see your real profit. Prices move, so stocks can lose value too.</A> },
-          { q: 'Is my money locked?', a: <A>Never. Take money out of the Stash whenever you want, with no lockups and no fees.</A> },
+          { q: 'What is the Stash?', a: <A>A savings jar apart from your play money. Nobody else can take from it, Clashy included.</A> },
+          { q: 'Round-ups?', a: <A>Pay someone and the change up to your step (say $1) is saved in the same payment.</A> },
+          { q: 'Save part of my wins?', a: <A>Yes. Pick a share and it moves to your Stash when you win.</A> },
+          { q: 'Are the stocks real?', a: <A>Yes: tokenized shares bought through Orca, in your own wallet. Prices move, so they can lose value.</A> },
+          { q: 'Is my money locked?', a: <A>Never. Take it out any time, no fees.</A> },
         ]} />
 
       <Section id="cup" focus={focus === 'cup'} onLayout={onLayout} title="Weekly Cup" tint="#FFD66B" loop="cupBig" still={ART.cupBig}
-        lead="Who's calling it best this week. One board for everyone, fresh every Monday."
+        lead="This week's best callers. Fresh every Monday."
         facts={[{ text: 'Resets Monday 00:00 UTC' }, { text: 'No entry fee', color: C.up }]}
         faqs={[
-          { q: 'How is the Cup scored?', a: <A>Your standing is your profit on stocks bought through the Stash plus what you won in clashes this week. It is all worked out from what happened on chain; nobody types in a score.</A> },
-          { q: 'When does it reset?', a: <A>Every Monday at 00:00 UTC. The clash part starts again from zero; your stock profit carries on, since it is the profit on what you hold.</A> },
-          { q: 'Do I need to sign up?', a: <A>No. Play a clash or own a stock in the Stash and you are on the board.</A> },
+          { q: 'How is it scored?', a: <A>Stash stock profit plus this week's clash winnings. All read from the chain.</A> },
+          { q: 'When does it reset?', a: <A>Monday 00:00 UTC. Clash winnings restart; stock profit carries on.</A> },
+          { q: 'Do I sign up?', a: <A>No. Play a clash or own a stock and you're on the board.</A> },
         ]} />
 
       <Section id="fees" focus={focus === 'fees'} onLayout={onLayout} title="Fees" tint={C.ink} loop="spend" still={ART.spend}
-        lead={`One fee, only when a game pays out: ${bps === null ? 'a small cut' : pct(bps)} of the pot. Everything else is free.`}
-        facts={[{ text: `${rate} of each pot` }, { text: 'Network fees on us', color: C.up }, { text: 'No deposit or withdraw fees', color: C.up }]}
+        lead={`${bps === null ? 'A small cut' : pct(bps)} of the pot, only on payouts.`}
+        facts={[{ text: `${rate} of each pot` }, { text: 'Network fees on us', color: C.up }, { text: 'Free in and out', color: C.up }]}
         extra={(
           <View>
             <PotTable bps={r} />
-            {rake.status === 'error' ? <ErrorLine msg={`Showing the launch rate of 3%. ${rake.error}`} onRetry={rake.reload} />
-              : <Txt v="small" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the live rate…' : `Rate read live from the Clashy program: ${pct(bps)}. Fees are rounded down to the cent's fraction, in your favour.`}</Txt>}
+            {rake.status === 'error' ? <ErrorLine msg="Live rate unavailable · showing 3%" onRetry={rake.reload} />
+              : <Txt v="small" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Live rate ${pct(bps)} · rounded down`}</Txt>}
           </View>
         )}
         faqs={[
-          { q: 'What does Clashy charge?', a: <A>{rate} of the pot when a clash, a Royale or a squad war pays out. That is it. Ties, refunds and cancelled games are free.</A> },
-          { q: 'Do I pay network fees?', a: <A>Never. Clashy pays every network fee and account cost for you, so your wallet only ever needs USDC. You never have to buy SOL.</A> },
-          { q: 'Does it cost anything to add or take out money?', a: <A>No deposit or withdraw fees from Clashy. Sending USDC out, saving to the Stash and taking it back are all free. Buying or selling stocks trades at the Orca pool price, which includes the pool's own small trading fee; Clashy adds nothing on top.</A> },
+          { q: 'What does Clashy charge?', a: <A>{rate} of the pot when a game pays out. Ties, refunds and cancels are free.</A> },
+          { q: 'Network fees?', a: <A>Never. Clashy pays them; you only need USDC.</A> },
+          { q: 'Deposit or withdraw fees?', a: <A>None. Stock trades pay only Orca's own pool fee.</A> },
         ]} />
 
       <Section id="safe" focus={focus === 'safe'} onLayout={onLayout} title="Play safe" tint={C.brand} loop="limits" still={ART.limits}
-        lead={REAL_MONEY ? 'Stakes are real money. Set your own limits, and the rules make sure they hold, even against you.' : 'The beta has no real money: practice money and test USDC only. Limits still work, so set yours, and the rules make sure they hold, even against you.'}
-        facts={[{ text: 'Daily limit, enforced on chain' }, { text: 'Lowering is instant', color: C.up }, { text: 'Raising waits 24 h', color: '#FFC94A' }]}
+        lead={REAL_MONEY ? 'Real money. Your limits hold, even against you.' : 'No real money in the beta. Limits still hold.'}
+        facts={[{ text: 'On-chain daily limit' }, { text: 'Lowering is instant', color: C.up }, { text: 'Raising waits 24 h', color: '#FFC94A' }]}
         extra={me ? (
           <View style={{ backgroundColor: '#17171D', borderRadius: 18, padding: 14 }}>
             <Txt v="label" color={C.muted} style={{ fontSize: 13 }}>Your limits</Txt>
-            {prof.status === 'loading' ? <Txt v="small" style={{ marginTop: 6 }}>Reading your limits…</Txt>
+            {prof.status === 'loading' ? <Txt v="small" style={{ marginTop: 6 }}>Loading…</Txt>
               : prof.status === 'error' ? <ErrorLine msg={prof.error} onRetry={prof.reload} />
-              : !p ? <Txt v="small" style={{ marginTop: 6, lineHeight: 18 }}>Pick a name first: your limits start at $50 a day the moment you join.</Txt> : (
+              : !p ? <Txt v="small" style={{ marginTop: 6, lineHeight: 18 }}>Pick a name first · starts at $50 a day</Txt> : (
                 <>
                   <Row style={{ marginTop: 8, alignItems: 'flex-end' }}>
                     <Txt v="title" style={{ fontSize: 28, fontVariant: ['tabular-nums'] }}>{fmtUsd(p.dailyLimit)}</Txt>
@@ -297,36 +297,36 @@ export default function Help() {
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: '#24242C', marginTop: 8, overflow: 'hidden' }}>
                     <View style={{ width: `${Math.min(100, p.dailyLimit ? (usedToday / p.dailyLimit) * 100 : 0)}%`, height: 6, backgroundColor: usedToday >= p.dailyLimit ? C.down : C.brand }} />
                   </View>
-                  {p.pendingAt ? <Txt v="small" style={{ marginTop: 8 }}>Raise to {fmtUsd(p.pendingLimit)} applies {new Date(p.pendingAt * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.</Txt> : null}
+                  {p.pendingAt ? <Txt v="small" style={{ marginTop: 8 }}>{fmtUsd(p.pendingLimit)} from {new Date(p.pendingAt * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</Txt> : null}
                   <Txt v="small" color={onBreak ? C.up : C.muted} style={{ marginTop: 6 }}>{onBreak ? `On a break until ${new Date(p.breakUntil * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'No break set'}</Txt>
-                  <Btn title="Change limits in the Stash" kind="ghost" h={44} style={{ marginTop: 12 }} onPress={() => router.push('/stash' as Href)} />
+                  <Btn title="Change limits" kind="ghost" h={44} style={{ marginTop: 12 }} onPress={() => router.push('/stash' as Href)} />
                 </>
               )}
           </View>
         ) : undefined}
         faqs={[
-          { q: 'How does the daily limit work?', a: <A>It is the most you can put into games in one day (UTC). It starts at <B>$50</B>. The Clashy program checks it on every single stake, so no app, ours included, can go past it.</A> },
-          { q: 'Why does raising my limit take 24 hours?', a: <A>So a bad moment cannot turn into a bad day. Lowering your limit applies instantly; raising it only kicks in 24 hours later, and you can still lower it while you wait.</A> },
-          { q: 'What is a break?', a: <A>Pick 1, 7 or 30 days with no clashes and no Royales. A break <B>cannot be shortened</B>, only extended, not even by you. Your Stash, savings and stocks stay open the whole time.</A> },
-          { q: 'How much should I play with?', a: <A>Only money you can afford to lose. Stakes are real USDC and you can lose them. If it stops being fun, take a break, and talk to someone you trust.</A> },
+          { q: 'What is the daily limit?', a: <A>The most you can stake per UTC day, from <B>$50</B>. The program checks every stake, so no app can pass it.</A> },
+          { q: 'Why does raising take 24 h?', a: <A>So a bad moment can't become a bad day. Lowering is instant.</A> },
+          { q: 'What is a break?', a: <A>1, 7 or 30 days with no games. It <B>can't be shortened</B>; the Stash stays open.</A> },
+          { q: 'How much should I play with?', a: <A>Only what you can afford to lose. If it stops being fun, take a break and talk to someone you trust.</A> },
         ]} />
 
       <Section id="money" focus={focus === 'money'} onLayout={onLayout} title="Your money" tint="#5AC8FA" loop="onInvest" still={ART.onInvest}
-        lead="Your own wallet, your own key. Clashy can't move your money; only the game rules can."
-        facts={[{ text: 'Your own wallet' }, { text: 'USDC only', color: '#5AC8FA' }, { text: 'Clashy never sees your key', color: C.up }]}
+        lead="Your wallet, your key. Only game rules move stakes."
+        facts={[{ text: 'Your own wallet' }, { text: 'USDC only', color: '#5AC8FA' }, { text: 'Key stays yours', color: C.up }]}
         faqs={[
-          { q: 'Where is my money?', a: <A>In your own wallet on Solana, made for you when you sign in with email or Google. No seed phrase to write down, and it only ever needs USDC.</A> },
-          { q: 'What happens to my stake during a game?', a: <A>It waits in the Clashy program's escrow until the game settles, then goes straight to the winner, or back to you on a tie or refund. The program has no instruction that lets anyone take it out early. One honest caveat for this devnet beta: a single admin key can still upgrade the program; a multisig comes before real money.</A> },
-          { q: 'Can Clashy see or use my key?', a: <A>No. Your key lives with Privy, the wallet provider, and signs inside its own secure window. You can export it any time from Settings and use your wallet anywhere else.</A> },
-          { q: 'Can I check all this myself?', a: <A>Yes. Every stake, payout and fee is a public Solana transaction. Your wallet page links each one to Solana Explorer.</A> },
+          { q: 'Where is my money?', a: <A>In your own Solana wallet, made at sign-in. No seed phrase, USDC only.</A> },
+          { q: 'Where is my stake mid-game?', a: <A>In the program's escrow until the game settles. Beta caveat: one admin key can still upgrade the program; a multisig comes before real money.</A> },
+          { q: 'Can Clashy use my key?', a: <A>No. It lives with Privy, and you can export it from Settings.</A> },
+          { q: 'Can I check all this?', a: <A>Yes. Every stake, payout and fee is a public Solana transaction.</A> },
         ]} />
 
       <TourTarget id="help-chain" style={{ marginTop: 18 }}>
       <Pressable onPress={explorer} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 14, backgroundColor: '#0E0E12', opacity: pressed ? 0.7 : 1 })}>
         <Image source={ART.levelStar} style={{ width: 40, height: 40 }} contentFit="contain" />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="label">Every rule here runs on chain</Txt>
-          <Txt v="small" style={{ marginTop: 2 }}>See the Clashy program on Solana Explorer</Txt>
+          <Txt v="label">Rules run on-chain</Txt>
+          <Txt v="small" style={{ marginTop: 2 }}>View the program</Txt>
         </View>
         <Txt v="label" color={C.muted}>›</Txt>
       </Pressable>

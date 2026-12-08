@@ -98,9 +98,9 @@ function SignedOut({ onSignIn, status, error }: { onSignIn?: () => void; status:
   return (
     <View style={{ marginTop: 18, backgroundColor: CARD, borderRadius: 24, padding: 18, alignItems: 'center' }}>
       <Image source={ART.coinsPile} style={{ width: 96, height: 96 }} contentFit="contain" />
-      <Txt v="h2" style={{ marginTop: 6, textAlign: 'center' }}>{status === 'out' ? 'Sign in to see your portfolio' : 'Your wallet is not ready'}</Txt>
+      <Txt v="h2" style={{ marginTop: 6, textAlign: 'center' }}>{status === 'out' ? 'Sign in to see it' : 'Your wallet is not ready'}</Txt>
       <Txt v="small" style={{ marginTop: 4, textAlign: 'center', lineHeight: 18 }}>
-        {status === 'out' ? 'Your wallet USDC, your Stash and your real stocks, all in one place, read from Solana.' : error ?? 'Setup required: the wallet could not start.'}
+        {status === 'out' ? 'Wallet, Stash and stocks' : status === 'setup' ? 'Sign-in isn’t set up yet.' : error ?? 'The wallet couldn’t start.'}
       </Txt>
       {status === 'out' && onSignIn ? <Btn title="Sign in" kind="white" h={48} style={{ marginTop: 14, alignSelf: 'stretch' }} onPress={onSignIn} /> : null}
     </View>
@@ -237,11 +237,11 @@ export default function PortfolioScreen() {
                   <Txt v="small" color={up ? C.up : C.down} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{signed(change)} ({pctText(changePct)})</Txt>
                 </View>
               ) : null}
-              <Txt v="small">{recording ? 'Change shows once prices are recorded' : changeLabel}</Txt>
+              <Txt v="small">{recording ? 'No change yet' : changeLabel}</Txt>
             </Row>
             {held.length && !shown ? (
               <Txt v="small" style={{ marginTop: 4 }}>
-                <Txt v="small" color={stockPnl >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{signed(stockPnl)}</Txt> on your stocks since you bought
+                <Txt v="small" color={stockPnl >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{signed(stockPnl)}</Txt> on stocks
               </Txt>
             ) : null}
           </Animated.View>
@@ -251,7 +251,7 @@ export default function PortfolioScreen() {
             <View style={{ marginTop: 22, backgroundColor: CARD, borderRadius: 24, padding: 18, alignItems: 'center' }}>
               <Image source={ART.coinsPile} style={{ width: 96, height: 96 }} contentFit="contain" />
               <Txt v="h2" style={{ marginTop: 6, textAlign: 'center' }}>Nothing here yet</Txt>
-              <Txt v="small" style={{ marginTop: 4, textAlign: 'center', lineHeight: 18 }}>Add USDC to your wallet, save some in your Stash or buy a real stock. Everything you own shows up here.</Txt>
+              <Txt v="small" style={{ marginTop: 4, textAlign: 'center', lineHeight: 18 }}>Add USDC or buy a stock.</Txt>
               <Row style={{ gap: 8, marginTop: 14, alignSelf: 'stretch' }}>
                 <Btn title="Add USDC" kind="white" h={48} style={{ flex: 1 }} onPress={() => router.push('/wallet' as Href)} />
                 <Btn title="Buy a stock" kind="ghost" h={48} style={{ flex: 1 }} onPress={() => router.push('/stash' as Href)} />
@@ -264,18 +264,14 @@ export default function PortfolioScreen() {
               <View onLayout={(e) => setChartW(Math.floor(e.nativeEvent.layout.width))} style={{ marginHorizontal: -4 }}>
                 {chartW <= 0 ? <View style={{ height: CHART_H }} /> : hist.error && !hist.data ? (
                   <View style={{ width: chartW, height: CHART_H, borderRadius: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
-                    <Txt v="label" style={{ textAlign: 'center' }}>Price history is not available</Txt>
+                    <Txt v="label" style={{ textAlign: 'center' }}>No price history</Txt>
                     <View style={{ alignSelf: 'stretch', marginTop: 6 }}><ErrorLine msg={hist.error} onRetry={hist.reload} /></View>
                   </View>
                 ) : !hist.data ? <Bone w={chartW} h={CHART_H} r={22} /> : recording ? (
                   <View style={{ width: chartW, height: CHART_H, borderRadius: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
                     <LiveDot color={C.brandSoft} />
                     <Txt v="label" style={{ marginTop: 10, textAlign: 'center' }}>Recording prices…</Txt>
-                    <Txt v="small" style={{ marginTop: 4, textAlign: 'center', lineHeight: 18 }}>
-                      {hist.data.first
-                        ? `Clashy has prices from ${when(hist.data.first)}, but not enough in this range yet. Try ${range === '1h' ? '24H' : 'a shorter range'}, or check back in a few minutes.`
-                        : 'Clashy records the live prices once a minute. Your chart draws itself from the second sample on.'}
-                    </Txt>
+                    {hist.data.first ? <Txt v="small" style={{ marginTop: 4, textAlign: 'center', lineHeight: 18 }}>Since {when(hist.data.first)}</Txt> : null}
                   </View>
                 ) : (
                   <Animated.View entering={FadeIn.duration(260)} style={{ width: chartW, height: CHART_H }}>
@@ -295,12 +291,9 @@ export default function PortfolioScreen() {
               </View>
               <View style={{ marginTop: 10 }}><RangePicker value={range} onChange={(r) => { setScrub(null); setRange(r); }} /></View>
               </TourTarget>
-              <Txt v="small" style={{ marginTop: 8, lineHeight: 18 }}>
-                What you hold now, at past prices · recorded by Clashy{hist.data?.first ? ` since ${when(hist.data.first)}` : ''}
-                {held.length === 0 ? ' · all cash, so the line stays flat' : ''}
-              </Txt>
+              <Txt v="small" style={{ marginTop: 8, lineHeight: 18 }}>Today's holdings at past prices</Txt>
               {hist.error && hist.data ? <ErrorLine msg={hist.error} onRetry={hist.reload} /> : null}
-              {unpriced.length ? <ErrorLine msg={`No live price for ${unpriced.map((h) => h.stock.symbol).join(', ')} yet, so ${unpriced.length === 1 ? 'it is' : 'they are'} left out of the total.`} /> : null}
+              {unpriced.length ? <ErrorLine msg={`No price for ${unpriced.map((h) => h.stock.symbol).join(', ')} · not in total`} /> : null}
 
               {/* quick numbers */}
               <Row style={{ gap: 8, marginTop: 16 }}>
@@ -343,7 +336,7 @@ export default function PortfolioScreen() {
                   </Row>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Txt v="label">No stocks yet</Txt>
-                    <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>Buy real tokenized shares from $1, out of your Stash.</Txt>
+                    <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>From $1</Txt>
                   </View>
                   <Txt v="label" color={C.dim}>›</Txt>
                 </Pressable>
@@ -366,8 +359,8 @@ export default function PortfolioScreen() {
               {/* cash */}
               <Head title="Cash" right="USDC" />
               <View style={{ backgroundColor: CARD, borderRadius: 22, overflow: 'hidden' }}>
-                <HoldRow art={ART.logoUSDC} round name="Wallet" line="Ready to play, send or save" value={fmtUsd(walletCash)} onPress={() => router.push('/wallet' as Href)} />
-                <HoldRow art={ART.stash} name="Stash" line={stash.status === 'ready' && !stash.data ? 'Not opened yet' : 'Savings only you can open'} value={fmtUsd(stashCash)} onPress={() => router.push('/stash' as Href)} />
+                <HoldRow art={ART.logoUSDC} round name="Wallet" line="Spendable" value={fmtUsd(walletCash)} onPress={() => router.push('/wallet' as Href)} />
+                <HoldRow art={ART.stash} name="Stash" line={stash.status === 'ready' && !stash.data ? 'Not opened yet' : 'Savings'} value={fmtUsd(stashCash)} onPress={() => router.push('/stash' as Href)} />
               </View>
               {stash.status === 'error' ? <ErrorLine msg={stash.error} onRetry={stash.reload} /> : null}
 
@@ -380,7 +373,7 @@ export default function PortfolioScreen() {
                       const pnl = c.value - c.deposit;
                       return (
                         <HoldRow key={c.clan.toBase58()} art={CRESTS[((c.crest % CRESTS.length) + CRESTS.length) % CRESTS.length]} name={c.name || 'Squad'}
-                          line={`You put in ${fmtUsd(c.deposit)}`} value={fmtUsd(c.value)}
+                          line={`Put in ${fmtUsd(c.deposit)}`} value={fmtUsd(c.value)}
                           sub={Math.abs(pnl) >= 0.005 ? signed(pnl) : undefined} subColor={pnl >= 0 ? C.up : C.down}
                           onPress={() => router.push(`/squad/${c.clan.toBase58()}` as Href)} />
                       );
@@ -391,9 +384,6 @@ export default function PortfolioScreen() {
               {chests.status === 'error' ? <ErrorLine msg={`Squad chests: ${chests.error}`} onRetry={chests.reload} /> : null}
               {prices.status === 'error' ? <ErrorLine msg={prices.error} onRetry={prices.reload} /> : null}
 
-              <Txt v="small" style={{ marginTop: 18, lineHeight: 18 }}>
-                Every number here is read from Solana: your USDC, your Stash vault, the shares in your Holding accounts and the crank's on-chain prices.
-              </Txt>
             </>
           )}
         </>

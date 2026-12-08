@@ -13,14 +13,14 @@ import { useFeed, useLeaderboardOnchain, useLiveCounts, type FeedDuel } from '@/
 import { ago, isTestAccount, useProfiles, type Profile } from '@/chain/social';
 import { ClayLoop } from '@/ui/clay';
 import { WarScene } from '@/ui/lottie';
-import { Badge, CoinToken } from '@/ui/clash';
+import { CoinToken } from '@/ui/clash';
 import { ProfileAvatar } from '@/ui/feed';
 import { BotPic } from '@/ui/practice-kit';
 import { ART, ErrorLine, LiveDot, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 import { TourScroll, TourTarget, useTourScroll } from '@/tour';
 import { ENGINE_ART } from '@/games/art';
-import { QUIZ_LABEL, isQuiz } from '@/games/types';
+import { isQuiz } from '@/games/types';
 import { GameCard } from '@/games/kit';
 import { GAMES } from '@/games/catalog';
 
@@ -112,11 +112,11 @@ export default function Play() {
                 {waiting ? <><LiveDot /><Txt v="small" color={C.down} style={{ ...FONT.bold, letterSpacing: 0.6 }}>{waiting} WAITING</Txt></> : <Txt v="small" style={{ ...FONT.bold, letterSpacing: 0.6 }}>1 V 1</Txt>}
               </Row>
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: '#fff', marginTop: 4, lineHeight: 60 }}>Clash</Text>
-              <Txt v="small" color="#C9C3D6" style={{ marginTop: 6, lineHeight: 18, maxWidth: 230 }}>Same coin, two calls. Best call takes the pot.</Txt>
+              <Txt v="small" color="#C9C3D6" style={{ marginTop: 6, lineHeight: 18, maxWidth: 230 }}>From $5 · best call wins</Txt>
             </View>
           </View>
           <View style={{ margin: 14, marginTop: 14, height: 56, borderRadius: 18, backgroundColor: C.opp, alignItems: 'center', justifyContent: 'center', shadowColor: C.opp, shadowOpacity: 0.5, shadowRadius: 18 }}>
-            <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: '#fff' }}>Find a rival · from $5</Text>
+            <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: '#fff' }}>Find a rival</Text>
           </View>
         </Pressable>
         </TourTarget>
@@ -131,7 +131,7 @@ export default function Play() {
             <View style={{ padding: 18, paddingBottom: 0 }}>
               <Txt v="small" color={C.brandSoft} style={{ ...FONT.bold, letterSpacing: 0.6 }}>SQUAD VS SQUAD</Txt>
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 36, letterSpacing: -1.2, color: '#fff', marginTop: 4, lineHeight: 50, maxWidth: '58%' }}>Squad war</Text>
-              <Txt v="small" color="#C9C3D6" style={{ marginTop: 4, maxWidth: '58%' }}>One chest. Every call voted. Winner takes both.</Txt>
+              <Txt v="small" color="#C9C3D6" style={{ marginTop: 4, maxWidth: '58%' }}>Winner takes both chests</Txt>
             </View>
             <View style={{ margin: 14, marginTop: 16, height: 52, borderRadius: 18, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ ...FONT.semi, fontSize: 18, letterSpacing: -0.3, color: '#0B0A12' }}>Find your squad</Text>
@@ -144,10 +144,10 @@ export default function Play() {
       <TourTarget id="arena-games">
       <Row style={{ gap: 10, marginTop: 10, alignItems: 'stretch' }}>
         <TourTarget id="arena-royale" style={{ flex: 1 }}>
-        <GameTile title="Royale" sub="Up to 16 players" line="$2 in · last one standing" loop="royale" tint="#FFC94A" onPress={go('/onchain-royale')} />
+        <GameTile title="Royale" sub="$2 in · up to 16" loop="royale" tint="#FFC94A" onPress={go('/onchain-royale')} />
         </TourTarget>
         <TourTarget id="arena-perps" style={{ flex: 1 }}>
-        <GameTile title="Perps clash" sub="Long or short, 50×" line="60 s · liquidated means out" art={<Row><Image source={ART.logoSOL} style={{ width: 52, height: 52 }} /><Image source={ART.logoBTC} style={{ width: 52, height: 52, marginLeft: -16 }} /><Image source={ART.logoETH} style={{ width: 52, height: 52, marginLeft: -16 }} /></Row>} tint="#B79BFF" onPress={go('/clash?mode=perps')} />
+        <GameTile title="Perps clash" sub="50× · 60 s" art={<Row><Image source={ART.logoSOL} style={{ width: 52, height: 52 }} /><Image source={ART.logoBTC} style={{ width: 52, height: 52, marginLeft: -16 }} /><Image source={ART.logoETH} style={{ width: 52, height: 52, marginLeft: -16 }} /></Row>} tint="#B79BFF" onPress={go('/clash?mode=perps')} />
         </TourTarget>
       </Row>
       </TourTarget>
@@ -158,7 +158,7 @@ export default function Play() {
         <Image source={ART.cupBig} style={{ width: 64, height: 64 }} contentFit="contain" />
         <View style={{ flex: 1 }}>
           <Text style={{ ...FONT.semi, fontSize: 21, color: '#FFD66B' }}>Weekly Cup</Text>
-          <Txt v="small" color="#CDBB8A">Best profit this week wins · ends in {cupLeft()}</Txt>
+          <Txt v="small" color="#CDBB8A">Top profit · ends in {cupLeft()}</Txt>
         </View>
         <Txt v="label" color="#FFD66B">›</Txt>
       </Pressable>
@@ -172,7 +172,7 @@ export default function Play() {
       ) : (
         <Pressable onPress={go('/clash')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 14, backgroundColor: '#0E0E12' }}>
           <Image source={ART.radar} style={{ width: 44, height: 44 }} contentFit="contain" />
-          <Txt v="small" style={{ flex: 1 }}>No clashes running right now. Start one and the next rival takes you on.</Txt>
+          <Txt v="small" style={{ flex: 1 }}>No live clashes. Start one ›</Txt>
         </Pressable>
       )}
       </TourTarget>
@@ -194,49 +194,43 @@ export default function Play() {
           })}
         </Row>
         </TourTarget>
-      ) : <Txt v="small">Win a clash to get on the board.</Txt>}
+      ) : <Txt v="small">Win a clash to rank.</Txt>}
 
       <Head title="Recent results" />
       {feed.status === 'ready' && settled.length ? settled.map((d) => <VersusRow key={d.key.toBase58()} d={d} names={names} />) : feed.status === 'ready' ? <Txt v="small">No settled clashes yet.</Txt> : null}
-
-      <Row style={{ gap: 8, justifyContent: 'center', marginTop: 18 }}>
-        <Badge text="Real USDC" color={C.up} />
-        <Txt v="small">Every fee paid by Clashy · settled on Solana</Txt>
-      </Row>
 
       {/* practice: free, on practice money */}
       <Head title="Practice" />
       <Row style={{ gap: 10, alignItems: 'stretch' }}>
         <TourTarget id="arena-practice" style={{ flex: 1 }}>
-        <GameTile title="vs Clashy Bot" sub="A free practice clash" line="Practice money, live prices" art={<BotPic size={56} />} tint={C.brandSoft} onPress={go('/practice/clash')} />
+        <GameTile title="vs Clashy Bot" sub="Free · live prices" art={<BotPic size={56} />} tint={C.brandSoft} onPress={go('/practice/clash')} />
         </TourTarget>
         <TourTarget id="arena-allgames" style={{ flex: 1 }}>
-        <GameTile title={`${GAMES.length} games`} sub="Memes, perps, stocks" line="Practice money, live prices"
+        <GameTile title={`${GAMES.length} games`} sub="Memes, perps, stocks"
           art={<Row>{(['royale', 'cashout', 'race'] as const).map((e, i) => <Image key={e} source={ENGINE_ART[e]} style={{ width: 54, height: 54, marginLeft: i ? -14 : 0 }} contentFit="contain" />)}</Row>}
           tint="#FFC94A" onPress={go('/games')} />
         </TourTarget>
       </Row>
 
       <Head title="Quiz" />
-      <Txt v="small">{QUIZ_LABEL}</Txt>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
         {GAMES.filter(g => isQuiz(g)).slice(0, 6).map(g => <GameCard key={g.id} g={g} w={160} />)}
       </ScrollView>
       <Pressable accessibilityRole="button" onPress={go('/games?shelf=quiz')} style={{ minHeight: 44, justifyContent: 'center' }}>
-        <Txt v="label" color={C.brandSoft}>See all quiz games ›</Txt>
+        <Txt v="label" color={C.brandSoft}>All quiz games ›</Txt>
       </Pressable>
       </TourScroll>
     </ScrollView>
   );
 }
 
-function GameTile({ title, sub, line, loop, art, tint, onPress }: { title: string; sub: string; line: string; loop?: 'royale' | 'war' | 'line'; art?: React.ReactNode; tint: string; onPress: () => void }) {
+function GameTile({ title, sub, line, loop, art, tint, onPress }: { title: string; sub: string; line?: string; loop?: 'royale' | 'war' | 'line'; art?: React.ReactNode; tint: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, borderRadius: 26, padding: 14, backgroundColor: '#111116', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       {loop ? <ClayLoop name={loop} size={96} blend style={{ alignSelf: 'center' }} /> : <View style={{ height: 96, alignItems: 'center', justifyContent: 'center' }}>{art}</View>}
       <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 20, color: tint, marginTop: 10 }}>{title}</Text>
       <Txt v="small" color={C.ink} style={{ ...FONT.semi, marginTop: 2 }}>{sub}</Txt>
-      <Txt v="small" style={{ marginTop: 2 }}>{line}</Txt>
+      {line ? <Txt v="small" style={{ marginTop: 2 }}>{line}</Txt> : null}
     </Pressable>
   );
 }

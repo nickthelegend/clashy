@@ -109,7 +109,7 @@ export default function Snipe({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <Go title="Open the window" sub={`${def.secs} s to ${buy ? 'buy the dip' : 'sell the top'}`} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={!sym || g.busy} />
         </TourTarget>
-        <Note center>Tap {word} once. Closer to the window&apos;s {edge} than Clashy Bot wins 2×.</Note>
+        <Note center>Closer to the {edge} than the bot wins 2×</Note>
       </View>
     );
   }
@@ -157,7 +157,7 @@ export default function Snipe({ g }: { g: GameApi }) {
           you={{ title: final.mine === null ? 'No tap' : `${absPct(final.mine)} off`, color: final.mine === null ? C.down : C.ink, sub: tap ? `${fmtPx(tap.p)}, ${secsIn(tap.t, entry.t)}` : undefined }}
           bot={{ title: `${absPct(final.theirs)} off`, color: C.ink, sub: `${fmtPx(final.bot.p)}, ${secsIn(final.bot.t, entry.t)}` }} />
       ) : g.phase !== 'live' ? null : (
-        <BotSays text={tap ? "Locked in. My tap shows up when the window closes." : `I tap ${word} at a random moment. You'll see when at the end.`} />
+        <BotSays text={tap ? 'Locked. My tap shows at the close.' : `My ${word} tap is random. Revealed at the end.`} />
       )}
     </View>
   );

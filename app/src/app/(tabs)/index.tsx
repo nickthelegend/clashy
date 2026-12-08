@@ -172,7 +172,7 @@ export default function HomeScreen() {
 
       {!me ? <View style={{ gap: 6, marginBottom: 14 }}>
         <Txt v="h2">Live clashes</Txt>
-        {!f?.live.length ? <Txt v="small">{feed.status === 'loading' ? 'Reading the arena…' : feed.status === 'error' ? feed.error : 'No clashes are live right now.'}</Txt> : null}
+        {!f?.live.length ? <Txt v="small">{feed.status === 'loading' ? 'Reading the arena…' : feed.status === 'error' ? 'Clashes are offline right now.' : 'No live clashes'}</Txt> : null}
         <Btn title="Enter the arena" h={44} onPress={() => router.push('/arena')} />
       </View> : null}
       {f && f.live.length ? (
@@ -204,16 +204,16 @@ export default function HomeScreen() {
       {likeErr ? <ErrorLine msg={likeErr} /> : null}
 
       {tab === 'calls' ? (
-        board.status === 'loading' ? <SkeletonRows n={4} /> : board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} /> : top.length === 0 ? (
-          <Pending art={ART.chat} title="No calls yet" body="Post the first call: pick a stock, say why, and back it from your Stash so your position shows." />
+        board.status === 'loading' ? <SkeletonRows n={4} /> : board.status === 'error' ? <ErrorLine msg="Calls are offline right now." onRetry={board.reload} /> : top.length === 0 ? (
+          <Pending art={ART.chat} title="No calls yet" body="" />
         ) : top.map((p, i) => {
           const thread = <Thread key={p.seq} post={p} replies={repliesOf(p.seq)} profiles={profMap} holdings={holdMap} prices={px} me={myProfile}
             onReply={(x) => (myProfile ? openCall(x) : wallet.login?.())} onLike={like} liking={liking} />;
           return i === 0 ? <TourTarget key={p.seq} id="home-feed">{thread}</TourTarget> : thread;
         })
-      ) : feed.status === 'loading' ? <SkeletonRows n={3} /> : feed.status === 'error' ? <ErrorLine msg={feed.error} /> : (
+      ) : feed.status === 'loading' ? <SkeletonRows n={3} /> : feed.status === 'error' ? <ErrorLine msg="Clashes are offline right now." /> : (
         <>
-          {f!.settled.length === 0 ? <Pending art={ART.duels} title="No clashes settled yet" body="Clash results show here, live from the Clashy program." action="Start a clash" onAction={() => router.push('/onchain')} />
+          {f!.settled.length === 0 ? <Pending art={ART.duels} title="No clashes yet" body="" action="Start a clash" onAction={() => router.push('/onchain')} />
             : f!.settled.map((d) => <DuelResult key={d.key.toBase58()} d={d} name={nameOf} />)}
         </>
       )}

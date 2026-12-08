@@ -212,7 +212,7 @@ export default function Picks({ g }: { g: GameApi }) {
     return (
       <Waiting tint={def.tint}
         text={short ? `Waiting for ${n} live prices…` : 'Reading the markets…'}
-        sub={short ? `${live.length} of ${n} so far.` : 'Seeing which ones are moving.'}
+        sub={short ? `${live.length} of ${n} so far` : undefined}
         progress={short ? live.length / n : watched.length / n} />
     );
   }
@@ -256,7 +256,7 @@ export default function Picks({ g }: { g: GameApi }) {
           </View>
         </TourTarget>
 
-        <Note center>A pick that lands exactly on its number is dropped.</Note>
+        <Note center>Exact hits are dropped.</Note>
       </View>
     );
   }

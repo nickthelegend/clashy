@@ -38,10 +38,10 @@ function CallDrawer({ open, onClose, replyTo, share }: { open: boolean; onClose:
     <Sheet open={open} onClose={onClose} title={replyTo ? 'Reply' : "What's your call?"}>
       {!me ? (
         <View style={{ alignItems: 'center', paddingVertical: 20 }}>
-          <Txt v="body" style={{ textAlign: 'center' }}>Sign in to post calls with your real positions.</Txt>
+          <Txt v="body" style={{ textAlign: 'center' }}>Sign in to post calls.</Txt>
           <Btn title="Sign in" style={{ marginTop: 12, alignSelf: 'stretch' }} onPress={() => chain.wallet.login?.()} />
         </View>
-      ) : !p ? <Txt v="small">Loading your profile…</Txt> : (
+      ) : !p ? <Txt v="small">Loading…</Txt> : (
         <Composer key={share ? `${share.marketId}:${share.trade?.entry ?? ''}` : 'call'} chain={chain} me={p} replyTo={replyTo} start={share} onCancelReply={onClose} onPosted={onClose}
           stashBalance={stash.status === 'ready' ? stash.data?.balance ?? 0 : null} myHoldings={hold.status === 'ready' ? hold.data : new Map()} />
       )}
@@ -55,7 +55,7 @@ function SaveDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <AmountSheet open={open} onClose={onClose} title="Add to your Stash" sub={`From your wallet · ${(bal ?? 0).toFixed(2)} USDC available`}
       art={<Image source={ART.stash} style={{ width: 84, height: 84 }} contentFit="contain" />} max={bal ?? 0} presets={[5, 10, 25]}
-      confirm={(n) => `Save $${n.toFixed(2)}`} success="Saved to your Stash" successSub="It can't be staked. Take it out any time, or buy real stocks with it."
+      confirm={(n) => `Save $${n.toFixed(2)}`} success="Saved to your Stash" successSub="Out any time · can't be staked"
       onConfirm={async (n) => {
         if (!me || !progs) throw new Error('Sign in first');
         await onBase(`Save ${n} USDC`, () => progs.base.methods.stashSave(new BN(Math.round(n * USDC)), 0).accountsPartial({ owner: me, ownerUsdc: usdcAta(me) }).rpc());
@@ -70,17 +70,17 @@ function ArenaDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
   const go = (to: string) => () => { onClose(); setTimeout(() => router.push(to as Href), 260); };
   const art = (src: number) => <Image source={src} style={{ width: 46, height: 46 }} contentFit="contain" />;
   return (
-    <Sheet open={open} onClose={onClose} title="Pick a game" sub="Clash real players for USDC, or practice free against the bot.">
-      <SheetLabel index={0}>Play for real</SheetLabel>
-      <SheetTile index={1} art={art(ART.tileDuel)} title="Clash" line="1 v 1 from $5 · crypto in 60 s or a stock in 1 hour" accent={C.opp} meta={c?.openDuels ? `${c.openDuels} waiting` : undefined} onPress={go('/clash?mode=crypto')} />
-      <SheetTile index={2} art={<View style={{ flexDirection: 'row' }}><Image source={ART.logoSOL} style={{ width: 28, height: 28 }} /><Image source={ART.logoBTC} style={{ width: 28, height: 28, marginLeft: -9 }} /></View>} title="Perps clash" line="Long or short up to 50x · 60 s · liquidated means out" accent="#9B6BFF" onPress={go('/clash?mode=perps')} />
-      <SheetTile index={3} art={art(ART.tileRoyale)} title="Battle royale" line="Up to 16 players · $2 in · last one standing" accent="#FFC94A" meta={c?.openRoyales ? `${c.openRoyales} open` : undefined} onPress={go('/onchain-royale')} />
-      <SheetTile index={4} art={art(ART.tileWar)} title="Squad war" line="Your squad's chest against another squad" accent={C.brand} onPress={go('/clans')} />
+    <Sheet open={open} onClose={onClose} title="Pick a game">
+      <SheetLabel index={0}>Real money</SheetLabel>
+      <SheetTile index={1} art={art(ART.tileDuel)} title="Clash" line="From $5 · 60 s or 1 h" accent={C.opp} meta={c?.openDuels ? `${c.openDuels} waiting` : undefined} onPress={go('/clash?mode=crypto')} />
+      <SheetTile index={2} art={<View style={{ flexDirection: 'row' }}><Image source={ART.logoSOL} style={{ width: 28, height: 28 }} /><Image source={ART.logoBTC} style={{ width: 28, height: 28, marginLeft: -9 }} /></View>} title="Perps clash" line="Up to 50× · 60 s" accent="#9B6BFF" onPress={go('/clash?mode=perps')} />
+      <SheetTile index={3} art={art(ART.tileRoyale)} title="Battle royale" line="$2 in · up to 16" accent="#FFC94A" meta={c?.openRoyales ? `${c.openRoyales} open` : undefined} onPress={go('/onchain-royale')} />
+      <SheetTile index={4} art={art(ART.tileWar)} title="Squad war" line="Chest vs chest" accent={C.brand} onPress={go('/clans')} />
       <SheetLabel index={5}>Free practice</SheetLabel>
-      <SheetTile index={6} art={<BotPic size={44} />} title="Practice clash" line="Clash Clashy Bot with practice money, live prices" accent={C.brandSoft} onPress={go('/practice/clash')} />
-      <SheetTile index={7} art={art(ART.tileLine)} title="Paper trading" line="$10,000 practice money · stocks, 190 perps, memecoins" accent={C.up} onPress={go('/practice')} />
+      <SheetTile index={6} art={<BotPic size={44} />} title="Practice clash" line="vs Clashy Bot · live prices" accent={C.brandSoft} onPress={go('/practice/clash')} />
+      <SheetTile index={7} art={art(ART.tileLine)} title="Paper trading" line="$10,000 · 190 perps, stocks" accent={C.up} onPress={go('/practice')} />
       <Pressable onPress={go('/arena')} style={{ alignItems: 'center', paddingVertical: 16 }}>
-        <Txt v="label" color={C.brandSoft}>Live games, top players and results</Txt>
+        <Txt v="label" color={C.brandSoft}>Go to Play ›</Txt>
       </Pressable>
     </Sheet>
   );
@@ -115,10 +115,10 @@ export function CreateProvider({ children }: { children: ReactNode }) {
     <CreateCtx.Provider value={ctx}>
       {children}
       <Sheet open={menu} onClose={() => setMenu(false)} title="Start something">
-        <SheetTile art={<Image source={ART.megaphone} style={{ width: 50, height: 50 }} contentFit="contain" />} title="What's your call?" line="Post a call with your real position" accent={C.opp} onPress={go(() => ctx.openCall(null))} />
-        <SheetTile art={<Image source={ART.tileDuel} style={{ width: 52, height: 52 }} contentFit="contain" />} title="Clash someone" line="From $5 · a stock in 1 hour or crypto in 60 s" onPress={go(() => router.push('/clash' as Href))} />
-        <SheetTile art={<Image source={ART.stash} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Save to your Stash" line="Put money aside, then into real stocks" accent={C.up} onPress={go(() => setSave(true))} />
-        <SheetTile art={<Image source={ART.clubhouse} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Start or join a squad" line="Chat, chest, wars and the Weekly Cup" accent="#FFC94A" onPress={go(() => router.push('/squads/discover' as Href))} />
+        <SheetTile art={<Image source={ART.megaphone} style={{ width: 50, height: 50 }} contentFit="contain" />} title="What's your call?" line="Post your real position" accent={C.opp} onPress={go(() => ctx.openCall(null))} />
+        <SheetTile art={<Image source={ART.tileDuel} style={{ width: 52, height: 52 }} contentFit="contain" />} title="Clash someone" line="From $5 · 60 s or 1 h" onPress={go(() => router.push('/clash' as Href))} />
+        <SheetTile art={<Image source={ART.stash} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Save to your Stash" line="Set money aside" accent={C.up} onPress={go(() => setSave(true))} />
+        <SheetTile art={<Image source={ART.clubhouse} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Start or join a squad" line="Chat, chest, wars" accent="#FFC94A" onPress={go(() => router.push('/squads/discover' as Href))} />
       </Sheet>
       <CallDrawer open={call} onClose={() => setCall(false)} replyTo={replyTo} share={share} />
       <SaveDrawer open={save} onClose={() => setSave(false)} />

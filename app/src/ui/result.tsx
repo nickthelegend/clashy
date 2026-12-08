@@ -83,7 +83,7 @@ export function WinExtras({ chain, duel, winnings }: { chain: Chain; duel: Publi
         ) : (
           <>
             <Txt v="label">Keep some of it</Txt>
-            <Txt v="small" style={{ marginTop: 2 }}>Move a quarter, half or all of this win into your Stash, where it can't be staked.</Txt>
+            <Txt v="small" style={{ marginTop: 2 }}>Save part of this win</Txt>
             <Row style={{ gap: 8, marginTop: 8 }}>
               {[0.25, 0.5, 1].map((s) => <Btn key={s} title={busy === 'save' ? '…' : fmtUsd(winnings * s)} kind="ghost" h={34} style={{ flex: 1 }} disabled={!!busy} onPress={() => save(s)} />)}
             </Row>
@@ -104,7 +104,7 @@ export function WinExtras({ chain, duel, winnings }: { chain: Chain; duel: Publi
         </Card>
       ) : null}
       {err ? <ErrorLine msg={err} /> : null}
-      <Btn title={shared ? 'Shared to the feed' : busy === 'share' ? 'Sharing…' : 'Share the win to the feed'} kind="ghost" disabled={shared || !!busy} onPress={share} />
+      <Btn title={shared ? 'Shared to the feed' : busy === 'share' ? 'Sharing…' : 'Share the win'} kind="ghost" disabled={shared || !!busy} onPress={share} />
     </View>
   );
 }

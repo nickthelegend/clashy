@@ -192,7 +192,7 @@ export default function PracticeHome() {
         </TourTarget>
         <Row style={{ gap: 8, marginTop: 10, paddingHorizontal: 2 }}>
           <LiveDot color={at ? C.up : C.dim} />
-          <Txt v="small" style={{ flex: 1, lineHeight: 17 }}>Practice · paper money. Real live prices from Jupiter, Phoenix and Pacifica; no real USDC moves.</Txt>
+          <Txt v="small" style={{ flex: 1, lineHeight: 17 }}>Paper money · live prices</Txt>
         </Row>
         {liq.last ? <LiquidatedNotice c={liq.last} onDismiss={liq.dismiss} /> : null}
 
@@ -207,7 +207,7 @@ export default function PracticeHome() {
               {(() => {
                 const done = (pr.book?.clashes ?? []).filter((c) => c.result === 'won' || c.result === 'lost');
                 const won = done.filter((c) => c.result === 'won').length;
-                return done.length ? `You ${won}–${done.length - won} vs the bot · practice money` : '60-second rounds with practice money, live prices.';
+                return done.length ? `You ${won}–${done.length - won} vs the bot` : '60 s rounds · live prices';
               })()}
             </Txt>
           </View>
@@ -220,7 +220,7 @@ export default function PracticeHome() {
         {/* open trades */}
         <Head title="Open trades" right={pr.book?.open.length ? `${pr.book.open.length} open` : undefined} />
         {!pr.book ? <SkeletonRows n={1} square /> : pr.book.open.length === 0 ? (
-          <EmptyCard art={ART.coinsPile} title="No open trades" body="Pick a market below and open a paper trade. Long or short perps up to 100x, or buy stocks, crypto and memecoins." />
+          <EmptyCard art={ART.coinsPile} title="No open trades" body="Pick a market below." />
         ) : (
           <View style={{ gap: 10 }}>
             {pr.book.open.map((p) => (
@@ -233,7 +233,7 @@ export default function PracticeHome() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.upBg, borderRadius: 18, padding: 12, marginTop: 14 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="label" color={C.up}>Limit order filled</Txt>
-              <Txt v="small" style={{ marginTop: 2 }}>{fills.last.symbol} {fills.last.side} {fills.last.lev}x at {fmtPrice(fills.last.entry)}, as a maker.</Txt>
+              <Txt v="small" style={{ marginTop: 2 }}>{fills.last.symbol} {fills.last.side} {fills.last.lev}x at {fmtPrice(fills.last.entry)} · maker</Txt>
             </View>
             <Pressable onPress={fills.dismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
           </View>
@@ -263,7 +263,7 @@ export default function PracticeHome() {
         ) : null}
 
         {/* markets */}
-        <Head title="Markets" right={!cat ? undefined : query ? `${list.length} across all markets` : 'Live prices'} />
+        <Head title="Markets" right={!cat ? undefined : query ? `${list.length} results` : 'Live prices'} />
         <TourTarget id="prac-markets">
           <Tabs value={tab} onChange={(k) => { setTab(k); setQ(''); }} />
           <View style={{ marginTop: 10 }}>
@@ -298,9 +298,9 @@ export default function PracticeHome() {
             <View style={{ backgroundColor: CARD, borderRadius: 24, paddingHorizontal: 14 }}><SkeletonRows n={6} /></View>
           ) : list.length === 0 ? (
             query ? (
-              <EmptyCard art={ART.emptySearch} title={`Nothing called "${q.trim()}"`} body="Try a ticker like NVDA, SOL or a memecoin's name. Practice lists the markets live on Jupiter right now." />
+              <EmptyCard art={ART.emptySearch} title={`Nothing called "${q.trim()}"`} body="Try NVDA or SOL." />
             ) : (
-              <EmptyCard art={ART.emptySearch} title="No markets here right now" body={tab === 'meme' ? 'No pump.fun launch is trending on Jupiter at the moment. Check back in a minute.' : 'Jupiter returned no markets for this list.'} />
+              <EmptyCard art={ART.emptySearch} title="No markets here right now" body={tab === 'meme' ? 'Check back in a minute.' : 'Jupiter returned no markets.'} />
             )
           ) : (
             <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
@@ -308,18 +308,15 @@ export default function PracticeHome() {
             </View>
           )}
         </View>
-        {cat && !query && tab === 'meme' ? <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>pump.fun launches trending on Jupiter in the last hour and day. Spot only, no leverage. Memecoins can go to zero.</Txt> : null}
-        {cat && !query && tab === 'perp' ? (
-          <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>
-            {perpTotal > list.length ? `Showing ${list.length} of ${perpTotal}; search to find any of them. ` : ''}
-            Phoenix and Pacifica are order books: your paper order fills against their real, live book at their real fees and funding. Jupiter Perps is a pool priced by oracle, up to 100x.
-          </Txt>
+        {cat && !query && tab === 'meme' ? <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>Spot only · memecoins can go to zero</Txt> : null}
+        {cat && !query && tab === 'perp' && perpTotal > list.length ? (
+          <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>{`Showing ${list.length} of ${perpTotal} · search for more`}</Txt>
         ) : null}
 
         {/* history */}
         <Head title="History" right={closed.length ? `${closed.length} closed` : undefined} />
         {!pr.book ? <SkeletonRows n={2} /> : closed.length === 0 ? (
-          <EmptyCard art={ART.emptyLeaderboard} title="No closed trades yet" body="Every trade you close lands here with its profit or loss, and counts towards your win rate." />
+          <EmptyCard art={ART.emptyLeaderboard} title="No closed trades yet" body="Closed trades land here." />
         ) : (
           <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
             {shownHistory.map((c, i) => <HistoryRow key={c.id} c={c} first={i === 0} />)}
@@ -332,8 +329,7 @@ export default function PracticeHome() {
         )}
 
         <Txt v="small" style={{ marginTop: 22, lineHeight: 18, textAlign: 'center' }}>
-          Prices come live from Jupiter, Phoenix and Pacifica. Order-book perps fill against the venue's real book at its taker or maker fee and pay or earn its funding; Jupiter perps use Jupiter's open fee and hourly borrow (both approximated by the hour).
-          Liquidations are checked only while Practice is open, against the live price. Your paper book is saved on this device{pr.signedIn ? ' for this wallet' : ''}.
+          Saved on this device{pr.signedIn ? ' for this wallet' : ''}
         </Txt>
         </TourScroll>
       </ScrollView>
@@ -344,7 +340,7 @@ export default function PracticeHome() {
         <View style={{ alignItems: 'center', paddingTop: 4 }}>
           <Txt v="title" style={{ fontSize: 22, textAlign: 'center' }}>Reset to $10,000?</Txt>
           <Txt v="small" style={{ textAlign: 'center', marginTop: 6, lineHeight: 18 }}>
-            Every open paper trade and your history are wiped, and the balance goes back to $10,000. Paper money only; nothing real changes.
+            Open trades and history are wiped.
           </Txt>
         </View>
         {resetErr ? <ErrorLine msg={resetErr} /> : null}

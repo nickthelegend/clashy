@@ -63,12 +63,12 @@ export default function PracticeMarketRoute() {
     resolveMarket(id).then((x) => alive && setM(x)).catch((e) => alive && setErr((e as Error).message));
     return () => { alive = false; };
   }, [id, n]);
-  if (err && !m) return <Shell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={`${err} This market couldn't load.`} onRetry={() => setN((x) => x + 1)} /></View></Shell>;
+  if (err && !m) return <Shell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={`Couldn't load this market. ${err}`} onRetry={() => setN((x) => x + 1)} /></View></Shell>;
   if (m === undefined) return <Shell><Row style={{ gap: 12 }}><Bone w={44} h={44} r={22} /><View style={{ gap: 8 }}><Bone w={140} h={14} /><Bone w={90} h={11} /></View></Row><Bone w={200} h={50} r={12} style={{ marginTop: 22 }} /><Bone w={'100%'} h={220} r={22} style={{ marginTop: 14 }} /></Shell>;
   if (m === null) {
     return (
       <Shell>
-        <Pending art={ART.emptySearch} title="No market here" body={`Practice couldn't find "${id}" on Jupiter, Phoenix or Pacifica. Pick a stock, coin, perp or memecoin from the Practice list.`}
+        <Pending art={ART.emptySearch} title="No market here" body={`Couldn't find "${id}".`}
           action="See all markets" onAction={() => router.replace('/practice' as Href)} />
       </Shell>
     );
@@ -167,24 +167,24 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             <Row style={{ gap: 8 }}>
               <Stat label="Holders" value={m.holders !== undefined ? m.holders.toLocaleString('en-US') : '–'} />
               {m.kind === 'meme' ? <Stat label="Created" value={ago(m.createdAt)} sub={m.organic ? `Organic score: ${m.organic}` : undefined} />
-                : <Stat label="Trading" value="Spot · 1x" sub="No leverage, long only" />}
+                : <Stat label="Trading" value="Spot · 1x" sub="Long only" />}
             </Row>
-            {m.kind === 'meme' ? <Txt v="small" style={{ lineHeight: 17, marginTop: 2 }}>A pump.fun launch. Spot only, no leverage. Memecoins can lose most of their value in minutes.</Txt> : null}
+            {m.kind === 'meme' ? <Txt v="small" style={{ lineHeight: 17, marginTop: 2 }}>Spot only · can go to zero fast</Txt> : null}
           </View>
         )}
         </TourTarget>
 
         {/* your trades */}
-        <Head title="Your paper trades" right={mine.length ? `${mine.length} open` : undefined} />
+        <Head title="Your trades" right={mine.length ? `${mine.length} open` : undefined} />
         {!pr.book ? <SkeletonRows n={1} square /> : mine.length === 0 ? (
           <TourTarget id="mk-first">
           <Pressable onPress={() => setTrade('long')} accessibilityRole="button"
             style={({ pressed }) => ({ backgroundColor: '#0E0E12', borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <MarketLogo m={m} size={52} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="label">No paper trade on {m.symbol} yet</Txt>
+              <Txt v="label">No {m.symbol} trade yet</Txt>
               <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>
-                {perp ? `Go long or short up to ${m.maxLev}x with paper money, at the live price.` : 'Buy with paper money at the live price and watch your P&L move.'}
+                {perp ? `Long or short · up to ${m.maxLev}x` : 'Buy at the live price'}
               </Txt>
             </View>
             <Txt v="label" color={C.dim}>›</Txt>
@@ -216,7 +216,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         ) : null}
 
         <Txt v="small" style={{ marginTop: 22, lineHeight: 18, textAlign: 'center' }}>
-          Practice · paper money. The price is live from Jupiter{perp ? ', and the fee and borrow rate are Jupiter Perps\' own' : ''}. Liquidations are checked only while Practice is open. No real USDC moves.
+          Paper money · live Jupiter price
         </Txt>
         </TourScroll>
       </ScrollView>
@@ -325,7 +325,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
             <Txt v="hero" style={{ fontSize: 50, marginTop: 2, fontVariant: ['tabular-nums'] }}>{usd2(done.margin)}</Txt>
             <Row style={{ gap: 6, marginTop: 2 }}><SideTag p={done} /><Txt v="small">{done.symbol} at {fmtPrice(done.entry)}</Txt></Row>
             {liqPrice(done) !== null ? <Txt v="small" style={{ marginTop: 6 }}>Liquidation at <Txt v="small" color={C.down}>{fmtPrice(liqPrice(done)!)}</Txt></Txt> : null}
-            <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>Practice · paper money. No real USDC moved.</Txt>
+            <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>Paper money</Txt>
           </Animated.View>
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginTop: 22 }}>
             <BarBtn title="Done" bg={C.up} fg="#04120A" onPress={onClose} h={56} />
@@ -414,7 +414,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
           <View style={{ flexDirection: 'row', marginTop: 12 }}>
             <BarBtn title={label} bg={v ? (perp ? actColor : C.up) : '#2A2A31'} fg={v ? (perp && side === 'short' ? '#fff' : '#04120A') : C.muted} onPress={go} disabled={busy || !v} h={56} />
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice · paper money. Opens at the live price; no real USDC moves.</Txt>
+          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Paper money · live price</Txt>
         </View>
       )}
     </Sheet>

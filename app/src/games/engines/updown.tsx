@@ -81,7 +81,7 @@ export default function UpDown({ g }: { g: GameApi }) {
                 </View>
               ) : sym ? <Logo sym={shown(0) || sym} info={g.info} size={84} /> : <View style={{ width: 84, height: 84 }} />}
               <Txt v="title" style={{ fontSize: 24 }}>{blind ? 'Mystery market' : sym ? nameOf(g.info, shown(0) || sym) : 'Rolling…'}</Txt>
-              <Note center>{blind ? 'Revealed at the bell. You only see the line.' : sym ? `${tickerOf(sym)} · ${fmtPx(m?.p)} · ${def.secs} s round` : 'Finding a market with a live price…'}</Note>
+              <Note center>{blind ? 'Hidden until the bell' : sym ? `${tickerOf(sym)} · ${fmtPx(m?.p)} · ${def.secs} s round` : 'Finding a market with a live price…'}</Note>
               {!blind && sym ? (
                 <Pressable onPress={() => setSym(pick(live.filter((s) => s !== sym)) ?? sym)} accessibilityRole="button" hitSlop={8} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
                   <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
@@ -99,7 +99,7 @@ export default function UpDown({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <CallButtons onUp={() => void go('up')} onDown={() => void go('down')} disabled={!sym || g.busy} />
         </TourTarget>
-        <Note center>Clashy Bot takes the other side. Right call: 2× your stake.</Note>
+        <Note center>Bot takes the other side · right wins 2×</Note>
       </View>
     );
   }

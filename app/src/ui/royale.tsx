@@ -73,9 +73,9 @@ export function HowItWorks({ secs }: { secs: number }) {
   );
   return (
     <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
-      {step(1, <CoinToken sym="BTC" size={38} />, 'One coin for the whole table')}
-      {step(2, <Text style={{ ...FONT.display, fontSize: 24 }}><Text style={{ color: C.up }}>▲</Text><Text style={{ color: C.down }}>▼</Text></Text>, `Call up or down every ${secs} s`)}
-      {step(3, <Image source={FX.heartBroken} style={{ width: 34, height: 34 }} contentFit="contain" />, 'Wrong call costs a heart')}
+      {step(1, <CoinToken sym="BTC" size={38} />, 'One coin for all')}
+      {step(2, <Text style={{ ...FONT.display, fontSize: 24 }}><Text style={{ color: C.up }}>▲</Text><Text style={{ color: C.down }}>▼</Text></Text>, `Call every ${secs} s`)}
+      {step(3, <Image source={FX.heartBroken} style={{ width: 34, height: 34 }} contentFit="contain" />, 'Wrong costs a heart')}
     </View>
   );
 }

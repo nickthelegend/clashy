@@ -215,7 +215,7 @@ export default function Royale({ g }: { g: GameApi }) {
         </TourTarget>
         <MarketChart g={g} sym={sym} h={130} />
 
-        <Note center>Your first call starts round 1. Then {callWin} s to call each round. Last one standing: {fmtX(pot)}.</Note>
+        <Note center>{callWin} s a call · last standing wins {fmtX(pot)}</Note>
       </View>
     );
   }

@@ -148,7 +148,7 @@ export default function Timer({ g }: { g: GameApi }) {
           <Go title="Start" sub={side ? `${sideWord(side)} ${lev}× · exit at ${sec} s` : 'Pick long or short first'} color={def.tint} ink={GT.onTint}
             onPress={() => void go()} disabled={!sym || !side || g.busy} />
         </TourTarget>
-        <Note center>Clashy Bot opens the same side and exits at a secret second.</Note>
+        <Note center>Bot exits at a secret second</Note>
       </View>
     );
   }

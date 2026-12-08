@@ -131,7 +131,7 @@ export default function Range({ g }: { g: GameApi }) {
           </Row>
         ) : null}
 
-        <Note center>Clashy Bot takes the other side. Right side: 2× your stake.</Note>
+        <Note center>Bot takes the other side · right wins 2×</Note>
       </View>
     );
   }

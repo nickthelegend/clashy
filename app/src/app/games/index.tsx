@@ -79,7 +79,6 @@ export default function Games() {
             </TourTarget>
           </Row>
           <Text style={{ ...FONT.displayB, fontSize: 40, letterSpacing: -1.4, color: C.ink, marginTop: 14, lineHeight: 46 }}>Games</Text>
-          <Txt v="small" style={{ marginTop: 2 }}>Practice money on live prices. Real-money clashes, Royales and squad wars are on Play.</Txt>
         </View>
 
         {/* hot right now */}
@@ -91,7 +90,7 @@ export default function Games() {
 
         {recent.length ? (
           <View style={{ marginTop: 18 }}>
-            <Txt v="label" style={{ paddingHorizontal: S.gutter, fontSize: 18 }}>Jump back in</Txt>
+            <Txt v="label" style={{ paddingHorizontal: S.gutter, fontSize: 18 }}>Recent</Txt>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 8, marginTop: 8 }}>
               {recent.map((g) => <GameChip key={g.id} g={g} />)}
             </ScrollView>
@@ -131,10 +130,10 @@ export default function Games() {
             {!list.length ? <Txt v="small" style={{ paddingVertical: 24 }}>No game matches “{q}”.</Txt> : null}
           </View>
         )}
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 22, paddingHorizontal: S.gutter, color: C.dim }}>Live prices from Phoenix and Pacifica.</Txt>
+        <Txt v="small" style={{ textAlign: 'center', marginTop: 22, paddingHorizontal: S.gutter, color: C.dim }}>Prices · Phoenix, Pacifica</Txt>
         {BUILDER ? (
           <Pressable onPress={() => router.push('/games/kit' as Href)} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 10, height: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
-            <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Game kit: every piece these games are built from</Txt>
+            <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Game kit</Txt>
           </Pressable>
         ) : null}
       </TourScroll>

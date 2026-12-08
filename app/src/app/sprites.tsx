@@ -42,7 +42,7 @@ export default function Sprites() {
         <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </Row>
       <Text style={{ ...FONT.bold, fontSize: 32, letterSpacing: -1, color: C.ink }}>The cast</Text>
-      <Txt v="small" style={{ marginTop: 4 }}>Clay sprites for live clashes. Tap one to replay it.</Txt>
+      <Txt v="small" style={{ marginTop: 4 }}>Tap one to replay</Txt>
 
       <View style={{ backgroundColor: '#0E0E13', borderRadius: 24, padding: 16, marginTop: 16 }}>
         <Text style={{ ...FONT.semi, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>Fight stage</Text>

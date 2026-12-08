@@ -47,13 +47,13 @@ export function useGameTrade() {
     const set = (x: TradeState | ((y: TradeState) => TradeState)) => { if (gen.current === my) setSt(x); };
     if (!call) { set({ s: 'none', why: 'This game has no matching trade yet' }); return; }
     if (call.kind === 'none') { set({ s: 'none', why: call.why }); return; }
-    if (!env) { set({ s: 'setup', why: chain.sponsor ? 'Sign in to take this call as a real trade' : "Clashy's relay is offline, so no trade was sent", call }); return; }
-    if (!hasProfile) { set({ s: 'setup', why: 'Pick your Clashy name first (Profile) to trade for real', call }); return; }
+    if (!env) { set({ s: 'setup', why: chain.sponsor ? 'Sign in to trade for real' : 'Relay offline · no trade sent', call }); return; }
+    if (!hasProfile) { set({ s: 'setup', why: 'Pick a name to trade for real', call }); return; }
     if (desk === null) { set({ s: 'setup', why: "Setup required: the house desk isn't open on this network", call }); return; }
     if (!desk) { set({ s: 'setup', why: 'Reading the house desk…', call }); return; }
     const q = quote(call, Math.round(stakeUsdc * USDC), lenSecs, desk);
     if (!q.ok) { set({ s: 'none', why: `No trade: ${q.why}` }); return; }
-    if ((bal ?? 0) < stakeUsdc) { set({ s: 'setup', why: `Needs ${stakeUsdc} ${IS_MAINNET ? 'USDC' : 'test USDC'} in your wallet (you have ${(bal ?? 0).toFixed(2)})`, call }); return; }
+    if ((bal ?? 0) < stakeUsdc) { set({ s: 'setup', why: `Needs ${stakeUsdc} ${IS_MAINNET ? 'USDC' : 'test USDC'} · you have ${(bal ?? 0).toFixed(2)}`, call }); return; }
     callRef.current = call;
     set({ s: 'opening', call });
     opening.current = openTrade(env, call, game, stakeUsdc, q.lenSecs).then((k) => {
@@ -127,7 +127,7 @@ function PhoenixLine({ trade, done, stake, gameLev, hidden }: { hidden?: boolean
       <View testID="open-leg-error" style={{ gap: 2 }}>{(() => { const e = plainVenueError(h.close.err ?? h.reason); return <>
         <Txt v="small" color={C.down}>{h.symbol} · {h.lots} lots still open. Close failed · {e.line}</Txt>
         {e.detail ? <ErrorDetail detail={e.detail} /> : null}</>; })()}</View> : null}
-    {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {venueLev != null ? `${venueLev.toFixed(2)}× venue (leg / account equity)` : 'Venue leverage unavailable'}{filled != null && stake > 0 ? ` · ${(filled / stake).toFixed(2)}× game stake` : ''}</Txt> : null}
+    {gameLev && gameLev > 1 ? <Txt v="small">{gameLev}× game · {venueLev != null ? `${venueLev.toFixed(2)}× venue` : 'Venue leverage unavailable'}{filled != null && stake > 0 ? ` · ${(filled / stake).toFixed(2)}× game stake` : ''}</Txt> : null}
   </View>;
 }
 
@@ -136,7 +136,7 @@ function venueText(h: Hedge | 'offline', done: boolean): { text: string; color: 
   let text: string, color: string = C.muted, link: string | undefined, detail: string | undefined;
   const fmt = (n?: number) => (n == null ? '?' : n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 2 }) : n.toPrecision(4));
   const v = h !== 'offline' && h.venue ? VENUE[h.venue] : 'Real venue';
-  if (h === 'offline') text = 'Real venue: Setup required (the hedger is not running on this network)';
+  if (h === 'offline') text = 'Real venue: Setup required · hedger offline';
   else if (h.state === 'unknown' || h.state === 'waiting') text = h.reason ?? (h.setupRequired ? `${v}: Setup required: ${h.setupRequired}` : done ? `${v}: none for this round` : `${v}: placing…`);
   else if (h.state === 'skipped') text = `${v}: ${h.reason}`;
   else if (h.state === 'failed') {
@@ -219,7 +219,7 @@ export function DuelVenues({ duel, me, done }: { duel: PublicKey; me: 0 | 1; don
   };
   return (
     <View style={{ marginTop: 14, backgroundColor: '#0E0E13', borderRadius: 20, paddingVertical: 12, paddingHorizontal: 16, gap: 8 }}>
-      <Txt v="small" color={C.muted} style={{ ...FONT.semi, letterSpacing: 1 }}>YOUR CALLS ON REAL MARKETS · PREVIEW, NOT YOUR STAKE</Txt>
+      <Txt v="small" color={C.muted} style={{ ...FONT.semi, letterSpacing: 1 }}>REAL MARKETS · PREVIEW, NOT YOUR STAKE</Txt>
       {row('You', legs[me])}
       {row('Rival', legs[1 - me])}
     </View>
@@ -242,7 +242,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
     return <View testID="round-strip" style={{ marginTop: 12, backgroundColor: C.s2, borderRadius: 18, padding: 12 }}>
       <Txt v="label">Mystery market</Txt>
       {st.s === 'failed' ? <View testID="failed-leg"><Txt v="small" color={C.down}>{st.why}</Txt></View> :
-        <Txt v="small">{st.s === 'setup' || st.s === 'none' ? 'No venue position.' : shown ? 'Market revealed for signed local proof.' : 'Market and prices revealed at the bell.'}</Txt>}
+        <Txt v="small">{st.s === 'setup' || st.s === 'none' ? 'No venue position.' : shown ? 'Market revealed for signed local proof.' : 'Revealed at the bell.'}</Txt>}
       {audit && key && !shown ? <Pressable testID="reveal-local-venue" accessibilityRole="button" onPress={() => setRevealed(key.toBase58())}
         style={{ minHeight: 44, justifyContent: 'center' }}><Txt v="small" color={C.brandSoft}>Reveal venue for local proof</Txt></Pressable> : null}
       {key ? <PhoenixLine trade={key} done={false} stake={stake} hidden={!shown} /> : null}

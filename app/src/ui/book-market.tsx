@@ -214,7 +214,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
               <UnderTabs value={desk} onChange={setDesk} options={[{ k: 'positions', label: `Positions${mine.length ? ` · ${mine.length}` : ''}` }, { k: 'orders', label: `Open orders${orders.length ? ` · ${orders.length}` : ''}` }, { k: 'history', label: 'History' }]} />
               <ScrollView style={{ flex: 1 }}>
                 {desk === 'positions' ? (
-                  <TermTable head={['Side', 'Size', 'Entry', 'Mark', 'Liq.', 'P&L', '']} empty={pr.book ? `No paper position on ${m.symbol}. Use the order form on the right.` : 'Loading your book…'}
+                  <TermTable head={['Side', 'Size', 'Entry', 'Mark', 'Liq.', 'P&L', '']} empty={pr.book ? `No position on ${m.symbol}` : 'Loading…'}
                     rows={mine.map((p) => {
                       const pnl = mark !== undefined ? pnlOf(p, mark) : undefined;
                       const lq = liqPrice(p);
@@ -225,10 +225,10 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
                       ] };
                     })} />
                 ) : desk === 'orders' ? (
-                  <TermTable head={['Side', 'Limit', 'Margin', 'Size', '']} empty="No resting limit orders. Click a price in the book to place one."
+                  <TermTable head={['Side', 'Limit', 'Margin', 'Size', '']} empty="No open orders"
                     rows={orders.map((o) => ({ key: o.id, cells: [<SideTag key="s" p={{ kind: 'perp', side: o.side, lev: o.lev }} />, fmtP(o.limit, d), usd2(o.margin), usd2(o.margin * o.lev), <Row key="a" style={{ justifyContent: 'flex-end' }}><TermBtn title="Cancel" onPress={() => cancel(o)} /></Row>] }))} />
                 ) : (
-                  <TermTable head={['Side', 'Entry', 'Exit', 'When', 'P&L', '']} empty="Nothing closed on this market yet."
+                  <TermTable head={['Side', 'Entry', 'Exit', 'When', 'P&L', '']} empty="Nothing closed yet"
                     rows={past.map((c) => ({ key: c.id, onPress: () => router.push(myTradeHref(c)), cells: [<SideTag key="s" p={c} />, fmtP(c.entry, d), fmtP(c.exit, d), new Date(c.closedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
                       <Txt key="p" v="label" color={c.pnl >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'], fontSize: 13.5 }}>{signedUsd(c.pnl)}{c.reason === 'liquidated' ? ' · liq.' : ''}</Txt>, <Row key="a" style={{ justifyContent: 'flex-end' }}><ShareTrade p={c} /></Row>] }))} />
                 )}
@@ -247,7 +247,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             </ScrollView>
             <Row style={{ gap: 6, paddingTop: 8 }}>
               <LiveDot color={feed.mode === 'stream' ? C.up : feed.mode === 'snapshot' ? '#FFB020' : C.dim} />
-              <Txt v="small" style={{ flex: 1, fontSize: 11 }} lines={2}>{feed.mode === 'stream' ? `Live from ${VENUES[venue].name}` : feed.mode === 'snapshot' ? 'Stream down: snapshots every 2 s' : 'Connecting'}{panel === 'book' ? ' · click a price for a limit order' : ''}</Txt>
+              <Txt v="small" style={{ flex: 1, fontSize: 11 }} lines={2}>{feed.mode === 'stream' ? `Live · ${VENUES[venue].name}` : feed.mode === 'snapshot' ? 'Snapshots · 2 s' : 'Connecting'}</Txt>
             </Row>
             {feed.error ? <ErrorLine msg={feed.error} /> : null}
           </View>
@@ -256,9 +256,6 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           <ScrollView style={{ width: 360, flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 12 }}>
             <BookOrderSheet key={formKey} inline open side={pick?.side ?? preset?.side ?? 'long'} limit0={pick?.limit} preset={preset} onClose={() => { setFormKey((k) => k + 1); setPick(null); setPreset(undefined); }}
               m={m} px={px} feed={feed} funding={funding} pr={pr} />
-            <Txt v="small" style={{ marginTop: 10, lineHeight: 17, fontSize: 11.5, paddingHorizontal: 6 }}>
-              Practice · paper money. The book, trades, candles, fees and funding are {VENUES[venue].name}'s own, live. Market orders walk the real book; limit orders are post-only. Nothing is sent to {VENUES[venue].name}.
-            </Txt>
           </ScrollView>
         </View>
         <CloseSheet p={closing} px={closing ? prices[closing.mint] : undefined} pr={pr} onClose={() => setClosing(null)} feed={feed} />
@@ -294,7 +291,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             ) : null}
             <Row style={{ gap: 6 }}>
               <LiveDot color={px && isFresh(px) ? C.up : C.dim} />
-              <Txt v="small">{px && isFresh(px) ? `Mark price · live from ${VENUES[venue].name}` : px ? 'Mark price is stale' : 'Reading the mark price'}</Txt>
+              <Txt v="small">{px && isFresh(px) ? `Mark · live from ${VENUES[venue].name}` : px ? 'Price is stale' : 'Loading price'}</Txt>
             </Row>
           </Row>
           {pxErr && !(px && isFresh(px)) ? <ErrorLine msg={pxErr} /> : null}
@@ -325,7 +322,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           <View onLayout={(e) => setChartW(Math.floor(e.nativeEvent.layout.width))} style={{ paddingTop: 4 }}>
             {chartW > 0 && candles && candles.length > 1 ? <CandleChart candles={candles} w={chartW} h={220} last={mark} />
               : cErr ? <View style={{ height: 200, justifyContent: 'center', paddingHorizontal: 8 }}><ErrorLine msg={cErr} onRetry={cReload} /></View>
-                : candles && candles.length <= 1 ? <View style={{ height: 200, alignItems: 'center', justifyContent: 'center' }}><Txt v="small">{VENUES[venue].name} has no {tf} candles for {sym} yet</Txt></View>
+                : candles && candles.length <= 1 ? <View style={{ height: 200, alignItems: 'center', justifyContent: 'center' }}><Txt v="small">No {tf} candles yet</Txt></View>
                   : <View style={{ height: 200, alignItems: 'center', justifyContent: 'center' }}><Bone w={'92%'} h={160} r={14} /></View>}
           </View>
           {candles && candles.length > 1 ? <Txt v="small" style={{ fontSize: 11, marginTop: 4 }}>Last {Math.min(60, candles.length)} {tf} candles · {span(Math.min(60, candles.length) * TF_MS[tf])}</Txt> : null}
@@ -339,8 +336,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           <Row style={{ gap: 6, paddingTop: 8 }}>
             <LiveDot color={feed.mode === 'stream' ? C.up : feed.mode === 'snapshot' ? '#FFB020' : C.dim} />
             <Txt v="small" style={{ flex: 1, fontSize: 11.5 }} lines={2}>
-              {feed.mode === 'stream' ? `Live stream from ${VENUES[venue].name}` : feed.mode === 'snapshot' ? `The stream is down: a fresh ${VENUES[venue].name} snapshot every 2 s` : 'Connecting'}
-              {panel === 'book' ? ' · tap a price for a limit order' : ''}
+              {feed.mode === 'stream' ? `Live · ${VENUES[venue].name}` : feed.mode === 'snapshot' ? 'Snapshots · 2 s' : 'Connecting'}
             </Txt>
           </Row>
           {feed.error ? <ErrorLine msg={feed.error} /> : null}
@@ -351,7 +347,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           <Animated.View entering={FadeIn.duration(220)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.upBg, borderRadius: 18, padding: 12, marginTop: 14 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="label" color={C.up}>Limit order filled</Txt>
-              <Txt v="small" style={{ marginTop: 2 }}>{fills.last.symbol} {fills.last.side} {fills.last.lev}x at {fmtPrice(fills.last.entry)}, as a maker.</Txt>
+              <Txt v="small" style={{ marginTop: 2 }}>{fills.last.symbol} {fills.last.side} {fills.last.lev}x at {fmtPrice(fills.last.entry)}</Txt>
             </View>
             <Pressable onPress={fills.dismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
           </Animated.View>
@@ -363,8 +359,8 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             style={({ pressed }) => ({ backgroundColor: '#0E0E12', borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <MarketLogo m={m} size={48} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="label">No paper position on {m.symbol}</Txt>
-              <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>Long or short up to {m.maxLev}x. Your order fills against {VENUES[venue].name}'s real book, at its real fee.</Txt>
+              <Txt v="label">No position yet</Txt>
+              <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>Up to {m.maxLev}x</Txt>
             </View>
             <Txt v="label" color={C.dim}>›</Txt>
           </Pressable>
@@ -396,7 +392,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
 
         {past.length ? (
           <>
-            <Head title="Closed here" />
+            <Head title="Closed" />
             <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
               {past.map((c, i) => (
                 <Pressable key={c.id} onPress={() => router.push(myTradeHref(c))} accessibilityRole="button" accessibilityLabel={`${c.symbol} trade, ${signedUsd(c.pnl)}`}
@@ -411,9 +407,6 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           </>
         ) : null}
 
-        <Txt v="small" style={{ marginTop: 22, lineHeight: 18, textAlign: 'center' }}>
-          Practice · paper money. The book, trades, candles, fees and funding are {VENUES[venue].name}'s own, live. Market orders walk the real book; limit orders are post-only and fill when the book trades through them. P&L and liquidation use the mark price. Nothing is sent to {VENUES[venue].name}.
-        </Txt>
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', borderTopWidth: 1, borderTopColor: HAIR, paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: S.gutter }}>
@@ -487,16 +480,16 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
     else setV((x) => editAmount(x, k, 2, 1_000_000));
   };
   const go = async () => {
-    if (!px || !isFresh(px)) { setErr('Waiting for a fresh mark price. Try again in a few seconds.'); return; }
-    if (!fresh || !b) { setErr(`Waiting for ${VENUES[venue].name}'s live order book.`); return; }
-    if (sideFunding === undefined) { setErr(`Waiting for ${VENUES[venue].name}'s funding rate.`); return; }
+    if (!px || !isFresh(px)) { setErr('Waiting for a fresh price'); return; }
+    if (!fresh || !b) { setErr('Waiting for the order book'); return; }
+    if (sideFunding === undefined) { setErr('Waiting for the funding rate'); return; }
     if (!(amt >= 1)) { setErr('At least $1'); return; }
-    if (amt + fee > cash + 1e-9) { setErr(`You have ${usd2(cash)} of paper cash (max ${usd2(max)} at ${lev}x with the fee)`); return; }
+    if (amt + fee > cash + 1e-9) { setErr(`Max ${usd2(max)} at ${lev}x`); return; }
     setBusy(true); setErr(undefined);
     try {
       if (type === 'market') {
         const f = fillUsd(side === 'long' ? b.asks : b.bids, size);
-        if (!f.complete) throw new Error(`${VENUES[venue].name}'s book only shows ${usd2(f.usd)} on the ${side === 'long' ? 'ask' : 'bid'} side right now. Try a smaller size.`);
+        if (!f.complete) throw new Error(`Only ${usd2(f.usd)} on the book · go smaller`);
         const p = await pr.open(m, { side, lev, margin: amt, price: px, openFeePct: m.takerPct ?? 0, borrowPctHr: sideFunding, fillPrice: f.vwap });
         setDone({ p });
       } else {
@@ -536,7 +529,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
             </Row>
             {done.p && liqPrice(done.p) !== null ? <Txt v="small" style={{ marginTop: 6 }}>Liquidation near <Txt v="small" color={C.down}>{fmtPrice(liqPrice(done.p)!)}</Txt></Txt> : null}
             <Txt v="small" style={{ marginTop: 6, textAlign: 'center', lineHeight: 18 }}>
-              {done.p ? `Priced from ${VENUES[venue].name}'s real book. Paper money; no order was sent.` : 'It fills at your price when the live book trades through it, while Practice is open. Paper money.'}
+              {done.p ? 'Paper money · not sent' : 'Fills while Practice is open'}
             </Txt>
           </Animated.View>
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginTop: 22 }}>
@@ -550,7 +543,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="title" lines={1} style={{ fontSize: 22 }}>{side === 'long' ? 'Long' : 'Short'} {m.symbol}</Txt>
               <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>
-                {bestBid && bestAsk ? `Bid ${fmtP(bestBid, d)} · Ask ${fmtP(bestAsk, d)}` : 'Reading the book'} · cash {usd2(cash)}
+                {bestBid && bestAsk ? `Bid ${fmtP(bestBid, d)} · Ask ${fmtP(bestAsk, d)}` : 'Loading book'} · cash {usd2(cash)}
               </Txt>
             </View>
           </Row>
@@ -615,18 +608,17 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
             <Line k={`${type === 'market' ? 'Taker' : 'Maker'} fee · ${pct(feePct, 4)}`} v={usd2(fee)} />
             <Line k="Liquidation (approx.)" v={liq !== null ? fmtPrice(liq) : '–'} color={liq !== null ? C.down : undefined} />
             <Txt v="small" style={{ fontSize: 11.5 }} lines={1}>
-              {sideFunding === undefined ? 'Reading the funding rate…' : `Funding: ${sideFunding >= 0 ? 'you pay' : 'you get'} ${pct(Math.abs(sideFunding))}/hr · ${usd2((size * Math.abs(sideFunding)) / 100)}/hr at this size`}
+              {sideFunding === undefined ? 'Loading funding…' : `Funding ${sideFunding >= 0 ? 'paid' : 'earned'} · ${pct(Math.abs(sideFunding))}/hr · ${usd2((size * Math.abs(sideFunding)) / 100)}/hr`}
             </Txt>
           </View>
-          {fill && !fill.complete ? <ErrorLine msg={`The ${side === 'long' ? 'ask' : 'bid'} side only shows ${usd2(fill.usd)} right now. Try a smaller size.`} /> : null}
-          {!fresh ? <ErrorLine msg={feed.error ?? `Waiting for ${VENUES[venue].name}'s live order book.`} /> : null}
+          {fill && !fill.complete ? <ErrorLine msg={`Only ${usd2(fill.usd)} on the book · go smaller`} /> : null}
+          {!fresh ? <ErrorLine msg={feed.error ?? 'Waiting for the order book'} /> : null}
           {err ? <ErrorLine msg={err} /> : null}
 
           <View style={{ flexDirection: 'row', marginTop: 12 }}>
             <BarBtn title={label} bg={v && (type === 'market' || limit > 0) ? actColor : '#2A2A31'} fg={v && (type === 'market' || limit > 0) ? (side === 'short' ? '#fff' : '#04120A') : C.muted}
               onPress={go} disabled={busy || !v || (type === 'limit' && !(limit > 0))} h={56} />
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice · paper money. Priced from {VENUES[venue].name}'s live book; nothing is sent.</Txt>
         </View>
       )}
     </FormShell>

@@ -78,7 +78,7 @@ export default function DiscoverSquads() {
               ))}</Row>
             ) : null}
             <Txt v="small" color="#B9B9C3" style={{ fontSize: 13.5 }}>
-              {!me ? 'Sign in to join squads' : mine.status !== 'ready' ? 'Loading your squads…' : n ? `You're in ${n} squad${n === 1 ? '' : 's'}` : "You're not in a squad yet"}
+              {!me ? 'Sign in to join' : mine.status !== 'ready' ? 'Loading your squads…' : n ? `You're in ${n} squad${n === 1 ? '' : 's'}` : 'No squad yet'}
               {myBest ? <Txt v="small" color={C.muted} style={{ fontSize: 13.5 }}>{` · best #${rankOf(myBest.key)}`}</Txt> : null}
             </Txt>
           </Pressable>
@@ -93,7 +93,7 @@ export default function DiscoverSquads() {
             <LinearGradient colors={['#1B1730', '#0D0D12']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ borderRadius: 28, paddingTop: 16, paddingHorizontal: 10, overflow: 'hidden' }}>
               <Row style={{ justifyContent: 'space-between', paddingHorizontal: 6 }}>
                 <Txt v="label" style={{ fontSize: 15 }}>Top squads</Txt>
-                <Txt v="small" style={{ fontSize: 12 }}>by combined P&L</Txt>
+                <Txt v="small" style={{ fontSize: 12 }}>by P&L</Txt>
               </Row>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 10, gap: 8 }}>
                 {[1, 0, 2].map((i) => <Podium key={i} s={top[i]} place={i} mine={!!top[i] && mySet.has(top[i].key.toBase58())} onPress={() => (top[i] ? setOpen(top[i]) : me ? setCreating(true) : chain.wallet.login?.())} />)}
@@ -117,9 +117,9 @@ export default function DiscoverSquads() {
             <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1, flex: 1 }}>{q ? 'Results' : 'All squads'}</Txt>
             <Txt v="small" color={C.dim} style={{ fontSize: 11 }}>P&L</Txt>
           </Row>
-          {loading ? <SkeletonRows n={5} square /> : board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} /> : list.length === 0 ? (
-            q ? <Pending art={ART.emptySearch} title="No squads match" body={`Nothing called “${q.trim()}”. Start it yourself?`} action="Start a squad" onAction={() => setCreating(true)} />
-              : <Pending art={ART.clubhouse} title="No squads yet" body="Be the first: start a squad and invite your friends." action="Start a squad" onAction={() => setCreating(true)} />
+          {loading ? <SkeletonRows n={5} square /> : board.status === 'error' ? <ErrorLine msg="Squads are offline right now." onRetry={board.reload} /> : list.length === 0 ? (
+            q ? <Pending art={ART.emptySearch} title="No squads match" body="" action="Start a squad" onAction={() => setCreating(true)} />
+              : <Pending art={ART.clubhouse} title="No squads yet" body="" action="Start a squad" onAction={() => setCreating(true)} />
           ) : (
             // the tour lights the first three rows; the rest follow outside it
             <>
@@ -129,9 +129,8 @@ export default function DiscoverSquads() {
           )}
 
           <TourTarget id="disc-create" style={{ marginTop: 18 }}>
-            <SheetTile art={<Image source={ART.crestCreate} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Start your own squad" line="Name it, pick a crest, you're the captain" accent={GOLD} onPress={() => (me ? setCreating(true) : chain.wallet.login?.())} />
+            <SheetTile art={<Image source={ART.crestCreate} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Start a squad" line="You're the captain" accent={GOLD} onPress={() => (me ? setCreating(true) : chain.wallet.login?.())} />
           </TourTarget>
-          <Txt v="small" style={{ fontSize: 11.5, lineHeight: 16, marginTop: 4 }}>P&L = the chest's trading score plus members' stock positions at live prices, read from the Clashy program.</Txt>
         </View>
         </TourScroll>
       </ScrollView>

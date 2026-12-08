@@ -141,7 +141,7 @@ export default function Streak({ g }: { g: GameApi }) {
           {gauntlet ? <StatTile k={`All ${rounds} right`} v={fmtX(Math.pow(step, rounds))} /> : <StatTile k="Each call" v={`${roundSecs} s`} />}
         </Row>
 
-        <Note center>{gauntlet ? `${rounds} right calls in a row pays ${fmtX(Math.pow(step, rounds))}. One miss loses it.` : 'Cash out between calls. One miss loses the pot.'}</Note>
+        <Note center>{gauntlet ? `${rounds} in a row pays ${fmtX(Math.pow(step, rounds))}` : 'One miss loses the pot.'}</Note>
       </View>
     );
   }
@@ -177,7 +177,7 @@ export default function Streak({ g }: { g: GameApi }) {
           {!gauntlet && wins > 0 ? (
             <Go title={`CASH OUT ${usd(pot)}`} sub={`${fmtX(mult)} your stake`} color={def.tint} ink="#0A0A0D" onPress={cashOut} />
           ) : null}
-          <Note center>{gauntlet ? `Call ${wins + 1} of ${rounds}. No cash-out until the end.` : mode === 'choose' ? 'Pick a market, then call it.' : 'Call again for the next step, or cash out.'}</Note>
+          <Note center>{gauntlet ? `Call ${wins + 1} of ${rounds} · no cash-out yet` : mode === 'choose' ? 'Pick a market, then call it.' : 'Call again or cash out.'}</Note>
         </>
       )}
     </View>

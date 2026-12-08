@@ -139,7 +139,7 @@ function CoinPanel({ m, sym }: { m: Match; sym: string }) {
         <CoinToken sym={sym} size={58} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="h2" lines={1} style={{ fontSize: 18 }}>{coinName(sym)}</Txt>
-          <Txt v="small" lines={1}>{sym} · a {length(m.lenSecs)} clash</Txt>
+          <Txt v="small" lines={1}>{sym} · {length(m.lenSecs)}</Txt>
         </View>
         {move !== null ? (
           <View style={{ backgroundColor: move >= 0 ? C.upBg : C.downBg, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5 }}>
@@ -173,7 +173,7 @@ function Proof({ open, onClose, m }: { open: boolean; onClose: () => void; m: Ma
   };
   return (
     <Sheet open={open} onClose={onClose} title="Proof">
-      <Txt v="small" style={{ lineHeight: 18 }}>This clash is an account of the Clashy program. The stakes sat in its escrow, and the result and the payout were written by the program, not by us.</Txt>
+      <Txt v="small" style={{ lineHeight: 18 }}>Escrowed and settled by the Clashy program.</Txt>
       <View style={{ marginTop: 14, backgroundColor: '#0D0D10', borderRadius: 16, padding: 12 }}>
         <Label>Clash address</Label>
         <Text selectable style={{ ...FONT.medium, fontSize: 13.5, color: C.ink, marginTop: 4, lineHeight: 19 }}>{key}</Text>
@@ -187,7 +187,7 @@ function Proof({ open, onClose, m }: { open: boolean; onClose: () => void; m: Ma
       <Txt v="label" style={{ marginTop: 18 }}>Transactions</Txt>
       {sigs.status === 'loading' ? <View style={{ gap: 8, marginTop: 10 }}><Bone w="100%" h={40} r={10} /><Bone w="100%" h={40} r={10} /></View>
         : sigs.status === 'error' ? <ErrorLine msg={sigs.error} onRetry={sigs.reload} />
-        : !sigs.data || sigs.data.length === 0 ? <Txt v="small" style={{ marginTop: 6 }}>No transactions found for this account on {NET.label}.</Txt>
+        : !sigs.data || sigs.data.length === 0 ? <Txt v="small" style={{ marginTop: 6 }}>No transactions on {NET.label}.</Txt>
         : sigs.data.map((s) => (
           <Pressable key={s.signature} onPress={() => Linking.openURL(explorer(s.signature, 'Solana'))}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderBottomWidth: 1, borderBottomColor: C.line, opacity: pressed ? 0.6 : 1 })}>
@@ -197,7 +197,7 @@ function Proof({ open, onClose, m }: { open: boolean; onClose: () => void; m: Ma
             <Txt v="small" color={C.brandSoft}>›</Txt>
           </Pressable>
         ))}
-      <Txt v="small" style={{ marginTop: 10, lineHeight: 17 }}>The live seconds of a clash run on a fast rollup and are written back to Solana when it ends, so the list above is the Solana side: escrow, calls, result and payout.</Txt>
+      <Txt v="small" style={{ marginTop: 10, lineHeight: 17 }}>Solana side: escrow, calls, result, payout.</Txt>
     </Sheet>
   );
 }
@@ -244,8 +244,8 @@ export default function MatchReplay() {
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
   useScreenTour('match', !!m);
 
-  if (!key) return <Gone top={insets.top} title="No clash here" body={`"${id ?? ''}" is not a clash address. Open a result from Home or Play to see its replay.`} />;
-  if (match.status === 'ready' && !m) return <Gone top={insets.top} title="No clash at this address" body={`Nothing on ${NET.label} is a Clashy clash at ${short(key.toBase58())}. It may be on another network, or the link is wrong.`} />;
+  if (!key) return <Gone top={insets.top} title="No clash here" body="Not a clash address." />;
+  if (match.status === 'ready' && !m) return <Gone top={insets.top} title="No clash at this address" body={`Not on ${NET.label}. Wrong network or link?`} />;
 
   const pa = m ? names.get(m.creator.toBase58()) : undefined;
   const hasJoiner = !!m && !m.joiner.equals(PublicKey.default);
@@ -324,13 +324,13 @@ export default function MatchReplay() {
               </Text>
               <Txt v="small" style={{ textAlign: 'center', marginTop: 6, fontSize: 13.5, lineHeight: 19 }}>
                 {settled && !tie ? `${koed(1 - wi) ? 'Knocked out' : 'Beat'} @${names2[1 - wi]} on ${coinName(sym)}${m.endTs ? ` · ${ago(m.endTs)} ago` : ''}`
-                  : tie ? `@${names2[0]} and @${names2[1]} finished level on ${coinName(sym)}. Both stakes went back, no fee.`
-                  : m.status === 6 ? (hasJoiner ? 'It never got going, so both stakes went straight back. Nobody lost a cent.' : 'Nobody took this clash in time, so the stake went straight back.')
-                  : m.status === 0 ? (expired ? `Nobody joined before it expired. The ${fmtUsd(cash.stake)} stake goes back when it is cancelled.` : `@${names2[0]} put up ${fmtUsd(cash.stake)}. The first rival in takes them on.`)
-                  : m.status === 1 ? 'Matched. The coin is being rolled.'
-                  : m.status === 2 ? `Rolled ${coinName(sym)}. Both calls are sealed until they lock.`
-                  : m.status === 3 ? `Live on ${coinName(sym)}. The result lands here when it ends.`
-                  : 'Time is up. The result is being written to Solana.'}
+                  : tie ? `Level on ${coinName(sym)} · stakes back, no fee`
+                  : m.status === 6 ? (hasJoiner ? 'Never started · both refunded' : 'Not taken in time · refunded')
+                  : m.status === 0 ? (expired ? `Expired · ${fmtUsd(cash.stake)} back on cancel` : `@${names2[0]} put up ${fmtUsd(cash.stake)} · first rival in`)
+                  : m.status === 1 ? 'Matched · rolling the coin'
+                  : m.status === 2 ? `${coinName(sym)} · calls sealed`
+                  : m.status === 3 ? `Live on ${coinName(sym)}`
+                  : 'Writing the result to Solana'}
               </Txt>
               {settled ? (
                 <View style={{ marginTop: 14, alignItems: 'center', backgroundColor: tie ? C.s1 : C.upBg, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 8 }}>
@@ -367,7 +367,7 @@ export default function MatchReplay() {
             <TourTarget id="match-pot" style={{ marginTop: 12 }}>
             <Panel style={{ marginTop: 0 }}>
               <Label>The pot</Label>
-              <Line k="Stakes" v={hasJoiner ? `${fmtUsd(cash.stake)} × 2` : `${fmtUsd(cash.stake)} (waiting for a second)`} />
+              <Line k="Stakes" v={hasJoiner ? `${fmtUsd(cash.stake)} × 2` : `${fmtUsd(cash.stake)} (waiting)`} />
               {settled && !tie ? (
                 <>
                   <Line k="Pot" v={fmtUsd(cash.pot)} />

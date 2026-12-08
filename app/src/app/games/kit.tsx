@@ -73,7 +73,7 @@ export default function GameKit() {
         <BalancePill balance={pr.book ? pr.book.balance : null} />
       </Row>
       <Text style={{ ...FONT.displayB, fontSize: 40, letterSpacing: -1.4, color: C.ink, marginTop: 14, lineHeight: 46 }}>Game kit</Text>
-      <Txt v="small" style={{ marginTop: 2 }}>Every piece the {GAMES.length} games are built from, live on {tickerOf(SYM)}. One import: <Text style={{ fontFamily: 'Menlo', color: C.ink }}>@/games/kit</Text>. Nothing here moves money.</Txt>
+      <Txt v="small" style={{ marginTop: 2 }}>Live on {tickerOf(SYM)} · <Text style={{ fontFamily: 'Menlo', color: C.ink }}>@/games/kit</Text></Txt>
 
       <Section title="Colours" code="GT · TINTS">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

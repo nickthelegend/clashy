@@ -22,17 +22,17 @@ export const ONBOARDED_KEY = 'clashy:onboarded';
 // What Clashy is, in the order that matters: PvP trading first, perps and order books, squads, and stocks savings last.
 // fit: the three onboarding clips are 9:16 and fill the card; the square and wide clips sit whole on its black, never cropped.
 const SLIDES: { loop: ClayName; fill?: boolean; title: string; body: string }[] = [
-  { loop: 'hero', title: 'Clash 1v1. Squad up. Play 150+ games.', body: 'Clash a rival on the same coin, long or short. War rival squads with a shared chest. Or play 150+ games on live prices.' },
-  { loop: 'ko', title: 'Real perps. Real order books.', body: 'Trade Jupiter, Phoenix and Pacifica perps on their live prices and books. Get liquidated and you are knocked out.' },
-  { loop: 'war', title: 'Squad up and go to war.', body: 'Pool a USDC chest with your crew, vote on trades together, and take on rival squads in wars and Royale.' },
-  { loop: 'onInvest', fill: true, title: 'Stack real stocks on the side.', body: 'Save USDC in your Stash and buy tokenized NVIDIA, Apple or the S&P 500 from $5. The shares are yours.' },
+  { loop: 'hero', title: 'Clash 1v1.', body: 'Long or short · 150+ games' },
+  { loop: 'ko', title: 'Real perps. Real books.', body: 'Jupiter · Phoenix · Pacifica' },
+  { loop: 'war', title: 'Squad up. Go to war.', body: 'Shared chest. Wars. Royale.' },
+  { loop: 'onInvest', fill: true, title: 'Stocks on the side.', body: 'NVIDIA, Apple, S&P 500 from $5' },
 ];
 
 function NameStep({ onDone }: { onDone: () => void }) {
   const chain = useChain();
   const { wallet, me, hasProfile, busy, err, sponsor } = chain;
   const [name, setName] = useState('');
-  // the picture: the initials disc, or an NFT this wallet holds (saved on the social server, checked on chain)
+  // the picture: the default Clashy pfp, or an NFT this wallet holds (saved on the social server, checked on chain)
   const nfts = useWalletNfts(me);
   const pfp = usePfp(me?.toBase58());
   const [showNfts, setShowNfts] = useState(false);
@@ -50,7 +50,7 @@ function NameStep({ onDone }: { onDone: () => void }) {
       <View style={{ alignItems: 'center', paddingHorizontal: S.gutter }}>
         <ClayLoop name="stash" size={200} style={{ borderRadius: 32 }} />
         <Txt v="title" style={{ marginTop: 20, fontSize: 30, textAlign: 'center' }}>Setup required</Txt>
-        <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>{(wallet.error ?? 'This build is not connected to a network yet.').replace(/^Setup required:\s*/, '')}</Txt>
+        <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>Not connected to a network yet.</Txt>
       </View>
     );
   }
@@ -59,7 +59,7 @@ function NameStep({ onDone }: { onDone: () => void }) {
       <View style={{ alignItems: 'center', paddingHorizontal: S.gutter }}>
         <ClayLoop name="stash" size={200} style={{ borderRadius: 32 }} />
         <Txt v="title" style={{ marginTop: 20, fontSize: 30, textAlign: 'center' }}>Sign in</Txt>
-        <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>Email or Google. You get a wallet that holds USDC only: no seed phrase, no SOL. Every fee is on Clashy.</Txt>
+        <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>Email or Google. No seed phrase.</Txt>
         <Btn title="Sign in" kind="white" style={{ marginTop: 22, alignSelf: 'stretch' }} onPress={() => wallet.login?.()} />
         <Txt v="small" style={{ marginTop: 12, textAlign: 'center', fontSize: 12, lineHeight: 17, maxWidth: 320 }}>
           By continuing you confirm you're 18 or older and agree to the{' '}
@@ -78,7 +78,6 @@ function NameStep({ onDone }: { onDone: () => void }) {
           <Sprite name="bo-wave" size={84} style={{ position: 'absolute', left: -96, bottom: -4 }} />
         </View>
         <Txt v="title" style={{ marginTop: 16, fontSize: 30 }}>Pick your name</Txt>
-        <Txt v="body" color="#B9B9C2" style={{ marginTop: 6, textAlign: 'center' }}>It's on your calls, clashes and squads. Yours alone, on chain.</Txt>
       </View>
       <View style={{ marginTop: 18, flexDirection: 'row', alignItems: 'center', backgroundColor: C.s1, borderRadius: 14, paddingHorizontal: 14, height: 52 }}>
         <Txt v="label" color={C.muted} style={{ fontSize: 18 }}>@</Txt>
@@ -102,9 +101,8 @@ function NameStep({ onDone }: { onDone: () => void }) {
       ) : null}
       {pfpErr ? <ErrorLine msg={pfpErr} /> : null}
       {err ? <ErrorLine msg={err} /> : null}
-      <Btn title={busy === 'join' ? 'Setting you up…' : !sponsor ? 'Connecting…' : name.length < 3 ? 'At least 3 characters' : `Join as @${name}`} kind="white" style={{ marginTop: 20 }}
+      <Btn title={busy === 'join' ? 'Setting you up…' : !sponsor ? 'Connecting…' : name.length < 3 ? '3+ characters' : `Join as @${name}`} kind="white" style={{ marginTop: 20 }}
         disabled={!!busy || name.length < 3 || !sponsor || !me} onPress={chain.join(name, 0)} />
-      <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>Creates your player, your name and your Stash on Solana. Clashy pays the fees.</Txt>
     </ScrollView>
   );
 }

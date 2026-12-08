@@ -100,7 +100,7 @@ export default function Elim({ g }: { g: GameApi }) {
             {syms.map((s, i) => <MarketTile key={s} g={g} sym={shown(i) || s} selected={s === mine} onPress={() => setMine(s)} />)}
           </View>
         </TourTarget>
-        <Note center>Clashy Bot backs another one at random. Whose lasts longer: 2×.</Note>
+        <Note center>Outlast the bot's pick: 2×</Note>
         {g.stakeRow}
         <TourTarget id="g-go">
           <Go title={mine ? `Back ${tickerOf(mine)}` : 'Pick a market'} sub={`Up to ${every * (n - 1)} s · a cut every ${every} s`} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={!mine || g.busy} />

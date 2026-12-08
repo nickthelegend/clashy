@@ -81,9 +81,9 @@ export function Taunts({ rival, since, rivalName }: { rival: PublicKey | null; s
         </Pressable>
       </View>
       {err ? <Txt v="small" color={C.down} style={{ marginTop: 6, textAlign: 'center' }}>{err}</Txt> : (
-        <Txt v="small" style={{ marginTop: 6, textAlign: 'center', fontSize: 11.5 }}>Taunts go to {rivalName} live and stay in your DMs.</Txt>
+        <Txt v="small" style={{ marginTop: 6, textAlign: 'center', fontSize: 11.5 }}>Also saved in your DMs</Txt>
       )}
-      <Sheet open={more} onClose={() => setMore(false)} title="Taunt" sub={`Pick any sticker. ${rivalName} sees it fly in.`}>
+      <Sheet open={more} onClose={() => setMore(false)} title="Taunt" sub={`${rivalName} sees it live`}>
         <TauntPicker onPick={taunt} />
       </Sheet>
     </View>

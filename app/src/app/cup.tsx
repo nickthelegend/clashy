@@ -79,7 +79,7 @@ export default function Cup() {
           <Txt v="small" color="#fff" style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.6 }}>Live · ends Monday 00:00 UTC</Txt>
         </View>
         <Txt v="title" style={{ fontSize: 44, marginTop: 8, ...FONT.display, letterSpacing: -1 }}>Weekly Cup</Txt>
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 2 }}>Profit on the stocks in your Stash, plus clash winnings this week.</Txt>
+        <Txt v="small" style={{ textAlign: 'center', marginTop: 2 }}>Stock profit + clash wins</Txt>
       </View>
       <TourTarget id="cup-clock" style={{ marginTop: 14 }}>
       <Row style={{ gap: 8 }}>
@@ -95,8 +95,7 @@ export default function Cup() {
       {board.status === 'error' ? <ErrorLine msg={board.error} /> : board.status === 'loading' || !ready ? <SkeletonRows n={5} /> : rows.length === 0 ? (
         <View style={{ alignItems: 'center', marginTop: 24 }}>
           <Image source={ART.podium} style={{ width: 120, height: 120 }} contentFit="contain" />
-          <Txt v="h2" style={{ marginTop: 8 }}>Nobody on the board yet</Txt>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>Buy a stock from your Stash or win a clash to get ranked.</Txt>
+          <Txt v="h2" style={{ marginTop: 8 }}>Nobody ranked yet</Txt>
         </View>
       ) : (
         <>

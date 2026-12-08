@@ -104,7 +104,7 @@ export default function Squads() {
     setLeaving(true); setLeaveErr(undefined);
     try {
       const mem = await reader.account.member.fetch(P.member(s.key, me));
-      if (Number(mem.shares) > 0) throw new Error('Cash out your chest shares first: Chest → Cash out, then leave.');
+      if (Number(mem.shares) > 0) throw new Error('Cash out your chest shares first.');
       await chain.onBase(`Leave ${s.name}`, () => chain.progs!.base.methods.leaveClan().accountsPartial({ wallet: me, clan: s.key, member: P.member(s.key, me), rentPayer: mem.rentPayer }).rpc());
       setMenu(false); setSel(null); mine.reload();
     } catch (e) { setLeaveErr(errText(e)); } finally { setLeaving(false); }
@@ -151,7 +151,7 @@ export default function Squads() {
                   </Row>
                   <Row style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: busyIn.size ? C.up : C.dim }} />
-                    <Txt v="small" color="#B9B9C3">{current.members} member{current.members === 1 ? '' : 's'} · {busyIn.size} in a clash now</Txt>
+                    <Txt v="small" color="#B9B9C3">{current.members} member{current.members === 1 ? '' : 's'} · {busyIn.size} clashing</Txt>
                   </Row>
                   <Row style={{ gap: 8, marginTop: 10 }}>
                     <View style={{ flex: 1 }}><LevelBar level={current.level} xp={current.xp} floor={current.levelFloor} next={current.levelNext} /></View>
@@ -179,15 +179,15 @@ export default function Squads() {
               <TourTarget id="squads-challenges">
               <Group title="CHALLENGES" />
               <Channel name="clashes" glyph={(c) => <Swords size={14} color={c} />} badge={openDuels.length ? `${openDuels.length} open` : undefined} live={liveDuels.length > 0} unread={openDuels.length > 0}
-                sub={openDuels.length ? `${[...new Set(openDuels.map((d) => nameOf(d.creator)))].join(', ')} want${openDuels.length === 1 ? 's' : ''} a clash` : liveDuels.length ? `${liveDuels.length} live now` : 'No open clashes right now'}
+                sub={openDuels.length ? `${[...new Set(openDuels.map((d) => nameOf(d.creator)))].join(', ')} want${openDuels.length === 1 ? 's' : ''} a clash` : liveDuels.length ? `${liveDuels.length} live now` : 'No open clashes'}
                 onPress={() => router.push('/onchain' as Href)} />
-              <Channel name="weekly-cup" glyph={(c) => <Crown size={15} color={c} />} live sub={`Ends in ${cupLeft()} · best calls win`} onPress={() => router.push('/cup' as Href)} />
+              <Channel name="weekly-cup" glyph={(c) => <Crown size={15} color={c} />} live sub={`Ends in ${cupLeft()}`} onPress={() => router.push('/cup' as Href)} />
               </TourTarget>
 
               <TourTarget id="squads-chest">
               <Group title="PORTFOLIO" />
               <Channel name="chest" glyph="$" badge={current.openVotes ? `${current.openVotes} vote${current.openVotes === 1 ? '' : 's'}` : undefined} badgeColor={GOLD} unread={current.openVotes > 0}
-                sub={`$${current.chest.toFixed(2)} USDC · trades ${fmtPnl(current.scorePnl)}`} onPress={openChest} />
+                sub={`$${current.chest.toFixed(2)} · ${fmtPnl(current.scorePnl)}`} onPress={openChest} />
               </TourTarget>
 
               <Group title={`Lobby — ${s ? s.members.length : current.members}`} right={busyIn.size ? <Txt v="small" color={C.up} style={{ fontSize: 11, ...FONT.semi }}>{busyIn.size} clashing</Txt> : null} />
@@ -208,8 +208,8 @@ export default function Squads() {
                         {s.captain.equals(mk) ? <Image source={ART.crown} style={{ width: 15, height: 15 }} contentFit="contain" /> : null}
                         {isMe ? <Txt v="small" color={C.dim} style={{ fontSize: 11 }}>you</Txt> : null}
                       </Row>
-                      {duel ? <Txt v="small" lines={1} style={{ fontSize: 12 }} color={C.up}>in a clash on {COIN_SYMBOLS[duel.coin] ?? 'a coin'} · {duel.stake.toFixed(0)} USDC</Txt>
-                        : open ? <Txt v="small" lines={1} style={{ fontSize: 12 }} color={GOLD}>waiting for a rival · {open.stake.toFixed(0)} USDC</Txt>
+                      {duel ? <Txt v="small" lines={1} style={{ fontSize: 12 }} color={C.up}>Clashing on {COIN_SYMBOLS[duel.coin] ?? 'a coin'} · {duel.stake.toFixed(0)} USDC</Txt>
+                        : open ? <Txt v="small" lines={1} style={{ fontSize: 12 }} color={GOLD}>Open clash · {open.stake.toFixed(0)} USDC</Txt>
                         : p && p.dayStreak > 1 ? <Txt v="small" lines={1} style={{ fontSize: 12 }}>{p.dayStreak}-day streak</Txt> : null}
                     </View>
                   </Row>
@@ -223,23 +223,23 @@ export default function Squads() {
                 const last = meta?.last;
                 return (
                   <Channel key={c.id} name={c.name} unread={unread > 0} badge={unread ? `${unread > 99 ? '99+' : unread} new` : undefined} badgeColor={C.opp} count={unread ? undefined : meta?.count}
-                    sub={!meta ? 'Loading…' : last ? `${nameOf(last.author)}: ${last.kind === 1 ? 'posted a clash challenge' : previewText(last.text)}` : meta.state === 'none' ? 'Not opened yet · tap to open' : 'No messages yet · say gm'}
+                    sub={!meta ? 'Loading…' : last ? `${nameOf(last.author)}: ${last.kind === 1 ? 'clash challenge' : previewText(last.text)}` : meta.state === 'none' ? 'Tap to open' : 'No messages yet'}
                     onPress={() => openChat(c.id)} />
                 );
               })}
-              {server.status === 'error' ? <ErrorLine msg={server.error} onRetry={server.reload} /> : null}
-              {metas.status === 'error' ? <ErrorLine msg={metas.error} /> : null}
+              {server.status === 'error' ? <ErrorLine msg="Squads are offline right now." onRetry={server.reload} /> : null}
+              {metas.status === 'error' ? <ErrorLine msg="Chat is offline right now." /> : null}
             </>
           ) : null}
-          {mine.status === 'error' ? <ErrorLine msg={mine.error} onRetry={mine.reload} /> : null}
+          {mine.status === 'error' ? <ErrorLine msg="Squads are offline right now." onRetry={mine.reload} /> : null}
         </ScrollView>
       </View>
 
       <CreateSquadSheet open={creating} onClose={() => setCreating(false)} chain={chain} onCreated={(k) => { setCreating(false); pick(k); mine.reload(); }} />
       <Sheet open={menu} onClose={() => { setMenu(false); setLeaveErr(undefined); }} title={current?.name}>
-        <SheetTile art={<Image source={ART.invite} style={{ width: 48, height: 48 }} contentFit="contain" />} title="Invite friends" line="Share the squad's name; they join from Discover" onPress={() => { setMenu(false); setTimeout(invite, 260); }} />
-        <SheetTile art={<Image source={ART.stash} style={{ width: 48, height: 48 }} contentFit="contain" />} title="Chest and wars" line="Deposit, vote on trades, declare a war" accent={C.up} onPress={() => { setMenu(false); setTimeout(openChest, 260); }} />
-        <SheetTile art={<Image source={ART.chat} style={{ width: 48, height: 48 }} contentFit="contain" />} title="Open #general" line="Live chat on the MagicBlock rollup" accent={C.opp} onPress={() => { setMenu(false); setTimeout(() => openChat(0), 260); }} />
+        <SheetTile art={<Image source={ART.invite} style={{ width: 48, height: 48 }} contentFit="contain" />} title="Invite friends" line="Share the squad" onPress={() => { setMenu(false); setTimeout(invite, 260); }} />
+        <SheetTile art={<Image source={ART.stash} style={{ width: 48, height: 48 }} contentFit="contain" />} title="Chest and wars" line="Deposit, vote, war" accent={C.up} onPress={() => { setMenu(false); setTimeout(openChest, 260); }} />
+        <SheetTile art={<Image source={ART.chat} style={{ width: 48, height: 48 }} contentFit="contain" />} title="Open #general" line="Squad chat" accent={C.opp} onPress={() => { setMenu(false); setTimeout(() => openChat(0), 260); }} />
         {leaveErr ? <ErrorLine msg={leaveErr} /> : null}
         <Btn title={leaving ? 'Leaving…' : `Leave ${current?.name ?? 'squad'}`} kind="ghost" h={48} style={{ marginTop: 4 }} disabled={leaving} onPress={leave} />
       </Sheet>
@@ -260,7 +260,6 @@ function EmptySquads({ signedOut, onLogin, onCreate }: { signedOut: boolean; onL
         <ClayLoop name="clubhouse" width="100%" height={210} cover />
         <View style={{ padding: 16, paddingTop: 12 }}>
           <Txt v="title" style={{ ...FONT.display, fontSize: 26, letterSpacing: -0.4, lineHeight: 30 }}>Join your first squad</Txt>
-          <Txt v="small" style={{ marginTop: 6, lineHeight: 18 }} color="#B9B9C3">A crew with a shared USDC chest you trade by vote, live chat, clashes and squad wars. Join as many as you like.</Txt>
           {signedOut ? <Btn title="Sign in" kind="white" h={52} style={{ marginTop: 14 }} onPress={onLogin} /> : (
             <>
               <Btn title="Find a squad" h={52} style={{ marginTop: 14 }} onPress={() => openSearch('squads')} />
@@ -271,7 +270,7 @@ function EmptySquads({ signedOut, onLogin, onCreate }: { signedOut: boolean; onL
       </View>
       {top.length ? (
         <>
-          <Group title="POPULAR RIGHT NOW" />
+          <Group title="POPULAR" />
           {top.map((c) => (
             <Pressable key={c.key.toBase58()} onPress={() => router.push('/squads/discover' as Href)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 14, backgroundColor: pressed ? '#1A1A21' : 'transparent' })}>
               <Image source={crestSrc(c.crest)} style={{ width: 42, height: 42 }} contentFit="contain" />

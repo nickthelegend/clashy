@@ -24,9 +24,10 @@ import { C, F, FONT, fmtUsd } from './tokens';
 export const STOCK_ART: Record<string, number> = { NVDA: ART.stockNVDA, TSLA: ART.stockTSLA, AAPL: ART.stockAAPL, SPY: ART.stockSPY, GOOGL: ART.stockGOOGL };
 type Chain = ReturnType<typeof useChain>;
 
-/** A player's picture: the NFT they chose (checked on chain by the social server), else their initials disc. */
-export function ProfileAvatar({ p, size = 40 }: { p?: Profile; size?: number }) {
-  const owner = p?.owner.toBase58();
+/** A player's picture: the NFT they chose (checked on chain by the social server), else their default Clashy pfp.
+ *  `wallet` stands in while the profile hasn't loaded (or the player has none), so the default pfp still shows. */
+export function ProfileAvatar({ p, size = 40, wallet }: { p?: Profile; size?: number; wallet?: string }) {
+  const owner = p?.owner.toBase58() ?? wallet;
   const pfp = usePfp(owner);
   return <PfpImage uri={pfp?.image} seed={owner} label={p?.name} size={size} />;
 }
@@ -44,14 +45,14 @@ export function PositionCard({ stock, holding, price }: { stock: Stock; holding?
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>{stock.name}</Txt>
-        <Txt v="small" lines={1}>{holding && holding.shares > 0 ? `${stock.symbol} · ${value === null ? '…' : fmtUsd(value)}` : `${stock.symbol} · tokenized stock`}</Txt>
+        <Txt v="small" lines={1}>{holding && holding.shares > 0 ? `${stock.symbol} · ${value === null ? '…' : fmtUsd(value)}` : stock.symbol}</Txt>
       </View>
       {holding && holding.shares > 0 ? (
         <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
           <Txt v="label" color={profit === null ? C.muted : profit >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>
             {profit === null ? '…' : `${profit >= 0 ? '+' : '−'}${fmtUsd(Math.abs(profit))}`}
           </Txt>
-          <Txt v="small" style={{ fontSize: 11.5, fontVariant: ['tabular-nums'] }} color={pct === null ? C.muted : profit! >= 0 ? C.up : C.down}>{pct !== null ? `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}% profit` : 'profit'}</Txt>
+          <Txt v="small" style={{ fontSize: 11.5, fontVariant: ['tabular-nums'] }} color={pct === null ? C.muted : profit! >= 0 ? C.up : C.down}>{pct !== null ? `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%` : ''}</Txt>
         </View>
       ) : (
         <View style={{ alignItems: 'flex-end' }}>
@@ -78,7 +79,7 @@ function DuelCard({ duel, author }: { duel: PublicKey; author: PublicKey }) {
       <Image source={ART.tileDuel} style={{ width: 44, height: 44 }} contentFit="contain" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>Clash on {sym}</Txt>
-        <Txt v="small" lines={1}>{v.entryPrice.toFixed(2)} → {v.exitPrice.toFixed(2)} · settled on Solana</Txt>
+        <Txt v="small" lines={1}>{v.entryPrice.toFixed(2)} → {v.exitPrice.toFixed(2)}</Txt>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Txt v="small" style={{ fontSize: 11 }}>{won ? 'Won' : v.winner === 3 ? 'Draw' : 'Lost'}</Txt>
@@ -144,7 +145,7 @@ export function Thread(props: Omit<ItemProps, 'threadBelow' | 'reply'> & { repli
       <PostItem {...props} threadBelow={shown.length > 0} />
       {shown.map((r, i) => <PostItem key={r.seq} {...props} post={r} reply threadBelow={i < shown.length - 1} />)}
       {props.replies.length > 2 && !all ? (
-        <Pressable onPress={() => setAll(true)} style={{ paddingLeft: 54, paddingBottom: 12 }}><Txt v="small" color={C.up} style={{ ...FONT.semi }}>Show {props.replies.length - 2} more replies</Txt></Pressable>
+        <Pressable onPress={() => setAll(true)} style={{ paddingLeft: 54, paddingBottom: 12 }}><Txt v="small" color={C.up} style={{ ...FONT.semi }}>Show {props.replies.length - 2} more</Txt></Pressable>
       ) : <View style={{ height: 4 }} />}
     </View>
   );
@@ -208,7 +209,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
       const words = text.trim();
       if (!words) throw new Error('Write something first');
       const body = words + tag;
-      if (new TextEncoder().encode(body).length > 140) throw new Error(tag ? `140 bytes at most, and the trade takes ${tagBytes}` : '140 bytes at most');
+      if (new TextEncoder().encode(body).length > 140) throw new Error('Too long (140 bytes max)');
       if (stock && back > 0) {
         setStep(`Buying ${back} USDC of ${stock.symbol}…`);
         const raw = back * USDC;
@@ -278,13 +279,13 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
           })}
           <Pressable onPress={() => setBrowse((b) => !b)} accessibilityRole="button" accessibilityLabel="Call another market"
             style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 11, height: 30, borderRadius: 15, backgroundColor: browse ? C.ink : C.s2 }}>
-            <Txt v="small" color={browse ? '#000' : C.brandSoft} style={{ ...FONT.semi, fontSize: 12 }}>{browse ? 'Close' : '+ Perps, memecoins…'}</Txt>
+            <Txt v="small" color={browse ? '#000' : C.brandSoft} style={{ ...FONT.semi, fontSize: 12 }}>{browse ? 'Close' : '+ Perps & more'}</Txt>
           </Pressable>
         </View>
       ) : null}
       {browse && !replyTo ? (
         <View style={{ marginTop: 10 }}>
-          <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Search perps, coins, memecoins" placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false}
+          <TextInput value={q} onChangeText={setQ} autoFocus placeholder="Search markets" placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false}
             style={{ height: 42, borderRadius: 12, backgroundColor: C.s2, paddingHorizontal: 12, color: C.ink, ...FONT.medium, fontSize: 14.5 }} />
           {!cat ? <Txt v="small" style={{ marginTop: 8 }}>Loading markets…</Txt> : found.length === 0 ? <Txt v="small" style={{ marginTop: 8 }}>Nothing called "{q.trim()}"</Txt> : (
             <View style={{ marginTop: 6 }}>
@@ -303,7 +304,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
       ) : null}
       {mkt && !replyTo && !browse ? (
         <View style={{ marginTop: 10 }}>
-          <Txt v="small">Calling {mkt.kind === 'perp' ? mkt.symbol : mkt.name}: the post shows its live price, and anyone can tap through to trade it in Practice.</Txt>
+          <Txt v="small">Calling {mkt.kind === 'perp' ? mkt.symbol : mkt.name}</Txt>
           {myTrades.length ? (
             <>
               <Txt v="small" color={C.ink} style={{ marginTop: 10, ...FONT.semi }}>Show your trade</Txt>
@@ -321,7 +322,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
             </>
           ) : !trade ? (
             <Pressable onPress={() => { onPosted(); setTimeout(() => router.push(`/practice/${mkt.id}` as Href), 260); }} hitSlop={6} style={{ marginTop: 8 }}>
-              <Txt v="small" color={C.brandSoft}>Open a Practice trade in {mkt.symbol} to show it on your call ›</Txt>
+              <Txt v="small" color={C.brandSoft}>Practice trade in {mkt.symbol} ›</Txt>
             </Pressable>
           ) : null}
           {trade ? <View style={{ backgroundColor: '#0D0D10', borderRadius: 14, paddingHorizontal: 12, paddingBottom: 10, marginTop: 8 }}><TradeStrip t={trade} m={mkt} now={mktPx[mkt.mint]?.usdPrice} /></View> : null}
@@ -329,7 +330,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
       ) : null}
       {stock ? (
         <View style={{ marginTop: 10 }}>
-          <Txt v="small">{held && held.shares > 0 ? `Your ${stock.symbol} position shows on the call. Add to it from your Stash:` : `Back your call: buy ${stock.symbol} from your Stash, so your position shows on the post.`}</Txt>
+          <Txt v="small">{held && held.shares > 0 ? `Add to ${stock.symbol}` : `Back it with ${stock.symbol}`}</Txt>
           <Row style={{ gap: 6, marginTop: 8 }}>
             {[0, 5, 10, 25].map((n) => (
               <Pressable key={n} onPress={() => setBack(n)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center', backgroundColor: back === n ? C.ink : C.s2 }}>
@@ -337,12 +338,12 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
               </Pressable>
             ))}
           </Row>
-          {back > 0 ? <Txt v="small" style={{ marginTop: 6 }}>Stash has {stashBalance === null ? '…' : `${stashBalance.toFixed(2)} USDC`}{stashBalance !== null && stashBalance < back ? `; ${(back - stashBalance).toFixed(2)} moves in from your wallet first` : ''}. Real {stock.symbol} xStock through Orca, into your own wallet.</Txt> : null}
+          {back > 0 ? <Txt v="small" style={{ marginTop: 6 }}>Stash {stashBalance === null ? '…' : `${stashBalance.toFixed(2)} USDC`}{stashBalance !== null && stashBalance < back ? ` · ${(back - stashBalance).toFixed(2)} from wallet` : ''}</Txt> : null}
         </View>
       ) : null}
       {err ? <ErrorLine msg={err} /> : null}
       <Row style={{ marginTop: 12, justifyContent: 'space-between' }}>
-        <Txt v="small" style={{ fontSize: 12 }}>{new TextEncoder().encode(text).length + tagBytes}/140{tagBytes ? ` (trade ${tagBytes})` : ''} · everyone sees it right away</Txt>
+        <Txt v="small" style={{ fontSize: 12 }}>{new TextEncoder().encode(text).length + tagBytes}/140</Txt>
         <Btn title={step ?? (replyTo ? 'Reply' : 'Post')} h={36} disabled={!!step || !text.trim()} onPress={post} />
       </Row>
     </View>
@@ -358,7 +359,6 @@ export function JoinCard({ chain }: { chain: Chain }) {
         <Image source={ART.onSquad} style={{ width: 64, height: 96, borderRadius: 12 }} contentFit="cover" />
         <View style={{ flex: 1 }}>
           <Txt v="h2">Pick your name</Txt>
-          <Txt v="small" style={{ marginTop: 4 }}>It goes on your calls, clashes and squads. Yours alone, on chain. Fees are on Clashy.</Txt>
         </View>
       </Row>
       <TextInput value={name} onChangeText={(t) => setName(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16))} placeholder="your_name" placeholderTextColor={C.muted}

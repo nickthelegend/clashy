@@ -64,7 +64,7 @@ export default function LiveOnMagicBlock() {
           return { sym, price: await priceOf(reader, i).catch(() => null), oracle: !!info?.owner.equals(MB.oracle) };
         }));
         if (alive) { setPrices(px); setErr(undefined); }
-      } catch (e) { if (alive) setErr(`Cannot read ${NET.label}: ${(e as Error).message}`); }
+      } catch (e) { if (alive) setErr(`Can't reach ${NET.label}`); }
     };
     tick();
     const h = setInterval(tick, 1000);
@@ -78,44 +78,42 @@ export default function LiveOnMagicBlock() {
         <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </Row>
       <Text style={{ ...FONT.bold, fontSize: 32, letterSpacing: -1, color: C.ink }}>Live on MagicBlock</Text>
-      <Txt v="small" style={{ marginTop: 4 }}>Where every clash runs, read from chain each second on {NET.label}.</Txt>
+      <Txt v="small" style={{ marginTop: 4 }}>Live · {NET.label} · every second</Txt>
       {err ? <ErrorLine msg={err} /> : null}
 
-      <Card title="Cranks · the rollup finishes games by itself">
+      <Card title="Cranks">
         {keeper ? (
           <>
             <CrankBeat ticks={keeper.ticks} />
-            <Line k="Games the keeper sent home and paid" v={String(keeper.finished)} />
-            <Line k="Keeper (a program PDA on the rollup)" v={short(P.keeper.toBase58())} href={explorer(P.keeper.toBase58(), true)} />
-            <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>Each clash schedules a MagicBlock crank when it starts. It checks the price every second on the rollup; at a knockout or the bell the keeper commits the result to Solana with a Magic Action that pays the winner in the same step.</Txt>
+            <Line k="Games settled" v={String(keeper.finished)} />
+            <Line k="Keeper PDA" v={short(P.keeper.toBase58())} href={explorer(P.keeper.toBase58(), true)} />
           </>
-        ) : <Txt v="small">No keeper on this rollup yet: games are checked by the players' apps and the backup keeper.</Txt>}
+        ) : <Txt v="small">No keeper on this rollup</Txt>}
       </Card>
 
-      <Card title="Prices · MagicBlock real-time oracle" delay={60}>
+      <Card title="Oracle prices" delay={60}>
         {prices.length === 0 ? <Txt v="small">Loading…</Txt> : prices.map((p) => (
           <Row key={p.sym} style={{ justifyContent: 'space-between', paddingVertical: 7 }}>
             <Row style={{ gap: 8 }}><LiveDot color={p.oracle ? C.brand : C.up} /><Text style={{ ...FONT.semi, fontSize: 15, color: C.ink }}>{p.sym}</Text></Row>
             <Text style={{ ...FONT.semi, fontSize: 15, color: C.ink, fontVariant: ['tabular-nums'] }}>{p.price === null ? '…' : `$${p.price.toLocaleString(undefined, { maximumFractionDigits: p.price > 1000 ? 2 : 4 })}`}</Text>
           </Row>
         ))}
-        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>{prices.some((p) => p.oracle) ? 'Pyth Lazer prices republished on the rollup by MagicBlock every 50 ms. Clashes score and settle against these accounts.' : 'Clashy price feeds pushed to the rollup each second (this rollup has no MagicBlock oracle feeds).'}</Txt>
+        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>{prices.some((p) => p.oracle) ? 'Pyth Lazer via MagicBlock · 50 ms' : 'Clashy feeds · 1 s · no oracle'}</Txt>
       </Card>
 
       <Card title={tee ? 'Private Ephemeral Rollup (TEE)' : 'Ephemeral Rollup'} delay={120}>
         <Line k="Rollup validator" v={cfg ? short(cfg.validator) : '…'} />
         <Line k="Endpoint" v={NET.er.replace(/^https?:\/\//, '').replace(/\?.*$/, '')} />
-        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>{tee ? 'Duels, Royales, the calls feed and squad chat run here with no fees. In a private duel each call is locked inside the TEE, readable only by its player until the clash starts.' : 'Duels, Royales, the calls feed and squad chat run here with no fees.'}</Txt>
+        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>{tee ? 'Games, feed, chat · calls sealed' : 'Games, feed, chat · no fees'}</Txt>
       </Card>
 
       <Card title="Verifiable randomness" delay={180}>
         <Line k="VRF queue" v={cfg ? short(cfg.queue) : '…'} href={cfg ? explorer(cfg.queue) : undefined} />
-        <Line k="Only MagicBlock VRF may roll" v={cfg ? (cfg.vrfRequired ? 'Yes' : 'No (local test stack)') : '…'} />
-        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>Every clash and Royale coin is rolled by MagicBlock VRF. Only the VRF program's callback can set it, so neither player can pick the coin.</Txt>
+        <Line k="VRF required" v={cfg ? (cfg.vrfRequired ? 'Yes' : 'No (local)') : '…'} />
       </Card>
 
-      <Card title="The program" delay={240}>
-        <Line k="Clashy on Solana" v={short(PROGRAM_ID.toBase58())} href={explorer(PROGRAM_ID.toBase58())} />
+      <Card title="Program" delay={240}>
+        <Line k="Clashy" v={short(PROGRAM_ID.toBase58())} href={explorer(PROGRAM_ID.toBase58())} />
       </Card>
     </ScrollView>
   );

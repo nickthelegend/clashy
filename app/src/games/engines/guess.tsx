@@ -142,7 +142,7 @@ export default function Guess({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <Go title="Lock in my guess" sub={sym ? `${tickerOf(sym)} · ${def.secs} s` : undefined} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={!sym || g.busy} />
         </TourTarget>
-        <Note center>{mode === 'peak' ? 'Closest without going over beats Clashy Bot: 2×.' : 'Closer than Clashy Bot at the bell: 2× your stake.'}</Note>
+        <Note center>{mode === 'peak' ? 'Closest without going over wins 2×' : 'Closer than the bot wins 2×'}</Note>
       </View>
     );
   }

@@ -149,7 +149,7 @@ export default function Leader({ g }: { g: GameApi }) {
             <Choice title="FADE" sub={`${tickerOf(lag.s)} beats ${tickerOf(lead.s)}`} color={C.ink} onPress={() => void go('fade')} disabled={flat || g.busy} />
           </Row>
         </TourTarget>
-        <Note center>{flat ? 'All level right now. Roll again or give it a moment.' : `Clashy Bot takes the other side. Over the next ${def.secs} s, right call: 2×.`}</Note>
+        <Note center>{flat ? 'All level. Roll again or wait.' : `Right call in ${def.secs} s wins 2×`}</Note>
       </View>
     );
   }

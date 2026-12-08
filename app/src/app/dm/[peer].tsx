@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
 import { useChain } from '@/chain/useChain';
 import { readProfile, usePoll } from '@/chain/social';
-import { social, useSocial, type Dm } from '@/chain/social-api';
+import { social, useSocial, type Dm, type SocialError } from '@/chain/social-api';
 import { reactBody, replyBody, stickerBody, type Sticker } from '@/stickers';
 import { PackSheet } from '@/ui/chat-bits';
 import { ChatComposer } from '@/ui/chat-composer';
@@ -24,11 +24,13 @@ import { TourTarget, useScreenTour } from '@/tour';
 import { C, FONT, S } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/chats' as Href));
+/** A social-server failure as one short line: the server's own answer, or 'offline' when it can't be reached. */
+const socialErr = (e: unknown) => ((e as SocialError)?.status ? (e as Error).message : 'Chats are offline right now.');
 
 export default function DmRoute() {
   const { peer } = useLocalSearchParams<{ peer: string }>();
   const key = useMemo(() => { try { return new PublicKey(String(peer)); } catch { return null; } }, [peer]);
-  if (!key) return <View style={{ flex: 1, backgroundColor: C.bg, padding: S.gutter, paddingTop: 60 }}><Pending art={ART.emptyChats} title="No player here" body="This chat link isn't a Solana address." action="Back to chats" onAction={back} /></View>;
+  if (!key) return <View style={{ flex: 1, backgroundColor: C.bg, padding: S.gutter, paddingTop: 60 }}><Pending art={ART.emptyChats} title="No player here" body="" action="Back" onAction={back} /></View>;
   return <Thread peer={key} />;
 }
 
@@ -72,7 +74,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
     try {
       const m = await social<Dm>(chain.wallet.signer, `/v1/dm/${id}`, { method: 'POST', body: { body } });
       setExtra((x) => [...x, m]); after?.(); Haptics.selectionAsync(); t.reload();
-    } catch (e) { setErr((e as Error).message); } finally { setSending(false); }
+    } catch (e) { setErr(socialErr(e)); } finally { setSending(false); }
   };
   const withReply = (body: string) => (reply ? replyBody(reply.id, body) : body);
   const send = () => post(withReply(text.trim()), () => { setText(''); setReply(null); });
@@ -93,7 +95,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
             <ProfileAvatar p={p} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="label" lines={1} style={{ fontSize: 16.5 }}>{name}</Txt>
-              <Txt v="small" lines={1} style={{ fontSize: 12 }}>{t.data?.request ? 'Message request' : 'Tap for profile'}</Txt>
+              {t.data?.request ? <Txt v="small" lines={1} style={{ fontSize: 12 }}>Message request</Txt> : null}
             </View>
           </Pressable>
           <TourTarget id="dm-clash">
@@ -106,9 +108,9 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
       </View>
 
       {!me ? (
-        <View style={{ flex: 1, padding: S.gutter }}><Pending art={ART.emptyChats} title="Sign in to chat" body="Sign in to message players." action="Sign in" onAction={() => chain.wallet.login?.()} /></View>
+        <View style={{ flex: 1, padding: S.gutter }}><Pending art={ART.emptyChats} title="Sign in to chat" body="" action="Sign in" onAction={() => chain.wallet.login?.()} /></View>
       ) : t.error && !t.data ? (
-        <View style={{ flex: 1, padding: S.gutter }}><ErrorLine msg={t.error} onRetry={t.reload} /></View>
+        <View style={{ flex: 1, padding: S.gutter }}><ErrorLine msg="Chats are offline right now." onRetry={t.reload} /></View>
       ) : t.loading && !t.data ? (
         <View style={{ flex: 1, padding: S.gutter }}><SkeletonRows n={4} /></View>
       ) : (
@@ -119,13 +121,15 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
               <View style={{ alignItems: 'center', marginTop: 6, marginBottom: 10 }}>
                 <ProfileAvatar p={p} size={84} />
                 <Txt v="h2" style={{ marginTop: 8 }}>{name}</Txt>
-                <View style={{ marginTop: 8, backgroundColor: 'rgba(28,27,36,0.92)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 320 }}>
-                  <Txt v="small" style={{ textAlign: 'center', fontSize: 12.5, lineHeight: 17 }}>{all.length ? 'Messages are between you two. Swipe one to reply, hold it to react.' : `Say gm to ${name}, or send a sticker.`}</Txt>
-                </View>
+                {all.length ? null : (
+                  <View style={{ marginTop: 8, backgroundColor: 'rgba(28,27,36,0.92)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 320 }}>
+                    <Txt v="small" style={{ textAlign: 'center', fontSize: 12.5, lineHeight: 17 }}>Say gm to {name}</Txt>
+                  </View>
+                )}
               </View>
               {t.data?.request ? (
                 <View style={{ backgroundColor: 'rgba(171,159,242,0.12)', borderRadius: 16, padding: 12, marginBottom: 6 }}>
-                  <Txt v="small" color={C.ink} style={{ lineHeight: 18 }}>{name} wants to message you. You don&apos;t follow them yet; reply to accept.</Txt>
+                  <Txt v="small" color={C.ink} style={{ lineHeight: 18 }}>Reply to accept</Txt>
                 </View>
               ) : null}
             </>

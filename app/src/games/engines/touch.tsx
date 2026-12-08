@@ -96,7 +96,7 @@ export default function Touch({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <Go title={ring ? `Go for ${fmtX(ring.mult)}` : 'Pick a target first'} onPress={() => void go()} disabled={!ring || g.busy} color={def.tint} ink="#0A0A0D" />
         </TourTarget>
-        <Note center>Odds come from this market's last ten minutes of moves.</Note>
+        <Note center>Odds from the last 10 minutes</Note>
       </View>
     );
   }

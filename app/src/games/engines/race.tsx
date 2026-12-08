@@ -101,7 +101,7 @@ export default function Race({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <Go title={mine ? `Back ${tickerOf(mine)}` : 'Pick one first'} onPress={() => void go()} disabled={!mine || g.busy} color={def.tint} ink="#0A0A0D" />
         </TourTarget>
-        <Note center>Clashy Bot backs another one. Beat it: 2× your stake.</Note>
+        <Note center>Beat the bot's pick: 2×</Note>
       </View>
     );
   }

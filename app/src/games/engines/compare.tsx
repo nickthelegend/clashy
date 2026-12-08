@@ -93,9 +93,9 @@ export default function Compare({ g }: { g: GameApi }) {
 
   // loading and errors
   if (meme && memes.error) return <Panel><ErrorLine msg={memes.error} onRetry={memes.retry} /></Panel>;
-  if (meme && !memes.memes) return <Panel><Note center>Loading pump.fun coins from Jupiter…</Note></Panel>;
+  if (meme && !memes.memes) return <Panel><Note center>Loading pump.fun coins…</Note></Panel>;
   if (meme && items.length < 2) return <Panel><ErrorLine msg={`Jupiter didn't send two pump.fun coins with a ${metric === 'mcap' ? 'market cap' : metric} right now.`} onRetry={memes.retry} /></Panel>;
-  if (!pair) return <Panel><Note center>{!meme && live.length ? "Waiting for Pacifica's 24 h changes…" : 'Loading live prices…'}</Note></Panel>;
+  if (!pair) return <Panel><Note center>{!meme && live.length ? 'Loading 24 h changes…' : 'Loading live prices…'}</Note></Panel>;
 
   const A = byId(pair[0]), B = byId(pair[1]);
   const shown = reveal ? shownPair(metric, reveal.a, reveal.b) : null;

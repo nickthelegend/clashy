@@ -1,4 +1,4 @@
-// Edit profile: your picture (an NFT this wallet holds, or your initials disc), your bio and link, and a private account
+// Edit profile: your picture (an NFT this wallet holds, or your default Clashy pfp), your bio and link, and a private account
 // switch (people then ask to follow you). Your name is set once on chain and stays yours. The picture, bio, link and
 // privacy live on Clashy's social server, which checks on chain that you hold the NFT before saving it.
 import { router, type Href } from 'expo-router';
@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWalletNfts } from '@/chain/nfts';
 import { saveMyPfp, usePfp } from '@/chain/pfp';
 import { readProfile, usePoll } from '@/chain/social';
-import { social, useSocialProfile } from '@/chain/social-api';
+import { SocialError, social, useSocialProfile } from '@/chain/social-api';
 import { errText, useChain } from '@/chain/useChain';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { ART, BackBtn, Bone, ErrorLine, Pending, PfpImage, Row, Txt } from '@/ui/kit';
@@ -53,26 +53,26 @@ export default function EditProfile() {
     try {
       if (pfpChanged) {
         if (!chain.wallet.signer) throw new Error('Sign in first');
-        setSaving(pick ? 'Checking you hold it…' : 'Removing your picture…');
+        setSaving(pick ? 'Checking NFT…' : 'Removing…');
         await saveMyPfp(chain.wallet.signer, pick?.mint ?? null);
         setPick(undefined);
       }
       if (socialChanged) {
-        setSaving('Saving your bio…');
+        setSaving('Saving…');
         await social(chain.wallet.signer, '/v1/me/profile', { method: 'PUT', body: { bio: bio.trim(), link: link.trim(), private: priv } });
         soc.reload();
         setLoaded(false);
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSaved(true);
-    } catch (e) { setErr(errText(e)); } finally { setSaving(undefined); }
+    } catch (e) { setErr(e instanceof SocialError && !e.status ? 'Profile is offline right now.' : errText(e)); } finally { setSaving(undefined); }
   };
 
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
   // waits for the NFT list (chain) and the bio, link and privacy (social server), or that server's error
   useScreenTour('editprofile', !!me && (nfts.status === 'ready' || nfts.status === 'error') && (loaded || !!soc.error));
 
-  if (!me) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 60, paddingHorizontal: S.gutter }}><Pending art={ART.emptyProfile} title="Sign in to edit your profile" body="Your profile is your picture, name and track record." action="Sign in" onAction={() => chain.wallet.login?.()} /></View>;
+  if (!me) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 60, paddingHorizontal: S.gutter }}><Pending art={ART.emptyProfile} title="Sign in to edit" body="" action="Sign in" onAction={() => chain.wallet.login?.()} /></View>;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -91,7 +91,6 @@ export default function EditProfile() {
             </Animated.View>
           )}
           <Txt v="title" style={{ marginTop: 10, fontSize: 24 }}>{p ? `@${p.name}` : ' '}</Txt>
-          <Txt v="small" style={{ marginTop: 2, textAlign: 'center' }}>Your name is set on Solana and stays yours.</Txt>
         </View>
 
         <Row style={{ marginTop: 22, marginBottom: 10, justifyContent: 'space-between' }}>
@@ -110,7 +109,7 @@ export default function EditProfile() {
         <NftNote list={nfts} />
 
         <Txt v="label" style={{ marginTop: 22, marginBottom: 8 }}>Bio</Txt>
-        {soc.error && !soc.data ? <ErrorLine msg={soc.error} onRetry={soc.reload} /> : !loaded ? <Bone w={'100%'} h={92} r={18} /> : (
+        {soc.error && !soc.data ? <ErrorLine msg="Profile is offline right now." onRetry={soc.reload} /> : !loaded ? <Bone w={'100%'} h={92} r={18} /> : (
           <>
             <TourTarget id="ep-bio">
               <Field value={bio} onChange={(t) => { setBio(t); setSaved(false); }} placeholder="Perps degen, SOL maxi, squad captain…" max={160} multiline />
@@ -123,7 +122,7 @@ export default function EditProfile() {
               <Image source={ART.limits} style={{ width: 40, height: 40 }} contentFit="contain" />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt v="label">Private account</Txt>
-                <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>People ask to follow you, and you accept them in Chats. Your track record on chain stays public.</Txt>
+                <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>Approve who follows you</Txt>
               </View>
               <Switch value={priv} onValueChange={(v) => { Haptics.selectionAsync(); setPriv(v); setSaved(false); }} trackColor={{ true: C.brand, false: '#2A2A31' }} thumbColor="#fff" accessibilityLabel="Private account" />
             </Row>
@@ -139,7 +138,7 @@ export default function EditProfile() {
           <TourTarget id="ep-save">
           <Pressable onPress={saved && !dirty ? back : save} disabled={!!saving || (!dirty && !saved)} accessibilityRole="button" accessibilityLabel="Save profile"
             style={({ pressed }) => ({ height: 54, borderRadius: 27, backgroundColor: dirty || saved ? C.brand : '#2A2A31', alignItems: 'center', justifyContent: 'center', opacity: saving ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-            <Txt v="label" color={dirty || saved ? C.onBrand : C.muted} style={{ fontSize: 16 }}>{saving ?? (saved && !dirty ? 'Saved · Done' : dirty ? 'Save changes' : 'No changes yet')}</Txt>
+            <Txt v="label" color={dirty || saved ? C.onBrand : C.muted} style={{ fontSize: 16 }}>{saving ?? (saved && !dirty ? 'Saved · Done' : dirty ? 'Save changes' : 'No changes')}</Txt>
           </Pressable>
           </TourTarget>
         </View>

@@ -108,10 +108,10 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   ],
   clan: [
     { target: 'clan-chest', radius: 28, title: 'One chest, one crew.', body: 'Chip in USDC for a share and a vote.' },
-    { target: 'clan-propose', radius: 19, title: 'Call the next move.', body: 'Propose a trade. The squad votes for 60 seconds.' },
+    { target: 'clan-propose', radius: 19, title: 'Call the next move.', body: 'Anyone calls a trade. The squad backs or fades it for 60 s. The captain fires it.' },
     { target: 'clan-war', radius: 26, title: 'Chest against chest.', body: 'Best return when the clock hits zero takes the pot.',
       alts: [{ target: 'clan-nowar', title: 'Go to war.', body: 'Your captain stakes $5 of the chest. Best return wins both.' }] },
-    { target: 'clan-members', radius: 16, title: 'Meet the crew.', body: 'The crown marks the captain, who places passed trades.' },
+    { target: 'clan-members', radius: 16, title: 'Meet the crew.', body: 'The crown marks the captain, who fires passed calls.' },
     { target: 'clan-wallet', radius: 17, title: 'Every move, on chain.', body: 'Tap for your wallet and every squad transaction.' },
   ],
   search: [
@@ -135,7 +135,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'set-replay', radius: 16, title: 'Lost? Run it back.', body: 'Tap here to replay the tour and every screen tip.' },
   ],
   editprofile: [
-    { target: 'ep-avatars', radius: 24, title: 'Pick your face.', body: 'Tap an NFT you hold to make it your picture. No NFT? Your initials stand in.' },
+    { target: 'ep-avatars', radius: 24, title: 'Pick your face.', body: 'Tap an NFT you hold to make it your picture. No NFT? You get a Clashy pfp.' },
     { target: 'ep-bio', radius: 18, title: 'Talk your talk.', body: 'Up to 160 characters. Add a link just below.' },
     { target: 'ep-private', radius: 20, title: 'Go private.', body: 'Followers have to ask first. Your record stays public.' },
     { target: 'ep-save', radius: 27, title: 'Lock it in.', body: 'Nothing changes until you tap Save.' },

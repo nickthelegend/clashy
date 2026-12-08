@@ -25,8 +25,6 @@ import { useDeskColumn } from '@/ui/layout';
 import { Lottie } from '@/ui/lottie';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 
-/** The board keeps this many of the newest posts; older ones fall off the ring. */
-const RING = 24;
 const CARD = '#111116';
 const EDGE = '#1F1F27';
 
@@ -54,9 +52,9 @@ function Bar({ title, onShare }: { title: string; onShare?: () => void }) {
 function ClashLink({ duel, author }: { duel: PublicKey; author: PublicKey }) {
   const d = usePoll(() => readDuel(reader, duel), 30_000, [duel.toBase58()]);
   if (d.status === 'loading') return <Bone w="100%" h={74} r={18} style={{ marginTop: 12 }} />;
-  if (d.status === 'error') return <ErrorLine msg={d.error} onRetry={d.reload} />;
+  if (d.status === 'error') return <ErrorLine msg="Can't load this clash." onRetry={d.reload} />;
   const v = d.data;
-  if (!v) return <Txt v="small" style={{ marginTop: 10 }}>The clash this call shared is no longer on chain.</Txt>;
+  if (!v) return <Txt v="small" style={{ marginTop: 10 }}>Clash no longer on chain</Txt>;
   const sym = COIN_SYMBOLS[v.coin] ?? '?';
   const i = v.creator.equals(author) ? 0 : 1;
   const settled = v.status === 5;
@@ -69,7 +67,7 @@ function ClashLink({ duel, author }: { duel: PublicKey; author: PublicKey }) {
       <CoinToken sym={sym} size={46} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>Clash on {coinName(sym)}</Txt>
-        <Txt v="small" lines={1}>{settled ? `${v.entryPrice.toFixed(2)} → ${v.exitPrice.toFixed(2)} · see the replay ›` : v.status === 6 ? 'Cancelled · refunded' : 'Still running ›'}</Txt>
+        <Txt v="small" lines={1}>{settled ? `${v.entryPrice.toFixed(2)} → ${v.exitPrice.toFixed(2)} ›` : v.status === 6 ? 'Cancelled · refunded' : 'Still running ›'}</Txt>
       </View>
       {settled ? (
         <View style={{ alignItems: 'flex-end' }}>
@@ -135,7 +133,7 @@ function Focus({ post, author, holding, price, liked, liking, onLike, onReply, o
         </Row>
       ) : null}
 
-      <Txt v="small" style={{ marginTop: 14, fontSize: 13.5 }}>{fullTime(post.ts)} · #{post.seq} on the public board</Txt>
+      <Txt v="small" style={{ marginTop: 14, fontSize: 13.5 }}>{fullTime(post.ts)} · #{post.seq}</Txt>
 
       <Row style={{ marginTop: 14, paddingVertical: 12, gap: 22, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}>
         <Txt v="small" style={{ fontSize: 14 }}><Txt v="label" style={{ fontSize: 15 }}>{post.replies}</Txt> {post.replies === 1 ? 'Reply' : 'Replies'}</Txt>
@@ -157,7 +155,7 @@ function Focus({ post, author, holding, price, liked, liking, onLike, onReply, o
 }
 
 /** A full-page honest state: the call is not (or no longer) on the board. */
-function Gone({ title, body, top }: { title: string; body: string; top: number }) {
+function Gone({ title, body, top }: { title: string; body?: string; top: number }) {
   const col = useDeskColumn(680);
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: top + 6, paddingHorizontal: S.gutter, paddingBottom: 40 }}>
@@ -165,7 +163,7 @@ function Gone({ title, body, top }: { title: string; body: string; top: number }
       <View style={{ alignItems: 'center', marginTop: 36, backgroundColor: CARD, borderRadius: 26, paddingHorizontal: 20, paddingVertical: 26 }}>
         <Image source={ART.emptySearch} style={{ width: 150, height: 150 }} contentFit="contain" />
         <Txt v="title" style={{ textAlign: 'center', marginTop: 8, fontSize: 24, lineHeight: 30 }}>{title}</Txt>
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 8, lineHeight: 19, fontSize: 13.5 }}>{body}</Txt>
+        {body ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8, lineHeight: 19, fontSize: 13.5 }}>{body}</Txt> : null}
         <Btn title="Back to Home" kind="white" h={52} style={{ marginTop: 18, alignSelf: 'stretch', borderRadius: 18 }} onPress={() => router.replace('/')} />
       </View>
     </ScrollView>
@@ -227,12 +225,12 @@ export default function CallThread() {
     RNShare.share({ message: `${nameOf(a, p.author)} on Clashy: "${p.text}"${stock ? ` · ${stock.symbol}` : ''}` }).catch(() => {});
   };
 
-  if (!valid) return <Gone top={insets.top} title="No call here" body={`"${raw ?? ''}" is not a call number. Open a call from the feed to see its thread.`} />;
+  if (!valid) return <Gone top={insets.top} title="No call here" />;
   if (board.status === 'ready' && !post && (arch.post !== undefined || arch.error)) {
     const newest = posts[0]?.seq ?? -1;
     return seq > newest
-      ? <Gone top={insets.top} title="Not posted yet" body={`Call #${seq} does not exist yet: the newest call on the board is #${Math.max(0, newest)}.`} />
-      : <Gone top={insets.top} title="This call scrolled off the board" body={arch.error ? `The board keeps only the ${RING} newest posts on chain, and Clashy's archive couldn't be reached: ${arch.error}` : `The board keeps only the ${RING} newest posts on chain, and Clashy's archive doesn't have call #${seq}: it was posted before the archive started.`} />;
+      ? <Gone top={insets.top} title="Not posted yet" body={`Newest is #${Math.max(0, newest)}`} />
+      : <Gone top={insets.top} title="Call scrolled off" body={arch.error ? 'Archive is offline right now.' : 'Not in the archive'} />;
   }
 
   const author = post ? profMap.get(post.author.toBase58()) : undefined;
@@ -253,7 +251,7 @@ export default function CallThread() {
             <SkeletonRows n={3} />
           </View>
         ) : board.status === 'error' ? (
-          <View style={{ marginTop: 16 }}><ErrorLine msg={board.error} onRetry={board.reload} /></View>
+          <View style={{ marginTop: 16 }}><ErrorLine msg="Calls are offline right now." onRetry={board.reload} /></View>
         ) : post ? (
           <>
             {parent ? (
@@ -263,7 +261,7 @@ export default function CallThread() {
             ) : post.replyTo !== null ? (
               <Row style={{ gap: 10, marginTop: 8, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: CARD, borderRadius: 14 }}>
                 <Reply size={15} color={C.dim} />
-                <Txt v="small" style={{ flex: 1 }}>Replying to call #{post.replyTo}, which has scrolled off the board.</Txt>
+                <Txt v="small" style={{ flex: 1 }}>Reply to call #{post.replyTo}</Txt>
               </Row>
             ) : null}
 
@@ -277,7 +275,7 @@ export default function CallThread() {
                 <TourTarget id="post-replies" style={{ marginTop: 18 }}>
                 <Row style={{ justifyContent: 'space-between', marginBottom: 2 }}>
                   <Txt v="h2">Replies</Txt>
-                  <Txt v="small">{replies.length} on the board · oldest first</Txt>
+                  <Txt v="small">{replies.length}</Txt>
                 </Row>
                 {replies.map((r) => (
                   <Pressable key={r.seq} onPress={() => go(`/post/${r.seq}`)} style={({ pressed }) => ({ borderBottomWidth: 1, borderBottomColor: C.line, opacity: pressed ? 0.75 : 1 })}>
@@ -286,7 +284,7 @@ export default function CallThread() {
                 ))}
                 </TourTarget>
                 {post.replies > replies.length ? (
-                  <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>{post.replies - replies.length} older {post.replies - replies.length === 1 ? 'reply has' : 'replies have'} scrolled off the board.</Txt>
+                  <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>{post.replies - replies.length} older {post.replies - replies.length === 1 ? 'reply' : 'replies'} scrolled off</Txt>
                 ) : null}
               </>
             ) : (
@@ -294,11 +292,6 @@ export default function CallThread() {
               <View style={{ alignItems: 'center', backgroundColor: CARD, borderRadius: 24, padding: 18 }}>
                 <Image source={ART.chat} style={{ width: 84, height: 84 }} contentFit="contain" />
                 <Txt v="h2" style={{ marginTop: 6 }}>{post.replies > 0 ? 'Replies scrolled off' : 'No replies yet'}</Txt>
-                <Txt v="small" style={{ textAlign: 'center', marginTop: 4, lineHeight: 18 }}>
-                  {post.replies > 0
-                    ? `${post.replies} ${post.replies === 1 ? 'reply was' : 'replies were'} posted, but the board only keeps the ${RING} newest posts.`
-                    : `Agree, fade it or ask ${nameOf(author, post.author)} why. Replies show up for everyone right away.`}
-                </Txt>
                 <Btn title={myProfile ? 'Reply' : 'Sign in to reply'} h={44} style={{ marginTop: 12, alignSelf: 'stretch' }} onPress={() => reply(post)} />
               </View>
               </TourTarget>

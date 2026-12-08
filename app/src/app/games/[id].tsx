@@ -91,8 +91,8 @@ export default function GameScreen() {
     const rid = runId.current;
     if (!rid || !def) return;
     const allowed = eligibleById[def.id] ?? [];
-    const why = !signer ? 'Sign in to open a venue position.' : !perpMode ? 'Practice. No market position.'
-      : !realBoard(def, allowed) || plan.legs.some(l => !allowed.includes(l.symbol)) ? 'No eligible perp lineup for this round.' : null;
+    const why = !signer ? 'Sign in to trade for real' : !perpMode ? QUIZ_LABEL
+      : !realBoard(def, allowed) || plan.legs.some(l => !allowed.includes(l.symbol)) ? 'No perp lineup · practice' : null;
     if (why || !signer) {
       gt.start({ kind: 'none', why: why ?? QUIZ_LABEL }, stake, 0, 0);
       return;
@@ -103,7 +103,7 @@ export default function GameScreen() {
       const min = await fetchMinStake(plan.legs.map(l => ({ symbol: l.symbol, weight: l.weight })));
       if (stake < min) {
         setVenueId(null);
-        gt.start({ kind: 'none', why: `Real money needs at least $${min} for this lineup, so every leg is one venue lot. This round uses practice money.` }, stake, 0, 0);
+        gt.start({ kind: 'none', why: `Real money from $${min} · practice round` }, stake, 0, 0);
         return;
       }
       await startVenue(signer, rid, def.id, plan, stake, end, window);
@@ -128,8 +128,8 @@ export default function GameScreen() {
         return true;
       }
       const allowed = def && eligibleById[def.id];
-      const reason = isQuiz(def) ? QUIZ_LABEL : !allowed?.length ? 'Practice. No eligible perp market for this call.' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
-        ? 'No eligible perp for this call. This round uses practice money.' : IS_MAINNET && !REAL_MONEY ? 'Practice round. No venue order was sent.' : null;
+      const reason = isQuiz(def) ? QUIZ_LABEL : !allowed?.length ? 'No perp market · practice' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
+        ? 'No perp for this call · practice' : IS_MAINNET && !REAL_MONEY ? 'Practice round · no order sent' : null;
       gt.start(reason ? { kind: 'none', why: reason } : call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       return true;
@@ -167,7 +167,7 @@ export default function GameScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 8, paddingHorizontal: S.gutter }}>
         <BackBtn onPress={back} />
-        <Pending title="No such game" body="It may have been renamed. Every game is on the Games page." action="All games" onAction={() => router.replace('/games' as Href)} />
+        <Pending title="No such game" body="It may have been renamed." action="All games" onAction={() => router.replace('/games' as Href)} />
       </View>
     );
   }
@@ -204,10 +204,10 @@ export default function GameScreen() {
           <GameHero def={def} record={{ wins, played: history.length, net }} />
         </TourTarget>
 
-        {isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>Practice. No eligible perp market for this call.</Txt> : null}
+        {isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>No perp market · practice</Txt> : null}
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
         <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 16 }}>
-          {!pr.ready ? <Txt v="small">Loading your practice balance…</Txt> : <Engine key={round} g={api} />}
+          {!pr.ready ? <Txt v="small">Loading…</Txt> : <Engine key={round} g={api} />}
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}

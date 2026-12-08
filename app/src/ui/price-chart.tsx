@@ -52,14 +52,14 @@ export function PriceChart({ sym, samples, price, h = 220, minSpan = 0.0006, sou
   if (mode === 'live') {
     line = samples.map((x) => x.p);
     times = samples.map((x) => x.t);
-    caption = samples.length > 1 ? `${source} · live since you opened · ${span(samples[samples.length - 1].t - samples[0].t)}` : `${source} · watching the live price`;
+    caption = samples.length > 1 ? `${source} · live ${span(samples[samples.length - 1].t - samples[0].t)}` : `${source} · live`;
   } else if (hs && hist.data) {
     const pts = hist.data.points.filter((x) => typeof x.p[hs] === 'number');
     line = pts.map((x) => x.p[hs]);
     times = pts.map((x) => x.t * 1000);
     if (price !== undefined && line.length) { line = [...line, price]; times = [...times, Date.now()]; }
     const covers = !!pts[0] && pts[0].t <= Date.now() / 1000 - def.secs + 5 * 60;
-    caption = `Clashy's on-chain ${hs} feed · a sample a minute${pts[0] && !covers ? ` · since ${when(pts[0].t)}` : ''}`;
+    caption = `On-chain ${hs} · 1/min${pts[0] && !covers ? ` · since ${when(pts[0].t)}` : ''}`;
   }
   const first = line[0];
   const last = line[line.length - 1];
@@ -78,9 +78,6 @@ export function PriceChart({ sym, samples, price, h = 220, minSpan = 0.0006, sou
                   <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
                     <LiveDot color={C.brandSoft} />
                     <Txt v="label" style={{ marginTop: 10, textAlign: 'center' }}>{mode === 'live' ? 'Watching the price' : 'Not enough history yet'}</Txt>
-                    <Txt v="small" style={{ marginTop: 4, textAlign: 'center', lineHeight: 18 }}>
-                      {mode === 'live' ? 'The line draws itself from the live price while this page is open.' : `Clashy records ${hs} once a minute. Try Live, or check back in a few minutes.`}
-                    </Txt>
                   </View>
                 )}
       </View>

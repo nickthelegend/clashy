@@ -106,7 +106,7 @@ export function RightRail() {
         )) : (
           <View style={{ alignItems: 'center', gap: 8 }}>
             <Art src={ART.radar} size={64} radius={0} />
-            <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>No clash is live right now.</Txt>
+            <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>No live clashes</Txt>
           </View>
         )}
         <Txt v="small" style={{ textAlign: 'center' }}>{c ? `${c.openDuels} open challenge${c.openDuels === 1 ? '' : 's'} · ${c.openRoyales} Royale lobb${c.openRoyales === 1 ? 'y' : 'ies'}` : ' '}</Txt>
@@ -117,8 +117,8 @@ export function RightRail() {
         <Pressable onPress={() => router.push('/clans')}><Txt v="small">All squads</Txt></Pressable>
       </Row>
       <View style={{ backgroundColor: C.s1, borderRadius: R.lg, padding: 14, gap: 10 }}>
-        <Row style={{ gap: 10 }}><Art src={ART.crestCreate} size={40} radius={0} /><View style={{ flex: 1 }}><Txt v="label">{c ? `${c.clans} squad${c.clans === 1 ? '' : 's'}` : 'Clans'}</Txt><Txt v="small">USDC chests, votes and wars</Txt></View></Row>
-        <Btn title="Open your squad" kind="ghost" h={36} onPress={() => router.push('/onchain-clan')} />
+        <Row style={{ gap: 10 }}><Art src={ART.crestCreate} size={40} radius={0} /><View style={{ flex: 1 }}><Txt v="label">{c ? `${c.clans} squad${c.clans === 1 ? '' : 's'}` : 'Squads'}</Txt></View></Row>
+        <Btn title="Your squad" kind="ghost" h={36} onPress={() => router.push('/onchain-clan')} />
       </View>
     </ScrollView>
   );

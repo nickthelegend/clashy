@@ -91,7 +91,7 @@ export function CoinRoll({ pool, landed, size = 150 }: { pool: string[]; landed?
         </Animated.View>
       </View>
       <Text style={{ ...FONT.display, fontSize: 34, color: C.ink, marginTop: 12, letterSpacing: -0.5 }}>{landed ? coinName(sym) : 'Rolling…'}</Text>
-      <Txt v="small" color={landed ? '#FFC94A' : C.muted}>{landed ? 'Rolled by MagicBlock VRF' : 'MagicBlock VRF is picking one for both of you'}</Txt>
+      <Txt v="small" color={landed ? '#FFC94A' : C.muted}>{landed ? 'Rolled by MagicBlock VRF' : 'Rolling with MagicBlock VRF'}</Txt>
     </View>
   );
 }

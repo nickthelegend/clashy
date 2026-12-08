@@ -43,7 +43,7 @@ export const QUIZ_ENGINES: ReadonlySet<string> = new Set([
   'rewind', 'whochart', 'mines', 'compare', 'capguess', 'tapgrid', 'sync',
   'podium', 'bracket', 'bingo', 'candle', 'guess', 'drawline',
 ]);
-export const QUIZ_LABEL = 'Practice. No market position.';
+export const QUIZ_LABEL = 'Practice only';
 /** Games whose round has no honest single perp position: a tower climbs floors too short for any trade window, and a
  *  wheel spreads chips on markets the desk cannot quote. Gold Rush's metals are isolated-margin only on Phoenix, so the
  *  cross-margin trader cannot open them, and Pacifica matches off-chain with no on-chain receipt. They live on the Quiz

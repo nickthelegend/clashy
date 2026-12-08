@@ -110,14 +110,14 @@ export default function Settings() {
       {wallet.status === 'setup' || wallet.status === 'error' ? (
         <View style={{ marginTop: 18, backgroundColor: CARD, borderRadius: 22, padding: 16 }}>
           <Txt v="h2">Setup required</Txt>
-          <Txt v="small" style={{ marginTop: 6, lineHeight: 18 }}>{wallet.error ?? 'The wallet could not start.'}</Txt>
+          <Txt v="small" style={{ marginTop: 6, lineHeight: 18 }}>{wallet.status === 'setup' ? 'Sign-in isn’t set up yet.' : wallet.error ?? 'The wallet couldn’t start.'}</Txt>
         </View>
       ) : wallet.status === 'out' ? (
         <Animated.View entering={FadeInDown.duration(320)} style={{ marginTop: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: CARD }}>
           <ClayLoop name="onSquad" width="100%" height={170} cover />
           <View style={{ padding: 18, paddingTop: 14 }}>
             <Txt v="title" style={{ fontSize: 24 }}>Sign in to Clashy</Txt>
-            <Txt v="small" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 18, fontSize: 13 }}>Email or Google. You get your own wallet that holds USDC, with no seed phrase and no network fees. Your profile, limits and squads live here.</Txt>
+            <Txt v="small" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 18, fontSize: 13 }}>Email or Google</Txt>
             <Btn title="Sign in" kind="white" h={52} style={{ marginTop: 14 }} onPress={() => wallet.login?.()} />
           </View>
         </Animated.View>
@@ -147,7 +147,7 @@ export default function Settings() {
                 ) : (
                   <>
                     <Txt v="h2" lines={1} style={{ fontSize: 18 }}>No name yet</Txt>
-                    <Txt v="small" lines={1} style={{ marginTop: 3 }}>{short(key!)} · pick a name to play</Txt>
+                    <Txt v="small" lines={1} style={{ marginTop: 3 }}>{short(key!)}</Txt>
                   </>
                 )}
               </View>
@@ -160,43 +160,42 @@ export default function Settings() {
           </Animated.View>
 
           <Group title="Money" tour="set-money">
-            <SettingRow first art={ART.logoUSDC} logo label="Wallet" sub="Add, send and receive USDC" value={bal == null ? undefined : fmtUsd(bal)} loading={bal == null} onPress={go('/wallet')} />
-            <SettingRow art={ART.stash} label="Stash" sub={st?.goalName ? `Saving for ${st.goalName}` : 'Your savings jar and stocks'}
+            <SettingRow first art={ART.logoUSDC} logo label="Wallet" value={bal == null ? undefined : fmtUsd(bal)} loading={bal == null} onPress={go('/wallet')} />
+            <SettingRow art={ART.stash} label="Stash" sub={st?.goalName ? `Saving for ${st.goalName}` : undefined}
               value={st === undefined ? undefined : st === null ? 'Not opened' : fmtUsd(st.balance)} loading={stash.status === 'loading'} onPress={go('/stash')} />
           </Group>
 
-          <Group title="Play safe" tour="set-safe" foot="Limits are enforced by the Clashy program on every stake. Lowering applies now, raising waits 24 hours, and a break can't be shortened.">
+          <Group title="Play safe" tour="set-safe">
             <SettingRow first art={ART.limits} label="Daily stake limit"
               sub={p?.pendingAt ? `Rises to ${fmtUsd(p.pendingLimit)} on ${fmtWhen(p.pendingAt)}` : p ? `${fmtUsd(usedToday)} used today` : undefined}
               value={p ? `${fmtUsd(p.dailyLimit)} a day` : prof.status === 'ready' ? 'Pick a name first' : undefined} loading={prof.status === 'loading'} onPress={go('/stash')} />
-            <SettingRow art={ART.breakMoon} label="Take a break" sub={onBreak ? 'No clashes or Royales until it ends' : '1, 7 or 30 days off games'}
-              value={p ? (onBreak ? `Until ${fmtWhen(p.breakUntil)}` : 'Off') : undefined} loading={prof.status === 'loading'} onPress={go('/stash')} />
+            <SettingRow art={ART.breakMoon} label="Take a break" value={p ? (onBreak ? `Until ${fmtWhen(p.breakUntil)}` : 'Off') : undefined} loading={prof.status === 'loading'} onPress={go('/stash')} />
           </Group>
 
           <Group title="Social">
-            <SettingRow first art={ART.chat} label="Messages and requests" sub="Direct messages, follow requests, notifications" onPress={go('/chats')} />
-            <SettingRow art={ART.invite} label="Profile and privacy" sub="Picture, bio, link, private account" onPress={go('/edit-profile')} />
-            <SettingRow art={PACKS[0].cover} label="Sticker packs" sub={`${PACKS.length} packs, ${PACKS.reduce((n, p) => n + p.stickers.length, 0)} stickers in every chat`} onPress={go('/stickers')} />
+            <SettingRow first art={ART.chat} label="Messages" onPress={go('/chats')} />
+            <SettingRow art={ART.invite} label="Profile and privacy" onPress={go('/edit-profile')} />
+            <SettingRow art={PACKS[0].cover} label="Sticker packs" value={`${PACKS.length} packs`} onPress={go('/stickers')} />
           </Group>
 
           <Group title="Squads">
             <SettingRow first art={ART.clubhouse} label="Your squads" value={n === null ? undefined : n ? `${n} squad${n === 1 ? '' : 's'}` : 'None yet'} loading={squads.status === 'loading'} onPress={go('/clans')} />
-            <SettingRow art={ART.crestCreate} label="Squad leaderboard" sub="Top squads, or start your own" onPress={go('/squads/discover')} />
+            <SettingRow art={ART.crestCreate} label="Squad leaderboard" onPress={go('/squads/discover')} />
           </Group>
 
           <Group title="Help">
             <TourTarget id="set-replay">
-              <SettingRow first art={TOUR_BOT} label="Take the tour again" sub="A quick look at every screen and game" onPress={() => void replayTour()} />
+              <SettingRow first art={TOUR_BOT} label="Replay tour" onPress={() => void replayTour()} />
             </TourTarget>
-            <SettingRow art={ART.onboarding} label="How Clashy works" sub="Clash, Royale, squads, the Stash, the Cup" onPress={go('/help')} />
-            <SettingRow art={ART.spend} label="Fees" sub="One small cut of each pot, network fees on us" onPress={go('/help?topic=fees')} />
-            <SettingRow art={ART.goal} label="Responsible play" sub="Limits, breaks and playing within your means" onPress={go('/help?topic=safe')} />
+            <SettingRow art={ART.onboarding} label="How Clashy works" onPress={go('/help')} />
+            <SettingRow art={ART.spend} label="Fees" onPress={go('/help?topic=fees')} />
+            <SettingRow art={ART.goal} label="Responsible play" onPress={go('/help?topic=safe')} />
           </Group>
 
-          <Group title="Account" foot="Your money stays in your own wallet. Clashy never sees your key.">
+          <Group title="Account">
             <SettingRow first art={ART.coinsPile} label="Wallet address" sub={wallet.signer?.kind === 'privy' ? wallet.signer.label : wallet.signer?.label} value={copied ? 'Copied' : short(key!)} onPress={copy} />
-            <SettingRow art={ART.logoSOL} logo label="View on Solana Explorer" sub="Every clash, chest and payout is public" onPress={explorer} />
-            {wallet.exportKey ? <SettingRow art={ART.limits} label="Export your key" sub="Opens in Privy's secure window" onPress={wallet.exportKey} /> : null}
+            <SettingRow art={ART.logoSOL} logo label="Solana Explorer" onPress={explorer} />
+            {wallet.exportKey ? <SettingRow art={ART.limits} label="Export key" onPress={wallet.exportKey} /> : null}
             {wallet.logout ? <SettingRow label="Sign out" danger onPress={wallet.logout} /> : null}
           </Group>
           {errs.map((e, i) => <ErrorLine key={i} msg={e.error} onRetry={e.reload} />)}
@@ -204,15 +203,15 @@ export default function Settings() {
       )}
 
       {/* signed in or out: the legal pages are always one tap away */}
-      <Group title="Legal" foot="Drafts for the public beta, to be reviewed by a lawyer before any real-money play.">
-        <SettingRow first label="Terms" sub="Practice money, the 18+ rule, playing fair" onPress={go('/legal/terms')} />
-        <SettingRow label="Privacy" sub="What we keep, where it lives, who sees it" onPress={go('/legal/privacy')} />
-        <SettingRow label="Responsible play" sub="Keeping it a game, and where to get help" onPress={go('/legal/responsible')} />
+      <Group title="Legal" foot="Beta drafts">
+        <SettingRow first label="Terms" onPress={go('/legal/terms')} />
+        <SettingRow label="Privacy" onPress={go('/legal/privacy')} />
+        <SettingRow label="Responsible play" onPress={go('/legal/responsible')} />
       </Group>
 
       <View style={{ alignItems: 'center', marginTop: 30, gap: 4 }}>
         <Txt v="label" color={C.dim} style={{ ...FONT.semi, fontSize: 13 }}>Clashy {VERSION}</Txt>
-        <Txt v="small" color={C.dim} style={{ fontSize: 11.5 }}>{IS_LOCAL_NET ? 'Test network · test USDC' : 'Solana · USDC'} · network fees paid by Clashy</Txt>
+        <Txt v="small" color={C.dim} style={{ fontSize: 11.5 }}>{IS_LOCAL_NET ? 'Test network' : 'Solana · USDC'}</Txt>
       </View>
       </TourScroll>
     </ScrollView>

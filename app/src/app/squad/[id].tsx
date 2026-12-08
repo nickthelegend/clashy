@@ -72,7 +72,7 @@ async function readSquadPage(key: PublicKey): Promise<SquadPage | null> {
 /** join_clan needs the player account; make it first if this wallet has none (sponsored). Same as Discover. */
 async function ensurePlayer(chain: Chain) {
   const { me, progs, sponsor, onBase } = chain;
-  if (!me || !progs || !sponsor) throw new Error("Clashy's payment relay is offline, so nothing can be sent right now. Try again in a minute.");
+  if (!me || !progs || !sponsor) throw new Error("Sending is offline right now.");
   if (!(await base.getAccountInfo(P.player(me)))) await onBase('Create player account', () => progs.base.methods.initPlayer().accountsPartial({ owner: me, payer: sponsor }).rpc());
   return { me, progs, sponsor };
 }
@@ -158,9 +158,9 @@ export default function SquadPublic() {
         {top}
         <View style={{ marginTop: 18 }}>
           {squad.status === 'error' && key ? (
-            <Pending art={ART.offline} title="Can't load this squad" body={squad.error} action="Try again" onAction={squad.reload} />
+            <Pending art={ART.offline} title="Can't load this squad" body="" action="Try again" onAction={squad.reload} />
           ) : (
-            <Pending art={ART.emptySearch} title={key ? 'Squad not found' : "That isn't a squad link"} body={key ? 'No squad lives at this address. It may have been typed wrong.' : 'The link is missing or broken.'} action="Discover squads" onAction={() => router.replace('/squads/discover' as Href)} />
+            <Pending art={ART.emptySearch} title={key ? 'Squad not found' : 'Not a squad link'} body="" action="Discover squads" onAction={() => router.replace('/squads/discover' as Href)} />
           )}
         </View>
       </ScrollView>
@@ -213,16 +213,16 @@ export default function SquadPublic() {
             {/* numbers */}
             <TourTarget id="squad-stats" style={{ marginTop: 10 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Stat k="Squad P&L" v={pnl === null ? '…' : fmtPnl(pnl)} color={pnl === null ? C.muted : pnlColor(pnl, C.up, C.down, C.ink)} sub={priced ? 'Chest trades + members’ stocks' : 'Some prices still loading'} />
-              <Stat k="Chest" v={`$${s.chest.toFixed(2)}`} sub="Shared USDC" />
-              <Stat k="Members" v={String(s.memberCount)} sub={`Level ${s.level}`} />
+              <Stat k="Squad P&L" v={pnl === null ? '…' : fmtPnl(pnl)} color={pnl === null ? C.muted : pnlColor(pnl, C.up, C.down, C.ink)} sub={priced ? undefined : 'Prices loading'} />
+              <Stat k="Chest" v={`$${s.chest.toFixed(2)}`} />
+              <Stat k="Members" v={String(s.memberCount)} />
               <Stat k="War record" v={`${s.wins}W ${s.losses}L`} sub={s.wins + s.losses ? `${Math.round((s.wins / (s.wins + s.losses)) * 100)}% won` : 'No wars yet'} />
             </View>
             </TourTarget>
-            {stocks.status === 'error' ? <ErrorLine msg={stocks.error} onRetry={stocks.reload} /> : null}
+            {stocks.status === 'error' ? <ErrorLine msg="Prices are offline right now." onRetry={stocks.reload} /> : null}
 
             {/* wars */}
-            <Head title="Squad wars" right={s.wins + s.losses ? `${s.wins + s.losses} fought` : undefined} />
+            <Head title="Wars" right={s.wins + s.losses ? `${s.wins + s.losses} fought` : undefined} />
             <TourTarget id="squad-wars">
             {liveWar ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 14, backgroundColor: 'rgba(240,70,140,0.10)', borderWidth: 1, borderColor: 'rgba(240,70,140,0.4)', marginBottom: 8 }}>
@@ -248,7 +248,7 @@ export default function SquadPublic() {
             )) : !liveWar ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 14, backgroundColor: '#0E0E12' }}>
                 <Image source={ART.tileWar} style={{ width: 44, height: 44 }} contentFit="contain" />
-                <Txt v="small" style={{ flex: 1, lineHeight: 18 }}>No wars fought yet. The captain can challenge another squad, chest against chest.</Txt>
+                <Txt v="small" style={{ flex: 1, lineHeight: 18 }}>No wars yet</Txt>
               </View>
             ) : null}
             </TourTarget>
@@ -292,7 +292,7 @@ export default function SquadPublic() {
                   {msgs.length === 0 ? (
                     <Row style={{ gap: 12 }}>
                       <Image source={ART.emptyChats} style={{ width: 44, height: 44 }} contentFit="contain" />
-                      <Txt v="small" style={{ flex: 1 }}>Quiet so far. Nobody has said gm yet.</Txt>
+                      <Txt v="small" style={{ flex: 1 }}>No messages yet</Txt>
                     </Row>
                   ) : msgs.map((m) => (
                     <Row key={m.i} style={{ gap: 10, alignItems: 'flex-start' }}>
@@ -302,17 +302,17 @@ export default function SquadPublic() {
                           <Txt v="label" lines={1} color={m.author.equals(s.captain) ? GOLD : C.ink} style={{ fontSize: 13.5, flexShrink: 1 }}>{nameOf(m.author)}</Txt>
                           <Txt v="small" color={C.dim} style={{ fontSize: 11 }}>{ago(m.ts)}</Txt>
                         </Row>
-                        <Txt v="body" lines={2} color="#C9C9D1" style={{ fontSize: 14, lineHeight: 19, marginTop: 1 }}>{m.kind === 1 ? 'Posted a clash challenge' : previewText(m.text)}</Txt>
+                        <Txt v="body" lines={2} color="#C9C9D1" style={{ fontSize: 14, lineHeight: 19, marginTop: 1 }}>{m.kind === 1 ? 'Clash challenge' : previewText(m.text)}</Txt>
                       </View>
                     </Row>
                   ))}
                   {isMember ? (
                     <Btn title="Open chat" kind="ghost" h={44} onPress={() => router.push({ pathname: '/clan-chat', params: { clan: s.key.toBase58(), ch: '0' } } as unknown as Href)} />
-                  ) : <Txt v="small" style={{ textAlign: 'center', fontSize: 12 }}>Join the squad to chat</Txt>}
+                  ) : <Txt v="small" style={{ textAlign: 'center', fontSize: 12 }}>Members only</Txt>}
                 </View>
               </>
-            ) : chat.status === 'error' ? <ErrorLine msg={chat.error} onRetry={chat.reload} /> : null}
-            {squad.status === 'error' ? <ErrorLine msg={squad.error} onRetry={squad.reload} /> : null}
+            ) : chat.status === 'error' ? <ErrorLine msg="Chat is offline right now." onRetry={chat.reload} /> : null}
+            {squad.status === 'error' ? <ErrorLine msg="Squad is offline right now." onRetry={squad.reload} /> : null}
           </>
         )}
         </TourScroll>
@@ -327,7 +327,7 @@ export default function SquadPublic() {
             {isMember
               ? <TourTarget id="squad-open"><Btn title="Open squad" h={56} onPress={() => openSquad(s.key)} /></TourTarget>
               : <TourTarget id="squad-join"><Btn title={busy ? 'Joining…' : me ? 'Join squad' : 'Sign in to join'} kind="white" h={56} disabled={busy} onPress={join} /></TourTarget>}
-            {!isMember ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6, fontSize: 11.5 }}>Free to join · be in as many squads as you like</Txt> : null}
+            {!isMember ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6, fontSize: 11.5 }}>Free to join</Txt> : null}
           </View>
         </View>
       ) : null}

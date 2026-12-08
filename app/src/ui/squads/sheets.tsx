@@ -32,7 +32,7 @@ function useAction() {
 /** join_clan and create_clan need the player account; make it first if this wallet has none (sponsored). */
 async function ensurePlayer(chain: Chain) {
   const { me, progs, sponsor, onBase } = chain;
-  if (!me || !progs || !sponsor) throw new Error("Clashy's payment relay is offline, so nothing can be sent right now. Try again in a minute.");
+  if (!me || !progs || !sponsor) throw new Error("Sending is offline right now.");
   if (!(await base.getAccountInfo(P.player(me)))) await onBase('Create player account', () => progs.base.methods.initPlayer().accountsPartial({ owner: me, payer: sponsor }).rpc());
   return { me, progs, sponsor };
 }
@@ -48,8 +48,8 @@ export function CreateSquadSheet({ open, onClose, chain, onCreated }: { open: bo
   const bytes = new TextEncoder().encode(name.trim()).length;
   const create = () => a.run(async () => {
     const n = name.trim();
-    if (!n) throw new Error('Give your squad a name');
-    if (bytes > 24) throw new Error('Squad names are at most 24 bytes');
+    if (!n) throw new Error('Name your squad');
+    if (bytes > 24) throw new Error('24 bytes max');
     const clan = P.clan(n);
     if (await base.getAccountInfo(clan)) throw new Error(`“${n}” is taken on chain`);
     const { me, progs, sponsor } = await ensurePlayer(chain);
@@ -65,7 +65,7 @@ export function CreateSquadSheet({ open, onClose, chain, onCreated }: { open: bo
         <View style={{ width: 92, height: 92, borderRadius: 28, backgroundColor: CARD, alignItems: 'center', justifyContent: 'center' }}>
           <Image source={CRESTS[crest]} style={{ width: 80, height: 80 }} contentFit="contain" />
         </View>
-        <Txt v="small" style={{ marginTop: 8, textAlign: 'center' }}>You're the captain. A shared USDC chest, two chat channels and squad wars.</Txt>
+        <Txt v="small" style={{ marginTop: 8, textAlign: 'center' }}>You're the captain</Txt>
       </View>
       <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1, marginBottom: 6 }}>Name</Txt>
       <View style={{ height: 52, borderRadius: 16, backgroundColor: '#1C1C23', borderWidth: 1, borderColor: name ? C.brand : 'transparent', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 }}>
@@ -73,10 +73,10 @@ export function CreateSquadSheet({ open, onClose, chain, onCreated }: { open: bo
           onSubmitEditing={create} style={{ flex: 1, color: C.ink, ...FONT.semi, fontSize: 16, height: 50 }} />
         <Txt v="small" color={bytes > 24 ? C.down : C.dim} style={{ fontVariant: ['tabular-nums'] }}>{bytes}/24</Txt>
       </View>
-      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1, marginTop: 16, marginBottom: 8 }}>Crest</Txt>
+      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1, marginTop: 16, marginBottom: 8 }}>Logo</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {CRESTS.map((src, i) => (
-          <Pressable key={i} onPress={() => setCrest(i)} accessibilityLabel={`Crest ${i + 1}`}
+          <Pressable key={i} onPress={() => setCrest(i)} accessibilityLabel={`Logo ${i + 1}`}
             style={{ width: cell, height: cell, borderRadius: 18, backgroundColor: crest === i ? '#221F33' : '#1C1C23', borderWidth: 2, borderColor: crest === i ? C.brand : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
             <Image source={src} style={{ width: cell - 16, height: cell - 16 }} contentFit="contain" />
             {crest === i ? <View style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.onBrand} style={{ fontSize: 11, ...FONT.bold }}>✓</Txt></View> : null}
@@ -84,8 +84,7 @@ export function CreateSquadSheet({ open, onClose, chain, onCreated }: { open: bo
         ))}
       </View>
       {a.err ? <ErrorLine msg={a.err} /> : null}
-      <Btn title={a.busy ? 'Creating on chain…' : 'Create squad'} h={54} style={{ marginTop: 16 }} disabled={a.busy || !name.trim() || bytes > 24} onPress={create} />
-      <Txt v="small" style={{ textAlign: 'center', marginTop: 8, fontSize: 11.5 }}>Free: Clashy's relay pays the fee and rent.</Txt>
+      <Btn title={a.busy ? 'Creating…' : 'Create squad'} h={54} style={{ marginTop: 16 }} disabled={a.busy || !name.trim() || bytes > 24} onPress={create} />
     </Sheet>
   );
 }
@@ -136,7 +135,7 @@ export function SquadSheet({ squad, rank, mine, profiles, chain, onClose, onOpen
             <Stat k="Wars" v={`${s.wins}W ${s.losses}L`} />
           </Row>
           <Txt v="small" style={{ marginTop: 8, fontSize: 11.5, lineHeight: 16 }}>
-            P&L = chest trades {fmtPnl(s.scorePnl)} + members' stocks {fmtPnl(s.stocksPnl)}{s.priced ? '' : ' (some prices still loading)'}, read from chain.
+            Chest {fmtPnl(s.scorePnl)} · stocks {fmtPnl(s.stocksPnl)}{s.priced ? '' : ' · prices loading'}
           </Txt>
           <Row style={{ gap: 12, marginTop: 14, backgroundColor: '#1C1C23', borderRadius: 16, padding: 12 }}>
             <MemberStack profiles={s.wallets.map((w) => profiles.get(w.toBase58()))} total={s.wallets.length} size={30} />
@@ -145,8 +144,8 @@ export function SquadSheet({ squad, rank, mine, profiles, chain, onClose, onOpen
           {a.err ? <ErrorLine msg={a.err} /> : null}
           {mine
             ? <Btn title="Open squad" h={56} style={{ marginTop: 14 }} onPress={() => onOpen(s.key)} />
-            : <Btn title={a.busy ? 'Joining on chain…' : chain.me ? 'Join squad' : 'Sign in to join'} kind="white" h={56} style={{ marginTop: 14 }} disabled={a.busy} onPress={join} />}
-          {!mine ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8, fontSize: 11.5 }}>Free to join · you can be in as many squads as you like</Txt> : null}
+            : <Btn title={a.busy ? 'Joining…' : chain.me ? 'Join squad' : 'Sign in to join'} kind="white" h={56} style={{ marginTop: 14 }} disabled={a.busy} onPress={join} />}
+          {!mine ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8, fontSize: 11.5 }}>Free to join</Txt> : null}
           <View style={{ height: 4 }} />
         </View>
       ) : <View />}

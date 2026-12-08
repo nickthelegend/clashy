@@ -124,7 +124,7 @@ export default function Bracket({ g }: { g: GameApi }) {
     return (
       <View style={{ gap: 14 }}>
         <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-          <Txt v="small" style={{ flex: 1 }}>Call every match. Winner: the bigger move at the bell.</Txt>
+          <Txt v="small" style={{ flex: 1 }}>Bigger move at the bell wins</Txt>
           <Pill label="Roll again" onPress={reroll} />
         </Row>
         <TourTarget id="g-pick">
@@ -157,7 +157,7 @@ export default function Bracket({ g }: { g: GameApi }) {
             ))}
           </View>
         </TourTarget>
-        <Note center>Clashy Bot fills a random bracket. More right calls: 2×.</Note>
+        <Note center>Beat the bot's bracket: 2×</Note>
         {g.stakeRow}
         <TourTarget id="g-go">
           <Go title="Lock in my bracket" sub={called === matches ? `${def.secs} s to the bell` : `${called} of ${matches} called`} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={called < matches || g.busy} />

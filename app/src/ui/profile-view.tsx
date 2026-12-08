@@ -22,7 +22,7 @@ import { MarketCallCard } from './market-call';
 import { callTarget } from '@/chain/calls';
 import { Back, Chat as ChatI, Gear, Heart, Reply, Share, Swords, WalletI } from './icons';
 import { useWallet } from '@/chain/wallet';
-import { social, useSocialProfile, type FollowState } from '@/chain/social-api';
+import { social, useSocialProfile, type FollowState, type SocialError } from '@/chain/social-api';
 import { ART, BADGES, Bone, Btn, ChangePill, Chips, ErrorLine, Money, Pending, RANKS, Row, SkeletonRows, Txt, rankFor } from './kit';
 import { Sheet } from './sheet';
 import { useDeskColumn } from './layout';
@@ -96,11 +96,11 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
     'giant-slayer': !!top && history.some((d) => d.won && d.rival.equals(top)),
   };
   const how: Record<string, string> = {
-    top10: 'Reach the top 10 on the leaderboard', streak: 'Win 9 clashes in a row', 500: 'Play 500 clashes', captain: 'Captain a squad',
-    'first-ko': 'Win a clash by knockout', 'giant-slayer': 'Beat the #1 player',
+    top10: 'Reach the top 10', streak: 'Win 9 clashes in a row', 500: 'Play 500 clashes', captain: 'Captain a squad',
+    'first-ko': 'Win by knockout', 'giant-slayer': 'Beat the #1 player',
   };
   const progress: Record<string, string> = {
-    top10: place >= 0 ? `#${place + 1} now · reach the top 10` : how.top10,
+    top10: place >= 0 ? `#${place + 1} now` : how.top10,
     streak: `Best run ${r?.bestStreak ?? 0} / 9 wins`,
     500: `${games} / 500 clashes`,
   };
@@ -118,7 +118,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
         const nav = globalThis.navigator as Navigator | undefined;
         if (nav?.share) { await nav.share({ title: `${handle} on Clashy`, text: msg, url }); return; }
         if (nav?.clipboard && url) { await nav.clipboard.writeText(url); setToast('Profile link copied'); return; }
-        setToast('Sharing is not available in this browser');
+        setToast("Can't share here");
         return;
       }
       await RNShare.share({ message: url ? `${msg} ${url}` : msg });
@@ -185,7 +185,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
           <Btn title="Pick your name" style={{ marginTop: 12 }} onPress={() => router.push('/welcome')} />
         ) : null}
         {toast ? <Txt v="small" color={C.brandSoft} style={{ marginTop: 8 }}>{toast}</Txt> : null}
-        {readErr ? <ErrorLine msg={readErr.error} /> : null}
+        {readErr ? <ErrorLine msg="Profile is offline right now." /> : null}
       </View>
 
       {/* ---------- track record ---------- */}
@@ -205,11 +205,11 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
           {duels.status === 'loading' || (port.status === 'loading') ? (
             <View style={{ height: 170, padding: 14, justifyContent: 'flex-end' }}><Bone w="100%" h={120} r={12} /></View>
           ) : duels.status === 'error' ? (
-            <View style={{ height: 170, padding: 14, justifyContent: 'center' }}><ErrorLine msg={duels.error} /></View>
+            <View style={{ height: 170, padding: 14, justifyContent: 'center' }}><ErrorLine msg="Clashes are offline right now." /></View>
           ) : series.length ? (
             <PnlChart points={series} h={170} />
           ) : (
-            <EmptyChart isMe={isMe} />
+            <EmptyChart />
           )}
           <Row style={{ paddingHorizontal: 10, marginTop: 6, justifyContent: 'space-between' }}>
             <Chips<Range> value={range} onChange={setRange} items={[{ key: '24h', label: '24h' }, { key: '7d', label: '7d' }, { key: '30d', label: '30d' }, { key: 'all', label: 'All' }]} />
@@ -265,8 +265,8 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
       </TourTarget>
       <View style={{ marginTop: 12 }}>
         {tab === 'positions' ? (
-          port.status === 'loading' ? <SkeletonRows n={3} square /> : port.status === 'error' ? <ErrorLine msg={port.error} /> : positions.length === 0 ? (
-            <Pending art={ART.stash} title="No positions yet" body={isMe ? 'Buy a real stock from your Stash, from $5. Your positions show here and on your calls.' : `${handle} has not bought a stock yet.`}
+          port.status === 'loading' ? <SkeletonRows n={3} square /> : port.status === 'error' ? <ErrorLine msg="Positions are offline right now." /> : positions.length === 0 ? (
+            <Pending art={ART.stash} title="No positions yet" body=""
               action={isMe ? 'Open Stash' : undefined} onAction={() => router.push('/stash' as never)} />
           ) : (
             <>
@@ -291,17 +291,17 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
                   </Row>
                 );
               })}
-              <Txt v="small" style={{ marginTop: 10 }}>{fmtUsd(stockValue)} at live prices · open P&amp;L <Txt v="small" color={tone(openStockPnl)}>{signed(openStockPnl)}</Txt></Txt>
+              <Txt v="small" style={{ marginTop: 10 }}>{fmtUsd(stockValue)} · open P&amp;L <Txt v="small" color={tone(openStockPnl)}>{signed(openStockPnl)}</Txt></Txt>
             </>
           )
         ) : tab === 'calls' ? (
-          posts.status === 'loading' ? <SkeletonRows n={2} /> : posts.status === 'error' ? <ErrorLine msg={posts.error} /> : posts.data.length === 0 ? (
-            <Pending art={ART.megaphone} title="No calls yet" body={isMe ? 'Post a call on a stock you hold: your real position rides along with it.' : `${handle} has not posted a call yet.`}
+          posts.status === 'loading' ? <SkeletonRows n={2} /> : posts.status === 'error' ? <ErrorLine msg="Calls are offline right now." /> : posts.data.length === 0 ? (
+            <Pending art={ART.megaphone} title="No calls yet" body=""
               action={isMe ? 'Post a call' : undefined} onAction={() => router.push('/')} />
           ) : posts.data.map((post) => <CallCard key={post.seq} post={post} positions={positions} prices={px} duels={history} owner={owner} />)
         ) : tab === 'clashes' ? (
-          duels.status === 'loading' ? <SkeletonRows n={3} /> : duels.status === 'error' ? <ErrorLine msg={duels.error} /> : history.length === 0 ? (
-            <Pending art={ART.duels} title="No clashes yet" body={isMe ? 'Open or join a clash. Every settled one lands here with what you won or lost.' : `${handle} has not settled a clash yet.`}
+          duels.status === 'loading' ? <SkeletonRows n={3} /> : duels.status === 'error' ? <ErrorLine msg="Clashes are offline right now." /> : history.length === 0 ? (
+            <Pending art={ART.duels} title="No clashes yet" body=""
               action={isMe ? 'Start a clash' : undefined} onAction={() => router.push('/clash' as never)} />
           ) : history.map((d) => <ClashRow key={d.key.toBase58()} d={d} rival={pmap.get(d.rival.toBase58())} />)
         ) : (
@@ -372,7 +372,7 @@ function Stat({ value, label }: { value: string | null; label: string }) {
   );
 }
 
-function EmptyChart({ isMe }: { isMe: boolean }) {
+function EmptyChart() {
   return (
     <View style={{ height: 170, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 }}>
       <Svg width="100%" height={40} style={{ position: 'absolute', top: 90 }}>
@@ -380,7 +380,6 @@ function EmptyChart({ isMe }: { isMe: boolean }) {
       </Svg>
       <Image source={ART.duels} style={{ width: 70, height: 70 }} contentFit="contain" />
       <Txt v="h2" style={{ marginTop: 4, fontSize: 15 }}>No track record yet</Txt>
-      <Txt v="small" style={{ textAlign: 'center', marginTop: 2 }}>{isMe ? 'Settle a clash or buy a stock and your P&L line starts here.' : 'This line starts with their first settled clash.'}</Txt>
     </View>
   );
 }
@@ -479,7 +478,7 @@ function CallCard({ post, positions, prices, duels, owner }: { post: Post; posit
           <Image source={ART.tileDuel} style={{ width: 40, height: 40 }} contentFit="contain" />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Txt v="label" lines={1}>Clash on {COIN_SYMBOLS[duel.coin] ?? '?'}</Txt>
-            <Txt v="small" lines={1}>{duel.won === null ? 'Dead heat' : duel.won ? 'Won' : 'Lost'} · settled on Solana</Txt>
+            <Txt v="small" lines={1}>{duel.won === null ? 'Dead heat' : duel.won ? 'Won' : 'Lost'}</Txt>
           </View>
           <Txt v="label" color={duel.won === null ? C.muted : duel.won ? C.up : C.down}>{duel.won === null ? '±$0.00' : signed(duelPnl(duel))}</Txt>
         </Row>
@@ -498,13 +497,13 @@ function FollowPill({ owner, soc }: { owner: string; soc: ReturnType<typeof useS
     if (!wallet.signer) { wallet.login?.(); return; }
     setBusy(true); setErr(undefined);
     try { await social(wallet.signer, `/v1/follow/${owner}`, { method: state === 'none' ? 'POST' : 'DELETE' }); Haptics.selectionAsync(); soc.reload(); }
-    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    catch (e) { setErr((e as SocialError)?.status ? (e as Error).message : 'Offline right now'); } finally { setBusy(false); }
   };
   return (
     <View>
       <Pill title={busy ? '…' : state === 'accepted' ? 'Following' : state === 'pending' ? 'Requested' : soc.data?.you?.followsYou ? 'Follow back' : 'Follow'}
         kind={state === 'none' ? 'brand' : 'white'} onPress={go} disabled={busy || (!!wallet.signer && !soc.data && !soc.error)} />
-      {err || (soc.error && !soc.data) ? <Txt v="small" color={C.down} lines={2} style={{ fontSize: 11, maxWidth: 160, marginTop: 2 }}>{err ?? soc.error}</Txt> : null}
+      {err || (soc.error && !soc.data) ? <Txt v="small" color={C.down} lines={2} style={{ fontSize: 11, maxWidth: 160, marginTop: 2 }}>{err ?? 'Offline right now'}</Txt> : null}
     </View>
   );
 }
@@ -527,9 +526,6 @@ export function ProfileSignedOut({ onSignIn, error, loading }: { onSignIn?: () =
         </View>
       </View>
       <Txt v="title" style={{ ...FONT.display, fontSize: 30, marginTop: 14, lineHeight: 36 }}>Your track record</Txt>
-      <Txt v="body" color={C.muted} style={{ marginTop: 6, lineHeight: 20 }}>
-        Sign in to get your Clashy wallet. Every clash you settle, every stock you buy and every call you post builds your profile, on chain.
-      </Txt>
       {loading ? <Bone w="100%" h={52} r={16} style={{ marginTop: 18 }} /> : error ? <ErrorLine msg={error} /> : (
         <TourTarget id="you-signin" style={{ marginTop: 18 }}><Btn title="Sign in" onPress={onSignIn} h={52} /></TourTarget>
       )}

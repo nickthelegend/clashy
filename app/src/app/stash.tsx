@@ -152,7 +152,6 @@ export default function StashScreen() {
       {!me || hasProfile === false ? (
         <Card style={{ padding: 16 }}>
           <Txt v="label">{wallet.status === 'out' ? 'Sign in to open your Stash' : 'Pick your name on Home first'}</Txt>
-          <Txt v="small" style={{ marginTop: 4 }}>Your Stash is a savings jar on Solana that only you can open: round-ups, a slice of your wins, and real stocks.</Txt>
           <Btn title={wallet.status === 'out' ? 'Sign in' : 'Go to Home'} kind="white" style={{ marginTop: 12 }} onPress={() => (wallet.status === 'out' ? wallet.login?.() : router.replace('/'))} />
         </Card>
       ) : (
@@ -206,7 +205,7 @@ export default function StashScreen() {
                   <View style={{ height: 8, borderRadius: 4, backgroundColor: '#1D2B21', overflow: 'hidden', marginTop: 8 }}><View style={{ width: `${pct * 100}%`, height: 8, backgroundColor: C.up, borderRadius: 4 }} /></View>
                   <Txt v="small" style={{ marginTop: 4 }}>{fmtUsd(s?.balance ?? 0)} of {fmtUsd(goal)} · {Math.round(pct * 100)}%</Txt>
                 </>
-              ) : <Txt v="small">A phone, a trip, a rainy day. Watch it fill up.</Txt>}
+              ) : null}
             </View>
             <Txt v="label" color={C.muted}>›</Txt>
           </Pressable>
@@ -215,7 +214,6 @@ export default function StashScreen() {
           {/* stocks */}
           <Row style={{ justifyContent: 'space-between', marginTop: 28, marginBottom: 4 }}>
             <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink }}>Stocks</Text>
-            <Txt v="small">Real shares · via Orca</Txt>
           </Row>
           {STOCKS.map((st) => {
             const pos = port.status === 'ready' ? port.data.find((x) => x.stock.symbol === st.symbol) : undefined;
@@ -246,16 +244,15 @@ export default function StashScreen() {
           })}
 
           {/* automatic saving and your limits */}
-          <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 28, marginBottom: 10 }}>On autopilot</Text>
+          <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 28, marginBottom: 10 }}>Autopilot</Text>
           <TourTarget id="stash-autopilot">
           <View style={{ backgroundColor: C.s1, borderRadius: 22, overflow: 'hidden' }}>
             <SetRow art={ART.roundup} title="Round-ups" value={(prof?.roundupStep ?? 0) > 0 ? `To next $${prof!.roundupStep}` : 'Off'} onPress={() => setPanel('roundup')} />
             <SetRow art={ART.spend} title="Pay someone" value="Rounds up" onPress={() => setPanel('pay')} />
-            <SetRow art={ART.gift} title="Save from wins" value={(prof?.saveBps ?? 0) > 0 ? `${prof!.saveBps / 100}% of each win` : 'Off'} onPress={() => setPanel('wins')} />
+            <SetRow art={ART.gift} title="Save from wins" value={(prof?.saveBps ?? 0) > 0 ? `${prof!.saveBps / 100}%` : 'Off'} onPress={() => setPanel('wins')} />
           </View>
           </TourTarget>
-          <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 28, marginBottom: 4 }}>Your limits</Text>
-          <Txt v="small" style={{ marginBottom: 10 }}>Set by you, enforced by the Clashy program on every stake. No app can go past them, ours included.</Txt>
+          <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 28, marginBottom: 10 }}>Your limits</Text>
           <TourTarget id="stash-limits">
           <View style={{ backgroundColor: C.s1, borderRadius: 22, overflow: 'hidden' }}>
             <SetRow art={ART.limits} title="Daily stake limit" value={prof ? `${fmtUsd(prof.dailyLimit)} · ${fmtUsd(stakedToday)} used` : '…'} onPress={() => setPanel('limit')} />
@@ -265,14 +262,14 @@ export default function StashScreen() {
         </>
       )}
       <AmountSheet open={amt?.kind === 'add'} onClose={() => setAmt(null)} title="Add to your Stash" sub={`From your wallet · ${(bal ?? 0).toFixed(2)} USDC`} max={bal ?? 0} presets={[5, 10, 25]}
-        confirm={(n) => `Save $${n.toFixed(2)}`} success="Saved to your Stash" successSub="It can't be staked. Take it out any time."
+        confirm={(n) => `Save $${n.toFixed(2)}`} success="Saved to your Stash"
         onConfirm={async (n) => { await onBase(`Save ${n} USDC`, () => progs!.base.methods.stashSave(new BN(Math.round(n * USDC)), 0).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).rpc()); after(); }} />
-      <AmountSheet open={amt?.kind === 'out'} onClose={() => setAmt(null)} title="Take out" sub={`To your wallet · ${(s?.balance ?? 0).toFixed(2)} USDC in the Stash`} max={s?.balance ?? 0} presets={[5, 10]}
-        confirm={(n) => `Take out $${n.toFixed(2)}`} success="Back in your wallet" successSub="Your Stash is yours: no lockups, no fees."
+      <AmountSheet open={amt?.kind === 'out'} onClose={() => setAmt(null)} title="Take out" sub={`${(s?.balance ?? 0).toFixed(2)} USDC available`} max={s?.balance ?? 0} presets={[5, 10]}
+        confirm={(n) => `Take out $${n.toFixed(2)}`} success="Back in your wallet"
         onConfirm={async (n) => { await onBase(`Take ${n} USDC out`, () => progs!.base.methods.stashWithdraw(new BN(Math.round(n * USDC))).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).rpc()); after(); }} />
-      <AmountSheet open={amt?.kind === 'buy'} onClose={() => setAmt(null)} title={amt?.st ? `Buy ${amt.st.name}` : 'Buy'} sub={amt?.st ? `${amt.st.symbol} at ${px[amt.st.symbol] ? fmtUsd(px[amt.st.symbol]) : '…'} · from your Stash, topped up from your wallet` : undefined}
+      <AmountSheet open={amt?.kind === 'buy'} onClose={() => setAmt(null)} title={amt?.st ? `Buy ${amt.st.name}` : 'Buy'} sub={amt?.st ? `${amt.st.symbol} at ${px[amt.st.symbol] ? fmtUsd(px[amt.st.symbol]) : '…'}` : undefined}
         art={amt?.st ? <Image source={STOCK_ART[amt.st.symbol]} style={{ width: 80, height: 80 }} contentFit="contain" /> : undefined} min={1} max={(s?.balance ?? 0) + (bal ?? 0)} presets={[5, 10, 25]}
-        confirm={(n) => `Buy $${n.toFixed(2)} of ${amt?.st?.symbol ?? ''}`} success={`You own more ${amt?.st?.name ?? ''}`} successSub="Real tokenized shares, bought through Orca, now in your own wallet."
+        confirm={(n) => `Buy $${n.toFixed(2)} of ${amt?.st?.symbol ?? ''}`} success={`You own more ${amt?.st?.name ?? ''}`} successSub="In your wallet"
         onConfirm={async (n) => { if (amt?.st) { await buyNow(amt.st, n); after(); } }} />
       <Sheet open={panel === 'goal'} onClose={() => setPanel(null)} title={goal > 0 ? 'Change your goal' : 'Set a goal'}>
         <View style={{ alignItems: 'center', marginBottom: 12 }}><Image source={ART.goal} style={{ width: 86, height: 86 }} contentFit="contain" /></View>
@@ -283,24 +280,22 @@ export default function StashScreen() {
         <Btn title={busy === 'goal' ? 'Saving…' : 'Save goal'} style={{ marginTop: 14 }} disabled={!!busy || !goalAmt} onPress={async () => { await setGoal(); }} />
       </Sheet>
       <Sheet open={panel === 'roundup'} onClose={() => setPanel(null)} title="Round-ups">
-        <Txt v="small" style={{ marginBottom: 12 }}>Pay anyone from Clashy and the change up to the next step lands in your Stash, in the same transaction.</Txt>
-        {[0, 1, 5].map((n) => <Choice key={n} title={n === 0 ? 'Off' : `Round up to the next $${n}`} line={n === 0 ? 'Pay the exact amount' : `Pay $3.40 and $${(n - 3.4 % n).toFixed(2)} is saved`} on={(prof?.roundupStep ?? 0) === n} busy={busy === 'limits'} onPress={setControls({ roundup: n })} />)}
+        {[0, 1, 5].map((n) => <Choice key={n} title={n === 0 ? 'Off' : `Next $${n}`} line={n === 0 ? 'Exact amount' : `$3.40 → $${(n - 3.4 % n).toFixed(2)} saved`} on={(prof?.roundupStep ?? 0) === n} busy={busy === 'limits'} onPress={setControls({ roundup: n })} />)}
       </Sheet>
       <Sheet open={panel === 'wins'} onClose={() => setPanel(null)} title="Save from wins">
-        <Txt v="small" style={{ marginBottom: 12 }}>When you win a clash, this share of the payout goes straight to your Stash.</Txt>
-        {[0, 1000, 2500, 5000].map((b) => <Choice key={b} title={b === 0 ? 'Off' : `${b / 100}% of every win`} line={b === 0 ? 'Winnings stay in your wallet' : `Win $9.70 and $${(9.7 * b / 10_000).toFixed(2)} is saved`} on={(prof?.saveBps ?? 0) === b} busy={busy === 'limits'} onPress={setControls({ saveBps: b })} />)}
+        {[0, 1000, 2500, 5000].map((b) => <Choice key={b} title={b === 0 ? 'Off' : `${b / 100}% of wins`} line={b === 0 ? 'All to wallet' : `$9.70 win → $${(9.7 * b / 10_000).toFixed(2)} saved`} on={(prof?.saveBps ?? 0) === b} busy={busy === 'limits'} onPress={setControls({ saveBps: b })} />)}
       </Sheet>
       <Sheet open={panel === 'limit'} onClose={() => setPanel(null)} title="Daily stake limit">
-        <Txt v="small" style={{ marginBottom: 12 }}>The most you can put into games in a day. Lowering applies now; raising waits 24 hours.{prof?.pendingAt ? ` Raise to ${fmtUsd(prof.pendingLimit)} applies ${new Date(prof.pendingAt * 1000).toLocaleString()}.` : ''}</Txt>
+        {prof?.pendingAt ? <Txt v="small" style={{ marginBottom: 12 }}>{`${fmtUsd(prof.pendingLimit)} from ${new Date(prof.pendingAt * 1000).toLocaleString()}`}</Txt> : null}
         {[10, 25, 50, 100].map((n) => <Choice key={n} title={`$${n} a day`} line={prof && n < prof.dailyLimit ? 'Applies now' : prof && n > prof.dailyLimit ? 'Applies in 24 hours' : 'Your limit'} on={prof?.dailyLimit === n} busy={busy === 'limits'} onPress={setControls({ limit: n })} />)}
       </Sheet>
       <Sheet open={panel === 'break'} onClose={() => setPanel(null)} title="Take a break">
-        <Txt v="small" style={{ marginBottom: 12 }}>A break stops every stake until it ends, and it cannot be shortened. Saving and stocks stay open.</Txt>
+        <Txt v="small" style={{ marginBottom: 12 }}>Stops every stake. Can't be shortened.</Txt>
         {prof && prof.breakUntil > now ? <Txt v="label" color={C.up} style={{ marginBottom: 10 }}>On a break until {new Date(prof.breakUntil * 1000).toLocaleString()}</Txt> : null}
-        {[1, 7, 30].map((d) => <Choice key={d} title={`${d} day${d > 1 ? 's' : ''}`} line={`No clashes or Royales until ${new Date((now + d * 86_400) * 1000).toLocaleDateString()}`} on={false} busy={busy === 'break'} onPress={takeBreak(d)} />)}
+        {[1, 7, 30].map((d) => <Choice key={d} title={`${d} day${d > 1 ? 's' : ''}`} line={`Until ${new Date((now + d * 86_400) * 1000).toLocaleDateString()}`} on={false} busy={busy === 'break'} onPress={takeBreak(d)} />)}
       </Sheet>
       <Sheet open={panel === 'pay'} onClose={() => setPanel(null)} title="Pay someone">
-        <Txt v="small" style={{ marginBottom: 12 }}>Send USDC to any Solana address.{(prof?.roundupStep ?? 0) > 0 ? ` The change up to the next $${prof!.roundupStep} goes to your Stash.` : ' Turn on round-ups to save the change.'}</Txt>
+        <Txt v="small" style={{ marginBottom: 12 }}>{(prof?.roundupStep ?? 0) > 0 ? `Round-up to next $${prof!.roundupStep}` : 'Round-ups off'}</Txt>
         <TextInput value={payTo} onChangeText={setPayTo} placeholder="Solana address" placeholderTextColor={C.muted} autoCapitalize="none" autoCorrect={false} style={field} />
         <TextInput value={payAmt} onChangeText={setPayAmt} placeholder="Amount in USDC" placeholderTextColor={C.muted} keyboardType="decimal-pad" style={[field, { marginTop: 8 }]} />
         {err ? <ErrorLine msg={err} /> : null}
@@ -318,8 +313,7 @@ export default function StashScreen() {
                 <Txt v="small">{pos?.shares.toFixed(4)} {sell.symbol} · paid {fmtUsd(pos?.cost ?? 0)}</Txt>
               </View>
               {err ? <ErrorLine msg={err} /> : null}
-              <Btn title={busy === `sell${sell.symbol}` ? 'Selling…' : 'Sell all into the Stash'} kind="white" style={{ marginTop: 16 }} disabled={!!busy || !pos} onPress={async () => { if (pos) { await sellAll(sell, pos.shares)(); setSell(null); } }} />
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Sold through Orca at the pool price. The USDC lands in your Stash.</Txt>
+              <Btn title={busy === `sell${sell.symbol}` ? 'Selling…' : 'Sell to Stash'} kind="white" style={{ marginTop: 16 }} disabled={!!busy || !pos} onPress={async () => { if (pos) { await sellAll(sell, pos.shares)(); setSell(null); } }} />
             </>
           );
         })() : null}

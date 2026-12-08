@@ -21,7 +21,7 @@ import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain'
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { AmountSheet } from '@/ui/amount';
 import {
-  ArtCard, BigGo, CoinTile, DirPick, HeadAction, MemberRow, PastWar, Pills, PnlPill, PositionCard, RivalRow, SectionHead, SquadVersus, Stat, TradeCard, fmtLeft,
+  ArtCard, BigGo, CallSteps, CoinTile, DirPick, HeadAction, MemberRow, PastWar, Pills, PnlPill, PositionCard, RivalRow, SectionHead, SquadVersus, Stat, TradeCard, fmtLeft,
 } from '@/ui/chest';
 import { ClayLoop } from '@/ui/clay';
 import { WarScene } from '@/ui/lottie';
@@ -277,18 +277,16 @@ export default function OnchainClan() {
           <ArtCard art={<ClayLoop name="stash" size={110} style={{ borderRadius: 24 }} />} title="Setup required" body={chain.wallet.error ?? 'The wallet could not start on this device.'} />
         ) : status === 'out' ? (
           <><View style={{ padding: 16, gap: 8, backgroundColor: CARD, borderRadius: 20, marginBottom: 12 }}>
-            <Txt v="h2">Squad war</Txt>
-            <Txt>Two captains stake USDC from their squad chests. Members vote on trades. The squad with the higher return wins the pot.</Txt>
-            <Txt v="label">Live wars</Txt>
+            <Txt v="h2">Live wars</Txt>
             {publicWars.map(w => <Txt key={w.id}>{w.names} · {w.pot.toFixed(2)} USDC</Txt>)}
-            {!publicWars.length && !loadErr && <Txt v="small">No wars are live right now.</Txt>}
-          </View><ArtCard art={<ClayLoop name="clubhouse" size={150} style={{ borderRadius: 28 }} />} title="Sign in to see your squad" body="Your squad's chest, its trade votes and its wars live on Solana. Sign in with email or Google; every fee is on Clashy.">
+            {!publicWars.length && !loadErr && <Txt v="small">No live wars</Txt>}
+          </View><ArtCard art={<ClayLoop name="clubhouse" size={150} style={{ borderRadius: 28 }} />} title="Sign in to see your squad" body="">
             <Btn title="Sign in" kind="white" h={52} onPress={() => chain.wallet.login?.()} />
           </ArtCard></>
         ) : !mine ? (
           <ArtCard art={<ClayLoop name="clubhouse" size={150} style={{ borderRadius: 28 }} />}
-            title={wantClan ? "You're not in this squad" : 'No squad yet'}
-            body={wantClan ? 'Only members see the chest and vote on its trades. Find it in Discover and join to get a share.' : 'Join a squad to pool a chest with friends, vote on trades together and fight other squads.'}>
+            title={wantClan ? 'Members only' : 'No squad yet'}
+            body={wantClan ? 'Join it in Discover' : 'Pool a chest · call trades · war'}>
             <Btn title="Discover squads" h={52} onPress={() => router.push('/squads/discover' as Href)} />
           </ArtCard>
         ) : (
@@ -316,24 +314,24 @@ export default function OnchainClan() {
                   <Btn title="Add to chest" kind="white" h={52} style={{ flex: 1, borderRadius: 26 }} disabled={!!busy || warLocked} onPress={() => { setErr(undefined); setAmt('add'); }} />
                   <Btn title="Take out" kind="ghost" h={52} style={{ flex: 1, borderRadius: 26 }} disabled={!!busy || warLocked || mine.openVotes > 0 || myShares === 0} onPress={() => { setErr(undefined); setAmt('out'); }} />
                 </Row>
-                <Txt v="small" style={{ marginTop: 10, lineHeight: 17 }}>
-                  {warLocked ? 'At war: the chest is locked until the war settles.'
-                    : myShares === 0 ? 'Add to the chest to get a share and a vote. Shares pay out pro rata, so wins and losses are shared.'
-                    : mine.openVotes > 0 ? 'Take-outs wait until the open votes close. Your vote counts by your share.'
-                    : 'Your vote counts by your share. Take out any time no vote is open.'}
-                </Txt>
+                {warLocked || myShares === 0 || mine.openVotes > 0 ? (
+                  <Txt v="small" style={{ marginTop: 10 }}>
+                    {warLocked ? 'Locked until the war ends' : myShares === 0 ? 'Add to the chest to vote' : 'Take-outs open after the vote'}
+                  </Txt>
+                ) : null}
                 {errHere('chest')}
               </View>
             </Animated.View>
             </TourTarget>
 
             {/* trades */}
-            <SectionHead title="Trades" sub={openProps.length ? `${openProps.length} vote${openProps.length === 1 ? '' : 's'} open` : 'Proposed and voted by the squad'}
-              right={<TourTarget id="clan-propose"><HeadAction label="Propose" disabled={!!busy} onPress={() => { setErr(undefined); setProposing(true); }} /></TourTarget>} />
+            <SectionHead title="Squad calls" sub={openProps.length ? `${openProps.length} live` : undefined}
+              right={<TourTarget id="clan-propose"><HeadAction label="Call" disabled={!!busy} onPress={() => { setErr(undefined); setProposing(true); }} /></TourTarget>} />
+            <CallSteps secs={VOTE_SECS} />
             {errHere('trades')}
             {openProps.length === 0 ? (
-              <ArtCard art={<Image source={ART.coinsPile} style={{ width: 84, height: 84 }} contentFit="contain" />} title="No open votes" body={mine.chest === 0 ? 'Add to the chest first: an empty chest has nothing to trade.' : 'Call a move on SOL, BTC or ETH and the squad votes on it for 60 seconds.'}>
-                <Btn title="Propose a trade" h={48} disabled={!!busy || mine.chest === 0} onPress={() => { setErr(undefined); setProposing(true); }} />
+              <ArtCard art={<Image source={ART.coinsPile} style={{ width: 84, height: 84 }} contentFit="contain" />} title="No calls yet" body={mine.chest === 0 ? 'Fill the chest first' : 'SOL, BTC or ETH · up or down'}>
+                <Btn title="Make a call" h={48} disabled={!!busy || mine.chest === 0} onPress={() => { setErr(undefined); setProposing(true); }} />
               </ArtCard>
             ) : openProps.map((p) => {
               const left = Math.max(0, Math.ceil(p.deadline - now));
@@ -342,49 +340,49 @@ export default function OnchainClan() {
               const sym = COIN_SYMBOLS[p.coin] ?? '…';
               return (
                 <TradeCard key={p.key.toBase58()} sym={sym} side={p.side} lev={p.lev} sizePct={p.sizeBps / 100} notional={usd((mine.chest * p.sizeBps) / 10_000)}
-                  proposer={names.get(p.proposer.toBase58())} proposerName={nameOf(p.proposer)}
+                  proposer={names.get(p.proposer.toBase58())} proposerKey={p.proposer.toBase58()} proposerName={nameOf(p.proposer)}
                   yes={mine.shares ? p.yes / mine.shares : 0} no={mine.shares ? p.no / mine.shares : 0} left={left}>
                   {!p.myVote && left > 0 ? (
                     <Row style={{ gap: 8 }}>
-                      <Btn title={busy === `vote-${p.id}` ? 'Voting…' : 'Vote yes'} kind="long" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy || myShares === 0} onPress={() => at('trades', () => vote(p, true))} />
-                      <Btn title="Vote no" kind="short" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy || myShares === 0} onPress={() => at('trades', () => vote(p, false))} />
+                      <Btn title={busy === `vote-${p.id}` ? 'Voting…' : '▲ Back it'} kind="long" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy || myShares === 0} onPress={() => at('trades', () => vote(p, true))} />
+                      <Btn title="✕ Fade" kind="short" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy || myShares === 0} onPress={() => at('trades', () => vote(p, false))} />
                     </Row>
                   ) : null}
-                  {myShares === 0 && !p.myVote && left > 0 ? <Txt v="small" style={{ textAlign: 'center' }}>Add to the chest to get a vote.</Txt> : null}
+                  {myShares === 0 && !p.myVote && left > 0 ? <Txt v="small" style={{ textAlign: 'center' }}>Add to the chest to vote</Txt> : null}
                   {p.myVote ? <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>✓ You voted</Txt> : null}
-                  {passed && captain && !failed ? <Btn title={busy === `exec-${p.id}` ? 'Placing…' : 'Passed · place the trade'} h={46} style={{ borderRadius: 23 }} disabled={!!busy} onPress={() => at('trades', () => execute(p))} /> : null}
-                  {passed && !captain && !failed ? <Txt v="small" color={C.up} style={{ ...FONT.semi }}>Passed · waiting for the captain to place it</Txt> : null}
-                  {failed ? <Btn title={p.yes > p.no ? 'Close expired vote' : 'Close failed vote'} kind="ghost" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => reject(p))} /> : null}
+                  {passed && captain && !failed ? <Btn title={busy === `exec-${p.id}` ? 'Placing…' : 'Passed · fire it'} h={46} style={{ borderRadius: 23 }} disabled={!!busy} onPress={() => at('trades', () => execute(p))} /> : null}
+                  {passed && !captain && !failed ? <Txt v="small" color={C.up} style={{ ...FONT.semi }}>Passed · captain fires it</Txt> : null}
+                  {failed ? <Btn title={p.yes > p.no ? 'Expired · clear' : 'Faded · clear'} kind="ghost" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => reject(p))} /> : null}
                 </TradeCard>
               );
             })}
 
             {positions.length ? (
               <>
-                <SectionHead title="In play" sub="Live P&L at the current price; booked to the squad score at close" />
+                <SectionHead title="In play" sub="Live P&L" />
                 {positions.slice(0, 8).map((p) => {
                   const px = prices[p.coin] ?? null;
                   const live = p.open && px ? (p.notional * pnlBps(p.entry, px, p.side, p.lev)) / 10_000 : p.pnl;
                   return (
                     <PositionCard key={p.key.toBase58()} sym={COIN_SYMBOLS[p.coin] ?? '…'} side={p.side} lev={p.lev} notional={usd(p.notional)} entry={p.entry} now={p.open ? px : p.exit} open={p.open} pnl={usd(Math.round(live))}
-                      action={p.open && (captain || warOver) ? <Btn title={busy === `close-${p.id}` ? 'Closing…' : 'Close at the current price'} kind="white" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => closePos(p))} /> : undefined} />
+                      action={p.open && (captain || warOver) ? <Btn title={busy === `close-${p.id}` ? 'Closing…' : 'Close now'} kind="white" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => closePos(p))} /> : undefined} />
                   );
                 })}
               </>
             ) : null}
             {pastProps.length ? (
               <Row style={{ gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                <Txt v="small" style={{ fontSize: 11.5 }}>Past votes</Txt>
+                <Txt v="small" style={{ fontSize: 11.5 }}>Past calls</Txt>
                 {pastProps.map((p) => (
                   <View key={p.key.toBase58()} style={{ borderRadius: 9, paddingHorizontal: 8, height: 24, justifyContent: 'center', backgroundColor: p.status === 1 ? C.upBg : C.s2 }}>
-                    <Txt v="small" color={p.status === 1 ? C.up : C.muted} style={{ fontSize: 11, ...FONT.semi }}>{p.side === 1 ? '▲' : '▼'} {COIN_SYMBOLS[p.coin] ?? '…'} {p.status === 1 ? 'placed' : 'failed'}</Txt>
+                    <Txt v="small" color={p.status === 1 ? C.up : C.muted} style={{ fontSize: 11, ...FONT.semi }}>{p.side === 1 ? '▲' : '▼'} {COIN_SYMBOLS[p.coin] ?? '…'} {p.status === 1 ? 'fired' : 'faded'}</Txt>
                   </View>
                 ))}
               </Row>
             ) : null}
 
             {/* squad war */}
-            <SectionHead title="Squad war" sub={activeWars.length ? undefined : `Stake ${fmtUsd(WAR_STAKE_USDC)} from the chest · best return takes the pot`}
+            <SectionHead title="Squad war" sub={activeWars.length ? undefined : `${fmtUsd(WAR_STAKE_USDC)} stake · best return wins`}
               right={captain && activeWars.length === 0 ? <HeadAction label="Challenge" color={C.opp} disabled={!!busy} onPress={() => { setErr(undefined); setChallenging(true); }} /> : undefined} />
             {errHere('war')}
             {activeWars.map((w, wi) => {
@@ -419,17 +417,17 @@ export default function OnchainClan() {
                   <View style={{ marginTop: 14 }}>
                     {!live ? (
                       <>
-                        <Txt v="small" style={{ textAlign: 'center' }}>{weA ? `${fmtUsd(usd(w.stake))} is staked from your chest. The war starts when ${themName} accepts.` : `${themName} challenged your squad. Accepting stakes ${fmtUsd(usd(w.stake))} from your chest.`}</Txt>
+                        <Txt v="small" style={{ textAlign: 'center' }}>{weA ? `Starts when ${themName} accepts` : `Stake ${fmtUsd(usd(w.stake))} to accept`}</Txt>
                         {captain ? (weA
                           ? <Btn title={busy === `cancelwar-${w.nonce}` ? 'Withdrawing…' : 'Withdraw the challenge'} kind="ghost" h={46} style={{ marginTop: 12, borderRadius: 23 }} disabled={!!busy} onPress={() => at('war', () => cancelWar(w))} />
                           : <View style={{ marginTop: 12 }}><BigGo title={busy === `accept-${w.nonce}` ? 'Accepting…' : `Accept · stake ${fmtUsd(usd(w.stake))}`} disabled={!!busy || mine.chest < 2 * w.stake || warLocked} onPress={() => at('war', () => acceptWar(w))} /></View>)
                           : <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>Your captain decides.</Txt>}
-                        {captain && !weA && mine.chest < 2 * w.stake ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>The chest needs at least {fmtUsd(usd(2 * w.stake))} to accept.</Txt> : null}
+                        {captain && !weA && mine.chest < 2 * w.stake ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>Needs {fmtUsd(usd(2 * w.stake))} in the chest</Txt> : null}
                       </>
                     ) : left === 0 ? (A && B && (A.positionsOpen > 0 || B.positionsOpen > 0)
-                      ? <Txt v="small" color={C.opp} style={{ textAlign: 'center' }}>Time is up. Every open trade must be closed (anyone can now) before the war settles.</Txt>
+                      ? <Txt v="small" color={C.opp} style={{ textAlign: 'center' }}>Time's up · close open trades to settle</Txt>
                       : <BigGo title={busy === `settlewar-${w.nonce}` ? 'Settling…' : 'Settle the war'} color={C.ink} fg="#000" disabled={!!busy} onPress={() => at('war', () => settleWar(w))} />)
-                      : <Txt v="small" style={{ textAlign: 'center' }}>Return on each starting chest from closed trades. Best return when the clock hits zero takes the pot.</Txt>}
+                      : <Txt v="small" style={{ textAlign: 'center' }}>Best return at zero wins</Txt>}
                   </View>
                 </Animated.View>
                 </TourTarget>
@@ -438,7 +436,7 @@ export default function OnchainClan() {
             {activeWars.length === 0 ? (
               <TourTarget id="clan-nowar">
               <ArtCard art={<WarScene width={240} height={144} />} title={captain ? 'Pick a fight' : 'No war right now'}
-                body={captain ? `Stake ${fmtUsd(WAR_STAKE_USDC)} of the chest against a rival squad. Whoever trades the better return over the window takes both stakes.` : 'Your captain can challenge a rival squad. Whoever trades the better return takes both stakes.'}>
+                body={captain ? `${fmtUsd(WAR_STAKE_USDC)} each · winner takes both` : 'Your captain starts wars'}>
                 {captain ? <Btn title="Challenge a squad" kind="short" h={50} style={{ borderRadius: 25 }} disabled={!!busy} onPress={() => { setErr(undefined); setChallenging(true); }} /> : null}
               </ArtCard>
               </TourTarget>
@@ -455,7 +453,7 @@ export default function OnchainClan() {
             ) : null}
 
             {/* members */}
-            <SectionHead title="Members" sub={`${mine.members} in the squad · ${mine.wins}W ${mine.losses}L in wars`} />
+            <SectionHead title="Members" sub={`${mine.members} · wars ${mine.wins}W ${mine.losses}L`} />
             {memberKeys ? (
               <TourTarget id="clan-members">
               <MemberRow members={[...memberKeys].sort((a, b) => Number(mine.captain.equals(b)) - Number(mine.captain.equals(a))).map((k) => ({
@@ -484,50 +482,47 @@ export default function OnchainClan() {
       {/* wallet and on-chain proof */}
       <Sheet open={proof} onClose={() => setProof(false)} title="Wallet and proof">
         <WalletCard chain={chain} note="chests hold USDC · trades scored at the oracle price" need={5} />
-        <Txt v="small" style={{ marginTop: 10, lineHeight: 18 }}>
-          Every action here is a real Solana transaction on {NET.label}: chest deposits and take-outs, share-weighted votes, trades placed and closed at the on-chain oracle price, and war stakes held in a program escrow.
-          {mine ? ` Squad account ${short(mine.key.toBase58())}.` : ''}
-        </Txt>
+        {mine ? <Txt v="small" style={{ marginTop: 10 }}>Squad {short(mine.key.toBase58())} · {NET.label}</Txt> : null}
         <TxStrip txs={txs} />
       </Sheet>
 
       {/* chest number pads */}
       <AmountSheet open={amt === 'add'} onClose={() => setAmt(null)} title="Add to the chest" sub={`From your wallet · ${(bal ?? 0).toFixed(2)} USDC`} max={bal ?? 0} presets={[5, 10, 25]}
         art={<ClayLoop name="stash" size={84} style={{ borderRadius: 20 }} />}
-        confirm={(n) => `Add $${n.toFixed(2)}`} success="Added to the chest" successSub="You got chest shares: your vote and your cut of every win."
+        confirm={(n) => `Add $${n.toFixed(2)}`} success="Added to the chest" successSub="Your vote just got bigger"
         onConfirm={addToChest} />
       <AmountSheet open={amt === 'out'} onClose={() => setAmt(null)} title="Take out" sub={`To your wallet · your share is worth ${fmtUsd(usd(myWorth))}`} max={usd(myWorth)} presets={[5, 10]}
-        confirm={(n) => `Take out $${n.toFixed(2)}`} success="Back in your wallet" successSub="Paid from the chest pro rata to your shares."
+        confirm={(n) => `Take out $${n.toFixed(2)}`} success="Back in your wallet" successSub="Paid by your share"
         onConfirm={takeOut} />
 
       {/* propose a trade */}
-      <Sheet open={proposing} onClose={() => setProposing(false)} title="Propose a trade">
-        <Txt v="small" style={{ textAlign: 'center', marginBottom: 12 }}>The squad votes for {VOTE_SECS} seconds. More yes than no passes; over half of all shares passes early.</Txt>
+      <Sheet open={proposing} onClose={() => setProposing(false)} title="Make a call">
+        <Txt v="small" style={{ textAlign: 'center', marginBottom: 12 }}>Squad votes {VOTE_SECS}s · captain fires it</Txt>
         <Row style={{ gap: 8 }}>
           {(['0', '1', '2'] as const).map((k) => <CoinTile key={k} sym={COIN_SYMBOLS[+k]} price={prices[+k] ?? null} on={coin === k} onPress={() => setCoin(k)} />)}
         </Row>
         <View style={{ marginTop: 12 }}><DirPick dir={dir} onChange={setDir} /></View>
-        <Txt v="small" style={{ marginTop: 14, marginBottom: 6 }}>How much of the chest</Txt>
+        <Txt v="small" style={{ marginTop: 14, marginBottom: 6 }}>Size</Txt>
         {mine ? <Pills items={SIZES.map((s) => ({ key: s.key, label: s.label, sub: fmtUsd(usd((mine.chest * +s.key) / 10_000)) }))} value={size} onChange={setSize} /> : null}
         <Txt v="small" style={{ marginTop: 14, marginBottom: 6 }}>Leverage</Txt>
         <Pills items={LEVS.map((l) => ({ key: l.key, label: l.label }))} value={lev} onChange={setLev} />
         {err && spot === 'trades' ? <ErrorLine msg={err} /> : null}
         <View style={{ marginTop: 16 }}>
-          <BigGo title={busy === 'propose' ? 'Proposing…' : `Propose ${dir === 1 ? '▲ UP' : '▼ DOWN'} on ${COIN_SYMBOLS[+coin]} · ${lev}×`} color={dir === 1 ? C.up : C.down} fg={dir === 1 ? '#03140A' : '#fff'}
+          <BigGo title={busy === 'propose' ? 'Calling…' : `Call ${dir === 1 ? '▲' : '▼'} ${COIN_SYMBOLS[+coin]} ${lev}×`} color={dir === 1 ? C.up : C.down} fg={dir === 1 ? '#03140A' : '#fff'}
             disabled={!!busy || !mine || mine.chest === 0} onPress={() => at('trades', propose)} />
         </View>
-        {mine && mine.chest === 0 ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Add to the chest first: an empty chest has nothing to trade.</Txt> : null}
+        {mine && mine.chest === 0 ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Fill the chest first</Txt> : null}
       </Sheet>
 
       {/* challenge a rival squad */}
       <Sheet open={challenging} onClose={() => setChallenging(false)} title="Challenge a squad">
-        <Txt v="small" style={{ textAlign: 'center', marginBottom: 12 }}>Stake {fmtUsd(WAR_STAKE_USDC)} from the chest. If they accept with the same stake, the better trading return over the window takes the pot.</Txt>
+        <Txt v="small" style={{ textAlign: 'center', marginBottom: 12 }}>{fmtUsd(WAR_STAKE_USDC)} each · best return wins</Txt>
         <SearchBar value={rivalQ} onChange={setRivalQ} placeholder="Find a rival squad" />
         <View style={{ marginTop: 10 }}>
           {rivals.length ? rivals.map((c) => (
             <RivalRow key={c.key.toBase58()} crest={c.crest} name={c.name} on={rival === c.name} onPress={() => setRival(c.name)}
               line={`${c.members} member${c.members === 1 ? '' : 's'} · chest ${fmtUsd(usd(c.chest))} · trades ${usd(c.score) >= 0 ? '+' : '−'}${fmtUsd(Math.abs(usd(c.score)))}`} />
-          )) : <Txt v="small" style={{ textAlign: 'center', paddingVertical: 14 }}>{rivalQ ? 'No squad by that name is free to fight.' : `No other squads are free to fight on ${NET.label} yet.`}</Txt>}
+          )) : <Txt v="small" style={{ textAlign: 'center', paddingVertical: 14 }}>{rivalQ ? 'No free squad by that name' : 'No rivals free yet'}</Txt>}
         </View>
         <Txt v="small" style={{ marginTop: 8, marginBottom: 6 }}>How long</Txt>
         <Pills items={WAR_LENGTHS.map((l) => ({ key: l.key, label: l.label }))} value={warLen} onChange={setWarLen} />
@@ -535,7 +530,7 @@ export default function OnchainClan() {
         <View style={{ marginTop: 16 }}>
           <BigGo title={busy === 'declare' ? 'Sending…' : rival ? `Challenge ${rival}` : 'Pick a rival'} disabled={!!busy || !rival || !mine || mine.chest < 2 * WAR_STAKE_USDC * USDC} onPress={() => at('war', declare)} />
         </View>
-        {mine && mine.chest < 2 * WAR_STAKE_USDC * USDC ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>The chest needs at least {fmtUsd(2 * WAR_STAKE_USDC)} to stake {fmtUsd(WAR_STAKE_USDC)}.</Txt> : null}
+        {mine && mine.chest < 2 * WAR_STAKE_USDC * USDC ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Needs {fmtUsd(2 * WAR_STAKE_USDC)} in the chest</Txt> : null}
       </Sheet>
     </View>
   );

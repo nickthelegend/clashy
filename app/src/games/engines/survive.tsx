@@ -114,7 +114,7 @@ export default function Survive({ g }: { g: GameApi }) {
             <Go title={`Start at ${lev}×${both ? '' : ` ${sideP}`}`} sub={sym ? `Alive at the bell pays ${fmtX(pay)}` : undefined} color={def.tint} ink="#0A0A0D" onPress={() => void go(sideP, pay)} disabled={!sym || g.busy} />
           )}
         </TourTarget>
-        <Note center>Alive at the bell pays the multiplier. Liquidated pays nothing.</Note>
+        <Note center>Liquidated pays nothing.</Note>
       </View>
     );
   }

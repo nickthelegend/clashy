@@ -156,8 +156,8 @@ export default function PracticeClash() {
                 <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>{live.botWhy}</Txt>
               </View>
             </View>
-            <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>{usd2(live.stake)} of practice money in play · {live.lev > 1 ? `perps ${live.lev}x` : 'classic'} · live {coin} price from the rollup feed</Txt>
-            {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg="The price feed has gone quiet. The clash ends on the next live price." /> : null}
+            <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>{usd2(live.stake)} in play · {live.lev > 1 ? `perps ${live.lev}x` : 'classic'}</Txt>
+            {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg="Feed quiet · ends on the next price" /> : null}
             {err ? <ErrorLine msg={err} /> : null}
           </Animated.View>
         ) : result ? (
@@ -171,13 +171,13 @@ export default function PracticeClash() {
             </Txt>
             <Txt v="hero" color={(result.pnl ?? 0) > 0 ? C.up : (result.pnl ?? 0) < 0 ? C.down : C.ink} style={{ fontSize: 50, fontVariant: ['tabular-nums'] }}>{signed(result.pnl ?? 0)}</Txt>
             <Txt v="small" style={{ textAlign: 'center', lineHeight: 19, marginTop: 4 }}>
-              {result.result === 'abandoned' ? 'The app was closed through the bell, so there was no price to settle on. Your stake is back.'
-                : `${coinName(result.coin)} ${fmtUsd(result.entry)} → ${fmtUsd(result.exit ?? result.entry)} (${(((result.exit ?? result.entry) / result.entry - 1) * 100).toFixed(3)}%). You called ${result.call === 'up' ? 'higher' : 'lower'}, the bot called ${result.botCall === 'up' ? 'higher' : 'lower'}${result.lev > 1 ? ` at ${result.lev}x` : ''}.`}
+              {result.result === 'abandoned' ? 'Closed through the bell · stake back'
+                : `${coinName(result.coin)} ${fmtUsd(result.entry)} → ${fmtUsd(result.exit ?? result.entry)} (${(((result.exit ?? result.entry) / result.entry - 1) * 100).toFixed(3)}%) · you ${result.call === 'up' ? '▲' : '▼'} bot ${result.botCall === 'up' ? '▲' : '▼'}${result.lev > 1 ? ` · ${result.lev}x` : ''}`}
             </Txt>
-            <Txt v="small" style={{ marginTop: 6 }}>Practice money · nothing real moved</Txt>
+            <Txt v="small" style={{ marginTop: 6 }}>Practice money</Txt>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 24 }}>
-              <View style={{ flexDirection: 'row' }}><BarBtn title="Clash the bot again" bg={C.ink} fg="#000" onPress={() => setResult(null)} h={56} /></View>
-              <View style={{ flexDirection: 'row' }}><BarBtn title={rec.won >= 3 ? "You're ready: clash a real player" : 'Clash a real player'} bg={C.brand} fg={C.onBrand} onPress={() => router.push(`/clash?mode=${result.lev > 1 ? 'perps' : 'crypto'}` as Href)} h={56} /></View>
+              <View style={{ flexDirection: 'row' }}><BarBtn title="Rematch" bg={C.ink} fg="#000" onPress={() => setResult(null)} h={56} /></View>
+              <View style={{ flexDirection: 'row' }}><BarBtn title="Clash for real" bg={C.brand} fg={C.onBrand} onPress={() => router.push(`/clash?mode=${result.lev > 1 ? 'perps' : 'crypto'}` as Href)} h={56} /></View>
             </View>
           </Animated.View>
         ) : (
@@ -200,7 +200,7 @@ export default function PracticeClash() {
               <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>
                 {rec.streak >= 2 ? `${rec.streak} wins in a row · ` : ''}{signed(rec.net)} net against the bot
               </Txt>
-            ) : <Txt v="small" style={{ textAlign: 'center', marginTop: 10, lineHeight: 18 }}>The real clash, with practice money. Beat the bot, then clash real players.</Txt>}
+            ) : <Txt v="small" style={{ textAlign: 'center', marginTop: 10, lineHeight: 18 }}>Practice money · live prices</Txt>}
 
             <TourTarget id="pc-coins" style={{ marginTop: 22 }}>
             <Row style={{ justifyContent: 'center', gap: 10 }}>
@@ -218,7 +218,7 @@ export default function PracticeClash() {
             </TourTarget>
             <Row style={{ justifyContent: 'center', gap: 6, marginTop: 10 }}>
               <LiveDot color={feed.fresh ? C.up : C.dim} />
-              <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{price !== null ? `${coinName(coin)} ${fmtUsd(price)} · ${feed.fresh ? 'live from the rollup feed' : 'feed is quiet'}` : 'Reading the live price'}</Txt>
+              <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{price !== null ? `${coinName(coin)} ${fmtUsd(price)} · ${feed.fresh ? 'live' : 'feed is quiet'}` : 'Reading the live price'}</Txt>
             </Row>
             <View style={{ marginTop: 10, marginHorizontal: -4 }}>
               {feed.seen.length > 1 ? <LiveChart data={feed.seen.map((x) => x.p)} w={chartW + 8} h={150} color={C.brand} minSpan={0.0006} /> : <View style={{ height: 150 }} />}
@@ -229,10 +229,10 @@ export default function PracticeClash() {
               <Chips items={PRACTICE_LEVERAGE} value={lev as (typeof PRACTICE_LEVERAGE)[number]} onChange={setLev} label={(x) => (x === 1 ? 'Classic' : `${x}x`)} />
             </TourTarget>
             <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>
-              {lev === 1 ? 'Classic: the right call after 60 seconds takes the stake.' : `Perps ${lev}x: each side makes ${lev}× the move, up to the stake. A ${(100 / lev).toFixed(lev > 25 ? 1 : 0)}% move against you knocks you out.`}
+              {lev === 1 ? 'Right call in 60 s wins' : `KO at a ${(100 / lev).toFixed(lev > 25 ? 1 : 0)}% move against you`}
             </Txt>
             <TourTarget id="pc-stake" style={{ marginTop: 16 }}>
-              <Txt v="small" style={{ marginBottom: 8 }}>Stake · {usd2(cash)} practice money</Txt>
+              <Txt v="small" style={{ marginBottom: 8 }}>Stake · {usd2(cash)} practice</Txt>
               <Chips items={PRACTICE_STAKES} value={stake as (typeof PRACTICE_STAKES)[number]} onChange={setStake} label={(x) => `$${x}`} />
             </TourTarget>
 
@@ -243,17 +243,14 @@ export default function PracticeClash() {
               <BarBtn title="Lower ▼" bg={C.down} fg="#fff" onPress={() => start('down')} disabled={busy || !pr.ready || !feed.fresh} h={60} />
             </View>
             </TourTarget>
-            {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg={`The ${coin} feed hasn't moved in over 10 s, so a clash can't start. The crank pushes prices every second; it may be stopped.`} /> : null}
+            {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg={`${coin} price is stale. Try again soon.`} /> : null}
             {err ? <ErrorLine msg={err} /> : null}
-            <Txt v="small" style={{ marginTop: 12, textAlign: 'center', lineHeight: 18 }}>
-              {BOT_NAME} is a bot. It always takes the other side of your call, so the price decides: if it ends exactly where it started, it's a dead heat, as in a real clash. Real players choose their own call.
-            </Txt>
           </Animated.View>
         )}
 
         {!live && history.length ? (
           <>
-            <Txt v="h2" style={{ marginTop: 30, marginBottom: 10 }}>Your practice clashes</Txt>
+            <Txt v="h2" style={{ marginTop: 30, marginBottom: 10 }}>History</Txt>
             <TourTarget id="pc-history">
             <View style={{ backgroundColor: '#111116', borderRadius: 22, overflow: 'hidden' }}>
               {history.slice(0, 8).map((c, i) => (

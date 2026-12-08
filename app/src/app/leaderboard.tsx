@@ -38,14 +38,13 @@ export default function Leaderboard() {
       <TourScroll value={ts.scroller}>
       <Row style={{ gap: 10 }}><BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/arena' as Href))} /></Row>
       <Txt v="title" style={{ marginTop: 10 }}>Leaderboard</Txt>
-      <Txt v="small" style={{ marginTop: 2 }}>All-time clashers. A win is +25 points, a loss −15.</Txt>
+      <Txt v="small" style={{ marginTop: 2 }}>All-time · +25 a win, −15 a loss</Txt>
 
       {board.status === 'loading' || profiles.status === 'loading' ? <SkeletonRows n={5} /> : board.status === 'error' ? <ErrorLine msg={board.error} /> : rows.length === 0 ? (
         <TourTarget id="lb-empty" style={{ marginTop: 30 }}>
         <View style={{ alignItems: 'center' }}>
           <Image source={ART.emptyLeaderboard} style={{ width: 140, height: 140 }} contentFit="contain" />
           <Txt v="h2" style={{ marginTop: 8 }}>No winners yet</Txt>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>The first clash that settles puts its winner on the podium.</Txt>
           <Btn title="Start a clash" style={{ marginTop: 14, alignSelf: 'stretch' }} onPress={() => router.push('/clash' as Href)} />
         </View>
         </TourTarget>
@@ -83,13 +82,13 @@ export default function Leaderboard() {
                   <ProfileAvatar p={p} size={38} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Txt v="label" lines={1} color={isMe ? C.brandSoft : C.ink}>{isMe ? 'You' : p?.name}</Txt>
-                    <Txt v="small" lines={1}>{rankFor(r.rp).label} · {r.wins}W {r.losses}L · {winRate(r)}% wins</Txt>
+                    <Txt v="small" lines={1}>{rankFor(r.rp).label} · {r.wins}W {r.losses}L · {winRate(r)}%</Txt>
                   </View>
                   <Txt v="label">{r.rp} pts</Txt>
                 </Pressable>
               );
             })}
-            {rows.length <= 3 ? <Txt v="small" style={{ padding: 14, textAlign: 'center' }}>Only {rows.length} ranked so far. Win a clash to join them.</Txt> : null}
+            {rows.length <= 3 ? <Txt v="small" style={{ padding: 14, textAlign: 'center' }}>Only {rows.length} ranked so far</Txt> : null}
           </View>
 
           <TourTarget id="lb-me" style={{ marginTop: 12 }}>
@@ -97,7 +96,7 @@ export default function Leaderboard() {
             <Text style={{ ...FONT.semi, fontSize: 20, color: mine ? C.brandSoft : C.muted, width: 40 }}>{mine ? `#${myIdx + 1}` : '–'}</Text>
             <View style={{ flex: 1 }}>
               <Txt v="label">{mine ? 'Your rank' : 'Not ranked yet'}</Txt>
-              <Txt v="small">{mine ? `${rankFor(mine.rp).label} · ${mine.wins}W ${mine.losses}L` : 'Win one clash to get on the board'}</Txt>
+              <Txt v="small">{mine ? `${rankFor(mine.rp).label} · ${mine.wins}W ${mine.losses}L` : 'Win a clash to rank'}</Txt>
             </View>
             <Btn title="Clash" h={40} onPress={() => router.push('/clash' as Href)} />
           </View>
@@ -105,8 +104,7 @@ export default function Leaderboard() {
         </>
       )}
 
-      <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 28, marginBottom: 4 }}>The ladder</Text>
-      <Txt v="small" style={{ marginBottom: 12 }}>Ten ranks from Rookie to Legend. Points come only from settled clashes.</Txt>
+      <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 28, marginBottom: 12 }}>The ladder</Text>
       <TourTarget id="lb-ladder"><RankStrip current={mine ? rankFor(mine.rp).n : 1} /></TourTarget>
       </TourScroll>
     </ScrollView>

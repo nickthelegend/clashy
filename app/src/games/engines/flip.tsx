@@ -126,7 +126,7 @@ export default function FlipGame({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <CallButtons upLabel="LONG" downLabel="SHORT" onUp={() => void go('long')} onDown={() => void go('short')} disabled={!sym || g.busy} />
         </TourTarget>
-        <Note center>One flip each. Clashy Bot takes the other side. Better P&L at the bell: 2×.</Note>
+        <Note center>One flip each · better P&L wins 2×</Note>
       </View>
     );
   }

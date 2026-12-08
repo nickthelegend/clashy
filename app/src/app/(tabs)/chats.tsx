@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChain } from '@/chain/useChain';
 import { isTestAccount, useBoard, usePoll, useProfiles, type Profile } from '@/chain/social';
 import { CHANNELS, metaOf, readChannelMetas, readMySquads, readSeen, seenOf } from '@/chain/squads';
-import { social, useInbox, type FollowState, type Note, type Thread } from '@/chain/social-api';
+import { social, useInbox, type SocialError, type FollowState, type Note, type Thread } from '@/chain/social-api';
 import { ProfileAvatar } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
 import { Plus, Search } from '@/ui/icons';
@@ -31,6 +31,8 @@ export const when = (ms: number) => {
   return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : s < 7 * 86400 ? `${Math.floor(s / 86400)}d` : new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 };
 const dm = (peer: string) => router.push(`/dm/${peer}` as Href);
+/** A social-server failure as one short line: the server's own answer, or 'offline' when it can't be reached. */
+const socialErr = (e: unknown) => ((e as SocialError)?.status ? (e as Error).message : 'Chats are offline right now.');
 
 export default function Chats() {
   const insets = useSafeAreaInsets();
@@ -83,16 +85,16 @@ export default function Chats() {
         {searching ? <View style={{ marginBottom: 12 }}><SearchBar value={q} onChange={setQ} placeholder="Search your messages" /></View> : null}
 
         {!me ? (
-          <><PublicArena /><TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="Message any player, see who followed you, and answer follow requests." action="Sign in" onAction={() => chain.wallet.login?.()} /></TourTarget></>
+          <><PublicArena /><TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="" action="Sign in" onAction={() => chain.wallet.login?.()} /></TourTarget></>
         ) : (
           <>
             <TourTarget id="chats-squads"><SquadStrip me={me} /></TourTarget>
             <TourTarget id="chats-tabs" style={{ marginTop: 16 }}><UnderTabsWide items={tabs} value={tab} onChange={openTab} /></TourTarget>
-            {inbox.error && !inbox.data ? <ErrorLine msg={inbox.error} onRetry={inbox.reload} />
+            {inbox.error && !inbox.data ? <ErrorLine msg="Chats are offline right now." onRetry={inbox.reload} />
               : inbox.loading && !inbox.data ? <SkeletonRows n={5} />
                 : tab === 'messages' ? (
                   threads.length === 0 ? (
-                    <Pending art={ART.emptyChats} title={q ? 'No chats match' : 'No messages yet'} body={q ? 'Try another name.' : 'Message a player from their profile, or start one here.'}
+                    <Pending art={ART.emptyChats} title={q ? 'No chats match' : 'No messages yet'} body=""
                       action={q ? undefined : 'New message'} onAction={() => setComposing(true)} />
                   ) : threads.map((t) => <ThreadRow key={t.peer} t={t} me={me.toBase58()} p={names?.get(t.peer)} name={nameOf(t.peer)} on={desk && t.peer === open} onOpen={pick} />)
                 ) : tab === 'notifications' ? (
@@ -100,7 +102,7 @@ export default function Chats() {
                 ) : (
                   <Requests follow={inbox.data?.followRequests ?? []} msgs={(inbox.data?.threads ?? []).filter((t) => t.request)} names={names} nameOf={nameOf} me={me.toBase58()} onChange={inbox.reload} />
                 )}
-            {inbox.error && inbox.data ? <ErrorLine msg={inbox.error} onRetry={inbox.reload} /> : null}
+            {inbox.error && inbox.data ? <ErrorLine msg="Chats are offline right now." onRetry={inbox.reload} /> : null}
           </>
         )}
       </ScrollView>
@@ -108,7 +110,7 @@ export default function Chats() {
         <View style={{ flex: 1, minWidth: 0 }}>
           {openPeer ? <DmThread key={open!} peer={openPeer} embedded /> : (
             <View style={{ flex: 1, justifyContent: 'center', padding: S.gutter, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
-              <Pending art={ART.emptyChats} title="Your messages" body={me ? 'Pick a chat on the left, or start a new one.' : 'Sign in to message any player.'}
+              <Pending art={ART.emptyChats} title="Your messages" body=""
                 action={me ? 'New message' : 'Sign in'} onAction={() => (me ? setComposing(true) : chain.wallet.login?.())} />
             </View>
           )}
@@ -126,8 +128,8 @@ function PublicArena() {
   const messages = board.status === 'ready' ? board.data.filter(p => p.text && !isTestAccount(names?.get(p.author.toBase58()))).slice(0, 3) : [];
   return <View style={{ gap: 10, backgroundColor: C.s1, padding: 16, borderRadius: 20, marginBottom: 12 }}>
     <Txt v="h2">Public arena</Txt>
-    {board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} />
-      : board.status === 'loading' ? <SkeletonRows n={2} /> : !messages.length ? <Txt v="small">No public posts yet.</Txt>
+    {board.status === 'error' ? <ErrorLine msg="Posts are offline right now." onRetry={board.reload} />
+      : board.status === 'loading' ? <SkeletonRows n={2} /> : !messages.length ? <Txt v="small">No posts yet</Txt>
       : messages.map(p => <View key={p.seq}><Txt v="label">{names?.get(p.author.toBase58())?.name ?? short(p.author.toBase58())}</Txt><Txt lines={2}>{p.text}</Txt></View>)}
   </View>;
 }
@@ -207,7 +209,7 @@ function FollowBtn({ who, state, onDone, small }: { who: string; state: FollowSt
   const go = async () => {
     setBusy(true); setErr(undefined);
     try { await social(chain.wallet.signer, `/v1/follow/${who}`, { method: state === 'none' ? 'POST' : 'DELETE' }); Haptics.selectionAsync(); onDone(); }
-    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    catch (e) { setErr(socialErr(e)); } finally { setBusy(false); }
   };
   const on = state !== 'none';
   return (
@@ -221,7 +223,7 @@ function FollowBtn({ who, state, onDone, small }: { who: string; state: FollowSt
   );
 }
 
-const NOTE_TEXT: Record<Note['kind'], string> = { follow: 'started following you.', follow_request: 'asked to follow you.', follow_accept: 'accepted your follow request.' };
+const NOTE_TEXT: Record<Note['kind'], string> = { follow: 'started following you.', follow_request: 'asked to follow you.', follow_accept: 'accepted your request.' };
 function Notifications({ notes, names, nameOf, onChange }: { notes: Note[]; names: Map<string, Profile> | null; nameOf: (w: string) => string; onChange: () => void }) {
   return (
     <View>
@@ -230,11 +232,11 @@ function Notifications({ notes, names, nameOf, onChange }: { notes: Note[]; name
         <Image source={ART.bellArt} style={{ width: 46, height: 46 }} contentFit="contain" />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label">Game activity</Txt>
-          <Txt v="small" lines={1} style={{ marginTop: 2 }}>Replies and likes on your calls, clash challenges, squad votes</Txt>
+          <Txt v="small" lines={1} style={{ marginTop: 2 }}>Replies, likes, challenges</Txt>
         </View>
         <Txt v="label" color={C.dim} style={{ fontSize: 18 }}>›</Txt>
       </Pressable>
-      {notes.length === 0 ? <Txt v="small" style={{ textAlign: 'center', marginTop: 18 }}>No notifications yet. Follows show up here.</Txt> : notes.map((n) => (
+      {notes.length === 0 ? <Txt v="small" style={{ textAlign: 'center', marginTop: 18 }}>No notifications yet</Txt> : notes.map((n) => (
         <Row key={n.id} style={{ gap: 12, paddingVertical: 10 }}>
           <Pressable onPress={() => router.push(`/u/${n.actor}` as Href)} accessibilityLabel={`${nameOf(n.actor)}'s profile`}><ProfileAvatar p={names?.get(n.actor)} size={46} /></Pressable>
           <Txt v="small" color={C.ink} style={{ flex: 1, lineHeight: 19, fontSize: 14 }}>
@@ -254,9 +256,9 @@ function Requests({ follow, msgs, names, nameOf, me, onChange }: { follow: { who
   const act = async (who: string, d: 'accept' | 'decline') => {
     setBusy(who); setErr(undefined);
     try { await social(chain.wallet.signer, `/v1/requests/${who}/${d}`, { method: 'POST' }); Haptics.selectionAsync(); onChange(); }
-    catch (e) { setErr((e as Error).message); } finally { setBusy(undefined); }
+    catch (e) { setErr(socialErr(e)); } finally { setBusy(undefined); }
   };
-  if (!follow.length && !msgs.length) return <Pending art={ART.invite} title="No requests" body="Follow requests (when your account is private) and messages from people you don't follow wait here." />;
+  if (!follow.length && !msgs.length) return <Pending art={ART.invite} title="No requests" body="" />;
   return (
     <View>
       {follow.length ? <Txt v="label" style={{ marginTop: 4, marginBottom: 4 }}>Follow requests</Txt> : null}
@@ -279,7 +281,6 @@ function Requests({ follow, msgs, names, nameOf, me, onChange }: { follow: { who
       ))}
       {err ? <ErrorLine msg={err} /> : null}
       {msgs.length ? <Txt v="label" style={{ marginTop: 14, marginBottom: 2 }}>Message requests</Txt> : null}
-      {msgs.length ? <Txt v="small" style={{ marginBottom: 4 }}>From people you don&apos;t follow. Reply to move them to Messages.</Txt> : null}
       {msgs.map((t) => <ThreadRow key={t.peer} t={t} me={me} p={names?.get(t.peer)} name={nameOf(t.peer)} />)}
     </View>
   );
@@ -292,10 +293,10 @@ function NewMessage({ open, onClose, names, me }: { open: boolean; onClose: () =
     .filter((p) => p.owner.toBase58() !== me && !isTestAccount(p) && (!q || p.name.toLowerCase().includes(q.toLowerCase())))
     .slice(0, 40), [names, q, me]);
   return (
-    <Sheet open={open} onClose={onClose} title="New message" sub="Message any player. If they don't follow you, it lands in their requests.">
+    <Sheet open={open} onClose={onClose} title="New message">
       <SearchBar value={q} onChange={setQ} placeholder="Search players" />
       <View style={{ marginTop: 8 }}>
-        {!names ? <SkeletonRows n={4} /> : list.length === 0 ? <Txt v="small" style={{ textAlign: 'center', marginTop: 16 }}>No players match.</Txt> : list.map((p) => (
+        {!names ? <SkeletonRows n={4} /> : list.length === 0 ? <Txt v="small" style={{ textAlign: 'center', marginTop: 16 }}>No players match</Txt> : list.map((p) => (
           <Pressable key={p.owner.toBase58()} onPress={() => { onClose(); dm(p.owner.toBase58()); }} accessibilityRole="button" accessibilityLabel={`Message ${p.name}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
             <ProfileAvatar p={p} size={42} />

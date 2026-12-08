@@ -217,7 +217,7 @@ export default function Tower({ g }: { g: GameApi }) {
         {sym && m ? <PxChart g={g} sym={sym} h={140} color={def.tint} band={{ lo: m.p * (1 - previewB), hi: m.p * (1 + previewB), color: GT.sub }} levels={edges(m.p, previewB)} /> : null}
         {tower}
 
-        <Note center>{hard ? 'One lane a floor.' : 'Two lanes a floor.'} Cash out between floors. A miss and you fall.</Note>
+        <Note center>{hard ? 'One lane' : 'Two lanes'} a floor · miss and you fall</Note>
       </View>
     );
   }
@@ -251,7 +251,7 @@ export default function Tower({ g }: { g: GameApi }) {
           <Go title="Next floor" sub={picks.length === need ? `${lanesWord(picks)} · ×${fx(multAt(hist.length))} if right` : hard ? 'Pick a lane' : 'Pick two lanes'}
             onPress={() => void climb()} disabled={g.busy || picks.length !== need} />
           <Go title={`Cash out ${usd(pot)}`} sub={`×${fx(mult)} your stake`} color={def.tint} ink={GT.onTint} onPress={cashOut} disabled={g.busy || wins < 1} />
-          <Note center>No clock between floors. Take your time.</Note>
+          <Note center>No clock between floors.</Note>
         </>
       ) : null}
     </View>

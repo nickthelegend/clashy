@@ -96,7 +96,7 @@ export default function OnchainRoyale() {
           setLobby((open.filter(Boolean) as TourView[]).filter((t) => t.status === 0 && !t.onEr).sort((a, b) => b.nonce - a.nonce));
           setLobbyErr(undefined);
         }
-      } catch (e) { if (alive) setLobbyErr(`Cannot read open Royales from ${NET.label}: ${errText(e)}`); }
+      } catch (e) { if (alive) setLobbyErr(`Can't load Royales: ${errText(e)}`); }
     };
     load();
     const h = setInterval(load, 3000);
@@ -272,22 +272,22 @@ export default function OnchainRoyale() {
                 <Text style={{ ...FONT.display, fontSize: 30, color: survived ? GOLD : C.ink }}>{survived ? `+${share.toFixed(2)} USDC` : `−${(tour.entry / USDC).toFixed(2)} USDC`}</Text>
               ) : null}
               <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>
-                {survivors === 0 ? 'Nobody had a heart left.' : survivors === 1 ? 'Last one standing took the pot.' : `${survivors} survivors split ${payout.toFixed(2)} USDC.`}
-                {' '}{tour.round} round{tour.round === 1 ? '' : 's'} on {sym ? coinName(sym) : 'the coin'}.
+                {survivors === 0 ? 'No survivors' : survivors === 1 ? 'Last one standing' : `${survivors} split ${payout.toFixed(2)} USDC`}
+                {' · '}{tour.round} round{tour.round === 1 ? '' : 's'} · {sym ? coinName(sym) : 'the coin'}
               </Txt>
               <View style={{ alignSelf: 'stretch', marginTop: 20, backgroundColor: '#0E0E13', borderRadius: 26, paddingVertical: 18, paddingHorizontal: 10 }}>
                 <Text style={{ ...FONT.semi, fontSize: 18, color: C.ink, textAlign: 'center', marginBottom: 14 }}>The table</Text>
                 <Table seats={seatsOf(tour, true)} startLives={tour.startLives} />
               </View>
-              <BigCta title="Back to the lobby" color={C.ink} onPress={() => setActiveTour(null)} />
+              <BigCta title="Back to lobby" color={C.ink} onPress={() => setActiveTour(null)} />
             </Animated.View>
           ) : (
             /* ---------- cancelled ---------- */
             <Animated.View entering={FadeInDown.springify()} style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 26, padding: 18, marginTop: 6 }}>
               <Image source={ART.stash} style={{ width: 90, height: 90 }} contentFit="contain" />
               <Text style={{ ...FONT.display, fontSize: 26, color: C.ink, marginTop: 6, textAlign: 'center' }}>{(tour.entry / USDC).toFixed(2)} USDC IS BACK</Text>
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>The Royale was cancelled before round 1, so every entry went straight back to its player.</Txt>
-              <BigCta title="Back to the lobby" color={C.ink} onPress={() => setActiveTour(null)} />
+              <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>Cancelled · every entry refunded</Txt>
+              <BigCta title="Back to lobby" color={C.ink} onPress={() => setActiveTour(null)} />
             </Animated.View>
           )
         ) : inGame && tour ? (
@@ -312,15 +312,15 @@ export default function OnchainRoyale() {
                     <BigCta
                       title={busy === 'live' ? 'Starting…' : tour.count < 2 ? 'Waiting for players' : !rolled(tour.coin) ? 'Rolling the coin…' : `Start · ${tour.count} Players`}
                       disabled={!!busy || tour.count < 2 || !rolled(tour.coin)} onPress={goLive} />
-                    <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>{tour.count < 2 ? 'Share the table: anyone with a Clashy wallet can join from the lobby.' : 'Start whenever you like. Empty seats just stay empty.'}</Txt>
+                    <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>{tour.count < 2 ? 'Share the table' : 'Empty seats stay empty'}</Txt>
                     <Pressable onPress={cancel} disabled={!!busy} style={{ marginTop: 10, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                      <Txt v="label" color={C.muted}>{busy === 'cancel' ? 'Refunding…' : 'Cancel and refund everyone'}</Txt>
+                      <Txt v="label" color={C.muted}>{busy === 'cancel' ? 'Refunding…' : 'Cancel · refund all'}</Txt>
                     </Pressable>
                   </View>
                 ) : (
                   <View style={{ alignItems: 'center', marginTop: 18 }}>
                     <Text style={{ ...FONT.display, fontSize: 24, color: C.ink, textAlign: 'center' }}>{tour.onEr ? 'Starting round 1…' : 'Waiting for the host'}</Text>
-                    <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>{tour.onEr ? 'Get ready to call it.' : `${nameOf(tour.creator)} starts the Royale. Your ${(tour.entry / USDC).toFixed(2)} USDC is held safely until then.`}</Txt>
+                    <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>{tour.onEr ? 'Get ready' : `${(tour.entry / USDC).toFixed(2)} USDC in escrow`}</Txt>
                   </View>
                 )}
               </View>
@@ -342,7 +342,7 @@ export default function OnchainRoyale() {
                 <View onLayout={(e) => setLineW(Math.floor(e.nativeEvent.layout.width))} style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: SURFACE, borderRadius: 22, paddingVertical: 6, overflow: 'hidden' }}>
                   {lineW > 0 && roundLine.round === tour.round && roundLine.p.length > 1
                     ? <LiveChart data={roundLine.p} w={lineW} h={110} refLine={tour.roundPrice} refLabel="round start" color={move >= 0 ? C.up : C.down} minSpan={0.0004} />
-                    : <View style={{ height: 110, alignItems: 'center', justifyContent: 'center' }}><LiveDot color={C.brandSoft} /><Txt v="small" style={{ marginTop: 6 }}>Drawing this round's price…</Txt></View>}
+                    : <View style={{ height: 110, alignItems: 'center', justifyContent: 'center' }}><LiveDot color={C.brandSoft} /><Txt v="small" style={{ marginTop: 6 }}>Loading price…</Txt></View>}
                 </View>
                 <Text style={{ ...FONT.semi, fontSize: 20, color: left > 0 && left < 3 ? C.opp : C.muted, marginTop: 8 }}>{left > 0 ? `${Math.ceil(left)} S to call` : 'Calling it…'}</Text>
                 <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
@@ -350,13 +350,13 @@ export default function OnchainRoyale() {
                     tour.calls[me] ? (
                       <View style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 24, padding: 18, borderWidth: 2, borderColor: tour.calls[me] === 1 ? C.up : C.down }}>
                         <Text style={{ ...FONT.display, fontSize: 24, color: tour.calls[me] === 1 ? C.up : C.down, textAlign: 'center' }}>{tour.calls[me] === 1 ? '▲ You called up' : '▼ You called down'}</Text>
-                        <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>Locked in. Wrong call costs a heart when the clock hits zero.</Txt>
+                        <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>Locked in</Txt>
                       </View>
                     ) : <CallButtons onUp={() => call(1)} onDown={() => call(2)} disabled={!!busy || left <= 0} />
                   ) : me >= 0 ? (
                     <View style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 24, padding: 18 }}>
                       <Text style={{ ...FONT.display, fontSize: 30, color: C.down }}>You're out</Text>
-                      <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>No hearts left. Watch who outlasts the table.</Txt>
+                      <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>No hearts left</Txt>
                     </View>
                   ) : null}
                 </View>
@@ -388,7 +388,7 @@ export default function OnchainRoyale() {
             <View style={{ alignItems: 'center' }}>
               <ClayLoop name="royale" size={150} style={{ borderRadius: 34 }} />
               <Text style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: C.ink, marginTop: -4 }}>Royale</Text>
-              <Txt v="small" style={{ textAlign: 'center' }}>{ENTRY_USDC} USDC in. The players with the most hearts left split the pot.</Txt>
+              <Txt v="small" style={{ textAlign: 'center' }}>{ENTRY_USDC} USDC in. Most hearts wins.</Txt>
             </View>
             <HowItWorks secs={ROUND_SECS} />
             </TourTarget>
@@ -404,9 +404,9 @@ export default function OnchainRoyale() {
             }))} />
             <TourTarget id="royale-host" style={{ marginTop: 12 }}>
             <Txt v="small" style={{ textAlign: 'center' }}>
-              A full table of {seats} pays <Text style={{ ...FONT.bold, color: GOLD }}>{fmtUsd(potAfterRake(ENTRY_USDC * USDC, +seats))}</Text> to whoever is left.
+              Full table pays <Text style={{ ...FONT.bold, color: GOLD }}>{fmtUsd(potAfterRake(ENTRY_USDC * USDC, +seats))}</Text>
             </Txt>
-            <BigCta title={busy === 'host' ? 'Hosting…' : ready ? `Host · ${ENTRY_USDC} USDC` : 'Set up your wallet'} disabled={!!busy} onPress={ready ? host : () => setProof(true)} />
+            <BigCta title={busy === 'host' ? 'Hosting…' : ready ? `Host · ${ENTRY_USDC} USDC` : 'Set up wallet'} disabled={!!busy} onPress={ready ? host : () => setProof(true)} />
             </TourTarget>
 
             <TourTarget id="royale-open" style={{ marginTop: 28 }}>
@@ -418,7 +418,7 @@ export default function OnchainRoyale() {
             {fresh.length === 0 ? (
               <View style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 22, padding: 18 }}>
                 <Image source={ART.bellArt} style={{ width: 70, height: 70 }} contentFit="contain" />
-                <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>No fresh tables right now. Host one and players can jump in from here.</Txt>
+                <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>No open tables</Txt>
               </View>
             ) : fresh.map((t) => lobbyCard(t, false))}
             </TourTarget>
@@ -431,7 +431,7 @@ export default function OnchainRoyale() {
                 </Pressable>
                 {showOld ? (
                   <>
-                    <Txt v="small" style={{ marginBottom: 8 }}>Opened over {STALE_MIN} minutes ago. Still open on chain, but the host may be gone.</Txt>
+                    <Txt v="small" style={{ marginBottom: 8 }}>Over {STALE_MIN} min old · host may be gone</Txt>
                     {older.map((t) => lobbyCard(t, true))}
                   </>
                 ) : null}
@@ -442,12 +442,9 @@ export default function OnchainRoyale() {
         </TourScroll>
       </ScrollView>
 
-      <Sheet open={proof} onClose={() => setProof(false)} title="Wallet and on-chain proof">
-        <WalletCard chain={chain} note={`entry ${ENTRY_USDC} USDC · ${ROUND_SECS} s rounds · 3% rake · fees and rent paid by Clashy`} need={ENTRY_USDC} />
-        <Txt v="small" style={{ marginTop: 10 }}>
-          Every step of a Royale is a real transaction on {NET.label}: entries in a Solana escrow, the coin rolled by MagicBlock VRF, every round called and resolved on a MagicBlock rollup, the survivors paid back on Solana.
-          {active ? ` This Royale: ${short(active.toBase58())}.` : ''}
-        </Txt>
+      <Sheet open={proof} onClose={() => setProof(false)} title="On-chain proof">
+        <WalletCard chain={chain} note={`${ENTRY_USDC} USDC entry · ${ROUND_SECS} s rounds · 3% rake`} need={ENTRY_USDC} />
+        {active ? <Txt v="small" style={{ marginTop: 10 }}>Royale {short(active.toBase58())} · {NET.label}</Txt> : null}
         <TxStrip txs={chain.txs} />
       </Sheet>
     </View>
