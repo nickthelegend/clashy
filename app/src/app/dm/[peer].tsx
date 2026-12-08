@@ -17,9 +17,10 @@ import { PackSheet } from '@/ui/chat-bits';
 import { ChatComposer } from '@/ui/chat-composer';
 import { ChatThread, type CMsg, type ReplyTo } from '@/ui/chat-thread';
 import { ProfileAvatar } from '@/ui/feed';
-import { Swords, User } from '@/ui/icons';
+import { Swords, TrendUp, User } from '@/ui/icons';
 import { ART, BackBtn, ErrorLine, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
+import { TradeCallSheet } from '@/ui/trade-share';
 import { TourTarget, useScreenTour } from '@/tour';
 import { C, FONT, S } from '@/ui/tokens';
 
@@ -81,6 +82,14 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
   const sendSticker = (s: Sticker) => post(withReply(stickerBody(s)), () => setReply(null));
   const quick = () => post(withReply('🔥'), () => setReply(null));
   const react = (to: number, emoji: string) => post(reactBody(to, emoji));
+  // a trade card from the 📎 sheet: errors show in the sheet, so this throws instead of setting err
+  const [calling, setCalling] = useState(false);
+  const postCard = async (card: string) => {
+    try {
+      const m = await social<Dm>(chain.wallet.signer, `/v1/dm/${id}`, { method: 'POST', body: { body: withReply(card) } });
+      setExtra((x) => [...x, m]); setReply(null); t.reload();
+    } catch (e) { throw new Error(socialErr(e)); }
+  };
   const items: CMsg[] = useMemo(() => all.map((m) => ({ id: m.id, author: m.sender, at: m.at, body: m.body })), [all]);
   const who = (a: string) => (a === me
     ? { name: mp?.name ?? 'You', avatar: <ProfileAvatar p={mp} size={30} /> }
@@ -144,6 +153,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
           <ChatComposer value={text} onChange={setText} onSend={send} onSticker={sendSticker} onQuick={quick} placeholder="Message" busy={sending}
             reply={reply} onCancelReply={() => setReply(null)}
             attach={[
+              { key: 'trade', label: 'Trade', color: '#2FB86A', icon: <TrendUp size={24} color="#fff" />, onPress: () => setCalling(true) },
               { key: 'clash', label: 'Clash', color: '#F0468C', icon: <Swords size={24} color="#fff" />, onPress: () => router.push('/clash' as Href) },
               { key: 'profile', label: 'Profile', color: '#3A8DFF', icon: <User size={24} color="#fff" />, onPress: () => router.push(`/u/${id}` as Href) },
             ]} />
@@ -151,6 +161,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
         </View>
       ) : null}
       <PackSheet packId={pack} onClose={() => setPack(null)} onSend={me ? sendSticker : undefined} />
+      {me ? <TradeCallSheet open={calling} onClose={() => setCalling(false)} onPost={postCard} /> : null}
     </KeyboardAvoidingView>
   );
 }

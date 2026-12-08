@@ -144,3 +144,7 @@ export const Ticks = ({ size = 16, color = '#fff', double }: P & { double?: bool
 export const ReplyArrow = ({ size = 18, color = '#fff' }: P) => (
   <Svg {...base(size)} stroke={color} strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round"><Path d="M9 14 4 9l5-5" /><Path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></Svg>
 );
+/** A trade call: a rising line with its arrowhead. */
+export const TrendUp = ({ size = 22, color = '#fff', stroke = 2.2 }: P) => (
+  <Svg {...base(size)} stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round"><Path d="M3 17l6-6 4 4 8-8" /><Path d="M15 7h6v6" /></Svg>
+);

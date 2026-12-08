@@ -19,13 +19,14 @@ import { CHANNELS, channelName, isMember, markSeen } from '@/chain/squads';
 import { ClayLoop } from '@/ui/clay';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, BackBtn, Btn, ErrorLine, Row, Txt } from '@/ui/kit';
-import { Swords } from '@/ui/icons';
+import { Swords, TrendUp } from '@/ui/icons';
 import { ChatComposer } from '@/ui/chat-composer';
 import { PackSheet } from '@/ui/chat-bits';
 import { ChatThread, type CMsg, type ReplyTo } from '@/ui/chat-thread';
 import { Shield } from '@/ui/icons';
 import { reactBody, replyBody, stickerBody, type Sticker } from '@/stickers';
 import { useDeskColumn } from '@/ui/layout';
+import { TradeCallSheet } from '@/ui/trade-share';
 import { TourTarget, useScreenTour } from '@/tour';
 import { CARD, HAIR, crestSrc } from '@/ui/squads/parts';
 import { C, FONT } from '@/ui/tokens';
@@ -112,6 +113,15 @@ export default function ClanChat() {
   const [pack, setPack] = useState<string | null>(null);
   const sendSticker = (s: Sticker) => post(stickerBody(s), () => setReply(null));
   const quick = () => post('🔥', () => setReply(null));
+  // a trade card from the 📎 sheet: errors show in the sheet, so this throws instead of using run()
+  const [calling, setCalling] = useState(false);
+  const postCard = async (card: string) => {
+    if (!progs || !me || !clan) throw new Error('Sending is offline right now.');
+    const body = reply ? replyBody(reply.id, card) : card;
+    if (new TextEncoder().encode(body).length > 120) throw new Error('Too long for a reply');
+    await say(body);
+    setReply(null); chat.reload();
+  };
   const react = (to: number, emoji: string) => run('react', async () => {
     if (!progs || !me || !clan) throw new Error("Sending is offline right now.");
     await say(reactBody(to, emoji));
@@ -244,6 +254,7 @@ export default function ClanChat() {
           <ChatComposer value={text} onChange={setText} onSend={send} onSticker={sendSticker} onQuick={quick} placeholder={`Message #${chName}`} maxLength={120} busy={!!busy}
             reply={reply} onCancelReply={() => setReply(null)}
             attach={[
+              { key: 'trade', label: 'Trade', color: '#2FB86A', icon: <TrendUp size={24} color="#fff" />, onPress: () => setCalling(true) },
               { key: 'clash', label: busy === 'challenge' ? 'Posting…' : `Clash · ${STAKE} USDC`, color: '#F0468C', icon: <Swords size={24} color="#fff" />, onPress: challenge },
               { key: 'squad', label: 'Squad page', color: '#3A8DFF', icon: <Shield size={24} color="#fff" />, onPress: () => router.push(`/squad/${ck}` as Href) },
             ]} />
@@ -251,6 +262,7 @@ export default function ClanChat() {
         ) : null}
       </View>
       <PackSheet packId={pack} onClose={() => setPack(null)} onSend={st === 'live' && !notMember && clan ? sendSticker : undefined} />
+      <TradeCallSheet open={calling} onClose={() => setCalling(false)} onPost={postCard} />
     </KeyboardAvoidingView>
   );
 }
