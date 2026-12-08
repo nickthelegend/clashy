@@ -6,7 +6,7 @@ import { PrivyProvider, usePrivy } from '@privy-io/react-auth';
 import { useExportWallet, useFundWallet, useSignTransaction, useWallets } from '@privy-io/react-auth/solana';
 import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit';
 import { IS_LOCAL_NET, IS_MAINNET, NET, PROGRAM_ID, PublicKey, REAL_MONEY, programDeployed, type WalletSigner } from './client';
-import { Transaction } from '@solana/web3.js';
+import { Transaction, VersionedTransaction } from '@solana/web3.js';
 import { DeviceWallet, WalletCtx, useWallet, type WalletState } from './walletCore';
 
 export { useWallet };
@@ -37,6 +37,10 @@ function Bridge({ children }: { children: ReactNode }) {
         const bytes = tx.serialize({ requireAllSignatures: false, verifySignatures: false });
         const { signedTransaction } = await signTransaction({ transaction: new Uint8Array(bytes), wallet });
         return Transaction.from(signedTransaction);
+      },
+      signVersioned: async (tx) => {
+        const { signedTransaction } = await signTransaction({ transaction: tx.serialize(), wallet });
+        return VersionedTransaction.deserialize(signedTransaction);
       },
       authToken: () => getAccessToken(),
     };

@@ -69,6 +69,8 @@ export type WalletSigner = {
   /** Shown in the wallet card: the Privy login (email) or "Device test wallet". */
   label: string;
   signTransaction(tx: Transaction): Promise<Transaction>;
+  /** Signs a v0 transaction as this wallet, keeping any signatures already on it (Live mode: venue orders). */
+  signVersioned(tx: VersionedTransaction): Promise<VersionedTransaction>;
   /** The Privy access token the relay checks (it pays only for the signed-in user's own wallet). */
   authToken?: () => Promise<string | null>;
 };
@@ -88,7 +90,8 @@ export async function loadWallet(): Promise<Keypair> {
 }
 
 export function deviceSigner(kp: Keypair): WalletSigner {
-  return { publicKey: kp.publicKey, kind: 'device', label: 'Device test wallet', signTransaction: async (tx) => { tx.partialSign(kp); return tx; } };
+  return { publicKey: kp.publicKey, kind: 'device', label: 'Device test wallet', signTransaction: async (tx) => { tx.partialSign(kp); return tx; },
+    signVersioned: async (tx) => { tx.sign([kp]); return tx; } };
 }
 
 let sponsorInfo: Promise<{ sponsor: PublicKey; faucet: boolean }> | null = null;

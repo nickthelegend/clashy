@@ -22,6 +22,8 @@ import {
   BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, myTradeHref, CopyBanner, copyLabel, type CopyArgs,
 } from './practice-kit';
 import { Sheet } from './sheet';
+import { LiveBody, LiveLayer, ModeSwitch, useLiveMode } from './live';
+import { useWallet } from '@/chain/wallet';
 import { ShareSetupBtn } from './trade-share';
 import { C, F, FONT, S } from './tokens';
 
@@ -119,6 +121,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
   const venue = m.venue as BookVenue;
   const sym = m.venueSym!;
   const pr = usePractice();
+  const lv = useLiveMode(m, useWallet().signer);
   const openMints = [...(pr.book?.open.map((p) => p.mint) ?? []), ...(pr.book?.orders?.map((o) => o.mint) ?? [])].join(',');
   const mints = useMemo(() => [m.mint, ...(openMints ? openMints.split(',') : [])], [m.mint, openMints]);
   const { prices, error: pxErr } = usePrices(mints, 4000);
@@ -185,7 +188,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           <TermStat k="24h volume" v={feed.stats.vol24h !== undefined ? fmtUsdC(feed.stats.vol24h) : '–'} />
           <TermStat k="Max leverage" v={`${m.maxLev}x`} />
           <View style={{ flex: 1 }} />
-          <PaperBadge />
+          {lv.available ? <ModeSwitch live={lv.live} onChange={lv.setLive} /> : <PaperBadge />}
         </View>
 
         <View style={{ flex: 1, flexDirection: 'row', gap: 12, minHeight: 0 }}>
@@ -211,7 +214,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
                     : <Bone w={'100%'} h={Math.max(120, chartH - 10)} r={14} />}
               </View>
             </View>
-            <View style={{ backgroundColor: CARD, borderRadius: 22, padding: 12, flex: 1, minHeight: 0 }}>
+            {lv.live ? <ScrollView style={{ flex: 1, minHeight: 0 }}><LiveBody lv={lv} m={m} /></ScrollView> : <View style={{ backgroundColor: CARD, borderRadius: 22, padding: 12, flex: 1, minHeight: 0 }}>
               <UnderTabs value={desk} onChange={setDesk} options={[{ k: 'positions', label: `Positions${mine.length ? ` · ${mine.length}` : ''}` }, { k: 'orders', label: `Open orders${orders.length ? ` · ${orders.length}` : ''}` }, { k: 'history', label: 'History' }]} />
               <ScrollView style={{ flex: 1 }}>
                 {desk === 'positions' ? (
@@ -236,7 +239,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
                 {cancelErr ? <ErrorLine msg={cancelErr} /> : null}
                 {liq.last ? <LiquidatedNotice c={liq.last} onDismiss={liq.dismiss} /> : null}
               </ScrollView>
-            </View>
+            </View>}
           </View>
 
           {/* the live book and the tape */}
@@ -255,12 +258,24 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
 
           {/* the order form, always open */}
           <ScrollView style={{ width: 360, flexGrow: 0 }} contentContainerStyle={{ paddingBottom: 12 }}>
+            {lv.live ? (
+              <View style={{ backgroundColor: CARD, borderRadius: 22, padding: 14, gap: 10 }}>
+                <Txt v="label">Live order</Txt>
+                <Txt v="small" style={{ lineHeight: 18 }}>A real market order on Phoenix, signed by your wallet.</Txt>
+                <Row style={{ gap: 8 }}>
+                  <BarBtn title="Long" bg={C.up} fg="#04120A" onPress={() => lv.setOrder('long')} h={48} />
+                  <BarBtn title="Short" bg={C.down} fg="#fff" onPress={() => lv.setOrder('short')} h={48} />
+                </Row>
+              </View>
+            ) : <>
             {copy && !preset ? <CopyBanner c={copy} m={m} now={mark} onPress={() => { setPreset(copy); setPick(null); setFormKey((k) => k + 1); }} /> : null}
             <BookOrderSheet key={formKey} inline open side={pick?.side ?? preset?.side ?? 'long'} limit0={pick?.limit} preset={preset} onClose={() => { setFormKey((k) => k + 1); setPick(null); setPreset(undefined); }}
               m={m} px={px} feed={feed} funding={funding} pr={pr} />
+            </>}
           </ScrollView>
         </View>
         <CloseSheet p={closing} px={closing ? prices[closing.mint] : undefined} pr={pr} onClose={() => setClosing(null)} feed={feed} />
+        <LiveLayer lv={lv} m={m} price={mark} />
       </View>
     );
   }
@@ -278,7 +293,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
               <Txt v="small" lines={1} style={{ flexShrink: 1 }}>{m.name}{m.assetClass && CLASS[m.assetClass] ? ` · ${CLASS[m.assetClass]}` : ''}</Txt>
             </Row>
           </View>
-          <PaperBadge />
+          {lv.available ? <ModeSwitch live={lv.live} onChange={lv.setLive} /> : <PaperBadge />}
         </Row>
         {copy ? <CopyBanner c={copy} m={m} now={mark} onPress={pr.ready ? () => { setPreset(copy); setTrade({ side: copy.side }); } : undefined} /> : null}
 
@@ -356,6 +371,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           </Animated.View>
         ) : null}
 
+        {lv.live ? <><Head title="Live trading" right="Solana mainnet" /><LiveBody lv={lv} m={m} /></> : <>
         <Head title="Your positions" right={mine.length ? `${mine.length} open` : undefined} />
         {!pr.book ? <SkeletonRows n={1} square /> : mine.length === 0 ? (
           <Pressable onPress={() => setTrade({ side: 'long' })} accessibilityRole="button"
@@ -370,8 +386,9 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         ) : (
           <View style={{ gap: 10 }}>{mine.map((p) => <OpenTrade key={p.id} p={p} px={prices[p.mint]} onClose={() => setClosing(p)} onPress={() => router.push(myTradeHref(p))} />)}</View>
         )}
+        </>}
 
-        {orders.length ? (
+        {!lv.live && orders.length ? (
           <>
             <Head title="Open orders" right={`${orders.length} resting`} />
             <View style={{ backgroundColor: CARD, borderRadius: 22, overflow: 'hidden' }}>
@@ -393,7 +410,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           </>
         ) : null}
 
-        {past.length ? (
+        {!lv.live && past.length ? (
           <>
             <Head title="Closed" />
             <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
@@ -414,13 +431,14 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', borderTopWidth: 1, borderTopColor: HAIR, paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: S.gutter }}>
         <View style={[{ flexDirection: 'row', gap: 8 }, col]}>
-          <BarBtn title="Long" bg={C.up} fg="#04120A" onPress={() => setTrade({ side: 'long' })} disabled={!pr.ready} />
-          <BarBtn title="Short" bg={C.down} fg="#fff" onPress={() => setTrade({ side: 'short' })} disabled={!pr.ready} />
+          <BarBtn title={lv.live ? 'Long · live' : 'Long'} bg={C.up} fg="#04120A" onPress={() => (lv.live ? lv.setOrder('long') : setTrade({ side: 'long' }))} disabled={!lv.live && !pr.ready} />
+          <BarBtn title={lv.live ? 'Short · live' : 'Short'} bg={C.down} fg="#fff" onPress={() => (lv.live ? lv.setOrder('short') : setTrade({ side: 'short' }))} disabled={!lv.live && !pr.ready} />
         </View>
       </View>
 
       <BookOrderSheet open={trade !== null} side={trade?.side ?? 'long'} limit0={trade?.limit} preset={preset} onClose={() => { setTrade(null); setPreset(undefined); }} m={m} px={px} feed={feed} funding={funding} pr={pr} />
       <CloseSheet p={closing} px={closing ? prices[closing.mint] : undefined} pr={pr} onClose={() => setClosing(null)} feed={feed} />
+      <LiveLayer lv={lv} m={m} price={mark} />
     </View>
   );
 }

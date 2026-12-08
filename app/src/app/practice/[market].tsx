@@ -25,6 +25,8 @@ import {
 } from '@/ui/practice-kit';
 import { Sheet } from '@/ui/sheet';
 import { ShareSetupBtn } from '@/ui/trade-share';
+import { LiveBody, LiveLayer, ModeSwitch, useLiveMode } from '@/ui/live';
+import { useWallet } from '@/chain/wallet';
 import { C, S, fmtUsd } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/practice' as Href));
@@ -82,6 +84,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
   const col = useDeskColumn(720);
   const pr = usePractice();
   const perp = m.kind === 'perp';
+  const lv = useLiveMode(m, useWallet().signer);
   const openMints = pr.book?.open.map((p) => p.mint).join(',') ?? '';
   const mints = useMemo(() => [m.mint, ...(openMints ? openMints.split(',') : [])], [m.mint, openMints]);
   const { prices, error: pxErr } = usePrices(mints);
@@ -126,7 +129,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             <Txt v="h2" lines={1}>{m.name}</Txt>
             <Txt v="small" lines={1}>{m.kind === 'stock' ? (m.ticker ?? m.symbol) : m.symbol} · {KIND_SUB[m.kind]}</Txt>
           </View>
-          <PaperBadge />
+          {lv.available ? <ModeSwitch live={lv.live} onChange={lv.setLive} /> : <PaperBadge />}
         </Row>
         {copy ? <CopyBanner c={copy} m={m} now={price} onPress={pr.ready ? () => { setPreset(copy); setTrade(perp ? copy.side : 'long'); } : undefined} /> : null}
 
@@ -176,7 +179,8 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         )}
         </TourTarget>
 
-        {/* your trades */}
+        {/* your trades: live (real orders on mainnet) or paper */}
+        {lv.live ? <><Head title="Live trading" right="Solana mainnet" /><LiveBody lv={lv} m={m} /></> : <>
         <Head title="Your trades" right={mine.length ? `${mine.length} open` : undefined} />
         {!pr.book ? <SkeletonRows n={1} square /> : mine.length === 0 ? (
           <TourTarget id="mk-first">
@@ -199,8 +203,9 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           </View>
           </TourTarget>
         )}
+        </>}
 
-        {past.length ? (
+        {!lv.live && past.length ? (
           <>
             <Head title="Closed here" />
             <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
@@ -218,7 +223,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         ) : null}
 
         <Txt v="small" style={{ marginTop: 22, lineHeight: 18, textAlign: 'center' }}>
-          Paper money · live Jupiter price
+          {lv.live ? 'Real orders · you sign each one · Clashy never holds your funds' : 'Paper money · live Jupiter price'}
         </Txt>
         </TourScroll>
       </ScrollView>
@@ -229,8 +234,8 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {perp ? (
             <>
-              <BarBtn title="Long" bg={C.up} fg="#04120A" onPress={() => setTrade('long')} disabled={!pr.ready} />
-              <BarBtn title="Short" bg={C.down} fg="#fff" onPress={() => setTrade('short')} disabled={!pr.ready} />
+              <BarBtn title={lv.live ? 'Long · live' : 'Long'} bg={C.up} fg="#04120A" onPress={() => (lv.live ? lv.setOrder('long') : setTrade('long'))} disabled={!lv.live && !pr.ready} />
+              <BarBtn title={lv.live ? 'Short · live' : 'Short'} bg={C.down} fg="#fff" onPress={() => (lv.live ? lv.setOrder('short') : setTrade('short'))} disabled={!lv.live && !pr.ready} />
             </>
           ) : <BarBtn title={`Buy ${m.symbol}`} bg={C.up} fg="#04120A" onPress={() => setTrade('long')} disabled={!pr.ready} />}
         </View>
@@ -239,6 +244,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
 
       <TradeSheet open={trade !== null} side={trade ?? 'long'} preset={preset} onClose={() => { setTrade(null); setPreset(undefined); }} m={m} px={px} pool={pool.info} poolErr={pool.error} pr={pr} />
       <CloseSheet p={closing} px={closing ? prices[closing.mint] : undefined} pr={pr} onClose={() => setClosing(null)} />
+      <LiveLayer lv={lv} m={m} price={price} />
     </View>
   );
 }
