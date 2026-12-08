@@ -17,16 +17,20 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Extrapolation, FadeIn, FadeInDown, FadeOut, ZoomIn, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Path, Pattern, Rect } from 'react-native-svg';
 import { jumboCount, packOf, parseBody, previewText, stickerOf, type Sticker } from '@/stickers';
+import { cardPreview, tradeCardOf, type TradeCard } from '@/chain/trade-card';
 import { JumboEmoji, StickerMsg } from './chat-bits';
 import { ArrowDown, Copy, ReplyArrow, StickerI, Ticks, User } from './icons';
 import { StickerKeyboard } from './sticker-keyboard';
+import { TradeCardView, TradePxProvider } from './trade-card';
 import { C, FONT } from './tokens';
 
 export type CMsg = { id: number; author: string; at: number; body: string; kind?: number };
 export type Who = { name: string; badge?: ReactNode; avatar?: ReactNode; onPress?: () => void };
 export type ReplyTo = { id: number; name: string; text: string; sticker?: Sticker | null };
 type Reaction = { emoji: string; n: number; mine: boolean };
-type Row = CMsg & { text: string; sticker: Sticker | null; jumbo: number; replyTo?: number; reactions: Reaction[] };
+type Row = CMsg & { text: string; sticker: Sticker | null; trade: TradeCard | null; jumbo: number; replyTo?: number; reactions: Reaction[] };
+/** What a row says in one line (reply quotes, the long-press menu). */
+const rowText = (r: Row) => (r.sticker ? `${r.sticker.emoji} Sticker` : r.trade ? cardPreview(r.trade) : r.text);
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '😮', '😢', '👍'];
 const NAME_COLORS = ['#BDB3F7', '#FF7AB0', '#FFD66B', '#5BE3A5', '#7CC8FF', '#FF9E6B', '#D59BFF', '#9BE36B'];
@@ -56,7 +60,8 @@ export function threadRows(msgs: CMsg[], me?: string): Row[] {
       continue;
     }
     const sticker = stickerOf(p.text);
-    rows.push({ ...m, text: p.text, sticker, jumbo: sticker ? 0 : jumboCount(p.text), replyTo: p.reply, reactions: [] });
+    const trade = sticker ? null : tradeCardOf(p.text);
+    rows.push({ ...m, text: p.text, sticker, trade, jumbo: sticker || trade ? 0 : jumboCount(p.text), replyTo: p.reply, reactions: [] });
   }
   for (const r of rows) {
     const got = rx.get(r.id);
@@ -120,12 +125,13 @@ export function ChatThread({ msgs, me, group, who, seenUpTo, special, top, foote
   };
   const reply = (r: Row) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onReply?.({ id: r.id, name: r.author === me ? 'You' : who(r.author).name, text: r.sticker ? `${r.sticker.emoji} Sticker` : r.text, sticker: r.sticker });
+    onReply?.({ id: r.id, name: r.author === me ? 'You' : who(r.author).name, text: rowText(r), sticker: r.sticker });
   };
 
   return (
     <View style={{ flex: 1 }}>
       <Wallpaper />
+      <TradePxProvider>
       <ScrollView ref={sv} style={{ flex: 1 }} onScroll={onScroll} scrollEventThrottle={32} keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => { if (first.current && rows.length) { first.current = false; sv.current?.scrollToEnd({ animated: false }); } }}
         contentContainerStyle={[{ paddingHorizontal: 10, paddingTop: 12, paddingBottom: 16 }, contentStyle]}>
@@ -133,12 +139,12 @@ export function ChatThread({ msgs, me, group, who, seenUpTo, special, top, foote
         {rows.map((r, i) => {
           const prev = rows[i - 1], next = rows[i + 1];
           const newDay = !prev || dayKey(prev.at) !== dayKey(r.at);
-          const plain = (x?: Row) => !!x && (x.kind ?? 0) === 0;
+          const plain = (x?: Row) => !!x && (x.kind ?? 0) === 0 && !x.trade;
           const firstOfRun = newDay || !prev || prev.author !== r.author || r.at - prev.at >= 5 * 60_000 || !plain(prev) || !plain(r);
           const lastOfRun = !next || next.author !== r.author || next.at - r.at >= 5 * 60_000 || dayKey(next.at) !== dayKey(r.at) || !plain(next) || !plain(r);
           const mine = !!me && r.author === me;
           const sp = special?.(r, mine);
-          const w = group && !mine ? who(r.author) : null;
+          const w = group && !mine && !r.trade ? who(r.author) : null;
           const ticks = !group && mine ? (seenUpTo !== undefined && seenUpTo >= r.id ? 'seen' : 'sent') : null;
           return (
             <View key={r.id} onLayout={(e) => ys.current.set(r.id, e.nativeEvent.layout.y)}>
@@ -153,13 +159,13 @@ export function ChatThread({ msgs, me, group, who, seenUpTo, special, top, foote
                 <View style={{ marginTop: firstOfRun ? 8 : 2, borderRadius: 12, backgroundColor: flash === r.id ? 'rgba(171,159,242,0.16)' : 'transparent', marginHorizontal: -6, paddingHorizontal: 6 }}>
                   <SwipeToReply onReply={() => reply(r)} enabled={!!onReply}>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: mine ? 'flex-end' : 'flex-start', gap: 6 }}>
-                      {group && !mine ? (
+                      {group && !mine && !r.trade ? (
                         <View style={{ width: 32 }}>{lastOfRun && w ? <Pressable onPress={w.onPress} accessibilityLabel={`${w.name}'s profile`}>{w.avatar}</Pressable> : null}</View>
                       ) : null}
                       <Message r={r} mine={mine} tail={firstOfRun} name={firstOfRun && w ? w : null} ticks={ticks}
                         quote={r.replyTo !== undefined ? quoteOf(r.replyTo, byId, me, who) : null} onQuote={() => r.replyTo !== undefined && jump(r.replyTo)}
                         fresh={r.at >= t0} onLong={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setMenu(r); }}
-                        onPack={onPack} onReact={onReact} />
+                        onPack={onPack} onReact={onReact} caller={r.trade ? who(r.author) : null} />
                     </View>
                   </SwipeToReply>
                 </View>
@@ -169,6 +175,7 @@ export function ChatThread({ msgs, me, group, who, seenUpTo, special, top, foote
         })}
         {footer}
       </ScrollView>
+      </TradePxProvider>
       {down || unseen ? (
         <Animated.View entering={FadeInDown.duration(160)} exiting={FadeOut.duration(120)} style={{ position: 'absolute', right: 14, bottom: 12 }}>
           <Pressable onPress={() => { sv.current?.scrollToEnd({ animated: true }); setUnseen(0); }} accessibilityRole="button" accessibilityLabel={unseen ? `${unseen} new messages` : 'Scroll to the newest message'}
@@ -193,13 +200,15 @@ export function ChatThread({ msgs, me, group, who, seenUpTo, special, top, foote
 function quoteOf(id: number, byId: Map<number, Row>, me: string | undefined, who: (a: string) => Who) {
   const t = byId.get(id);
   if (!t) return { name: 'Earlier message', text: 'Not loaded here', sticker: null as Sticker | null, color: C.muted };
-  return { name: t.author === me ? 'You' : who(t.author).name, text: t.sticker ? `${t.sticker.emoji} Sticker` : previewText(t.text), sticker: t.sticker, color: t.author === me ? C.brandSoft : nameColor(t.author) };
+  return { name: t.author === me ? 'You' : who(t.author).name, text: t.sticker || t.trade ? rowText(t) : previewText(t.text), sticker: t.sticker, color: t.author === me ? C.brandSoft : nameColor(t.author) };
 }
 
-function Message({ r, mine, tail, name, ticks, quote, onQuote, fresh, onLong, onPack, onReact }: {
+function Message({ r, mine, tail, name, ticks, quote, onQuote, fresh, onLong, onPack, onReact, caller }: {
   r: Row; mine: boolean; tail: boolean; name: Who | null; ticks: 'sent' | 'seen' | null;
   quote: { name: string; text: string; sticker: Sticker | null; color: string } | null; onQuote: () => void;
   fresh: boolean; onLong: () => void; onPack?: (p: string) => void; onReact?: (id: number, emoji: string) => void;
+  /** A trade card's caller (the author), shown on the card itself. */
+  caller?: Who | null;
 }) {
   const time = clock(r.at);
   const reacts = r.reactions.length ? (
@@ -213,6 +222,17 @@ function Message({ r, mine, tail, name, ticks, quote, onQuote, fresh, onLong, on
       ))}
     </View>
   ) : null;
+
+  if (r.trade) {
+    // a trade call: the card carries the caller, the age and the actions; no bubble around it
+    return (
+      <View style={{ width: '86%', maxWidth: 340, alignItems: 'stretch' }}>
+        {quote ? <View style={{ backgroundColor: mine ? BUBBLE_ME : BUBBLE_THEM, borderRadius: 14, padding: 4, marginBottom: 4, alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: 260 }}><Quote q={quote} mine={mine} onPress={onQuote} /></View> : null}
+        <TradeCardView c={r.trade} at={r.at} by={{ name: caller?.name ?? 'Someone', wallet: r.author, avatar: caller?.avatar, onPress: caller?.onPress }} onLong={onLong} />
+        {reacts}
+      </View>
+    );
+  }
 
   if (r.sticker || r.jumbo) {
     return (
@@ -325,7 +345,7 @@ function MessageMenu({ row, me, group, who, onClose, onReply, onReact, onPack }:
   const mine = row.author === me;
   const myReaction = row.reactions.find((x) => x.mine)?.emoji;
   const w = who(row.author);
-  const copy = Platform.OS === 'web' && !row.sticker ? () => { globalThis.navigator?.clipboard?.writeText(row.text).catch(() => {}); onClose(); } : null;
+  const copy = Platform.OS === 'web' && !row.sticker && !row.trade ? () => { globalThis.navigator?.clipboard?.writeText(row.text).catch(() => {}); onClose(); } : null;
   const actions: { label: string; icon: ReactNode; on: () => void }[] = [];
   if (onReply) actions.push({ label: 'Reply', icon: <ReplyArrow size={18} color={C.ink} />, on: () => onReply(row) });
   if (copy) actions.push({ label: 'Copy text', icon: <Copy size={18} color={C.ink} />, on: copy });
@@ -364,7 +384,7 @@ function MessageMenu({ row, me, group, who, onClose, onReply, onReact, onPack }:
                 : row.jumbo ? <Text style={{ fontSize: 56, ...EMOJI_FONT }}>{row.text.trim()}</Text>
                   : (
                     <View style={{ backgroundColor: mine ? BUBBLE_ME : BUBBLE_THEM, borderRadius: 18, paddingHorizontal: 13, paddingVertical: 9 }}>
-                      <Text numberOfLines={8} style={{ ...FONT.regular, fontSize: 15.5, lineHeight: 21, color: mine ? C.onBrand : '#ECECF1' }}>{row.text}</Text>
+                      <Text numberOfLines={8} style={{ ...FONT.regular, fontSize: 15.5, lineHeight: 21, color: mine ? C.onBrand : '#ECECF1' }}>{row.trade ? rowText(row) : row.text}</Text>
                     </View>
                   )}
             </Animated.View>
