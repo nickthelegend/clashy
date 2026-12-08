@@ -24,6 +24,7 @@ import {
   BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, copyArgs, copyLabel, myTradeHref, CopyBanner, type CopyArgs,
 } from '@/ui/practice-kit';
 import { Sheet } from '@/ui/sheet';
+import { ShareSetupBtn } from '@/ui/trade-share';
 import { C, S, fmtUsd } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/practice' as Href));
@@ -340,6 +341,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
               <Txt v="title" lines={1} style={{ fontSize: 22 }}>{perp ? `${side === 'long' ? 'Long' : 'Short'} ${m.symbol}` : `Buy ${m.name}`}</Txt>
               <Txt v="small" lines={1}>{price !== undefined ? `${fmtPrice(price)} live` : 'Reading the live price'} · paper cash {usd2(cash)}</Txt>
             </View>
+            <ShareSetupBtn m={m} side={side} lev={L} size={amt > 0 ? amt : undefined} />
           </Row>
           {preset ? <CopyBanner c={preset} m={m} now={price} /> : null}
 

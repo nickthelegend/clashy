@@ -22,6 +22,7 @@ import {
   BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, myTradeHref, CopyBanner, copyLabel, type CopyArgs,
 } from './practice-kit';
 import { Sheet } from './sheet';
+import { ShareSetupBtn } from './trade-share';
 import { C, F, FONT, S } from './tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/practice' as Href));
@@ -548,6 +549,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
                 {bestBid && bestAsk ? `Bid ${fmtP(bestBid, d)} · Ask ${fmtP(bestAsk, d)}` : 'Loading book'} · cash {usd2(cash)}
               </Txt>
             </View>
+            <ShareSetupBtn m={m} side={side} lev={lev} size={amt > 0 ? amt : undefined} />
           </Row>
           {preset ? <CopyBanner c={preset} m={m} now={b ? mid(b) : px?.usdPrice} /> : null}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>

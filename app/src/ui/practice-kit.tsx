@@ -18,6 +18,7 @@ import { ProfileAvatar, STOCK_ART } from './feed';
 import { Share as ShareIcon } from './icons';
 import { ART, ErrorLine, Row, Txt } from './kit';
 import { Sheet } from './sheet';
+import { NoBubble, ShareTradeSheet } from './trade-share';
 import { C, FONT } from './tokens';
 
 export const CARD = '#111116';
@@ -204,23 +205,39 @@ export function CopyBanner({ c, m, now, onPress }: { c: CopyArgs; m: Pick<Market
 /** Where one of your own Practice trades opens up: chart, profit, details, Close or Share. */
 export const myTradeHref = (p: Position | Closed) => `/trade/me-${p.id}` as Href;
 
-/** Post this trade as a call: the call drawer opens on its market with the trade on it (marked as paper money). */
+/** Share this trade: to one of your squads' channels as a trade card, or to the feed as a call (the call drawer opens on
+ *  its market with the trade on it, marked as paper money). */
 export function ShareTrade({ p, pill }: { p: Position | Closed; pill?: boolean }) {
   const { openCall } = useCreate();
-  const go = () => openCall(null, { marketId: p.marketId, trade: tradeOf(p) });
+  const [open, setOpen] = useState(false);
+  const go = () => setOpen(true);
+  // the sheet sits inside tappable trade rows: NoBubble keeps its taps from opening the row on web
+  const sheet = open ? (
+    <NoBubble>
+      <ShareTradeSheet open onClose={() => setOpen(false)} side={p.side} lev={p.lev} size={p.margin}
+        m={{ id: p.marketId, mint: p.mint, symbol: p.symbol, kind: p.kind, icon: p.icon, stockSym: p.stockSym, art: p.art }}
+        onFeed={() => openCall(null, { marketId: p.marketId, trade: tradeOf(p) })} />
+    </NoBubble>
+  ) : null;
   if (pill)
     return (
-      <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade as a call`}
+      <>
+      <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade`}
         style={({ pressed }) => ({ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.brand, flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
         <ShareIcon size={15} color={C.onBrand} />
         <Txt v="label" color={C.onBrand}>Share</Txt>
       </Pressable>
+      {sheet}
+      </>
     );
   return (
-    <Pressable onPress={go} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade as a call`}
+    <>
+    <Pressable onPress={go} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade`}
       style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? '#2A2A33' : '#1F1F26', alignItems: 'center', justifyContent: 'center' })}>
       <ShareIcon size={15} color={C.ink} />
     </Pressable>
+    {sheet}
+    </>
   );
 }
 

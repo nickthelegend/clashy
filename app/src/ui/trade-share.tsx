@@ -7,7 +7,7 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { P, PublicKey } from '@/chain/client';
@@ -278,4 +278,25 @@ function Chips({ label, items, value, onChange }: { label: string; items: { k: n
       </View>
     </>
   );
+}
+
+/** A round Share button for an order form: sends the form's current setup (side, leverage, amount) to a squad. */
+export function ShareSetupBtn({ m, side, lev, size }: { m: ShareMarket; side: 'long' | 'short'; lev: number; size?: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable onPress={() => { Haptics.selectionAsync(); setOpen(true); }} accessibilityRole="button" accessibilityLabel="Share this setup to a squad"
+        style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#2A2A33' : '#1F1F26', alignItems: 'center', justifyContent: 'center' })}>
+        <ShareIcon size={17} color={C.ink} />
+      </Pressable>
+      <ShareTradeSheet open={open} onClose={() => setOpen(false)} m={m} side={side} lev={lev} size={size} />
+    </>
+  );
+}
+
+/** Holds a sheet that is rendered inside a tappable row: on web, taps inside a modal bubble up the React tree to the
+ *  row (portals keep React parents), so this stops them here. Takes no space in the row. */
+export function NoBubble({ children }: { children: ReactNode }) {
+  const stop = { onClick: (e: { stopPropagation: () => void }) => e.stopPropagation() } as object;
+  return <View pointerEvents="box-none" style={{ position: 'absolute', width: 0, height: 0 }} {...stop}>{children}</View>;
 }

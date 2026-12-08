@@ -25,6 +25,8 @@ import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { VenueChip } from './orderbook';
 import { BarBtn, CARD, CloseSheet, HAIR, MarketLogo, PaperBadge, tradeOf } from './practice-kit';
 import { TradeChart } from './trade-chart';
+import { Share as ShareIcon } from './icons';
+import { ShareTradeSheet } from './trade-share';
 import { C, FONT, S } from './tokens';
 
 export type TradeView = {
@@ -92,7 +94,10 @@ export function TradeDetail({ v }: { v: TradeView }) {
   const chart = useTradeCandles(m, t.openedAt, t.closedAt);
   const name = author?.name ?? (post ? `${post.author.toBase58().slice(0, 4)}…` : undefined);
   const copyHref = `/practice/${m.id}?copy=${t.side}&lev=${t.lev}&amt=${t.margin}${name && !mine ? `&who=${encodeURIComponent(name)}` : ''}${post && !mine ? `&by=${post.author.toBase58()}&at=${t.entry}` : ''}` as Href;
-  const share = () => mine && openCall(null, { marketId: m.id, trade: tradeOf(mine) });
+  const toFeed = () => mine && openCall(null, { marketId: m.id, trade: tradeOf(mine) });
+  // Share: to a squad's chat as a trade card (entry = the live price when sent), or your own trade to the feed
+  const [sharing, setSharing] = useState(false);
+  const share = () => setSharing(true);
   const barH = 54 + 12 + insets.bottom + 10;
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
   useScreenTour('trade');
@@ -231,12 +236,17 @@ export function TradeDetail({ v }: { v: TradeView }) {
             <>
               <BarBtn title="Copy trade" bg={C.brand} fg={C.onBrand} onPress={() => router.push(copyHref)} />
               <BarBtn title={`Trade ${perp ? m.symbol.replace(/-PERP$/, '') : m.symbol}`} bg={C.s2} fg={C.ink} onPress={() => router.push(`/practice/${m.id}` as Href)} />
+              <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share to a squad"
+                style={({ pressed }) => ({ width: 54, height: 54, borderRadius: 27, backgroundColor: pressed ? '#2A2A33' : C.s2, alignItems: 'center', justifyContent: 'center' })}>
+                <ShareIcon size={19} color={C.ink} />
+              </Pressable>
             </>
           )}
         </View>
         </TourTarget>
       </View>
       {myOpen ? <CloseSheet p={closing} px={closing ? px : undefined} pr={pr} onClose={() => setClosing(null)} /> : null}
+      <ShareTradeSheet open={sharing} onClose={() => setSharing(false)} m={m} side={t.side} lev={t.lev} size={t.margin} onFeed={mine ? toFeed : undefined} />
     </View>
   );
 }
