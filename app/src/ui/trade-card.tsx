@@ -47,7 +47,9 @@ function useLivePx(mint?: string): Px | undefined {
 /** The ticker a person reads: SOL for SOL-PERP and phoenix-SOL, NVDA for NVDAx. */
 export const shownSym = (m: Pick<Market, 'kind' | 'symbol' | 'venueSym' | 'ticker'>) =>
   m.kind === 'perp' ? (m.venueSym ?? m.symbol.replace(/-PERP$/, '')) : m.symbol;
-const handle = (name: string) => (name.includes('…') ? name : `@${name}`);
+/** A real handle (not a shortened wallet or a stand-in like "You") gets an @. */
+const isHandle = (name: string) => !name.includes('…') && name !== 'You' && name !== 'Someone';
+const handle = (name: string) => (isHandle(name) ? `@${name}` : name);
 
 export type Caller = { name: string; wallet: string; avatar?: ReactNode; onPress?: () => void };
 
@@ -65,7 +67,7 @@ export function TradeCardView({ c, at, by, onLong }: { c: TradeCard; at: number;
   const pct = movePct({ side, lev, entry: c.entry }, now);
   const sideCol = side === 'long' ? C.up : C.down;
   const pctCol = pct === undefined ? C.muted : pct >= 0 ? C.up : C.down;
-  const named = !by.name.includes('…');
+  const named = isHandle(by.name);
   const call = { ...c, side, lev };
   const open = (fade: boolean) => router.push(copyHref(call, { name: named ? by.name : undefined, wallet: by.wallet }, fade) as Href);
   const title = cardTitle({ side, lev }, sym);
@@ -78,7 +80,7 @@ export function TradeCardView({ c, at, by, onLong }: { c: TradeCard; at: number;
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Pressable onPress={by.onPress} disabled={!by.onPress} accessibilityRole="button" accessibilityLabel={`${by.name}'s profile`} hitSlop={6}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0 }}>
-            {by.avatar ? <View style={{ width: 26, height: 26, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>{by.avatar}</View> : null}
+            {by.avatar ? <View style={{ width: 30, height: 30, borderRadius: 15, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>{by.avatar}</View> : null}
             <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13.5, color: C.ink, flexShrink: 1 }}>{handle(by.name)}</Text>
           </Pressable>
           <View style={{ flex: 1 }} />
