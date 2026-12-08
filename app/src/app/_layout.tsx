@@ -1,3 +1,5 @@
+// first: quiets a third-party dev probe before Privy's modules load (see the file)
+import '@/ui/dev-console';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
