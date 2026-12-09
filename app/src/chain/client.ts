@@ -65,7 +65,7 @@ export const STOCK_MASK = 0b1111_1000;
 /** What signs for the player: their Privy wallet, or a device-held test key on the local stack. */
 export type WalletSigner = {
   publicKey: PublicKey;
-  kind: 'privy' | 'device';
+  kind: 'privy' | 'device' | 'mwa';
   /** Shown in the wallet card: the Privy login (email) or "Device test wallet". */
   label: string;
   signTransaction(tx: Transaction): Promise<Transaction>;

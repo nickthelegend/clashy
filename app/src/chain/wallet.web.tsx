@@ -27,7 +27,7 @@ function Bridge({ children }: { children: ReactNode }) {
 
   const state = useMemo<WalletState>(() => {
     if (!ready) return { status: 'loading', signer: null };
-    if (!authenticated || !user) return { status: 'out', signer: null, login };
+    if (!authenticated || !user) return { status: 'out', signer: null, login, signInHint: 'Email or Google' };
     if (!wallet) return { status: walletsReady ? 'creating' : 'loading', signer: null, logout };
     const signer: WalletSigner = {
       publicKey: new PublicKey(wallet.address),

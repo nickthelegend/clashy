@@ -1,7 +1,8 @@
-// The player's wallet, shared by every on-chain screen. One context, two ways to fill it:
+// The player's wallet, shared by every on-chain screen. One context, three ways to fill it:
 //   - wallet.web.tsx: Privy. Sign in with email or Google and Privy makes a Solana wallet for you. It holds USDC only;
 //     the sponsor relay pays every fee and rent, so there is never any SOL to buy.
-//   - wallet.tsx (phones) and EXPO_PUBLIC_CLASHY_DEV_WALLET=1: a device-held test key on the local stack.
+//   - wallet.tsx (Android): Mobile Wallet Adapter. Seed Vault on a Seeker, or Phantom / Solflare, signs in its own sheet.
+//   - EXPO_PUBLIC_CLASHY_DEV_WALLET=1 (local stack and devnet automated tests only): a device-held test key.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { deviceSigner, loadWallet, type WalletSigner } from './client';
 
@@ -16,6 +17,8 @@ export type WalletState = {
   /** Privy funding flow (card or exchange) into the wallet as USDC; mainnet builds only. */
   addFunds?: () => void;
   error?: string;
+  /** How this build signs in, in a few words for the sign-in card ("Email or Google", "Seed Vault, Phantom or Solflare"). */
+  signInHint?: string;
 };
 export const WalletCtx = createContext<WalletState>({ status: 'loading', signer: null });
 export const useWallet = () => useContext(WalletCtx);
