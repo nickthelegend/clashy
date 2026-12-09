@@ -9,7 +9,7 @@ import { MARKETS, useLivePrice } from '../components/arena/useLivePrice'
 // The phone's blank screen sits at 31.14% / 8.67% / 44.5% x 62.56% of phone-hand.webp.
 
 const STEPS = [
-  { k: 'Match', t: 'Get matched.', d: 'Sign in with email or Google and hit quick match. In the public beta your rival is Clashy Bot, and you play with practice money.' },
+  { k: 'Match', t: 'Get matched.', d: 'Clash a friend on Solana devnet with test USDC by sending a link, or practise against Clashy Bot with no sign-in.' },
   { k: 'Roll', t: 'One coin. Pick your side.', d: 'One coin is rolled for both of you. Go long or short and set your leverage.' },
   { k: 'Battle', t: 'Sixty seconds. Best % wins.', d: 'One chart, both knockout lines. Hit yours and you are out. Best % at the bell takes the practice pot.' },
 ]
