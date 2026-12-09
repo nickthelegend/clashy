@@ -94,7 +94,7 @@ describe('audit H-3: admin changes wait out a timelock and never reach a live ga
     }
   });
 
-  test('raising the rake waits 15 days, and while it is pending no war can start that it would reach', async () => {
+  test('raising the rake waits 15 days, longer than any war: a war started while it is pending ends before it lands', async () => {
     const cfg = await baseProgram.account.config.fetch(P.config);
     const [capA, capB] = [await newPlayer(), await newPlayer()];
     const tag = Date.now().toString(36);
@@ -116,12 +116,16 @@ describe('audit H-3: admin changes wait out a timelock and never reach a live ga
       assert.equal((await baseProgram.account.config.fetch(P.config)).rakeBps, cfg.rakeBps, 'the rake is unchanged for now');
       const c = (await guard()).changes[await slotOf(KIND.RAKE)];
       assert.ok(c.eta.toNumber() >= (await chainNow()) + RAKE_TIMELOCK - 60, 'a rake rise waits 15 days (longer than any war)');
-      await assert.rejects(accept(), /ChangePending/, 'a war that would still be live when the rake changes cannot start');
+      // a game a pending change would still reach is refused at its start (ChangePending: unit test
+      // pending_changes_block_only_the_games_they_reach; on chain that needs a clock 15 days on). This one ends first:
+      await accept();
+      const live = await baseProgram.account.war.fetch(war);
+      assert.equal(live.status, 1, 'LIVE');
+      assert.ok(live.endTs.toNumber() < c.eta.toNumber(), 'the war is over before the new rake can land');
+      assert.equal((await baseProgram.account.config.fetch(P.config)).rakeBps, cfg.rakeBps, 'and it settles at the rake it started with');
     } finally {
       await cancelAll();
     }
-    await accept();
-    assert.equal((await baseProgram.account.war.fetch(war)).status, 1, 'with no rake change pending it starts (LIVE)');
     // lowering the rake is immediate (and good for players); put it back
     await baseProgram.methods.updateConfig(Math.max(0, cfg.rakeBps - 1), cfg.vrfRequired, cfg.crank, cfg.treasury).accountsPartial({ authority: authority.publicKey }).rpc();
     assert.equal((await baseProgram.account.config.fetch(P.config)).rakeBps, Math.max(0, cfg.rakeBps - 1));
@@ -167,10 +171,12 @@ describe('audit H-4: the crank key cannot write any price it likes', () => {
     const f = await baseProgram.account.priceFeed.fetch(P.baseFeed(0));
     const [last, lastTs] = [BigInt(f.price.toString()), f.updatedAt.toNumber()];
     const now = await chainNow();
-    const ts = Math.max(now, lastTs + 1);
+    // the allowed move grows with the source time since the last push (1%/s, 10% at most): refresh the feed first
+    const ts = Math.max(now, lastTs);
+    await push(last, ts);
     await assert.rejects(push((last * 95n) / 100n, ts), /PriceJump/, 'a 5% crash in a second');
-    await assert.rejects(push((last * 300n) / 100n, now + 1), /PriceJump/, 'a 3x pump');
-    await assert.rejects(push(last, lastTs - 1), /StaleSource/, 'a source time behind the last one');
+    await assert.rejects(push((last * 300n) / 100n, ts + 1), /PriceJump/, 'a 3x pump a second later');
+    await assert.rejects(push(last, ts - 1), /StaleSource/, 'a source time behind the last one');
     await assert.rejects(push(last, now - 60), /StaleSource/, 'a minute-old reading');
     await assert.rejects(push(last, now + 30), /StaleSource/, 'a reading from the future');
     await assert.rejects(push(0n, ts), /PriceZero/, 'a zero price');
