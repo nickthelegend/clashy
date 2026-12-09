@@ -2,7 +2,7 @@
 # Converts raw ChatGPT PNGs (clashy-web-*.png, clashy-mobile-*.png, clashy-desktop-*.png) in $1 into
 #   assets/web, assets/mobile and assets/desktop as WebP (+ the 1024 app icon PNG).
 # Clay set (v6): objects and characters are transparent; banners, onboarding, splash and scenes sit on black.
-# web/ is owned by the landing rebuild, so this script never writes there.
+# The live landing page is landing/ (the old web/ landing was removed Dec 9); this script never writes there.
 set -e
 RAW=${1:?raw dir}
 ROOT=${0:A:h:h}
