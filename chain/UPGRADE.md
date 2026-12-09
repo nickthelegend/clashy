@@ -143,7 +143,15 @@ the local stack and CI run (`ephemeral-validator --version`: 1.1.1). The two run
 `tick_trade` accepts both (`scheduled_by_keeper`, unit test `only_the_keepers_scheduled_task_can_tick`). Since Dec 10
 the 2.1.1 path **has run** on a local 2.1.1 rollup with `hydra-cranker` 0.2.2 (section 6): 97 Hydra-fired `TickTrade`s,
 the N-3 test ("the player's own tick at the bell is refused; the scheduled tick scores it") passes, and so do all 11
-trade tests. `devnet-livecheck.ts` right after the upgrade is still the first run on MagicBlock's hosted rollup.
+trade tests.
+
+**On MagicBlock's hosted `devnet-tee` 2.1.1 (Dec 10, after the devnet upgrade at slot 531,310,138):** the 2.x path works
+there too. Every game trade played through the web app (`scripts/e2e-game-trades.ts`, device-wallet build, local
+dev-open relay, the hosted crank's prices) was ticked every second by MagicBlock's hosted cranker (fee payer `EMArtf…`,
+`TickTrade`, 11 to 121 per trade) and settled at its bell by the scheduled tick's commit: `ProcessUndelegation +
+SettleTrade` on Solana, sent by the validator, with no player or sponsor transaction. A 1v1 duel ran the same way
+(61 `TickDuel`s, then `ProcessUndelegation + SettleDuel`). Logs: `chain/evidence/e2e-game-trades-devnet-dec10.log`,
+`chain/evidence/trade-trails-devnet-dec10.txt`, `chain/evidence/devnet-proof-dec10-duel.txt`.
 
 **Known 2.1.1 difference: the finishing tick's cancel doesn't stop the Hydra crank.** When a duel or Royale ends, its
 last tick calls `CancelCrank` (`cancel_ticks`). On 1.1.1 the crank stops. On 2.1.1 the cancel is accepted
@@ -156,6 +164,9 @@ cancel" fails against a 2.x rollup (3 of its 4 tests). Not tried yet: ask MagicB
 crank created through the legacy `ScheduleTask`; check whether their newer SDK's scheduling (≥ 0.20, which needs Anchor
 1.2) cancels it; or have Clashy listed in the rollup's `legacy-crank-programs` setting ("targets that need Crank as the
 top-level program"; a validator config, so MagicBlock's to set on hosted rollups), which may bring back the 1.1.1 path.
+On the hosted `devnet-tee` (Dec 10) it is the same burst, and it stops: 8 to 11 failed `eHyd5…` triggers
+(`Invalid account owner`) within 3 s of each game going home, then none (the duel's count was re-read 7 minutes later,
+unchanged).
 
 ## 6. Rehearsal on a local stack with devnet's rules (Dec 10)
 
@@ -184,9 +195,8 @@ Results (`chain/evidence/sbpf-v3-rehearsal-dec10.txt` and the `sbpf-v3-dec10-*.l
 | 2.1.1, **control** (v0 build, no upgrade) | none | audit 12/12, magicblock 1/4 with the same cancel failures | `e_flags` 0 |
 
 **Does MagicBlock's rollup execute an SBPF v3 program? Yes, on both 1.1.1 and 2.1.1**, locally, with the exact devnet
-v3 artifact. Not proven: MagicBlock's hosted devnet rollups (their build, their settings such as
-`legacy-crank-programs`) and their hosted `hydra-cranker`; the local 2.1.1 base layer used 2.1.1's bundled delegation
-program, not devnet's.
+v3 artifact. Since Dec 10 the hosted `devnet-tee` rollup and its hosted cranker run the upgraded v3 program too
+(section "The rollup validator version…" above).
 
 The Agave 4.5 CLI printed a buffer recovery phrase during each local upgrade even though the upload completed; the
 evidence file has it removed.

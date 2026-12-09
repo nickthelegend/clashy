@@ -1,0 +1,195 @@
+duel Ay9UiGJbvV7wyTNeZMPQMUkBJuufRNoUgbUqznuTjVBh · coin 0 · entry 62045850 → exit 62028136 · winner 2 · status 5
+96 transactions (86 on the rollup)
+
+21:06:47  Solana  OpenDuel
+          https://explorer.solana.com/tx/3XUGVcQ13i8STH4eZfsD5LJoKUFxnDdKLKSCJviBdn9HnoPyU5hQktFzeWDudDXt8ht7xhS8Mqar2fEFM5XbxWeY?cluster=devnet
+21:06:48  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/67NKBMim3ongXHsr6APBwKVb2EoFNZkfauKukEkRugj6sXrZxF6kLQGpLzJy2BB3u4te1CWZXv7osyw32zjgLN8S?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:06:53  Solana  JoinDuel
+          https://explorer.solana.com/tx/2mk6pmYffvcEGtGjnx4WCU75fbYpQ7wmYCbvpYMHRt5VuMLeGr97PSu41Fzn5AycRyqPjnjxwxaRJYVv4vVstrbN?cluster=devnet
+21:06:54  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/4SBVZw5n3dWUvFUA8fozNsxKk16zjuujCTBwPsDcSbLz4gfUHPMrdRtGvTX6Va1R25zDrDpGwznXwNWWsSSYHdCj?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:06:56  Solana  RequestCoinRoll
+          https://explorer.solana.com/tx/2rZvqaHTN7zFKFs3qgSMkXcPNcon5p3SQ5euXM3fkEDBPrnkdn2Fbad3KrbJ1fWntQJzZbWrP6AqoSmEcmFMr9k2?cluster=devnet
+21:06:57  Solana  OpenPrivatePicks
+          https://explorer.solana.com/tx/3ZY92w1Qfx33JWojuh9U1S1KiRs5ydDurED3S7T8bD8GxsypfFaRMpkUaQbDgUyMDx5zK3LCc9wKzCKoYk7YoE1K?cluster=devnet
+21:06:57  Solana  FAILED MagicBlock VRF oracle
+          https://explorer.solana.com/tx/42Aybyt76DJ3kftwTYXyfFDFXCTBaV1u9oBxy8X6W3S13LrSZJRePAjGaUe24QLp39V46uuhLx4JDNj3msS6x6dh?cluster=devnet
+21:06:57  Solana  FAILED MagicBlock VRF oracle
+          https://explorer.solana.com/tx/3QGXJtvvWZKwCEG4vnqVqWd9kgus5ckvK5SAzFSx6htm5qpAXjPetjKAwYBADS7YcH7P69ULqn3Dk8KekbYkY6VF?cluster=devnet
+21:06:57  Solana  CoinRollCallback
+          https://explorer.solana.com/tx/5vNzfSaMQDtkrp4TRPjrLspw8FTdtoAj8jsZTwD5mSdBGXeY8bZPWKWyxdcbjFUuuAtdKvkXCLvXnt5wRcPYmKAb?cluster=devnet
+21:06:57  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/5qjVgyrmZimCKBLmJ3aSgpYuBH7U15b9wAvoGXuM1QaCfs2HpA25DsC5CgKHzChRDTpPJ4qgVKmeE4EVopTcAaSi?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:06:57  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/rez6SAs65a6SSR33AkPpKpEc91FtxDiSyfZ4H6DV4YtPtkdoEk8UkfeahubeBbqAzFc524sPy9GMiCXJ13f397S?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:00  Solana  DelegatePrivateDuel
+          https://explorer.solana.com/tx/4gx3FagLjKoSu5QFhsiQnFTnYdEmGQeopLxQpa9QeMvboRAJyrGeSTymLCAgGDir6WgCcvh6A6QWUbS8oPWUwYNf?cluster=devnet
+21:07:01  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/59GAHG1VTgZrxw4jbfMqReiWA8RnnNrT8UGXbzkGYkugHjbMTT4bwSTDNMRDTHqBHZ9KayyJrtrKUSNWTEW5huHz?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:01  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/4BnmcvenHDJmmEsKEDaK8vdpUV27yvfqbsz7JwEjjzYRUY6286muGaxE9FpnizK8VKG5haAqe4qnv7SVTSzT1hq8?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:01  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/4TnSQdD56ffhsEBsjLEuT4XfaHqUUY4LJ9Do4BT2yQpyPfSd1iUveswiedxjACkrPRKt6RZ5tj43VPW8eZjqCewd?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:05  rollup  LockPickSession
+          https://explorer.solana.com/tx/5raYd3qLETZY2DcWcpmWcrKgQ1vjU13jKYVM4ma3n5g6DHrxfF8E7F7EwuKFE3FLnBp4N8UiTPur4mZLWb5rHYGq?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:06  rollup  FAILED StartPrivateDuel
+          https://explorer.solana.com/tx/2an9qKweUUcdGvqzqeUo5GfcD2Xt8xRxziucEmiPL1vHKNQpvbLjEJ5S52hdQNCZ95WbqnN9X6Yzz3ennEC3L2Px?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:07  rollup  LockPickSession
+          https://explorer.solana.com/tx/58drQSkbXmt8b4pscfKhpGd1xZzG7n4fqCoJGwG7RCMycick4CVC8pt6Dz3TdAj91NUVQJ6VndzHG1QXQaVAAktp?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:09  rollup  TickDuel
+          https://explorer.solana.com/tx/4VL91YFH5qRCVXca4VVzHdWwZTz7iktkLyQJuZvcuxtGcMuz1YZQHc7gpH8cVbzFg4NGtn3qQcR76xWFwqVPjRKf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:09  rollup  StartPrivateDuel
+          https://explorer.solana.com/tx/4fwPsoCjr5KWdHXb7SoEJafsHEwiB8QKqxvm8Dqoszj6ddNQLZZpxZ1EW7YDAojhLjiaKgPvrgVERq9W5rNWrzUB?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:10  Solana  ProcessUndelegation
+          https://explorer.solana.com/tx/5VLbEb6aW42LnbSMVDqfTRewrEKJ2SpGfGUVSRBjf3i2nY5XVLBjsKFQpNsWdq1yrhnFQNmv29V753MTfzDLcfw8?cluster=devnet
+21:07:10  rollup  TickDuel
+          https://explorer.solana.com/tx/4bQbDLgmHpgZXSsCKojspiVqrRTMSjHSn1xyrhYKxeNv7WCuXrvhdKgqp8beGymJwrfTuXEsMQBTKvQmeaUk8xbi?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:10  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/3KXQJJkBjMqyQuzn5vY1yX6Sbof5LU92EpDVQd33KooymKRcdZ3eMMiAw3ggnAo2gV7HgGD6yjW7VVafEv5Mt22r?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:10  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/4r8ox5zFLumAWSjBZKcFvdouhLXgV3D3okWpvNwUuqLJ5rgAFjB9eXsaydkWoZBqHzYoFbMuWBxE5291NivgzZFg?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:11  rollup  TickDuel
+          https://explorer.solana.com/tx/5xck8vs4BHziSw6i5vkx2sJX1Gds9edgyCBPziNkihm1Vi2s2svcEpowwLZAUH3DGdq8s258bmkk5m8A4MEcfTxi?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:12  rollup  TickDuel
+          https://explorer.solana.com/tx/2p7xeJpUajwCrBh19dVWb2HY21zGH3FePVg1VSuG2hK3ZqJuSHX555yWiDgnqH5NYk4d2mzLX8Z7W3KXxYTcKmQh?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:13  rollup  TickDuel
+          https://explorer.solana.com/tx/4a4ij8zRxX7gXpEPEsF2YfUCHrQQfAEJ8BWaYLP42E2MWbw4E5EWiXtCJtok4gEH4UKM8rsFsSUVRTVVhdQDVQZG?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:14  rollup  TickDuel
+          https://explorer.solana.com/tx/MFtkot5aEa7qSipSLXM1eqLoJxE8U4peWtoGNWEUDp131c6t3nwFGBxT67VwSSbsgZ81pWx2RFMM1eTQmUSMx6W?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:15  rollup  TickDuel
+          https://explorer.solana.com/tx/rhP8Hwnt7jjFpV5QKR3rVfPh3CFKabN7bBpBvBptX9zdpHZKEvNGtJAXt6pE9yj4hCVSZFSEjBL5b6k9bM9TBEa?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:16  rollup  TickDuel
+          https://explorer.solana.com/tx/7ovm4RHeNsce3gzPZEmhdSHZ6rrumJR5p1KSfpfdsSgEATfF24rF7iY9wU2rXbLDKDTuxRzdEfbXxKUnBPmEaXP?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:17  rollup  TickDuel
+          https://explorer.solana.com/tx/5mRuDjpmcdK3cVqfbwZwCD6MefqT9rdxzSq71MGpxvpRKDbqFfDjPZBTYFBHm9KMCKm16B7euX1SUn1LNdRBApDr?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:18  rollup  TickDuel
+          https://explorer.solana.com/tx/2RWY1a7LMGXgZtdyoG2Te9heJYkkQuovAi4uK5AceXZGEWarMNfLMVKjBGXttEMQS8N9et1r6iZxJsRAiDqEV1na?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:19  rollup  TickDuel
+          https://explorer.solana.com/tx/4ArYDDiz7kAs4RmzG4UyWNqSgSYG29S19ybwWfDcgsij6essy8bRQgsVqaDcfEyWNMopC41ybbpze3wmSL9p1nVj?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:20  rollup  TickDuel
+          https://explorer.solana.com/tx/31MjjG8vxGUSZJYuBbnWjuk1RHZPPJ9nicB1FvsBBJMGd6BxKeUnkhJNHY3toyH2XKYN419au24ppwoWNT2JGhe6?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:21  rollup  TickDuel
+          https://explorer.solana.com/tx/47DvwrrknJjReTKkSJnGrrAMW8nPj4QR42gTkz4pvn9X55zb8uyMPDciR8FXRFnmr5aX91St64Y7fnhp19iXusLR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:22  rollup  TickDuel
+          https://explorer.solana.com/tx/51VGrxY2KVWFdRFJ4pFe4kPyiWr5x941N69fVH6BTiNxonfWRgckUV5baiUhSbX2qzyNN9PGkHBt3UWxbkwBmsJn?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:23  rollup  TickDuel
+          https://explorer.solana.com/tx/4cb46kN8qVs2DCFooxRHGz274JLx7m2NycJCrhpzmcoQ55o3qdXWoogS4ZRQFAAL7JNCvvMAyTUxvLGsdUwtscMF?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:23  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/5qVifDDj9MVMxwX25UWTNRBNCynHeRLptEHTzprmBDVUrsCf7E2EFoyExQoggtdutUYoVck3D2H7QJZjfdeGao2T?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:23  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/2cHzqJLNoUQXCUfabNiqBq89ZwdfGSCEDf2h1WNW88H1ddmAaer5yhbq5ejVNbx6yedMkFTa2YWZ2SnbJignBHhz?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:24  rollup  TickDuel
+          https://explorer.solana.com/tx/4WeJsnVjNKvqFvqLgazg8fYEBHf18St7xdMehGFejXC2UJjtmNQjYCnF8Gc1FB6Pvt9ZcGaCbGU6xrPUh5spfiUD?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:25  rollup  TickDuel
+          https://explorer.solana.com/tx/22Y2TtTFiXuSFmKgtp45NcGopvwCkxJJVbdc9Rtj8KjVFfsSkqVjeH676pky2kpovhUrEgSumsBBv95D6D2Ph16g?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:26  rollup  TickDuel
+          https://explorer.solana.com/tx/3kfRhuBYNYZZfmPH3yvwwFwyNqnNXtg71seTTuaeh4zUZb7LsvHGPyD5qUXHd7Spp2qYhGQkws6b6cXwKTAzfWFp?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:27  rollup  TickDuel
+          https://explorer.solana.com/tx/56SawB3Bdxn6uoMhi7kwkpRwPyXC4RNCkcNrHpENVcTxecEtqwCUNgEDRFDHnysbfKUWLgzm5Ykjbd2DwMtL3P3Y?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:28  rollup  TickDuel
+          https://explorer.solana.com/tx/5o77kX7iNKn7dXX7i6crKaRFj6jcSUbkPAP2MRoWkhiTf3KNsfB3oMe41tX7Jwp4F6Sjghzp8ptfNrAjRYA7agtN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:29  rollup  TickDuel
+          https://explorer.solana.com/tx/2QT3Mcx75hWmNnMEjMwENrgPVFmhKDDgC2C9E1pSg6mDbLcvpNCBsZRivn7ujpy2xduwqWaxTtC5iFFHEubHSHEk?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:30  rollup  TickDuel
+          https://explorer.solana.com/tx/3qAToUZAyrcCoYsnjnwzere5MoeQTSxChQjB6URdbGKPyu3kKAks9sMa3cvQZtqY7KfJNwSQWQ4ZhS4vtygvVzx2?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:31  rollup  TickDuel
+          https://explorer.solana.com/tx/o8jhbFbfbnUauGpCCouk8SwgvxQD4UFv6Qrjc4ruazP5bSrLUt57x8Dmg5r2ck9HmgG1cto84eYq9D5644iuq7b?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:32  rollup  TickDuel
+          https://explorer.solana.com/tx/JGU7Ep7ys2b3bYRvNjwDRPgxy6pMP14A2tDSLhVZhXGSAgGJQY4Rf2RsWdbnjEn7ke531uMs2bWEJ6tugad2LGu?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:33  rollup  TickDuel
+          https://explorer.solana.com/tx/59zw2YJu2jo2ui66v5T8CVXQ4MQCvh5wRy9ECP7KiKzQvm43doEJ55SS7t49gjXX7NhTpeCBbjb6DWd1WmaZ92Lw?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:34  rollup  TickDuel
+          https://explorer.solana.com/tx/3BpNtMgWrVyrfUzuqpx5sdXckEz7xSvCFNn4C4Ryz7GpG3PmYLVwCHNd77vwJqBNxgUwsmNKLaHaEZtbwSf9DTmF?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:35  rollup  TickDuel
+          https://explorer.solana.com/tx/3aGnTGsrnJauBhXWQ3az9CJsrFeAjh5hkJzVC4xrHURZkpEZRdRhWonQBsEFEA9hHABUUQmUj3puSGxUBDryPRYB?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:36  rollup  TickDuel
+          https://explorer.solana.com/tx/8zi3xK3Dwv5QX4SN6ZBLpS5GJf1RNprUvhiMQrW4rqvaWSCH4yJDqCm3xw5nHT8NTJAQMbVSG3vWuq8dzF3SQff?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:37  rollup  TickDuel
+          https://explorer.solana.com/tx/DdEr8KEwapkcrPkio97uxQnS23reN28wtSrTK7p5apcVzsvEtSLmw4RmpEhGkoLq9EEdMmMMZ6Le4yRtYV9cZDW?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:38  rollup  TickDuel
+          https://explorer.solana.com/tx/5guAzZ3xojWGMLMt9S7DJ9Tvxre5fMqcJ7FMaRPrgEHtb9QEWBXWgCAQUYgsnEqGR8an5iqnVHwMe6ipSDfd5HCc?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:39  rollup  TickDuel
+          https://explorer.solana.com/tx/3xytsZDp1wwNGHhFJdQQhuRw2eAYSss6eybfQSJfJgBstVyaZpWqMyVwtdHbTS9vQN2kTE5MpZE27hWLM2LvL51B?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:40  rollup  TickDuel
+          https://explorer.solana.com/tx/5AchTVfb2LwRd5gm2uf7CAjEx2af2VyfLcPxrqgTNoqRyr8B9dHa531rbqpMuRemnJNRZjcxeMVC9A1C4Lej9rpz?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:41  rollup  TickDuel
+          https://explorer.solana.com/tx/4BwVZoh5CKM9n78HYAdHP16TfActifQYfXLgJv4kPJ1Ea2bkZ8Uuhp25bGYAnmUMRPJ1sb1NCudJjvU9Dhh72E3v?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:42  rollup  TickDuel
+          https://explorer.solana.com/tx/2RoR4XZiNP9oV4m7dVk9FnpsYsrWX2roeh87gTYjW9qH5U9f4kX83RoS6b2QAF41FnfR1D7cntKxxtwKCur3yqhu?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:43  rollup  TickDuel
+          https://explorer.solana.com/tx/4NKbKcTXEmZC4b9Wsps3KseJpEamXj1GJSJdGNLphkLLTC9kgT9CLMTiNsci2VWmCBsJ1LoeFWQa1rTzmVaaTuE2?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:44  rollup  TickDuel
+          https://explorer.solana.com/tx/5NMPhnXiBApRoiMWDMmaUrF344kpavWUFrxEUus1dkUC7EYZC5Boy6tfG1ip7pxhEc66beULx8Ew8waNCTVzvCKA?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:45  rollup  TickDuel
+          https://explorer.solana.com/tx/5Sk3HjbkhHM53pFwf7ZF9j3eHSwAwMdsXtevUU6f1oFcS2AHqpHeEKiGCHAekG3HwipvScNKMDue5shGcuW7vTEk?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:46  rollup  TickDuel
+          https://explorer.solana.com/tx/4sTSLw8vEScf5zRYnrCu2D69G1JRrhAaP4Mn5aJpyezdyMGCqnKazBnTPXvpfr7QLh54YMtkGKrHhitMTKu94M6S?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:47  rollup  TickDuel
+          https://explorer.solana.com/tx/3QxYFvG7aL6t99FibYwwVtRA7vCjjoYQZQrM4tNn7GpBiXLfR7JwdzF67GZabeFWqtGguMBEEHTTr87E98yLaFkv?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:48  rollup  TickDuel
+          https://explorer.solana.com/tx/26xXRy3iumifL6ynHYvomxj3kEPN8Gh4UAbTUtWRXi8CozySs5Wr5F38Av13kTdikLW2KcUMwCjEArpFoiAVxgFk?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:49  rollup  TickDuel
+          https://explorer.solana.com/tx/3hpGoM5dKJX4VP3Mv3Nk1oDxSjcGw6YRAnS4yY9kNnHqTuoTpV2s18ZtEMXjopQRTqawytHyERGFhCNuKj4wQuV4?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:50  rollup  TickDuel
+          https://explorer.solana.com/tx/5F753BsHhULGmR4PZji5xhHgVZ4xnAodDruPukFLCdtbmpo1HThrMYU7KCVZ54M9ZGF8o7ovHxJyT3zB1bd1ZiUf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:51  rollup  TickDuel
+          https://explorer.solana.com/tx/RZ7K4EpF5dY3y8Wf8X7XX9PzqSuJAUsQtCSAywYCcHqTXGszumEC54isiRSvX4WCtFgehoCQ51MR9QnzeM5UtEk?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:52  rollup  TickDuel
+          https://explorer.solana.com/tx/d1sWbZjKGTwx3qoC4xGGKH3xV9tmvqmJ98XasgT3mUeLDqSzJ1xasJ5iVoMudHYmSnwd4S4DV4cKNFYuMw6Trm6?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:53  rollup  TickDuel
+          https://explorer.solana.com/tx/4SZK4ZLbiqUbd5D1pwTG1wWk7wF3iKR8ngfiUxWpW54SRKXQ7f6Mi78pfH6C87HwGLiU4MrUEhqM4jEJkvmbLxku?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:54  rollup  TickDuel
+          https://explorer.solana.com/tx/24Gnfbopm9srgfRSCGMqgYTz8dycY8gJtjNtDCDH8C1cY5NVY7WwkXPLVPeB8wXLgYMcVZNjmZprF2vKftGEzo4B?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:55  rollup  TickDuel
+          https://explorer.solana.com/tx/51sH4PxtMMR3x6U6MhHWWo3GCWW1MQX6tKiiw9SMGJibzggU3q6fRNia15S99NFw6YKb8NWbXKeBaXEMDrxv7oje?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:56  rollup  TickDuel
+          https://explorer.solana.com/tx/4zwyDbGf6veX7Xhb65DFUwmniBfSe8Mjc62wKzpi82FwdzYNcNqcNNPpSpykErng2ogrJ3ZZ2W3QxNY6jnhQjSB2?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:57  rollup  TickDuel
+          https://explorer.solana.com/tx/5nyYSb5Qp8C9tMefeUyj68yWN1y6nQzMeLmNNiN9dFqQ5cv9yHy3HMsWcL21U7E2hboXZZ4gD4nNAGB7GNeDmBvR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:58  rollup  TickDuel
+          https://explorer.solana.com/tx/3bYdJnJcKxkKHCrwmnBnrAzrgat5a6CxFxRnoP41r7Mskf7gUzXb9RxYvP95W9Mycv49yBmHeuaVJjUcLoBzjaEL?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:07:59  rollup  TickDuel
+          https://explorer.solana.com/tx/3RghHa5o5uMy12F3rmbRPWzJP9w5rE3s5YKX45Ukd8ZYwF5G5oCSLLnuFnQ2ZjKQa2TS1xpoTsJaKxFmvtExB6E8?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:00  rollup  TickDuel
+          https://explorer.solana.com/tx/4aPY5T6TQtuX1NNosnFDKDt7m3XNy15796DrM1b33mMn33CHLvbnagQ27SfJev2hocNd39dRLbfgS3638gux3uFE?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:01  rollup  TickDuel
+          https://explorer.solana.com/tx/3eUVXTK8UeEzGtsfnCyuHvz54so9wmK9L92yaxftQwPs7hQe5Z4J7ujJnueXzd6FjymTyw5vreBkiJ89aCw1DKox?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:02  rollup  TickDuel
+          https://explorer.solana.com/tx/4CszFvK5zdCiQZTeU8HunLYfkrriwUNMNUGVJRFU4XkKxhsVnnXe2qwiN2DYdQgsCc4XQaMFAxGUpc23gHtbL5q?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:03  rollup  TickDuel
+          https://explorer.solana.com/tx/4gJEmL8BqnFKCoHwVgCsRAXhG5EVJM4wgZxasTWK23rmZmc5MiiSFKdfccSNrCGdvkj1jnQE46LGQkHCbuDkv69K?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:04  rollup  TickDuel
+          https://explorer.solana.com/tx/62dtsHF3rqmHY73rjykPvUMBWDyz271rfeTmyvawVbESBYZBoxvDJWVXQheTz2TZP1NACpzdNYcmGoQQFJqoDj1c?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:05  rollup  TickDuel
+          https://explorer.solana.com/tx/2yGaAqRdR48Zx3s7cj1Kuzgc6fwnW2XYNDeAGCmLvbSj23wWb5wY6LSQXh7gnpHTR5B7QPj8bXBgk24M8D8gxLeB?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:06  rollup  TickDuel
+          https://explorer.solana.com/tx/KZJjkmnJYpVAhfr5FVmFZnGknFy5ib492R47RsLiyp8oz6ZFt97X3fNXdv6wQxTU7Wiz3pedeMFCQkcDfqQTkqN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:07  rollup  TickDuel
+          https://explorer.solana.com/tx/282z1nEBAgcsKrwQcjErpCJkyR7PSVDqkTgpvimA3xtMzsXQ7QJcCwoWkT8AFrWUEptv63RvRqx2ip8TXd8HXEhS?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:08  rollup  TickDuel
+          https://explorer.solana.com/tx/4LoLG8EwwTwbQfvkHmp4L1y5mSMZGuNM8nTehActnzrnrFFtyWtk9zJ2VGHyRVhJBZN1YdbUbD88UkhAAD5LQ3m6?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:09  rollup  TickDuel
+          https://explorer.solana.com/tx/55qjfUCsfYGGgQaZL4M7C9soX5ACQGw2uaE9cy1HtoV9aAB9ETyZY1giBjemTJykFCfWQNipZxeGMgN8Rbd6ews7?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:10  Solana  ProcessUndelegation + SettleDuel
+          https://explorer.solana.com/tx/3XCkudZw8pWPmoGtUSchceryt1ZCV17tCSeHb2zr4YwdYU5wC9LFPGf3UPmwdKabeRXjFNEkr9pXvAE5t18MoFWp?cluster=devnet
+21:08:10  rollup  FAILED MagicBlock scheduler: a run queued before the cancel
+          https://explorer.solana.com/tx/3sVZPJLGyE9uSfrNkKx8BkVgy2QR7CAmfTJ1N8AESDphcTsdz7PCCYqZSfahy2MtKTi9qmCFkbLwwKKNBzFiLVGr?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:10  rollup  FAILED MagicBlock scheduler: a run queued before the cancel
+          https://explorer.solana.com/tx/5AgSdvKXaX5Sjr6dhiAo8ePLzuWU8UYiHXWm3jaLP32fmauRBAgcBPjKWcKfd4VpbrnRyqahuRmTDfdiCmf1tDmo?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:10  rollup  FAILED MagicBlock scheduler: a run queued before the cancel
+          https://explorer.solana.com/tx/22R8uybd78R2SSTuPcBqtFHBHQEpBFGodoi8ZkjK3TQhEt35Tq12Zohoh7gpnk9rchY4DmHEyYoQraT5bndKro18?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:10  rollup  FAILED MagicBlock scheduler: a run queued before the cancel
+          https://explorer.solana.com/tx/3jWaE5G9ajx7HZ4a3xXcuCgZAF1v8CkBoCVgUJd1vNq5YT82XaQkUNjWcYEtEYxP64B1A4Zxrd1JRFRTWPmSHgqR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:10  rollup  MagicBlock validator: account sync
+          https://explorer.solana.com/tx/3JKinKVqAo2GksC5EWCGSJUBsgDJhRE4JPKaB6QtAG1xY9HwcRewNw48KodMFNy3iC4RRGZA9zfYvmYqGjv3NUtf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:11  rollup  FAILED MagicBlock scheduler: a run queued before the cancel
+          https://explorer.solana.com/tx/2x19PkFpVRf49veswXnnTcYpuxVcdPoBeusJ7YuLsz2gNywEuPGfjrrvT1LW8Y7EAx67sVGfHWkjgrdw9rCUFRjj?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:11  rollup  FAILED MagicBlock scheduler: a run queued before the cancel
+          https://explorer.solana.com/tx/3qhPF2bBW5GSPWqRXeCUyM6SzyZd6VCMtEKCXmuYZwxa9GgwDT2dYNiywpiSVDEjAb7MTRo9ME5QLz4ZESU2XuL4?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:11  rollup  FAILED MagicBlock scheduler: a run queued before the cancel
+          https://explorer.solana.com/tx/3JvZgafPn4f3CnU1MP82P77pbCj9zf5jqAXho3RvB83ENyeQ9hb3ahWTwYLpNdGL44fxUJoXwdAMgHekJ7cBn6yS?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:12  rollup  FAILED MagicBlock scheduler: a run queued before the cancel
+          https://explorer.solana.com/tx/4a31RFrdf7VrvutQLY8hkpSAF4EP8LHa15aW8T4HZcyQ5BY8JUHi6uqiEaxDj43197tayg43KhbzbUFpER6MDUVc?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:08:13  rollup  FAILED MagicBlock scheduler: a run queued before the cancel
+          https://explorer.solana.com/tx/mtjTKKKYPVgDoD18BBcxq7vPLvs3YtGky3uYB7CMScMFTm68vZCVynkAAe32mzioYnDqL4SRjm1aVv8tmhspJ43?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app

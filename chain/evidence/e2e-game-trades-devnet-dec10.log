@@ -1,0 +1,48 @@
+# Clashy game trades through the web app on Solana devnet + MagicBlock devnet-tee (core 2.1.1), Dec 10 2026 (IST; times below are UTC, Dec 9)
+# Program FQKy8f…1wdS upgraded to the SBPF v3 build of eeeb42b at slot 531,310,138. scripts/e2e-game-trades.ts, device-wallet web build
+# (app/dist-devwallet from HEAD 2d3b4f8) on :8098, local relay in dev-open mode (loopback) with the devnet sponsor key,
+# the hosted crank's prices and MagicBlock's hosted keeper/cranker. Test USDC from the admin bank (CLASHY_TEST_USDC_FROM),
+# refilled by three claims from the hosted relay's faucet. Every result is read from the chain. Earlier attempts are kept.
+
+## attempt 1 (21:04): the driver was stale (looked for 'REAL TRADE'; the strip now reads 'ROUND TRADE · DEVNET'); stopped by hand.
+## its micro-scalp trade AJ2TAYxs… settled on chain (status 3, payout 9.70) — trail in trade-trails-devnet-dec10.txt
+2026-12-09T21:04:07.557Z player ArQ1ngZSkbnn7WYBxS99Wttu6mGakm13YwhUY5W5SWSe @e2e_arq1ngzs · 200 USDC · app http://127.0.0.1:8098
+micro-scalp: ERROR page.evaluate: Target page, context or browser has been closed
+
+## attempt 2 (21:10), micro-scalp only: the driver broke on the hedger's 'Setup required' venue line before the trade finished.
+## the app showed a 3007 error from its own CheckTrade racing the scheduled settle; the trade 7Q3si87k… settled on chain (status 3, payout 0)
+2026-12-09T21:10:42.734Z player 7mZ6tAmTcqNdvGCP6VvfwEru9zPfrhcgSLJE5WJNV9CX @e2e_7mz6tamt · 200 USDC · app http://127.0.0.1:8098
+micro-scalp: FAIL no trade on chain · ROUND TRADE · DEVNET Yes: ETH ends above now: The given account is owned by a different program than expected. Real venue: Setup required · hedger offline 500× game · Venue leverage unavailable Detail
+2026-12-09T21:11:28.952Z 0/1 games settled a real trade that matches the app · player SOL 0 lamports · USDC 195
+
+## attempt 3 (21:12–21:47), all 15 games, fixed strip reading; stopped by hand during path-pick (driver could not pick two different lanes/paths)
+2026-12-09T21:12:46.584Z player FFCGhLaRN6JpoiXsMhFU6huxPTAEBKHN4PAjLobAP72k @e2e_ffcghlar · 100 USDC · app http://127.0.0.1:8098
+micro-scalp: PASS trade ApFzA9LFNJvFaBhaB7C7auGMq1U3rc4MDn1wDEZQ3t7z kind 1 market 0 side 1 lev 1 entry 6205100000 exit 6195083611 payout 0.00 USDC status 3
+range-break: PASS trade C3EAGGBUuMy1YNkRKC96tRHhpSkgV8JVRWN7phkxZSEn kind 1 market 0 side 1 lev 1 entry 6189921167 exit 6188921925 payout 0.00 USDC status 3
+target-tap: FAIL no trade on chain · 
+liq-line: app strip: APP FAILED · TRADE OPEN UNCONFIRMED ≈ Long SOL 100x: not confirmed in time: 2qwjwvcZXCh9YvARipPaXZq66VhH4QG1L1S9aHvvhc4LWnNMr75Cr3rz5F3gWJ7EsEMoBerEjbaMLME2pbYKYr4c 250× game · No confirmed venue exposure Details · 1 transactions ›
+liq-line: FAIL trade A9iKSu84F8fi1BPKMu2xdWrqvfhD1hGHoibXkpMb3kj kind 0 market 0 side 1 lev 100 entry 0 exit 0 payout 0.00 USDC status 4
+safe-zone: PASS trade AiX1W9r81RT9vVvEHDVFk56H6LUxzZQhZThFsLCwgZYz kind 2 market 1 side 1 lev 1 entry 5015249916070 exit 5014771240498 payout 6.30 USDC status 3
+price-is-close: FAIL no trade on chain · Practice money · no venue trade · Practice only
+hot-streak: app strip: APP FAILED · ROUND TRADE · DEVNET Yes: SOL ends above now: The given account is owned by a different program than expected.
+hot-streak: FAIL trade G6pX9rYBfyVW4LdK4ykh6kqG5FxdtEbbcjspPV4jYeJL kind 1 market 0 side 1 lev 1 entry 6197347409 exit 6196346021 payout 0.00 USDC status 3
+knockout: PASS trade Hs1DENjZfx3ki4M2XamwUyHchBJXiXbiX1NzP9QUx7Ze kind 1 market 2 side 1 lev 1 entry 150474294922 exit 150748815163 payout 9.70 USDC status 3
+flip: app strip: APP FAILED · TRADE OPEN UNCONFIRMED ≈ Long SOL 100x: not confirmed in time: 56zNzWFv9hLLTXMozCMkbcPZ1aET3wn3BG6zgZCQWNDRQGxgUAZjUaXntncBZATvtDtQ1AkeqtppPG4k9BUUvGMF 100× game · No confirmed venue exposure Details · 1 transactions ›
+flip: FAIL trade DQFTe5tJ7iZ1Q5xy1wpAC1L7BdctBVuZfT5Mm5AiBG7G kind 0 market 0 side 1 lev 100 entry 0 exit 0 payout 0.00 USDC status 4
+pyramid: PASS trade CERyAoHp35EHbjr9FamwxqLs4EvbAkBHchQtJb65TmBS kind 0 market 0 side 1 lev 100 entry 6199289541 exit 6217361146 payout 6.41 USDC status 3
+exit-plan: FAIL no trade on chain · 
+path-pick: ERROR page.evaluate: Target page, context or browser has been closed
+
+## attempt 4 (21:48–22:13): the games attempt 3 failed or did not reach, driver presses distinct buttons per round
+2026-12-09T21:48:56.516Z player 728Puzuzf42D7hcLw5FodG2GKiLkxfsGEZM9bxuemRNu @e2e_728puzuz · 60 USDC · app http://127.0.0.1:8098
+target-tap: FAIL no trade on chain · APP FAILED · TRADE OPEN UNCONFIRMED ≈ Yes: ETH ends above +0.10%: This trade's maximum win is too large a share of the house vault
+exit-plan: PASS trade EJ9MGk3zZYVhJwnj9QaMUoU2ZiyeZfmyMQMkHAVMFzdZ kind 0 market 0 side 1 lev 100 entry 6207011096 exit 6199822015 payout 4.42 USDC status 3
+path-pick: FAIL no trade on chain · Practice money · no venue trade · A path that turns has no single direction at the bell
+price-tower: app strip: ROUND TRADE · DEVNET Yes: ETH ends above -0.01% · live on the MagicBlock rollup
+price-tower: FAIL trade HkmRiX7xdSfPiUrd8HxgBpCWR2c7HYBeUbdu8Jf7q7vU kind 1 market 2 side 1 lev 1 entry 150100352611 exit 150154669034 payout 7.69 USDC status 3
+move-roulette: FAIL no trade on chain · Practice money · no venue trade · Chips spread over separate slots have no single on-chain position
+more-or-less: FAIL no trade on chain · Practice money · no venue trade · Practice only
+liq-line: app strip: APP FAILED · ROUND TRADE · DEVNET ≈ Long ETH 100x: The given account is owned by a different program than expected.
+liq-line: FAIL trade 6QmNQBn9yqW1mD2s3btGkRVWgTgKnw5qn7dapkm4CWo2 kind 0 market 2 side 1 lev 100 entry 150489137273 exit 150734735388 payout 5.79 USDC status 3
+flip: PASS trade FzXrbeN7eqdm7ZDgSGyeJX6paWQ3U8XgXHHguXwyWzqd kind 0 market 2 side 1 lev 100 entry 150804256038 exit 150557331083 payout 4.18 USDC status 3
+2026-12-09T22:13:22.228Z 2/8 games settled a real trade that matches the app · player SOL 0 lamports · USDC 62.088035

@@ -1,0 +1,336 @@
+# Every transaction that touched each Dec 10 devnet game trade (and the duel), on Solana devnet and on MagicBlock's devnet-tee rollup (core 2.1.1).
+# Read with getSignaturesForAddress + getTransaction (version 1 allowed). Instruction names come from the program's logs;
+# 'MagicBlock scheduler run' = a transaction of MagicBlock's Hydra crank program eHyd5BU8… with no Clashy instruction.
+# Fee payers: AjdLmw… = Clashy's sponsor (player moves via the relay), EMArtf… = MagicBlock's hosted cranker, MTEWGu… = the TEE validator,
+# GJQkg2… = Clashy's hosted price crank. Times UTC (Dec 9).
+
+# Summary: every settled trade was ticked by the hosted cranker (TickTrade, payer EMArtf…) and settled at its bell by
+# 'ProcessUndelegation + SettleTrade' sent by the validator (the scheduled tick's commit + Magic Action), no player or sponsor tx.
+# Failed scheduler runs after each game went home: 8–10 per game (118 over 12 trades + 1 duel), all within 4 s, none later.
+
+## Summaries
+
+== ApFzA9LFNJvFaBhaB7C7auGMq1U3rc4MDn1wDEZQ3t7z · 32 transactions (29 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     3 × rollup validator account sync
+    16 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     9 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:13:10): 9, last at 21:13:14
+
+== C3EAGGBUuMy1YNkRKC96tRHhpSkgV8JVRWN7phkxZSEn · 106 transactions (103 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+    91 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     9 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:14:52): 9, last at 21:14:55
+
+== AiX1W9r81RT9vVvEHDVFk56H6LUxzZQhZThFsLCwgZYz · 62 transactions (59 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+    46 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+    10 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:27:12): 10, last at 21:27:15
+
+== Hs1DENjZfx3ki4M2XamwUyHchBJXiXbiX1NzP9QUx7Ze · 136 transactions (133 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+   121 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     9 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:33:02): 9, last at 21:33:05
+
+== CERyAoHp35EHbjr9FamwxqLs4EvbAkBHchQtJb65TmBS · 135 transactions (132 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+   121 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     8 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:37:25): 8, last at 21:37:28
+
+== Ay9UiGJbvV7wyTNeZMPQMUkBJuufRNoUgbUqznuTjVBh · 89 transactions (80 on the rollup)
+     1 × Solana OpenDuel
+     6 × rollup validator account sync
+     1 × Solana JoinDuel
+     1 × Solana RequestCoinRoll
+     1 × Solana OpenPrivatePicks
+     2 × Solana FAILED (no log)
+     1 × Solana CoinRollCallback
+     1 × Solana DelegatePrivateDuel
+     2 × rollup LockPickSession
+     1 × rollup FAILED StartPrivateDuel
+    61 × rollup TickDuel
+     1 × rollup StartPrivateDuel
+     1 × Solana ProcessUndelegation + SettleDuel
+     9 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:08:10): 9, last at 21:08:13
+
+== EJ9MGk3zZYVhJwnj9QaMUoU2ZiyeZfmyMQMkHAVMFzdZ · 77 transactions (74 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+    61 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+    10 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:53:28): 10, last at 21:53:31
+
+== HkmRiX7xdSfPiUrd8HxgBpCWR2c7HYBeUbdu8Jf7q7vU · 28 transactions (25 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     5 × rollup validator account sync
+    11 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     8 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:57:12): 8, last at 21:57:15
+
+== FzXrbeN7eqdm7ZDgSGyeJX6paWQ3U8XgXHHguXwyWzqd · 107 transactions (104 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     3 × rollup validator account sync
+    91 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     9 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (22:13:18): 9, last at 22:13:22
+
+== AJ2TAYxsguo4n1JyCupEmZaooihvPy8o47NJqDuvio8o · 35 transactions (32 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     3 × rollup validator account sync
+    17 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     1 × rollup FAILED CheckTrade
+    10 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:04:32): 11, last at 21:04:35
+
+## Full trails: a race (the app's CheckTrade at the bell fails with 3007 while the scheduled tick sends the trade home) and the two refunded opens
+
+== G6pX9rYBfyVW4LdK4ykh6kqG5FxdtEbbcjspPV4jYeJL · 32 transactions (29 on the rollup)
+21:30:39 Solana OpenTrade · payer AjdLmw… · https://explorer.solana.com/tx/U4KFXmXJrLYUVCfeHbHTrnYQXybZ5vKhznUTs2pZ6gAWheoXMCVd7qcgZDRzexE2MitMJH53XkvM2BxxkcSXCcg?cluster=devnet
+21:30:41 Solana DelegateTrade · payer AjdLmw… · https://explorer.solana.com/tx/3WrxQpZMDe4jLPNjh7SmUzrDYnSwCMi5teSTf2FLHAVoFf2sBojevKkJ4pkrfuuxd1swq6cAn2WESKbUVSdheub4?cluster=devnet
+21:30:41 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/49GeoHDjffW7sFeuB7z1BSKgLHygchTfwymvPmn1bycEtxH3mAPUQJXK8VxjBHm3KhEa4XFVbfGHt6CPyuRt33ho?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:42 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4tFNbFowSMaJuCF268FT3vEyQfMSWEkr8ftDTeA27GD7YA4GuoKPwnRtq2BZMpf2zwKv5yLrUjD6XaBMTgEpLxoJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:42 rollup StartTrade · payer AjdLmw… · https://explorer.solana.com/tx/2xsLQZnZ4jRJY3m4wpYQUh9VYm8gpJnhnCxdEwFcHpHuNdiFepdydE3xW3AzU6qxe2n9PFZisaCFqwYQQEXtgVUs?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:43 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2vvmQqM3T4mRxk7rfhwbz9qPXsMp4Pz7Fzh9Vwk7n3uDgERZTphSJRjeEeQLg4m5u6AMAo1S1kDnC5xwQZRNKoJP?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:44 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3E5cDMgPWva2vbCGFZMYNWxZ2fyPgNUuCx8Eihf65mGdVvN6eofcLCqE2Qi1WSLNWTKJLHEXZVRBXUC9YpyoQsZA?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:45 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/BcApuBtsahW7Dmu8RCjk5eS2KZRAbu7dN36eK5cGnJnZhfu8j3oHaBqzWeJr4Ss7nnoRNS1iJRH7wjR5majU6So?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:46 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4r8ZAyxJ6UGa1T359jXS7xbGu678biNF1fFqWzSLHCt9WDekamHJNibn4QnW7UJGa4F3odvj9WA9gQ5jftAUmM6a?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:47 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4ySfYMDx1v1QZiY99ybTkaQMz1LCZfn4XjVT7ZdkuGhgnQftmjn9VBsNpf3dTMhXKSrQdxsHXKKj1WjodJARpgNC?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:48 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4kbFnFacm3nAPCYnEXhE1FmCX7yJQrgY71W4VhmD5Zz3yHuhuvqhGxGxuUXd8miuzkxt5DwVkeBpBL26W6xB9PTL?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:49 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3wRpr7bXexZBGBfR8fduXVxY44Tm8kf7rAWjticmsLnzmDhqprjg842zLTmTmhVErhwyJbCDr1MrbUgfwdUwA7ee?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:50 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/Ct2ooV5Sd3eMmQPyEVTEi7DWxjZ7UhY8zmK2NHmqs1MHWThUsDvrm6iPQQD3xEi9B71n4EoDLUeQhaMxZDW7JJ9?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:51 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4JN2qF4dyj86FTzBeokiS7HZAWgiF4iFvF9rWgWXA2CVX3d2Lt8ynXsrkUCdt5eVqDhGVrVjwkUQxszAYoPRTq5J?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:52 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5naLUt1hbAbDmFPfheBqhYDQ5umVNwkFKREcQKjH4pAvY1reMFx2JWgUF8k5oBPg7Vp8Wwioy1Dfpsf4xeeHwwEi?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:53 Solana ProcessUndelegation + SettleTrade · payer MTEWGu… · https://explorer.solana.com/tx/546Kur1jfemiuGhya3LT3v8GaxUMcVwL5D1UaT5Lu9P6nMVysVWhq926dES1NAQg64xag6cUyThW2pygCEpd6Mqj?cluster=devnet
+21:30:53 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/4RLWT9VrHAH86jMDfnDagn7y5mdQMtUfnD8HQroozv3x4C4iCkoAK8uhdxScESb2wBmoujqCVoHvRuC1mL8Qkybd?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:53 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/42j1TUitgaBWHduMSvDrBRFM9aKVPigGbo3V8e5z2pZJcHJUML1kh5Beap3vTv2oPdchPFu8wNcwcqBwEuQMMh1k?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:53 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/5BNy9MmaLCGietcXAf9UZMKqmEsWvmRHN4ojutFdXP1mvTBWxxRi47LAZhFb6yHb2qdkxdG2XAyfUaLo3ivoUhXV?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:53 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/2mfxtnsgANhLV3MTpikxBGezGmBhBnW3FLg5CaNi44shd7EaqyHzmoGGrEaBFio8ZFaYSP7BZuA9Scz4xdZ8REj7?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:53 rollup FAILED CheckTrade · payer AjdLmw… · https://explorer.solana.com/tx/4Lk8sTsorAg9wHy4bKWjteopEoEcENWyU4PSpZzD4iefFsHNjM8uxJJ2d33fPkKP2mPYmknq6cf7718QrSyX6EuC?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:54 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/66VNWLadUm5xFHpndiBh6TuhdeUAgw3Az3yBx3hu9FmvMdMY2f8m4JPQdq5umknsY4qqYocJnupFdW2nkDvm2zD?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:54 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/4qLVwgXYnvxTtJ5YQyAdprVUCZF9DPZsy2U6eVBqirzZsQ819iEJXSr5pDRgissz9WD6ve5Zw2HKViQGtSUXURgY?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:54 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/sdCNmPFWKPkSVMryJ6uTXZLpJZE328fCCmJEHfJ1n4qPUefvzogapQogX1PnXUbAkdibj3rXkm6vkLx4BBGCrAu?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:54 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/s7xb4HN1xAYFr2pAqYAKFX8CQFbG6fkyWGuCdrCz8Y4tJSDyFg54rgMH1k7YreWmQFmeVjwVY3x4efMzXr9H3Ek?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:54 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/4JVHaoJo31PezFEBCGdTJM3iT787UAcfMVdBCc7QFFpC3poNnxq4VtPxWmjbFs7y6XnRfsdTq5nRxnVX9YLWVGzv?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:55 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/3CB3ctpNNk8mh4eLRUK4FFUEbJ1fb19seckSTn598vGos3H3KXMKqhz5Z1ahmHHcTEM3E9JMVZBr7NhNFq1uANVU?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:56 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/5V9qgAz8QX3PQEodpo92Bu46XHd7rp9CvfjdJBhuX193CQL8U8XgwafTxqNh3gfDWmv7VmGfMyHSb8nN76hM6zk3?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:56 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/2FFh9yWogkYQHc3xpn3EiaGaeESGwRxp8eQ4jn1pUtqcp6Q2baEDfJNrfWN6z2NiRxEGkr8LaU9HB4ze68kHauG6?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:30:58 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/4atRMYBmrZGDzgxh1qjAremqZ7yW51ecfzq9i6uYakJm9p6N1tt8RR3V51SJTBJy4GwC2m48azdpnKtvF5Ntse42?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:31:01 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/sMZRrR9RvmACEubBQ3ZdCT9AGLnwKfczs2LtixFsPkJsgRJD6fHnq5UJAegdep7tw2irBTgMcxu2Dc4kL9Yedv3?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:31:04 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/2TCgzSaw7uNGqWttaLR4c1EiBsWw9XUex6rJA8odLEAuEcUM43JWtqiuis8ZRjJATYs8tZZKSAL4mHUAJaW3kTjV?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     6 × rollup validator account sync
+    11 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+    10 × rollup FAILED MagicBlock scheduler run
+     1 × rollup FAILED CheckTrade
+  failed rollup runs after it went home (21:30:53): 11, last at 21:30:56
+
+== A9iKSu84F8fi1BPKMu2xdWrqvfhD1hGHoibXkpMb3kj · 2 transactions (0 on the rollup)
+21:24:17 Solana OpenTrade · payer AjdLmw… · https://explorer.solana.com/tx/5yqCFyVu9PXxDi9sBhLDEMHzapUEUZuaxbP2KWSqbh5MXe5pN9Fn4b4MwQ4SajJyCUs1Che7mWtaV35cL37MQuvV?cluster=devnet
+21:26:18 Solana CancelTrade · payer GJQkg2… · https://explorer.solana.com/tx/4Jcx7S7zEZo7Q4f2qvgbmgEk7NUD6t95V8NZMRHzbApxiGZmyN5f1CS3b1YXHbjfi9e7U12i7iftqZRv7A2K4pun?cluster=devnet
+     1 × Solana OpenTrade
+     1 × Solana CancelTrade
+
+== DQFTe5tJ7iZ1Q5xy1wpAC1L7BdctBVuZfT5Mm5AiBG7G · 2 transactions (0 on the rollup)
+21:33:09 Solana OpenTrade · payer AjdLmw… · https://explorer.solana.com/tx/2gzjdvqtQgr4Uwgo467L5ooUVX4WAb7pFmPtD9bwcZ4H8m5mYkpXx3RZPVc2oeoZB4iKAiZ7NnHkQimyjtx3kaBf?cluster=devnet
+21:35:15 Solana CancelTrade · payer GJQkg2… · https://explorer.solana.com/tx/4ewfSrfJmkJiHEK2RrvkwFxC1cKaVy8PbZU3ir5XZstCGgAxpvuXdfKxv54WfAo23MUfAn91D45DjQm9hFsYuByX?cluster=devnet
+     1 × Solana OpenTrade
+     1 × Solana CancelTrade
+
+== 6QmNQBn9yqW1mD2s3btGkRVWgTgKnw5qn7dapkm4CWo2 · 107 transactions (104 on the rollup)
+22:10:03 Solana OpenTrade · payer AjdLmw… · https://explorer.solana.com/tx/214Ln6kTpncPLXREEZ8Nyc7xqChBhTgPGYTDPczpSwnUcKSMRBHjhduTyhLvf5E3nJE34Ga9cehHQWWYb4Ng3wpc?cluster=devnet
+22:10:05 Solana DelegateTrade · payer AjdLmw… · https://explorer.solana.com/tx/61Pure6PhZJUnST28FScxeHNX6kCG9cW3Dc4fpoLUDxCUCPdvJe6Ft3eG4LjNnNDCEn1ov5So42aeScHg4Qy3RFJ?cluster=devnet
+22:10:06 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/75xNP5gETSgvkzUH7vs12C63jR9vPpEn2n4zKPxaDz2pZ5WXwvQacHQNDn2fRdNyWT976ZkiWWcX3sZLkvkaamx?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:08 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/xmqLKSU9dREPUnFzRkLDHTXtFGZBLPWqViXTRPAEMy5sdVKu9xuxHQCCwVjvbKZMqkaoDSES4HfotxQSR4z2Ucs?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:08 rollup StartTrade · payer AjdLmw… · https://explorer.solana.com/tx/7sdT9c3nmndCDWPqukU8GqxjNs3WjGKWyNs9U5JtB5PEicWhByHTpcAChVcX1AVmwyzZstivbSg2CC8rLFEgK86?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:09 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2nW8X6JHfKtSW3BqMB4P2QBAc6JxaQCn4EKJCyVS2g6v1cqEvWmPuBg13BXJeo53uYwtkQRfvbpHxNnWMwU65wcs?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:10 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5PzPWPqUeuvarZgrXfoTHxpqWVEj4534pG7GTZQhdiGp9RFw4mmzXXMUbedf65H686ubL4uDNkSntwJ3sNrtJmr6?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:11 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4McyQMcPBqEGkKqwfgSaLYfx8YLAyCujeyU8zMvca4yEgQnKPQqaHbaaUBjbgSf8wGjHHeZbR4eMfomFb4q4pVyZ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:12 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5PevcocasrpN42cJxdLPGkR2sLZrGYi7Vyy5UGtUayvhUqXn9JLbZs3Z3f6v8EKiRSjARoURtcKKAXnCvXDXSVDN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:13 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2AFw6YPKu34kjfYPRn7j5UqoiZdKHm4RgqRc68zLUK5ypGWwndT18mWsa6PMPF59MDpE7YCc61hQiZ4sF85yvXkF?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:14 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5cRS2j1cN1hKFoKg74NBtoVFmPPPMz5WpDbXqYpeaepws9rbx5yGvg7fysAkzrkXLn9N1mqSjQKLXMiPvxGbzN7M?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:15 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3kn9TiMXh7Bvoz59HScov57CRyeZCSeuq7rjgpyhCMsd13eWZDHkzzv92jiwFzz5ZA6Jjme1qbCNsSe9iCGvoMh2?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:16 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2TWANQYrZJrc6h8FQYAXFEW2hgtmSTNkN9tzgovy7Kp3vk7sdAC5QGt9deZhUQyQE3gJvR4GvaWNg5goi9ppaxUw?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:17 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2WMb8AYHHxkGNZeXJZRD2RJKZJfMCXLaQ5wWUx2DHFbeXHN6VswkNgAkkUSxWh7dTZ3CMxevgo2kCt1Sdxa1nNfP?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:18 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5CHJRCLFNbVGqtGgk4P7ZpdFRVBVgF1EyLVsZJh4fBMK8ZfxyxLLKyGFYiwgEq49fTbuRZAErGGQR7tbyQYNGTxg?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:19 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/28sh7eS96SWFF1HF5unFH4qtHi835ny6TipufVmSfeBjFmLNmxUwbf48it1doTnHTH4ZPFzLQAgjN22rPXkS6Fdo?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:20 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/58xoddKJaGMHBFvkUvwkbw7GEgDLsy7zUcfk8goerHdFkWtWF47WxvCD6tDZNAaJFhtBZXE44TwNkF8MDU9KPoKr?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:21 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/57L3ScgFzAe2WGVTbNcw2UNZ2EyNd69E5sqRfRWD9QPr6FmUCtruTdA6o4JVVwybumFiounnmewzMRktLiWLfa2d?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:22 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/Vjs9ieaSjF6AqnnBV7L29TSWbF9hFd6o2jfACoEvEFxhGWVrfTYvPZb8pqEATVPNEqUAfbzJUVLPYhg5xFFhsZT?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:23 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/ueL6Fy4Jou8R4MYPwZ2xFNUG1oNt2mq8CEiD613mNS7RUNWErv28Nj58jAF6DBng2sdLmog8omMciPVYNR8rWzs?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:24 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4o54epH2EzdHAofYCEHgE3paWwLYxkfhSqQF7fQNCZDwF1krueSHd9n4f4jjguyd3UXhhCszY6MjfzSFH3uViSFh?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:25 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/64jy1NpeCrdzd8GpHzDsgW46PzcMJKtWmFrsXt4GkWfUeRF8MXc8a4LfNFUuXhHQGpnN2SjwmCFhvsr35XYjjJCN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:26 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2vkrne64VBd8ZhveYv2DuKHjwxSSjps4zUdDErY6i72S3u8B4RqTszHHhRbdLZMC63PYLCjiqiTVXDFoQDBihZP1?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:27 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/47o22qfdyjuv69xhySDmwCfBLDkTgVHdvqZEmLhr2U4ewQqADpsQnSR2Mb26gT3QDyHk4Lq2gg23VyJgbL5fMb7Y?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:28 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/24dCV2yXpHuostopwe4cTnyf2AsWmc5QUKx4RGTSLnAhZGwGzsRSHxFmF2HLfKunSM5ZxbTDSZzEtmGPRcBgTQL3?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:29 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/sor1BMBuDY4BGG8kcccDqtgJr4nanWrAK7h4pGbi3yGcfAGHBRy9NuktyXuqDLioerAUextMXuyErjWVxHS74BU?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:30 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3yggJRkX1z7ts1ZnbWwHZ9cBkfVmgy722eCLEzhLqnUACsWjqATHN4DUXCUWsUBsRFfheEcThR7PftneRNK5CXsC?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:31 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/tJMJW24f3FLFLtop4NL5euRD3U1AUoVpDqK9Jb3khs6vqhuoC7FrSYtx7uSMEQ2vjagh62hDEw7z7ocwzetZSgX?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:32 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4QKuTr3iWaiB9yP1y468sfuzZNqnH4F4NUBy3uL3ferRtjPxKeTLrgnSEvZJy9YyLaVnGi4QAqthSfug4nE4A6pw?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:33 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3Q3pzCvwnLvug7PxMxLU6iEKMXPkAgDM5kbNpfr1FAHMRcmfjJznwCCAAr4V4CKTY8XVesDZT9RKCHHBfLcLLW63?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:34 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/r7Rn4vASMTtStN7WLVVz916Vpxz7jB3qh4Rd1SZwrQt3ttTNejCUxMZoEkRgL8KD4subsEDMgqgNc1S9yjvXDmR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:35 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2soDUy3xFHrMa1E7RmUWkj3oSatV9j91fRtkue1RoTnRLV5RbY4A6S18HonN9FKgnymEdo5U5H8S1mAroGoDtiJo?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:36 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3bSa2vp4NHJyTRta73HseL8MCwZthrPbaanqryHReWYXPu3pB6fGA2bHLAZGeDrANHBzHYzeFJnPFZEWtZERGnrU?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:37 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4u6kb1xiEtbEDBEHx6N13DLSnWRX8JCFFUsZUNYdx38EwJqNSyGv3P3TbwWcjDFKMsiUzAAD36hBwZKqiaTYoXfJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:38 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/KunxHdcDy69qSPcDyDtL9MxwwBYBK6pHD2DqcbhEVi8sVtC1josQeRKWDReKRBXXt8LkX96QcKrHe7MMgHpMfNQ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:39 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/64yNubeyVDHqsWcuip8vdUXNQ2ZJghvgt3izde6xtzEmK6sVXUH1XLKdQfMGyzgUCKKg8t9835ebUer9TtUPRCMx?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:40 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/H35T2ZiUCf4tD5jno3YXtyK9THWanu3NophL9f53zXpD2tPXz6uZ2kRjRZrGtSv6EbB6aB6SvhJ2diLBYHPLeHc?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:41 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2HEF6AvzFoJXSsBARidZpHoNizbWnFhRvFSV6mKswYsCLNsPyzBrNNAW5VggxpthAtsfFeawLjdpQyBjP9a72TKc?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:42 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3byEBsB3vuVbwyNnZ5zyiDjUyDFoGEskfZHDB3dZ6yfCc4MEAjDU5ZyLcwiDv1Vi89wE5ZwfoA3rfVjtuSBKfYqu?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:43 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4f8dPvcK4MVmLSu3FndSizatGxghp5uWzvq4XRDH4wUn5XjezS5uPV1eyqbwR4o78gusLZ1WzASSb1nAwGCamEov?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:44 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/39KBLkdEfRef4wVVaYuU6JwohMjXwpad8BG8wGPWNEkSZ3Gp9iXS9p8XVvYZUYVYSnv3W4RZM7LfKF2j533rb5dp?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:45 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5kPy1SXp4xXkSCULTFRLfDbJrV49baF4r618DHMj9AUgq1zET9J5NvrjpikBKQTUGcX1K6aVrDfaDAyT5YPGSXVg?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:46 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2qH3pumBCBivCsMAM3SBepUztP8P8GCmaHUUnk6XR8FUJDcp43aDPpp5PGxraPdkh1XdcxxgvNJ1k2h7wAMZYwbb?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:47 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4PY85Zxwsdur7UHSNFRvjkmtQg5cc87B9NjDeAh9nWWTEvkKiNZC9kyRioy5N5Tw6btCVq55VTHw2SYpqGgjNxQL?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:48 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2LaJ8bMKpQthDZcMAqgZ2vJaP3vfiuVv5ioRMa66KST98axWzS1twVzQdxZ7WQUAPXsNViHoDCKMzLcpVVGLdEzW?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:49 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5DKPg3ZWSU9mG5PsCJQzMsWkoXPjRPr5cXhuzowVXo3aGUVcyuDV71pg9qYzzfew5y1oFsNBnGdkMq8pYopqhaHj?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:50 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/eucf2q2fiyxMeqnesnZuaeHTxgCePbA1thgw7ad5vT2d8kxyZpH53YW9rwA3awhhCJZbqHGX6UcDrbZC8VUQ7Ac?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:51 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2TRNLTLMY3nWz5FtvQ1FWHBfod1SCtARxBgGcRxS1Q77wTA2CfZKCP67jSmRW243KT1UgGqnzs9y5iUAgbVbpS3P?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:52 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4HQCfgYMHMMw7CTypcAX4Ngmr5yE4MJFAza5QPYpUFsnT6LbA5fXQhbC4s6k3mo8EHibmniJ2j6cMGtvTtZtNyqB?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:53 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4KDRynFZ5xqytem8fYBJ897eeattT4pYbDVnmkJU6iTn5thJJpAt4vTWLCyt6f42ZzEAMkBK2GyWuzzpGZYgx6Bk?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:54 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4kajYbcUW2GpqHzKbjoKB9YtA85jipyg7UkwbWry5GyqHKXEAqdvaHpfdhALKFzpzn6G1SZnMUimPReCzxsPsiok?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:55 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3TWPRMmkhDtrTvPbEp7nRG46fT1kowGB7vwTxJc5QzAfcpqiBSoa7CV6PooQcDtJfCUbwcA4sxXUExVV2NGmtL3E?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:56 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/63xHYhJ324F8VoaqAbudcpWQRVZ5rAKwJYfNwAfBGQaGpLuSnxGWPpECDaAHaC33CUVu5Kx5j8yMLdJNHJo7toKf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:57 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/244cDcu9eSPQMeHiezvY13zsxtd8jQfD8g2bxWH25kY8cHmuaNF8uG63BvDdtbnEF33du4VDDK8FpehhBbUP7zwS?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:58 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4KiqHN85LuBg6SbtaeBaRBrXizF3pZT5JsvYnFNNV94B5dtVR6vL8b57UKybhnEvd1GFgZSaNwBujFs12c85bCL3?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:10:59 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4f3uRPmwrzeH1qMmqKxQUGrvcBr3dtBZsD9VsPktGyommf1gHtm9y4A4WfBJzTZPMKaWjdDgZHkPnavZCBfgv7HY?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:00 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5fWqCgD6Njr2WDtJXvV85yenvT1o4sujCMfQM2AiNS9oqypjvrQP4mSh9Vjsr4KMAa34u8VqqXqT4AXQXQzb5uRi?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:01 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4jzbxTDQ2b2TCsG4t18Xtxy2C87bT2mKy9tNsVc3UgEL8orUqqV1NJn3R8vfuppyTu6Z3C6gGqoVZs8pCt3EayfR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:02 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3qgagRFVxDbyyzhptH8c9dXrxJT8wM1VfmvyPq2bNAqK4CVZHWKha2qrub9GEvcxXFhoVVs1MkWBxDpR4e6jmUNQ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:03 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3sShf6y5eRAJyeVyRgDA4V6vr9YH3Xtp8J4hEtwq75jFisv3o2NWRQ9BRWqyRbNMnuEfe5rrFQcy1FsGBaucTL72?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:04 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/55dPMZtDyuHcrwJXZgwhKMADapNdKSZtKzEzbHN25Wz1N9mttWCxejVf1QpxQhzfzHgGesbLx7gf1BwUvwPT9B9s?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:05 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5hUSUoFDWppfX5EwZhoNRRAhoYaENQs1wLqAc7x9npA7Lgp8oUV4216cLB6aYa9j459PfSg73CpGLR5Fh1F2nRyS?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:06 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/mSWfEmrkzJ5t8K5XHQMNNmJvghPNtfmbxYHUDCyor3ASATB9DYUmS6UJit1e3UxdeyTBXqdddN7R7e8zUSev4AT?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:07 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5HQqqHH4PhtJmL7sQWMSmy4mH7hHg87wmUW3vfPamc34UyCBeXA2PAJqFogWWK2zmBY6gZgjwfN1CKHzKbMoijye?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:08 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2rFQxZDL8fJSoG1pvpwwrXtksEMhYXGGTtZxqTv83cXQ59gxRe5co3yH9AqoCPJdqubfct3K5Y41kP6ZfcZwj453?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:09 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5WGpTdyBGCijV63uYRyVLT61dNNEQoC7SCSofreZASbJUN1nCigLcYfN5HC12tZCnRtv9kHVGBMp1s2wivEwVSDh?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:10 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2J4ftoiU9VqKMT1raPWyoHTcike4Yo4Da1K1iochjrqo24sgoAaeAV3hL3jK8sDVNoqhyYf6PyYSp1X7TFnUf4VB?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:11 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/s1qRGmj6zcUNax7mGxeGghi22PR1JMBYMpgXcxF35oDnufXiTjSiDsrPFvPFKGmTdqbku9Gn6pU9cCTfFnQsaLs?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:12 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4QiCX9LvjvrNipJ7ys66TDRmNM5rLMhM96jvYqFWQyxsDWtr81jJitJ1NWSnDr3u2fhzfaKmyiEL6Fj9SY6XhSmJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:13 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5qwrCSK7tykov95jWbpnTa5ggAghyTYc3o5t55AaA1jxRfPtNDTX76ymsa7tkJsiVYWrTjrCv6DURohi1whRAztG?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:14 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4pY6DEhmXyZhtN85YDdNwewQEjbtWKpkr6MSn6PcuMungRKQsXZ78nmeBdNxf2egPpnHtVPTH4WSbXRwd5gPcTd8?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:15 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/37WBgzT7VQn7JdZTkUuRyaWtZQnaNfJ3Ee2hAM3dSDQiakyJ2DaKDceA9BzAMNRuAGrHuThsEPgAL1zNJoMeUWXT?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:16 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/bp826fhk6oYu2noJXCvAbSUs84nmseFSszM2YzFZWeC7LWii1rzHEKdVEXDUwU4kwYdDEWyDEjwxEdkPRST9bWg?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:17 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5Ud7bTFpfBmTp2N46vZHc8CWfn2broymx1addS2fv7eXxyp17iA2bggFgrZuopC1GewBYzgs6xfTBe587CQknDLo?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:18 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4iVAoDqKQdi4ZWWCUdmVh1sE47QHJVTqdxRDk8ZVKf2NLuAzuzGA1kkWTbmcNa4mr5YjwTynjAqCzLKFpa9EexTJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:19 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/uaQcr2ecbXxcphoyqRWDCDSjsdfcd6zY3g2yBMRthFgeG98eouxGqjG5Dt8Nwuic1en6N5yxA8XphnC1Gq91VuQ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:20 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3CWEZL4w3Z2zD2Dz7ALujcQpwEn75v5L1W6KR4fbof8cGGJPEuFpT611bnmQ5CATKGi28v5fzRszuwqzjNdNCfs?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:21 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/b2Gt4ACNEFrVcc6ra4j5J4e64wBpJM2tWZDzMFMvvLfbyHqqXkSSyDZsYsSDvLZZsGRHmADTo4ECBNUoUuAtmTh?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:22 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/XwnMKn1h3AuWgvKzBXvBwhfhS1vp1dwUZS7sR5WqfqsFDycDU41Vmq5HeXzAyBwWhE5yAXJ1uUY7dHLYcAQVKbM?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:23 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2AoJ6QhWn7oM3oGopakKYNRvTKghZnh4PJ1wyYUz1SeKiq4gPwDrqWb98WS6QzC7ipojaGJvAVQH4EFV8jk8AEoH?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:24 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/44bN5qiCD4gu5UULgF1D1fgC5oEFgDhhuvLEExBnfRiysBcDN7Uyy7ZPsft11AvF86NS2FRVMuCSPyY1TXQEj6YJ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:25 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5nngr3rhxqFKNxPre9rAXi2E36cDyBEK6rvUzKWGkhU1bXGKvizYGqQu8gFW21AcewK4kVScwwPoeVFXPJ61NQhS?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:26 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3Zp3ufW2onukwC6Sj9rHQWJsvp2m5c6w4ttbVHjfxNF9SNYyNojBsrkHtBjV2ZCvrbzb1223zjc7b8LVRi5cMeDA?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:27 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3zCeNYYtKsZJwzVPsYKGP5J2RdgDzNBVPzaJqEEJJXYZLogKYKh6hjHmyqtR6GcdLmjN33y3GdJFF8kGdosUP9Th?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:28 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/cDXuRTi84iXQxopudZHGWvvZbAsLeJtyNmj84cc4UqEMg85JHz5SYqDsun5gyhEF5Ah32xfmJ5rnuTSxhLC42nq?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:29 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3YEsP6t9GS49VahQjK23XbgaJYEdD7jpUczn38L6eysh7yqYp3e42M1kYvpETwfqaUg7X2zEpK6oowCwUGhCxH6Y?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:30 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3YviwZW8bLF7f56TzeTZGxszxWUhA8iJaHgMcpTnJRVc84SjzsEvw2zJchxE22WoLpsriUrmBCq8M9R5h7PARHhn?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:31 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/D7EAGhsyZJRkK8pYMe5pnNxs3o1fybRmSyYcqsKJbzuHFipmb5zqaCkFbJtchNbZgcovkFd5dkGfwEfsEA7Rtbd?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:32 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5bENBFgBC4kVqk95hHgguPVGT9NQRAksovMD2Mk5SxKT8f81YMBWnmKa7vjPbTYMuXns87CF5wtJYUYEW5gE9Kod?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:33 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/2y1938Xe9epRuWMRXcpQH1BXZzJF4sgjG1ucc1h5CqdtdAibAvC9duv9bQFvRMgxMndX2KFuKUkKD6msUForj74d?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:34 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4pTo1QXAGggkYCSVRMMF1iLeL9B5br6rYpjrgS2xWmCJdYdqZsj1QXDN4zTiodhqdu5wu3Ma1tA2Kk5Q8NvaNPWe?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:35 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3ZKcHdu8Cb9K3nLx8LJZR1hLioTczGE1FcfTDrnGc6M2X6SPFgdqLzLzUJEQCHFHPzLSvLLL9rq1Tve9nNpCBKYT?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:36 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5SpcHQbtUqfzxjbcuBAC7hqLAWsashzuif8iYMG94Dvzeyhddq7BT1hhtoVqFnw6ZAEQvFcABdv59oWoPkqQSBVq?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:37 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4x7QE5wj9E6von6qSRUYw7xFmZeKyg4k5SNE6a35sbiVA3Jcps6RwkQoxHVTh9ZbnAicd1vhjzyYywYtG1QYaNzu?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:38 Solana ProcessUndelegation + SettleTrade · payer MTEWGu… · https://explorer.solana.com/tx/3GocQR13TeocYz9xYbkqtq1bJTUENP8cxoFs6icT9DQkNhsKnCCrCA32MiHZg4rooNwyRpaAK7DFYntSLKN1xKNE?cluster=devnet
+22:11:38 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4KTQxEciUFBX26MkuLC4cVm8eRLY9c1rdUvo5LPLbhXtUnGkRsaNZzwKGZS5Pm1jsNxggd7L1EPo2w5u5H2U5RWc?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:39 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/4A5mQJSbcr1wxapighBQ58B1Kh8McvXKWBJ4qcuBWnmKCtUdGp4TCaHsHe98UVgedoukDtCA8v7ChzfUcu4u4NTQ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:39 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/s8vdnqD6n34BDhAWXABkrw5pkSqFb2asowB82JiGWGBsskS1K7VJ4dTT1gEeFPd76VVJgtLkB7iFTTFDJ6HifDn?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:39 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/4UgLP9VV19iheKFWxV61d6qnxgWCHi8gH1YFn2qp4Nnp4kiNpKXZrNJbPvUgwCMXfh37LsTranVUpiJWG1KjELqD?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:39 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/2rdLN5Hqir3NkxKp12pXew9KZySVQ2qQA2UVJUsXp7MbfHoHTWo9HQ6RMQW9HXYXfkCpdNQ8yLqfocZH2spMmAAz?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:39 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/5Kb3uwti95i1tzn6sbMhmk3CCVidwDzXb14sSrZHfv4SZZHPqxM1x1SL3rnP9A2yCBkCUbtg27WCUYqTw4xLbnzq?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:39 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/4A2kXEWATpuggDFQpQKgz8ZBXdXyKPgS1SsTPQRZfNBpLSoYixUN7cBMo5SBYUkwvAN8c6Cvo61HbsDtUMc3pN1y?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:39 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/4ucY4gUgCPQGD2LDK9sY2o7C8VhXNjsW6667DusCTm7mgvDtpVWpdywLefE4cXMjzUtAYVqH3kkniDQnuiFpuoiq?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:39 rollup FAILED CheckTrade · payer AjdLmw… · https://explorer.solana.com/tx/4VdrmdJVpZvG1DMJ6oe4MvLK7XT65pZ3nRvQjb3UCVVms6kdbcbrcc4vGUMGSZWBhyhx5wdG1GJj8dK7DFmmzAcr?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:40 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/627WpBE1UEqgKmVQpUcFMJtUSU4UKdWwmLxYLYVV59hWvyUzZRL3TNmqsrVw2inBRLk8BhWGpP7EZ7khzDRE3hDG?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:40 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/5zYescxXLVwssRJMFN3ftEF6oFGJDGXTmQwuegS9xENaWhTk7o69c2eYHjLAzc4bMqW5Sejig1qMqR7chynCLUZm?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+22:11:42 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/3u9r2DFqJ5an1tSaogw9ND9PiDUuRnAn4bZBkLdDkrdereEp73UbKX3NpxbYqXY4anLKMCymvJx2HRJaERJzi4RH?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+    91 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     9 × rollup FAILED MagicBlock scheduler run
+     1 × rollup FAILED CheckTrade
+  failed rollup runs after it went home (22:11:38): 10, last at 22:11:42
+
+== 7Q3si87ktVMhRFMrJW5ugiVXHDyHbNtPZZmuFMdg5CWi · 31 transactions (28 on the rollup)
+21:10:49 Solana OpenTrade · payer AjdLmw… · https://explorer.solana.com/tx/5cYjy527nVtGpJ55puP897o6wfL2joVyuvxvm3vuUhTinheHDcyNooytsczDdZYSMTfGc7aSRUvrL97qs1k8dwoS?cluster=devnet
+21:10:50 Solana DelegateTrade · payer AjdLmw… · https://explorer.solana.com/tx/3HZUQD7u6VSdPtjjHDLgnHRpa2ivdhDsNaUcTjBYQV6hmcPdvgVUY8Ynm36QGaWCmtrUAAQYrovhsjURssrPJn7s?cluster=devnet
+21:10:51 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/662a4rT6unMXA15L7s7AprVBYcmrF9qvvURAYnZnMNmPvjUsQzPTei9o1o1dfMc8n4HG1x6whcgKwpqicDvQppTZ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:10:54 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5DnWdSnkjNjvRR2XsURBiDsb4q5Xu1wp4EBqofvgwotPvQzDhMi7W96aH5KJnhGPDHvJrMvEFfJPFhEtTwT3Y7VZ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:10:54 rollup StartTrade · payer AjdLmw… · https://explorer.solana.com/tx/49vta7Bhsjged9Kcqhh6yGSKRLUmavRzHqbP2n4rUVxci9m3fENZxRVQssmkzU9qYn2oJRpiurMGi3EF2yMsnvsM?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:10:55 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3E6YfVToiM3SRySpqFyDghrdG8jVgUkzpsiMzahYKjonHu6aYo2kYSMU2fN1A4oYh1udoPZyM4KY8RDfwsCpsm4E?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:10:56 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/31EAavZVa3ge2giFYGqf2bfpvVh39DKxgjfb1JySivA9cwzFd4JTGn19m5H3HfymM2CQQhfrqw5b4zSZVpw7M7dF?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:10:57 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4jPuxdfYLKaSa9rPh29ejpNe24QEoYajnwTN34Cv6kHFRQE25HAFJ7cZwoGCrDEjMoFc7E9QNBnrMHV1T8znfEh5?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:10:58 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/qwvYxy9Yj8vqc7YWtY19RaH156pGMyW1x5teZCGHRzousgckNmPpzAGtv9w9kuWEC7jF31QF8qM3C2YbL1BhkFt?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:10:59 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/mpgWqaDDZTves2WypRKHBa3RK8H89PqRHZV5fR6FVWsGWqAfpAxAnwgnaEUcFbCfjd5dGLJA9x5EgeH5Z3ejDvp?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:00 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3S1YGapNbcB1akFpx4AY22jJXQEMpcJeRtxDTwwAH7yrvpr3B8iAZWMCdXb2SZt5A7tnFrU4Zpod4z3svMzjb2NR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:01 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5YE7L2MHgQCd7emDgGDwCLFQUmFgLRWXGehyH5mRHn4eZKAB6WbHnEymUheZnuk5F6rxmrokNDZQdPhwUHRU4CkR?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:02 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5ogDJo8XvRps5PL9iMrq1PadPkDEFGqXUxJTzPEWrxhG654eAhnBzutDeGwhq5kraVH8Hiik8VwVVZR6p23eEoKf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:03 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5QBga91imqVMvsoAwCfzRTrVvgnN6NrhTSwUbKpvRgiUTJGfZ5EANk7zdL4zYZDdPCeM89onwbFc9eY7LCh1X8r3?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:04 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3Ft9eDikyV8XASpUY3znhDdskUgvPh1Ak48nC4XKGC7oWHP6ipXfRXN1WwPQSPgEQca5o5Mc9G7MQHqxWK7Xgy7D?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:05 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/51iZwGhPSMiWcKGkNhBAB2LusNAAC5FJhoiFjwwUFCniDZWN32RXGSnuC4QEco9rmSHS4xAnJdGCae7VsWkxrjbt?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:06 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/3vVtszhiNFPMM42ZW6GxhxBRf4bQyowFseMUS38WsS9szmGBBFF8qAgoSuvdwjjPQrtL4fw97kGTuBW6QhXbyicw?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:07 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/4w6ZDjcEiUmnLHa9FAoZu9MW9vdW57Jxmbdashv2D81hbZ2jf1DVxLPUcRqFyr6RPeLhsAcBP8nehNsPNtsQCpDF?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:08 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5U24VMr1rGoZcscEv4dSfD2xteppneWPkqXpaSTeg3ZdSJPHA9FaMywQ8VHTcnfjxKSZCP9iimBRNRzfTCQN23cs?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:09 Solana ProcessUndelegation + SettleTrade · payer MTEWGu… · https://explorer.solana.com/tx/2XGDiXzW24Tpj9Ki5wP5NBYT4yXpjHVCmpGu8ajQPXPAjdhGmE8zpGxzqbqVRJerkp2aB63hT6fya4n4FUUGo6Gt?cluster=devnet
+21:11:09 rollup FAILED CheckTrade · payer AjdLmw… · https://explorer.solana.com/tx/48f2A8oJ4DbXBHAnkFKjJ9vGCj3ntLcq9sKPNxepoGojn5yY1Yr8U5R2Wb5R3UEddpBcni91MpJCsy6TDCvnLFLT?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:09 rollup TickTrade · payer EMArtf… · https://explorer.solana.com/tx/5mbsQsDG33ehoTCNHpXtns3q42DUd2VYxfEwS3EfaPYcpm5qTdeJDDEcACSmBeKDMFwcXWsStiyBZcR5H89ZUwVf?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:10 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/Bmn8sGJ7XzqpsJAfjbmerpmdzxQU8FykK7mKTPh7g6BTh87zVZaLsEHTqmZQG88BJbEkaunP1DWdmP7WSZ2e7WA?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:10 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/5C83y7WQ9RQehvJ65CHCqUj4CeuNcUgCYg87ae3sFUfxtsBCMK57Au6KkcatRTzgZgzZKLdvhupmQRJ1LG5E1jRX?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:10 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/3RECkRdqVbuVPkd7J9LuaozrDWXCd6tWtFD5XfEVpetVCtrnBhHu33V2GDCEuw1M13iomeTU3HE6gHDaM5vnBvmQ?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:10 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/3TKxMHGMWUcHm1ECdqfypBz6yJkFKPwtmjdZiSerRTnNYVM2XvcuP1HeRfTVTpWJbifYvVAfwmuK6dGNA9ZErNzk?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:10 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/WkXWy81ur5WErMphwnv8FpurG8MkgTRgQV2MiiJ2MK4JAxPrRieEBngrEt2uxtskR9CbfErN5dqLLyHKXrnXREM?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:10 rollup validator account sync · payer MTEWGu… · https://explorer.solana.com/tx/38D6LvVaFfFncNLmEp3fTvrHTcfrEiWR9xw7uZ2AEMUQ899ugy3pqLaPnnzaMHD2cCbf8p3AEvz7sVP6wYmpKJou?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:11 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/g4za8cxXVqSGCQFWb896psrd9gnhxKPNSQ5AM7aG416kHd9EaxQAuS1EzRNgt29UuU4AkZdCRr36Fmf7FArTHRW?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:11 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/3gDQ8ai5ytyftThuaigVa6RKfxsYp9hE4aTUdXp3xt86NevvDMswrHt7do5jf9gaHyKAyM1ZXzFdKqui9G7hXvkm?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+21:11:12 rollup FAILED MagicBlock scheduler run · payer EMArtf… · https://explorer.solana.com/tx/5TxzErstnKbeb6ZFtP4JoQN8CmezgS76zuSHANXeGqhjqHY2MCfJzJ44Wihpw67hS1EFtVYp7WUGfnTGJBy5e57U?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+    16 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     1 × rollup FAILED CheckTrade
+     8 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (21:11:09): 9, last at 21:11:12

@@ -1,0 +1,25 @@
+# One real 1v1 clash on Solana devnet + MagicBlock devnet-tee (core 2.1.1), Dec 10 2026 (IST; times UTC), after the SBPF v3 upgrade.
+# Two device-wallet players in two browser contexts of the web app (app/dist-devwallet from HEAD 2d3b4f8), local dev-open relay,
+# hosted VRF, hosted crank and keeper. Driver: scripts/e2e-duel.ts (this run used its first draft; the PASS line then assumed rake 0).
+# Run 1 failed in the driver (it looked for '$5'; the devnet button reads '5 test USDC'); its two players kept their 10 test USDC.
+# Full trail: devnet-proof-dec10-duel.txt (scripts/devnet-proof.ts Ay9UiGJb…).
+
+2026-12-09T21:05:10.715Z +0s config rake 0 bps · treasury Csrpa8qRimY3E764C2JFCDW8H3bvXJFvYCJszN1Y5f1j holds 0.407215 USDC
+2026-12-09T21:05:14.884Z +4s player @ana_ma4v2 3rpb9sCgxG1Gw7i9srhXbir2YP8bkgtmsjSaPPjCQccW · 10 USDC · 0 lamports
+2026-12-09T21:05:18.746Z +8s player @ben_ma4v2 FWVhUSPzmocPqpT5HCvALLxQkJQvt6mw9LzUHfMvwpoP · 10 USDC · 0 lamports
+2026-12-09T21:06:20.080Z +70s FAIL A: timed out after 60s waiting for /Find a rival · \$5/ · screen: ? 10.00 test USDC Clash Sealed calls. Best call wins. Pick a game Crypto 60 s · SOL, BTC, ETH Perps Up to 50× 60 s · with leverage Stocks 1 hour · 5 stocks Stake · test USDC 10.00 test USDC in wallet 5 10 25 You put in 5.00 test USDC Winner takes 9.70 test USDC Tie or no rival Refunded Find a rival · 5 test USDC Open clashes 0 waiting Nobody is waiting right now Warm up against Clashy Bot, or send a friend a challenge link. Clash Clashy Bot now Challenge a friend · 5 test USDC
+--- run 2 (run 1 above failed in the driver: the button reads '5 test USDC', not '$5') ---
+2026-12-09T21:06:32.560Z +0s config rake 0 bps · treasury Csrpa8qRimY3E764C2JFCDW8H3bvXJFvYCJszN1Y5f1j holds 0.407215 USDC
+2026-12-09T21:06:37.188Z +5s player @ana_mbw0k FyXFieFq7XCyiPPfcLhjozvnA6SoTgLC7ufLrYs12KRi · 10 USDC · 0 lamports
+2026-12-09T21:06:41.350Z +9s player @ben_mbw0k dRVspRZ8DVH2ftdKhdVaiWHdoJiErQuEYeDHNmqPjoU · 10 USDC · 0 lamports
+2026-12-09T21:06:47.079Z +15s A pressed Find a rival · $5
+2026-12-09T21:06:49.113Z +17s A opened duel Ay9UiGJbvV7wyTNeZMPQMUkBJuufRNoUgbUqznuTjVBh
+2026-12-09T21:06:53.327Z +21s B pressed Clash (join)
+2026-12-09T21:07:00.535Z +28s coin rolled: coin 0 · status 2 · vrfPending false
+2026-12-09T21:07:03.568Z +31s A called UP
+2026-12-09T21:07:05.081Z +33s B called DOWN
+2026-12-09T21:07:11.095Z +39s live on the rollup
+2026-12-09T21:08:12.308Z +100s A screen: You lost · B screen: You won
+2026-12-09T21:08:12.946Z +101s duel on Solana: status 5 winner 2 coin 0 pnlBps -2,2 ko 0 stake 5
+2026-12-09T21:08:13.736Z +101s after: A 5 USDC · B 15 USDC · vault closed · treasury delta 0 USDC · A lamports 0 · B lamports 0
+2026-12-09T21:08:13.737Z +101s PASS: settled true, A+B = 20 USDC (20 in), rake taken 0

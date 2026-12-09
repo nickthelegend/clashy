@@ -4,9 +4,9 @@ How Clashy's public devnet beta is hosted today (Dec 9, 2026), and the exact ord
 backend, web app, landing, APK. Environment variables are named, never given values; secrets live only in gitignored
 files on the machine that uses them. Mainnet is a separate, unrun procedure: [MAINNET.md](MAINNET.md).
 
-**Current state:** devnet runs the Nov 29 program build. **Devnet: upgrade to `eeeb42b` pending** (the Dec 9 audit
-fixes `0473f65` and the round-2 fixes). Until that upgrade, the backend, web app, landing and APK must keep the Nov 29 IDL; after it, all of them must
-move to the new IDL together (section 2).
+**Current state:** **Devnet upgraded to the SBPF v3 build of `eeeb42b` at slot 531,310,138 (Dec 10; Dec 9 20:55 UTC, [upgrade tx](https://explorer.solana.com/tx/4PsEVAQcnmmQYrbY1cYTuXuEfWNQcLa6zZSeZ5wzsMveLNT6YUhGRVeJajk4Xk9k6iickXHGBsUfu1uLzXCU4Yu?cluster=devnet))** (the Dec 9 audit
+fixes `0473f65` and the round-2 fixes); `init_guard` ran and the devnet rake is 0. The backend and play.clashy.fun were redeployed
+from the same commit, on the new IDL (section 2).
 
 ## 1. Where everything runs
 
