@@ -81,11 +81,11 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'sc-composer', radius: 22, title: 'Say it in 120 bytes.', body: 'Stickers and emoji, plus 📎 for a clash challenge.' },
   ],
   practiceclash: [
-    { target: 'pc-coins', radius: 20, title: 'Pick your coin.', body: 'SOL, BTC or ETH, on live prices.' },
+    { target: 'pc-coins', radius: 20, title: 'One coin for both.', body: 'Rolled before every round, like a real clash. Live prices.' },
     { target: 'pc-mode', radius: 21, title: 'Play it safe or go big.', body: 'Classic, or perps up to 50×. Big moves knock you out.' },
     { target: 'pc-stake', radius: 21, title: 'Free money, real nerves.', body: 'Pick a stake from your practice balance. Nothing real moves.' },
     { target: 'pc-call', radius: 30, title: 'Make the call.', body: 'Higher or lower in 60 seconds. The bot takes the other side.' },
-    { target: 'pc-history', radius: 22, title: 'You vs the bot.', body: 'Every practice clash and how it ended. Win, then go real.' },
+    { target: 'pc-history', radius: 22, title: 'You vs the bot.', body: 'Every practice clash and how it ended. Then take on a real player.' },
   ],
   market: [
     { target: 'mk-price', radius: 14, title: 'Straight from Jupiter.', body: 'The live price and its 24-hour move.' },

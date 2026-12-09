@@ -1,5 +1,6 @@
-// Practice clash: /practice/clash. The real 60-second clash against Clashy Bot, with practice money: pick a coin, a
-// mode (classic, or perps at 5x to 50x) and a stake, then call higher or lower. The live price is the rollup price
+// Practice clash: /practice/clash. The real 60-second clash against Clashy Bot, with practice money and no sign-in:
+// the coin is rolled for both sides (as in a real clash), pick a mode (classic, or perps at 5x to 50x) and a stake,
+// then call higher or lower. The live price is the rollup price
 // feed real clashes settle on; Clashy Bot takes the other side of your call. The stake comes from
 // the Practice paper balance; nothing is sent on chain. When you're ready, the result screen sends you to a real clash.
 import * as Haptics from 'expo-haptics';
@@ -16,7 +17,7 @@ import { usePractice } from '@/chain/practice';
 import { useProfiles, type Profile } from '@/chain/social';
 import { errText } from '@/chain/useChain';
 import { useWallet } from '@/chain/walletCore';
-import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
+import { TourChip, TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { CoinToken, LiveBoard, coinName } from '@/ui/clash';
 import { ProfileAvatar } from '@/ui/feed';
 import { BackBtn, ErrorLine, LiveChart, LiveDot, Row, Txt } from '@/ui/kit';
@@ -64,6 +65,21 @@ export default function PracticeClash() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PaperClash | null>(null);
   useEffect(() => { if (live) setCoin(live.coin); }, [live?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the coin is rolled for both sides before each round, like a real clash: a short spin, then it lands
+  const [spin, setSpin] = useState<number | null>(null);
+  useEffect(() => {
+    if (live || result || !pr.ready) return;
+    const final = PRACTICE_COINS[Math.floor(Math.random() * PRACTICE_COINS.length)]!;
+    let n = 0;
+    setSpin(0);
+    const h = setInterval(() => {
+      n++;
+      if (n >= 10) { clearInterval(h); setSpin(null); setCoin(final); Haptics.selectionAsync(); return; }
+      setSpin(n % PRACTICE_COINS.length);
+    }, 90);
+    return () => clearInterval(h);
+  }, [live?.id, result, pr.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rolling = spin !== null;
   const feed = useFeedPrice(coin);
   const price = feed.last?.price ?? null;
 
@@ -130,6 +146,7 @@ export default function PracticeClash() {
           <BackBtn onPress={back} />
           <Txt v="h2" style={{ flex: 1 }}>Practice clash</Txt>
           <PaperBadge />
+          {!live && !result ? <TourChip id="practiceclash" /> : null}
         </Row>
 
         {live ? (
@@ -178,7 +195,14 @@ export default function PracticeClash() {
             <Txt v="small" style={{ marginTop: 6 }}>Practice money</Txt>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 24 }}>
               <View style={{ flexDirection: 'row' }}><BarBtn title="Rematch" bg={C.ink} fg="#000" onPress={() => setResult(null)} h={56} /></View>
-              <View style={{ flexDirection: 'row' }}><BarBtn title={MONEY.playReal} bg={C.brand} fg={C.onBrand} onPress={() => router.push(`/clash?mode=${result.lev > 1 ? 'perps' : 'crypto'}` as Href)} h={56} /></View>
+              {w.status === 'out' ? (
+                <>
+                  <View style={{ flexDirection: 'row' }}><BarBtn title="Sign in to clash a real player" bg={C.brand} fg={C.onBrand} onPress={() => w.login?.()} h={56} /></View>
+                  <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>Sign in for real rivals, squads and an on-chain record. Practice stays free.</Txt>
+                </>
+              ) : (
+                <View style={{ flexDirection: 'row' }}><BarBtn title={MONEY.playReal} bg={C.brand} fg={C.onBrand} onPress={() => router.push(`/clash?mode=${result.lev > 1 ? 'perps' : 'crypto'}` as Href)} h={56} /></View>
+              )}
             </View>
           </Animated.View>
         ) : (
@@ -205,21 +229,21 @@ export default function PracticeClash() {
 
             <TourTarget id="pc-coins" style={{ marginTop: 22 }}>
             <Row style={{ justifyContent: 'center', gap: 10 }}>
-              {PRACTICE_COINS.map((c) => {
-                const on = c === coin;
+              {PRACTICE_COINS.map((c, i) => {
+                const on = rolling ? i === spin : c === coin;
                 return (
-                  <Pressable key={c} onPress={() => { Haptics.selectionAsync(); setCoin(c); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={coinName(c)}
-                    style={({ pressed }) => ({ alignItems: 'center', width: 96, paddingVertical: 12, borderRadius: 20, backgroundColor: on ? '#1C1C24' : 'transparent', opacity: on ? 1 : 0.6, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                  <View key={c} style={{ alignItems: 'center', width: 96, paddingVertical: 12, borderRadius: 20, backgroundColor: on ? '#1C1C24' : 'transparent', borderWidth: 2, borderColor: on && !rolling ? '#FFC94A' : 'transparent', opacity: on ? 1 : 0.45 }}>
                     <CoinToken sym={c} size={44} />
                     <Txt v="label" style={{ marginTop: 6 }}>{c}</Txt>
-                  </Pressable>
+                  </View>
                 );
               })}
             </Row>
             </TourTarget>
-            <Row style={{ justifyContent: 'center', gap: 6, marginTop: 10 }}>
+            <Txt v="small" color={rolling ? C.muted : '#FFC94A'} style={{ textAlign: 'center', marginTop: 8 }}>{rolling ? 'Rolling the coin for both of you…' : `${coinName(coin)} rolled for both of you`}</Txt>
+            <Row style={{ justifyContent: 'center', gap: 6, marginTop: 6 }}>
               <LiveDot color={feed.fresh ? C.up : C.dim} />
-              <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{price !== null ? `${coinName(coin)} ${fmtUsd(price)} · ${feed.fresh ? 'live' : 'feed is quiet'}` : 'Reading the live price'}</Txt>
+              <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{rolling ? ' ' : price !== null ? `${coinName(coin)} ${fmtUsd(price)} · ${feed.fresh ? 'live' : 'feed is quiet'}` : 'Reading the live price'}</Txt>
             </Row>
             <View style={{ marginTop: 10, marginHorizontal: -4 }}>
               {feed.seen.length > 1 ? <LiveChart data={feed.seen.map((x) => x.p)} w={chartW + 8} h={150} color={C.brand} minSpan={0.0006} /> : <View style={{ height: 150 }} />}
@@ -240,8 +264,8 @@ export default function PracticeClash() {
             <Txt v="small" style={{ marginTop: 22, textAlign: 'center' }}>Where will {coinName(coin)} be in 60 seconds?</Txt>
             <TourTarget id="pc-call" style={{ marginTop: 10 }}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <BarBtn title="Higher ▲" bg={C.up} fg="#04120A" onPress={() => start('up')} disabled={busy || !pr.ready || !feed.fresh} h={60} />
-              <BarBtn title="Lower ▼" bg={C.down} fg="#fff" onPress={() => start('down')} disabled={busy || !pr.ready || !feed.fresh} h={60} />
+              <BarBtn title="Higher ▲" bg={C.up} fg="#04120A" onPress={() => start('up')} disabled={busy || rolling || !pr.ready || !feed.fresh} h={60} />
+              <BarBtn title="Lower ▼" bg={C.down} fg="#fff" onPress={() => start('down')} disabled={busy || rolling || !pr.ready || !feed.fresh} h={60} />
             </View>
             </TourTarget>
             {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg={`${coin} price is stale. Try again soon.`} /> : null}

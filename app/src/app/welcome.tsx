@@ -1,6 +1,7 @@
-// Onboarding: four slides on what Clashy is (1v1 PvP trading, real perps and order books, squads and wars, and stocks
-// savings last), then sign in, then pick your name (and, if the wallet holds one, an NFT as your picture). Joining creates the
-// player, the profile and the Stash on chain (sponsored). Home sends anyone signed in without a name back here (?step=name).
+// Onboarding: three slides on what Clashy is (1v1 clashes, order books, squads), then "Play free": a practice clash
+// against Clashy Bot with no sign-in. Signing in is there for anyone who wants it (an account, a real rival, a squad):
+// sign in, then pick your name (and, if the wallet holds one, an NFT as your picture). Joining creates the player, the
+// profile and the Stash on chain (sponsored). Home sends anyone signed in without a name back here (?step=name).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -16,19 +17,22 @@ import { NftGrid, NftNote } from '@/ui/nft-picker';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { C, F, FONT, S } from '@/ui/tokens';
 import { Sprite } from '@/ui/sprite';
+import { REAL_MONEY } from '@/chain/client';
 
 export const ONBOARDED_KEY = 'clashy:onboarded';
 
-// What Clashy is, in the order that matters: PvP trading first, perps and order books, squads, and stocks savings last.
+// What Clashy is, in the order that matters: the 1v1 clash first, the order books behind it, then squads. Only a
+// real-money build says real money (see ui/money-copy.ts).
 // fit: the three onboarding clips are 9:16 and fill the card; the square and wide clips sit whole on its black, never cropped.
 const SLIDES: { loop: ClayName; fill?: boolean; title: string; body: string }[] = [
-  { loop: 'hero', title: 'Clash 1v1.', body: 'Long or short · 150+ games' },
-  { loop: 'ko', title: 'Real perps. Real books.', body: 'Jupiter · Phoenix · Pacifica' },
-  { loop: 'war', title: 'Squad up. Go to war.', body: 'Shared chest. Wars. Royale.' },
-  { loop: 'onInvest', fill: true, title: 'Stocks on the side.', body: 'NVIDIA, Apple, S&P 500 from $5' },
+  { loop: 'hero', title: 'Clash 1v1.', body: 'Higher or lower in 60 seconds. Best call takes the pot.' },
+  REAL_MONEY
+    ? { loop: 'ko', title: 'Real perps. Real books.', body: 'Calls route to Phoenix, Jupiter and Pacifica.' }
+    : { loop: 'ko', title: 'Real order books.', body: 'Perps calls are sized on the live Phoenix book. Beta: test USDC, no order sent.' },
+  { loop: 'war', title: 'Squad up. Go to war.', body: 'Pool a chest, vote the calls, beat rival squads.' },
 ];
 
-function NameStep({ onDone }: { onDone: () => void }) {
+function NameStep({ onDone, onGuest }: { onDone: () => void; onGuest: () => void }) {
   const chain = useChain();
   const { wallet, me, hasProfile, busy, err, sponsor } = chain;
   const [name, setName] = useState('');
@@ -48,8 +52,8 @@ function NameStep({ onDone }: { onDone: () => void }) {
   if (wallet.status === 'setup') {
     return (
       <View style={{ alignItems: 'center', paddingHorizontal: S.gutter }}>
-        <ClayLoop name="stash" size={200} style={{ borderRadius: 32 }} />
-        <Txt v="title" style={{ marginTop: 20, fontSize: 30, textAlign: 'center' }}>Setup required</Txt>
+        <Sprite name="bo-shrug" size={190} />
+        <Txt v="title" style={{ marginTop: 14, fontSize: 30, textAlign: 'center' }}>Setup required</Txt>
         <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>Not connected to a network yet.</Txt>
       </View>
     );
@@ -57,10 +61,11 @@ function NameStep({ onDone }: { onDone: () => void }) {
   if (wallet.status === 'out') {
     return (
       <View style={{ alignItems: 'center', paddingHorizontal: S.gutter }}>
-        <ClayLoop name="stash" size={200} style={{ borderRadius: 32 }} />
-        <Txt v="title" style={{ marginTop: 20, fontSize: 30, textAlign: 'center' }}>Sign in</Txt>
-        <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>Email or Google. No seed phrase.</Txt>
+        <Sprite name="bo-wave" size={190} />
+        <Txt v="title" style={{ marginTop: 14, fontSize: 30, textAlign: 'center' }}>Sign in</Txt>
+        <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>Email or Google. No seed phrase. For real rivals, squads and your record.</Txt>
         <Btn title="Sign in" kind="white" style={{ marginTop: 22, alignSelf: 'stretch' }} onPress={() => wallet.login?.()} />
+        <Btn title="Play free first" kind="ghost" style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={onGuest} />
         <Txt v="small" style={{ marginTop: 12, textAlign: 'center', fontSize: 12, lineHeight: 17, maxWidth: 320 }}>
           By continuing you confirm you're 18 or older and agree to the{' '}
           <Text accessibilityRole="link" onPress={() => router.push('/legal/terms' as Href)} style={{ color: C.brandSoft }}>Terms</Text>
@@ -114,27 +119,29 @@ export default function Welcome() {
   const { width, height } = useWindowDimensions();
   const w = Math.min(width, 880);
   const spread = w >= 760;
-  // The 9:16 clip fits the window height (header, dots and button take about 230 px), a little larger on desktop.
-  const artW = Math.round(Math.max(160, Math.min(w - 80, desk ? 380 : 270, (height - insets.top - insets.bottom - 230) * 9 / 16)));
+  // The 9:16 clip fits the window height (header, dots, button and sign-in link take about 280 px), a little larger on desktop.
+  const artW = Math.round(Math.max(160, Math.min(w - 80, desk ? 380 : 270, (height - insets.top - insets.bottom - 280) * 9 / 16)));
   const params = useLocalSearchParams<{ step?: string }>();
   const [i, setI] = useState(0);
   const [naming, setNaming] = useState(params.step === 'name');
   const list = useRef<FlatList>(null);
-  const finish = async () => {
+  const finish = async (to: string = '/') => {
     try { await AsyncStorage.setItem(ONBOARDED_KEY, '1'); } catch { /* storage unavailable: show again next time */ }
-    router.replace('/');
+    router.replace(to as Href);
   };
+  /** Play free: straight into a practice clash against Clashy Bot, no sign-in. */
+  const guest = () => finish('/practice/clash');
   const next = () => {
     Haptics.selectionAsync();
-    if (i < SLIDES.length - 1) { list.current?.scrollToIndex({ index: i + 1 }); setI(i + 1); } else setNaming(true);
+    if (i < SLIDES.length - 1) { list.current?.scrollToIndex({ index: i + 1 }); setI(i + 1); } else void guest();
   };
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, ...col, paddingTop: insets.top + 10, paddingBottom: insets.bottom + 14 }}>
       <Row style={{ justifyContent: 'space-between', paddingHorizontal: S.gutter, marginBottom: 10 }}>
         <Wordmark height={22} />
-        {naming ? null : <Pressable onPress={() => setNaming(true)} hitSlop={10}><Txt v="small" color={C.ink}>Skip</Txt></Pressable>}
+        {naming ? null : <Pressable onPress={() => void finish()} hitSlop={10}><Txt v="small" color={C.ink}>Skip</Txt></Pressable>}
       </Row>
-      {naming ? <View style={{ flex: 1, justifyContent: 'center', width: '100%', maxWidth: 460, alignSelf: 'center' }}><NameStep onDone={finish} /></View> : (
+      {naming ? <View style={{ flex: 1, justifyContent: 'center', width: '100%', maxWidth: 460, alignSelf: 'center' }}><NameStep onDone={() => void finish()} onGuest={() => void guest()} /></View> : (
         <>
           <FlatList
             ref={list}
@@ -157,7 +164,10 @@ export default function Welcome() {
             {SLIDES.map((s, k) => <View key={s.title} style={{ width: k === i ? 22 : 6, height: 6, borderRadius: 3, backgroundColor: k === i ? C.ink : '#333' }} />)}
           </Row>
           <View style={{ paddingHorizontal: S.gutter, width: '100%', maxWidth: 460, alignSelf: 'center' }}>
-            <Btn title={i < SLIDES.length - 1 ? 'Next' : 'Get started'} kind="white" onPress={next} />
+            <Btn title={i < SLIDES.length - 1 ? 'Next' : 'Play free'} kind="white" onPress={next} />
+            <Pressable onPress={() => setNaming(true)} accessibilityRole="button" hitSlop={6} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 4 }}>
+              <Txt v="small" color={C.ink}>I have an account · Sign in</Txt>
+            </Pressable>
           </View>
         </>
       )}
