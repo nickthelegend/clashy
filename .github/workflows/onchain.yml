@@ -1,0 +1,99 @@
+name: On-chain
+
+# The money paths on a real program: clippy, the relay's guards, and the attack and game suites against a fresh local
+# MagicBlock stack (Solana test validator with the delegation program, the Ephemeral Rollup and its VRF oracle), built
+# from this commit. The suites read live public prices (Coinbase, Kraken, Jupiter, GeckoTerminal), so they live here
+# and not in the deterministic ci.yml.
+on:
+  push:
+    branches: [main]
+    paths: ['chain/**', '.github/workflows/onchain.yml']
+  pull_request:
+    paths: ['chain/**', '.github/workflows/onchain.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clippy:
+    name: Program lints (cargo clippy -D warnings)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      # chain/rust-toolchain.toml pins 1.89.0 with clippy; rustup installs it on first use.
+      - run: cargo clippy -p clashy --lib -- -D warnings
+
+  relay-guards:
+    name: Relay guards (SIWS with real ed25519 signatures, rent quotas, IP and SOL budget)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: chain/package-lock.json
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - uses: dtolnay/rust-toolchain@stable
+      # the relay reads the program's IDL; anchor builds it (and the program) from this commit
+      - name: Install Agave and Anchor 0.32.1
+        run: |
+          curl -sSfL https://github.com/anza-xyz/agave/releases/download/v3.1.11/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C "$HOME"
+          echo "$HOME/solana-release/bin" >> "$GITHUB_PATH"
+          cargo install --git https://github.com/solana-foundation/anchor --tag v0.32.1 anchor-cli --locked
+      - run: anchor build
+      - name: SIWS, quotas, budget (the PoC replay skips without a chain)
+        run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
+
+  local-stack:
+    name: Attack and game suites on a local MagicBlock stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: chain
+    env:
+      CLASHY_LOCAL: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: chain/package-lock.json
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Agave, Anchor 0.32.1 and MagicBlock's validator 1.1.1
+        run: |
+          curl -sSfL https://github.com/anza-xyz/agave/releases/download/v3.1.11/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C "$HOME"
+          echo "$HOME/solana-release/bin" >> "$GITHUB_PATH"
+          # MagicBlock's validator 1.1.1 needs an Agave 4.x base layer; localnet.sh uses the one under .localnet/agave-*
+          mkdir -p .localnet/agave-4.5.0-beta.0
+          curl -sSfL https://github.com/anza-xyz/agave/releases/download/v4.5.0-beta.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C .localnet/agave-4.5.0-beta.0
+          npm i -g @magicblock-labs/ephemeral-validator@1.1.1
+          cargo install --git https://github.com/solana-foundation/anchor --tag v0.32.1 anchor-cli --locked
+      - run: anchor build
+      - name: Throwaway local keys (never used off this runner)
+        run: |
+          mkdir -p .keys
+          solana-keygen new --no-bip39-passphrase --silent --outfile .keys/local-authority.json
+      - name: Start the local stack with this commit's program (upgrade authority = the local admin key)
+        run: CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 bash scripts/localnet.sh
+      # audit first: on a fresh ledger it also replays a stranger front-running `initialize`
+      - run: npx tsx --test --test-concurrency=1 tests/audit.test.ts
+      - run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
+      - run: npx tsx --test --test-concurrency=1 tests/sponsor.test.ts
+      - run: npx tsx --test --test-concurrency=1 tests/trades.test.ts
+      - run: npx tsx --test --test-concurrency=1 tests/perps.test.ts
+      - run: npx tsx --test --test-concurrency=1 tests/magicblock.test.ts
+      - name: Rollup and validator logs on failure
+        if: failure()
+        run: tail -n 200 .localnet/base.log .localnet/er.log .localnet/vrf-oracle.log || true
