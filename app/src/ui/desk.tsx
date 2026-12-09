@@ -129,7 +129,8 @@ export function RightRail() {
         )) : (
           <View style={{ alignItems: 'center', gap: 8 }}>
             <Art src={ART.radar} size={64} radius={0} />
-            <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>No live clashes</Txt>
+            <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>No live clashes. Warm up free against Clashy Bot, or send a friend a challenge link.</Txt>
+            <Btn title="Clash Clashy Bot · free" kind="white" h={36} style={{ alignSelf: 'stretch' }} onPress={() => router.push('/practice/clash' as Href)} />
           </View>
         )}
         <Txt v="small" style={{ textAlign: 'center' }}>{c ? `${c.openDuels} open challenge${c.openDuels === 1 ? '' : 's'} · ${c.openRoyales} Royale lobb${c.openRoyales === 1 ? 'y' : 'ies'}` : ' '}</Txt>
@@ -140,7 +141,8 @@ export function RightRail() {
         <Pressable onPress={() => router.push('/clans')}><Txt v="small">All squads</Txt></Pressable>
       </Row>
       <View style={{ backgroundColor: C.s1, borderRadius: R.lg, padding: 14, gap: 10 }}>
-        <Row style={{ gap: 10 }}><Art src={ART.crestCreate} size={40} radius={0} /><View style={{ flex: 1 }}><Txt v="label">{c ? `${c.clans} squad${c.clans === 1 ? '' : 's'}` : 'Squads'}</Txt></View></Row>
+        {/* no raw on-chain squad count here: it counts the scripted test squads the app hides everywhere else */}
+        <Row style={{ gap: 10 }}><Art src={ART.crestCreate} size={40} radius={0} /><View style={{ flex: 1 }}><Txt v="label">Squad up</Txt><Txt v="small" style={{ fontSize: 12 }}>Pool a chest, vote the calls, war rival squads.</Txt></View></Row>
         <Btn title="Your squad" kind="ghost" h={36} onPress={() => router.push('/onchain-clan')} />
       </View>
     </ScrollView>
