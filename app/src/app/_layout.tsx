@@ -3,12 +3,12 @@ import '@/ui/dev-console';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DarkTheme, router, Stack, ThemeProvider, usePathname, type ErrorBoundaryProps, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Sidebar, RightRail } from '@/ui/desk';
 import { useLayout } from '@/ui/layout';
 import { ClashyWallet, useWallet } from '@/chain/wallet';
@@ -37,6 +37,25 @@ if (typeof document !== 'undefined' && !document.getElementById('clashy-web-css'
     + 'html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:#000}'
     + 'input::placeholder,textarea::placeholder{color:#5A5A64}';
   document.head.appendChild(el);
+}
+
+/** A screen that throws shows this instead of a black page: what broke, and a way back to Play. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const back = () => { router.replace('/arena' as Href); void retry(); };
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <Text style={{ color: C.ink, fontSize: 26, fontWeight: '700', textAlign: 'center' }}>Something broke</Text>
+      <Text style={{ color: C.muted, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 8, maxWidth: 340 }}>
+        {error.message || 'This screen hit an error.'}
+      </Text>
+      <Pressable onPress={back} accessibilityRole="button" style={({ pressed }) => ({ marginTop: 22, height: 52, paddingHorizontal: 28, borderRadius: 26, backgroundColor: C.ink, justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+        <Text style={{ color: '#000', fontSize: 17, fontWeight: '600' }}>Back to Play</Text>
+      </Pressable>
+      <Pressable onPress={() => void retry()} accessibilityRole="button" style={{ marginTop: 10, minHeight: 44, justifyContent: 'center' }}>
+        <Text style={{ color: C.muted, fontSize: 15 }}>Try again</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, text: C.ink, border: C.line, primary: C.brand } };

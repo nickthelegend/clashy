@@ -27,7 +27,7 @@ type Chain = ReturnType<typeof useChain>;
 /** A player's picture: the NFT they chose (checked on chain by the social server), else their default Clashy pfp.
  *  `wallet` stands in while the profile hasn't loaded (or the player has none), so the default pfp still shows. */
 export function ProfileAvatar({ p, size = 40, wallet }: { p?: Profile; size?: number; wallet?: string }) {
-  const owner = p?.owner.toBase58() ?? wallet;
+  const owner = p?.owner?.toBase58() ?? wallet;
   const pfp = usePfp(owner);
   return <PfpImage uri={pfp?.image} seed={owner} label={p?.name} size={size} />;
 }

@@ -134,7 +134,7 @@ export default function PracticeClash() {
         {live ? (
           /* ---------- the round ---------- */
           <Animated.View entering={FadeIn.duration(220)} style={{ marginTop: 18 }}>
-            <LiveBoard me={me ?? ({ name: 'You' } as Profile)} rival={{ name: BOT_NAME } as Profile} rivalPic={<BotPic />}
+            <LiveBoard me={me} rival={{ name: BOT_NAME } as Profile} rivalPic={<BotPic />}
               myPnl={ret ? ret.you * 100 : 0} theirPnl={ret ? ret.bot * 100 : 0} myCall={live.call === 'up' ? 1 : 2} theirCall={live.botCall === 'up' ? 1 : 2}
               sym={live.coin} price={price} entry={live.entry} left={left} onRollup={left !== null && left > 0}
               perps={live.lev > 1 ? { myLev: live.lev, theirLev: live.lev, myKo: false, theirKo: false } : undefined} />
