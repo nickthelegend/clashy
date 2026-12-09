@@ -45,9 +45,20 @@ export async function readProfiles(): Promise<Map<string, Profile>> {
   return new Map(all.map(({ account }) => [account.owner.toBase58(), toProfile(account)]));
 }
 export const useProfiles = () => usePoll(readProfiles, 10_000);
-/** Accounts made by chain/tests, kept off public boards: t_..., b_... and p_... on the local chain, and the MagicBlock
- *  devnet suite's m_<first 10 chars of the wallet> (chain/tests/magicblock.test.ts). */
-export const isTestAccount = (p?: Profile) => !!p && (/^(t|b|p)_/.test(p.name) || /_tester$/.test(p.name) || /^m_[a-z0-9_]{10}$/.test(p.name));
+/** Accounts made by scripts, kept off public boards: t_..., b_... and p_... on the local chain, the MagicBlock devnet
+ *  suite's m_<first 10 chars of the wallet> (chain/tests/magicblock.test.ts), and the scripted devnet runs seen on
+ *  Dec 9: v_<10>, the demo cast with a run suffix (ana_c7, ben_oardh, cy_4d5oe, bo_45e9b, nova_1kqr…), dvar…/dvbw…
+ *  wallets, clashqa1 and closer_…. A real player who picked one of these shapes is hidden too; none had on Dec 9. */
+const TEST_NAMES = [
+  /^(t|b|p)_/, /_tester$/, /^(m|v)_[a-z0-9_]{10}$/,
+  /^(ana|ben|cy|dee|bo|nova|kit|kofi|mira)_[a-z0-9]{2,6}$/,
+  /^dv[ab][rw][a-z0-9]{5}$/, /^clashqa\d*$/, /^closer_[a-z0-9]+$/,
+];
+export const isTestAccount = (p?: Profile) => !!p && TEST_NAMES.some((r) => r.test(p.name));
+/** Squads made by the same scripts (moon-pack-c7, night-owls-4d5oe, flame-mwr8e6a1, sq1izal, chat870719, probe-46ghm…),
+ *  hidden from public squad lists even when their captain is a real account. */
+const TEST_SQUADS = [/^(moon-pack|night-owls)-[a-z0-9]+$/, /^(moon|flame|probe)-(?=[a-z]*\d)[a-z0-9]{4,}$/, /^sq\d[a-z0-9]+$/, /^chat\d{3,}$/];
+export const isTestSquad = (name?: string) => !!name && TEST_SQUADS.some((r) => r.test(name));
 export async function readProfile(owner: PublicKey): Promise<Profile | null> {
   const p = await reader.account.profile.fetchNullable(P.profile(owner));
   return p ? toProfile(p) : null;

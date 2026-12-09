@@ -12,7 +12,7 @@ import { Image } from 'expo-image';
 import { PublicKey } from '@solana/web3.js';
 import { COIN_SYMBOLS, P } from '@/chain/client';
 import { useClansOnchain, useFeed } from '@/chain/reads';
-import { readClanServer, reader, usePoll, usePrices, useProfiles, isTestAccount } from '@/chain/social';
+import { readClanServer, reader, usePoll, usePrices, useProfiles, isTestAccount, isTestSquad } from '@/chain/social';
 import {
   CHANNELS, fmtPnl, loadSelected, metaOf, pnlColor, readChannelMetas, readMySquads, readSeen, readStockPnl, saveSelected, seenOf,
 } from '@/chain/squads';
@@ -256,7 +256,7 @@ function EmptySquads({ signedOut, onLogin, onCreate }: { signedOut: boolean; onL
   const clans = useClansOnchain();
   const profiles = useProfiles();
   const prof = profiles.status === 'ready' ? profiles.data : null;
-  const top = clans.status === 'ready' && prof ? clans.data.filter((c) => !isTestAccount(prof.get(c.captain.toBase58()))).slice(0, 3) : [];
+  const top = clans.status === 'ready' && prof ? clans.data.filter((c) => !isTestSquad(c.name) && !isTestAccount(prof.get(c.captain.toBase58()))).slice(0, 3) : [];
   return (
     <View>
       <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: CARD }}>

@@ -172,10 +172,20 @@ export default function Play() {
       {feed.status === 'loading' ? <SkeletonRows n={2} /> : feed.status === 'error' ? <ErrorLine msg={feed.error} /> : live.length ? (
         live.slice(0, 4).map((d) => <VersusRow key={d.key.toBase58()} d={d} names={names} live />)
       ) : (
-        <Pressable onPress={go('/clash')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 14, backgroundColor: '#0E0E12' }}>
-          <Image source={ART.radar} style={{ width: 44, height: 44 }} contentFit="contain" />
-          <Txt v="small" style={{ flex: 1 }}>No live clashes. Start one ›</Txt>
-        </Pressable>
+        <View style={{ borderRadius: 20, padding: 14, backgroundColor: '#0E0E12' }}>
+          <Row style={{ gap: 12 }}>
+            <Image source={ART.radar} style={{ width: 44, height: 44 }} contentFit="contain" />
+            <Txt v="small" style={{ flex: 1, lineHeight: 18 }}>No clash is live right now. Clashy Bot is always up for one, or send a friend a challenge.</Txt>
+          </Row>
+          <Row style={{ gap: 8, marginTop: 12 }}>
+            <Pressable onPress={go('/practice/clash')} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <Txt v="label" color="#000" style={{ fontSize: 14.5 }}>Clash Clashy Bot now</Txt>
+            </Pressable>
+            <Pressable onPress={go('/clash')} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <Txt v="label" style={{ fontSize: 14.5 }}>Challenge a friend</Txt>
+            </Pressable>
+          </Row>
+        </View>
       )}
       </TourTarget>
 

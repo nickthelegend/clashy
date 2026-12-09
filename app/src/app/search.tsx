@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClansOnchain, useLeaderboardOnchain, type ClanRow, type PlayerRow } from '@/chain/reads';
-import { isTestAccount, usePrices, useProfiles, type Profile } from '@/chain/social';
+import { isTestAccount, isTestSquad, usePrices, useProfiles, type Profile } from '@/chain/social';
 import { STOCKS, type Stock } from '@/chain/stocks';
 import { TourTarget, useScreenTour } from '@/tour';
 import { ProfileAvatar, STOCK_ART } from '@/ui/feed';
@@ -119,7 +119,7 @@ export default function SearchScreen() {
   }, [names, rowsBy, query]);
   // squads whose captain is a test account stay out, like test players
   const squads = useMemo(() => {
-    const all = (clans.status === 'ready' ? clans.data : []).filter((c) => c.name && !isTestAccount(names.get(c.captain.toBase58())));
+    const all = (clans.status === 'ready' ? clans.data : []).filter((c) => c.name && !isTestSquad(c.name) && !isTestAccount(names.get(c.captain.toBase58())));
     return all
       .map((c) => ({ c, s: query ? Math.max(score(c.name, query), c.key.toBase58().toLowerCase() === query ? 3 : -1) : 0 }))
       .filter((x) => x.s >= 0)

@@ -14,7 +14,7 @@ import { readPriceHistory, type PriceHistory } from '@/chain/history-prices';
 import { MINT, findIn, fmtPrice, signedPct, useCatalog, usePrices, type Market } from '@/chain/practice';
 import { callTarget, tradeShownPct } from '@/chain/calls';
 import { useClansOnchain, useLeaderboardOnchain, type ClanRow } from '@/chain/reads';
-import { isTestAccount, useBoard, usePoll, useProfiles, type Post, type Profile } from '@/chain/social';
+import { isTestAccount, isTestSquad, useBoard, usePoll, useProfiles, type Post, type Profile } from '@/chain/social';
 import { STOCKS } from '@/chain/stocks';
 import { VENUES } from '@/chain/venues';
 import { ProfileAvatar, STOCK_ART } from './feed';
@@ -180,7 +180,7 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
   const trades = useMemo(() => (board.status === 'ready' ? board.data : []).filter((p) => p.trade && p.replyTo === null && !isTestAccount(names.get(p.author.toBase58()))).slice(0, 20), [board, names]);
   const hot = useMemo(() => (hist.status === 'ready' ? hotFrom(hist.data) : []), [hist]);
   const top = (ranks.status === 'ready' ? ranks.data : []).filter((r) => names.has(r.owner.toBase58()) && !isTestAccount(names.get(r.owner.toBase58()))).slice(0, 10);
-  const squads = useMemo(() => ((clans.status === 'ready' ? clans.data : []) as ClanRow[]).filter((c) => c.name && !isTestAccount(names.get(c.captain.toBase58())))
+  const squads = useMemo(() => ((clans.status === 'ready' ? clans.data : []) as ClanRow[]).filter((c) => c.name && !isTestSquad(c.name) && !isTestAccount(names.get(c.captain.toBase58())))
     .sort((a, b) => b.score - a.score || b.members - a.members).slice(0, 12), [clans, names]);
   const query = q.trim().toLowerCase().replace(/^[@$]/, '');
 
@@ -196,7 +196,7 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
       if (s >= 0) out.push({ key: `u:${p.owner.toBase58()}`, href: `/u/${p.owner.toBase58()}`, title: p.name, sub: r ? `Player · ${rankFor(r.rp).label} · ${r.wins}W ${r.losses}L` : 'Player', right: r ? `${r.rp} pts` : undefined, pic: { kind: 'player', owner: p.owner.toBase58() }, s: s + 0.3 });
     }
     for (const c of (clans.status === 'ready' ? clans.data : []) as ClanRow[]) {
-      if (!c.name || isTestAccount(names.get(c.captain.toBase58()))) continue;
+      if (!c.name || isTestSquad(c.name) || isTestAccount(names.get(c.captain.toBase58()))) continue;
       const s = score(c.name, query);
       if (s >= 0) out.push({ key: `s:${c.key.toBase58()}`, href: `/squad/${c.key.toBase58()}`, title: c.name, sub: `Squad · ${c.members} member${c.members === 1 ? '' : 's'}`, pic: { kind: 'squad', crest: c.crest }, s: s + 0.2 });
     }

@@ -9,7 +9,7 @@ import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicKey } from '@solana/web3.js';
-import { isTestAccount, usePoll, usePrices, useProfiles } from '@/chain/social';
+import { isTestAccount, isTestSquad, usePoll, usePrices, useProfiles } from '@/chain/social';
 import { fmtPnl, pnlColor, readMySquads, readSquadBoard, saveSelected, type SquadRank } from '@/chain/squads';
 import { useChain } from '@/chain/useChain';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
@@ -42,7 +42,7 @@ export default function DiscoverSquads() {
   const mySet = useMemo(() => new Set(mine.status === 'ready' ? mine.data.map((s) => s.key.toBase58()) : []), [mine]);
   // public board: hide squads whose captain is a chain-test account, unless you are in them
   const rows = board.status === 'ready' && board.data && profiles.status === 'ready'
-    ? board.data.filter((s) => mySet.has(s.key.toBase58()) || !isTestAccount(prof.get(s.captain.toBase58()))) : [];
+    ? board.data.filter((s) => mySet.has(s.key.toBase58()) || (!isTestSquad(s.name) && !isTestAccount(prof.get(s.captain.toBase58())))) : [];
   const rankOf = (k: PublicKey) => rows.findIndex((r) => r.key.equals(k)) + 1;
   const list = q.trim() ? rows.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase())) : rows;
   const top = rows.slice(0, 3);
