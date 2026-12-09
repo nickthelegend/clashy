@@ -91,7 +91,16 @@ jobs:
           mkdir -p .localnet/agave-4.5.0-beta.0
           curl -sSfL https://github.com/anza-xyz/agave/releases/download/v4.5.0-beta.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C .localnet/agave-4.5.0-beta.0
           npm i -g @magicblock-labs/ephemeral-validator@1.1.1
+      # anchor build: the IDL and types (and a v0 .so). The suites run the SBPF v3 build, the artifact devnet takes
+      # (chain/UPGRADE.md section 0): cargo-build-sbf 4.5.0 + platform-tools v1.56, cached once per version.
       - run: anchor build
+      - name: Cache cargo-build-sbf 4.5.0 and platform-tools v1.56
+        uses: actions/cache@v6
+        with:
+          path: ~/solana-sbf
+          key: solana-sbf-cbs4.5.0-pt1.56-${{ runner.os }}
+      - name: SBPF v3 build (scripts/build-v3.sh; fails unless the ELF's e_flags is 3)
+        run: CLASHY_SBF_HOME="$HOME/solana-sbf" bash scripts/build-v3.sh
       - name: The app's committed IDL matches this build (the relay-guards job and the app both use it)
         run: |
           node -e '
@@ -117,8 +126,8 @@ jobs:
         run: |
           mkdir -p .keys
           solana-keygen new --no-bip39-passphrase --silent --outfile .keys/local-authority.json
-      - name: Start the local stack with this commit's program (upgrade authority = the local admin key)
-        run: CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 bash scripts/localnet.sh
+      - name: Start the local stack with this commit's SBPF v3 program (upgrade authority = the local admin key)
+        run: CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=target/deploy-v3/clashy.so bash scripts/localnet.sh
       # audit first: on a fresh ledger it also replays a stranger front-running `initialize`
       - run: npx tsx --test --test-concurrency=1 tests/audit.test.ts
       - run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
