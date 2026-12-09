@@ -1,23 +1,24 @@
-(node:67436) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:16197) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
-  duel on BTC (settled magic action): entry 50763020000 exit 50754680000 pnl -82,82 winner 2 · USDC 95/104.701 · ratings 984/1016
+crank: HYisc1… moves 280801083 → stepped to 280718094 (max 1%/s)
+  duel on ETH (settled magic action): entry 1487200000 exit 1486940000 pnl -87,87 winner 2 · USDC 95/104.701 · ratings 984/1016
 ▶ knockout duel: quick match on one rolled coin
-  ✔ open → join → roll → sealed picks → live on the ER → settle with rake and Elo, all in USDC (37956.6845ms)
-  ✔ challenge board: an unmatched challenge refunds in full; joining your own is refused; payouts only to the right owner (2783.229334ms)
-  VRF roll: BTC in 5220 ms via MagicBlock's oracle on queue GKE6d7…
-  ✔ MagicBlock VRF rolls the coin; with VRF required the commit-reveal roll and a forged callback are refused (11788.625875ms)
-✔ knockout duel: quick match on one rolled coin (53442.39325ms)
-  clan trade long SOL 5x: 62290000 → 62370000, P&L 0.08 USDC of notional
-  war returns 26,0 bps → winner flame-mxghii5w
+  ✔ open → join → roll → sealed picks → live on the ER → settle with rake and Elo, all in USDC (38333.860291ms)
+  ✔ challenge board: an unmatched challenge refunds in full; joining your own is refused; payouts only to the right owner (2699.479458ms)
+  VRF roll: BTC in 1065 ms via MagicBlock's oracle on queue GKE6d7…
+  ✔ MagicBlock VRF rolls the coin; with VRF required the commit-reveal roll and a forged callback are refused (5161.777041ms)
+✔ knockout duel: quick match on one rolled coin (46998.535375ms)
+  clan trade long SOL 5x: 61090000 → 61200000, P&L 0.1125 USDC of notional
+  war returns 37,0 bps → winner flame-mxgi6rrc
   member cashed out 10000000 shares of 30000000 for 11.567 USDC of a 34.701 USDC chest
 ▶ clans: group trading by vote, then clan vs clan
-  ✔ USDC chest as shares, weighted votes, captain executes and closes at the oracle price, war settles to the better return (69473.239583ms)
-✔ clans: group trading by vote, then clan vs clan (69473.54875ms)
-  Royale VRF coin: SPY
-  royale (settled magic action): lives 1,0,0 rounds 1 → payouts 5.8206,0,0 USDC
+  ✔ USDC chest as shares, weighted votes, captain executes and closes at the oracle price, war settles to the better return (70479.567916ms)
+✔ clans: group trading by vote, then clan vs clan (70479.862625ms)
+  Royale VRF coin: BTC
+  royale (settled magic action): lives 0,1,0 rounds 1 → payouts 0,5.8206,0 USDC
 ▶ tournament: an on-chain Royale
-  ✔ USDC entries escrowed, calls and rounds on the ER, survivors split the pot (15761.436ms)
-✔ tournament: an on-chain Royale (15761.578667ms)
+  ✔ USDC entries escrowed, calls and rounds on the ER, survivors split the pot (19683.955875ms)
+✔ tournament: an on-chain Royale (19684.161875ms)
 ℹ tests 5
 ℹ suites 3
 ℹ pass 5
@@ -25,4 +26,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 139913.5805
+ℹ duration_ms 138886.616833

@@ -1,21 +1,19 @@
-(node:71177) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
-(Use `node --trace-deprecation ...` to show where the warning was created)
 ▶ relay sign-in: Sign In With Solana tokens
-  ✔ a wallet-signed token is accepted and names its wallet (12.257041ms)
-  ✔ refused: another domain, another chain, stale, from the future, expired, over 24 h, a forged or swapped signature (56.637625ms)
-  ✔ the relay pays only for transactions the signed-in wallet signs, and faucet claims only for that wallet (24.949625ms)
-✔ relay sign-in: Sign In With Solana tokens (94.360917ms)
+  ✔ a wallet-signed token is accepted and names its wallet (214.808041ms)
+  ✔ refused: another domain, another chain, stale, from the future, expired, over 24 h, a forged or swapped signature (385.876583ms)
+  ✔ the relay pays only for transactions the signed-in wallet signs, and faucet claims only for that wallet (221.159625ms)
+✔ relay sign-in: Sign In With Solana tokens (823.296458ms)
 ▶ relay quotas (audit H-2)
-  ✔ every sponsored instruction that makes the sponsor pay rent has a daily cap (15.153208ms)
-  ✔ caps per player, per IP and on new wallets from one IP (0.300791ms)
-  ✔ behind the proxy the client IP is the last X-Forwarded-For hop, never a client-written first one (0.072667ms)
-  ✔ the daily SOL budget stops paying when spent, and the reserve is never touched (0.145917ms)
-✔ relay quotas (audit H-2) (15.806ms)
+  ✔ every sponsored instruction that makes the sponsor pay rent has a daily cap (195.345667ms)
+  ✔ caps per player, per IP and on new wallets from one IP (1.227042ms)
+  ✔ behind the proxy the client IP is the last X-Forwarded-For hop, never a client-written first one (0.304709ms)
+  ✔ the daily SOL budget stops paying when spent, and the reserve is never touched (0.767625ms)
+✔ relay quotas (audit H-2) (198.194791ms)
   relay PoC: statuses 422 422 422 429 429 429 (422 = refused on chain: no profile; 429 = refused by the relay's daily cap)
 ▶ the judge's relay PoC, replayed against the running relay
-  ✔ six create_tournament from one fresh wallet: the chain refuses each (no profile), and the relay stops paying after 3 (116.497958ms)
-  ✔ health: GET and HEAD /health and HEAD /info answer (5.460583ms)
-✔ the judge's relay PoC, replayed against the running relay (126.365333ms)
+  ✔ six create_tournament from one fresh wallet: the chain refuses each (no profile), and the relay stops paying after 3 (1481.7615ms)
+  ✔ health: GET and HEAD /health and HEAD /info answer (16.283ms)
+✔ the judge's relay PoC, replayed against the running relay (1715.869958ms)
 ℹ tests 9
 ℹ suites 3
 ℹ pass 9
@@ -23,4 +21,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 4863.796709
+ℹ duration_ms 9772.811958

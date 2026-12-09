@@ -1,0 +1,20 @@
+▶ sponsor relay: what it will not pay for
+  ✔ a player instruction with the sponsor as payer is accepted (82.974041ms)
+  ✔ refuses another fee payer, admin and feed instructions, the sponsor in a player slot, the wrong layer, other programs (25.587083ms)
+✔ sponsor relay: what it will not pay for (116.387917ms)
+▶ sponsor relay: withdrawals and Privy sign-in
+  ✔ pays for a USDC transfer out of the signer's own account only (9.5945ms)
+  ﹣ a forged Privy access token is refused (checked against Privy with the app secret) (212.628042ms) # CLASHY_PRIVY_APP_ID / CLASHY_PRIVY_APP_SECRET not set in chain/.env
+✔ sponsor relay: withdrawals and Privy sign-in (222.956208ms)
+  sponsored init_player 5VMDw2L9ohXG… for a wallet holding 100 USDC and 0 SOL
+▶ sponsor relay: a real sponsored transaction
+  ✔ a wallet with zero SOL creates its player account through the relay; the faucet gives it test USDC (1005.694416ms)
+✔ sponsor relay: a real sponsored transaction (1005.972959ms)
+ℹ tests 5
+ℹ suites 3
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 8770.045375
