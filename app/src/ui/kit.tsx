@@ -129,8 +129,9 @@ const AV = [['#5B6CFF', '#C9D0FF'], ['#F0468C', '#FFC1DA'], ['#FFB547', '#FFE3B0
 /** A player with no NFT picture: one of Clashy's default pfps (ui/pfp-art.ts), picked from their wallet address so
  *  it never changes; `plain` keeps the old coloured initials disc (for things that aren't players). */
 export const InitialsDisc = ({ seed, label, size = 40, style, plain }: { seed?: string; label?: string; size?: number; style?: StyleProp<ViewStyle>; plain?: boolean }) => {
-  if (seed && !plain) {
-    return <Image source={DEFAULT_PFPS[hash(seed) % DEFAULT_PFPS.length]} accessibilityLabel={label} accessibilityIgnoresInvertColors
+  // no wallet yet (signed out, or still loading): a guest ape rather than a blank disc
+  if (!plain && (seed || !label)) {
+    return <Image source={DEFAULT_PFPS[seed ? hash(seed) % DEFAULT_PFPS.length : 0]} accessibilityLabel={label} accessibilityIgnoresInvertColors
       style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.s2 }, style as StyleProp<ImageStyle>]} contentFit="cover" />;
   }
   const ch = (label?.replace(/[^a-z0-9]/gi, '')[0] ?? seed?.[0] ?? '').toUpperCase();

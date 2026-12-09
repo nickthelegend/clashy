@@ -53,6 +53,17 @@ export function MarketChart({ g, sym, from, entry, h = 200, label = 'Entry', col
   const data = ticks.map((x) => x.p);
   const mark = g.feed.mark(sym);
   if (mark && (!ticks.length || mark.t > ticks[ticks.length - 1]!.t)) data.push(mark.p);
+  // Before a round, a feed that has only just started has a few seconds of ticks: a flat line in a tall empty box.
+  // Show a slim live-price line until there are 20 s of real ticks. A running round (entry set) always draws the chart.
+  const span = ticks.length > 1 ? ticks[ticks.length - 1]!.t - ticks[0]!.t : 0;
+  if (!entry && !hidden && span < 20_000) {
+    return (
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center', height: 44, paddingHorizontal: 14, borderRadius: 14, backgroundColor: GT.raised }}>
+        <Row style={{ gap: 8, alignItems: 'center' }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.up }} /><Txt v="small">Live price · building the chart</Txt></Row>
+        <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{fmtPx(mark?.p)}</Txt>
+      </Row>
+    );
+  }
   return <LiveChart data={data} w={g.width} h={h} hidden={hidden} refLine={entry} refLabel={entry ? label : undefined} times={ticks.map((x) => x.t)} color={color} fmt={(v) => fmtPx(v)} />;
 }
 
