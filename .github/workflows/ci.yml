@@ -75,18 +75,40 @@ jobs:
       - run: node --test --test-name-pattern "replies" test/*.test.ts
 
   audit:
-    name: Production dependency audit (fails on critical)
+    name: Production dependency audit
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        dir: [app, bot, server]
-    defaults:
-      run:
-        working-directory: ${{ matrix.dir }}
+        # app: fails on critical (its high advisories are in Expo, Privy and Anchor; see TESTING.md).
+        # chain, bot, server, landing: fail on any high or critical advisory that .github/audit-allowlist.json doesn't
+        # list with a reason (chain is the relay, crank and indexer image).
+        include:
+          - { dir: app, gate: critical }
+          - { dir: chain, gate: allowlist }
+          - { dir: bot, gate: allowlist }
+          - { dir: server, gate: allowlist }
+          - { dir: landing, gate: allowlist }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm audit --omit=dev --audit-level=critical
+      - if: matrix.gate == 'critical'
+        working-directory: ${{ matrix.dir }}
+        run: npm audit --omit=dev --audit-level=critical
+      - if: matrix.gate == 'allowlist'
+        run: node scripts/audit-gate.mjs ${{ matrix.dir }}
+
+  doc-numbers:
+    name: Numbers in the docs match the repo (tests, lib.rs lines, games, IDL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the commit count is one of the numbers
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # reads the app's game catalog with Node's TypeScript stripping; no npm install needed
+      - run: node scripts/doc-numbers.mjs --print && node scripts/doc-numbers.mjs
