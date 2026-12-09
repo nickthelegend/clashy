@@ -90,8 +90,9 @@ export function RightRail() {
   return (
     <ScrollView style={{ width: 340, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: C.line }} contentContainerStyle={{ padding: 16, gap: 14 }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Row style={{ gap: 8 }}><Txt v="h2">Live duels</Txt><Image source={ART.railLive} style={{ width: 54, height: 24 }} contentFit="contain" /></Row>
-        <Row style={{ gap: 6 }}><LiveDot color={live.length ? C.down : C.dim} /><Txt v="small">{feed.status === 'ready' ? `${live.length} live` : '…'}</Txt></Row>
+        {/* nothing live: the rail is the latest results, so it says so instead of "Live duels · 0 live" */}
+        <Row style={{ gap: 8 }}><Txt v="h2">{live.length || feed.status !== 'ready' ? 'Live duels' : 'Latest duels'}</Txt>{live.length ? <Image source={ART.railLive} style={{ width: 54, height: 24 }} contentFit="contain" /> : null}</Row>
+        {live.length ? <Row style={{ gap: 6 }}><LiveDot color={C.down} /><Txt v="small">{`${live.length} live`}</Txt></Row> : <Txt v="small">{feed.status === 'ready' ? 'none live' : '…'}</Txt>}
       </Row>
       <View style={{ backgroundColor: C.s1, borderRadius: R.lg, padding: 14, gap: 8 }}>
         {counts.status === 'error' ? <Txt v="small" color={C.down}>{counts.error}</Txt> : feed.status === 'error' ? <Txt v="small" color={C.down}>{feed.error}</Txt> : rows.length ? rows.map(({ d, tag }) => (
