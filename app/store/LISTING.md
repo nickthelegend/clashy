@@ -1,0 +1,78 @@
+# Clashy: Solana dApp Store listing
+
+Paste-ready fields for publish.solanamobile.com. Limits are from the store's listing guidelines
+(https://docs.solanamobile.com/dapp-store/listing-page-guidelines). Nothing is submitted yet: the publisher account,
+the submission and the "18+ / real money" decisions are Nick's.
+
+| Field | Value |
+|---|---|
+| App name (25 max) | `Clashy` |
+| Package name (fixed forever once saved) | `fun.clashy.app` |
+| Short description (50 max) | `Clash 1v1 on live prices. Squad up. 165 games.` (46) |
+| Category | Games |
+| Website | https://clashy.fun (the app in a browser: https://play.clashy.fun) |
+| Privacy policy | https://play.clashy.fun/legal/privacy |
+| Terms of service | https://play.clashy.fun/legal/terms |
+| Support | https://github.com/KristenAB/clashy/issues (plus the support email Nick enters) |
+| Icon | `store/icon-512.png` (512 × 512, opaque, from `assets/images/icon.png`) |
+| Banner | `store/banner-1200x600.png` (1200 × 600, composed from the landing page's clay art and the wordmark) |
+| Screenshots | `store/screens/`: captured from the release APK on an Android emulator (1080 × 2400). See "Screenshots" below for what is still needed |
+| APK | Release-signed, `fun.clashy.app` 2.1.0 (versionCode 2), arm64-v8a. Signer SHA-256 `daff0f2ca86827da6c1c2177f55d42e581226f8c9b4a5bc12d33bfef9cb60226`. Build: `bash scripts/build-android.sh devnet` |
+| Network | **Solana devnet beta, test USDC (no value).** Mainnet is not deployed |
+
+## Long description
+
+Clashy is a PvP trading game on Solana. Call the market against a friend, a rival or a whole squad, and the better call
+wins.
+
+- **1v1 clashes.** Two players stake, one coin is rolled for both by MagicBlock's verifiable randomness, and each of you
+  calls up or down in secret. Sixty seconds on the live price, scored every second on chain. The better call takes the
+  pot, minus a 3% fee. Equal results are a tie: both stakes come back.
+- **Perps clashes.** Long or short with leverage for 60 seconds. Liquidated means out.
+- **Royale.** Up to 16 players, a call every round, a wrong call costs a heart. The last ones standing split the pot.
+- **Squads.** Pool one shared chest, vote on every trade weighted by your share, and go to war with a rival squad:
+  the better return takes both stakes.
+- **165 games on live prices.** Tap Grid, Draw the Line, Rocket, Knockout, brackets, drafts and more, on real Phoenix,
+  Pacifica and Jupiter prices, with practice money.
+- **Chat and calls.** Squad channels with stickers, DMs, and a public feed of calls.
+
+Your phone's wallet signs everything through Mobile Wallet Adapter: Seed Vault on Seeker, Phantom or Solflare. Clashy
+never holds your keys. You hold USDC only: Clashy's relay pays every network fee, so you never need SOL.
+
+**This version is a devnet beta.** Stakes are test USDC with no value, and nothing you win or lose is real money. Open
+source (MIT): https://github.com/KristenAB/clashy
+
+## What's new (2.1.0)
+
+Sign in with your phone's wallet (Mobile Wallet Adapter: Seed Vault, Phantom, Solflare) instead of a device key. 165
+games. A release-signed, smaller build with no overlay or storage permissions.
+
+## Testing notes for reviewers
+
+- Install a Solana wallet app that supports Mobile Wallet Adapter (Phantom, Solflare, or Seed Vault on a Seeker) and
+  switch it to **devnet**. Clashy asks the wallet for `solana:devnet`.
+- Without a wallet app, "Sign in" shows: "No Solana wallet app found on this phone. Install Phantom or Solflare, or use
+  Seed Vault on a Seeker." "Play free first" opens the practice games, which need no wallet.
+- Sign in: one wallet sheet approves the connection and signs a Sign In With Solana message (no transaction, no cost).
+- The wallet needs no SOL: the relay pays fees. Test USDC comes from the in-app faucet (100 test USDC per wallet a
+  day).
+- Open a clash on the Clash tab; a second device (or play.clashy.fun in a browser) can take the other side. When the
+  clash settles, the result screen links the settle transaction on Solana Explorer (devnet).
+- Known limit (Dec 9): the hosted relay checks Privy sign-ins today; its check for a phone wallet's Sign In With
+  Solana proof ships with the relay update. Until then a phone wallet can connect and play the practice games, and a
+  sponsored transaction answers "sign in first".
+
+## Screenshots
+
+`store/screens/` holds what was captured from the release APK on Dec 9: onboarding, sign-in, and the no-wallet message.
+The dApp Store wants at least 4; screens of a live clash, a squad and the Play tab after a wallet sign-in still need a
+device with a wallet app on devnet. The older shots in `docs/screens/` are from Nov 17-21 and no longer match the
+shipping UI, so they are not used.
+
+## Before submitting (Nick)
+
+- The legal pages are drafts (`app/src/data/legal.ts` says a lawyer reviews them, and the contact is a placeholder).
+  The privacy page should also mention the landing page's waitlist email.
+- Upload the new APK as a GitHub release and point `clashy.fun/download` at it. Phones with the Nov 27 debug-signed
+  build must uninstall it first: Android refuses an update signed with a different key.
+- Decide the age gate and geofence before any real-money build.
