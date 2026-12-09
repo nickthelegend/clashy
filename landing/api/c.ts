@@ -10,7 +10,9 @@ const APP = process.env.CLASHY_APP_URL ?? 'https://play.clashy.fun';
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const id = url.searchParams.get('d') ?? '';
-  const to = `${APP}/c/${encodeURIComponent(id)}`;
+  // the sharer's referral code rides along to the app, which credits the invite (app/src/data/growth.ts)
+  const ref = url.searchParams.get('ref')
+  const to = `${APP}/c/${encodeURIComponent(id)}${ref && /^[A-Za-z0-9_.-]{1,44}$/.test(ref) ? `?ref=${encodeURIComponent(ref)}` : ''}`;
   try {
     const c = await readChallenge(id);
     const unit = CLUSTER === 'devnet' ? 'test USDC' : 'USDC';

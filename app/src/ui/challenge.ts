@@ -4,12 +4,16 @@
 // player shares the link themselves, from the system share sheet or by copying it.
 import type { PublicKey } from '@solana/web3.js';
 import { Linking, Platform, Share } from 'react-native';
+import { isRef, track } from '@/data/growth';
 
-export const challengeLink = (duel: PublicKey | string) => `https://www.clashy.fun/c/${typeof duel === 'string' ? duel : duel.toBase58()}`;
+/** `ref`: the sharer's referral code (their handle or the start of their wallet), so the scorecard can credit the invite. */
+export const challengeLink = (duel: PublicKey | string, ref?: string | null) =>
+  `https://www.clashy.fun/c/${typeof duel === 'string' ? duel : duel.toBase58()}${ref && isRef(ref) ? `?ref=${encodeURIComponent(ref)}` : ''}`;
 
 /** Share the link: the system sheet where there is one, else copy it (web), else a post on X. Says what happened. */
-export async function shareChallenge(duel: PublicKey | string, text: string): Promise<'shared' | 'copied' | 'opened' | 'closed'> {
-  const url = challengeLink(duel);
+export async function shareChallenge(duel: PublicKey | string, text: string, ref?: string | null): Promise<'shared' | 'copied' | 'opened' | 'closed'> {
+  const url = challengeLink(duel, ref);
+  void track('invite_share');
   const nav = Platform.OS === 'web' && typeof navigator !== 'undefined'
     ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void>; clipboard?: Clipboard }) : null;
   try {

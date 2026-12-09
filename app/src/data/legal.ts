@@ -106,6 +106,13 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
         ],
       },
       {
+        h: 'Product events',
+        body: [
+          'To learn whether Clashy is fun, the app sends a few events to our server: that this device visited today, finished a clash, signed in for the first time, shared or opened a challenge link. Each carries a random id made on this device, and for invites the inviter’s referral code.',
+          'No wallet address, email, name or IP address is stored with these events, and we never sell or share them. Clearing the app’s data gives the device a new id.',
+        ],
+      },
+      {
         h: 'On Solana: public and permanent',
         body: [
           'When you pick a name, the Clashy program on Solana records your player: wallet address, name, avatar, daily limit and breaks. Calls you post, squads you join, squad chat and on-chain duels are recorded there too.',

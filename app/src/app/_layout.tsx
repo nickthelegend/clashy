@@ -16,6 +16,7 @@ import { restoreVenue } from '@/games/kit/venue-round';
 import { TourOverlay } from '@/tour';
 import { CreateProvider } from '@/ui/create';
 import { C } from '@/ui/tokens';
+import { keepRef, refFromUrl, track } from '@/data/growth';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -69,6 +70,14 @@ function RestoreVenueOrders() {
   return null;
 }
 
+/** Growth scorecard: one visit a day, the inviter's code from a ?ref= link, and the first sign-in on this device. */
+function GrowthEvents() {
+  const wallet = useWallet();
+  useEffect(() => { void keepRef(refFromUrl()).then(() => track('visit', { daily: true })); }, []);
+  useEffect(() => { if (wallet.status === 'in') void track('signin', { once: true }); }, [wallet.status]);
+  return null;
+}
+
 export default function Root() {
   const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   const [checked, setChecked] = useState(false);
@@ -89,6 +98,7 @@ export default function Root() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bg }}>
       <ClashyWallet>
       <RestoreVenueOrders />
+      <GrowthEvents />
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
         <CreateProvider>

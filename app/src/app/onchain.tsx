@@ -379,7 +379,7 @@ export default function OnChainDuel() {
   const fromClashes = fromProf ? board.filter((d) => d.creator.equals(fromProf.owner)) : [];
   const share = async (d: DuelView) => {
     const l = clashLev(d.nonce);
-    const how = await shareChallenge(d.key, `${fmtUsdc(d.stake)} says I call ${l > 1 ? `${l}× perps` : d.lenSecs >= 3600 ? 'stocks' : 'crypto'} better than you. Clash me on Clashy ⚔️`);
+    const how = await shareChallenge(d.key, `${fmtUsdc(d.stake)} says I call ${l > 1 ? `${l}× perps` : d.lenSecs >= 3600 ? 'stocks' : 'crypto'} better than you. Clash me on Clashy ⚔️`, wallet ? (names.get(wallet.toBase58())?.name ?? wallet.toBase58().slice(0, 8)) : null);
     setShared(how === 'copied' ? 'Link copied' : how === 'shared' ? 'Shared' : how === 'opened' ? 'Opened a post on X' : null);
   };
   /** Challenge a friend: open a clash, and the waiting screen hands over its link. */

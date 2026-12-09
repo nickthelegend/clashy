@@ -25,6 +25,7 @@ import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { BarBtn, BotPic, BotTag, PaperBadge } from '@/ui/practice-kit';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 import { MONEY } from '@/ui/money-copy';
+import { trackClashDone } from '@/data/growth';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/practice' as Href));
 const usd2 = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -100,7 +101,7 @@ export default function PracticeClash() {
     if (!live || settling.current === live.id) return;
     const end = (exit: number, ko?: 'you' | 'bot') => {
       settling.current = live.id;
-      pr.finishClash(live.id, exit, ko).then((c) => { setResult(c); Haptics.notificationAsync(c.result === 'won' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning); })
+      pr.finishClash(live.id, exit, ko).then((c) => { setResult(c); trackClashDone(); Haptics.notificationAsync(c.result === 'won' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning); })
         .catch((e) => { settling.current = null; setErr(errText(e)); });
     };
     const f = feed.last;
