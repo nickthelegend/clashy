@@ -9,7 +9,7 @@ import { PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, P, FEED_BOARD } from '@/chain/client';
 import { useFeed, type FeedDuel } from '@/chain/reads';
 import { errText, useChain } from '@/chain/useChain';
-import { readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Post } from '@/chain/social';
+import { isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Post } from '@/chain/social';
 import { STOCKS } from '@/chain/stocks';
 import { GAMES } from '@/games/catalog';
 import { GameCard } from '@/games/kit';
@@ -20,7 +20,7 @@ import { Bell, Jar, Plus, Search as SearchI } from '@/ui/icons';
 import { Avatar, Btn, Card, ErrorLine, Money, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART } from '@/ui/kit';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { C, F, FONT, S } from '@/ui/tokens';
+import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 
 type Tab = 'calls' | 'duels';
 const short = (s: string) => `${s.slice(0, 4)}…${s.slice(-4)}`;
@@ -48,7 +48,7 @@ function DuelResult({ d, name }: { d: FeedDuel; name: (k: PublicKey) => string }
         <Avatar name={(tie ? d.creator : w).toBase58()} size={38} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={2}>{tie ? `${name(d.creator)} and ${name(d.joiner)} drew` : `${name(w)} ${koed ? 'knocked out' : 'beat'} ${name(l)}`} on {COIN_SYMBOLS[d.coin] ?? '?'}</Txt>
-          <Txt v="small" style={{ marginTop: 2 }}>{d.entry.toFixed(2)} → {d.exit.toFixed(2)} · {tie ? 'both refunded' : `won ${(d.stake * 2 * 0.97).toFixed(2)} USDC`}</Txt>
+          <Txt v="small" style={{ marginTop: 2 }}>{fmtUsd(d.entry)} → {fmtUsd(d.exit)} · {tie ? 'both refunded' : `won ${(d.stake * 2 * 0.97).toFixed(2)} USDC`}</Txt>
         </View>
         {!tie ? <Txt v="label" color={C.up}>{(d.pnlBps[wi] / 100 >= 0 ? '+' : '') + (d.pnlBps[wi] / 100).toFixed(1)}%</Txt> : null}
       </Row>
@@ -113,7 +113,9 @@ export default function HomeScreen() {
   };
   // signed in without a name: finish onboarding first
   useEffect(() => { if (me && hasProfile === false) router.replace('/welcome?step=name' as Href); }, [me?.toBase58(), hasProfile]); // eslint-disable-line react-hooks/exhaustive-deps
-  const f = feed.status === 'ready' ? feed.data : null;
+  // clashes between accounts from the automated test suites stay off the public results
+  const realDuel = (d: { creator: PublicKey; joiner: PublicKey }) => !isTestAccount(profMap.get(d.creator.toBase58())) && !isTestAccount(profMap.get(d.joiner.toBase58()));
+  const f = feed.status === 'ready' ? { ...feed.data, settled: feed.data.settled.filter(realDuel) } : null;
   // first run: the guided tour, once onboarding is done (signed out, or signed in with a name)
   const path = usePathname();
   useScreenTour('main', path === '/' && wallet.status !== 'loading' && !(me && hasProfile !== true));

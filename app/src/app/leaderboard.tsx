@@ -82,7 +82,7 @@ export default function Leaderboard() {
                   <ProfileAvatar p={p} size={38} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Txt v="label" lines={1} color={isMe ? C.brandSoft : C.ink}>{isMe ? 'You' : p?.name}</Txt>
-                    <Txt v="small" lines={1}>{rankFor(r.rp).label} · {r.wins}W {r.losses}L · {winRate(r)}%</Txt>
+                    <Txt v="small" lines={1}>{rankFor(r.rp).label} · {r.wins}W {r.losses}L{r.wins + r.losses >= 5 ? ` · ${winRate(r)}%` : ''}</Txt>
                   </View>
                   <Txt v="label">{r.rp} pts</Txt>
                 </Pressable>

@@ -45,8 +45,9 @@ export async function readProfiles(): Promise<Map<string, Profile>> {
   return new Map(all.map(({ account }) => [account.owner.toBase58(), toProfile(account)]));
 }
 export const useProfiles = () => usePoll(readProfiles, 10_000);
-/** Accounts made by chain/tests (handles t_..., b_... and p_...): real on the local chain, kept off public boards. */
-export const isTestAccount = (p?: Profile) => !!p && (/^(t|b|p)_/.test(p.name) || /_tester$/.test(p.name));
+/** Accounts made by chain/tests, kept off public boards: t_..., b_... and p_... on the local chain, and the MagicBlock
+ *  devnet suite's m_<first 10 chars of the wallet> (chain/tests/magicblock.test.ts). */
+export const isTestAccount = (p?: Profile) => !!p && (/^(t|b|p)_/.test(p.name) || /_tester$/.test(p.name) || /^m_[a-z0-9_]{10}$/.test(p.name));
 export async function readProfile(owner: PublicKey): Promise<Profile | null> {
   const p = await reader.account.profile.fetchNullable(P.profile(owner));
   return p ? toProfile(p) : null;
