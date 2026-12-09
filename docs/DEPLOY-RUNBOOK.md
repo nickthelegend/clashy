@@ -1,141 +1,159 @@
-# Tonight's deploy: clashy.fun public beta (devnet)
+# Deploy runbook: the hosted devnet beta
 
-These are the exact steps to go from a parked domain to `clashy.fun` (landing) plus `play.clashy.fun` (app), with the
-program on Solana devnet and the MagicBlock devnet Ephemeral Rollup. Practice money only. Steps marked **Nick** need
-his accounts. The rest is me.
+How Clashy's public devnet beta is hosted today (Dec 9, 2026), and the exact order to ship a new build: program,
+backend, web app, landing, APK. Environment variables are named, never given values; secrets live only in gitignored
+files on the machine that uses them. Mainnet is a separate, unrun procedure: [MAINNET.md](MAINNET.md).
 
-## 0. What Nick provides (about 30 min)
+**Current state:** devnet runs the Nov 29 program build. **Devnet: upgrade to `0473f65` pending** (the Dec 9 audit
+fixes). Until that upgrade, the backend, web app, landing and APK must keep the Nov 29 IDL; after it, all of them must
+move to the new IDL together (section 2).
 
-1. **A server.**
-   - Linux x86, 2 vCPU, 4 GB RAM, Ubuntu 24.04, with Docker and Docker Compose.
-   - Either the VPS that already runs our relay, or a new small VM.
-   - I need SSH access as a non-root user in the `docker` group.
-2. **DNS at Hostinger.** In hPanel → Domains → clashy.fun → DNS, replace the parking records with:
+## 1. Where everything runs
 
-   | Type | Name | Value | TTL |
-   |---|---|---|---|
-   | A | `@` | the server's IPv4 | 300 |
-   | A | `play` | the server's IPv4 | 300 |
-   | CNAME | `www` | `clashy.fun` | 300 |
+| Piece | Host | How it's deployed | Health |
+|---|---|---|---|
+| Program `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` | Solana devnet, upgrade authority = the deployer key `6XdpT4…nYbe` (on Nick's Mac, `chain/.keys/`) | `solana program extend` + `solana program deploy` from the Mac (section 3) | `solana program show <id> -u devnet` |
+| Rollup | MagicBlock's devnet TEE, `https://devnet-tee.magicblock.app`, validator `MTEWGuqx…` | MagicBlock's | `cd chain && npx tsx scripts/devnet-livecheck.ts` |
+| Sponsor relay (`chain/scripts/sponsor.ts`) | VPS `201.18.198.162`, `/opt/hk/clashy`, behind Coolify's Traefik | `docker compose -f deploy/compose.vps.yml up -d --build` (section 4) | `https://clashy-relay.201-18-198-162.sslip.io/health` (the Nov 29 build has only `/info`) |
+| Price crank and keeper (`chain/scripts/crank.ts`) | same VPS, no public port | same compose file | the watchdog reads `http://crank:8789/health` |
+| Indexer (`chain/scripts/indexer.ts`) | same VPS, no public port | same compose file | `http://indexer:8793/health` |
+| Social server (`server/`) | same VPS | same compose file | `https://clashy-social.201-18-198-162.sslip.io/health` |
+| Phoenix hedger (`chain/scripts/phoenix-hedger.ts`, simulate mode) | same VPS | same compose file | `https://clashy-phoenix.201-18-198-162.sslip.io/status` |
+| Watchdog (`chain/scripts/watchdog.ts`) | same VPS | same compose file; alerts the ClashyBot ops chat | its log: `docker compose -f deploy/compose.vps.yml logs watchdog` |
+| Web app (Expo web) | Vercel project `clashy-play` → **play.clashy.fun** (alias `clashy-play.vercel.app`) | `bash scripts/deploy-web.sh devnet` from the Mac | open the site |
+| Landing, `/download`, share cards (`/c/…`, `/ko/…`), `/api/*` | Vercel project `clashy` → **clashy.fun** / www | `cd landing && npm ci && vercel deploy --prod` | open the site |
+| Android APK | a GitHub release; `clashy.fun/download` links to the URL in `landing/apk.json` | `bash scripts/build-android.sh devnet`, `gh release create`, then redeploy the landing (section 6) | `apksigner verify --print-certs` |
 
-   Delete any parking A or AAAA records for `@`. Caddy gets the HTTPS certificates by itself once DNS resolves.
-3. **Devnet SOL, about 16 in total.**
-   - About 14 for the deployer `6XdpT4cYBZBMMNXnxzoRYWMxtQk3FuooB98bAp79nYbe`. The program is 1.3 MB, so its rent is
-     6.7 SOL, and the upload buffer briefly needs the same again.
-   - About 2 for the sponsor (its address comes in step 2).
-   - Get it from faucet.solana.com, signed in with GitHub; repeat the requests as the limit allows.
-4. **Privy dashboard** → the Clashy app → Allowed origins: add `https://clashy.fun` and `https://play.clashy.fun`.
+The VPS conventions (SSH, Traefik labels, `/opt/hk/<name>`) are in the hackathon hosting notes, not in this repo.
+The VPS keys were generated **on the server** in `/opt/hk/clashy/keys` (sponsor, crank, test-USDC faucet) and never
+leave it; nothing from the Mac's `chain/.keys/` goes to the server.
 
-## 1. Build (on the Mac)
+### Environment variables (names only)
 
-```bash
-cd chain && anchor build
-```
+- **Server, `/opt/hk/clashy/.env.devnet`** (mode 600): `CLASHY_SOCIAL_SECRET`, `CLASHY_INDEXER_SECRET`,
+  `CLASHY_PRIVY_APP_ID`, `CLASHY_PRIVY_APP_SECRET`, `CLASHY_TELEGRAM_TOKEN`, `CLASHY_TG_OPS_CHAT`; optional
+  `CLASHY_PHOENIX_RPC` (a mainnet RPC for the hedger's simulations), `CLASHY_SPONSOR_DAILY_SOL`,
+  `CLASHY_SPONSOR_RESERVE_SOL`, `CLASHY_SPONSOR_ALERT_SOL`. Public settings (RPC, rollup, validator, treasury, USDC mint,
+  `CLASHY_APP_ORIGIN`, `CLASHY_SIWS_DOMAIN`) are written in `deploy/compose.vps.yml` itself.
+- **Web app build, `app/env/devnet.env`** (committed; every value ships in the browser): `EXPO_PUBLIC_CLASHY_NET`,
+  `EXPO_PUBLIC_CLASHY_BASE`, `EXPO_PUBLIC_CLASHY_ER`, `EXPO_PUBLIC_CLASHY_ER_VALIDATOR`, `EXPO_PUBLIC_CLASHY_USDC_MINT`,
+  `EXPO_PUBLIC_CLASHY_SPONSOR`, `EXPO_PUBLIC_CLASHY_SOCIAL`, `EXPO_PUBLIC_CLASHY_PHOENIX`; the Privy app id comes from
+  `app/.env.local` (gitignored).
+- **Mac, program and admin steps:** `CLASHY_AUTHORITY` (path to the admin keypair file), `CLASHY_BASE`.
+- **Android release signing:** `CLASHY_SIGNING_PROPERTIES` (path to the signing properties file; keep an offline
+  backup of the keystore: without it the dApp Store listing can never be updated).
 
-The web app's API addresses are fixed at build time:
+## 2. What has to move together
 
-```bash
-cd app && EXPO_PUBLIC_CLASHY_SPONSOR=https://play.clashy.fun/relay EXPO_PUBLIC_CLASHY_SOCIAL=https://play.clashy.fun/social \
-  npx expo export -p web --output-dir dist
-```
+The Dec 9 program changed account lists in 19 instructions and `push_price`'s arguments, so an old client fails
+against the new program and the reverse. Ship in this order, in one sitting:
 
-```bash
-cd landing && npm run build
-```
+1. Program upgrade, `init_guard`, devnet rake to 0 (section 3).
+2. Backend redeploy with the same commit (section 4): the crank must stamp `source_ts`, the relay must have the new IDL.
+3. Web app (section 5), landing with `landing/api/_idl.json` updated (section 5), APK (section 6).
+4. Checks (section 7), then flip the status lines: README "Devnet: upgrade to `<commit>` pending", docs/AUDIT.md
+   "deploy pending", TESTING.md.
 
-## 2. Keys (on the Mac, in `chain/.keys/`, which is gitignored; never printed)
+Live game trades at the moment of the upgrade have no tick scheduled; they are refunded by `void_trade` after their bell
+window. Wars declared before it have no accept-by time, so anyone can cancel them (the stake returns).
 
-The deployer `devnet-deployer.json` is the admin and upgrade key. It stays on the Mac and never goes to a server.
-Generate the other three roles; each command prints only the public key:
-
-```bash
-cd chain/.keys && for k in sponsor crank treasury; do solana-keygen new --no-bip39-passphrase -s -o devnet-$k.json >/dev/null && solana-keygen pubkey devnet-$k.json; done
-```
-
-```bash
-chmod 600 chain/.keys/devnet-*.json
-```
-
-Only the sponsor and crank keys go to the server, over SSH. The treasury stays off it; only its public key is used.
-
-```bash
-ssh <server> 'mkdir -p ~/clashy/chain/.keys && chmod 700 ~/clashy/chain/.keys'
-```
+## 3. Program upgrade (Mac)
 
 ```bash
-scp chain/.keys/devnet-sponsor.json chain/.keys/devnet-crank.json <server>:~/clashy/chain/.keys/
+cd chain
+anchor build                                   # target/deploy/clashy.so; the IDL must equal app/src/chain/idl.json
+cmp <(node -p 'JSON.stringify(require("./target/idl/clashy.json"))') <(node -p 'JSON.stringify(require("../app/src/chain/idl.json"))')
+ls -l target/deploy/clashy.so                  # 0473f65: 1,974,488 bytes
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,805,240 today
 ```
+
+**Extend first when the build is bigger than the program's space.** For `0473f65`: 1,974,488 − 1,805,240 =
+**169,248 bytes**. At devnet's rate on Dec 9 (2,575 lamports a byte; `solana rent 0 -u devnet` = 329,600 = 128 × 2,575)
+that is 169,248 × 2,575 = 435,813,600 lamports, **0.436 SOL**, kept as program rent.
 
 ```bash
-ssh <server> 'chmod 600 ~/clashy/chain/.keys/*.json'
+solana program extend FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS 169248 \
+  --keypair .keys/devnet-deployer.json -u devnet
+solana program deploy target/deploy/clashy.so --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS \
+  --upgrade-authority .keys/devnet-deployer.json --keypair .keys/devnet-deployer.json -u devnet
 ```
 
-## 3. Program to devnet (from the Mac, once funded)
+The upload buffer holds the whole build while it is written: `solana rent 1974525 -u devnet` = **5.085 SOL**, returned
+to the deployer when the upgrade lands. So the deployer needs about **5.6 SOL** at the peak (0.436 extend + 5.085
+buffer + about 0.01 for the ~1,975 write transactions), and ends about 0.45 SOL down. If the upload stops halfway, the
+buffer keeps the SOL: `solana program show --buffers -u devnet` lists it, `solana program close <buffer>` returns it.
+
+Then the admin guard and the devnet rake (product decision: devnet clashes are a free showcase, so wins, ties and voids
+cost nothing; the program applies a lower rake at once):
 
 ```bash
-cd chain && CLASHY_AUTHORITY=.keys/devnet-deployer.json CLASHY_CRANK=.keys/devnet-crank.json CLASHY_SPONSOR=.keys/devnet-sponsor.json   CLASHY_TREASURY=$(solana-keygen pubkey .keys/devnet-treasury.json) CLASHY_ER=<MagicBlock devnet ER url> CLASHY_ER_VALIDATOR=<its validator>   bash scripts/deploy.sh devnet
+CLASHY_BASE=https://rpc.magicblock.app/devnet CLASHY_AUTHORITY=.keys/devnet-deployer.json \
+  npx tsx ../scripts/devnet-post-upgrade.mts            # init_guard if missing, then update_config rake -> 0
+CLASHY_BASE=https://rpc.magicblock.app/devnet npx tsx ../scripts/devnet-post-upgrade.mts --check   # exit 0 = done
 ```
 
-`deploy.sh` checks the balance first, deploys, and runs first-time setup: the config (VRF required, on MagicBlock's base
-queue), the price feeds delegated to the rollup, and devnet USDC. It refuses mainnet without `CLASHY_MAINNET_GO=yes`,
-which only Nick sets. The explorer link of the deploy transaction goes into the Blitz submission.
+## 4. Backend (VPS)
 
-## 4. Environment (on the server)
+From the Mac, copy the commit's `chain/`, `server/`, `deploy/`, the committed IDL and the Dockerfiles to the server
+(no keys, no `.env*`, no `node_modules`, no `target/`):
 
 ```bash
-cp deploy/testnet.env.example deploy/testnet.env
+git archive HEAD chain server deploy app/src/chain/idl.json .dockerignore | ssh <vps> 'tar -x -C /opt/hk/clashy'
+ssh <vps>
+cd /opt/hk/clashy
+docker compose -f deploy/compose.vps.yml build          # one image at a time: 2 vCPU, ~2 GB free
+docker compose -f deploy/compose.vps.yml up -d
+docker compose -f deploy/compose.vps.yml ps             # relay, crank, indexer: healthy
 ```
 
-Fill it in:
+The compose file reads `.env.devnet` from `/opt/hk/clashy` (`env_file`), and mounts `./keys` read-only. The images
+copy `app/src/chain/idl.json` as the program's IDL, so no `anchor build` output is needed on the server. Set
+`CLASHY_TELEGRAM_TOKEN` and `CLASHY_TG_OPS_CHAT` in `.env.devnet`, or the watchdog only logs "Setup required".
 
-| Key | Value |
-|---|---|
-| `CLASHY_DOMAIN` | `play.clashy.fun` |
-| `CLASHY_APP_ORIGIN` | `https://play.clashy.fun` |
-| `CLASHY_BASE` | `https://api.devnet.solana.com` |
-| `CLASHY_ER` | MagicBlock's devnet rollup for our region |
-| `CLASHY_ER_VALIDATOR` | that rollup's validator identity |
-| Key paths | the sponsor and crank files copied in step 2 |
-| Privy app id and secret | copied from `chain/.env` on the Mac |
-| `CLASHY_SOCIAL_SECRET`, `CLASHY_INDEXER_SECRET` | `openssl rand -hex 32` each |
+Because the watchdog runs on the same VPS, also register one **external** uptime check (any free pinger) on the relay's
+`/health` and the social server's `/health`: a dead VPS or Docker daemon can't alert about itself.
 
-Then lock the file down:
+## 5. Web app and landing (Mac, Vercel)
 
 ```bash
-chmod 600 deploy/testnet.env
+bash scripts/deploy-web.sh devnet          # Expo web export with app/env/devnet.env -> Vercel clashy-play -> play.clashy.fun
+cp app/src/chain/idl.json landing/api/_idl.json      # the share cards decode duels with it
+cp app/src/chain/idl.json docs-site/public/idl/clashy.json
+cd landing && npm ci && vercel deploy --prod         # Vercel project clashy -> clashy.fun
 ```
 
-## 5. Up
+Commit the two IDL copies in the same change as the deploy. The landing also needs
+`/.well-known/assetlinks.json` for the APK's signing certificate before a dApp Store submission.
+
+## 6. Android APK (Mac)
 
 ```bash
-bash deploy/up.sh testnet
+bash scripts/build-android.sh devnet       # release-signed; prints the signer, sha256 and size
+# bump app.json's android.versionCode first (2 today) so the release replaces the installed one
+gh release create <tag> app/android/app/build/outputs/apk/release/app-release.apk#clashy-devnet.apk \
+  -R <the repo named in landing/apk.json> --title "Clashy devnet <version>" --notes "<what changed>"
 ```
 
-This builds the images, starts Caddy, web, relay, crank and social, and runs the preflight. The preflight must pass
-every check before anyone outside us gets the link.
+Then point `landing/apk.json` (`url`, `size`, `version`) at the new release asset and redeploy the landing (section 5).
+`clashy.fun/download` reads only that file.
 
-## 6. Check
-
-| Check | Expected |
-|---|---|
-| `curl -s https://play.clashy.fun/relay/info` | devnet, program id, sponsor balance |
-| `curl -s https://play.clashy.fun/social/health` | ok |
-| Phone at 375 px | Sign in with email, play 3 games, open Practice, send a DM, open a squad |
-| Browser console | No errors |
-| Sponsor balance | Alert below 0.5 SOL (devnet); the relay already refuses work when it is too low |
-
-## 7. Rollback
+## 7. Checks after a deploy
 
 ```bash
-docker compose --env-file deploy/testnet.env --profile prod down
+curl -fsS https://clashy-relay.201-18-198-162.sslip.io/health                # 200; 503 means paused by the SOL budget
+curl -fsS https://clashy-relay.201-18-198-162.sslip.io/info                  # names the sponsor; has the siws field
+curl -fsS https://clashy-social.201-18-198-162.sslip.io/health
+cd chain && npx tsx scripts/devnet-livecheck.ts                               # read-only; no FAIL
+CLASHY_BASE=https://rpc.magicblock.app/devnet npx tsx ../scripts/devnet-post-upgrade.mts --check
+solana balance 6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M -u devnet         # the hosted sponsor: keep it above 1 SOL
 ```
 
-Then put the Hostinger parking records back. The program on devnet can stay; it holds only test tokens.
+Play one clash on play.clashy.fun and keep its explorer links in `chain/evidence/` with the date.
 
-## Not tonight
+## 8. Rollback
 
-These wait for phase 2, after the lawyer, the audit fixes and Nick's go:
-- mainnet
-- real USDC
-- deposits and withdrawals
-- cash prizes
+- **Backend:** check out the previous commit's files on the server (`git archive <prev> …` as in section 4) and
+  `docker compose -f deploy/compose.vps.yml up -d --build`.
+- **Web and landing:** `vercel rollback` (or promote the previous deployment in the Vercel dashboard).
+- **Program:** an upgrade can't be undone, only replaced: deploy the previous commit's build the same way. Accounts
+  created by the new build (the guard, vote locks) stay.

@@ -1,0 +1,146 @@
+# Clashy devnet backend on the hackathon VPS, behind Coolify's Traefik (HTTPS via Let's Encrypt).
+# Keys are generated on this server into ./keys (mode 600) and never leave it. Secrets live in .env.devnet (mode 600).
+# Runbook: docs/DEPLOY-RUNBOOK.md. Run from /opt/hk/clashy: docker compose -f deploy/compose.vps.yml up -d --build
+# (paths below are relative to this file's folder, so ../ is /opt/hk/clashy).
+name: clashy
+x-env: &env
+  CLASHY_NET: devnet
+  CLASHY_ENV: devnet
+  CLASHY_LOCAL: "0"
+  CLASHY_BASE: https://rpc.magicblock.app/devnet
+  CLASHY_ER: https://devnet-tee.magicblock.app
+  CLASHY_ER_VALIDATOR: MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo
+  CLASHY_TREASURY: 6scuHRcpMBH2ayxvvu32iw1TStwPjEQwDegXxP9VHV3n
+  CLASHY_USDC_MINT: 8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN
+  CLASHY_APP_ORIGIN: https://play.clashy.fun,https://clashy-play.vercel.app
+  # wallet-app players (Android, Mobile Wallet Adapter) sign in with Sign In With Solana for this domain
+  CLASHY_SIWS_DOMAIN: play.clashy.fun
+x-health: &health
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 60s
+services:
+  social:
+    build: { context: .., dockerfile: server/Dockerfile }
+    environment:
+      CLASHY_ENV: devnet
+      CLASHY_TRUST_PROXY: "1"
+      CLASHY_APP_ORIGIN: https://play.clashy.fun,https://clashy-play.vercel.app
+    env_file: [../.env.devnet]
+    volumes: [social-data:/data]
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 160m
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-social.rule=Host(`clashy-social.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-social.entrypoints=https
+      - traefik.http.routers.hk-clashy-social.tls=true
+      - traefik.http.routers.hk-clashy-social.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-social.loadbalancer.server.port=8791
+  relay:
+    build: { context: .., dockerfile: chain/Dockerfile }
+    image: clashy-chain-services
+    command: ["npx", "tsx", "scripts/sponsor.ts"]
+    environment:
+      <<: *env
+      CLASHY_ROLE: relay
+      CLASHY_RELAY_BIND: 0.0.0.0
+      CLASHY_SPONSOR: /keys/sponsor.json
+      CLASHY_FAUCET: /keys/faucet.json
+    env_file: [../.env.devnet]
+    volumes: ["../keys:/keys:ro"]
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 320m
+    # 503 while the sponsor is paused by its daily budget or reserve; the watchdog alerts on it
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-relay.rule=Host(`clashy-relay.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-relay.entrypoints=https
+      - traefik.http.routers.hk-clashy-relay.tls=true
+      - traefik.http.routers.hk-clashy-relay.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-relay.loadbalancer.server.port=8790
+  crank:
+    image: clashy-chain-services
+    depends_on: [relay]
+    command: ["npx", "tsx", "scripts/crank.ts"]
+    environment:
+      <<: *env
+      CLASHY_ROLE: crank
+      CLASHY_CRANK: /keys/crank.json
+      # the watchdog reads /health on the compose network; the port is not published
+      CLASHY_CRANK_HEALTH_HOST: 0.0.0.0
+    volumes: ["../keys:/keys:ro"]
+    restart: unless-stopped
+    mem_limit: 320m
+    # unhealthy when no price was pushed for 30 s
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8789/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+  indexer:
+    image: clashy-chain-services
+    depends_on: [relay, social]
+    command: ["npx", "tsx", "scripts/indexer.ts"]
+    environment:
+      <<: *env
+      CLASHY_SOCIAL: http://social:8791
+      CLASHY_INDEXER_HEALTH_HOST: 0.0.0.0
+    env_file: [../.env.devnet]
+    restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8793/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+  # checks relay, crank, indexer, social and the chain every minute and alerts the ClashyBot ops chat
+  # (CLASHY_TELEGRAM_TOKEN, CLASHY_TG_OPS_CHAT in .env.devnet; read-only, no keys). It shares this VPS, so pair it with
+  # an external uptime check on the relay's and the social server's /health.
+  watchdog:
+    image: clashy-chain-services
+    depends_on: [relay, crank]
+    command: ["npx", "tsx", "scripts/watchdog.ts"]
+    environment:
+      <<: *env
+      CLASHY_RELAY_URL: http://relay:8790
+      CLASHY_CRANK_HEALTH_URL: http://crank:8789
+      CLASHY_INDEXER_HEALTH_URL: http://indexer:8793
+      CLASHY_SOCIAL_URL: http://social:8791
+    env_file: [../.env.devnet]
+    restart: unless-stopped
+    mem_limit: 160m
+  # the house hedge in simulate mode: each eligible game round is sized and simulated as a Phoenix order on mainnet,
+  # nothing is sent (CLASHY_PHOENIX_RPC, a mainnet RPC, comes from .env.devnet)
+  phoenix:
+    image: clashy-chain-services
+    depends_on: [relay]
+    command: ["npx", "tsx", "scripts/phoenix-hedger.ts"]
+    environment:
+      <<: *env
+      CLASHY_PHOENIX_MODE: simulate
+      CLASHY_PHOENIX_BIND: 0.0.0.0
+      CLASHY_PHOENIX_MAX_USD: "250"
+    env_file: [../.env.devnet]
+    volumes: [phoenix-data:/app/chain/.phoenix]
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 256m
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-phoenix.rule=Host(`clashy-phoenix.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-phoenix.entrypoints=https
+      - traefik.http.routers.hk-clashy-phoenix.tls=true
+      - traefik.http.routers.hk-clashy-phoenix.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-phoenix.loadbalancer.server.port=8792
+volumes:
+  social-data:
+  phoenix-data:
+networks:
+  coolify:
+    external: true
