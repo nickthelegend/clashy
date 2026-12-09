@@ -60,6 +60,8 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, text: C.ink, border: C.line, primary: C.brand } };
 const ONBOARDED_KEY = 'clashy:onboarded';
+/** First-visit paths that open as themselves, without the welcome slides first. */
+const DEEP_LINK = /^\/(legal|c\/|clash|practice|games)/;
 
 function RestoreVenueOrders() {
   const { signer } = useWallet();
@@ -79,9 +81,9 @@ export default function Root() {
   const [collapsed, setCollapsed] = useState(false);
   const sidebars = desk && ['/onchain', '/onchain-clan', '/onchain-royale', '/settings'].includes(path);
   useEffect(() => { if (loaded && checked) SplashScreen.hideAsync(); }, [loaded, checked]);
-  // a legal page opened from a link (the landing's footer) shows itself on a first visit instead of the welcome slides;
-  // the path is only read once, at that first check
-  useEffect(() => { if (loaded && checked && firstOpen && !path.startsWith('/legal')) router.replace('/welcome'); }, [loaded, checked, firstOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a link to a page (a legal page from the landing's footer, a challenge link, Play free into a practice clash, a game)
+  // shows that page on a first visit instead of the welcome slides; the path is only read once, at that first check
+  useEffect(() => { if (loaded && checked && firstOpen && !DEEP_LINK.test(path)) router.replace('/welcome'); }, [loaded, checked, firstOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!loaded || !checked) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.bg }}>

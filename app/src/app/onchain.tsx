@@ -19,7 +19,9 @@ import { WinExtras, shareKo } from '@/ui/result';
 import { DuelVenues } from '@/games/kit/useGameTrade';
 import { Sheet } from '@/ui/sheet';
 import { ProfileAvatar } from '@/ui/feed';
-import { useProfiles } from '@/chain/social';
+import { isTestAccount, useProfiles } from '@/chain/social';
+import { shareChallenge } from '@/ui/challenge';
+import { BotPic } from '@/ui/practice-kit';
 import { Taunts } from '@/ui/taunts';
 import { CallButtons, CoinRoll, CoinToken, FaceOff, LiveBoard, ModeRow, OpenClash, PERPS_LEVERAGE, Searching, clashLev, coinName, perpsNonce, symbolsIn } from '@/ui/clash';
 import { Lottie } from '@/ui/lottie';
@@ -52,7 +54,7 @@ export default function OnChainDuel() {
   const col = useDeskColumn(820);
   const chain = useChain(['Check duel']);
   // the Arena drawer links here as /clash?mode=perps (or stocks / crypto)
-  const params = useLocalSearchParams<{ mode?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; join?: string; from?: string }>();
   const [mode, setMode] = useState<Mode>(isMode(params.mode) ? params.mode : 'crypto');
   useEffect(() => { if (isMode(params.mode)) setMode(params.mode); }, [params.mode]);
   const [lev, setLev] = useState<number>(10);
@@ -63,6 +65,10 @@ export default function OnChainDuel() {
   const { me: wallet, sponsor, progs, bal, hasPlayer, txs, err, setErr, busy, guard, onBase, onEr } = chain;
   const [board, setBoard] = useState<DuelView[]>([]);
   const [boardErr, setBoardErr] = useState<string>();
+  /** The board has been read at least once (a challenge link waits for it before saying the clash is gone). */
+  const [boardReady, setBoardReady] = useState(false);
+  /** What sharing the challenge link did, shown under the button for a moment. */
+  const [shared, setShared] = useState<string | null>(null);
   const [active, setActive] = useState<PublicKey | null>(null);
   const [duel, setDuel] = useState<DuelView | null>(null);
   const [price, setPrice] = useState<number | null>(null);
@@ -99,7 +105,7 @@ export default function OnChainDuel() {
     const rp = progs?.base ?? reader;
     let alive = true;
     const tick = async () => {
-      try { const b = await openDuels(rp); if (alive) { setBoard(b); setBoardErr(undefined); } }
+      try { const b = await openDuels(rp); if (alive) { setBoard(b); setBoardErr(undefined); setBoardReady(true); } }
       catch (e) { if (alive) setBoardErr(`Can't load open clashes: ${errText(e)}`); }
     };
     tick();
@@ -360,7 +366,24 @@ export default function OnChainDuel() {
   const left = duel && duel.status === 3 && duel.startTs ? Math.max(0, duel.startTs + duel.lenSecs - Date.now() / 1000) : duel && duel.status === 4 ? 0 : null;
   const won = duel && duel.status === 5 && duel.winner === me + 1;
   const tie = duel && duel.status === 5 && duel.winner === 3;
-  const others = board.filter((d) => !wallet || !d.creator.equals(wallet));
+  // open clashes from the automated test wallets stay off the public board, like everywhere else
+  const others = board.filter((d) => (!wallet || !d.creator.equals(wallet)) && !isTestAccount(names.get(d.creator.toBase58())));
+  const signedOut = chain.wallet.status === 'out';
+  /** Join an open clash, or say what's missing first: sign in, or a wallet with the stake in it. */
+  const take = (d: DuelView) => (signedOut ? chain.wallet.login?.() : !ready ? setProof(true) : join(d));
+  // a challenge link (/c/<duel> or /c/<handle>) puts that clash on top
+  const joinKey = typeof params.join === 'string' ? params.join : null;
+  const fromName = typeof params.from === 'string' ? params.from.toLowerCase() : null;
+  const challenged = joinKey ? board.find((d) => d.key.toBase58() === joinKey) ?? null : null;
+  const fromProf = fromName ? [...names.values()].find((p) => p.name === fromName) : undefined;
+  const fromClashes = fromProf ? board.filter((d) => d.creator.equals(fromProf.owner)) : [];
+  const share = async (d: DuelView) => {
+    const l = clashLev(d.nonce);
+    const how = await shareChallenge(d.key, `${fmtUsdc(d.stake)} says I call ${l > 1 ? `${l}× perps` : d.lenSecs >= 3600 ? 'stocks' : 'crypto'} better than you. Clash me on Clashy ⚔️`);
+    setShared(how === 'copied' ? 'Link copied' : how === 'shared' ? 'Shared' : how === 'opened' ? 'Opened a post on X' : null);
+  };
+  /** Challenge a friend: open a clash, and the waiting screen hands over its link. */
+  const challengeFriend = () => (signedOut ? chain.wallet.login?.() : !ready ? setProof(true) : open());
   /** The leverage this clash was opened at (1 = a plain clash); both players pick at it. */
   const duelLev = duel ? clashLev(duel.nonce) : 1;
   const perps = duelLev > 1;
@@ -425,6 +448,34 @@ export default function OnChainDuel() {
 
             {!duel || duel.status === 6 || !active ? (
               <>
+                {joinKey || fromName ? (
+                  <View style={{ backgroundColor: '#14101C', borderRadius: 26, borderWidth: 1.5, borderColor: '#3A2340', padding: 14, marginBottom: 18 }}>
+                    <Txt v="small" color={C.opp} style={{ ...FONT.bold, letterSpacing: 0.6 }}>CHALLENGE LINK</Txt>
+                    {!boardReady ? <Txt v="small" style={{ marginTop: 8 }}>Reading the challenge…</Txt>
+                      : challenged && wallet && challenged.creator.equals(wallet) ? (
+                        <>
+                          <Txt v="label" style={{ marginTop: 6 }}>This is your own challenge</Txt>
+                          <Txt v="small" style={{ marginTop: 2 }}>Send the link to a friend so they can take it.</Txt>
+                          <Btn title="Send the link" kind="white" h={46} style={{ marginTop: 12 }} onPress={() => share(challenged)} />
+                        </>
+                      ) : challenged ? (
+                        <View style={{ marginTop: 10 }}>
+                          <OpenClash who={names.get(challenged.creator.toBase58())} stake={challenged.stake / USDC} secs={challenged.lenSecs} mask={challenged.poolMask ?? 0b111} lev={clashLev(challenged.nonce)} disabled={!!busy} onJoin={() => take(challenged)} />
+                          <Txt v="small" style={{ lineHeight: 18 }}>{signedOut ? 'Sign in to accept. ' : ''}You each put in {fmtUsdc(challenged.stake)}; the coin is rolled for both of you and the best call takes the pot.</Txt>
+                        </View>
+                      ) : fromName && fromClashes.length ? (
+                        <View style={{ marginTop: 10 }}>
+                          {fromClashes.map((d) => <OpenClash key={d.key.toBase58()} who={fromProf} stake={d.stake / USDC} secs={d.lenSecs} mask={d.poolMask ?? 0b111} lev={clashLev(d.nonce)} disabled={!!busy} onJoin={() => take(d)} />)}
+                        </View>
+                      ) : (
+                        <>
+                          <Txt v="label" style={{ marginTop: 6 }}>{fromName ? `@${fromName} has no open clash right now` : 'This challenge was taken or closed'}</Txt>
+                          <Txt v="small" style={{ marginTop: 2 }}>Open your own below and send the link back, or warm up against Clashy Bot.</Txt>
+                          <Btn title="Clash Clashy Bot now" kind="ghost" h={44} style={{ marginTop: 12 }} onPress={() => router.push('/practice/clash' as Href)} />
+                        </>
+                      )}
+                  </View>
+                ) : null}
                 <Animated.View entering={FadeInDown.duration(320)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 }}>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ ...FONT.bold, fontSize: 34, letterSpacing: -1, color: C.ink }}>Clash</Text>
@@ -482,9 +533,9 @@ export default function OnChainDuel() {
                 </TourTarget>
 
                 <TourTarget id="clash-go">
-                <Pressable onPress={ready ? open : () => setProof(true)} disabled={!!busy} accessibilityRole="button"
+                <Pressable onPress={ready ? open : signedOut ? () => chain.wallet.login?.() : () => setProof(true)} disabled={!!busy} accessibilityRole="button"
                   style={({ pressed }) => ({ marginTop: 14, height: 62, borderRadius: 31, backgroundColor: C.opp, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: C.opp, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } })}>
-                  <Text style={{ ...FONT.bold, fontSize: 20, color: '#fff' }}>{busy === 'open' ? 'Opening…' : ready ? (mode === 'perps' ? `Find a rival · $${stake} at ${lev}×` : `Find a rival · $${stake}`) : 'Set up wallet'}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 20, color: '#fff' }}>{busy === 'open' ? 'Opening…' : ready ? (mode === 'perps' ? `Find a rival · $${stake} at ${lev}×` : `Find a rival · $${stake}`) : signedOut ? 'Sign in to find a rival' : 'Set up wallet'}</Text>
                 </Pressable>
                 </TourTarget>
 
@@ -495,12 +546,21 @@ export default function OnChainDuel() {
                 </Row>
                 {boardErr ? <ErrorLine msg={boardErr} /> : null}
                 {others.length === 0 ? (
-                  <View style={{ alignItems: 'center', backgroundColor: '#15151B', borderRadius: 22, padding: 18 }}>
-                    <Image source={ART.bellArt} style={{ width: 70, height: 70 }} contentFit="contain" />
-                    <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>No open clashes</Txt>
+                  <View style={{ backgroundColor: '#15151B', borderRadius: 22, padding: 16 }}>
+                    <Row style={{ gap: 12 }}>
+                      <BotPic size={48} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Txt v="label">Nobody is waiting right now</Txt>
+                        <Txt v="small" style={{ marginTop: 2, lineHeight: 18 }}>Warm up against Clashy Bot, or send a friend a challenge link.</Txt>
+                      </View>
+                    </Row>
+                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+                      <Btn title="Clash Clashy Bot now" kind="white" h={46} style={{ flex: 1 }} onPress={() => router.push('/practice/clash' as Href)} />
+                      <Btn title={signedOut ? 'Challenge a friend' : `Challenge a friend · $${stake}`} kind="ghost" h={46} style={{ flex: 1 }} disabled={!!busy} onPress={challengeFriend} />
+                    </View>
                   </View>
                 ) : others.map((d) => (
-                  <OpenClash key={d.key.toBase58()} who={names.get(d.creator.toBase58())} stake={d.stake / USDC} secs={d.lenSecs} mask={d.poolMask ?? 0b111} lev={clashLev(d.nonce)} disabled={!ready || !!busy} onJoin={() => join(d)} />
+                  <OpenClash key={d.key.toBase58()} who={names.get(d.creator.toBase58())} stake={d.stake / USDC} secs={d.lenSecs} mask={d.poolMask ?? 0b111} lev={clashLev(d.nonce)} disabled={!!busy} onJoin={() => take(d)} />
                 ))}
                 </TourTarget>
               </>
@@ -517,6 +577,13 @@ export default function OnChainDuel() {
                 </View>
                 <Text style={{ ...FONT.display, fontSize: 36, color: C.ink, marginTop: 34 }}>Finding a rival</Text>
                 <Txt v="small" style={{ textAlign: 'center' }}>{fmtUsdc(duel.stake)} in escrow</Txt>
+                {me === 0 ? (
+                  <View style={{ alignSelf: 'stretch', marginTop: 20, gap: 8 }}>
+                    <Btn title="Challenge a friend · send the link" kind="white" h={52} onPress={() => share(duel)} />
+                    {shared ? <Txt v="small" color={C.up} style={{ textAlign: 'center' }}>{shared}</Txt> : null}
+                    <Btn title="Warm up vs Clashy Bot while you wait" kind="ghost" h={46} onPress={() => router.push('/practice/clash' as Href)} />
+                  </View>
+                ) : null}
                 {me === 0 ? <Pressable onPress={cancel} disabled={!!busy} style={{ marginTop: 18 }}><Txt v="label" color={C.muted}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel · refund'}</Txt></Pressable> : null}
               </View>
             ) : duel.status === 1 || (duel.status === 2 && !rolledSeen) ? (

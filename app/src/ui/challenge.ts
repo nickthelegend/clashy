@@ -1,0 +1,22 @@
+// Challenge a friend: an open clash has a public link, clashy.fun/c/<duel>. On X, Telegram or Discord it unfurls as a
+// challenge card drawn from the clash on chain (landing/api/c.ts); opened, it sends the friend to play.clashy.fun/c/<duel>,
+// which lands on the Clash screen with that challenge on top and an Accept button. Nothing is sent to anyone: the
+// player shares the link themselves, from the system share sheet or by copying it.
+import type { PublicKey } from '@solana/web3.js';
+import { Linking, Platform, Share } from 'react-native';
+
+export const challengeLink = (duel: PublicKey | string) => `https://www.clashy.fun/c/${typeof duel === 'string' ? duel : duel.toBase58()}`;
+
+/** Share the link: the system sheet where there is one, else copy it (web), else a post on X. Says what happened. */
+export async function shareChallenge(duel: PublicKey | string, text: string): Promise<'shared' | 'copied' | 'opened' | 'closed'> {
+  const url = challengeLink(duel);
+  const nav = Platform.OS === 'web' && typeof navigator !== 'undefined'
+    ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void>; clipboard?: Clipboard }) : null;
+  try {
+    if (nav?.share) { await nav.share({ text, url }); return 'shared'; }
+    if (Platform.OS !== 'web') { await Share.share({ message: `${text} ${url}`, url }); return 'shared'; }
+  } catch { return 'closed'; } // the player closed the share sheet
+  try { if (nav?.clipboard) { await nav.clipboard.writeText(`${text} ${url}`); return 'copied'; } } catch { /* no clipboard: post on X */ }
+  await Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`);
+  return 'opened';
+}
