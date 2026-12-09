@@ -27,8 +27,10 @@ wins.
 
 - **1v1 clashes.** Two players stake, one coin is rolled for both by MagicBlock's verifiable randomness, and each of you
   calls up or down in secret. Sixty seconds on the live price, scored every second on chain. The better call takes the
-  pot, minus a 3% fee. Equal results are a tie: both stakes come back.
+  test-USDC pot, with no fee. Equal results are a tie: both stakes come back.
 - **Perps clashes.** Long or short with leverage for 60 seconds. Liquidated means out.
+- **Free practice.** Every game also runs with practice money against a friend or Clashy Bot, no sign-in needed.
+- **Season 0.** A free-to-enter squad-war league with sponsor-funded prizes, opening January 2027.
 - **Royale.** Up to 16 players, a call every round, a wrong call costs a heart. The last ones standing split the pot.
 - **Squads.** Pool one shared chest, vote on every trade weighted by your share, and go to war with a rival squad:
   the better return takes both stakes.
