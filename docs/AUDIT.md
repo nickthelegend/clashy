@@ -37,9 +37,13 @@ Guard has never been deployed) and in a new PDA, `SquadTerm` (`["squad", clan]`)
 clean. Program size: 2,026,112 bytes (was 1,974,488).
 
 **Open:**
-- The devnet rollups run MagicBlock 2.1.1. The 2.x branch of `scheduled_by_keeper` is unit-tested against MagicBlock's
-  source but has not run on a 2.x validator.
-- Devnet refuses SBPF v0 deployments (chain/UPGRADE.md section 0).
+- The devnet rollups run MagicBlock 2.1.1. Since Dec 10 the 2.x branch of `scheduled_by_keeper` has run on a local
+  2.1.1 rollup with `hydra-cranker` (all 11 trade tests pass, N-3 included), but not yet on MagicBlock's hosted one. On
+  2.1.1 the finishing tick's `CancelCrank` doesn't stop the Hydra crank: about 10 failing triggers follow each finished
+  game (no effect on money; same with the v0 build). chain/UPGRADE.md, "The rollup validator version…".
+- Devnet refuses SBPF v0 deployments. Solved in tooling on Dec 10: `chain/scripts/build-v3.sh` makes the SBPF v3 build
+  (1,706,256 bytes), rehearsed as a devnet upgrade on a local stack with devnet's feature set (chain/UPGRADE.md
+  sections 0–2 and 6). The devnet upgrade itself is still pending.
 - Two unlinked wallets on both sides of a war can't be detected on chain (N-1 residual).
 
 ## Dec 9 re-audit (contracts judge + engineering judge)

@@ -49,6 +49,22 @@ VRF-queue and committor fixtures (`chain/tests/fixtures/localnet/`); 43 pass, 2 
 
 `brief` (the Stash and xStock buys) needs the mainnet fork snapshot and is run by hand; its last run is below.
 
+**SBPF v3 upgrade rehearsal (Dec 10).** Devnet only takes SBPF v3 programs now, so the workflow builds
+`chain/scripts/build-v3.sh`'s v3 program and runs the suites on it. On a Mac, `chain/scripts/rehearse-v3-upgrade.sh`
+loaded devnet's own program bytes on an Agave 4.5.0-rc.1 base with devnet's feature set, upgraded them to the v3 build
+(1,706,256 bytes, `e_flags` 3) the way devnet will be upgraded, then ran the suites
+([summary](chain/evidence/sbpf-v3-rehearsal-dec10.txt), chain/UPGRADE.md section 6):
+
+| Rollup | audit | relay | sponsor | trades | perps | magicblock | clashy | void | Log |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| MagicBlock 1.1.1 (as in CI) | 12/12 | 9/9 | 5/5 | 11/11 | 3/3 | 4/4 | 5/5 | 1/1 | [log](chain/evidence/sbpf-v3-dec10-er111-suites.log) |
+| MagicBlock 2.1.1 + hydra-cranker (devnet's rollup version) | 12/12 | 9/9 | 5/5 | 11/11 | 3/3 | **1/4** | 4/5, then 1/1 on a rerun | 1/1 | [log](chain/evidence/sbpf-v3-dec10-er211-suites.log) |
+
+Both rollups executed the v3 program. The three 2.1.1 `magicblock` failures are one check: after a game's finishing
+tick cancels its crank, 2.1.1's Hydra crank keeps firing failing triggers (the games themselves settle and pay out
+correctly). A control run with the v0 build on the same 2.1.1 stack fails the same way
+([log](chain/evidence/sbpf-v3-dec10-control-v0-er211.log)), so it is MagicBlock 2.1.1's behavior, not the v3 build's.
+
 ## December 5: game trades and venue routing on devnet
 
 | Suite | Command (from `chain/`) | Result |

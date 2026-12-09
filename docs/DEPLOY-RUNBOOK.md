@@ -12,7 +12,7 @@ move to the new IDL together (section 2).
 
 | Piece | Host | How it's deployed | Health |
 |---|---|---|---|
-| Program `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` | Solana devnet, upgrade authority = the deployer key `6XdpT4…nYbe` (on Nick's Mac, `chain/.keys/`) | `solana program extend` + `solana program deploy` from the Mac (section 3) | `solana program show <id> -u devnet` |
+| Program `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` | Solana devnet, upgrade authority = the deployer key `6XdpT4…nYbe` (on Nick's Mac, `chain/.keys/`) | `chain/scripts/build-v3.sh` (SBPF v3) + `solana program deploy` with the Agave 4.5 CLI from the Mac (section 3) | `solana program show <id> -u devnet` |
 | Rollup | MagicBlock's devnet TEE, `https://devnet-tee.magicblock.app`, validator `MTEWGuqx…` | MagicBlock's | `cd chain && npx tsx scripts/devnet-livecheck.ts` |
 | Sponsor relay (`chain/scripts/sponsor.ts`) | VPS `201.18.198.162`, `/opt/hk/clashy`, behind Coolify's Traefik | `docker compose -f deploy/compose.vps.yml up -d --build` (section 4) | `https://clashy-relay.201-18-198-162.sslip.io/health` (the Nov 29 build has only `/info`) |
 | Price crank and keeper (`chain/scripts/crank.ts`) | same VPS, no public port | same compose file | the watchdog reads `http://crank:8789/health` |
@@ -59,30 +59,28 @@ window. Wars declared before it have no accept-by time, so anyone can cancel the
 
 ## 3. Program upgrade (Mac)
 
+Devnet only takes **SBPF v3** builds since Dec 9 (slot 528,768,000), and `anchor build` still makes v0. Build the
+devnet artifact with `scripts/build-v3.sh` and upgrade with the Agave 4.5 CLI; chain/UPGRADE.md sections 0–2 have the
+toolchain, the numbers and the local rehearsal (section 6).
+
 ```bash
 cd chain
-anchor build                                   # target/deploy/clashy.so; the IDL must equal app/src/chain/idl.json
+anchor build                                   # IDL + types; the IDL must equal app/src/chain/idl.json
 cmp <(node -p 'JSON.stringify(require("./target/idl/clashy.json"))') <(node -p 'JSON.stringify(require("../app/src/chain/idl.json"))')
-ls -l target/deploy/clashy.so                  # 0473f65: 1,974,488 bytes
+bash scripts/build-v3.sh                       # target/deploy-v3/clashy.so, e_flags 3; b6cc171: 1,706,256 bytes
 solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,805,240 today
-```
-
-**Extend first when the build is bigger than the program's space**, by (build size − Data Length) bytes; recompute
-both for the build you deploy. For `0473f65`: 1,974,488 − 1,805,240 =
-**169,248 bytes**. At devnet's rate on Dec 9 (2,575 lamports a byte; `solana rent 0 -u devnet` = 329,600 = 128 × 2,575)
-that is 169,248 × 2,575 = 435,813,600 lamports, **0.436 SOL**, kept as program rent.
-
-```bash
-solana program extend FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS 169248 \
-  --keypair .keys/devnet-deployer.json -u devnet
-solana program deploy target/deploy/clashy.so --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS \
+export PATH="/Volumes/Extreme SSD/dev-cache/agave-4.5.0-rc.1/solana-release/bin:$PATH"   # Solana CLI 4.5.0-rc.1
+solana program deploy target/deploy-v3/clashy.so --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS \
   --upgrade-authority .keys/devnet-deployer.json --keypair .keys/devnet-deployer.json -u devnet
 ```
 
-The upload buffer holds the whole build while it is written: `solana rent 1974525 -u devnet` = **5.085 SOL**, returned
-to the deployer when the upgrade lands. So the deployer needs about **5.6 SOL** at the peak (0.436 extend + 5.085
-buffer + about 0.01 for the ~1,975 write transactions), and ends about 0.45 SOL down. If the upload stops halfway, the
-buffer keeps the SOL: `solana program show --buffers -u devnet` lists it, `solana program close <buffer>` returns it.
+**No extend.** The v3 build is smaller than devnet's program data, and devnet's SIMD-0433 makes `Upgrade` resize the
+program data to the new ELF either way. The upload buffer holds the build while it is written: `solana rent 1706293 -u
+devnet` = **4.394 SOL**. When the upgrade lands, the program data is set to exactly its rent (4.394 SOL for 1,706,301
+bytes) and everything above that, the buffer plus the program data's current surplus (it holds 9.171 SOL today), goes
+back to the deployer: **9.171 SOL**. So the deployer needs about **4.41 SOL** at the peak (buffer + about 0.009 for the
+~1,700 write transactions) and ends about **4.77 SOL up**. If the upload stops halfway, the buffer keeps the SOL:
+`solana program show --buffers -u devnet` lists it, `solana program close <buffer>` returns it.
 
 Then the admin guard and the devnet rake (product decision: devnet clashes are a free showcase, so wins, ties and voids
 cost nothing; the program applies a lower rake at once):
