@@ -5,15 +5,16 @@
 // Run it first on a fresh ledger (CLASHY_RESET=1) to also see a stranger refused at `initialize`.
 import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
-import { Connection } from '@solana/web3.js';
+import { Connection, Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
 import { AnchorProvider, Program, Wallet } from '@coral-xyz/anchor';
 import type { Clashy } from '../target/types/clashy.ts';
 import {
   BN, Keypair, P, PublicKey, TIMELOCK_SECS, USDC, USDC_MINT, authority, base, baseProgram, crank, ensureSetup, programFor, sponsor, usdcAta, usdcOf, usdcPlayer,
 } from './common.ts';
+import { squadRules, untilChain } from './squad-rules.ts';
 
 const pay = { payer: sponsor.publicKey };
-const KIND = { COIN_FEED: 1, MARKET_FEED: 2, VALIDATOR: 3, RAKE: 4, TREASURY: 5, VRF_OFF: 6, DELAY: 7, EDGE: 8 };
+const KIND = { COIN_FEED: 1, MARKET_FEED: 2, VALIDATOR: 3, RAKE: 4, TREASURY: 5, VRF_OFF: 6, DELAY: 7, EDGE: 8, CRANK: 9, SQUAD_RULES: 10 };
 const RAKE_TIMELOCK = 15 * 86_400;
 
 /** The program with `kp` as its own fee payer (not the sponsor). */
@@ -60,6 +61,7 @@ before(async () => {
   }
   await ensureSetup(authority.publicKey);
   await cancelAll();
+  await squadRules(); // the local stack's short squad rules (round 2, N-1), before any war is declared
 });
 
 describe('audit H-3: admin changes wait out a timelock and never reach a live game', () => {
@@ -103,12 +105,13 @@ describe('audit H-3: admin changes wait out a timelock and never reach a live ga
       await programFor(kp).methods.createClan(name, 0).accountsPartial({ founder: kp.publicKey, ...pay, clan, chest: P.chest(clan), member: P.member(clan, kp.publicKey), usdcMint: USDC_MINT }).rpc();
       await programFor(kp).methods.depositChest(new BN(20 * USDC)).accountsPartial({ wallet: kp.publicKey, clan, member: P.member(clan, kp.publicKey), chest: P.chest(clan), walletUsdc: usdcAta(kp.publicKey) }).rpc();
     }
+    const { notice } = await squadRules();
     const war = P.war(clanA, clanB, 1);
     await programFor(capA).methods.declareWar(new BN(1), new BN(5 * USDC), new BN(3600)).accountsPartial({ captain: capA.publicKey, ...pay, clanA, clanB, chestA: P.chest(clanA), war, vault: P.vault(war), usdcMint: USDC_MINT }).rpc();
-    // audit M-3: a declared war carries an accept-by time (24 h), after which anyone can cancel it
+    // audit M-3: a declared war carries an accept-by time (24 h after its notice period), after which anyone can cancel it
     const w = await baseProgram.account.war.fetch(war);
     const now = await chainNow();
-    assert.ok(Math.abs(w.endTs.toNumber() - (now + 86_400)) < 120, 'accept by now + 24 h');
+    assert.ok(Math.abs(w.endTs.toNumber() - (now + notice + 86_400)) < 120, 'accept by now + notice + 24 h');
     await assert.rejects(programFor(capB).methods.cancelWar().accountsPartial({ captain: capB.publicKey, clanA, chestA: P.chest(clanA), war, vault: P.vault(war), rentPayer: sponsor.publicKey }).rpc(), /NotCaptain/, 'not before it expires');
     const accept = () => programFor(capB).methods.acceptWar().accountsPartial({ captain: capB.publicKey, clanA, clanB, chestB: P.chest(clanB), war, vault: P.vault(war) }).rpc();
     try {
@@ -117,7 +120,9 @@ describe('audit H-3: admin changes wait out a timelock and never reach a live ga
       const c = (await guard()).changes[await slotOf(KIND.RAKE)];
       assert.ok(c.eta.toNumber() >= (await chainNow()) + RAKE_TIMELOCK - 60, 'a rake rise waits 15 days (longer than any war)');
       // a game a pending change would still reach is refused at its start (ChangePending: unit test
-      // pending_changes_block_only_the_games_they_reach; on chain that needs a clock 15 days on). This one ends first:
+      // pending_changes_block_only_the_games_they_reach; on chain that needs a clock 15 days on). This one ends first
+      // (round 2, N-1: it can be accepted once its notice period is over):
+      await untilChain(w.startTs.toNumber() + notice);
       await accept();
       const live = await baseProgram.account.war.fetch(war);
       assert.equal(live.status, 1, 'LIVE');
@@ -167,21 +172,72 @@ describe('audit H-4: the crank key cannot write any price it likes', () => {
   const push = (price: bigint, ts: number) =>
     baseProgram.methods.pushBasePrice(new BN(price.toString()), new BN(ts)).accountsPartial({ crank: crank.publicKey, feed: P.baseFeed(0) }).signers([crank]).rpc();
 
+  /** A source time strictly after the feed's last one that the program takes now (it waits for the next second). */
+  async function freshTs() {
+    const lastTs = (await baseProgram.account.priceFeed.fetch(P.baseFeed(0))).updatedAt.toNumber();
+    await untilChain(lastTs + 1);
+    return chainNow();
+  }
+  const price0 = async () => BigInt((await baseProgram.account.priceFeed.fetch(P.baseFeed(0))).price.toString());
+
   test('a 5% jump, a replayed or old source time and a future one are refused; a 0.5% move is accepted', async () => {
-    const f = await baseProgram.account.priceFeed.fetch(P.baseFeed(0));
-    const [last, lastTs] = [BigInt(f.price.toString()), f.updatedAt.toNumber()];
-    const now = await chainNow();
-    // the allowed move grows with the source time since the last push (1%/s, 10% at most): refresh the feed first
-    const ts = Math.max(now, lastTs);
+    const ts = await freshTs();
+    const last = await price0();
     await push(last, ts);
-    await assert.rejects(push((last * 95n) / 100n, ts), /PriceJump/, 'a 5% crash in a second');
-    await assert.rejects(push((last * 300n) / 100n, ts + 1), /PriceJump/, 'a 3x pump a second later');
+    // round 2: one price per source second; a second push at the same source time is refused whatever its size
+    await assert.rejects(push((last * 1005n) / 1000n, ts), /StaleSource/, 'a second price for the same second');
+    const ts2 = await freshTs();
+    await assert.rejects(push((last * 95n) / 100n, ts2), /PriceJump/, 'a 5% crash in a second');
+    await assert.rejects(push((last * 300n) / 100n, ts2), /PriceJump/, 'a 3x pump a second later');
     await assert.rejects(push(last, ts - 1), /StaleSource/, 'a source time behind the last one');
+    const now = await chainNow();
     await assert.rejects(push(last, now - 60), /StaleSource/, 'a minute-old reading');
     await assert.rejects(push(last, now + 30), /StaleSource/, 'a reading from the future');
-    await assert.rejects(push(0n, ts), /PriceZero/, 'a zero price');
-    await push((last * 1005n) / 1000n, ts);
-    assert.equal(BigInt((await baseProgram.account.priceFeed.fetch(P.baseFeed(0))).price.toString()), (last * 1005n) / 1000n);
+    await assert.rejects(push(0n, ts2), /PriceZero/, 'a zero price');
+    await push((last * 1005n) / 1000n, ts2);
+    assert.equal(await price0(), (last * 1005n) / 1000n);
+  });
+
+  test("round 2, the judge's PoC: 20 pushes of +0.99% at one source time in one transaction move nothing", async () => {
+    const ts = await freshTs();
+    const start = await price0();
+    let p = start;
+    const ixs = [];
+    for (let i = 0; i < 20; i++) {
+      p = (p * 10_099n) / 10_000n;
+      ixs.push(await baseProgram.methods.pushBasePrice(new BN(p.toString()), new BN(ts)).accountsPartial({ crank: crank.publicKey, feed: P.baseFeed(0) }).instruction());
+    }
+    // before round 2 this landed and moved the feed +21.77% in one transaction (research judge-2-contracts-r2, PoC-A)
+    await assert.rejects(sendAndConfirmTransaction(base, new Transaction().add(...ixs), [crank], { commitment: 'confirmed' }), /StaleSource|0x17c6/, 'the second push at the same source time fails the transaction');
+    assert.equal(await price0(), start, 'the feed did not move');
+    // the band is per second of source time: 3 s after the last push, 3% is the most it can move
+    const ts1 = await freshTs();
+    await push(start, ts1);
+    await untilChain(ts1 + 1);
+    await assert.rejects(push((start * 10_320n) / 10_000n, ts1 + 3), /PriceJump/, '3.2% over 3 s');
+    await push((start * 10_290n) / 10_000n, ts1 + 3);
+    assert.equal(await price0(), (start * 10_290n) / 10_000n, '2.9% over 3 s is taken');
+  });
+
+  test('round 2: a new crank key waits out the timelock (nobody can apply it early); the admin can cancel it', async () => {
+    const cfg = await baseProgram.account.config.fetch(P.config);
+    const next = Keypair.generate().publicKey;
+    try {
+      await baseProgram.methods.updateConfig(cfg.rakeBps, cfg.vrfRequired, next, cfg.treasury).accountsPartial({ authority: authority.publicKey }).rpc();
+      assert.ok((await baseProgram.account.config.fetch(P.config)).crank.equals(cfg.crank), 'the crank is unchanged for now');
+      const slot = await slotOf(KIND.CRANK);
+      assert.ok(slot >= 0, 'the new key is queued');
+      const c = (await guard()).changes[slot];
+      assert.ok(c.key.equals(next));
+      assert.ok(c.eta.toNumber() >= (await chainNow()) + TIMELOCK_SECS - 60, 'it lands after the timelock');
+      await assert.rejects(programFor(await usdcPlayer(0)).methods.applyChange(slot).accountsPartial({ desk: null, treasury: null }).rpc(), /Timelocked/, 'not early, not by anyone');
+      await assert.rejects(baseProgram.methods.updateConfig(cfg.rakeBps, cfg.vrfRequired, authority.publicKey, cfg.treasury).accountsPartial({ authority: authority.publicKey }).rpc(), /CrankIsAdmin/);
+    } finally {
+      await cancelAll();
+    }
+    assert.ok((await baseProgram.account.config.fetch(P.config)).crank.equals(cfg.crank));
+    // a pause (the default key) applies at once: unit test crank_keys_wait_pauses_do_not (un-pausing waits the timelock,
+    // so it is not run on a shared ledger)
   });
 
   test('a stranger cannot push at all', async () => {
@@ -241,6 +297,80 @@ describe('audit H-1: one dust deposit can no longer freeze a squad chest', () =>
     assert.ok((await baseProgram.account.clan.fetch(clan)).captain.equals(small.publicKey));
     await programFor(cap).methods.claimCaptain().accountsPartial({ signer: cap.publicKey, clan, newCaptain: P.member(clan, cap.publicKey) }).rpc();
     assert.ok((await baseProgram.account.clan.fetch(clan)).captain.equals(cap.publicKey), 'the majority holder takes it back');
+  });
+});
+
+describe('audit N-1 (round 2): an outsider cannot buy a squad and war its chest against their own squad', () => {
+  const mv = (kp: Keypair, clan: PublicKey) => ({ wallet: kp.publicKey, clan, member: P.member(clan, kp.publicKey), chest: P.chest(clan), walletUsdc: usdcAta(kp.publicKey) });
+  const declare = (kp: Keypair, clanA: PublicKey, clanB: PublicKey, nonce: number, stake: number) => {
+    const war = P.war(clanA, clanB, nonce);
+    return programFor(kp).methods.declareWar(new BN(nonce), new BN(stake), new BN(300)).accountsPartial({ captain: kp.publicKey, ...pay, clanA, clanB, chestA: P.chest(clanA), war, vault: P.vault(war), usdcMint: USDC_MINT });
+  };
+  const accept = (kp: Keypair, clanA: PublicKey, clanB: PublicKey, nonce: number) => {
+    const war = P.war(clanA, clanB, nonce);
+    return programFor(kp).methods.acceptWar().accountsPartial({ captain: kp.publicKey, clanA, clanB, chestA: P.chest(clanA), chestB: P.chest(clanB), war, vault: P.vault(war) });
+  };
+  const cancel = (kp: Keypair, clanA: PublicKey, clanB: PublicKey, nonce: number) => {
+    const war = P.war(clanA, clanB, nonce);
+    return programFor(kp).methods.cancelWar().accountsPartial({ captain: kp.publicKey, clanA, chestA: P.chest(clanA), war, vault: P.vault(war), rentPayer: sponsor.publicKey }).rpc();
+  };
+  const create = async (kp: Keypair, name: string, usdc: number) => {
+    const clan = P.clan(name);
+    await programFor(kp).methods.createClan(name, 0).accountsPartial({ founder: kp.publicKey, ...pay, clan, chest: P.chest(clan), member: P.member(clan, kp.publicKey), usdcMint: USDC_MINT }).rpc();
+    await programFor(kp).methods.depositChest(new BN(usdc)).accountsPartial(mv(kp, clan)).rpc();
+    return clan;
+  };
+  const join = async (kp: Keypair, clan: PublicKey, usdc: number) => {
+    await programFor(kp).methods.joinClan().accountsPartial({ wallet: kp.publicKey, ...pay, clan, member: P.member(clan, kp.publicKey) }).rpc();
+    if (usdc) await programFor(kp).methods.depositChest(new BN(usdc)).accountsPartial(mv(kp, clan)).rpc();
+  };
+
+  test("the judge's PoC: deposit + claim captain + declare + accept in one transaction is refused (CaptainTenure)", async () => {
+    const { tenure, notice } = await squadRules();
+    const tag = Date.now().toString(36);
+    // victims V (captain) and M, 30 USDC each in A; the attacker X has squad B (130 USDC) and a membership in A
+    const [V, M, X, Y] = [await newPlayer(), await newPlayer(), await newPlayer(400 * USDC), await newPlayer()];
+    const clanA = await create(V, `nv-${tag}`, 30 * USDC);
+    await join(M, clanA, 30 * USDC);
+    const clanB = await create(X, `nx-${tag}`, 130 * USDC);
+    await join(X, clanA, 0);
+    const atomic = new Transaction().add(
+      await programFor(X).methods.depositChest(new BN(61 * USDC)).accountsPartial(mv(X, clanA)).instruction(),
+      await programFor(X).methods.claimCaptain().accountsPartial({ signer: X.publicKey, ...pay, clan: clanA, newCaptain: P.member(clanA, X.publicKey) }).instruction(),
+      await declare(X, clanA, clanB, 1, 60_500_000).instruction(),
+      await accept(X, clanA, clanB, 1).instruction(),
+    );
+    // before round 2 this landed: X captained A, A's chest was staked against X's own squad and the members were locked in
+    await assert.rejects(sendAndConfirmTransaction(base, atomic, [sponsor, X], { commitment: 'confirmed' }), /CaptainTenure|0x17d4/);
+    assert.ok((await baseProgram.account.clan.fetch(clanA)).captain.equals(V.publicKey), 'A still has its captain');
+    assert.equal(Number((await baseProgram.account.member.fetch(P.member(clanA, X.publicKey))).shares), 0, 'and nothing of it happened');
+
+    // step by step: X buys the majority and the captaincy (allowed: a vanished captain must be replaceable)...
+    await programFor(X).methods.depositChest(new BN(61 * USDC)).accountsPartial(mv(X, clanA)).rpc();
+    await programFor(X).methods.claimCaptain().accountsPartial({ signer: X.publicKey, ...pay, clan: clanA, newCaptain: P.member(clanA, X.publicKey) }).rpc();
+    const term = await baseProgram.account.squadTerm.fetch(PublicKey.findProgramAddressSync([Buffer.from('squad'), clanA.toBuffer()], baseProgram.programId)[0]);
+    assert.ok(term.captain.equals(X.publicKey), 'the captaincy is recorded');
+    // ...but can't declare a war until their tenure has run, and the members see it and can leave meanwhile
+    await assert.rejects(declare(X, clanA, clanB, 2, 10 * USDC).rpc(), /CaptainTenure/);
+    await programFor(V).methods.withdrawChest(new BN(1 * USDC)).accountsPartial(mv(V, clanA)).rpc();
+    await untilChain(term.since.toNumber() + tenure);
+    // tenure served: still never a war against a squad X captains too
+    await assert.rejects(declare(X, clanA, clanB, 3, 10 * USDC).rpc(), /SameControl/, 'one captain on both sides');
+    const clanC = await create(Y, `ny-${tag}`, 40 * USDC);
+    await declare(X, clanA, clanC, 4, 10 * USDC).rpc();
+    const w = await baseProgram.account.war.fetch(P.war(clanA, clanC, 4));
+    assert.equal(w.status, 0, 'DECLARED');
+    assert.ok((await baseProgram.account.clan.fetch(clanA)).war.equals(PublicKey.default), 'a declared war locks nothing yet');
+    // members can still withdraw while it is only declared (before round 2: WarLocked)
+    await programFor(M).methods.withdrawChest(new BN(1 * USDC)).accountsPartial(mv(M, clanA)).rpc();
+    // no acceptance before the notice period
+    await assert.rejects(accept(Y, clanA, clanC, 4).rpc(), /WarNotice/);
+    // a rival captain who holds shares in A is the same control too
+    await join(Y, clanA, 1 * USDC);
+    await untilChain(w.startTs.toNumber() + notice);
+    await assert.rejects(accept(Y, clanA, clanC, 4).rpc(), /SameControl/, "C's captain holds shares in A");
+    await cancel(X, clanA, clanC, 4);
+    assert.equal(Number((await baseProgram.account.clan.fetch(clanA)).chest), (30 + 30 + 61 - 1 - 1 + 1) * USDC, 'cancelled wars moved no money');
   });
 });
 

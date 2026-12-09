@@ -7,6 +7,7 @@
 //
 // Run: bash scripts/localnet.sh && npx tsx --test --test-concurrency=1 tests/magicblock.test.ts
 import assert from 'node:assert/strict';
+import { ComputeBudgetProgram } from '@solana/web3.js';
 import { after, before, describe, test } from 'node:test';
 import { Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
 import { createTopUpEscrowInstruction, escrowPdaFromEscrowAuthority, MAGIC_CONTEXT_ID, MAGIC_PROGRAM_ID, permissionPdaFromAccount } from '@magicblock-labs/ephemeral-rollups-sdk';
@@ -233,7 +234,9 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
     // an outsider cannot hand someone else's duel to the rollup
     const outsider = await usdcPlayer(0);
     await assert.rejects(programFor(outsider).methods.delegatePrivateDuel(a.publicKey, new BN(nonce)).accountsPartial({ player: outsider.publicKey, ...pay, duel, pickA, pickB }).rpc(), /NotPlayer/);
-    await programFor(a).methods.delegatePrivateDuel(a.publicKey, new BN(nonce)).accountsPartial({ player: a.publicKey, ...pay, duel, pickA, pickB }).remainingAccounts(validatorMeta).rpc();
+    // the app sends this with a 400k compute limit (it needs over the default 200k): the test sends the same
+    await programFor(a).methods.delegatePrivateDuel(a.publicKey, new BN(nonce)).accountsPartial({ player: a.publicKey, ...pay, duel, pickA, pickB }).remainingAccounts(validatorMeta)
+      .preInstructions([ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 })]).rpc();
     await until('duel and both picks on the rollup', 30_000, async () => ((await er.getAccountInfo(duel)) && (await er.getAccountInfo(pickA)) && (await er.getAccountInfo(pickB)) ? true : null));
     const coin = erProgram.coder.accounts.decode('duel', (await er.getAccountInfo(duel))!.data).coin as number;
 

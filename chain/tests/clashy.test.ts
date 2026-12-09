@@ -8,6 +8,7 @@ import {
   programFor, pushBasePrices, randomSeed, runCrank, sendEr, settledByAction, sha256, sleep, sponsor, sponsorProgram, tokenBalance, until, usdcAta,
   usdcOf, usdcPlayer, waitHome,
 } from './common.ts';
+import { squadRules, untilChain } from './squad-rules.ts';
 
 const STAKE = 5 * USDC;
 const validatorMeta = [{ pubkey: LOCAL_ER_VALIDATOR, isSigner: false, isWritable: false }];
@@ -231,8 +232,15 @@ describe('clans: group trading by vote, then clan vs clan', () => {
     // war first, so the trade lands inside the war window
     const war = P.war(clanA, clanB, 1);
     const warStake = 5 * USDC;
+    const { notice } = await squadRules();
     await programFor(capA).methods.declareWar(new BN(1), new BN(warStake), new BN(60)).accountsPartial({ captain: capA.publicKey, ...pay, clanA, clanB, chestA: P.chest(clanA), war, vault: P.vault(war), usdcMint: USDC_MINT }).rpc();
-    await programFor(capB).methods.acceptWar().accountsPartial({ captain: capB.publicKey, clanA, clanB, chestB: P.chest(clanB), war, vault: P.vault(war) }).rpc();
+    // round 2 (N-1): declaring stakes nothing; B's captain can accept once the notice period is over, and both stakes
+    // move into the vault then
+    assert.equal(await tokenBalance(P.vault(war)), 0, 'nothing escrowed while declared');
+    const acceptWar = () => programFor(capB).methods.acceptWar().accountsPartial({ captain: capB.publicKey, clanA, clanB, chestA: P.chest(clanA), chestB: P.chest(clanB), war, vault: P.vault(war) }).rpc();
+    await assert.rejects(acceptWar(), /WarNotice/);
+    await untilChain((await baseProgram.account.war.fetch(war)).startTs.toNumber() + notice);
+    await acceptWar();
     assert.equal(await tokenBalance(P.vault(war)), 2 * warStake, 'both war stakes escrowed');
     await assert.rejects(programFor(member).methods.withdrawChest(new BN(1000)).accountsPartial(chestMove(member, clanA)).rpc(), /WarLocked/);
 
