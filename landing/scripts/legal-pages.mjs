@@ -1,13 +1,18 @@
 // Writes static /terms, /privacy and /responsible pages into landing/public from the app's own legal text
 // (app/src/data/legal.ts), so the store listing and wallets can link to plain pages that need no JavaScript.
 // Runs before every landing build (see package.json "prebuild").
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
+// Vercel builds landing/ alone, without app/: the committed pages in public/ are then served as they are.
+if (!existsSync(join(root, 'app', 'src', 'data', 'legal.ts'))) {
+  console.log('legal pages: app/ not present, keeping the committed pages in public/');
+  process.exit(0);
+}
 const count = Number(/GAME_COUNT = (\d+)/.exec(readFileSync(join(here, '..', 'src', 'facts.ts'), 'utf8'))[1]);
 // legal.ts imports the whole game catalog only for its length; swap that import for the landing's checked count
 const src = readFileSync(join(root, 'app', 'src', 'data', 'legal.ts'), 'utf8')

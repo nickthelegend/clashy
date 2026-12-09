@@ -263,24 +263,28 @@
       "args": []
     },
     {
-      "name": "accept_war",
+      "name": "accept_admin",
+      "docs": [
+        "Step 2 of 2: the named key signs to take the admin role."
+      ],
       "discriminator": [
-        135,
-        176,
-        251,
-        103,
-        14,
-        85,
-        2,
-        189
+        112,
+        42,
+        45,
+        90,
+        116,
+        181,
+        13,
+        170
       ],
       "accounts": [
         {
-          "name": "captain",
+          "name": "new_admin",
           "signer": true
         },
         {
           "name": "config",
+          "writable": true,
           "pda": {
             "seeds": [
               {
@@ -298,7 +302,70 @@
           }
         },
         {
-          "name": "clan_a"
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "accept_war",
+      "docs": [
+        "Round 2 (N-1): B's captain accepts after the notice period. Both captains must have served their tenure and hold",
+        "most of their chest, A's captain must be the one who declared (no change since), and neither captain may hold",
+        "shares in the other squad. Both stakes move into the vault now and the war goes live; withdrawals freeze only now."
+      ],
+      "discriminator": [
+        135,
+        176,
+        251,
+        103,
+        14,
+        85,
+        2,
+        189
+      ],
+      "accounts": [
+        {
+          "name": "captain",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "clan_a",
+          "writable": true
         },
         {
           "name": "clan_b",
@@ -326,6 +393,27 @@
               {
                 "kind": "account",
                 "path": "captain"
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "docs": [
+            "Pending admin changes (a rake rise can't land inside a war; a due one is applied here) and the squad rules."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
               }
             ]
           }
@@ -424,6 +512,153 @@
         {
           "name": "token_program",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "chest_a",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan_a"
+              }
+            ]
+          }
+        },
+        {
+          "name": "captain_a_member",
+          "docs": [
+            "A's captain's membership in A (they must still hold most of A's chest)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan_a"
+              },
+              {
+                "kind": "account",
+                "path": "clan_a.captain",
+                "account": "Clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "term_a",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan_a"
+              }
+            ]
+          }
+        },
+        {
+          "name": "term_b",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan_b"
+              }
+            ]
+          }
+        },
+        {
+          "name": "a_captain_in_b",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan_b"
+              },
+              {
+                "kind": "account",
+                "path": "clan_a.captain",
+                "account": "Clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "b_captain_in_a",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan_a"
+              },
+              {
+                "kind": "account",
+                "path": "captain"
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -487,6 +722,91 @@
         }
       ],
       "args": []
+    },
+    {
+      "name": "apply_change",
+      "docs": [
+        "Anyone, once a queued change's timelock is over: applies it. `desk` is needed for desk changes and `treasury`",
+        "(the new treasury's USDC account) for a treasury change. The crank and the watchdog call this for every due",
+        "change (round 2, N-6), and accept_war applies a due rake change itself, so nothing waits on a person."
+      ],
+      "discriminator": [
+        248,
+        177,
+        9,
+        41,
+        50,
+        98,
+        255,
+        50
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
+          "type": "u8"
+        }
+      ]
     },
     {
       "name": "call_round",
@@ -605,6 +925,74 @@
       ]
     },
     {
+      "name": "cancel_change",
+      "docs": [
+        "Admin: drops a queued change before it applies."
+      ],
+      "discriminator": [
+        100,
+        30,
+        4,
+        148,
+        3,
+        244,
+        243,
+        168
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
+          "type": "u8"
+        }
+      ]
+    },
+    {
       "name": "cancel_duel",
       "docs": [
         "Refunds an unmatched duel: the creator any time, anyone after expiry. No rake."
@@ -718,6 +1106,40 @@
         {
           "name": "token_program",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancel_proposal",
+      "docs": [
+        "The proposer or the captain withdraws an open proposal (audit H-1)."
+      ],
+      "discriminator": [
+        106,
+        74,
+        128,
+        146,
+        19,
+        65,
+        39,
+        23
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "docs": [
+            "The proposer or the captain."
+          ],
+          "signer": true
+        },
+        {
+          "name": "clan",
+          "writable": true
+        },
+        {
+          "name": "proposal",
+          "writable": true
         }
       ],
       "args": []
@@ -993,7 +1415,8 @@
     {
       "name": "cancel_war",
       "docs": [
-        "The declaring captain withdraws an unaccepted war; the stake goes back to the chest."
+        "The declaring captain withdraws an unaccepted war, or anyone once its accept-by time has passed (audit M-3). A war",
+        "declared before the round-2 upgrade holds A's stake: it goes back to the chest."
       ],
       "discriminator": [
         187,
@@ -1008,6 +1431,9 @@
       "accounts": [
         {
           "name": "captain",
+          "docs": [
+            "Clan A's captain, or anyone once the war's accept-by time has passed."
+          ],
           "signer": true
         },
         {
@@ -1219,8 +1645,9 @@
     {
       "name": "check_trade",
       "docs": [
-        "Rollup, anyone (the player's app at the bell, or the crank): scores the trade at the live price. At the bell, or",
-        "when a perp is knocked out, the trade is committed, goes home and is settled by a Magic Action."
+        "Rollup, anyone: knocks out a perp whose live price is at -100%. It never scores a trade at the bell: that is the",
+        "crank's tick, at the bell (audit C-1). Before or after the bell with no knockout it does nothing, so the app can",
+        "keep calling it while it waits."
       ],
       "discriminator": [
         25,
@@ -1315,6 +1742,99 @@
           "name": "magic_context",
           "writable": true,
           "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "claim_captain",
+      "docs": [
+        "A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad).",
+        "Round 2 (N-1): the claim is recorded, and the new captain can't declare or accept a war until their tenure has run,",
+        "so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw."
+      ],
+      "discriminator": [
+        126,
+        244,
+        186,
+        140,
+        103,
+        18,
+        119,
+        151
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "clan",
+          "writable": true
+        },
+        {
+          "name": "new_captain",
+          "docs": [
+            "The new captain's membership in this squad."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "new_captain.wallet",
+                "account": "Member"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "term",
+          "docs": [
+            "The squad's captaincy record (round 2, N-1): who is captain and since when."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
         }
       ],
       "args": []
@@ -1486,6 +2006,165 @@
             "The clan's war, needed when someone other than the captain closes."
           ],
           "optional": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_tournament",
+      "docs": [
+        "Anyone (the crank sweeps them): closes a settled or cancelled Royale DUEL_KEEP_SECS after it was created or last",
+        "played; its rent goes back to whoever paid it (audit H-2 / L-4)."
+      ],
+      "discriminator": [
+        14,
+        80,
+        54,
+        9,
+        221,
+        239,
+        201,
+        35
+      ],
+      "accounts": [
+        {
+          "name": "tournament",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  111,
+                  117,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "tournament.creator",
+                "account": "Tournament"
+              },
+              {
+                "kind": "account",
+                "path": "tournament.nonce",
+                "account": "Tournament"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rent_payer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_trade",
+      "docs": [
+        "Solana, anyone (the crank sweeps them): closes a settled or cancelled trade TRADE_KEEP_SECS after it ended; its",
+        "rent goes back to whoever paid it (audit H-2 / L-4)."
+      ],
+      "discriminator": [
+        161,
+        199,
+        69,
+        82,
+        9,
+        63,
+        203,
+        42
+      ],
+      "accounts": [
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "GameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "GameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rent_payer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "close_war",
+      "docs": [
+        "Anyone (the crank sweeps them): closes a settled or cancelled war DUEL_KEEP_SECS after it ended; its rent goes back",
+        "to whoever paid it (audit H-2 / L-4)."
+      ],
+      "discriminator": [
+        239,
+        154,
+        200,
+        93,
+        31,
+        72,
+        102,
+        63
+      ],
+      "accounts": [
+        {
+          "name": "war",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "War"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "War"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "War"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rent_payer",
+          "writable": true
         }
       ],
       "args": []
@@ -1972,6 +2651,32 @@
           }
         },
         {
+          "name": "profile",
+          "docs": [
+            "Audit H-2: only a player with a profile can open a Royale lobby (the sponsor pays its rent)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
           "name": "tournament",
           "writable": true,
           "pda": {
@@ -2079,6 +2784,11 @@
     },
     {
       "name": "declare_war",
+      "docs": [
+        "Round 2 (N-1): declaring stakes nothing yet. The captain must have held the role for the squad's tenure and hold",
+        "most of the chest; the war can be accepted only after the notice period, and until it is accepted both squads'",
+        "members can withdraw. Both stakes move into the war vault at acceptance."
+      ],
       "discriminator": [
         184,
         73,
@@ -2248,6 +2958,47 @@
         {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "guard",
+          "docs": [
+            "The squad rules (captain tenure, war notice)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "term_a",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan_a"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -4365,6 +5116,31 @@
         {
           "name": "token_program",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "vote_lock",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -4708,6 +5484,78 @@
       ]
     },
     {
+      "name": "init_guard",
+      "docs": [
+        "Admin: creates the guard (the timelock queue). `delay` is at least MIN_TIMELOCK_SECS."
+      ],
+      "discriminator": [
+        80,
+        108,
+        68,
+        230,
+        253,
+        134,
+        39,
+        155
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "delay",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "init_keeper",
       "docs": [
         "Solana, admin: creates the keeper and funds it with `lamports` for Magic Action fees on the rollup."
@@ -4834,6 +5682,10 @@
     },
     {
       "name": "initialize",
+      "docs": [
+        "Only the program's upgrade authority can initialize (audit H-3: a watcher can't front-run the deploy and own the",
+        "config). It may name a different admin later with transfer_admin. The treasury must be a USDC account (audit L-5)."
+      ],
       "discriminator": [
         175,
         175,
@@ -4889,6 +5741,100 @@
                 ]
               }
             ]
+          }
+        },
+        {
+          "name": "treasury_account",
+          "docs": [
+            "The treasury's USDC account (audit L-5: a wrong treasury would brick every settlement)."
+          ]
+        },
+        {
+          "name": "program",
+          "docs": [
+            "Audit H-3: initialize is gated on the upgrade authority, read from the program's ProgramData."
+          ],
+          "address": "FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS"
+        },
+        {
+          "name": "program_data",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  213,
+                  253,
+                  108,
+                  43,
+                  15,
+                  63,
+                  226,
+                  137,
+                  8,
+                  37,
+                  73,
+                  9,
+                  225,
+                  160,
+                  13,
+                  102,
+                  203,
+                  201,
+                  247,
+                  230,
+                  228,
+                  244,
+                  61,
+                  118,
+                  101,
+                  154,
+                  89,
+                  169,
+                  166,
+                  46,
+                  47,
+                  233
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
           }
         },
         {
@@ -6774,7 +7720,7 @@
     {
       "name": "push_base_price",
       "docs": [
-        "Crank-only, on Solana."
+        "Crank-only, on Solana. Bounded like push_price."
       ],
       "discriminator": [
         123,
@@ -6818,13 +7764,19 @@
         {
           "name": "price",
           "type": "u64"
+        },
+        {
+          "name": "source_ts",
+          "type": "i64"
         }
       ]
     },
     {
       "name": "push_price",
       "docs": [
-        "Crank-only. Works on Solana and inside the ER (where the feed is delegated)."
+        "Crank-only. Works on Solana and inside the ER (where the feed is delegated). `source_ts` is when the crank read",
+        "the price from its sources (in chain time); it must move forward and be recent, and the price may move at most",
+        "MAX_PUSH_MOVE_BPS_PER_SEC a second (audit H-4). `updated_at` is that source time, so staleness is the source's."
       ],
       "discriminator": [
         113,
@@ -6868,6 +7820,10 @@
         {
           "name": "price",
           "type": "u64"
+        },
+        {
+          "name": "source_ts",
+          "type": "i64"
         }
       ]
     },
@@ -7438,7 +8394,9 @@
     {
       "name": "set_coin",
       "docs": [
-        "Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account)."
+        "Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account). A new coin (or a",
+        "new symbol on the same feed) applies now; pointing an existing coin at another feed waits out the timelock, so a",
+        "feed can't be swapped under a live game (audit H-3)."
       ],
       "discriminator": [
         168,
@@ -7476,6 +8434,24 @@
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -7501,7 +8477,8 @@
     {
       "name": "set_desk",
       "docs": [
-        "Admin: the edge and the payout cap."
+        "Admin: the edge and the payout cap. The cap only prices new predictions and a lower edge only helps players, so",
+        "both apply now; a higher edge (taken from live perps at the bell) waits out the timelock (audit H-3)."
       ],
       "discriminator": [
         208,
@@ -7555,6 +8532,24 @@
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -7571,7 +8566,8 @@
     {
       "name": "set_er_validator",
       "docs": [
-        "Pins the rollup validator duels and tournaments are delegated to."
+        "Pins the rollup validator new delegations go to. The first one applies now; changing it waits out the timelock",
+        "(a rogue validator could commit any state for the games delegated to it, audit H-3)."
       ],
       "discriminator": [
         205,
@@ -7605,6 +8601,24 @@
                   102,
                   105,
                   103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
                 ]
               }
             ]
@@ -7739,7 +8753,9 @@
       "name": "set_market",
       "docs": [
         "Admin: sets market `index` (an existing one, or the next new one): its price account and its 60-second",
-        "volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on)."
+        "volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on; otherwise at least",
+        "MIN_VOL_BPS). A new market or a new volatility applies now (a trade's odds are fixed when it opens); pointing an",
+        "existing market at another price account waits out the timelock, so no live trade's feed can be swapped."
       ],
       "discriminator": [
         24,
@@ -7793,6 +8809,24 @@
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -7807,6 +8841,148 @@
         {
           "name": "vol_bps",
           "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "set_squad_rules",
+      "docs": [
+        "Admin: the squad rules (audit N-1, round 2): how long a new captain waits before they can declare or accept a war,",
+        "and how long a declared war waits before it can be accepted. The first call sets them (setup); after that raising",
+        "applies now and lowering waits out the timelock."
+      ],
+      "discriminator": [
+        57,
+        0,
+        26,
+        72,
+        189,
+        236,
+        18,
+        19
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "captain_tenure_secs",
+          "type": "i64"
+        },
+        {
+          "name": "war_notice_secs",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "set_timelock",
+      "docs": [
+        "Admin: a longer timelock takes effect now; a shorter one waits out the current timelock."
+      ],
+      "discriminator": [
+        131,
+        159,
+        222,
+        21,
+        225,
+        226,
+        54,
+        214
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "delay",
+          "type": "i64"
         }
       ]
     },
@@ -8535,6 +9711,23 @@
         },
         {
           "name": "price"
+        },
+        {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -8603,6 +9796,23 @@
                   112,
                   101,
                   114
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
                 ]
               }
             ]
@@ -8740,6 +9950,23 @@
           }
         },
         {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
           "name": "permission_a",
           "writable": true
         },
@@ -8861,6 +10088,23 @@
         },
         {
           "name": "price"
+        },
+        {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -8934,6 +10178,23 @@
           }
         },
         {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
           "name": "magic_context",
           "writable": true,
           "address": "MagicContext1111111111111111111111111111111"
@@ -8948,8 +10209,10 @@
     {
       "name": "start_trade",
       "docs": [
-        "Rollup, anyone: sets the entry price from MagicBlock's live oracle and starts the clock. A prediction's strikes",
-        "are fixed here, relative to that entry."
+        "Rollup, anyone: sets the entry price from the market's live price and starts the clock. A prediction's strikes",
+        "are fixed here, relative to that entry. It also schedules a MagicBlock crank that runs tick_trade every second",
+        "(audit C-1): ticks enforce knockouts on time and score the trade at the bell, so nobody chooses the exit moment.",
+        "The entry price must be at most MAX_TRADE_PRICE_AGE old and published after the trade opened (audit M-1)."
       ],
       "discriminator": [
         70,
@@ -9034,6 +10297,131 @@
         },
         {
           "name": "price"
+        },
+        {
+          "name": "guard",
+          "docs": [
+            "Pending admin changes (a trade can't start if one would reach it before it ends)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "keeper",
+          "docs": [
+            "The keeper schedules and pays the trade's crank (it is delegated to the rollup)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  101,
+                  101,
+                  112,
+                  101,
+                  114
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "magic_fee_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  103,
+                  105,
+                  99,
+                  45,
+                  102,
+                  101,
+                  101,
+                  45,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.er_validator",
+                "account": "Config"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                181,
+                183,
+                0,
+                225,
+                242,
+                87,
+                58,
+                192,
+                204,
+                6,
+                34,
+                1,
+                52,
+                74,
+                207,
+                151,
+                184,
+                53,
+                6,
+                235,
+                140,
+                229,
+                25,
+                152,
+                204,
+                98,
+                126,
+                24,
+                147,
+                128,
+                167,
+                62
+              ]
+            }
+          }
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         }
       ],
       "args": []
@@ -10066,6 +11454,131 @@
       "args": []
     },
     {
+      "name": "tick_trade",
+      "docs": [
+        "Rollup, run every second by the MagicBlock crank start_trade scheduled, and only by it (round 2, N-3): the rollup",
+        "instructions sysvar must show this instruction running as the keeper's scheduled task for this trade (see",
+        "scheduled_by_keeper); a player's own tick_trade at a moment they chose is refused. It acts only as trade_tick_outcome says: a knockout, the bell (at a price published",
+        "at or after the bell), or a void when no tick could price the bell within BELL_WINDOW_SECS. A finished trade goes",
+        "home signed by the keeper with the settle Magic Action."
+      ],
+      "discriminator": [
+        191,
+        151,
+        132,
+        65,
+        29,
+        222,
+        45,
+        227
+      ],
+      "accounts": [
+        {
+          "name": "keeper",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  101,
+                  101,
+                  112,
+                  101,
+                  114
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "GameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "GameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "price"
+        },
+        {
+          "name": "magic_fee_vault",
+          "writable": true
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "magic_program",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magic_context",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "tournament_coin_callback",
       "discriminator": [
         234,
@@ -10145,7 +11658,175 @@
       ]
     },
     {
+      "name": "transfer_admin",
+      "docs": [
+        "Admin, step 1 of 2: names the next admin (for example a Squads multisig vault). Default clears it."
+      ],
+      "discriminator": [
+        42,
+        242,
+        66,
+        106,
+        228,
+        10,
+        111,
+        156
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_admin",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "transfer_captain",
+      "docs": [
+        "The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new",
+        "captain's tenure starts now (round 2, N-1): no war for them until it has run."
+      ],
+      "discriminator": [
+        129,
+        224,
+        189,
+        141,
+        126,
+        125,
+        225,
+        34
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "clan",
+          "writable": true
+        },
+        {
+          "name": "new_captain",
+          "docs": [
+            "The new captain's membership in this squad."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "new_captain.wallet",
+                "account": "Member"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "term",
+          "docs": [
+            "The squad's captaincy record (round 2, N-1): who is captain and since when."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "update_config",
+      "docs": [
+        "Round 2 (N-2/N-5): a new crank key waits out the timelock like any other change that can touch a live game (the",
+        "crank moves prices within the per-second band, and a key the admin swapped in would carry on from the feed's last",
+        "price and source time, never from scratch). Pausing the crank (crank = the default key, which nobody can sign for)",
+        "applies at once: a leaked crank key is stopped immediately, the feeds go stale and live games are refunded.",
+        "Lowering the rake and turning VRF on apply now; raising the rake (RAKE_TIMELOCK_SECS), a new treasury and turning",
+        "VRF off wait out the timelock."
+      ],
       "discriminator": [
         29,
         158,
@@ -10178,6 +11859,24 @@
                   102,
                   105,
                   103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
                 ]
               }
             ]
@@ -10448,7 +12147,8 @@
     {
       "name": "vote",
       "docs": [
-        "Votes are weighted by the member's chest shares; one vote per member per proposal."
+        "Votes are weighted by the member's chest shares; one vote per member per proposal. Voting locks the voter's own",
+        "shares until the proposal's deadline (no vote can be cast after it), so one deposit can't vote twice."
       ],
       "discriminator": [
         227,
@@ -10532,6 +12232,32 @@
           }
         },
         {
+          "name": "vote_lock",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
+        },
+        {
           "name": "system_program",
           "address": "11111111111111111111111111111111"
         }
@@ -10547,7 +12273,8 @@
       "name": "withdraw_chest",
       "docs": [
         "Redeems `shares` of your chest shares for their pro-rata part of the chest, so war wins and",
-        "losses are shared by every member whatever order they leave in. Blocked while at war."
+        "losses are shared by every member whatever order they leave in. Blocked while at war, and for a member whose own",
+        "vote is still open (audit H-1: an open proposal no longer freezes anyone else's withdrawals)."
       ],
       "discriminator": [
         213,
@@ -10658,6 +12385,31 @@
         {
           "name": "token_program",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "vote_lock",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -10882,6 +12634,19 @@
       ]
     },
     {
+      "name": "Guard",
+      "discriminator": [
+        54,
+        187,
+        84,
+        137,
+        192,
+        15,
+        74,
+        248
+      ]
+    },
+    {
       "name": "Handle",
       "discriminator": [
         150,
@@ -11025,6 +12790,19 @@
       ]
     },
     {
+      "name": "SquadTerm",
+      "discriminator": [
+        160,
+        230,
+        78,
+        220,
+        41,
+        15,
+        193,
+        15
+      ]
+    },
+    {
       "name": "Stash",
       "discriminator": [
         154,
@@ -11064,6 +12842,19 @@
       ]
     },
     {
+      "name": "VoteLock",
+      "discriminator": [
+        83,
+        95,
+        46,
+        43,
+        238,
+        13,
+        207,
+        97
+      ]
+    },
+    {
       "name": "War",
       "discriminator": [
         54,
@@ -11078,6 +12869,58 @@
     }
   ],
   "events": [
+    {
+      "name": "AdminChanged",
+      "discriminator": [
+        232,
+        34,
+        31,
+        226,
+        62,
+        18,
+        19,
+        114
+      ]
+    },
+    {
+      "name": "ChangeApplied",
+      "discriminator": [
+        226,
+        1,
+        224,
+        100,
+        192,
+        110,
+        58,
+        24
+      ]
+    },
+    {
+      "name": "ChangeCancelled",
+      "discriminator": [
+        139,
+        179,
+        97,
+        81,
+        214,
+        21,
+        119,
+        93
+      ]
+    },
+    {
+      "name": "ChangeQueued",
+      "discriminator": [
+        232,
+        143,
+        80,
+        230,
+        125,
+        117,
+        169,
+        213
+      ]
+    },
     {
       "name": "DuelFinished",
       "discriminator": [
@@ -11552,9 +13395,155 @@
       "code": 6078,
       "name": "NoVol",
       "msg": "Predictions aren't open on that coin"
+    },
+    {
+      "code": 6079,
+      "name": "NotUpgradeAuthority",
+      "msg": "Only the program's upgrade authority can initialize it"
+    },
+    {
+      "code": 6080,
+      "name": "Timelocked",
+      "msg": "That admin change is still in its timelock"
+    },
+    {
+      "code": 6081,
+      "name": "QueueFull",
+      "msg": "The timelock queue is full; apply or cancel a pending change first"
+    },
+    {
+      "code": 6082,
+      "name": "NoChange",
+      "msg": "No pending change in that slot"
+    },
+    {
+      "code": 6083,
+      "name": "ChangePending",
+      "msg": "An admin change to this game's price feed or rake takes effect before the game could end; start it after the change"
+    },
+    {
+      "code": 6084,
+      "name": "DelayTooShort",
+      "msg": "The timelock must be at least two days"
+    },
+    {
+      "code": 6085,
+      "name": "BadTreasury",
+      "msg": "The treasury must be a USDC token account"
+    },
+    {
+      "code": 6086,
+      "name": "StaleSource",
+      "msg": "The price source time must move forward and be recent"
+    },
+    {
+      "code": 6087,
+      "name": "PriceJump",
+      "msg": "The price moved more than the crank may move it in one update"
+    },
+    {
+      "code": 6088,
+      "name": "PriceUncertain",
+      "msg": "The oracle price is not fully verified or its confidence band is too wide"
+    },
+    {
+      "code": 6089,
+      "name": "SharesLocked",
+      "msg": "Your shares are locked by a vote that is still open; release the vote once its proposal closes"
+    },
+    {
+      "code": 6090,
+      "name": "StakeTooSmall",
+      "msg": "Proposing needs at least 1% of the chest's shares (or the captain)"
+    },
+    {
+      "code": 6091,
+      "name": "NotProposer",
+      "msg": "Only the proposer or the captain can cancel a proposal"
+    },
+    {
+      "code": 6092,
+      "name": "ProposalOpen",
+      "msg": "That proposal is still open"
+    },
+    {
+      "code": 6093,
+      "name": "VoteReleased",
+      "msg": "That vote is already released"
+    },
+    {
+      "code": 6094,
+      "name": "NotSquadMember",
+      "msg": "Only that member can claim the captaincy for themselves"
+    },
+    {
+      "code": 6095,
+      "name": "NoMajority",
+      "msg": "Only a member holding over half of the chest's shares can claim the captaincy"
+    },
+    {
+      "code": 6096,
+      "name": "NotPendingAdmin",
+      "msg": "Only the pending admin can accept the admin role"
+    },
+    {
+      "code": 6097,
+      "name": "VolTooLow",
+      "msg": "A volatility of 0 (off) or at least the floor is required"
+    },
+    {
+      "code": 6098,
+      "name": "ExposureCap",
+      "msg": "This trade's maximum win is too large a share of the house vault"
+    },
+    {
+      "code": 6099,
+      "name": "NoProfile",
+      "msg": "A creator needs a Clashy profile to open a Royale"
+    },
+    {
+      "code": 6100,
+      "name": "CaptainTenure",
+      "msg": "A new captain can't declare or accept a war until their tenure has run"
+    },
+    {
+      "code": 6101,
+      "name": "WarNotice",
+      "msg": "A declared war can only be accepted after its notice period, so members can leave first"
+    },
+    {
+      "code": 6102,
+      "name": "CaptainChanged",
+      "msg": "The declaring squad changed captain after the war was declared"
+    },
+    {
+      "code": 6103,
+      "name": "SameControl",
+      "msg": "One wallet can't control both sides of a war"
+    },
+    {
+      "code": 6104,
+      "name": "NotScheduler",
+      "msg": "Only the crank's scheduled tick (signed by the rollup validator) can score a trade"
     }
   ],
   "types": [
+    {
+      "name": "AdminChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "old",
+            "type": "pubkey"
+          },
+          {
+            "name": "new",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
     {
       "name": "Board",
       "docs": [
@@ -11600,6 +13589,129 @@
                 24
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Change",
+      "docs": [
+        "A queued admin change. It can be applied by anyone once `eta` has passed, or cancelled by the admin before that."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "symbol",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "queued_at",
+            "type": "i64"
+          },
+          {
+            "name": "eta",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChangeApplied",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChangeCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChangeQueued",
+      "docs": [
+        "Audit H-3: every admin change that could touch a game is announced, then waits out the timelock."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "eta",
+            "type": "i64"
           }
         ]
       }
@@ -12456,6 +14568,69 @@
       }
     },
     {
+      "name": "Guard",
+      "docs": [
+        "The admin guard (seeds [GUARD_SEED]): the timelock queue and the two-step admin handover. A separate account so the",
+        "live Config keeps its layout."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "delay",
+            "docs": [
+              "Seconds a queued change waits (at least MIN_TIMELOCK_SECS; raising the rake waits RAKE_TIMELOCK_SECS)."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "pending_admin",
+            "docs": [
+              "Set by the admin, accepted by that key (for example a Squads multisig vault)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "changes",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "Change"
+                  }
+                },
+                8
+              ]
+            }
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          },
+          {
+            "name": "squad_rules_set",
+            "docs": [
+              "Audit N-1 (round 2): squad rules. Until `squad_rules_set` the defaults apply (DEFAULT_CAPTAIN_TENURE_SECS,",
+              "DEFAULT_WAR_NOTICE_SECS); the admin may set them once, then raise them at once or lower them through the timelock."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "captain_tenure_secs",
+            "type": "i64"
+          },
+          {
+            "name": "war_notice_secs",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
       "name": "Handle",
       "type": {
         "kind": "struct",
@@ -13023,6 +15198,41 @@
       }
     },
     {
+      "name": "SquadTerm",
+      "docs": [
+        "A squad's captaincy record (seeds [SQUAD_SEED, clan], audit N-1 round 2): written whenever the captaincy changes hands",
+        "by claim or transfer. A squad without one is still led by its founder, whose tenure runs from the founding."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "clan",
+            "type": "pubkey"
+          },
+          {
+            "name": "captain",
+            "type": "pubkey"
+          },
+          {
+            "name": "since",
+            "docs": [
+              "When `captain` took the role."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "rent_payer",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
       "name": "Stash",
       "docs": [
         "The savings jar: USDC in a vault only its owner can take out, with a goal and a record of where",
@@ -13349,6 +15559,42 @@
           {
             "name": "bump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VoteLock",
+      "docs": [
+        "A member's vote lock in one squad (seeds [VOTE_LOCK_SEED, clan, wallet]). Until `locked_until` that member's own",
+        "shares can't be withdrawn (so one deposit can't vote twice); nobody else's are affected (audit H-1)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "clan",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "locked_until",
+            "docs": [
+              "The latest voting deadline among this member's votes. Votes can't be cast after a deadline, so once it has passed",
+              "the member's shares can't be counted twice and are free to withdraw."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "rent_payer",
+            "type": "pubkey"
           }
         ]
       }
