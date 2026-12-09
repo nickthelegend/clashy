@@ -120,12 +120,10 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'search-top', radius: 22, title: 'The ones to beat.', body: 'Top players by points. Tap one to size them up.' },
   ],
   inbox: [
-    { target: 'inbox-streak', radius: 22, title: 'Keep the fire lit.', body: 'Save, invest or play once a day to grow your streak.' },
+    { target: 'inbox-streak', radius: 22, title: 'Keep the fire lit.', body: 'Save, invest or play once a day to grow your streak.',
+      alts: [{ target: 'inbox-signin', title: 'Sign in for your hits.', body: 'Replies, likes, challenges and votes land here.' }] },
     { target: 'inbox-list', radius: 16, title: 'Everything that needs you.', body: 'Replies, likes, squad challenges and votes, newest first.',
-      alts: [
-        { target: 'inbox-empty', title: 'All quiet for now.', body: 'Post a call or join a squad to get things going.' },
-        { target: 'inbox-signin', title: 'Sign in for your hits.', body: 'Replies, likes, challenges and votes land here.' },
-      ] },
+      alts: [{ target: 'inbox-empty', title: 'All quiet for now.', body: 'Post a call or join a squad to get things going.' }] },
     { target: 'inbox-cup', radius: 18, title: 'Chase the Cup.', body: "See where you stand in this week's race." },
   ],
   settings: [

@@ -86,7 +86,7 @@ export default function Chats() {
         {searching ? <View style={{ marginBottom: 12 }}><SearchBar value={q} onChange={setQ} placeholder="Search your messages" /></View> : null}
 
         {!me ? (
-          <><Rise i={1}><PublicArena /></Rise><TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="" action="Sign in" onAction={() => chain.wallet.login?.()} /></TourTarget></>
+          <><Rise i={1}><PublicArena /></Rise>{desk ? null : <TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="Message players and talk in your squad rooms." action="Sign in" primary onAction={() => chain.wallet.login?.()} /></TourTarget>}</>
         ) : (
           <>
             <Rise i={1}><TourTarget id="chats-squads"><SquadStrip me={me} /></TourTarget></Rise>
@@ -111,8 +111,8 @@ export default function Chats() {
         <View style={{ flex: 1, minWidth: 0 }}>
           {openPeer ? <DmThread key={open!} peer={openPeer} embedded /> : (
             <View style={{ flex: 1, justifyContent: 'center', padding: S.gutter, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
-              <Pending art={ART.emptyChats} title="Your messages" body=""
-                action={me ? 'New message' : 'Sign in'} onAction={() => (me ? setComposing(true) : chain.wallet.login?.())} />
+              {me ? <Pending art={ART.emptyChats} title="Your messages" body="" action="New message" onAction={() => setComposing(true)} />
+                : <TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="Message players and talk in your squad rooms." action="Sign in" primary onAction={() => chain.wallet.login?.()} /></TourTarget>}
             </View>
           )}
         </View>

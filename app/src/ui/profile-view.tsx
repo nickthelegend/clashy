@@ -531,7 +531,7 @@ export function ProfileSignedOut({ onSignIn, error, loading }: { onSignIn?: () =
       </View>
       <Txt v="title" style={{ ...FONT.display, fontSize: 30, marginTop: 14, lineHeight: 36 }}>Your track record</Txt>
       {loading ? <Bone w="100%" h={52} r={16} style={{ marginTop: 18 }} /> : error ? <ErrorLine msg={error} /> : (
-        <TourTarget id="you-signin" style={{ marginTop: 18 }}><Btn title="Sign in" onPress={onSignIn} h={52} /></TourTarget>
+        <TourTarget id="you-signin" style={{ marginTop: 18 }}><Btn title="Sign in" kind="white" onPress={onSignIn} h={52} /></TourTarget>
       )}
       <Row style={{ gap: 8, marginTop: 18 }}>
         {[['Net worth', ART.coinsPile], ['P&L line', ART.tileLine], ['Trophies', ART.winTrophy]].map(([t, a]) => (

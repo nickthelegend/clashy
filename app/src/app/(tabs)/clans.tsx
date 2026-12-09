@@ -260,7 +260,7 @@ function EmptySquads({ signedOut, onLogin, onCreate }: { signedOut: boolean; onL
   return (
     <View>
       <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: CARD }}>
-        <ClayLoop name="clubhouse" width="100%" height={210} cover />
+        <ClayLoop name="clubhouse" width="100%" height={210} blend />
         <View style={{ padding: 16, paddingTop: 12 }}>
           <Txt v="title" style={{ ...FONT.display, fontSize: 26, letterSpacing: -0.4, lineHeight: 30 }}>Join your first squad</Txt>
           {signedOut ? <Btn title="Sign in" kind="white" h={52} style={{ marginTop: 14 }} onPress={onLogin} /> : (
@@ -275,7 +275,7 @@ function EmptySquads({ signedOut, onLogin, onCreate }: { signedOut: boolean; onL
         <>
           <Group title="POPULAR" />
           {top.map((c) => (
-            <Pressable key={c.key.toBase58()} onPress={() => router.push('/squads/discover' as Href)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 14, backgroundColor: pressed ? '#1A1A21' : 'transparent' })}>
+            <Pressable key={c.key.toBase58()} onPress={() => router.push(`/squad/${c.key.toBase58()}` as Href)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 14, backgroundColor: pressed ? '#1A1A21' : 'transparent' })}>
               <Image source={crestSrc(c.crest)} style={{ width: 42, height: 42 }} contentFit="contain" />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt v="label" lines={1}>{c.name}</Txt>

@@ -72,7 +72,7 @@ export default function EditProfile() {
   // waits for the NFT list (chain) and the bio, link and privacy (social server), or that server's error
   useScreenTour('editprofile', !!me && (nfts.status === 'ready' || nfts.status === 'error') && (loaded || !!soc.error));
 
-  if (!me) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 60, paddingHorizontal: S.gutter }}><Pending art={ART.emptyProfile} title="Sign in to edit" body="" action="Sign in" onAction={() => chain.wallet.login?.()} /></View>;
+  if (!me) return <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 60, paddingHorizontal: S.gutter }}><Pending art={ART.emptyProfile} title="Sign in to edit" body="" action="Sign in" primary onAction={() => chain.wallet.login?.()} /></View>;
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>

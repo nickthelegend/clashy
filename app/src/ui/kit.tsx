@@ -374,12 +374,14 @@ const Float = ({ children }: { children: ReactNode }) => {
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return <Animated.View style={st}>{children}</Animated.View>;
 };
-export const Pending = ({ title, body, action, onAction, art }: { title: string; body: string; action?: string; onAction?: () => void; art?: number }) => (
+export const Pending = ({ title, body, action, onAction, art, primary }: { title: string; body: string; action?: string; onAction?: () => void; art?: number; primary?: boolean }) => (
   <Card style={{ alignItems: 'center', paddingVertical: 22, gap: 6 }}>
     {art ? <Float><Art src={art} size={92} /></Float> : <Swords size={26} color={C.dim} />}
     <Txt v="h2" style={{ textAlign: 'center' }}>{title}</Txt>
-    <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>{body}</Txt>
-    {action ? <Btn title={action} kind="ghost" h={38} onPress={onAction} style={{ marginTop: 6 }} /> : null}
+    {body ? <Txt v="small" style={{ textAlign: 'center', lineHeight: 18, maxWidth: 300 }}>{body}</Txt> : null}
+    {action ? primary
+      ? <Btn title={action} kind="white" h={48} onPress={onAction} style={{ marginTop: 10, alignSelf: 'stretch' }} />
+      : <Btn title={action} kind="ghost" h={38} onPress={onAction} style={{ marginTop: 6 }} /> : null}
   </Card>
 );
 export const ErrorLine = ({ msg, onRetry }: { msg: string; onRetry?: () => void }) => (

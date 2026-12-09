@@ -73,6 +73,7 @@ export default function Inbox() {
         <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <Txt v="title" style={{ flex: 1 }}>Inbox</Txt>
       </Row>
+      {!me ? <TourTarget id="inbox-signin"><Pending art={ART.bellArt} title="Sign in for your inbox" body="Replies and likes on your calls, squad votes, and your daily streak." action="Sign in" primary onAction={() => wallet.login?.()} /></TourTarget> : <>
       <TourTarget id="inbox-streak">
       <View style={{ borderRadius: 22, padding: 16, backgroundColor: '#F0468C' }}>
         <Row style={{ gap: 12 }}>
@@ -94,8 +95,7 @@ export default function Inbox() {
       {doneToday || streak > 0 ? <Txt v="small" style={{ marginTop: 8 }}>{doneToday ? 'Today counts' : 'Not yet today'}</Txt> : null}
 
       <Txt v="small" style={{ ...FONT.semi, fontSize: 11, letterSpacing: 0.8, marginTop: 20, marginBottom: 6 }}>New</Txt>
-      {!me ? <TourTarget id="inbox-signin"><Pending art={ART.bellArt} title="Sign in" body="" action="Sign in" onAction={() => wallet.login?.()} /></TourTarget>
-        : inbox.status === 'loading' ? <SkeletonRows n={4} /> : inbox.status === 'error' ? <Txt v="small">Inbox is offline right now.</Txt> : inbox.data.length === 0 ? (
+      {inbox.status === 'loading' ? <SkeletonRows n={4} /> : inbox.status === 'error' ? <Txt v="small">Inbox is offline right now.</Txt> : inbox.data.length === 0 ? (
           <TourTarget id="inbox-empty"><Pending art={ART.bellArt} title="All caught up" body="" /></TourTarget>
         ) : <TourTarget id="inbox-list">{inbox.data.map((it) => (
           <Row key={it.key} style={{ gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
@@ -107,6 +107,7 @@ export default function Inbox() {
             {it.action ? <Btn title={it.action.label} h={32} onPress={() => router.push(it.action!.to)} /> : null}
           </Row>
         ))}</TourTarget>}
+      </>}
       <TourTarget id="inbox-cup" style={{ marginTop: 16 }}>
       <Pressable onPress={() => router.push('/cup' as Href)} style={{ backgroundColor: C.s1, borderRadius: 18, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <Image source={ART.cupBig} style={{ width: 44, height: 44 }} contentFit="contain" />

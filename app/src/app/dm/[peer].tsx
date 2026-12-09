@@ -117,7 +117,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
       </View>
 
       {!me ? (
-        <View style={{ flex: 1, padding: S.gutter }}><Pending art={ART.emptyChats} title="Sign in to chat" body="" action="Sign in" onAction={() => chain.wallet.login?.()} /></View>
+        <View style={{ flex: 1, padding: S.gutter }}><Pending art={ART.emptyChats} title="Sign in to chat" body="" action="Sign in" primary onAction={() => chain.wallet.login?.()} /></View>
       ) : t.error && !t.data ? (
         <View style={{ flex: 1, padding: S.gutter }}><ErrorLine msg="Chats are offline right now." onRetry={t.reload} /></View>
       ) : t.loading && !t.data ? (

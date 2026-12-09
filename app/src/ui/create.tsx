@@ -39,7 +39,7 @@ function CallDrawer({ open, onClose, replyTo, share }: { open: boolean; onClose:
       {!me ? (
         <View style={{ alignItems: 'center', paddingVertical: 20 }}>
           <Txt v="body" style={{ textAlign: 'center' }}>Sign in to post calls.</Txt>
-          <Btn title="Sign in" style={{ marginTop: 12, alignSelf: 'stretch' }} onPress={() => chain.wallet.login?.()} />
+          <Btn title="Sign in" kind="white" style={{ marginTop: 12, alignSelf: 'stretch' }} onPress={() => chain.wallet.login?.()} />
         </View>
       ) : !p ? <Txt v="small">Loading…</Txt> : (
         <Composer key={share ? `${share.marketId}:${share.trade?.entry ?? ''}` : 'call'} chain={chain} me={p} replyTo={replyTo} start={share} onCancelReply={onClose} onPosted={onClose}
