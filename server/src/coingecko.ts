@@ -94,8 +94,10 @@ async function get<T>(api: 'rest' | 'onchain', path: string, ttl: (t: PlanConfig
       throw new GeckoLimit(until - Date.now(), label);
     }
     if (!response.ok) {
-      const hint = config.plan === 'public' ? 'The keyless public API refused it; set COINGECKO_API_KEY.' : `Check the server's ${config.plan === 'pro' ? 'Pro' : 'Demo'} key.`;
-      throw new HttpError(502, `${label} returned HTTP ${response.status}. ${hint}`);
+      // only a refusal points at the key: a 404 on a token minted minutes ago means CoinGecko hasn't indexed it yet
+      if (response.status === 404) throw new HttpError(404, `${label} has no record of it yet. Tokens launched minutes ago can take a while to appear.`);
+      const hint = response.status !== 401 && response.status !== 403 ? '' : config.plan === 'public' ? ' The keyless public API refused it; set COINGECKO_API_KEY.' : ` Check the server's ${config.plan === 'pro' ? 'Pro' : 'Demo'} key.`;
+      throw new HttpError(502, `${label} returned HTTP ${response.status}.${hint}`);
     }
     const value: T = await response.json().catch(() => { throw new HttpError(502, `${label} returned unreadable data.`); });
     for (const [k, entry] of cache) if (Date.now() - entry.until >= KEEP_MS) cache.delete(k);
@@ -292,7 +294,9 @@ export async function poolCheck(address: string): Promise<Check> {
   // CoinGecko's keyless API has no token info; GeckoTerminal's public API serves the same record.
   const path = network + '/tokens/' + p.mint + '/info';
   const [info, onchain] = await Promise.all([
-    get<{ data?: { attributes?: TokenInfo } }>('onchain', path, () => 600_000).then((j) => j.data?.attributes ?? null),
+    get<{ data?: { attributes?: TokenInfo } }>('onchain', path, () => 600_000).then((j) => j.data?.attributes ?? null)
+      // a token minted minutes ago may not be indexed yet: grade it on Solana's reading and the pool row (unreported → amber)
+      .catch((e: unknown) => { if (e instanceof HttpError && e.status === 404) return null; throw e; }),
     mintAuthorities(p.mint),
   ]);
   return gradePool({ pool: address, mint: p.mint, createdAt: p.createdAt, stats, info, onchain, source: config.onchainSource });
