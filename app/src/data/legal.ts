@@ -17,7 +17,7 @@ export type LegalKey = 'terms' | 'privacy' | 'responsible';
 // TODO(Nick): placeholder contact. Confirm hello@clashy.fun is a real inbox that someone reads before launch.
 export const CONTACT = 'hello@clashy.fun';
 export const DRAFT_NOTICE = 'Draft for the public beta — to be reviewed by a lawyer before any real-money play.';
-export const UPDATED = 'Nov 21, 2026';
+export const UPDATED = 'Dec 9, 2026';
 
 export const LEGAL_ORDER: LegalKey[] = ['terms', 'privacy', 'responsible'];
 export const isLegalKey = (s: unknown): s is LegalKey => typeof s === 'string' && (LEGAL_ORDER as string[]).includes(s);
@@ -101,10 +101,16 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
     lead: 'What Clashy keeps, where it lives and who else can see it. We keep only what the game needs to run.',
     sections: [
       {
-        h: 'Sign-in: Privy',
+        h: 'Sign-in on the web: Privy',
         body: [
           'Privy runs sign-in with your email or Google account and makes your Solana wallet. Privy keeps your login details and holds your wallet key. Clashy never sees the key.',
           "The app shows your sign-in email on your own wallet card. Our servers don't save your email: they only ask Privy which wallets belong to the person signed in. Privy's own privacy policy covers what Privy does.",
+        ],
+      },
+      {
+        h: 'Sign-in on Android: your own wallet',
+        body: [
+          'The Android app signs in with the wallet already on your phone (Seed Vault, Phantom or Solflare) through Mobile Wallet Adapter. Your wallet signs a one-time sign-in message; our relay checks that signature and remembers your wallet address for the session. Your keys never leave your wallet, and no email is involved.',
         ],
       },
       {
