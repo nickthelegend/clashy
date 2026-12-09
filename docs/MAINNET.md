@@ -1,6 +1,6 @@
 # Clashy on mainnet: what it runs on, what it costs, how to launch
 
-**Status (Nov 30, 2026): ready, not deployed; keys made, waiting for funding.** The hosted devnet stack already routes
+**Status (Dec 9, 2026): ready, not deployed; keys made, waiting for funding. The budget below is for the Dec 9 audit-fix build (`0473f65`), which devnet doesn't run yet either.** The hosted devnet stack already routes
 every game trade to its mainnet venue in simulation (`chain/evidence/venues-e2e-hosted-nov29.log`). Deploying is Nick's step ([NICK.md](NICK.md), step 3).
 
 ## What runs where (checked read-only on Nov 29: [proof/mainnet-checks.json](proof/mainnet-checks.json), 13/13 pass)
@@ -24,12 +24,12 @@ deploy tops up the sponsor and crank from it and can sweep what's left back to y
 
 | Line | SOL | USD | Refundable? | Source |
 |---|---|---|---|---|
-| Program data rent (1,767,536 bytes) | 8.9800 | $632 | Only by closing the program (`solana program close`) | `solana rent 1767581 -u mainnet-beta` |
+| Program data rent (the Dec 9 build `0473f65`: 1,974,488 bytes) | 10.0313 | $706 | Only by closing the program (`solana program close`) | (1,974,488 program bytes + 45-byte program-data header + 128-byte account overhead) × 5,080 lamports/byte (mainnet's rate on Dec 9: `solana rent 0` = 650,240 = 128 × 5,080) = 1,974,661 × 5,080 = 10,031,277,880 lamports; `solana rent 1974533 -u mainnet-beta` = 10.03127788 SOL. Was 8.98 SOL for the 1,767,536-byte Nov build |
 | Upload buffer | 0 extra | | The CLI fills a buffer, and the loader turns its lamports into the program data, so the peak is one program's rent | measured on devnet Nov 22; the fork dry run fits it |
 | Deploy and setup: 102 transactions, the setup accounts (config, 8 + 8 price feeds, 2 boards, keeper, desk, house and treasury token accounts, delegation deposits) and the keeper's 0.05 SOL | 0.21 | $15 | Mostly locked as rent | dry run: 0.258 SOL at the fork's rent rate (6,960 lamports/byte vs mainnet's 5,080), scaled to mainnet |
 | Sponsor float (the keeper's 0.05 SOL action escrow, then fees and rent for new players) | 0.50 | $35 | Spent | `CLASHY_SPONSOR_SOL` |
 | Crank float (price pushes, backup keeper) | 0.30 | $21 | Spent | `CLASHY_CRANK_SOL` |
-| **Fund the admin address with** | **10.3 SOL** ($725) | | The deploy refuses to start below this (rent + floats + 0.3 for fees); `CLASHY_SWEEP_TO` returns about 0.3 | `mainnet-deploy.sh` step 1 |
+| **Fund the admin address with** | **11.5 SOL** ($810) | | The deploy refuses to start below rent + sponsor and crank floats + 0.2 keeper float + 0.3 for fees: 10.031 + 0.5 + 0.3 + 0.2 + 0.3 = **11.33 SOL** for this build. 11.5 leaves about 0.17 SOL for the ~1,975 buffer-write transactions (about 0.01 SOL at 5,000 lamports each) and priority fees; `CLASHY_SWEEP_TO` returns what's left. Recompute if the program grows: every extra 1,000 bytes adds 0.00508 SOL | `mainnet-deploy.sh` step 1 (it reads the rent for the built .so) |
 | House bankroll for game trades | 100 USDC | $100 | Yes: `withdraw_house` (admin) | `CLASHY_HOUSE_USDC` |
 | Phoenix house trader: account rent at registration | 0.0382 SOL | $2.71 | Locked while the trader account exists | measured: a live Phoenix trader account is 5,360 bytes, 38,196,480 lamports (Nov 29) |
 | Phoenix collateral for the hedge | 100 USDC | $100 | Yes: `phoenix-trader.ts withdraw` | covers the default 250 USD per-hedge cap at a few x leverage; raise with volume |
