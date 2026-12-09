@@ -42,21 +42,18 @@ jobs:
           cache: npm
           cache-dependency-path: chain/package-lock.json
       - run: npm ci --legacy-peer-deps --no-audit --no-fund
-      - uses: dtolnay/rust-toolchain@stable
-      # the relay reads the program's IDL; anchor builds it (and the program) from this commit
-      - name: Install Agave and Anchor 0.32.1
-        run: |
-          curl -sSfL https://github.com/anza-xyz/agave/releases/download/v3.1.11/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C "$HOME"
-          echo "$HOME/solana-release/bin" >> "$GITHUB_PATH"
-          cargo install --git https://github.com/solana-foundation/anchor --tag v0.32.1 anchor-cli --locked
-      - run: anchor build
+      # The relay reads the program's IDL. This job needs no chain, so it uses the committed copy the app ships
+      # (app/src/chain/idl.json); the local-stack job builds the program and fails if that copy has drifted.
+      # tests/common.ts makes the throwaway local keys on first use, so no .keys/ setup is needed here.
+      - name: Committed IDL in place of anchor build output
+        run: mkdir -p target/idl && cp ../app/src/chain/idl.json target/idl/clashy.json
       - name: SIWS, quotas, budget (the PoC replay skips without a chain)
         run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
 
   local-stack:
     name: Attack and game suites on a local MagicBlock stack
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: chain
@@ -71,7 +68,20 @@ jobs:
           cache-dependency-path: chain/package-lock.json
       - run: npm ci --legacy-peer-deps --no-audit --no-fund
       - uses: dtolnay/rust-toolchain@stable
-      - name: Install Agave, Anchor 0.32.1 and MagicBlock's validator 1.1.1
+      # anchor-cli takes ~10 minutes to compile: build it once per version, then restore the binary
+      - name: Cache anchor-cli 0.32.1
+        id: anchor-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/anchor
+          key: anchor-cli-0.32.1-${{ runner.os }}
+      - if: steps.anchor-cache.outputs.cache-hit != 'true'
+        run: cargo install --git https://github.com/solana-foundation/anchor --tag v0.32.1 anchor-cli --locked
+      # the program's own build cache (chain/target), keyed on Cargo.lock and the toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: chain
+      - name: Install Agave and MagicBlock's validator 1.1.1
         run: |
           curl -sSfL https://github.com/anza-xyz/agave/releases/download/v3.1.11/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C "$HOME"
           echo "$HOME/solana-release/bin" >> "$GITHUB_PATH"
@@ -79,8 +89,28 @@ jobs:
           mkdir -p .localnet/agave-4.5.0-beta.0
           curl -sSfL https://github.com/anza-xyz/agave/releases/download/v4.5.0-beta.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C .localnet/agave-4.5.0-beta.0
           npm i -g @magicblock-labs/ephemeral-validator@1.1.1
-          cargo install --git https://github.com/solana-foundation/anchor --tag v0.32.1 anchor-cli --locked
       - run: anchor build
+      - name: The app's committed IDL matches this build (the relay-guards job and the app both use it)
+        run: |
+          node -e '
+            const { isDeepStrictEqual } = require("node:util");
+            const built = require("./target/idl/clashy.json"), app = require("../app/src/chain/idl.json");
+            if (!isDeepStrictEqual(built, app)) { console.error("app/src/chain/idl.json is stale: copy chain/target/idl/clashy.json over it"); process.exit(1); }
+            console.log(`IDL matches: ${built.instructions.length} instructions`);'
+      # Public account and program snapshots localnet.sh would otherwise fetch or not find:
+      # - vrf/GKE6d7….json: MagicBlock's local VRF test queue from their 0.14.10 package. The queue bundled with 1.1.1 is
+      #   full ("account data too small"), so cranked duels, perps and wars can't roll without this one.
+      # - programs/ComtrB2K….so: MagicBlock's committor program, byte-identical to devnet's on Dec 9 2026
+      #   (sha256 71203d45…), so the job doesn't depend on devnet for it.
+      - name: Local-stack fixtures (VRF queue, committor program)
+        run: mkdir -p .localnet && cp -R tests/fixtures/localnet/. .localnet/
+      # The xStocks snapshot (scripts/fork-stocks.ts: 12 MB, mostly the Whirlpool program) is read from public mainnet
+      # once and then restored from the cache, refreshed when the script changes.
+      - name: Cache the mainnet xStocks snapshot
+        uses: actions/cache@v6
+        with:
+          path: chain/.localnet/fork
+          key: fork-stocks-${{ hashFiles('chain/scripts/fork-stocks.ts') }}
       - name: Throwaway local keys (never used off this runner)
         run: |
           mkdir -p .keys
@@ -94,6 +124,10 @@ jobs:
       - run: npx tsx --test --test-concurrency=1 tests/trades.test.ts
       - run: npx tsx --test --test-concurrency=1 tests/perps.test.ts
       - run: npx tsx --test --test-concurrency=1 tests/magicblock.test.ts
+      # duels, squads, chests, proposals and wars end to end
+      - run: npx tsx --test --test-concurrency=1 tests/clashy.test.ts
+      # a live duel nobody finishes is voided after the grace and refunded in full (about three minutes)
+      - run: npx tsx --test --test-concurrency=1 tests/void.test.ts
       - name: Rollup and validator logs on failure
         if: failure()
         run: tail -n 200 .localnet/base.log .localnet/er.log .localnet/vrf-oracle.log || true
