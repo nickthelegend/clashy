@@ -1,0 +1,46 @@
+name: Live checks
+
+# Suites that talk to live networks: the Clashy program on Solana devnet (ClashyBot reads, crank freshness,
+# the clashy.fun share card) and the Phoenix + Pacifica market lists (venue router). They run every 6 hours,
+# on every push to main and on demand, so an outage of devnet, the crank or a venue API shows up here
+# without turning the deterministic CI red.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bot-devnet:
+    name: ClashyBot against the Clashy program on devnet (leaderboard, knockouts, crank prices < 120 s old)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bot
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
+  venue-routing:
+    name: Venue router + Phoenix hedge sizing (live Phoenix and Pacifica market lists)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - run: npx tsx --test tests/venues-route.test.ts tests/phoenix-hedge.test.ts
