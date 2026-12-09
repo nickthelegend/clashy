@@ -6,6 +6,8 @@
 // TODO(Nick): a lawyer reviews all three before any real-money play. Still missing for that review: the operator's
 // legal name and address, the governing law, and a minimum-age rule per country.
 
+import { GAMES } from '@/games/catalog';
+
 /** A paragraph, or a list of bullet points. */
 export type Block = string | string[];
 export type Section = { h: string; body: Block[] };
@@ -27,7 +29,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
     sections: [
       {
         h: 'What Clashy is',
-        body: ['Clashy is a game: 150+ trading games on live market prices, played with practice money. In the public beta, every game runs on practice money.'],
+        body: [`Clashy is a game: ${GAMES.length} trading games on live market prices, played with practice money. In the public beta, every game runs on practice money.`],
       },
       {
         h: 'You must be 18 or older',
@@ -51,7 +53,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
         body: [
           'The beta takes no deposits, pays no withdrawals or prizes, and has no real stakes. No game in the beta uses real money.',
           "Nobody from Clashy will ask you to send money or tokens. If someone does, it isn't us.",
-          'If real-money duels open later, they will come with their own terms, and you will have to accept those first.',
+          'If a mode with prizes opens later (such as a sponsored squad season, free to enter), it will come with its own rules, and you will have to accept those first.',
         ],
       },
       {
