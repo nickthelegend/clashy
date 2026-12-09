@@ -94,14 +94,19 @@ pub fn read_raw_at(account: &AccountInfo, expected: &Pubkey, now: i64, max_age: 
     Ok((price, ts))
 }
 
-/// Audit H-4: what the crank may write into a Clashy feed. The source time must not go backwards and must be recent,
-/// and the price may move at most MAX_PUSH_MOVE_BPS_PER_SEC per second since the last update (capped). A first push
-/// (price 0) is free; the admin bootstraps feeds before any game can read them.
+/// Audit H-4: what the crank may write into a Clashy feed. The source time must strictly move forward (so a feed holds
+/// at most one price per second of source time), be recent and at most MAX_PUSH_AHEAD_SECS ahead of the chain clock,
+/// and the price may move at most MAX_PUSH_MOVE_BPS_PER_SEC per second of *source time elapsed since the last update*
+/// (capped at MAX_PUSH_MOVE_BPS). Round 2 (N-2): the budget was per push with a 1 s floor, so 20 pushes at one source
+/// time moved a feed +21.8% in one transaction; now a repeat at the same time is refused and the budget only grows with
+/// the source clock, which can't run ahead of the chain clock. Over any stretch of chain time the feed can move at
+/// most the band times (that stretch + MAX_PUSH_AHEAD_SECS + the gap before it), whoever holds the crank key.
+/// A first push (price 0) is free; the admin bootstraps feeds before any game can read them.
 pub fn check_push(last_price: u64, last_ts: i64, price: u64, source_ts: i64, now: i64) -> Result<()> {
     require!(price > 0, ClashyError::PriceZero);
-    require!(source_ts >= last_ts && source_ts <= now + 2 && now - source_ts <= MAX_PUSH_AGE, ClashyError::StaleSource);
+    require!(source_ts > last_ts && source_ts <= now + MAX_PUSH_AHEAD_SECS && now - source_ts <= MAX_PUSH_AGE, ClashyError::StaleSource);
     if last_price > 0 {
-        let secs = (source_ts - last_ts).max(1) as u64;
+        let secs = (source_ts - last_ts) as u64; // >= 1: strictly after the last source time
         let allowed = (MAX_PUSH_MOVE_BPS_PER_SEC.saturating_mul(secs)).min(MAX_PUSH_MOVE_BPS) as u128;
         let moved = (price as i128 - last_price as i128).unsigned_abs();
         require!(moved * 10_000 <= allowed * last_price as u128, ClashyError::PriceJump);
@@ -145,11 +150,49 @@ mod tests {
         // capped at 10% however long the feed was quiet
         assert!(check_push(100_000_000, now - 3_600, 110_000_000, now, now).is_ok());
         assert!(check_push(100_000_000, now - 3_600, 111_000_000, now, now).is_err());
-        // source time can't go back, can't be old, can't be in the future
+        // source time can't go back, can't repeat, can't be old, can't be in the future
         assert!(check_push(100_000_000, now, 100_000_000, now - 1, now).is_err());
+        assert!(check_push(100_000_000, now, 100_000_001, now, now).is_err(), "a second price at the same source time");
         assert!(check_push(100_000_000, now - 20, 100_000_000, now - 11, now).is_err());
         assert!(check_push(100_000_000, now, 100_000_000, now + 3, now).is_err());
         assert!(check_push(100_000_000, now, 0, now, now).is_err());
+    }
+
+    /// Round 2 (N-2): the judge's bypass was 20 pushes of +0.99% at one source time (+21.8%). Replayed against the
+    /// rule: only the first lands; and however a crank splits pushes over a stretch of chain time, the feed moves at most
+    /// the band times that stretch (plus the 2 s it may stamp ahead).
+    #[test]
+    fn repeated_pushes_share_one_budget() {
+        let now = 1_000_000;
+        let (mut p, mut ts) = (1_511_390_000u64, now - 1);
+        let start = p;
+        let mut landed = 0;
+        for _ in 0..20 {
+            let next = p * 10_099 / 10_000;
+            if check_push(p, ts, next, now, now).is_ok() {
+                p = next;
+                ts = now;
+                landed += 1;
+            }
+        }
+        assert_eq!(landed, 1, "only one push per source second");
+        assert!(p * 10_000 <= start * 10_100);
+        // greedy crank: every allowed push as high as allowed, one per source second, for 30 s of chain time
+        let (mut p, mut ts) = (100_000_000u64, now - 1);
+        for t in 0..30i64 {
+            let clock = now + t;
+            for ahead in 0..=MAX_PUSH_AHEAD_SECS {
+                let src = clock + ahead;
+                let up = p + p * MAX_PUSH_MOVE_BPS_PER_SEC * (src - ts).max(0) as u64 / 10_000;
+                if check_push(p, ts, up, src, clock).is_ok() {
+                    p = up;
+                    ts = src;
+                }
+            }
+        }
+        // at most 1%/s compounded over 30 s + 2 s ahead + the 1 s gap before: 33 s
+        let cap = (1.01f64).powi(33) * 100_000_000.0;
+        assert!((p as f64) <= cap + 1.0, "moved to {p}, cap {cap}");
     }
 
     #[test]

@@ -69,9 +69,13 @@ pub const BELL_WINDOW_SECS: i64 = 5;
 /// An oracle price whose confidence band is wider than this (in bps of the price) is refused.
 pub const MAX_CONF_BPS: u64 = 100;
 
-/// Audit H-4: what the crank may do to a Clashy feed. Its source time must move forward and be at most this old,
+/// Audit H-4: what the crank may do to a Clashy feed. Its source time must strictly move forward (one price per feed per
+/// second), be at most this old and at most MAX_PUSH_AHEAD_SECS ahead of the chain clock,
 pub const MAX_PUSH_AGE: i64 = 10;
-/// and the price may move at most this much per second since the last update (in bps), capped at MAX_PUSH_MOVE_BPS.
+pub const MAX_PUSH_AHEAD_SECS: i64 = 2;
+/// and the price may move at most this much per second of source time since the last update (in bps), capped at
+/// MAX_PUSH_MOVE_BPS. The band is per second of elapsed source time, never per push: N pushes inside one second share
+/// one second's budget (round 2 found +21.8% from 20 pushes at the same source time).
 pub const MAX_PUSH_MOVE_BPS_PER_SEC: u64 = 100;
 pub const MAX_PUSH_MOVE_BPS: u64 = 1_000;
 
@@ -100,8 +104,20 @@ pub const MAX_VOTE_SECS: i64 = 3 * 86_400;
 pub const VOTE_LOCK_SEED: &[u8] = b"vlock";
 /// Proposing needs at least this share of the chest (in bps of all shares), unless you are the captain.
 pub const MIN_PROPOSE_BPS: u64 = 100;
-/// Audit M-3: a declared war must be accepted within this; after it anyone can cancel it and the stake returns.
+/// Audit M-3: a declared war must be accepted within this (after its notice); after it anyone can cancel it.
 pub const WAR_ACCEPT_SECS: i64 = 86_400;
+/// Audit N-1 (round 2): a squad's captaincy record ([SQUAD_SEED, clan]: who is captain and since when).
+pub const SQUAD_SEED: &[u8] = b"squad";
+/// Audit N-1: a captain who took the role by claim or transfer can't declare or accept a war for this long (members see
+/// the new captain and can withdraw first). The admin may set other values once at setup (set_squad_rules); lowering
+/// them later waits out the timelock.
+pub const DEFAULT_CAPTAIN_TENURE_SECS: i64 = 3 * 86_400;
+/// Audit N-1: a declared war can be accepted only this long after it was declared. Until it is accepted nothing is
+/// staked and nobody's withdrawals are frozen, so members of both squads can leave first.
+pub const DEFAULT_WAR_NOTICE_SECS: i64 = 86_400;
+/// Upper bounds for set_squad_rules.
+pub const MAX_CAPTAIN_TENURE_SECS: i64 = 30 * 86_400;
+pub const MAX_WAR_NOTICE_SECS: i64 = 7 * 86_400;
 pub const MIN_WAR_SECS: i64 = 60;
 pub const MAX_WAR_SECS: i64 = 14 * 86_400;
 

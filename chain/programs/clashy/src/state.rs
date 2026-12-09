@@ -564,6 +564,10 @@ pub mod change_kind {
     pub const DELAY: u8 = 7;
     /// `value` = the desk's new (higher) edge in bps.
     pub const EDGE: u8 = 8;
+    /// `key` = the new crank key (audit N-2/N-5, round 2: a crank swap waits out the timelock; pausing it is immediate).
+    pub const CRANK: u8 = 9;
+    /// `value` = (captain tenure secs << 32) | war notice secs, lowered (audit N-1, round 2).
+    pub const SQUAD_RULES: u8 = 10;
 }
 
 /// A queued admin change. It can be applied by anyone once `eta` has passed, or cancelled by the admin before that.
@@ -590,6 +594,35 @@ pub struct Guard {
     pub pending_admin: Pubkey,
     pub changes: [Change; MAX_CHANGES],
     pub seq: u64,
+    /// Audit N-1 (round 2): squad rules. Until `squad_rules_set` the defaults apply (DEFAULT_CAPTAIN_TENURE_SECS,
+    /// DEFAULT_WAR_NOTICE_SECS); the admin may set them once, then raise them at once or lower them through the timelock.
+    pub squad_rules_set: bool,
+    pub captain_tenure_secs: i64,
+    pub war_notice_secs: i64,
+}
+
+impl Guard {
+    /// (captain tenure, war notice) in seconds.
+    pub fn squad_rules(&self) -> (i64, i64) {
+        if self.squad_rules_set {
+            (self.captain_tenure_secs, self.war_notice_secs)
+        } else {
+            (DEFAULT_CAPTAIN_TENURE_SECS, DEFAULT_WAR_NOTICE_SECS)
+        }
+    }
+}
+
+/// A squad's captaincy record (seeds [SQUAD_SEED, clan], audit N-1 round 2): written whenever the captaincy changes hands
+/// by claim or transfer. A squad without one is still led by its founder, whose tenure runs from the founding.
+#[account]
+#[derive(InitSpace)]
+pub struct SquadTerm {
+    pub clan: Pubkey,
+    pub captain: Pubkey,
+    /// When `captain` took the role.
+    pub since: i64,
+    pub bump: u8,
+    pub rent_payer: Pubkey,
 }
 
 /// A member's vote lock in one squad (seeds [VOTE_LOCK_SEED, clan, wallet]). Until `locked_until` that member's own

@@ -204,4 +204,15 @@ pub enum ClashyError {
     ExposureCap,
     #[msg("A creator needs a Clashy profile to open a Royale")]
     NoProfile,
+    // ---- Dec 9 round-2 fixes (appended)
+    #[msg("A new captain can't declare or accept a war until their tenure has run")]
+    CaptainTenure,
+    #[msg("A declared war can only be accepted after its notice period, so members can leave first")]
+    WarNotice,
+    #[msg("The declaring squad changed captain after the war was declared")]
+    CaptainChanged,
+    #[msg("One wallet can't control both sides of a war")]
+    SameControl,
+    #[msg("Only the crank's scheduled tick (signed by the rollup validator) can score a trade")]
+    NotScheduler,
 }

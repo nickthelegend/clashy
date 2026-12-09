@@ -358,10 +358,12 @@ fn perp_knocked_out(t: &GameTrade, price: u64) -> bool {
     t.kind == trade_kind::PERP && math::pnl_bps(t.entry_price, price, t.side, t.lev) <= -BPS
 }
 
-/// What a crank tick does to a live trade (audit C-1). The exit is bound to the bell: the first tick at or after the bell
-/// with a fresh price scores it, at that price. A tick only ever reads the price at the moment MagicBlock's scheduler runs
-/// it, so nobody can choose a later, better tick. If no tick could price it within BELL_WINDOW_SECS of the bell, it is
-/// voided (full refund) instead of being scored late. Before the bell a tick only enforces knockouts.
+/// What a crank tick does to a live trade (audit C-1). The exit is bound to the bell: the first scheduled tick at or
+/// after the bell that reads a fresh price *published at or after the bell* scores it, at that price. Round 2 (N-3):
+/// tick_trade only runs as MagicBlock's scheduled crank (signed by the scheduler's crank-signer PDA), so the player can neither call
+/// it at a moment of their choosing nor score at a price from before the bell. If no tick could price it within
+/// BELL_WINDOW_SECS of the bell, it is voided (full refund) instead of being scored late. Before the bell a tick only
+/// enforces knockouts.
 #[derive(PartialEq, Debug)]
 enum TickOutcome {
     Wait,
@@ -370,11 +372,11 @@ enum TickOutcome {
     Void,
 }
 
-fn trade_tick_outcome(t: &GameTrade, price: Option<u64>, now: i64) -> TickOutcome {
+fn trade_tick_outcome(t: &GameTrade, price: Option<(u64, i64)>, now: i64) -> TickOutcome {
     let bell = t.start_ts + t.len_secs as i64;
     match price {
-        Some(p) if perp_knocked_out(t, p) && now <= bell + BELL_WINDOW_SECS => TickOutcome::KnockOut,
-        Some(_) if now >= bell && now <= bell + BELL_WINDOW_SECS => TickOutcome::Bell,
+        Some((p, _)) if perp_knocked_out(t, p) && now <= bell + BELL_WINDOW_SECS => TickOutcome::KnockOut,
+        Some((_, published)) if now >= bell && now <= bell + BELL_WINDOW_SECS && published >= bell => TickOutcome::Bell,
         _ if now > bell + BELL_WINDOW_SECS => TickOutcome::Void,
         _ => TickOutcome::Wait,
     }
@@ -425,6 +427,113 @@ fn queue_change(guard: &mut Guard, kind: u8, index: u8, key: Pubkey, value: u64,
     guard.seq += 1;
     emit!(ChangeQueued { slot: slot as u8, kind, index, key, value, eta });
     Ok(())
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum CrankStep {
+    Keep,
+    PauseNow,
+    Queue,
+}
+
+/// Round 2 (H-4): what update_config does with a crank key. Unchanged: nothing. The default key (nobody can sign for
+/// it): a pause, at once. Any other key waits out the timelock; never the incoming admin.
+fn crank_step(current: Pubkey, next: Pubkey, pending_admin: Pubkey) -> Result<CrankStep> {
+    if next == current {
+        return Ok(CrankStep::Keep);
+    }
+    if next == Pubkey::default() {
+        return Ok(CrankStep::PauseNow);
+    }
+    require_keys_neq!(next, pending_admin, ClashyError::CrankIsAdmin);
+    Ok(CrankStep::Queue)
+}
+
+/// Applies one due admin change (apply_change, and accept_war for a due rake change).
+fn apply_one(c: &Change, cfg: &mut Config, guard: &mut Guard, desk: Option<&mut Desk>, treasury: Option<(Pubkey, Pubkey)>) -> Result<()> {
+    let i = c.index as usize;
+    match c.kind {
+        change_kind::COIN_FEED => {
+            require!(i < cfg.coin_count as usize, ClashyError::BadCoin);
+            cfg.coins[i] = Coin { feed: c.key, symbol: c.symbol };
+        }
+        change_kind::MARKET_FEED => {
+            let d = desk.ok_or(ClashyError::NoChange)?;
+            require!(i < d.market_count as usize, ClashyError::BadCoin);
+            d.markets[i] = c.key;
+            d.vol_bps[i] = c.value as u32;
+        }
+        change_kind::EDGE => desk.ok_or(ClashyError::NoChange)?.edge_bps = c.value as u16,
+        change_kind::VALIDATOR => cfg.er_validator = c.key,
+        change_kind::RAKE => cfg.rake_bps = c.value as u16,
+        change_kind::TREASURY => {
+            let (key, mint) = treasury.ok_or(ClashyError::BadTreasury)?;
+            require_keys_eq!(key, c.key, ClashyError::BadTreasury);
+            require_keys_eq!(mint, cfg.usdc_mint, ClashyError::BadTreasury);
+            cfg.treasury = c.key;
+        }
+        change_kind::VRF_OFF => cfg.vrf_required = false,
+        change_kind::DELAY => guard.delay = c.value as i64,
+        change_kind::CRANK => {
+            require_keys_neq!(c.key, cfg.authority, ClashyError::CrankIsAdmin);
+            cfg.crank = c.key;
+        }
+        change_kind::SQUAD_RULES => {
+            guard.squad_rules_set = true;
+            guard.captain_tenure_secs = (c.value >> 32) as i64;
+            guard.war_notice_secs = (c.value & 0xffff_ffff) as i64;
+        }
+        _ => return err!(ClashyError::NoChange),
+    }
+    Ok(())
+}
+
+/// Round 2 (N-6): applies every due change that needs only the config and the guard (rake, validator, VRF-off, delay,
+/// crank, squad rules), so a due change never blocks a start until someone applies it. Returns how many it applied.
+fn apply_due(cfg: &mut Config, guard: &mut Guard, now: i64) -> Result<u8> {
+    let mut n = 0;
+    for slot in 0..MAX_CHANGES {
+        let c = guard.changes[slot];
+        let simple = matches!(c.kind, change_kind::RAKE | change_kind::VALIDATOR | change_kind::VRF_OFF | change_kind::DELAY | change_kind::CRANK | change_kind::SQUAD_RULES);
+        if simple && now >= c.eta {
+            apply_one(&c, cfg, guard, None, None)?;
+            guard.changes[slot] = Change::default();
+            emit!(ChangeApplied { slot: slot as u8, kind: c.kind, index: c.index, key: c.key, value: c.value });
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+/// Round 2 (N-1): when the squad's current captain took the role. A squad with no captaincy record is led by its founder
+/// (or a captain from before the upgrade): tenure counts from the founding, so it has run.
+fn captain_since(term: &AccountInfo, clan: &Clan) -> Result<i64> {
+    if term.owner != &crate::ID || term.data_is_empty() {
+        return Ok(0);
+    }
+    let t = SquadTerm::try_deserialize(&mut &term.try_borrow_data()?[..])?;
+    // every change of captain writes the record, so a record naming someone else can't happen; refuse if it does
+    require_keys_eq!(t.captain, clan.captain, ClashyError::CaptainChanged);
+    Ok(t.since)
+}
+
+/// Shares a wallet holds in another squad (its Member account there may not exist).
+fn shares_in(info: &AccountInfo) -> Result<u64> {
+    if info.owner != &crate::ID || info.data_is_empty() {
+        return Ok(0);
+    }
+    Ok(Member::try_deserialize(&mut &info.try_borrow_data()?[..])?.shares)
+}
+
+/// Writes the captaincy record when the captaincy changes hands (claim or transfer).
+fn record_captain(term: &mut SquadTerm, clan: Pubkey, captain: Pubkey, now: i64, bump: u8, payer: Pubkey) {
+    if term.clan == Pubkey::default() {
+        term.clan = clan;
+        term.bump = bump;
+        term.rent_payer = payer;
+    }
+    term.captain = captain;
+    term.since = now;
 }
 
 /// Reads a member's vote lock (an account that may not exist yet): the time until which their shares are locked.
@@ -804,6 +913,7 @@ pub mod clashy {
         g.delay = delay;
         g.pending_admin = Pubkey::default();
         g.changes = [Change::default(); MAX_CHANGES];
+        g.squad_rules_set = false; // the defaults apply until the admin sets them (set_squad_rules)
         Ok(())
     }
 
@@ -821,44 +931,39 @@ pub mod clashy {
     }
 
     /// Anyone, once a queued change's timelock is over: applies it. `desk` is needed for desk changes and `treasury`
-    /// (the new treasury's USDC account) for a treasury change.
+    /// (the new treasury's USDC account) for a treasury change. The crank and the watchdog call this for every due
+    /// change (round 2, N-6), and accept_war applies a due rake change itself, so nothing waits on a person.
     pub fn apply_change(ctx: Context<ApplyChange>, slot: u8) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         let c = *ctx.accounts.guard.changes.get(slot as usize).ok_or(ClashyError::NoChange)?;
         require!(c.kind != change_kind::NONE, ClashyError::NoChange);
         require!(now >= c.eta, ClashyError::Timelocked);
-        let i = c.index as usize;
-        match c.kind {
-            change_kind::COIN_FEED => {
-                let cfg = &mut ctx.accounts.config;
-                require!(i < cfg.coin_count as usize, ClashyError::BadCoin);
-                cfg.coins[i] = Coin { feed: c.key, symbol: c.symbol };
-            }
-            change_kind::MARKET_FEED => {
-                let d = ctx.accounts.desk.as_mut().ok_or(ClashyError::NoChange)?;
-                require!(i < d.market_count as usize, ClashyError::BadCoin);
-                d.markets[i] = c.key;
-                d.vol_bps[i] = c.value as u32;
-            }
-            change_kind::EDGE => {
-                let d = ctx.accounts.desk.as_mut().ok_or(ClashyError::NoChange)?;
-                d.edge_bps = c.value as u16;
-            }
-            change_kind::VALIDATOR => ctx.accounts.config.er_validator = c.key,
-            change_kind::RAKE => ctx.accounts.config.rake_bps = c.value as u16,
-            change_kind::TREASURY => {
-                let t = ctx.accounts.treasury.as_ref().ok_or(ClashyError::BadTreasury)?;
-                require_keys_eq!(t.key(), c.key, ClashyError::BadTreasury);
-                require_keys_eq!(t.mint, ctx.accounts.config.usdc_mint, ClashyError::BadTreasury);
-                ctx.accounts.config.treasury = c.key;
-            }
-            change_kind::VRF_OFF => ctx.accounts.config.vrf_required = false,
-            change_kind::DELAY => ctx.accounts.guard.delay = c.value as i64,
-            _ => return err!(ClashyError::NoChange),
-        }
-        ctx.accounts.guard.changes[slot as usize] = Change::default();
+        let treasury = ctx.accounts.treasury.as_ref().map(|t| (t.key(), t.mint));
+        let a = &mut *ctx.accounts;
+        apply_one(&c, &mut a.config, &mut a.guard, a.desk.as_deref_mut().map(|d| &mut **d), treasury)?;
+        a.guard.changes[slot as usize] = Change::default();
         emit!(ChangeApplied { slot, kind: c.kind, index: c.index, key: c.key, value: c.value });
         Ok(())
+    }
+
+    /// Admin: the squad rules (audit N-1, round 2): how long a new captain waits before they can declare or accept a war,
+    /// and how long a declared war waits before it can be accepted. The first call sets them (setup); after that raising
+    /// applies now and lowering waits out the timelock.
+    pub fn set_squad_rules(ctx: Context<AdminGuarded>, captain_tenure_secs: i64, war_notice_secs: i64) -> Result<()> {
+        require!((0..=MAX_CAPTAIN_TENURE_SECS).contains(&captain_tenure_secs), ClashyError::BadWarLength);
+        require!((0..=MAX_WAR_NOTICE_SECS).contains(&war_notice_secs), ClashyError::BadWarLength);
+        let now = Clock::get()?.unix_timestamp;
+        let g = &mut ctx.accounts.guard;
+        let (tenure, notice) = g.squad_rules();
+        if !g.squad_rules_set || (captain_tenure_secs >= tenure && war_notice_secs >= notice) {
+            g.squad_rules_set = true;
+            g.captain_tenure_secs = captain_tenure_secs;
+            g.war_notice_secs = war_notice_secs;
+            Ok(())
+        } else {
+            let packed = ((captain_tenure_secs as u64) << 32) | war_notice_secs as u64;
+            queue_change(g, change_kind::SQUAD_RULES, 0, Pubkey::default(), packed, [0; 8], 0, now)
+        }
     }
 
     /// Admin: drops a queued change before it applies.
@@ -910,14 +1015,22 @@ pub mod clashy {
         Ok(())
     }
 
-    /// The crank key rotates now (a leaked crank key must be replaceable at once). Lowering the rake and turning VRF on
-    /// apply now; raising the rake (RAKE_TIMELOCK_SECS), a new treasury and turning VRF off wait out the timelock.
+    /// Round 2 (N-2/N-5): a new crank key waits out the timelock like any other change that can touch a live game (the
+    /// crank moves prices within the per-second band, and a key the admin swapped in would carry on from the feed's last
+    /// price and source time, never from scratch). Pausing the crank (crank = the default key, which nobody can sign for)
+    /// applies at once: a leaked crank key is stopped immediately, the feeds go stale and live games are refunded.
+    /// Lowering the rake and turning VRF on apply now; raising the rake (RAKE_TIMELOCK_SECS), a new treasury and turning
+    /// VRF off wait out the timelock.
     pub fn update_config(ctx: Context<AdminGuarded>, rake_bps: u16, vrf_required: bool, crank: Pubkey, treasury: Pubkey) -> Result<()> {
         require!(rake_bps <= MAX_RAKE_BPS, ClashyError::RakeTooHigh);
         require_keys_neq!(crank, ctx.accounts.authority.key(), ClashyError::CrankIsAdmin);
         let now = Clock::get()?.unix_timestamp;
         let (g, c) = (&mut ctx.accounts.guard, &mut ctx.accounts.config);
-        c.crank = crank;
+        match crank_step(c.crank, crank, g.pending_admin)? {
+            CrankStep::Keep => {}
+            CrankStep::PauseNow => c.crank = crank,
+            CrankStep::Queue => queue_change(g, change_kind::CRANK, 0, crank, 0, [0; 8], 0, now)?,
+        }
         if rake_bps <= c.rake_bps {
             c.rake_bps = rake_bps;
         } else {
@@ -1824,12 +1937,14 @@ pub mod clashy {
             AccountMeta::new(a.trade.key(), false),
             AccountMeta::new_readonly(a.price.key(), false),
             AccountMeta::new(a.magic_fee_vault.key(), false),
+            // round 2 (N-3): the scheduler signs every scheduled tick with the keeper's crank-signer PDA; a player can't
+            AccountMeta::new_readonly(a.crank_signer.key(), true),
             AccountMeta::new_readonly(a.magic_program.key(), false),
             AccountMeta::new(a.magic_context.key(), false),
         ];
         let infos = vec![
             a.keeper.to_account_info(), a.config.to_account_info(), a.desk.to_account_info(), a.trade.to_account_info(), a.price.to_account_info(),
-            a.magic_fee_vault.to_account_info(), a.magic_program.to_account_info(), a.magic_context.to_account_info(),
+            a.magic_fee_vault.to_account_info(), a.crank_signer.to_account_info(), a.magic_program.to_account_info(), a.magic_context.to_account_info(),
         ];
         schedule_task(&a.keeper, a.magic_program.to_account_info(), a.trade.key(), metas, infos, crate::instruction::TickTrade {}, iterations)
     }
@@ -1864,10 +1979,12 @@ pub mod clashy {
         Ok(())
     }
 
-    /// Rollup, run every second by the MagicBlock crank start_trade scheduled (anyone may call it, but it reads the price
-    /// at the moment it runs and acts only as trade_tick_outcome says): a knockout, the bell, or a void when no tick
-    /// could price the bell within BELL_WINDOW_SECS. A finished trade goes home signed by the keeper with the settle
-    /// Magic Action.
+    /// Rollup, run every second by the MagicBlock crank start_trade scheduled, and only by it (round 2, N-3): the rollup
+    /// scheduler invokes every scheduled tick signed by its crank-signer PDA for the keeper (a PDA of MagicBlock's crank
+    /// program that only the scheduler can sign for), so `crank_signer` must sign; a player's own tick_trade at a
+    /// moment they chose is refused. It acts only as trade_tick_outcome says: a knockout, the bell (at a price published
+    /// at or after the bell), or a void when no tick could price the bell within BELL_WINDOW_SECS. A finished trade goes
+    /// home signed by the keeper with the settle Magic Action.
     pub fn tick_trade(ctx: Context<TickTrade>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         if ctx.accounts.trade.status != trade_status::LIVE {
@@ -1875,16 +1992,16 @@ pub mod clashy {
         }
         let key = ctx.accounts.trade.key();
         let feed = ctx.accounts.desk.markets[ctx.accounts.trade.market as usize];
-        let price = price::read_raw(&ctx.accounts.price.to_account_info(), &feed, now, MAX_TRADE_PRICE_AGE).ok();
+        let price = price::read_raw_at(&ctx.accounts.price.to_account_info(), &feed, now, MAX_TRADE_PRICE_AGE).ok();
         let edge = ctx.accounts.desk.edge_bps;
         ctx.accounts.keeper.ticks += 1;
         {
             let t = &mut ctx.accounts.trade;
             match (trade_tick_outcome(t, price, now), price) {
-                (TickOutcome::KnockOut | TickOutcome::Bell, Some(p)) => finish_trade(t, key, p, now, edge),
+                (TickOutcome::KnockOut | TickOutcome::Bell, Some((p, _))) => finish_trade(t, key, p, now, edge),
                 (TickOutcome::Void, _) => void_trade_now(t, key, now),
                 _ => {
-                    if let Some(p) = price {
+                    if let Some((p, _)) = price {
                         t.exit_price = p; // the latest tick's price, for the live chart
                     }
                     return Ok(());
@@ -2225,18 +2342,25 @@ pub mod clashy {
         Ok(())
     }
 
-    /// The captain hands the role to another member (audit M-3: a captain could never leave or hand over).
+    /// The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new
+    /// captain's tenure starts now (round 2, N-1): no war for them until it has run.
     pub fn transfer_captain(ctx: Context<SetCaptain>) -> Result<()> {
         require_keys_eq!(ctx.accounts.signer.key(), ctx.accounts.clan.captain, ClashyError::NotCaptain);
-        ctx.accounts.clan.captain = ctx.accounts.new_captain.wallet;
+        let (clan, who, payer, now) = (ctx.accounts.clan.key(), ctx.accounts.new_captain.wallet, ctx.accounts.payer.key(), Clock::get()?.unix_timestamp);
+        record_captain(&mut ctx.accounts.term, clan, who, now, ctx.bumps.term, payer);
+        ctx.accounts.clan.captain = who;
         Ok(())
     }
 
     /// A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad).
+    /// Round 2 (N-1): the claim is recorded, and the new captain can't declare or accept a war until their tenure has run,
+    /// so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw.
     pub fn claim_captain(ctx: Context<SetCaptain>) -> Result<()> {
         require_keys_eq!(ctx.accounts.signer.key(), ctx.accounts.new_captain.wallet, ClashyError::NotSquadMember);
         require!((ctx.accounts.new_captain.shares as u128) * 2 > ctx.accounts.clan.shares as u128, ClashyError::NoMajority);
-        ctx.accounts.clan.captain = ctx.accounts.new_captain.wallet;
+        let (clan, who, payer, now) = (ctx.accounts.clan.key(), ctx.accounts.new_captain.wallet, ctx.accounts.payer.key(), Clock::get()?.unix_timestamp);
+        record_captain(&mut ctx.accounts.term, clan, who, now, ctx.bumps.term, payer);
+        ctx.accounts.clan.captain = who;
         Ok(())
     }
 
@@ -2266,20 +2390,24 @@ pub mod clashy {
 
     // ------------------------------------------------------------------ clan war
 
+    /// Round 2 (N-1): declaring stakes nothing yet. The captain must have held the role for the squad's tenure and hold
+    /// most of the chest; the war can be accepted only after the notice period, and until it is accepted both squads'
+    /// members can withdraw. Both stakes move into the war vault at acceptance.
     pub fn declare_war(ctx: Context<DeclareWar>, nonce: u64, stake: u64, duration: i64) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
         require!((MIN_WAR_SECS..=MAX_WAR_SECS).contains(&duration), ClashyError::BadWarLength);
         require!(stake >= MIN_STAKE, ClashyError::StakeTooLow);
         let a = &ctx.accounts.clan_a;
         require_keys_neq!(a.key(), ctx.accounts.clan_b.key(), ClashyError::SelfWar);
-        // audit P2: until war votes exist, only a captain holding most of the chest can stake it (no staged wars on
-        // members' money)
+        let (tenure, notice) = ctx.accounts.guard.squad_rules();
+        require!(now >= captain_since(&ctx.accounts.term_a, a)? + tenure, ClashyError::CaptainTenure);
+        require_keys_neq!(a.captain, ctx.accounts.clan_b.captain, ClashyError::SameControl);
+        // audit P2: only a captain holding most of the chest can stake it (no staged wars on members' money)
         require!((ctx.accounts.captain_member.shares as u128) * 2 > a.shares as u128, ClashyError::NeedsMajority);
         require!(a.war == Pubkey::default(), ClashyError::WarLocked);
         require!(a.chest >= stake, ClashyError::ChestTooLow);
         require!(stake <= a.chest / 2, ClashyError::WarStakeTooBig);
         let a_key = a.key();
-        pay_out(&ctx.accounts.token_program.to_account_info(), &ctx.accounts.chest_a.to_account_info(), &ctx.accounts.vault.to_account_info(), &ctx.accounts.auth.to_account_info(), ctx.accounts.config.auth_bump, stake)?;
-        let war_key = ctx.accounts.war.key();
         let w = &mut ctx.accounts.war;
         w.clan_a = a_key;
         w.clan_b = ctx.accounts.clan_b.key();
@@ -2287,33 +2415,57 @@ pub mod clashy {
         w.stake = stake;
         w.duration = duration;
         w.status = war_status::DECLARED;
-        // audit M-3: while declared, end_ts is the accept-by time; after it anyone can cancel and the stake returns
-        w.end_ts = Clock::get()?.unix_timestamp + WAR_ACCEPT_SECS;
+        // while declared, start_ts is when it was declared and end_ts the accept-by time (after the notice)
+        w.start_ts = now;
+        w.end_ts = now + notice + WAR_ACCEPT_SECS;
         w.bump = ctx.bumps.war;
         w.vault_bump = ctx.bumps.vault;
         w.rent_payer = ctx.accounts.payer.key();
-        let a = &mut ctx.accounts.clan_a;
-        a.chest -= stake;
-        a.war = war_key;
         Ok(())
     }
 
+    /// Round 2 (N-1): B's captain accepts after the notice period. Both captains must have served their tenure and hold
+    /// most of their chest, A's captain must be the one who declared (no change since), and neither captain may hold
+    /// shares in the other squad. Both stakes move into the vault now and the war goes live; withdrawals freeze only now.
     pub fn accept_war(ctx: Context<AcceptWar>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
-        require!(ctx.accounts.war.status == war_status::DECLARED, ClashyError::WrongStatus);
-        let accept_by = ctx.accounts.war.end_ts;
-        require!(accept_by == 0 || now <= accept_by, ClashyError::StepClosed);
-        check_no_change(&ctx.accounts.guard, Reach::War, now + ctx.accounts.war.duration + SETTLE_SLACK_SECS)?;
-        let stake = ctx.accounts.war.stake;
-        let b = &ctx.accounts.clan_b;
-        require!(b.war == Pubkey::default(), ClashyError::WarLocked);
+        {
+            let a = &mut *ctx.accounts;
+            apply_due(&mut a.config, &mut a.guard, now)?; // round 2, N-6: a due rake change lands here, never blocks
+        }
+        let w = &ctx.accounts.war;
+        require!(w.status == war_status::DECLARED, ClashyError::WrongStatus);
+        require!(w.end_ts == 0 || now <= w.end_ts, ClashyError::StepClosed);
+        let (tenure, notice) = ctx.accounts.guard.squad_rules();
+        require!(now >= w.start_ts + notice, ClashyError::WarNotice);
+        check_no_change(&ctx.accounts.guard, Reach::War, now + w.duration + SETTLE_SLACK_SECS)?;
+        let (stake, war_key) = (w.stake, w.key());
+        let (a, b) = (&ctx.accounts.clan_a, &ctx.accounts.clan_b);
+        // one actor on both sides: the same captain, or a captain holding shares in the other squad
+        require_keys_neq!(a.captain, b.captain, ClashyError::SameControl);
+        require!(shares_in(&ctx.accounts.a_captain_in_b)? == 0 && shares_in(&ctx.accounts.b_captain_in_a)? == 0, ClashyError::SameControl);
+        // A's captain is still the one who declared, has served their tenure and still holds most of A's chest
+        let since_a = captain_since(&ctx.accounts.term_a, a)?;
+        require!(since_a <= w.start_ts, ClashyError::CaptainChanged);
+        require!(now >= since_a + tenure && now >= captain_since(&ctx.accounts.term_b, b)? + tenure, ClashyError::CaptainTenure);
+        require!((ctx.accounts.captain_a_member.shares as u128) * 2 > a.shares as u128, ClashyError::NeedsMajority);
         require!((ctx.accounts.captain_member.shares as u128) * 2 > b.shares as u128, ClashyError::NeedsMajority);
-        require!(b.chest >= stake, ClashyError::ChestTooLow);
-        require!(stake <= b.chest / 2, ClashyError::WarStakeTooBig);
+        require!(b.war == Pubkey::default(), ClashyError::WarLocked);
+        require!(b.chest >= stake && stake <= b.chest / 2, ClashyError::WarStakeTooBig);
         // only trades opened during the war count, so both clans start flat
-        require!(b.positions_open == 0 && ctx.accounts.clan_a.positions_open == 0, ClashyError::PositionsOpen);
-        pay_out(&ctx.accounts.token_program.to_account_info(), &ctx.accounts.chest_b.to_account_info(), &ctx.accounts.vault.to_account_info(), &ctx.accounts.auth.to_account_info(), ctx.accounts.config.auth_bump, stake)?;
-        let war_key = ctx.accounts.war.key();
+        require!(b.positions_open == 0 && a.positions_open == 0, ClashyError::PositionsOpen);
+        let tp = ctx.accounts.token_program.to_account_info();
+        let (vault, auth, bump) = (ctx.accounts.vault.to_account_info(), ctx.accounts.auth.to_account_info(), ctx.accounts.config.auth_bump);
+        // a war declared before the upgrade already holds A's stake (and A is already marked at war with it)
+        if a.war != war_key {
+            require!(a.war == Pubkey::default(), ClashyError::WarLocked);
+            require!(a.chest >= stake && stake <= a.chest / 2, ClashyError::WarStakeTooBig);
+            pay_out(&tp, &ctx.accounts.chest_a.to_account_info(), &vault, &auth, bump, stake)?;
+            let a = &mut ctx.accounts.clan_a;
+            a.chest -= stake;
+            a.war = war_key;
+        }
+        pay_out(&tp, &ctx.accounts.chest_b.to_account_info(), &vault, &auth, bump, stake)?;
         let b = &mut ctx.accounts.clan_b;
         b.chest -= stake;
         b.war = war_key;
@@ -2329,21 +2481,26 @@ pub mod clashy {
         Ok(())
     }
 
-    /// The declaring captain withdraws an unaccepted war, or anyone once its accept-by time has passed (audit M-3); the
-    /// stake goes back to the chest.
+    /// The declaring captain withdraws an unaccepted war, or anyone once its accept-by time has passed (audit M-3). A war
+    /// declared before the round-2 upgrade holds A's stake: it goes back to the chest.
     pub fn cancel_war(ctx: Context<CancelWar>) -> Result<()> {
         let w = &ctx.accounts.war;
         require!(w.status == war_status::DECLARED, ClashyError::WrongStatus);
         let expired = Clock::get()?.unix_timestamp > w.end_ts;
         require!(expired || ctx.accounts.captain.key() == ctx.accounts.clan_a.captain, ClashyError::NotCaptain);
+        let war_key = w.key();
         let bump = ctx.accounts.config.auth_bump;
         let (tp, vault, auth) = (ctx.accounts.token_program.to_account_info(), ctx.accounts.vault.to_account_info(), ctx.accounts.auth.to_account_info());
         let amount = token_amount(&vault)?;
-        pay_out(&tp, &vault, &ctx.accounts.chest_a.to_account_info(), &auth, bump, amount)?;
+        if amount > 0 {
+            pay_out(&tp, &vault, &ctx.accounts.chest_a.to_account_info(), &auth, bump, amount)?;
+        }
         close_vault(&tp, &vault, &ctx.accounts.rent_payer.to_account_info(), &auth, bump)?;
         let a = &mut ctx.accounts.clan_a;
         a.chest += amount;
-        a.war = Pubkey::default();
+        if a.war == war_key {
+            a.war = Pubkey::default();
+        }
         ctx.accounts.war.status = war_status::CANCELLED;
         Ok(())
     }
@@ -3056,6 +3213,15 @@ fn schedule_task<'info, T: anchor_lang::InstructionData>(
     }
     .invoke_signed(&[&[KEEPER_SEED, &[keeper.bump]]])
     .map_err(Into::into)
+}
+
+/// MagicBlock's crank program; the scheduler (validator 1.1.x) invokes each scheduled instruction signed by
+/// ["crank-executor", task authority] under it.
+const CRANK_PROGRAM_ID: Pubkey = pubkey!("Crank11111111111111111111111111111111111111");
+
+/// The scheduler's signer for tasks the keeper scheduled (round 2, N-3).
+fn crank_signer_of(keeper: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[b"crank-executor", keeper.as_ref()], &CRANK_PROGRAM_ID).0
 }
 
 /// The pinned rollup validator's magic fee vault ([b"magic-fee-vault", validator] under the delegation program): the
@@ -3808,6 +3974,12 @@ pub struct SetCaptain<'info> {
     /// The new captain's membership in this squad.
     #[account(seeds = [MEMBER_SEED, clan.key().as_ref(), new_captain.wallet.as_ref()], bump = new_captain.bump)]
     pub new_captain: Account<'info, Member>,
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    /// The squad's captaincy record (round 2, N-1): who is captain and since when.
+    #[account(init_if_needed, payer = payer, space = 8 + SquadTerm::INIT_SPACE, seeds = [SQUAD_SEED, clan.key().as_ref()], bump)]
+    pub term: Box<Account<'info, SquadTerm>>,
+    pub system_program: Program<'info, System>,
 }
 
 #[derive(Accounts)]
@@ -3881,21 +4053,27 @@ pub struct DeclareWar<'info> {
     pub vault: Box<Account<'info, TokenAccount>>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
+    /// The squad rules (captain tenure, war notice).
+    #[account(seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
+    /// CHECK: squad A's captaincy record, if it has one (read in declare_war).
+    #[account(seeds = [SQUAD_SEED, clan_a.key().as_ref()], bump)]
+    pub term_a: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
 pub struct AcceptWar<'info> {
     pub captain: Signer<'info>,
-    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    #[account(mut, seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Box<Account<'info, Config>>,
-    #[account(address = war.clan_a)]
+    #[account(mut, address = war.clan_a)]
     pub clan_a: Box<Account<'info, Clan>>,
     #[account(mut, address = war.clan_b, constraint = clan_b.captain == captain.key() @ ClashyError::NotCaptain)]
     pub clan_b: Box<Account<'info, Clan>>,
     #[account(seeds = [MEMBER_SEED, clan_b.key().as_ref(), captain.key().as_ref()], bump = captain_member.bump)]
     pub captain_member: Box<Account<'info, Member>>,
-    /// Pending admin changes (a rake rise can't land inside a war).
-    #[account(seeds = [GUARD_SEED], bump = guard.bump)]
+    /// Pending admin changes (a rake rise can't land inside a war; a due one is applied here) and the squad rules.
+    #[account(mut, seeds = [GUARD_SEED], bump = guard.bump)]
     pub guard: Box<Account<'info, Guard>>,
     /// CHECK: clan B's USDC chest, checked by seeds.
     #[account(mut, seeds = [CHEST_SEED, clan_b.key().as_ref()], bump = clan_b.chest_bump)]
@@ -3909,6 +4087,24 @@ pub struct AcceptWar<'info> {
     #[account(seeds = [AUTH_SEED], bump = config.auth_bump)]
     pub auth: UncheckedAccount<'info>,
     pub token_program: Program<'info, Token>,
+    /// CHECK: clan A's USDC chest (A's stake moves at acceptance), checked by seeds.
+    #[account(mut, seeds = [CHEST_SEED, clan_a.key().as_ref()], bump = clan_a.chest_bump)]
+    pub chest_a: UncheckedAccount<'info>,
+    /// A's captain's membership in A (they must still hold most of A's chest).
+    #[account(seeds = [MEMBER_SEED, clan_a.key().as_ref(), clan_a.captain.as_ref()], bump = captain_a_member.bump)]
+    pub captain_a_member: Box<Account<'info, Member>>,
+    /// CHECK: squad A's captaincy record, if any.
+    #[account(seeds = [SQUAD_SEED, clan_a.key().as_ref()], bump)]
+    pub term_a: UncheckedAccount<'info>,
+    /// CHECK: squad B's captaincy record, if any.
+    #[account(seeds = [SQUAD_SEED, clan_b.key().as_ref()], bump)]
+    pub term_b: UncheckedAccount<'info>,
+    /// CHECK: A's captain's membership in B, if any (must hold no shares).
+    #[account(seeds = [MEMBER_SEED, clan_b.key().as_ref(), clan_a.captain.as_ref()], bump)]
+    pub a_captain_in_b: UncheckedAccount<'info>,
+    /// CHECK: B's captain's membership in A, if any (must hold no shares).
+    #[account(seeds = [MEMBER_SEED, clan_a.key().as_ref(), captain.key().as_ref()], bump)]
+    pub b_captain_in_a: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -4500,6 +4696,9 @@ pub struct RunTrade<'info> {
     /// CHECK: MagicBlock's magic program (schedules the crank).
     #[account(address = ephemeral_rollups_sdk::consts::MAGIC_PROGRAM_ID)]
     pub magic_program: UncheckedAccount<'info>,
+    /// CHECK: the scheduler's crank-signer PDA for the keeper; the scheduled ticks name it as a signer.
+    #[account(address = crank_signer_of(&keeper.key()))]
+    pub crank_signer: UncheckedAccount<'info>,
 }
 
 /// The crank's trade tick. Account order is the order start_trade schedules.
@@ -4519,6 +4718,11 @@ pub struct TickTrade<'info> {
     /// CHECK: the pinned validator's magic fee vault.
     #[account(mut, address = fee_vault_of(&config))]
     pub magic_fee_vault: UncheckedAccount<'info>,
+    /// Round 2 (N-3): MagicBlock's scheduler invokes each scheduled instruction signed by the crank-signer PDA of the
+    /// task's authority (["crank-executor", keeper] under the crank program). Nobody else can sign for it, so a
+    /// player's own tick_trade is refused.
+    #[account(address = crank_signer_of(&keeper.key()) @ ClashyError::NotScheduler)]
+    pub crank_signer: Signer<'info>,
 }
 
 #[derive(Accounts)]
@@ -4626,11 +4830,14 @@ mod audit_dec9_tests {
     #[test]
     fn a_trade_is_scored_at_the_bell_not_later() {
         let t = live_trade(trade_kind::ABOVE, side::LONG, 1, 1_000, 10);
-        assert_eq!(trade_tick_outcome(&t, Some(100_500_000), 1_005), TickOutcome::Wait, "before the bell a prediction waits");
-        assert_eq!(trade_tick_outcome(&t, Some(100_500_000), 1_010), TickOutcome::Bell, "the tick at the bell scores it");
+        assert_eq!(trade_tick_outcome(&t, Some((100_500_000, 1_005)), 1_005), TickOutcome::Wait, "before the bell a prediction waits");
+        assert_eq!(trade_tick_outcome(&t, Some((100_500_000, 1_010)), 1_010), TickOutcome::Bell, "the tick at the bell scores it");
         assert_eq!(trade_tick_outcome(&t, None, 1_012), TickOutcome::Wait, "a stale price waits for the next tick");
+        // round 2 (N-3): a fresh price published before the bell never scores it; the next tick with a bell price does
+        assert_eq!(trade_tick_outcome(&t, Some((100_500_000, 1_009)), 1_010), TickOutcome::Wait, "a price from before the bell waits");
+        assert_eq!(trade_tick_outcome(&t, Some((100_500_000, 1_011)), 1_011), TickOutcome::Bell);
         // the PoC called check_trade 7 s after the bell: no tick can score it that late; it is refunded instead
-        assert_eq!(trade_tick_outcome(&t, Some(100_500_000), 1_017), TickOutcome::Void);
+        assert_eq!(trade_tick_outcome(&t, Some((100_500_000, 1_017)), 1_017), TickOutcome::Void);
         assert_eq!(trade_tick_outcome(&t, None, 1_017), TickOutcome::Void);
     }
 
@@ -4638,8 +4845,8 @@ mod audit_dec9_tests {
     #[test]
     fn perps_are_knocked_out_on_time() {
         let t = live_trade(trade_kind::PERP, side::LONG, 100, 1_000, 60);
-        assert_eq!(trade_tick_outcome(&t, Some(99_000_000), 1_020), TickOutcome::KnockOut, "-1% at 100x is -100%");
-        assert_eq!(trade_tick_outcome(&t, Some(99_500_000), 1_020), TickOutcome::Wait);
+        assert_eq!(trade_tick_outcome(&t, Some((99_000_000, 1_020)), 1_020), TickOutcome::KnockOut, "-1% at 100x is -100%");
+        assert_eq!(trade_tick_outcome(&t, Some((99_500_000, 1_020)), 1_020), TickOutcome::Wait);
         assert!(perp_knocked_out(&t, 98_000_000));
         let mut done = t.clone();
         finish_trade(&mut done, Pubkey::new_unique(), 98_000_000, 1_020, 300);
@@ -4647,7 +4854,10 @@ mod audit_dec9_tests {
     }
 
     fn guard_with(kind: u8, index: u8, eta: i64) -> Guard {
-        let mut g = Guard { bump: 0, delay: MIN_TIMELOCK_SECS, pending_admin: Pubkey::default(), changes: [Change::default(); MAX_CHANGES], seq: 0 };
+        let mut g = Guard {
+            bump: 0, delay: MIN_TIMELOCK_SECS, pending_admin: Pubkey::default(), changes: [Change::default(); MAX_CHANGES], seq: 0,
+            squad_rules_set: false, captain_tenure_secs: 0, war_notice_secs: 0,
+        };
         g.changes[0] = Change { kind, index, key: Pubkey::new_unique(), value: 0, symbol: [0; 8], queued_at: 0, eta };
         g
     }
@@ -4685,5 +4895,63 @@ mod audit_dec9_tests {
             let _ = queue_change(&mut g, change_kind::COIN_FEED, i, Pubkey::new_unique(), 0, [0; 8], 0, 300);
         }
         assert!(queue_change(&mut g, change_kind::VALIDATOR, 0, Pubkey::new_unique(), 0, [0; 8], 0, 300).is_err(), "a full queue refuses");
+    }
+
+    fn config() -> Config {
+        Config {
+            authority: Pubkey::new_unique(), treasury: Pubkey::new_unique(), crank: Pubkey::new_unique(), rake_bps: 300, vrf_required: true,
+            coin_count: 0, coins: [Coin::default(); MAX_COINS], bump: 0, vrf_queue: Pubkey::default(), er_validator: Pubkey::new_unique(),
+            usdc_mint: Pubkey::new_unique(), auth_bump: 0,
+        }
+    }
+
+    /// Round 2 (N-6): a due change is applied by the next instruction that reads it (accept_war, the crank's sweep),
+    /// never left blocking starts; one still in its timelock is left alone.
+    #[test]
+    fn due_changes_apply_lazily() {
+        let mut cfg = config();
+        let mut g = guard_with(change_kind::RAKE, 0, 10_000);
+        g.changes[0].value = 500;
+        let crank = Pubkey::new_unique();
+        g.changes[1] = Change { kind: change_kind::CRANK, index: 0, key: crank, value: 0, symbol: [0; 8], queued_at: 0, eta: 20_000 };
+        assert_eq!(apply_due(&mut cfg, &mut g, 9_999).unwrap(), 0, "nothing is due yet");
+        assert_eq!(cfg.rake_bps, 300);
+        assert_eq!(apply_due(&mut cfg, &mut g, 10_000).unwrap(), 1);
+        assert_eq!(cfg.rake_bps, 500);
+        assert_eq!(g.changes[0].kind, change_kind::NONE, "the slot is freed");
+        assert!(check_no_change(&g, Reach::War, 15_000).is_ok(), "an applied change no longer blocks a war");
+        assert_ne!(cfg.crank, crank, "a crank swap waits out its timelock");
+        assert_eq!(apply_due(&mut cfg, &mut g, 20_000).unwrap(), 1);
+        assert_eq!(cfg.crank, crank);
+        // desk changes need the desk: apply_due leaves them for apply_change
+        let mut g = guard_with(change_kind::MARKET_FEED, 1, 10);
+        assert_eq!(apply_due(&mut cfg, &mut g, 100).unwrap(), 0);
+        assert_eq!(g.changes[0].kind, change_kind::MARKET_FEED);
+    }
+
+    /// Round 2 (H-4): a new crank key is never set at once (it queues behind the timelock); a pause is immediate.
+    #[test]
+    fn crank_keys_wait_pauses_do_not() {
+        let (cur, next, admin_next) = (Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique());
+        assert_eq!(crank_step(cur, cur, Pubkey::default()).unwrap(), CrankStep::Keep);
+        assert_eq!(crank_step(cur, Pubkey::default(), Pubkey::default()).unwrap(), CrankStep::PauseNow);
+        assert_eq!(crank_step(cur, next, Pubkey::default()).unwrap(), CrankStep::Queue);
+        assert_eq!(crank_step(Pubkey::default(), next, Pubkey::default()).unwrap(), CrankStep::Queue, "un-pausing waits too");
+        assert!(crank_step(cur, admin_next, admin_next).is_err(), "the incoming admin can't be the crank");
+    }
+
+    /// Round 2 (N-1): squad rules default to 3 days of captain tenure and a day of war notice until the admin sets them;
+    /// a queued lowering unpacks both values.
+    #[test]
+    fn squad_rules_default_and_unpack() {
+        let mut g = guard_with(change_kind::NONE, 0, 0);
+        assert_eq!(g.squad_rules(), (DEFAULT_CAPTAIN_TENURE_SECS, DEFAULT_WAR_NOTICE_SECS));
+        let mut cfg = config();
+        let c = Change { kind: change_kind::SQUAD_RULES, index: 0, key: Pubkey::default(), value: (3_600u64 << 32) | 600, symbol: [0; 8], queued_at: 0, eta: 0 };
+        apply_one(&c, &mut cfg, &mut g, None, None).unwrap();
+        assert_eq!(g.squad_rules(), (3_600, 600));
+        // a crank change naming the admin is refused even after its timelock
+        let bad = Change { kind: change_kind::CRANK, index: 0, key: cfg.authority, value: 0, symbol: [0; 8], queued_at: 0, eta: 0 };
+        assert!(apply_one(&bad, &mut cfg, &mut g, None, None).is_err());
     }
 }

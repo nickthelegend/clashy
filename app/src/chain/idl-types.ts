@@ -330,6 +330,11 @@ export type Clashy = {
     },
     {
       "name": "acceptWar",
+      "docs": [
+        "Round 2 (N-1): B's captain accepts after the notice period. Both captains must have served their tenure and hold",
+        "most of their chest, A's captain must be the one who declared (no change since), and neither captain may hold",
+        "shares in the other squad. Both stakes move into the vault now and the war goes live; withdrawals freeze only now."
+      ],
       "discriminator": [
         135,
         176,
@@ -347,6 +352,7 @@ export type Clashy = {
         },
         {
           "name": "config",
+          "writable": true,
           "pda": {
             "seeds": [
               {
@@ -364,7 +370,8 @@ export type Clashy = {
           }
         },
         {
-          "name": "clanA"
+          "name": "clanA",
+          "writable": true
         },
         {
           "name": "clanB",
@@ -399,8 +406,9 @@ export type Clashy = {
         {
           "name": "guard",
           "docs": [
-            "Pending admin changes (a rake rise can't land inside a war)."
+            "Pending admin changes (a rake rise can't land inside a war; a due one is applied here) and the squad rules."
           ],
+          "writable": true,
           "pda": {
             "seeds": [
               {
@@ -510,6 +518,153 @@ export type Clashy = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "chestA",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanA"
+              }
+            ]
+          }
+        },
+        {
+          "name": "captainAMember",
+          "docs": [
+            "A's captain's membership in A (they must still hold most of A's chest)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanA"
+              },
+              {
+                "kind": "account",
+                "path": "clan_a.captain",
+                "account": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "termA",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanA"
+              }
+            ]
+          }
+        },
+        {
+          "name": "termB",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanB"
+              }
+            ]
+          }
+        },
+        {
+          "name": "aCaptainInB",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanB"
+              },
+              {
+                "kind": "account",
+                "path": "clan_a.captain",
+                "account": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bCaptainInA",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanA"
+              },
+              {
+                "kind": "account",
+                "path": "captain"
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -578,7 +733,8 @@ export type Clashy = {
       "name": "applyChange",
       "docs": [
         "Anyone, once a queued change's timelock is over: applies it. `desk` is needed for desk changes and `treasury`",
-        "(the new treasury's USDC account) for a treasury change."
+        "(the new treasury's USDC account) for a treasury change. The crank and the watchdog call this for every due",
+        "change (round 2, N-6), and accept_war applies a due rake change itself, so nothing waits on a person."
       ],
       "discriminator": [
         248,
@@ -1265,8 +1421,8 @@ export type Clashy = {
     {
       "name": "cancelWar",
       "docs": [
-        "The declaring captain withdraws an unaccepted war, or anyone once its accept-by time has passed (audit M-3); the",
-        "stake goes back to the chest."
+        "The declaring captain withdraws an unaccepted war, or anyone once its accept-by time has passed (audit M-3). A war",
+        "declared before the round-2 upgrade holds A's stake: it goes back to the chest."
       ],
       "discriminator": [
         187,
@@ -1599,7 +1755,9 @@ export type Clashy = {
     {
       "name": "claimCaptain",
       "docs": [
-        "A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad)."
+        "A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad).",
+        "Round 2 (N-1): the claim is recorded, and the new captain can't declare or accept a war until their tenure has run,",
+        "so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw."
       ],
       "discriminator": [
         126,
@@ -1649,6 +1807,40 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "term",
+          "docs": [
+            "The squad's captaincy record (round 2, N-1): who is captain and since when."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
         }
       ],
       "args": []
@@ -2598,6 +2790,11 @@ export type Clashy = {
     },
     {
       "name": "declareWar",
+      "docs": [
+        "Round 2 (N-1): declaring stakes nothing yet. The captain must have held the role for the squad's tenure and hold",
+        "most of the chest; the war can be accepted only after the notice period, and until it is accepted both squads'",
+        "members can withdraw. Both stakes move into the war vault at acceptance."
+      ],
       "discriminator": [
         184,
         73,
@@ -2767,6 +2964,47 @@ export type Clashy = {
         {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "guard",
+          "docs": [
+            "The squad rules (captain tenure, war notice)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "termA",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanA"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -8613,6 +8851,80 @@ export type Clashy = {
       ]
     },
     {
+      "name": "setSquadRules",
+      "docs": [
+        "Admin: the squad rules (audit N-1, round 2): how long a new captain waits before they can declare or accept a war,",
+        "and how long a declared war waits before it can be accepted. The first call sets them (setup); after that raising",
+        "applies now and lowering waits out the timelock."
+      ],
+      "discriminator": [
+        57,
+        0,
+        26,
+        72,
+        189,
+        236,
+        18,
+        19
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "captainTenureSecs",
+          "type": "i64"
+        },
+        {
+          "name": "warNoticeSecs",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "setTimelock",
       "docs": [
         "Admin: a longer timelock takes effect now; a shorter one waits out the current timelock."
@@ -10112,6 +10424,9 @@ export type Clashy = {
         {
           "name": "magicProgram",
           "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "crankSigner"
         }
       ],
       "args": []
@@ -11146,10 +11461,12 @@ export type Clashy = {
     {
       "name": "tickTrade",
       "docs": [
-        "Rollup, run every second by the MagicBlock crank start_trade scheduled (anyone may call it, but it reads the price",
-        "at the moment it runs and acts only as trade_tick_outcome says): a knockout, the bell, or a void when no tick",
-        "could price the bell within BELL_WINDOW_SECS. A finished trade goes home signed by the keeper with the settle",
-        "Magic Action."
+        "Rollup, run every second by the MagicBlock crank start_trade scheduled, and only by it (round 2, N-3): the rollup",
+        "scheduler invokes every scheduled tick signed by its crank-signer PDA for the keeper (a PDA of MagicBlock's crank",
+        "program that only the scheduler can sign for), so `crank_signer` must sign; a player's own tick_trade at a",
+        "moment they chose is refused. It acts only as trade_tick_outcome says: a knockout, the bell (at a price published",
+        "at or after the bell), or a void when no tick could price the bell within BELL_WINDOW_SECS. A finished trade goes",
+        "home signed by the keeper with the settle Magic Action."
       ],
       "discriminator": [
         191,
@@ -11250,6 +11567,15 @@ export type Clashy = {
         {
           "name": "magicFeeVault",
           "writable": true
+        },
+        {
+          "name": "crankSigner",
+          "docs": [
+            "Round 2 (N-3): MagicBlock's scheduler invokes each scheduled instruction signed by the crank-signer PDA of the",
+            "task's authority ([\"crank-executor\", keeper] under the crank program). Nobody else can sign for it, so a",
+            "player's own tick_trade is refused."
+          ],
+          "signer": true
         },
         {
           "name": "magicProgram",
@@ -11413,7 +11739,8 @@ export type Clashy = {
     {
       "name": "transferCaptain",
       "docs": [
-        "The captain hands the role to another member (audit M-3: a captain could never leave or hand over)."
+        "The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new",
+        "captain's tenure starts now (round 2, N-1): no war for them until it has run."
       ],
       "discriminator": [
         129,
@@ -11463,6 +11790,40 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "term",
+          "docs": [
+            "The squad's captaincy record (round 2, N-1): who is captain and since when."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
         }
       ],
       "args": []
@@ -11470,8 +11831,12 @@ export type Clashy = {
     {
       "name": "updateConfig",
       "docs": [
-        "The crank key rotates now (a leaked crank key must be replaceable at once). Lowering the rake and turning VRF on",
-        "apply now; raising the rake (RAKE_TIMELOCK_SECS), a new treasury and turning VRF off wait out the timelock."
+        "Round 2 (N-2/N-5): a new crank key waits out the timelock like any other change that can touch a live game (the",
+        "crank moves prices within the per-second band, and a key the admin swapped in would carry on from the feed's last",
+        "price and source time, never from scratch). Pausing the crank (crank = the default key, which nobody can sign for)",
+        "applies at once: a leaked crank key is stopped immediately, the feeds go stale and live games are refunded.",
+        "Lowering the rake and turning VRF on apply now; raising the rake (RAKE_TIMELOCK_SECS), a new treasury and turning",
+        "VRF off wait out the timelock."
       ],
       "discriminator": [
         29,
@@ -12436,6 +12801,19 @@ export type Clashy = {
       ]
     },
     {
+      "name": "squadTerm",
+      "discriminator": [
+        160,
+        230,
+        78,
+        220,
+        41,
+        15,
+        193,
+        15
+      ]
+    },
+    {
       "name": "stash",
       "discriminator": [
         154,
@@ -13133,6 +13511,31 @@ export type Clashy = {
       "code": 6099,
       "name": "noProfile",
       "msg": "A creator needs a Clashy profile to open a Royale"
+    },
+    {
+      "code": 6100,
+      "name": "captainTenure",
+      "msg": "A new captain can't declare or accept a war until their tenure has run"
+    },
+    {
+      "code": 6101,
+      "name": "warNotice",
+      "msg": "A declared war can only be accepted after its notice period, so members can leave first"
+    },
+    {
+      "code": 6102,
+      "name": "captainChanged",
+      "msg": "The declaring squad changed captain after the war was declared"
+    },
+    {
+      "code": 6103,
+      "name": "sameControl",
+      "msg": "One wallet can't control both sides of a war"
+    },
+    {
+      "code": 6104,
+      "name": "notScheduler",
+      "msg": "Only the crank's scheduled tick (signed by the rollup validator) can score a trade"
     }
   ],
   "types": [
@@ -14218,6 +14621,22 @@ export type Clashy = {
           {
             "name": "seq",
             "type": "u64"
+          },
+          {
+            "name": "squadRulesSet",
+            "docs": [
+              "Audit N-1 (round 2): squad rules. Until `squad_rules_set` the defaults apply (DEFAULT_CAPTAIN_TENURE_SECS,",
+              "DEFAULT_WAR_NOTICE_SECS); the admin may set them once, then raise them at once or lower them through the timelock."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "captainTenureSecs",
+            "type": "i64"
+          },
+          {
+            "name": "warNoticeSecs",
+            "type": "i64"
           }
         ]
       }
@@ -14785,6 +15204,41 @@ export type Clashy = {
           {
             "name": "validUntil",
             "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "squadTerm",
+      "docs": [
+        "A squad's captaincy record (seeds [SQUAD_SEED, clan], audit N-1 round 2): written whenever the captaincy changes hands",
+        "by claim or transfer. A squad without one is still led by its founder, whose tenure runs from the founding."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "clan",
+            "type": "pubkey"
+          },
+          {
+            "name": "captain",
+            "type": "pubkey"
+          },
+          {
+            "name": "since",
+            "docs": [
+              "When `captain` took the role."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "type": "pubkey"
           }
         ]
       }

@@ -13,6 +13,9 @@ const priceAccount = async (prog: Program<Clashy>, market: number) => (await pro
 const pda = (...seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds, PROGRAM_ID)[0];
 const le64 = (n: number | bigint) => new BN(n.toString()).toArrayLike(Buffer, 'le', 8);
 const TP_DESK = pda(Buffer.from('desk'));
+/** MagicBlock's scheduler signs every scheduled trade tick with this PDA (the keeper's crank signer, audit N-3). */
+const CRANK_SIGNER = PublicKey.findProgramAddressSync([Buffer.from('crank-executor'), P.keeper.toBuffer()], new PublicKey('Crank11111111111111111111111111111111111111'))[0];
+
 export const TP = {
   desk: TP_DESK,
   house: pda(Buffer.from('house')),
@@ -92,7 +95,7 @@ export async function openTrade(env: TradeEnv, call: TradeCall, game: number, st
     .accountsPartial({ payer: sponsor, trade }).remainingAccounts([{ pubkey: NET.erValidator, isSigner: false, isWritable: false }]).rpc());
   await until('the trade on the rollup', 30_000, () => er.getAccountInfo(trade));
   const price = await priceAccount(progs.base, coin);
-  await env.onEr('Start at the live oracle price', progs.er.methods.startTrade().accountsPartial({ signer: wallet, trade, price }));
+  await env.onEr('Start at the live oracle price', progs.er.methods.startTrade().accountsPartial({ signer: wallet, trade, price, crankSigner: CRANK_SIGNER }));
   return trade;
 }
 
