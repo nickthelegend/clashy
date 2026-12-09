@@ -5,11 +5,14 @@ import { TabTrigger } from 'expo-router/ui';
 import type { TabTriggerSlotProps } from 'expo-router/ui';
 import { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { useFeed, useLiveCounts } from '@/chain/reads';
+import type { PublicKey } from '@solana/web3.js';
+import { COIN_SYMBOLS } from '@/chain/client';
+import { useFeed, useLiveCounts, type FeedDuel } from '@/chain/reads';
+import { ago, isTestAccount, useProfiles, type Profile } from '@/chain/social';
 import { Collapse, Swords } from './icons';
 import { TabIcon } from './tab-icons';
 import { TourTarget } from '@/tour';
-import { ART, Art, Btn, LiveDot, Row, Txt, Wordmark } from './kit';
+import { ART, Art, Avatar, Btn, LiveDot, Row, Txt, Wordmark } from './kit';
 import { C, F, FONT, R } from './tokens';
 
 type NavProps = Omit<TabTriggerSlotProps, 'ref'> & { label: string; icon: (on: boolean) => ReactNode; collapsed: boolean; tour: string };
@@ -81,10 +84,15 @@ export function RightRail() {
   const feed = useFeed();
   const live = feed.status === 'ready' ? feed.data.live : [];
   // Live clashes first, then challenges waiting for a rival, then the latest results, so the rail is never blank.
+  const profiles = useProfiles();
+  const prof = profiles.status === 'ready' ? profiles.data : new Map<string, Profile>();
+  const nameOf = (k: PublicKey) => prof.get(k.toBase58())?.name ?? `${k.toBase58().slice(0, 4)}…${k.toBase58().slice(-4)}`;
+  // the automated test suites' accounts stay off the public rail, as on Home
+  const real = (d: FeedDuel) => !isTestAccount(prof.get(d.creator.toBase58())) && !isTestAccount(prof.get(d.joiner.toBase58()));
   const rows = feed.status === 'ready' ? [
     ...feed.data.live.map((d) => ({ d, tag: 'live' as const })),
     ...feed.data.open.map((d) => ({ d, tag: 'open' as const })),
-    ...feed.data.settled.map((d) => ({ d, tag: 'settled' as const })),
+    ...feed.data.settled.filter(real).map((d) => ({ d, tag: 'settled' as const })),
   ].slice(0, 8) : [];
   const c = counts.status === 'ready' ? counts.data : null;
   return (
@@ -96,13 +104,27 @@ export function RightRail() {
       </Row>
       <View style={{ backgroundColor: C.s1, borderRadius: R.lg, padding: 14, gap: 8 }}>
         {counts.status === 'error' ? <Txt v="small" color={C.down}>{counts.error}</Txt> : feed.status === 'error' ? <Txt v="small" color={C.down}>{feed.error}</Txt> : rows.length ? rows.map(({ d, tag }) => (
-          <Pressable key={d.key.toBase58()} onPress={() => router.push('/onchain')} accessibilityRole="button" accessibilityLabel={`${['SOL', 'BTC', 'ETH'][d.coin] ?? 'Coin'} clash, ${tag}`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
-            <Txt v="small" color={C.ink}>{['SOL', 'BTC', 'ETH'][d.coin] ?? '…'} · {d.stake * 2} USDC pot</Txt>
-            <Row style={{ gap: 6 }}>
-              {tag === 'live' ? <LiveDot color={C.down} /> : null}
-              <Txt v="small" color={tag === 'open' ? C.brandSoft : undefined}>{tag === 'live' ? 'live' : tag === 'open' ? 'join' : 'settled'}</Txt>
-            </Row>
+          <Pressable key={d.key.toBase58()} onPress={() => router.push((tag === 'settled' ? `/match/${d.key.toBase58()}` : '/onchain') as Href)} accessibilityRole="button" accessibilityLabel={`${COIN_SYMBOLS[d.coin] ?? 'Coin'} clash, ${tag}`}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, opacity: pressed ? 0.6 : 1 })}>
+            {(() => {
+              const tie = d.winner === 3;
+              const [w, l] = d.winner === 1 ? [d.creator, d.joiner] : [d.joiner, d.creator];
+              const who = tag === 'settled' && !tie ? w : d.creator;
+              return (
+                <>
+                  <Avatar name={who.toBase58()} size={30} sticker={false} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi }}>
+                      {tag !== 'settled' ? `${nameOf(d.creator)} · ${COIN_SYMBOLS[d.coin] ?? '?'}` : tie ? `${nameOf(d.creator)} drew ${nameOf(d.joiner)}` : `${nameOf(w)} beat ${nameOf(l)}`}
+                    </Txt>
+                    <Txt v="small" lines={1} style={{ fontSize: 12 }}>{COIN_SYMBOLS[d.coin] ?? '?'} · {d.stake * 2} USDC pot{tag === 'settled' && d.ts ? ` · ${ago(d.ts)} ago` : ''}</Txt>
+                  </View>
+                  {tag === 'live' ? <Row style={{ gap: 5 }}><LiveDot color={C.down} /><Txt v="small">live</Txt></Row>
+                    : tag === 'open' ? <Txt v="small" color={C.brandSoft}>join</Txt>
+                    : tie ? <Txt v="small">refund</Txt> : <Txt v="small" color={C.up} style={{ ...FONT.semi }}>+{(d.stake * 2 * 0.97).toFixed(2)}</Txt>}
+                </>
+              );
+            })()}
           </Pressable>
         )) : (
           <View style={{ alignItems: 'center', gap: 8 }}>
