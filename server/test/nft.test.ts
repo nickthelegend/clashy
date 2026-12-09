@@ -1,7 +1,8 @@
 // The on-chain reads behind NFT pictures, against a real network: the app's devnet RPC (MagicBlock's, which also
 // speaks DAS) unless TEST_RPC says otherwise; the public devnet endpoint rate-limits getTokenLargestAccounts hard.
 // The holder of a real devnet NFT is found from the chain itself, then checked, and its name and image are read
-// from its Metaplex metadata. Nothing is mocked. Run: npm test (in server/).
+// from its Metaplex metadata. Nothing is mocked. The two devnet tests only run with CLASHY_LIVE_TESTS=1
+// (npm run test:live, and live.yml in CI), so `npm test` and ci.yml stay offline; the address and gateway rules always run.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeMetadata, gateway, metadataPda, privateAddress, Rpc } from '../src/nft.ts';
@@ -9,6 +10,8 @@ import { decodeMetadata, gateway, metadataPda, privateAddress, Rpc } from '../sr
 const rpc = new Rpc(process.env.TEST_RPC ?? 'https://rpc.magicblock.app/devnet', 'devnet');
 const NFT = '14TaqRMuUYpUBhTBwXomMy7FHdyNANqv3i2T3W8DJwDz';
 const STRANGER = '11111111111111111111111111111112';
+/** Devnet reads run only when asked for: a skipped test says so, it never passes without the network. */
+const live = process.env.CLASHY_LIVE_TESTS === '1' ? {} : { skip: 'live devnet RPC: run npm run test:live (CLASHY_LIVE_TESTS=1)' };
 /** The public devnet RPC rate-limits some calls (HTTP 429): wait and ask again, a few times. */
 async function patient<T>(f: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
@@ -19,7 +22,7 @@ async function patient<T>(f: () => Promise<T>): Promise<T> {
   }
 }
 
-test('the metadata PDA is the account Metaplex wrote for the mint', async () => {
+test('the metadata PDA is the account Metaplex wrote for the mint', live, async () => {
   const raw = await rpc.account(metadataPda(NFT));
   assert.ok(raw, 'the derived metadata account exists');
   const meta = decodeMetadata(raw!);
@@ -27,7 +30,7 @@ test('the metadata PDA is the account Metaplex wrote for the mint', async () => 
   assert.ok(meta?.uri.startsWith('https://'), meta?.uri);
 });
 
-test('the current holder passes; a stranger and a fungible token do not', { timeout: 60_000 }, async () => {
+test('the current holder passes; a stranger and a fungible token do not', { ...live, timeout: 60_000 }, async () => {
   const largest = await patient(() => rpc.call<{ value: { address: string; amount: string }[] }>('getTokenLargestAccounts', [NFT]));
   const acc = largest.value.find((a) => a.amount === '1');
   assert.ok(acc, 'someone holds it');
