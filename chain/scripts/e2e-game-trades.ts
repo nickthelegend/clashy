@@ -8,22 +8,29 @@
 // Test USDC: since Nov 28 the mint authority is the hosted faucet's key, so fund from a wallet holding test USDC:
 //   unset CLASHY_FAUCET; CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json
 //
-// The player is a fresh device test wallet with 200 test USDC (CLASHY_E2E_USDC to change) and 0 SOL (the sponsor pays every fee), loaded into the
+// The player is a fresh device test wallet with 200 test USDC (CLASHY_E2E_USDC to change; what is left goes back to the bank at the end)
+// and 0 SOL (the sponsor pays every fee), loaded into the
 // browser the same way the app stores its device wallet. Every check reads the chain, never the page alone.
 import { appendFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
-import { P, PublicKey, USDC, base, baseProgram, programFor, sleep, sponsor, usdcOf, usdcPlayer, lamports } from '../tests/common.ts';
+import { P, PublicKey, USDC, base, baseProgram, programFor, returnUsdc, sleep, sponsor, usdcOf, usdcPlayer, lamports } from '../tests/common.ts';
 
 const APP = process.env.CLASHY_APP_URL ?? 'http://127.0.0.1:8098';
-// one game per engine that can trade on every round (docs/GAME-TRADES.md), plus a single More or Less line
+// one game per engine that can trade on a round (docs/GAME-TRADES.md); Close Enough and More or Less are practice only
 const GAMES = process.argv.slice(2).length ? process.argv.slice(2) : [
-  'micro-scalp', 'range-break', 'target-tap', 'liq-line', 'safe-zone', 'price-is-close', 'hot-streak', 'knockout', 'flip',
-  'pyramid', 'exit-plan', 'path-pick', 'price-tower', 'move-roulette', 'more-or-less',
+  'micro-scalp', 'range-break', 'target-tap', 'liq-line', 'safe-zone', 'hot-streak', 'knockout', 'flip',
+  'pyramid', 'exit-plan', 'path-pick', 'price-tower', 'move-roulette',
 ];
+// games whose round trades only for some picks: Path Pick needs a straight path (a turning one has no single direction
+// at the bell), Move Roulette one end slot (BIG JUMP = "ends above"; a middle slot alone has no single position)
+const STEPS: Record<string, RegExp[]> = {
+  'path-pick': [/^UP · UP(?! ·)/, /^Lock path/],
+  'move-roulette': [/^BIG JUMP/, /^Spin/],
+};
 const LOG = new URL(`../evidence/e2e-game-trades-${new Date().toISOString().slice(0, 10)}.log`, import.meta.url);
 const log = (m: string) => { console.log(m); appendFileSync(LOG, `${m}\n`); };
 
-const player = await usdcPlayer(Number(process.env.CLASHY_E2E_USDC ?? 200) * USDC); // 15 rounds at $5 need at most 75
+const player = await usdcPlayer(Number(process.env.CLASHY_E2E_USDC ?? 200) * USDC); // 13 rounds at $5 need at most 65
 await programFor(player).methods.initPlayer().accountsPartial({ owner: player.publicKey, payer: sponsor.publicKey }).rpc();
 const name = `e2e_${player.publicKey.toBase58().slice(0, 8).toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 await programFor(player).methods.createProfile(name, 0).accountsPartial({ owner: player.publicKey, payer: sponsor.publicKey, handle: P.handle(name) }).rpc();
@@ -70,7 +77,13 @@ for (const id of GAMES) {
     await press(p, /^\$5$/);
     // play like a player: the first call button, then a lock/go button if the game has one (up to 4 presses)
     const steps: number[] = [];
-    for (let i = 0; i < 4 && !(await p.evaluate(() => !!document.querySelector('[data-testid="round-strip"]'))); i++) {
+    for (const re of STEPS[id] ?? []) {
+      const hit = await press(p, re, steps);
+      if (hit === null) { log(`${id}: no button matching ${re}`); break; }
+      steps.push(hit);
+      await sleep(1_200);
+    }
+    for (let i = 0; i < 4 && !STEPS[id] && !(await p.evaluate(() => !!document.querySelector('[data-testid="round-strip"]'))); i++) {
       // a call (▲, UP, a ▲ target, a lane, a pick), then the game's go button (Go for…, Lock path…, Climb…, Spin…)
       const hit = await press(p, /^(▲|▬|\d+(\.\d+)?× ▲|UP\b|LONG|MORE|STAY|CALM|RISE|Start|Go\b|Lock|Spin|Climb|Call|Ride|Play|Enter|Open|Pick)/i, steps);
       if (hit === null) break;
@@ -131,4 +144,6 @@ for (const id of GAMES) {
 await browser.close();
 const pass = results.filter((r) => r.ok).length;
 log(`${new Date().toISOString()} ${pass}/${results.length} games settled a real trade that matches the app · player SOL ${await lamports(player.publicKey)} lamports · USDC ${(await usdcOf(player.publicKey)) / USDC}`);
+const back = await returnUsdc(player);
+if (back) log(`returned ${back / USDC} test USDC to the bank (CLASHY_TEST_USDC_FROM)`);
 process.exit(pass === results.length ? 0 : 1);

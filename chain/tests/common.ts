@@ -246,6 +246,15 @@ export async function giveUsdc(owner: PublicKey, amount: number) {
   return ata;
 }
 
+/** Sends a test player's leftover test USDC back to the bank it came from (CLASHY_TEST_USDC_FROM); the sponsor pays the fee.
+ *  Returns the amount sent (0 without a bank, or with nothing left). */
+export async function returnUsdc(kp: Keypair) {
+  if (!testUsdcBank) return 0;
+  const left = await usdcOf(kp.publicKey);
+  if (left > 0) await transfer(base, sponsor, usdcAta(kp.publicKey), usdcAta(testUsdcBank.publicKey), kp, left, [], { commitment: 'confirmed' });
+  return left;
+}
+
 /** A player holding only USDC: never airdropped a lamport, so every fee and rent must come from the sponsor. */
 export async function usdcPlayer(amount = 100 * USDC) {
   const kp = Keypair.generate();
