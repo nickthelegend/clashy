@@ -184,7 +184,7 @@ export default function PracticeHome() {
             </Pressable>
           </Row>
           <Row style={{ gap: 8, marginTop: 14 }}>
-            <Stat label="All time" value={s ? signedUsd(s.allTime) : '…'} color={s ? (s.allTime >= 0 ? C.up : C.down) : undefined} sub={`from $${count(START)}`} />
+            <Stat label="All time" value={s ? signedUsd(s.allTime) : '…'} color={s && s.allTime !== 0 ? (s.allTime > 0 ? C.up : C.down) : undefined} sub={`from $${count(START)}`} />
             <Stat label="Closed today" value={s ? signedUsd(s.today) : '…'} color={s && s.today !== 0 ? (s.today > 0 ? C.up : C.down) : undefined} sub="realized" />
             <Stat label="Win rate" value={s && s.winRate !== null ? `${Math.round(s.winRate)}%` : '–'} sub={s ? `${s.wins} of ${s.trades} trades` : ' '} />
           </Row>

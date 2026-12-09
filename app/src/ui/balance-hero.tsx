@@ -98,7 +98,7 @@ export function BalanceHero(p: Props) {
           </Text>
         )}
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 18, width: '100%', maxWidth: 380 }}>
           <Action label={p.signedIn ? 'Deposit' : 'Sign in'} src={ACT.deposit} primary onPress={p.onDeposit} />
           <Action label="Play" src={ACT.play} onPress={p.onPlay} />
           <Action label="Stash" src={ACT.stash} art={50} onPress={p.onStash} />

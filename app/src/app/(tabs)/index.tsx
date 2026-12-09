@@ -191,7 +191,7 @@ export default function HomeScreen() {
       {!me ? <Rise i={1}><View style={{ gap: 6, marginBottom: 14 }}>
         <Txt v="h2">Live clashes</Txt>
         {!f?.live.length ? <Txt v="small">{feed.status === 'loading' ? 'Reading the arena…' : feed.status === 'error' ? 'Clashes are offline right now.' : 'No live clashes'}</Txt> : null}
-        <Btn title="Enter the arena" h={44} onPress={() => router.push('/arena')} />
+        <Btn title="Enter the arena" kind="ghost" h={44} onPress={() => router.push('/arena')} />
       </View></Rise> : null}
       {f && f.live.length ? (
         <TourTarget id="home-live" style={{ marginBottom: 12 }}>

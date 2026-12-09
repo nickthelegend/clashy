@@ -148,9 +148,9 @@ export function Choice({ title, sub, color, onPress, disabled, selected, h = GS.
 export function Go({ title, onPress, color = C.brand, ink = C.onBrand, disabled, sub }: { title: string; onPress: () => void; color?: string; ink?: string; disabled?: boolean; sub?: string }) {
   return (
     <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={title}
-      style={({ pressed }) => ({ height: GS.h.go, borderRadius: GS.h.go / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: color, shadowOpacity: disabled ? 0 : 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } })}>
-      <Text style={{ ...FONT.bold, fontSize: 18, color: ink }}>{title}</Text>
-      {sub ? <Text style={{ ...FONT.semi, fontSize: 12, color: ink, opacity: 0.7 }}>{sub}</Text> : null}
+      style={({ pressed }) => ({ height: GS.h.go, borderRadius: GS.h.go / 2, backgroundColor: disabled ? '#1E1C25' : color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: color, shadowOpacity: disabled ? 0 : 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } })}>
+      <Text style={{ ...FONT.bold, fontSize: 18, color: disabled ? C.muted : ink }}>{title}</Text>
+      {sub ? <Text style={{ ...FONT.semi, fontSize: 12, color: disabled ? C.dim : ink, opacity: disabled ? 1 : 0.7 }}>{sub}</Text> : null}
     </Pressable>
   );
 }

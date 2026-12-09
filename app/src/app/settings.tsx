@@ -114,7 +114,7 @@ export default function Settings() {
         </View>
       ) : wallet.status === 'out' ? (
         <Animated.View entering={FadeInDown.duration(320)} style={{ marginTop: 18, borderRadius: 26, overflow: 'hidden', backgroundColor: CARD }}>
-          <ClayLoop name="onSquad" width="100%" height={170} cover />
+          <ClayLoop name="onSquad" width="100%" height={196} blend />
           <View style={{ padding: 18, paddingTop: 14 }}>
             <Txt v="title" style={{ fontSize: 24 }}>Sign in to Clashy</Txt>
             <Txt v="small" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 18, fontSize: 13 }}>Email or Google</Txt>
