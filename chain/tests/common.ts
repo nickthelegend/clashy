@@ -7,7 +7,7 @@ import { BN, Program } from '@coral-xyz/anchor';
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction, sendAndConfirmTransaction } from '@solana/web3.js';
 import { createAssociatedTokenAccountIdempotent, getAssociatedTokenAddressSync, mintTo, transfer } from '@solana/spl-token';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Clashy } from '../target/types/clashy.ts';
 
 const idl = JSON.parse(readFileSync(new URL('../target/idl/clashy.json', import.meta.url), 'utf8'));
@@ -67,17 +67,20 @@ const fromFile = (path: string) => Keypair.fromSecretKey(Uint8Array.from(JSON.pa
 const ROLE = process.env.CLASHY_ROLE ?? 'admin';
 const holds = (k: 'admin' | 'crank' | 'sponsor') => IS_LOCAL || ROLE === 'admin' || (ROLE === 'relay' && k === 'sponsor') || (ROLE === 'crank' && k === 'crank');
 const noKey = (what: string) => new Proxy({}, { get() { throw new Error(`this process (${ROLE}) holds no ${what} key`); } }) as Keypair;
-/** A local test key, made on first use (local stack only). */
+/** A local test key, made on first use (local stack only), so a fresh clone or CI runner needs no key files. */
 function localKey(path: string) {
   const url = new URL(path, import.meta.url);
-  if (!existsSync(url)) writeFileSync(url, JSON.stringify([...Keypair.generate().secretKey]), { mode: 0o600 });
+  if (!existsSync(url)) {
+    mkdirSync(new URL('.', url), { recursive: true, mode: 0o700 });
+    writeFileSync(url, JSON.stringify([...Keypair.generate().secretKey]), { mode: 0o600 });
+  }
   return loadKeypair(path);
 }
 /** Admin key (config, coins, feeds; on devnet/mainnet also the upgrade authority, ideally a multisig). Off the local
  *  stack: CLASHY_AUTHORITY (a keypair file path; never printed). */
 export const authority = !holds('admin') ? noKey('admin')
   : process.env.CLASHY_AUTHORITY ? fromFile(process.env.CLASHY_AUTHORITY)
-    : IS_LOCAL ? loadKeypair('../.keys/local-authority.json') : setupRequired('CLASHY_AUTHORITY', 'path to the admin keypair');
+    : IS_LOCAL ? localKey('../.keys/local-authority.json') : setupRequired('CLASHY_AUTHORITY', 'path to the admin keypair');
 /** Price crank: it can only push prices, and it must not be the admin key (audit C1, enforced by the program). Off the
  *  local stack: CLASHY_CRANK (a keypair file path; never printed). Locally: .keys/local-crank.json, made on first use. */
 export const crank = !holds('crank') ? noKey('crank')
@@ -86,7 +89,7 @@ export const crank = !holds('crank') ? noKey('crank')
 /** Pays every fee and rent so players only ever hold USDC. Off the local stack: CLASHY_SPONSOR (keypair file path; never printed). */
 export const sponsor = !holds('sponsor') ? noKey('sponsor')
   : process.env.CLASHY_SPONSOR ? fromFile(process.env.CLASHY_SPONSOR)
-    : IS_LOCAL ? loadKeypair('../.keys/local-sponsor.json') : setupRequired('CLASHY_SPONSOR', 'path to the fee/rent sponsor keypair');
+    : IS_LOCAL ? localKey('../.keys/local-sponsor.json') : setupRequired('CLASHY_SPONSOR', 'path to the fee/rent sponsor keypair');
 /** The stake currency. The local fork serves mainnet USDC's address with a local mint authority (scripts/usdc-mint.ts). */
 export const USDC_MINT = new PublicKey(process.env.CLASHY_USDC_MINT ?? 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
 export const USDC = 1_000_000;
