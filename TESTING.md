@@ -2,17 +2,21 @@
 
 ## December 9: current results (re-run today; read these first)
 
-Run on a Mac (Node 26.5, Rust from `chain/rust-toolchain.toml`) at commit `8978241` plus the Dec 9 fixes. Every count
-below was counted by running the suite, not copied from an older run.
+Run on a Mac (Node 26.5, Rust from `chain/rust-toolchain.toml`) on the Dec 9 commits (program `0473f65`). Every count
+below was counted by running the suite, not copied from an older run. The marked counts (tests, lines) are checked
+against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-numbers`).
 
 | Suite | Command | Tests | Dec 9 result | Where it runs |
 |---|---|---:|---|---|
-| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account) | `cd chain && cargo test -p clashy --lib` | 19 | 19 pass | CI on every push |
-| Social server (DMs, follows, archive, NFT profile pictures, waitlist), SQLite | `cd server && npm ci && npm test` | 9 | 9 pass | CI on every push |
+| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account, the Dec 9 audit invariants) | `cd chain && cargo test -p clashy --lib` | <!-- n:rust-tests -->29<!-- /n --> | all pass | CI on every push |
+| Social server (DMs, follows, archive, NFT profile-picture rules, waitlist, interest form, growth events), SQLite, offline | `cd server && npm ci && npm test` | <!-- n:server-tests -->11<!-- /n --> | 9 pass, 2 skipped (the devnet reads, below) | CI on every push |
+| Social server NFT pictures against a real devnet NFT (Metaplex metadata, holder check) | `cd server && npm run test:live` (`CLASHY_LIVE_TESTS=1`) | 3 | 3 pass | Live checks, every 6 h |
 | App typecheck | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | CI on every push |
-| App tests: game pools and catalog, trade-call pricing mirror, trade cards, phone-wallet sign-in (SIWS with real ed25519 signatures) | `cd app && node --test --experimental-strip-types tests/*.test.ts` | 21 | 21 pass | CI on every push |
+| App tests: game pools and catalog, one game count across app and landing, trade-call pricing mirror, trade cards, phone-wallet sign-in (SIWS with real ed25519 signatures) | `cd app && node --test --experimental-strip-types tests/*.test.ts` | <!-- n:app-tests -->23<!-- /n --> | all pass | CI on every push |
 | ClashyBot replies and scam filter (offline) | `cd bot && node --test --test-name-pattern replies test/*.test.ts` | 1 | 1 pass | CI on every push |
-| Production dependency audit, fails on critical | `npm audit --omit=dev --audit-level=critical` in `app/`, `bot/`, `server/` | 3 | 0 critical (app 23 advisories: 16 high, 7 moderate; bot 6; server 0) | CI on every push |
+| Production dependency audit: `chain/`, `bot/`, `server/` and `landing/` fail on any high or critical advisory not in [`.github/audit-allowlist.json`](.github/audit-allowlist.json) (each entry has a reason); `app/` fails on critical | `node scripts/audit-gate.mjs <dir>`; `cd app && npm audit --omit=dev --audit-level=critical` | 5 | pass. chain: 3 allowlisted root advisories (dcap-qvl under the ER SDK, bigint-buffer under spl-token, zod under Privy), 0 unlisted; bot, server, landing: 0 high. app: 0 critical, 16 high (Expo, Privy, Anchor; not yet gated) | CI on every push |
+| Docs quote the repo's real numbers (tests, `lib.rs` lines, games, IDL instructions) | `node scripts/doc-numbers.mjs` (`--write` fixes them) | check | pass | CI on every push |
+| Docker images build from a fresh clone (no anchor output needed) | `docker build -f chain/Dockerfile .`, `docker build -f server/Dockerfile .` | 2 | both build from a `git archive HEAD` export with no `chain/target` (colima, Docker 29.5), and the chain image loads the committed IDL (`FQKy8f…`, 109 instructions) | CI on every push (job `docker-images`) |
 | ClashyBot against the Clashy program on devnet: leaderboard, settled duels with a live share card, crank prices under 120 s old, live counts; the Telegram API case is skipped without `CLASHY_TELEGRAM_TOKEN` ("Setup required") | `cd bot && npm test` | 6 | 5 pass, 1 skipped | Live checks, every 6 h |
 | Venue router + Phoenix hedge sizing against live Phoenix and Pacifica market lists | `cd chain && npx tsx --test tests/venues-route.test.ts tests/phoenix-hedge.test.ts` | 13 | 13 pass | Live checks, every 6 h |
 | Devnet live check (read-only, no keys): program, config, TEE rollup, keeper, 8 prices, VRF queue, sponsor and crank balances | `cd chain && npx tsx scripts/devnet-livecheck.ts` | 22 checks | 22 PASS, no FAIL (13:34 UTC) | by hand |
@@ -25,16 +29,33 @@ devnet or venue outage shows there without turning CI red. Until Dec 9 every run
 job read the gitignored `chain/target/idl/clashy.json`; it now reads the committed, byte-identical
 `app/src/chain/idl.json`.
 
-The on-chain suites (`magicblock`, `clashy`, `perps`, `brief`, `void`, `sponsor`, `trades`) need MagicBlock's validator
-stack (`chain/scripts/localnet.sh`) or devnet funds and are not in CI; their last runs are below.
+**On-chain:** [`.github/workflows/onchain.yml`](.github/workflows/onchain.yml) runs on every change under `chain/`:
+clippy with `-D warnings`, the relay guards (no chain needed), and the `audit`, `relay`, `sponsor`, `trades`, `perps`,
+`magicblock`, `clashy` and `void` suites on a fresh local MagicBlock stack built from the commit. It hasn't run on
+GitHub yet (the Dec 9 commits aren't pushed). The same steps on a Mac, Dec 9 evening, in the workflow's order on a fresh
+ledger (`CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1`), with the `0473f65` program build and the committed
+VRF-queue and committor fixtures (`chain/tests/fixtures/localnet/`); 43 pass, 2 fail, 1 skipped:
+
+| Suite | Tests | Dec 9 result | Log |
+|---|---:|---|---|
+| `audit` (the Dec 9 audit's attacks, including a stranger front-running `initialize` on the fresh ledger) | 9 | 9 pass | [log](chain/evidence/onchain-local-dec9-audit.log) |
+| `relay` (SIWS, quotas, budget, and the judge's relay PoC against the running relay) | 9 | 9 pass | [log](chain/evidence/onchain-local-dec9-relay.log) |
+| `sponsor` (what the relay will and won't pay for, a real sponsored transaction) | 5 | 4 pass, 1 skipped (the forged-Privy-token case needs `CLASHY_PRIVY_APP_ID` / `CLASHY_PRIVY_APP_SECRET`; skipped in CI too) | [log](chain/evidence/onchain-local-dec9-sponsor.log) |
+| `trades` (game trades, the C-1 look-back attacks) | 10 | **9 pass, 1 fail**: "a 10x long perp…": the test's own `check_trade` after the bell hit the trade while the crank's tick was already sending it home, and the rollup answered `0xbbf` (AccountOwnedByWrongProgram); the test only tolerates `WrongStatus` / "not delegated" there. Failed the same way on a second ledger. The C-1 attack cases pass | [log](chain/evidence/onchain-local-dec9-trades.log) |
+| `perps` (liquidation, the staged 2.5% push refused) | 3 | 3 pass | [log](chain/evidence/onchain-local-dec9-perps.log) |
+| `magicblock` (cranks, keeper, Magic Actions, private TEE picks) | 4 | **3 pass, 1 fail**: "private duel…": `delegate_private_duel` ran out of the default 200,000 compute units (the delegation CPI stopped at its CU meter). The app sends it with no compute-budget instruction (`app/src/app/onchain.tsx`), so this needs a fix before the devnet upgrade | [log](chain/evidence/onchain-local-dec9-magicblock.log) |
+| `clashy` (duels, knockout, VRF, squads, chest trades, wars, Royale) | 5 | 5 pass | [log](chain/evidence/onchain-local-dec9-clashy.log) |
+| `void` (a live duel nobody finishes is voided and refunded in full) | 1 | 1 pass | [log](chain/evidence/onchain-local-dec9-void.log) |
+
+`brief` (the Stash and xStock buys) needs the mainnet fork snapshot and is run by hand; its last run is below.
 
 ## December 5: game trades and venue routing on devnet
 
 | Suite | Command (from `chain/`) | Result |
 |---|---|---|
-| Game trades on devnet, live program `FQKy8f…` (deployed bytes match `target/deploy/clashy.so`) | `source .devnet.env && unset CLASHY_FAUCET && CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json npx tsx --test --test-concurrency=1 tests/trades.test.ts` | **6/6** ([log](chain/evidence/trades-devnet-dec05.log); the first two attempts in the log failed on test funding: the local faucet key is no longer the mint authority, then the admin's test-USDC bank ran dry, refilled with `scripts/house-to-admin.ts`) |
+| Game trades on devnet, live program `FQKy8f…` (deployed bytes matched the Nov 29 build, sha256 `51d42597…`) | `source .devnet.env && unset CLASHY_FAUCET && CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json npx tsx --test --test-concurrency=1 tests/trades.test.ts` | **6/6** ([log](chain/evidence/trades-devnet-dec05.log); the first two attempts in the log failed on test funding: the local faucet key is no longer the mint authority, then the admin's test-USDC bank ran dry, refilled with `scripts/house-to-admin.ts`) |
 | Every venue route on devnet (perps only since `258ca51`) | `CLASHY_PHOENIX_RPC=<mainnet> CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json CLASHY_PHOENIX_SIM_AS=<funded public Phoenix trader> bash scripts/venues-e2e-devnet.sh` | **5/5** ([log](chain/evidence/venues-e2e-devnet-dec05.log); two earlier failed runs kept) |
-| Every eligible game's perp legs on a Solana mainnet fork | `CLASHY_GAME_IDS=<id> bash scripts/with-rehearsal-locks.sh chain bash scripts/phoenix-fork/game-rounds.sh --fork-only` | **89/89 games; 145 legs: 141 closed, 4 no position, 0 failed** ([docs/GAME-PERPS.md](docs/GAME-PERPS.md)) |
+| Every eligible game's perp legs on a Solana mainnet fork | `CLASHY_GAME_IDS=<id> bash scripts/with-rehearsal-locks.sh chain bash scripts/phoenix-fork/game-rounds.sh --fork-only` | **89/89 games; 145 legs: 141 closed, 4 no position, 0 failed** on Dec 5; after later reruns there are 91 receipts, 147 legs, 142 closed ([docs/GAME-PERPS.md](docs/GAME-PERPS.md)) |
 | Unsigned mainnet simulation of every proven open | `CLASHY_PHOENIX_RPC=<mainnet> npx tsx scripts/phoenix-fork/mainnet-sims.ts` | **142/142 OK** (each receipt's `mainnetSimulation`) |
 
 ## December 3 round-three fork proofs
