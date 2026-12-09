@@ -15,7 +15,7 @@ import { QUIZ_LABEL, isQuiz } from '@/games/types';
 import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
 import { useFeed, useInfo } from '@/games/feed';
-import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, type GameApi, type Line, type Phase } from '@/games/kit';
+import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, winStreak, type GameApi, type Line, type Phase } from '@/games/kit';
 import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
 import { useWallet } from '@/chain/wallet';
 import { LEG_ENGINES, directional, realBoard, smallestWeight, type PerpPlan } from '@/games/kit/perp-plan';
@@ -217,7 +217,7 @@ export default function GameScreen() {
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
         {venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
-        {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
+        {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} streak={winStreak(pr.book?.games ?? [])} /> : null}
       </TourScroll>
 
       <RulesSheet def={def} open={rules} onClose={() => setRules(false)} />

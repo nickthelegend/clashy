@@ -248,7 +248,16 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
       {key ? <PhoenixLine trade={key} done={false} stake={stake} hidden={!shown} /> : null}
     </View>;
   }
-  const head = st.s === 'none' || st.s === 'setup' ? 'NO VENUE TRADE'
+  // No position behind this round (practice money): one quiet line, not a receipt panel.
+  if (st.s === 'none' || (st.s === 'setup' && /^(Sign in|Pick a name)/.test(st.why))) {
+    return (
+      <View testID="round-strip" style={{ marginTop: 12, gap: 8, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.dim }} />
+        <Txt v="small" color={C.muted} style={{ flex: 1 }} lines={2}>Practice money · no venue trade · {st.why}</Txt>
+      </View>
+    );
+  }
+  const head = st.s === 'setup' ? 'NO VENUE TRADE'
     : st.s === 'failed' && !st.key ? 'TRADE OPEN UNCONFIRMED'
     : IS_LOCAL_NET ? 'ROUND TRADE · LOCAL FORK' : IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · DEVNET';
   const call = 'call' in st && st.call ? describe(st.call) : null;
@@ -259,7 +268,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
     </Row>
   );
   let body: React.ReactNode;
-  if (st.s === 'none' || st.s === 'setup') body = <Txt v="small" color={C.muted}>{st.why}{st.s === 'setup' && call ? ` (${call})` : ''}</Txt>;
+  if (st.s === 'setup') body = <Txt v="small" color={C.muted}>{st.why}{call ? ` (${call})` : ''}</Txt>;
   else if (st.s === 'failed') body = <View testID="failed-leg"><Txt v="small" color={C.down}>{call}: {st.why}</Txt></View>;
   else if (st.s !== 'settled') {
     const what = st.s === 'opening' ? 'opening on Solana…' : st.s === 'live' ? 'live on the MagicBlock rollup' : 'settling on Solana…';

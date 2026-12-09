@@ -5,7 +5,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { STOCK_ART } from '@/ui/feed';
 import { LiveChart, Row, Txt } from '@/ui/kit';
@@ -111,11 +111,11 @@ export function RolledPanel({ g, sym, shown, onReroll, sub }: { g: GameApi; sym:
 export function Clock({ left, total, tint = C.brand, label = 'left' }: { left: number | null; total: number; tint?: string; label?: string }) {
   if (left === null) return null;
   const f = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
-  const hot = left <= 5;
+  const hot = left <= 5 && left > 0;
   return (
     <View style={{ gap: 6 }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Text style={{ ...FONT.bold, fontSize: 30, letterSpacing: -0.8, color: hot ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{fmtSecs(left)}</Text>
+        <HotSecs left={left} hot={hot} />
         <Txt v="small">{label}</Txt>
       </Row>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: GT.track, overflow: 'hidden' }}>
@@ -123,6 +123,16 @@ export function Clock({ left, total, tint = C.brand, label = 'left' }: { left: n
       </View>
     </View>
   );
+}
+
+/** The seconds left: in the last five, each second pops in red with a tick you can feel. */
+function HotSecs({ left, hot }: { left: number; hot: boolean }) {
+  const reduce = useReducedMotion();
+  const sec = Math.ceil(left);
+  useEffect(() => { if (hot) void Haptics.impactAsync(sec <= 2 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {}); }, [hot, sec]);
+  const text = <Text style={{ ...FONT.bold, fontSize: hot ? 34 : 30, letterSpacing: -0.8, color: hot ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{fmtSecs(left)}</Text>;
+  if (!hot || reduce) return text;
+  return <Animated.View key={sec} entering={ZoomIn.springify().damping(9).stiffness(260)}>{text}</Animated.View>;
 }
 
 /** A dark rounded panel (outlined in a colour when `tint` is set). */

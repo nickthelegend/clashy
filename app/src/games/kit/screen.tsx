@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 // The game screens' building blocks (Nov 21, lifted out of the Games page and the game screen): the hot card and the
 // grid card, badges, the practice balance pill, category chips, the "jump back in" chip, a game's hero, the
 // market-closed banner, the How to play sheet and the result card with its receipt. A new games screen (a weekly cup,
@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOut, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import type { GameRun } from '@/chain/practice';
 import { Row, Txt } from '@/ui/kit';
 import { Sheet } from '@/ui/sheet';
@@ -18,6 +18,9 @@ import type { Line } from './api';
 import { lengthOf, usd } from './format';
 import { GS, GT } from './tokens';
 import { Sprite } from '@/ui/sprite';
+import { CountUp, FX } from '@/ui/fx';
+import { winStreak } from './streak';
+export { winStreak };
 
 /** Who you play against, as a card says it. */
 export const vsLabel = (g: Pick<GameDef, 'vs'>, short = false) => (g.vs === 'bot' ? (short ? 'vs Bot' : 'vs Clashy Bot') : g.vs === 'bots' ? (short ? '7 bots' : 'vs 7 bots') : 'Solo');
@@ -193,19 +196,46 @@ export function RulesSheet({ def, open, onClose }: { def: GameDef; open: boolean
   );
 }
 
-/** The end of a round: YOU WON / LOST / PUSH, the P&L, the verdict, the receipt of real prices, and what's next. */
-export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.push('/games' as Href) }: { run: GameRun; verdict: string; tint: string; onAgain: () => void; onMore?: () => void }) {
+/** Coins fly out behind the mascot on a win (off under reduce motion). */
+function CoinPop() {
+  const reduce = useReducedMotion();
+  const o = useSharedValue(0), k = useSharedValue(0.4);
+  useEffect(() => {
+    if (reduce) return;
+    o.value = withSequence(withTiming(1, { duration: 160 }), withDelay(900, withTiming(0, { duration: 600 })));
+    k.value = withTiming(1.25, { duration: 900 });
+  }, [o, k, reduce]);
+  const st = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ scale: k.value }] }));
+  if (reduce) return null;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -10, top: -18 }, st]}><Image source={FX.coins} style={{ width: 150, height: 140 }} contentFit="contain" /></Animated.View>;
+}
+
+/** The end of a round: YOU WON / LOST / PUSH, the P&L counting up, the win streak, the verdict, the receipt of real
+ *  prices, and what's next. */
+export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.push('/games' as Href), streak }: { run: GameRun; verdict: string; tint: string; onAgain: () => void; onMore?: () => void; streak?: { now: number; ended: number } }) {
   const won = run.result === 'won', lost = run.result === 'lost';
   const color = won ? C.up : lost ? C.down : C.muted;
-  const big = won ? `+${usd(run.pnl ?? 0)}` : lost ? `−${usd(Math.abs(run.pnl ?? 0))}` : 'Stake back';
+  const amount = Math.abs(run.pnl ?? 0);
+  const big = (v: number) => (won ? `+${usd(v)}` : lost ? `−${usd(v)}` : 'Stake back');
+  const hot = won && (streak?.now ?? 0) >= 2;
+  const broke = lost && (streak?.ended ?? 0) >= 2;
   // The big number says what happened; the round's numbers open on a tap.
   const [open, setOpen] = useState(false);
   return (
     <Animated.View entering={ZoomIn.springify().damping(14)} style={{ marginTop: 18, borderRadius: GS.radius.hero, backgroundColor: GT.result, borderWidth: 1.5, borderColor: `${color}66`, padding: 18 }}>
+      {won ? <CoinPop /> : null}
       <Sprite name={won ? ((run.payout ?? 0) >= 3 * run.stake ? 'bo-trophy' : 'bo-win') : lost ? 'bo-lose' : run.result === 'push' ? 'bo-shrug' : 'bo-idle'} size={92} style={{ position: 'absolute', right: 14, top: 10 }} />
       <Txt v="small" color={color} style={{ ...FONT.bold, letterSpacing: 1.2 }}>{won ? 'YOU WON' : lost ? 'YOU LOST' : run.result === 'push' ? 'PUSH' : 'NO RESULT'}</Txt>
-      <Text style={{ ...FONT.displayB, fontSize: 46, letterSpacing: -1.6, color, marginTop: 2, fontVariant: ['tabular-nums'] }}>{big}</Text>
-      <Txt v="body" color={C.ink} style={{ marginTop: 2 }}>{verdict}</Txt>
+      {won || lost
+        ? <CountUp to={amount} ms={won ? 900 : 500} format={big} style={{ ...FONT.displayB, fontSize: 46, letterSpacing: -1.6, color, marginTop: 2, fontVariant: ['tabular-nums'] }} />
+        : <Text style={{ ...FONT.displayB, fontSize: 46, letterSpacing: -1.6, color, marginTop: 2, fontVariant: ['tabular-nums'] }}>{big(0)}</Text>}
+      <Txt v="body" color={C.ink} style={{ marginTop: 2, marginRight: 96 }}>{verdict}</Txt>
+      {hot || broke ? (
+        <Animated.View entering={ZoomIn.delay(500).springify().damping(10)} exiting={FadeOut} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 10, paddingLeft: 4, paddingRight: 12, height: 32, borderRadius: 16, backgroundColor: hot ? 'rgba(255,159,10,0.16)' : C.s2 }}>
+          <Image source={hot ? FX.fire : FX.heartBroken} style={{ width: 26, height: 26 }} contentFit="contain" />
+          <Txt v="small" color={hot ? '#FFB340' : C.muted} style={{ ...FONT.bold }}>{hot ? `${streak!.now} wins in a row` : `${streak!.ended}-win streak over`}</Txt>
+        </Animated.View>
+      ) : null}
       {run.lines?.length ? (
         <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" hitSlop={6} style={{ marginTop: 10, alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}>
           <Txt v="small" color={C.brandSoft}>{open ? 'Hide the round' : 'See the round ›'}</Txt>
