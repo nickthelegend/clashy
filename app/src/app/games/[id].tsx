@@ -267,7 +267,7 @@ export default function GameScreen() {
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
-        {venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
+        {GECKO_GAMES.has(def.id) ? null : venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
         {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} onRetry={() => writeReceipt(receipt.memo)} /> : null}
