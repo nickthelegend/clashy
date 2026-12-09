@@ -12,7 +12,7 @@ import { ago, isTestAccount, useProfiles, type Profile } from '@/chain/social';
 import { Collapse, Swords } from './icons';
 import { TabIcon } from './tab-icons';
 import { TourTarget } from '@/tour';
-import { ART, Art, Avatar, Btn, LiveDot, Row, Txt, Wordmark } from './kit';
+import { ART, Art, Btn, LiveDot, PfpImage, Row, Txt, Wordmark } from './kit';
 import { C, F, FONT, R } from './tokens';
 
 type NavProps = Omit<TabTriggerSlotProps, 'ref'> & { label: string; icon: (on: boolean) => ReactNode; collapsed: boolean; tour: string };
@@ -112,7 +112,7 @@ export function RightRail() {
               const who = tag === 'settled' && !tie ? w : d.creator;
               return (
                 <>
-                  <Avatar name={who.toBase58()} size={30} sticker={false} />
+                  <PfpImage seed={who.toBase58()} size={30} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi }}>
                       {tag !== 'settled' ? `${nameOf(d.creator)} · ${COIN_SYMBOLS[d.coin] ?? '?'}` : tie ? `${nameOf(d.creator)} drew ${nameOf(d.joiner)}` : `${nameOf(w)} beat ${nameOf(l)}`}
