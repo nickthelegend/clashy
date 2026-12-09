@@ -29,7 +29,7 @@ jobs:
       - run: cargo clippy -p clashy --lib -- -D warnings
 
   relay-guards:
-    name: Relay guards (SIWS with real ed25519 signatures, rent quotas, IP and SOL budget)
+    name: Relay guards (SIWS with real ed25519 signatures, rent quotas and limits, IP and SOL budget)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -49,6 +49,8 @@ jobs:
         run: mkdir -p target/idl && cp ../app/src/chain/idl.json target/idl/clashy.json
       - name: SIWS, quotas, budget (the PoC replay skips without a chain)
         run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
+      - name: Rent sponsorship limits (audit N-4 round 2; no chain)
+        run: npx tsx --test --test-concurrency=1 tests/relay-rent.test.ts
 
   local-stack:
     name: Attack and game suites on a local MagicBlock stack
