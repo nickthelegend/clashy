@@ -4,6 +4,44 @@
 below, with working PoCs on a local validator) and the Nov 19 internal audit further down. A paid third-party audit
 covering game trades, the keeper and cranks, private picks and session keys is still required before real money.
 
+## Dec 9 round 2 (contracts judge r2: 5.5/10)
+
+The round-2 contracts judge (research/clashy-dec9/judge-2-contracts-r2.md) broke three Dec 9 fixes, with working
+PoCs on a local stack. Fixes below: program `76e28b7` and `eeeb42b`, relay `c221b87`, scripts `3ba129c`, tests `4c0c766`, `f9c0e63`, `1c5df5f`, `61da4c0`.
+Every fix has an attack test on the real program; the judge's three PoCs, which worked against the previous build, fail
+against this one. All run on a fresh local MagicBlock stack (base Agave 4.5.0-beta.0 with devnet's feature set, rollup MagicBlock 1.1.1, VRF oracle). **Deploy pending:**
+devnet still runs the Nov 29 build. Upgrade steps: [chain/UPGRADE.md](../chain/UPGRADE.md).
+
+**Account layout:** live accounts keep their size and field order. New state is in the Guard (squad-rule fields; the
+Guard has never been deployed) and in a new PDA, `SquadTerm` (`["squad", clan]`).
+
+| # | Sev. | Finding (r2) | Fix | Proof |
+|---|---|---|---|---|
+| N-1 | **High** | Squad takeover in one transaction. An outsider deposited a majority, claimed the captaincy, declared war on the victims' chest against their own squad, and accepted it, all at once. The members were locked in (`WarLocked`), and the attacker picked when to close. PoC: the victims lost 30 of 60 USDC. | **Fixed in code.** Every change of captain (`claim_captain`, `transfer_captain`) writes a `SquadTerm` record. A new captain can't declare or accept a war until their **tenure** has run (default 3 days; founders and pre-upgrade captains count as served). `declare_war` stakes nothing and locks nothing. The war can be accepted only after a **notice** period (default 1 day), and members can withdraw until then. `accept_war` then moves both stakes and re-checks everything: both captains' tenure and majority, A's captain unchanged since the declaration (`CaptainChanged`), and not one actor on both sides (`SameControl`: the same captain, or a captain holding shares in the other squad). The bounds are 30 days and 7 days. `set_squad_rules` applies its first call at once; after that, raising applies at once and lowering is timelocked (`SQUAD_RULES`). **Residual:** an attacker with two unlinked wallets isn't detectable on chain. They still need a majority for the whole tenure and notice, in public, while members can leave. | `tests/audit.test.ts`: "the judge's PoC: deposit + claim captain + declare + accept in one transaction is refused (CaptainTenure)". It replays the atomic transaction (refused, nothing changes), then the slow path: declare refused during tenure, a member withdraws while the war is only declared, accept refused before the notice (`WarNotice`), the same captain on both sides refused (`SameControl`), and a rival captain holding A shares refused (`SameControl`). `tests/clashy.test.ts`: the full war flow, with accept refused before the notice and then live. Unit: `squad_rules_default_and_unpack` |
+| H-4 bypass | **High** | `check_push` took a push at the same source time and gave each push a full second of budget. PoC: 20 pushes of +0.99% at one source time in one transaction moved a feed **+21.77%**. A rotated crank key took effect at once. | **Fixed in code.** A push needs a **strictly newer** source time (at most 2 s ahead of the chain, at most 10 s old). The move is bounded by 1% per second of **elapsed source time** (10% cap), so pushes share one budget: one price per feed per second. A new crank key is **queued behind the 2-day timelock** (change kind `CRANK`; never the incoming admin), so it can only carry on from the feed's last price and source time. Pausing the crank (the default key) is immediate. | `tests/audit.test.ts`: "round 2, the judge's PoC: 20 pushes of +0.99% at one source time in one transaction move nothing" (the transaction fails with `StaleSource`, the feed is unchanged, and over 3 s of source time 3.2% is refused and 2.9% taken), "a 5% jump, a replayed or old source time…" (a second price in the same second is refused), "round 2: a new crank key waits out the timelock…". Unit: `repeated_pushes_share_one_budget`, `crank_pushes_are_bounded`, `crank_keys_wait_pauses_do_not` |
+| N-3 | **High** | `tick_trade` was permissionless. The player timed `start_trade` and called `tick_trade` themselves the moment the rollup clock reached the bell, scoring at a moment they chose (PoC: 4/4 rounds scored by the player's own call). | **Fixed in code.** `tick_trade` runs only as the keeper's **scheduled task for that trade**, read from the instructions sysvar (`scheduled_by_keeper`). Validator 1.1.x: the top-level instruction is the validator-signed `ExecuteCrank` for the keeper's crank signer. Validator 2.x: the instruction right before is Hydra's `Trigger` on the keeper's crank for this trade; Hydra lets only the stored instruction follow it, and only once the task is due. A player's own call is refused (`NotScheduler`). A bell score also needs a price **published at or after the bell**. | `tests/trades.test.ts`: "attack (N-3, round 2): the player's own tick_trade at the bell is refused; the scheduled tick scores it". Unit: `only_the_keepers_scheduled_task_can_tick` (both validator versions, the PoC, other tasks' triggers, a second tick, a CPI), `a_trade_is_scored_at_the_bell_not_later` (a price published before the bell waits) |
+| N-6 | Medium | A due admin change blocked new games until someone applied it. | **Fixed in code.** `accept_war` applies due config and guard changes itself (`apply_due`). The crank runs `scripts/apply-due.ts` (permissionless `apply_change` for every due slot) once a minute. | Unit: `due_changes_apply_lazily` |
+| N-4 | Medium | The relay's per-IP caps didn't stop a Sybil farm rotating IPs, and one source could spend the whole day's rent budget. | **Fixed in code.** New wallets are capped per /24 (IPv4) and /64 (IPv6), at 60 a day, on top of 25 per IP. The day's rent budget is split: one IP spends at most 10% and one network at most 25%, charged with what the sponsor actually paid per confirmed transaction. Lasting-rent instructions (squads, channels, tournaments, stashes, proposals, votes, wars, captaincy records) wait until the player account is 10 minutes old, read from chain. `GET /health` shows the rent budget remaining. | `tests/relay-rent.test.ts` (5, no chain); `tests/relay.test.ts` (the rent-quota test covers `claim_captain` / `transfer_captain`) |
+| Perp knockout | Test gap | The knockout test passed without a knockout. | **Fixed.** The test stops the crank, moves the price 1.5% within the band, and asserts the scheduled tick knocks the 100x perp out long before the bell: payout 0, the stake lost. | `tests/trades.test.ts`: "a perp at -100% is knocked out by the crank before the bell" |
+
+**Judge's attacks against this build** (copies of the judge's scripts, changed only where the new IDL requires; logs in
+`chain/evidence/r2-fixc-*`):
+
+| PoC | Before (judge, r2) | After |
+|---|---|---|
+| A: 20 same-time pushes | landed, **+21.77%** | **refused**: the 2nd push at the same source time fails with `StaleSource` (0x17c6), the transaction reverts, the feed doesn't move |
+| B: one-transaction takeover | landed: captain taken, members `WarLocked`, victims −50% | **refused** with `CaptainTenure`: the captain is unchanged and both victims can still withdraw |
+| C: player tick at the bell | **4/4** scored by the player | **0/4**: every player call refused with `NotScheduler` (0x17d8); the scheduled tick scores the trade |
+
+**Runs on this build** (fresh ledger, `onchain.yml` order): audit 12/12, relay-rent 5/5, relay 9/9, sponsor 5/5, trades 11/11, perps 3/3, magicblock 4/4, clashy 5/5, void 1/1 (`chain/evidence/r2-fixc-dec9-summary.txt`). Unit tests: 30/30; clippy `-D warnings`
+clean. Program size: 2,026,112 bytes (was 1,974,488).
+
+**Open:**
+- The devnet rollups run MagicBlock 2.1.1. The 2.x branch of `scheduled_by_keeper` is unit-tested against MagicBlock's
+  source but has not run on a 2.x validator.
+- Devnet refuses SBPF v0 deployments (chain/UPGRADE.md section 0).
+- Two unlinked wallets on both sides of a war can't be detected on chain (N-1 residual).
+
 ## Dec 9 re-audit (contracts judge + engineering judge)
 
 Program commit: **`0473f65`** (round-2 fixes after it: `76e28b7`, `eeeb42b`). **Devnet: upgrade to `eeeb42b` pending**: devnet and the hosted relay, crank and
