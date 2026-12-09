@@ -4,6 +4,7 @@
 // GeckoTerminal API, CoinGecko's own on-chain product, because api.coingecko.com refuses its onchain routes without a key.
 import { HttpError } from './auth.ts';
 import { coinIds } from './gecko-markets.ts';
+import { offensiveName } from './names.ts';
 
 export type Plan = 'pro' | 'demo' | 'public';
 type Upstream = { base: string; header?: Record<string, string>; host: string };
@@ -133,7 +134,7 @@ export async function featuredCoins() {
   const current = new Set<string>();
   const now = Date.now();
   for (const { item } of list.coins) {
-    if (!item?.id || !item.symbol || !item.name) continue;
+    if (!item?.id || !item.symbol || !item.name || offensiveName(item.name) || offensiveName(item.symbol)) continue;
     current.add(item.id);
     recent.set(item.id, { coin: { id: item.id, name: item.name, symbol: item.symbol, thumb: item.thumb }, at: now });
   }
@@ -178,7 +179,7 @@ export async function solanaPools() {
   const fresh = new Map<string, ReturnType<typeof pool>>();
   for (const row of [...top.data, ...latest.data]) if (row?.attributes?.address) poolStats.set(row.attributes.address, row.attributes);
   for (const p of [...leaders, ...latest.data.map(pool)]) {
-    if (poolAddress.test(p.address) && poolAddress.test(p.mint) && p.createdAt <= now && now - p.createdAt < day
+    if (poolAddress.test(p.address) && poolAddress.test(p.mint) && p.createdAt <= now && now - p.createdAt < day && !offensiveName(p.name)
         && (p.dex === 'pump-fun' || p.mint.endsWith('pump'))) {
       fresh.set(p.address, p);
       knownPools.set(p.address, now + 600_000);

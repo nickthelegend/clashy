@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.ts",
-    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 test/api.test.ts test/nft.test.ts test/coingecko.test.ts test/leaderboard.test.ts"
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 test/api.test.ts test/nft.test.ts test/coingecko.test.ts test/leaderboard.test.ts test/names.test.ts"
   },
   "dependencies": {
     "postgres": "3.4.7"
