@@ -45,7 +45,8 @@ export default function FreshPool({ g }: { g: GameApi }) {
   const [picked, select] = useState<string>();
   const [call, setCall] = useState<Call>();
   const pools = useResource(g.phase === 'setup' ? getSolanaPools : undefined, minute);
-  const candidates = pools.data?.fresh;
+  // busiest first: a pool that traded a lot in the last hour is the one most likely to trade in the next minute
+  const candidates = useMemo(() => pools.data?.fresh && [...pools.data.fresh].sort((a, b) => (b.trades1h ?? 0) - (a.trades1h ?? 0)), [pools.data]);
   const pool = call?.pool ?? candidates?.find((p) => p.address === picked) ?? candidates?.[0];
   // A stable loader prevents an old response for a different pool appearing under this one's name.
   const address = pool?.address;
@@ -119,7 +120,7 @@ export default function FreshPool({ g }: { g: GameApi }) {
         <TourTarget id="g-go" style={{ gap: 8 }}><Choice title="Up" sub="Close above open" color={C.up} onPress={() => void go('up')} disabled={!available || g.busy} />
         <Choice title="Down" sub="Close below open" color={C.down} onPress={() => void go('down')} disabled={!available || g.busy} />
         </TourTarget>
-        {latest && !recent(latest, now) ? <Note>Waiting for this pool to trade again.</Note> : null}
+        {latest && !recent(latest, now) ? <Note>{candidates && candidates.length > 1 ? 'This pool hasn’t traded in the last few minutes. Tap Next fresh pool for a busier one, or wait for a trade.' : 'Waiting for this pool to trade again.'}</Note> : null}
       </>}
   </View>;
 }
