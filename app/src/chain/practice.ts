@@ -263,6 +263,9 @@ export function usePrices(mints: string[], ms = 8000) {
     const ids = all.filter((k) => !keyVenue(k));
     const wantPhx = all.some((k) => keyVenue(k) === 'phoenix'), wantPac = all.some((k) => keyVenue(k) === 'pacifica');
     const wantJup = ids.length > 0;
+    // a failed read stays quiet while every price this screen shows is under 45 s old (the screen says how old it is);
+    // once any of them goes stale, the error shows
+    const oldest = () => Math.min(...all.map((k) => PX.get(k)?.t ?? 0));
     const run = async () => {
       // each source settles on its own: one venue being down never blanks another's prices
       const fail = (e: unknown) => (e instanceof Error ? e : new Error(String(e)));
@@ -298,7 +301,8 @@ export function usePrices(mints: string[], ms = 8000) {
         delay = Object.keys(next).length ? ms : Math.min(60_000, Math.max(ms * 2, delay * 2));
         const s = Math.round(delay / 1000);
         const e = errs[0] as Error & { status?: number };
-        setError(e.status === 429
+        if (t - oldest() < 45_000) setError(undefined);
+        else setError(e.status === 429
           ? `${e.message.split(' ')[0]} is rate limiting price reads. Trying again in ${s}s.`
           : `${e.message} Trying again in ${s}s.`);
       }
