@@ -30,7 +30,7 @@ describe('sponsor relay: what it will not pay for', () => {
     const notOurs = new Transaction().add(init); notOurs.feePayer = p.publicKey;
     assert.throws(() => vet(notOurs, 'base'), /fee payer/);
 
-    const push = await baseProgram.methods.pushBasePrice(new BN(1)).accountsPartial({ crank: authority.publicKey, feed: P.baseFeed(0) }).instruction();
+    const push = await baseProgram.methods.pushBasePrice(new BN(1), new BN(0)).accountsPartial({ crank: authority.publicKey, feed: P.baseFeed(0) }).instruction();
     assert.throws(() => vet(tx(push), 'base'), /push_base_price is not sponsored/);
     const cfg = await baseProgram.methods.updateConfig(0, false, authority.publicKey, authority.publicKey).accountsPartial({ authority: authority.publicKey }).instruction();
     assert.throws(() => vet(tx(cfg), 'base'), /update_config is not sponsored/);

@@ -147,7 +147,13 @@ export const P = {
   holding: (owner: PublicKey, mint: PublicKey) => pda(Buffer.from('hold'), owner.toBuffer(), mint.toBuffer()),
   channel: (clan: PublicKey, id: number) => pda(Buffer.from('chan'), clan.toBuffer(), Buffer.from([id])),
   board: (id: number) => pda(Buffer.from('board'), Buffer.from([id])),
+  guard: pda(Buffer.from('guard')),
+  keeper: pda(Buffer.from('keeper')),
+  desk: pda(Buffer.from('desk')),
+  voteLock: (clan: PublicKey, wallet: PublicKey) => pda(Buffer.from('vlock'), clan.toBuffer(), wallet.toBuffer()),
 };
+/** The admin timelock on feed, market, validator, treasury and VRF changes (the program's MIN_TIMELOCK_SECS). */
+export const TIMELOCK_SECS = 2 * 86_400;
 
 export async function until<T>(what: string, timeoutMs: number, probe: () => Promise<T | null | undefined | false>): Promise<T> {
   const deadline = Date.now() + timeoutMs;
@@ -372,7 +378,13 @@ export async function ensureSetup(treasuryOwner: PublicKey) {
     // the rake lands in the treasury owner's USDC account
     const treasury = await createAssociatedTokenAccountIdempotent(base, authority, USDC_MINT, treasuryOwner, { commitment: 'confirmed' });
     // off the local stack every coin is rolled by MagicBlock VRF; the commit-reveal fallback is refused
-    await baseProgram.methods.initialize(300, !IS_LOCAL, crank.publicKey, treasury).accountsPartial({ authority: authority.publicKey, usdcMint: USDC_MINT }).rpc();
+    // only the program's upgrade authority can initialize (audit H-3); the treasury must be a USDC account (audit L-5)
+    await baseProgram.methods.initialize(300, !IS_LOCAL, crank.publicKey, treasury)
+      .accountsPartial({ authority: authority.publicKey, usdcMint: USDC_MINT, treasuryAccount: treasury }).rpc();
+  }
+  // the admin guard: the timelock queue every feed, market, validator, treasury and VRF change goes through
+  if (!(await base.getAccountInfo(P.guard))) {
+    await baseProgram.methods.initGuard(new BN(TIMELOCK_SECS)).accountsPartial({ authority: authority.publicKey }).rpc();
   }
   // the crank is its own key (audit C1): move an older config whose crank was the admin key onto it
   const cur = await baseProgram.account.config.fetch(P.config);
@@ -410,7 +422,7 @@ export async function ensureSetup(treasuryOwner: PublicKey) {
       info = await base.getAccountInfo(feed);
     }
     if (info!.owner.equals(programId)) {
-      await baseProgram.methods.pushPrice(new BN(startPx[i].toString())).accountsPartial({ crank: crank.publicKey, feed }).signers([crank]).rpc();
+      await baseProgram.methods.pushPrice(new BN(startPx[i].toString()), new BN(await sourceTs(base, feed))).accountsPartial({ crank: crank.publicKey, feed }).signers([crank]).rpc();
       await baseProgram.methods.delegateFeed(i).accountsPartial({ authority: authority.publicKey, feed }).remainingAccounts([{ pubkey: LOCAL_ER_VALIDATOR, isSigner: false, isWritable: false }]).rpc();
     }
   }
@@ -438,20 +450,144 @@ export async function ensureSetup(treasuryOwner: PublicKey) {
   return (await baseProgram.account.config.fetch(P.config));
 }
 
-/** Crank: pushes live Coinbase prices into the delegated feeds on the rollup. Returns the prices pushed. */
+// ---- bounded pushes (audit H-4). The program takes a price only with a source time that moves forward and is recent
+// in the chain's own clock, and moves it at most 1% a second (10% at most). The crank stamps each reading in the
+// clock of the layer it writes to (a local Solana validator can run a minute behind the wall), and steps a feed
+// toward a bigger move over several pushes instead of being refused.
+const MOVE_BPS_PER_SEC = 100n, MOVE_CAP_BPS = 1_000n;
+const clockOffsets = new Map<Connection, { at: number; offset: number }>();
+/** Seconds to add to the wall clock to get `conn`'s on-chain clock (refreshed every 30 s). */
+async function chainOffset(conn: Connection): Promise<number> {
+  const hit = clockOffsets.get(conn);
+  if (hit && Date.now() - hit.at < 30_000) return hit.offset;
+  const info = await conn.getAccountInfo(new PublicKey('SysvarC1ock11111111111111111111111111111111'), 'confirmed');
+  if (!info) throw new Error('cannot read the Clock sysvar');
+  const offset = Number(info.data.readBigInt64LE(32)) - Math.floor(Date.now() / 1000);
+  clockOffsets.set(conn, { at: Date.now(), offset });
+  return offset;
+}
+const lastPush = new Map<string, { price: bigint; ts: number }>();
+async function feedState(conn: Connection, feed: PublicKey) {
+  const hit = lastPush.get(feed.toBase58());
+  if (hit) return hit;
+  const info = await conn.getAccountInfo(feed, 'confirmed');
+  if (!info) return { price: 0n, ts: 0 };
+  const f = baseProgram.coder.accounts.decode('priceFeed', info.data);
+  return { price: BigInt(f.price.toString()), ts: Number(f.updatedAt) };
+}
+/** The source time to stamp a push to `feed` on `conn` with: now in that chain's clock, never behind the feed's last. */
+export async function sourceTs(conn: Connection, feed: PublicKey, readAtMs = Date.now()): Promise<number> {
+  const ts = Math.floor(readAtMs / 1000) + (await chainOffset(conn));
+  return Math.max(ts, (await feedState(conn, feed)).ts);
+}
+/** `want` clamped to what the program accepts after `last` (the crank catches up over a few seconds). */
+export function boundedPrice(last: { price: bigint; ts: number }, want: bigint, ts: number): bigint {
+  if (last.price <= 0n) return want;
+  const secs = BigInt(Math.max(1, ts - last.ts));
+  const allowed = (MOVE_BPS_PER_SEC * secs < MOVE_CAP_BPS ? MOVE_BPS_PER_SEC * secs : MOVE_CAP_BPS);
+  const band = (last.price * allowed) / 10_000n;
+  return want > last.price + band ? last.price + band : want < last.price - band ? last.price - band : want;
+}
+async function boundedPush(conn: Connection, feed: PublicKey, want: bigint, readAtMs: number) {
+  const ts = await sourceTs(conn, feed, readAtMs);
+  const price = boundedPrice(await feedState(conn, feed), want, ts);
+  if (price !== want) console.warn(`crank: ${feed.toBase58().slice(0, 6)}… moves ${want} → stepped to ${price} (max 1%/s)`);
+  return { price, ts, record: () => lastPush.set(feed.toBase58(), { price, ts }) };
+}
+
+/** Crank: pushes live prices (checked against a second source) into the delegated feeds on the rollup. Returns the
+ *  prices read. A coin whose two sources disagree is not pushed (its feed goes stale and games on it pause). */
 export async function pushPrices(): Promise<bigint[]> {
+  const readAt = Date.now();
   const prices = await livePrices();
-  await Promise.all(prices.map((p, i) => sendEr(erProgram.methods.pushPrice(new BN(p.toString())).accountsPartial({ crank: crank.publicKey, feed: P.feed(i) }), crank, crank)));
+  const ok = await crossCheck(prices);
+  const failed: string[] = [];
+  await Promise.all(prices.map(async (p, i) => {
+    if (!ok[i]) return;
+    const feed = P.feed(i);
+    try {
+      const b = await boundedPush(er, feed, p, readAt);
+      await sendEr(erProgram.methods.pushPrice(new BN(b.price.toString()), new BN(b.ts)).accountsPartial({ crank: crank.publicKey, feed }), crank, crank);
+      b.record();
+    } catch (e) {
+      lastPush.delete(feed.toBase58()); // someone else wrote the feed: read it again next time
+      failed.push(`${COINS[i].symbol}: ${(e as Error).message.split('\n')[0]}`);
+    }
+  }));
+  if (failed.length) throw new Error(`rollup push failed for ${failed.join('; ')}`);
   return prices;
 }
 
 /** Crank: writes live prices into the Solana-side base feeds, all coins in one transaction. */
 export async function pushBasePrices(prices?: bigint[]): Promise<bigint[]> {
+  const readAt = Date.now();
   const px = prices ?? (await livePrices());
-  const ixs = await Promise.all(px.map((p, i) => baseProgram.methods.pushBasePrice(new BN(p.toString())).accountsPartial({ crank: crank.publicKey, feed: P.baseFeed(i) }).instruction()));
-  const tx = new Transaction().add(...ixs);
-  await sendAndConfirmTransaction(base, tx, [crank], { commitment: 'confirmed' });
+  const ok = prices ? px.map(() => true) : await crossCheck(px);
+  const pushes = await Promise.all(px.map(async (p, i) => (ok[i] ? { i, b: await boundedPush(base, P.baseFeed(i), p, readAt) } : null)));
+  const live = pushes.filter((x): x is NonNullable<typeof x> => !!x);
+  if (!live.length) return px;
+  const ixs = await Promise.all(live.map(({ i, b }) => baseProgram.methods.pushBasePrice(new BN(b.price.toString()), new BN(b.ts)).accountsPartial({ crank: crank.publicKey, feed: P.baseFeed(i) }).instruction()));
+  try {
+    await sendAndConfirmTransaction(base, new Transaction().add(...ixs), [crank], { commitment: 'confirmed' });
+  } catch (e) {
+    for (const { i } of live) lastPush.delete(P.baseFeed(i).toBase58());
+    throw e;
+  }
+  for (const { b } of live) b.record();
   return px;
+}
+
+// ---- the second source (audit H-4): crypto from Kraken, tokenized stocks from GeckoTerminal's on-chain pool prices.
+/** Two sources further apart than this (bps) and the coin is not pushed. */
+export const MAX_SOURCE_GAP_BPS = 200n;
+/** Coinbase product → [Kraken pair to ask for, the key Kraken answers with]. */
+const KRAKEN: Record<string, [string, string]> = { 'SOL-USD': ['SOLUSD', 'SOLUSD'], 'BTC-USD': ['XBTUSD', 'XXBTZUSD'], 'ETH-USD': ['ETHUSD', 'XETHZUSD'] };
+let second: { at: number; px: Map<string, bigint> } | null = null;
+export const sourceStats = { checked: 0, unverified: 0, refused: 0, lastRefusal: '' };
+async function secondSource(): Promise<Map<string, bigint>> {
+  if (second && Date.now() - second.at < 15_000) return second.px;
+  const px = new Map<string, bigint>();
+  const pairs = COINS.filter((c) => c.product && KRAKEN[c.product]);
+  const mints = COINS.filter((c) => c.mint).map((c) => c.mint!);
+  await Promise.all([
+    (async () => {
+      const r = await fetch(`https://api.kraken.com/0/public/Ticker?pair=${pairs.map((c) => KRAKEN[c.product!][0]).join(',')}`, { signal: AbortSignal.timeout(5_000) });
+      if (!r.ok) return;
+      const j = (await r.json()) as { result?: Record<string, { c: [string] }> };
+      for (const c of pairs) {
+        const hit = j.result?.[KRAKEN[c.product!][1]];
+        if (hit) px.set(c.symbol, scale6(hit.c[0]));
+      }
+    })().catch(() => undefined),
+    (async () => {
+      if (!mints.length) return;
+      const r = await fetch(`https://api.geckoterminal.com/api/v2/simple/networks/solana/token_price/${mints.join(',')}`, { signal: AbortSignal.timeout(5_000), headers: { accept: 'application/json' } });
+      if (!r.ok) return;
+      const j = (await r.json()) as { data?: { attributes?: { token_prices?: Record<string, string> } } };
+      const tp = j.data?.attributes?.token_prices ?? {};
+      for (const c of COINS) if (c.mint && tp[c.mint]) px.set(c.symbol, scale6(tp[c.mint]));
+    })().catch(() => undefined),
+  ]);
+  second = { at: Date.now(), px };
+  return px;
+}
+/** Per coin: true to push. A coin is refused when the second source has it and disagrees by over MAX_SOURCE_GAP_BPS;
+ *  when the second source is unreachable the reading is pushed as unverified (counted, so the watchdog can alert). */
+export async function crossCheck(prices: bigint[]): Promise<boolean[]> {
+  const other = await secondSource();
+  return prices.map((p, i) => {
+    const o = other.get(COINS[i].symbol);
+    sourceStats.checked++;
+    if (!o) { sourceStats.unverified++; return true; }
+    const gap = ((p > o ? p - o : o - p) * 10_000n) / o;
+    if (gap > MAX_SOURCE_GAP_BPS) {
+      sourceStats.refused++;
+      sourceStats.lastRefusal = `${new Date().toISOString()} ${COINS[i].symbol}: ${p} vs ${o} (${gap} bps)`;
+      console.error(`crank: ${COINS[i].symbol} sources disagree by ${gap} bps (${p} vs ${o}); not pushed`);
+      return false;
+    }
+    return true;
+  });
 }
 
 /** Keeps the crank pushing live prices every second until stop() is called. */
@@ -468,6 +604,22 @@ export function runCrank() {
 }
 
 export const lamports = (pk: PublicKey) => base.getBalance(pk, 'confirmed');
+
+/** The keeper exists, holds SOL for Magic Action fees, is delegated to the rollup, and its action escrow is funded.
+ *  Every cranked game (duels, Royales and, since the Dec 9 audit, every game trade) needs it. */
+export async function ensureKeeper() {
+  const { createTopUpEscrowInstruction, escrowPdaFromEscrowAuthority } = await import('@magicblock-labs/ephemeral-rollups-sdk');
+  if (!(await base.getAccountInfo(P.keeper))) {
+    await baseProgram.methods.initKeeper(new BN(200_000_000)).accountsPartial({ authority: authority.publicKey, keeper: P.keeper }).rpc();
+    await baseProgram.methods.delegateKeeper().accountsPartial({ authority: authority.publicKey, keeper: P.keeper }).rpc();
+  }
+  await until('keeper on the rollup', 30_000, () => er.getAccountInfo(P.keeper));
+  const escrow = escrowPdaFromEscrowAuthority(P.keeper, 255);
+  if ((await base.getBalance(escrow)) < 50_000_000) {
+    await sendAndConfirmTransaction(base, new Transaction().add(createTopUpEscrowInstruction(escrow, P.keeper, sponsor.publicKey, 100_000_000, 255)), [sponsor], { commitment: 'confirmed' });
+  }
+  return escrow;
+}
 export const randomSeed = () => randomBytes(32);
 
 /** Rolls a matched duel's coin the way this deployment allows: MagicBlock VRF where VRF is required (devnet, mainnet),

@@ -137,21 +137,40 @@ describe('perps clash: leverage and liquidation', () => {
     const live = await readEr(duel);
     assert.equal(live.status, 3, 'live on the rollup');
     const entry = BigInt(live.entryPrice.toString());
-    const drop = (entry * 975n) / 1000n;
-    // Force the move deterministically: one rollup transaction where the crank authority writes a 2.5% lower price,
-    // the permissionless check scores both sides at it, and the authority writes the price it found back. It is all
-    // one atomic transaction, so nothing else on the stack ever reads the staged price.
-    const now = (await erProgram.account.priceFeed.fetch(priceAcct)).price;
-    const tx = erProgram.methods.checkDuel().accountsPartial({ payer: sponsor.publicKey, duel, price: priceAcct })
-      .preInstructions([await erProgram.methods.pushPrice(new BN(drop.toString())).accountsPartial({ crank: crankKey.publicKey, feed: priceAcct }).instruction()])
-      .postInstructions([await erProgram.methods.pushPrice(now).accountsPartial({ crank: crankKey.publicKey, feed: priceAcct }).instruction()]);
-    await sendEr(tx, crankKey);
+    const feedNow = async () => erProgram.account.priceFeed.fetch(priceAcct);
+    const erNow = async () => Number((await er.getAccountInfo(new PublicKey('SysvarC1ock11111111111111111111111111111111')))!.data.readBigInt64LE(32));
+    // audit H-4: the crank key can no longer stage a price in one push. A 2.5% jump within a second is refused...
+    const f0 = await feedNow();
+    const staged = (BigInt(f0.price.toString()) * 975n) / 1000n;
+    await assert.rejects(sendEr(erProgram.methods.pushPrice(new BN(staged.toString()), new BN(Math.max(await erNow(), f0.updatedAt.toNumber()))).accountsPartial({ crank: crankKey.publicKey, feed: priceAcct }), crankKey, crankKey), /PriceJump|0x17|custom program error/);
+    // ...and only a move the elapsed source time allows (1% a second) goes through. The test pauses its crank, lets
+    // the feed's source time age 2-3 s, and writes the 2.5% drop stamped 2 s ahead (the most the program allows),
+    // so 3%+ is allowed; the permissionless check scores both sides in the same transaction. The crank then walks
+    // the feed back to the market at 1% a second.
+    await crank?.stop();
+    let drop = 0n;
+    for (let tries = 0; ; tries++) {
+      const f = await feedNow();
+      const now = await erNow();
+      if (now - f.updatedAt.toNumber() < 1) { await sleep(400); continue; }
+      // 2.5% under the feed, and at least 2.1% under the entry (a 50x knockout) if the market moved up since
+      const fp = BigInt(f.price.toString());
+      drop = (fp * 975n) / 1000n;
+      const ko = (entry * 979n) / 1000n;
+      if (drop > ko) drop = ko;
+      assert.ok(drop * 1000n >= fp * 971n, 'the market moved too far up since the start to stage a knockout within 3%');
+      const tx = erProgram.methods.checkDuel().accountsPartial({ payer: sponsor.publicKey, duel, price: priceAcct })
+        .preInstructions([await erProgram.methods.pushPrice(new BN(drop.toString()), new BN(now + 2)).accountsPartial({ crank: crankKey.publicKey, feed: priceAcct }).instruction()]);
+      try { await sendEr(tx, crankKey); break; } catch (e) { if (tries > 8) throw e; await sleep(500); }
+    }
+    if (crank) crank = runCrank();
     await waitHome(duel);
     const d = await baseProgram.account.duel.fetch(duel);
     assert.ok(d.status === 4 || d.status === 5, 'the knockout finished the clash long before its 10 minutes');
     assert.ok(d.endTs.toNumber() < d.startTs.toNumber() + 600);
     assert.deepEqual([...d.lev], [50, 10]);
     assert.equal(BigInt(d.exitPrice.toString()), drop);
+    assert.ok(expectedPnl(entry, drop, 1, 50) <= -BPS, `the drop from entry knocks out 50x (entry ${entry}, exit ${drop})`);
     assert.equal(d.pnlBps[0].toNumber(), -10_000, 'the 50x long lost its whole stake (-125% floored at -100%)');
     assert.equal(BigInt(d.pnlBps[1].toString()), expectedPnl(entry, drop, 2, 10), 'the 10x short made 10x the drop');
     assert.equal(d.ko, 0b01, 'only the creator is knocked out');

@@ -185,8 +185,16 @@ describe('knockout duel: quick match on one rolled coin', () => {
       await noSol(a, b);
       console.log(`  VRF roll: ${COINS[rolled.coin].symbol} in ${Date.now() - t0} ms via MagicBlock's oracle on queue ${queue.toBase58().slice(0, 6)}…`);
     } finally {
-      // put back what the deployment had (devnet and mainnet keep VRF required)
-      await baseProgram.methods.updateConfig(cfg.rakeBps, cfg.vrfRequired, cfg.crank, cfg.treasury).accountsPartial({ authority: authority.publicKey }).rpc();
+      // turning VRF off is not immediate (audit H-3): it waits out the 2-day timelock. Show that, then drop the queued
+      // change; VRF stays required on this stack from here on (every suite handles both).
+      if (!cfg.vrfRequired) {
+        await baseProgram.methods.updateConfig(cfg.rakeBps, false, cfg.crank, cfg.treasury).accountsPartial({ authority: authority.publicKey }).rpc();
+        assert.equal((await baseProgram.account.config.fetch(P.config)).vrfRequired, true, 'VRF-off is queued, not applied');
+        const g = await baseProgram.account.guard.fetch(P.guard);
+        const slot = g.changes.findIndex((c) => c.kind === 6);
+        assert.ok(slot >= 0, 'queued in the guard');
+        await baseProgram.methods.cancelChange(slot).accountsPartial({ authority: authority.publicKey }).rpc();
+      }
     }
   });
 });
@@ -299,7 +307,8 @@ describe('tournament: an on-chain Royale', () => {
 
     if (tcfg.vrfRequired) {
       await programFor(host).methods.requestTournamentCoin([...randomSeed()]).accountsPartial({ creator: host.publicKey, ...pay, tournament: tour, oracleQueue: tcfg.vrfQueue }).rpc();
-      const coin = await until('MagicBlock VRF coin for the Royale', 90_000, async () => { const t = await baseProgram.account.tournament.fetch(tour); return t.coin !== 255 ? t.coin : null; });
+      // boxed: coin 0 (SOL) is a valid roll, and `until` treats a bare 0 as "not yet"
+      const { coin } = await until('MagicBlock VRF coin for the Royale', 90_000, async () => { const t = await baseProgram.account.tournament.fetch(tour); return t.coin !== 255 ? { coin: t.coin } : null; });
       console.log(`  Royale VRF coin: ${COINS[coin].symbol}`);
     }
     const tourCoin = (await baseProgram.account.tournament.fetch(tour)).coin;
