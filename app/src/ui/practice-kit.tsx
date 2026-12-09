@@ -24,12 +24,19 @@ import { C, FONT } from './tokens';
 export const CARD = '#111116';
 export const HAIR = '#1F1F27';
 const MAJOR: Record<string, number> = { SOL: ART.logoSOL, BTC: ART.logoBTC, ETH: ART.logoETH };
+/** Meme coins whose venue metadata has no icon, or one whose host refuses cross-site loads: their real marks, bundled
+ *  (sources: CoinGecko, the same files as clashy-base/app/assets/coins/CREDITS.md; owners keep their trademarks). */
+const MEME: Record<string, number> = {
+  WIF: require('../../assets/logos/wif.png'), TRUMP: require('../../assets/logos/trump.png'),
+  FARTCOIN: require('../../assets/logos/fartcoin.png'), PUMP: require('../../assets/logos/pump.png'),
+  USELESS: require('../../assets/logos/useless.png'), PENGU: require('../../assets/logos/pengu.png'),
+};
 
 type LogoOf = Pick<Market, 'kind' | 'icon' | 'stockSym' | 'art'> & { symbol?: string };
-/** The real logo: bundled for the five stocks and SOL / BTC / ETH, Jupiter's token icon for everything else. A token
+/** The real logo: bundled for the five stocks, SOL / BTC / ETH and the meme coins above, Jupiter's token icon for the rest. A token
  *  whose image host refuses to be loaded from another site gets its initial on a disc, never an empty circle. */
 export function MarketLogo({ m, size = 40 }: { m: LogoOf; size?: number }) {
-  const local = m.stockSym ? STOCK_ART[m.stockSym] : m.art ? MAJOR[m.art] : undefined;
+  const local = m.stockSym ? STOCK_ART[m.stockSym] : m.art ? MAJOR[m.art] : m.symbol ? MEME[m.symbol.toUpperCase()] : undefined;
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [m.icon]);
   // stocks (and stock perps) sit on a rounded tile: their logos are wordmarks, not coins

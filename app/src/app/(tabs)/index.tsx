@@ -55,7 +55,7 @@ function DuelResult({ d, name }: { d: FeedDuel; name: (k: PublicKey) => string }
           <Txt v="label" lines={2}>{tie ? `${name(d.creator)} and ${name(d.joiner)} drew` : `${name(w)} ${koed ? 'knocked out' : 'beat'} ${name(l)}`} on {COIN_SYMBOLS[d.coin] ?? '?'}</Txt>
           <Txt v="small" style={{ marginTop: 2 }}>{fmtUsd(d.entry)} → {fmtUsd(d.exit)} · {tie ? 'both refunded' : `won ${(d.stake * 2 * 0.97).toFixed(2)} USDC`}</Txt>
         </View>
-        {!tie ? <Txt v="label" color={C.up}>{(d.pnlBps[wi] / 100 >= 0 ? '+' : '') + (d.pnlBps[wi] / 100).toFixed(1)}%</Txt> : null}
+        {!tie ? <Txt v="label" color={C.up}>{(d.pnlBps[wi] / 100 >= 0 ? '+' : '') + (d.pnlBps[wi] / 100).toFixed(2)}%</Txt> : null}
       </Row>
     </Card></Pressable>
   );

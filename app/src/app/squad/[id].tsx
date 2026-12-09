@@ -241,7 +241,7 @@ export default function SquadPublic() {
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Txt v="label" lines={1}>vs {w.oppName}</Txt>
-                  <Txt v="small" lines={1}>{w.mine >= 0 ? '+' : ''}{w.mine.toFixed(1)}% vs {w.theirs >= 0 ? '+' : ''}{w.theirs.toFixed(1)}% · {w.endTs ? `${ago(w.endTs)} ago` : ''}</Txt>
+                  <Txt v="small" lines={1}>{w.mine >= 0 ? '+' : ''}{w.mine.toFixed(2)}% vs {w.theirs >= 0 ? '+' : ''}{w.theirs.toFixed(2)}% · {w.endTs ? `${ago(w.endTs)} ago` : ''}</Txt>
                 </View>
                 <Txt v="label" color={w.result === 'won' ? C.up : w.result === 'lost' ? C.down : C.muted}>{w.result === 'won' ? 'Won' : w.result === 'lost' ? 'Lost' : 'Tie'}</Txt>
               </View>
