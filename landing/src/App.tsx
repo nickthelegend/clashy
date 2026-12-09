@@ -4,9 +4,14 @@ import { Rail } from './sections/Rail'
 import { ArenaSection, Break, Join, Footer } from './sections/Bottom'
 import { DownloadPage } from './sections/Download'
 import { Waitlist } from './sections/Waitlist'
+import { CreatorsPage, PressPage, SponsorsPage } from './sections/Partners'
 
 export default function App() {
-  if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/download') return <DownloadPage />
+  const path = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : ''
+  if (path === '/download') return <DownloadPage />
+  if (path === '/sponsors') return <SponsorsPage />
+  if (path === '/creators') return <CreatorsPage />
+  if (path === '/press') return <PressPage />
   return (
     <>
       <a className="skip" href="#main">

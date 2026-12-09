@@ -11,6 +11,18 @@
     {
       "source": "/c/:duel",
       "destination": "/api/c?d=:duel"
+    },
+    {
+      "source": "/sponsors",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/creators",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/press",
+      "destination": "/index.html"
     }
   ],
   "redirects": [

@@ -156,6 +156,12 @@ export function Footer({ base = '' }: { base?: string }) {
             </a>
           </div>
           <div>
+            <span className="label">Grow with us</span>
+            <a href="/sponsors">Run a squad season</a>
+            <a href="/creators">Host a Clash Night</a>
+            <a href="/press">Press kit</a>
+          </div>
+          <div>
             <span className="label">Legal</span>
             <a href="https://play.clashy.fun/legal/terms">Terms</a>
             <a href="https://play.clashy.fun/legal/privacy">Privacy</a>
