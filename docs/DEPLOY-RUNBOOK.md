@@ -4,7 +4,7 @@ How Clashy's public devnet beta is hosted today (Dec 9, 2026), and the exact ord
 backend, web app, landing, APK. Environment variables are named, never given values; secrets live only in gitignored
 files on the machine that uses them. Mainnet is a separate, unrun procedure: [MAINNET.md](MAINNET.md).
 
-**Current state:** devnet runs the Nov 29 program build. **Devnet: upgrade to `76e28b7` pending** (the Dec 9 audit
+**Current state:** devnet runs the Nov 29 program build. **Devnet: upgrade to `eeeb42b` pending** (the Dec 9 audit
 fixes `0473f65` and the round-2 fixes). Until that upgrade, the backend, web app, landing and APK must keep the Nov 29 IDL; after it, all of them must
 move to the new IDL together (section 2).
 

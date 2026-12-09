@@ -6,7 +6,7 @@ covering game trades, the keeper and cranks, private picks and session keys is s
 
 ## Dec 9 re-audit (contracts judge + engineering judge)
 
-Program commit: **`0473f65`** (round-2 fixes after it: `76e28b7`). **Devnet: upgrade to `76e28b7` pending**: devnet and the hosted relay, crank and
+Program commit: **`0473f65`** (round-2 fixes after it: `76e28b7`, `eeeb42b`). **Devnet: upgrade to `eeeb42b` pending**: devnet and the hosted relay, crank and
 apps still run the Nov 29 build, so "Fixed in code" means committed and tested, not live. Every fix below has a test on the real program, on a fresh local MagicBlock stack
 (no mocks), unless it says "unit" (a Rust unit test of the same function the instruction calls).
 
