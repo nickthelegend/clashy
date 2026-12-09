@@ -147,7 +147,7 @@ export default function Play() {
       <TourTarget id="arena-games">
       <Row style={{ gap: 10, marginTop: 10, alignItems: 'stretch' }}>
         <TourTarget id="arena-royale" style={{ flex: 1 }}>
-        <GameTile title="Royale" sub={`${stakeAmt(2)} in · up to 16`} loop="royale" tint="#FFC94A" onPress={go('/onchain-royale')} />
+        <GameTile title="Royale" sub={`${stakeAmt(2)} in`} line="Up to 16 players" loop="royale" tint="#FFC94A" onPress={go('/onchain-royale')} />
         </TourTarget>
         <TourTarget id="arena-perps" style={{ flex: 1 }}>
         <GameTile title="Perps clash" sub="50× · 60 s" art={<Row><Image source={ART.logoSOL} style={{ width: 52, height: 52 }} /><Image source={ART.logoBTC} style={{ width: 52, height: 52, marginLeft: -16 }} /><Image source={ART.logoETH} style={{ width: 52, height: 52, marginLeft: -16 }} /></Row>} tint="#B79BFF" onPress={go('/clash?mode=perps')} />
@@ -166,6 +166,17 @@ export default function Play() {
         <Txt v="label" color="#FFD66B">›</Txt>
       </Pressable>
       </TourTarget>
+
+      {/* Season 0: the sponsored squad league (practice money, not open yet) */}
+      <Pressable onPress={go('/season')} accessibilityRole="button" accessibilityLabel="Season 0. Squad league, free entry, opens January 2027."
+        style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, padding: 12, backgroundColor: '#0F1020', borderWidth: 1, borderColor: '#2A2F55', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <Image source={ART.tileWar} style={{ width: 64, height: 64 }} contentFit="contain" />
+        <View style={{ flex: 1 }}>
+          <Text style={{ ...FONT.semi, fontSize: 21, color: C.brandSoft }}>Season 0</Text>
+          <Txt v="small" color="#B9B6D6">Squad league · opens Jan 2027</Txt>
+        </View>
+        <Txt v="label" color={C.brandSoft}>›</Txt>
+      </Pressable>
 
       {/* live on chain */}
       <Head title="Live now" />

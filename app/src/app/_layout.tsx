@@ -62,7 +62,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, text: C.ink, border: C.line, primary: C.brand } };
 const ONBOARDED_KEY = 'clashy:onboarded';
 /** First-visit paths that open as themselves, without the welcome slides first. */
-const DEEP_LINK = /^\/(legal|c\/|clash|practice|games)/;
+const DEEP_LINK = /^\/(legal|c\/|clash|practice|games|season)/;
 
 function RestoreVenueOrders() {
   const { signer } = useWallet();
@@ -112,6 +112,7 @@ export default function Root() {
           <Stack.Screen name="u/[id]" />
           <Stack.Screen name="stash" />
           <Stack.Screen name="cup" />
+          <Stack.Screen name="season" />
           <Stack.Screen name="inbox" />
           <Stack.Screen name="clan-chat" />
           <Stack.Screen name="squads/discover" />
