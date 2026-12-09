@@ -111,7 +111,8 @@ export async function finishTrade(env: TradeEnv, trade: PublicKey): Promise<Trad
     const now = Date.now() / 1000;
     if (t.onEr && t.status === 1 && now >= t.startTs + t.lenSecs) {
       await env.onEr('Check the trade at the bell', progs.er.methods.checkTrade().accountsPartial({ payer: sponsor, trade, price })).catch((e) => {
-        if (!/WrongStatus|not.*delegated|AccountNotFound/i.test(String(e))) throw e;
+        // the scheduled tick usually settles first and hands the trade back to Solana mid-check (3007 / 0xbbf): that's fine
+        if (!/WrongStatus|not.*delegated|AccountNotFound|AccountOwnedByWrongProgram|owned by a different program|0xbbf|\b3007\b|NotScheduler/i.test(String(e))) throw e;
       });
     }
     if (t.onEr && ((t.status === 1 && now > t.startTs + t.lenSecs + 120) || (t.status === 0 && now > t.startTs + 120))) {

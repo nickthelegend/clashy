@@ -30,6 +30,9 @@ export function useGameTrade() {
   const callRef = useRef<TradeCall | null>(null);
   /** Bumps every round, so a previous round's trade (still settling on chain) can't overwrite this round's strip. */
   const gen = useRef(0);
+  /** The round whose trade is already settling, so finishing twice (game end + the trade's own bell) is harmless. */
+  const finishing = useRef(-1);
+  const finishRef = useRef<() => void>(() => undefined);
   const { progs, me, sponsor, onBase, onEr, hasProfile, bal } = chain;
 
   useEffect(() => {
@@ -60,6 +63,8 @@ export function useGameTrade() {
     opening.current = openTrade(env, call, game, stakeUsdc, q.lenSecs).then((k) => {
       key.current = k;
       set((x) => (x.s === 'opening' ? { s: 'live', call, key: k } : x));
+      // a game can run on past its trade (Price Tower climbs after floor 1): follow the trade to its own bell anyway
+      setTimeout(() => { if (gen.current === my) finishRef.current(); }, q.lenSecs * 1000 + 1_500);
       return k;
     }).catch((e) => { set({ s: 'failed', call, why: errText(e) }); return null; });
   }, [env, hasProfile, desk, bal, chain.sponsor]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,6 +74,8 @@ export function useGameTrade() {
     const call = callRef.current;
     if (!call || !env || !opening.current) return;
     const my = gen.current;
+    if (finishing.current === my) return;
+    finishing.current = my;
     const set = (x: TradeState) => { if (gen.current === my) setSt(x); };
     opening.current.then(async (k) => {
       if (!k) return;
@@ -80,6 +87,7 @@ export function useGameTrade() {
       } catch (e) { set({ s: 'failed', call, key: k, why: errText(e) }); }
     });
   }, [env]); // eslint-disable-line react-hooks/exhaustive-deps
+  finishRef.current = finish;
 
   return { st, start, finish, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
 }
