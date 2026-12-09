@@ -1,0 +1,12 @@
+# Fixer C round 2, Dec 9 2026: fresh local ledger (base Agave 4.5.0-beta.0 :38999, MagicBlock ephemeral-validator 1.1.1 :37799, VRF oracle), program eeeb42b preloaded (.so 2,026,112 bytes, SBPF v0), suites in onchain.yml order
+audit       tests 12  pass 12  fail 0  
+relay-rent  tests 5  pass 5  fail 0  
+relay       tests 9  pass 9  fail 0  
+sponsor     tests 5  pass 5  fail 0  
+trades      tests 11  pass 11  fail 0  
+perps       tests 3  pass 3  fail 0  
+magicblock  tests 4  pass 4  fail 0  
+clashy      tests 5  pass 5  fail 0  
+void        tests 1  pass 1  fail 0  
+clashy, magicblock and trades rerun after 1c5df5f/f9c0e63/61da4c0 (crank step past a same-second price; 400k CU for delegate_private_duel; trades parse fix)
+unit: cargo test -p clashy --lib 30 passed; cargo clippy --all-targets -D warnings clean
