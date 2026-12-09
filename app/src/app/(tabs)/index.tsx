@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
-import { BN, COIN_SYMBOLS, P, FEED_BOARD } from '@/chain/client';
+import { BN, COIN_SYMBOLS, P, FEED_BOARD, faucetUsdc } from '@/chain/client';
 import { useFeed, type FeedDuel } from '@/chain/reads';
 import { errText, useChain } from '@/chain/useChain';
 import { isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Post } from '@/chain/social';
@@ -15,6 +15,7 @@ import { GAMES } from '@/games/catalog';
 import { GameCard } from '@/games/kit';
 import { ProfileAvatar, Thread } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
+import { DepositSheet } from '@/ui/deposit';
 import { PullSearchHint, usePullSearch } from '@/ui/pull-search';
 import { Bell, Jar, Plus, Search as SearchI } from '@/ui/icons';
 import { Avatar, Btn, Card, ErrorLine, Money, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART } from '@/ui/kit';
@@ -69,7 +70,9 @@ export default function HomeScreen() {
   const [liking, setLiking] = useState<number | null>(null);
   const [likeErr, setLikeErr] = useState<string>();
   const chain = useChain();
-  const { me, wallet, bal, hasProfile, progs, onEr } = chain;
+  const { me, wallet, bal, hasProfile, progs, onEr, faucet, busy, guard, refresh } = chain;
+  const [depositing, setDepositing] = useState(false);
+  const getTest = guard('faucet', async () => { await faucetUsdc(me!, wallet.signer); refresh(); });
   const tab = selectedTab ?? 'duels';
   const board = useBoard();
   const profiles = useProfiles();
@@ -161,16 +164,23 @@ export default function HomeScreen() {
         )}
       </Row>
 
-      {me ? (
-        // net worth, the way the best trading apps lead: one big number, cents dimmed, what moved it
-        <TourTarget id="home-worth" style={{ marginBottom: 16, alignSelf: 'flex-start' }}>
-        <Pressable onPress={() => router.push('/portfolio' as Href)}>
-          <Txt v="small">Net worth ›</Txt>
-          <Money value={worth} size={46} />
+      {/* the hero, the way XORR leads: the balance first, then Deposit (a QR of your wallet) and Play */}
+      <TourTarget id="home-worth" style={{ marginBottom: 18 }}>
+      <View style={{ backgroundColor: '#111116', borderRadius: 26, padding: 18 }}>
+        <Pressable onPress={() => (me ? router.push('/portfolio' as Href) : wallet.login?.())} accessibilityRole="button" accessibilityLabel={me ? 'Balance. Open portfolio' : 'Sign in to see your balance'} style={{ alignSelf: 'flex-start' }}>
+          <Txt v="small">Balance{me ? ' ›' : ''}</Txt>
+          {me ? <Money value={worth} size={48} /> : <Txt v="title" color={C.dim} style={{ fontSize: 44, lineHeight: 52 }}>$—</Txt>}
         </Pressable>
-        </TourTarget>
-      ) : null}
-
+        <Txt v="small" style={{ marginTop: 2 }}>
+          {!me ? 'Sign in, then deposit USDC to clash for real' : worth > 0 ? `Wallet ${fmtUsd(bal ?? 0)}${stashBal ? ` · Stash ${fmtUsd(stashBal)}` : ''}${stockVal ? ` · Stocks ${fmtUsd(stockVal)}` : ''}` : 'Deposit USDC to clash for real'}
+        </Txt>
+        <Row style={{ gap: 10, marginTop: 16 }}>
+          <Btn title={me ? 'Deposit' : 'Sign in'} h={48} style={{ flex: 1 }} onPress={() => (me ? setDepositing(true) : wallet.login?.())} />
+          <Btn title="Play" kind="ghost" h={48} style={{ flex: 1 }} onPress={() => router.push('/arena')} />
+        </Row>
+      </View>
+      </TourTarget>
+      <DepositSheet open={depositing} onClose={() => setDepositing(false)} me={me} onTestUsdc={faucet ? getTest : undefined} testBusy={busy === 'faucet'} />
 
       {!me ? <View style={{ gap: 6, marginBottom: 14 }}>
         <Txt v="h2">Live clashes</Txt>
