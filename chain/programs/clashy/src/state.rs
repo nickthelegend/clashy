@@ -544,3 +544,64 @@ pub struct GameTrade {
     pub vault_bump: u8,
     pub rent_payer: Pubkey,
 }
+
+// ------------------------------------------------------------------ admin timelock (Dec 9 audit, H-3)
+pub mod change_kind {
+    pub const NONE: u8 = 0;
+    /// `index` = coin, `key` = its new price account, `symbol` = its symbol.
+    pub const COIN_FEED: u8 = 1;
+    /// `index` = desk market, `key` = its new price account, `value` = its volatility.
+    pub const MARKET_FEED: u8 = 2;
+    /// `key` = the rollup validator new delegations go to.
+    pub const VALIDATOR: u8 = 3;
+    /// `value` = the new (higher) rake in bps.
+    pub const RAKE: u8 = 4;
+    /// `key` = the new treasury USDC account.
+    pub const TREASURY: u8 = 5;
+    /// Turning the VRF requirement off (commit-reveal rolls allowed again).
+    pub const VRF_OFF: u8 = 6;
+    /// `value` = the new timelock in seconds.
+    pub const DELAY: u8 = 7;
+    /// `value` = the desk's new (higher) edge in bps.
+    pub const EDGE: u8 = 8;
+}
+
+/// A queued admin change. It can be applied by anyone once `eta` has passed, or cancelled by the admin before that.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, InitSpace)]
+pub struct Change {
+    pub kind: u8,
+    pub index: u8,
+    pub key: Pubkey,
+    pub value: u64,
+    pub symbol: [u8; 8],
+    pub queued_at: i64,
+    pub eta: i64,
+}
+
+/// The admin guard (seeds [GUARD_SEED]): the timelock queue and the two-step admin handover. A separate account so the
+/// live Config keeps its layout.
+#[account]
+#[derive(InitSpace)]
+pub struct Guard {
+    pub bump: u8,
+    /// Seconds a queued change waits (at least MIN_TIMELOCK_SECS; raising the rake waits RAKE_TIMELOCK_SECS).
+    pub delay: i64,
+    /// Set by the admin, accepted by that key (for example a Squads multisig vault).
+    pub pending_admin: Pubkey,
+    pub changes: [Change; MAX_CHANGES],
+    pub seq: u64,
+}
+
+/// A member's vote lock in one squad (seeds [VOTE_LOCK_SEED, clan, wallet]). Until `locked_until` that member's own
+/// shares can't be withdrawn (so one deposit can't vote twice); nobody else's are affected (audit H-1).
+#[account]
+#[derive(InitSpace)]
+pub struct VoteLock {
+    pub clan: Pubkey,
+    pub wallet: Pubkey,
+    /// The latest voting deadline among this member's votes. Votes can't be cast after a deadline, so once it has passed
+    /// the member's shares can't be counted twice and are free to withdraw.
+    pub locked_until: i64,
+    pub bump: u8,
+    pub rent_payer: Pubkey,
+}

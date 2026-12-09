@@ -35,7 +35,7 @@ use session_keys::SessionTokenV2;
 use ephemeral_rollups_sdk::access_control::instructions::{CreateEphemeralPermissionCpi, UpdateEphemeralPermissionCpi};
 use ephemeral_rollups_sdk::access_control::structs::{EphemeralMembersArgs, EphemeralPermission, Member as PermissionMember, AUTHORITY_FLAG, TX_BALANCES_FLAG, TX_LOGS_FLAG, TX_MESSAGE_FLAG};
 use ephemeral_rollups_sdk::vrf::anchor::{vrf, vrf_callback};
-use ephemeral_rollups_sdk::vrf::instructions::{create_request_randomness_ix, RequestRandomnessParams};
+use ephemeral_rollups_sdk::vrf::instructions::{create_request_randomness_ix_const, RequestRandomnessParams};
 use ephemeral_rollups_sdk::vrf::types::SerializableAccountMeta;
 
 pub mod constants;
@@ -50,11 +50,28 @@ use state::*;
 
 declare_id!("FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS");
 
+// Security contact and disclosure policy, embedded in the program binary (readable with `query-security-txt` or on
+// explorers). The macro takes literals only, so the exact commit of a deployed build is published with its verified
+// build (scripts/verify-build.sh and OtterSec's registry), not embedded here.
+#[cfg(not(feature = "no-entrypoint"))]
+solana_security_txt::security_txt! {
+    name: "Clashy",
+    project_url: "https://clashy.fun",
+    contacts: "link:https://github.com/KristenAB/clashy/security/advisories/new",
+    policy: "https://github.com/KristenAB/clashy/blob/main/SECURITY.md",
+    preferred_languages: "en",
+    source_code: "https://github.com/KristenAB/clashy",
+    source_release: "v0.1.0",
+    auditors: "None (internal review, see docs/AUDIT.md)"
+}
+
 /// MagicBlock VRF's scoped identity for this program (PDA [b"identity", crate::ID] under the VRF program). Only the VRF
 /// program can sign as it, so it authenticates every coin-roll callback. Computed at compile time: SDK 0.18's
 /// `#[vrf_callback]` evaluates the same const fn inside the account check at runtime, which costs over 200,000 compute
 /// units and made every callback fail (found on devnet, Nov 25 2026), so the callbacks declare it themselves.
 pub const VRF_IDENTITY: Pubkey = Pubkey::new_from_array(ephemeral_rollups_sdk::vrf::consts::scoped_vrf_identity_const(&crate::ID).0);
+/// This program's identity PDA for VRF requests, computed at compile time (no find_program_address per request).
+pub const PROGRAM_IDENTITY: Pubkey = ephemeral_rollups_sdk::vrf::consts::program_identity_pubkey(&crate::ID);
 
 #[event]
 pub struct DuelFinished {
@@ -108,6 +125,38 @@ pub struct DuelSettled {
     pub winner: u8,
     pub paid: u64,
     pub rake: u64,
+}
+
+/// Audit H-3: every admin change that could touch a game is announced, then waits out the timelock.
+#[event]
+pub struct ChangeQueued {
+    pub slot: u8,
+    pub kind: u8,
+    pub index: u8,
+    pub key: Pubkey,
+    pub value: u64,
+    pub eta: i64,
+}
+
+#[event]
+pub struct ChangeApplied {
+    pub slot: u8,
+    pub kind: u8,
+    pub index: u8,
+    pub key: Pubkey,
+    pub value: u64,
+}
+
+#[event]
+pub struct ChangeCancelled {
+    pub slot: u8,
+    pub kind: u8,
+}
+
+#[event]
+pub struct AdminChanged {
+    pub old: Pubkey,
+    pub new: Pubkey,
 }
 
 #[event]
@@ -200,9 +249,7 @@ fn finish_duel(duel: &mut Duel, price: u64, now: i64) {
     duel.ko = (ka as u8) | ((kb as u8) << 1);
     duel.winner = if ka && !kb {
         2
-    } else if kb && !ka {
-        1
-    } else if duel.pnl_bps[0] > duel.pnl_bps[1] {
+    } else if (kb && !ka) || duel.pnl_bps[0] > duel.pnl_bps[1] {
         1
     } else if duel.pnl_bps[1] > duel.pnl_bps[0] {
         2
@@ -258,23 +305,16 @@ fn settle_trade_action<'info>(t: &GameTrade, trade: Pubkey, cfg: &Config, escrow
     }
 }
 
-/// Scores a live game trade at `price`. Returns true when it is finished (the bell, or a perp knocked out).
-fn score_trade(t: &mut GameTrade, key: Pubkey, price: u64, now: i64, edge_bps: u16) -> bool {
+/// Finishes a live game trade at `price`: a perp's P&L and payout, or a prediction's outcome.
+fn finish_trade(t: &mut GameTrade, key: Pubkey, price: u64, now: i64, edge_bps: u16) {
     t.exit_price = price;
-    let bell = now >= t.start_ts + t.len_secs as i64;
     if t.kind == trade_kind::PERP {
         t.pnl_bps = math::pnl_bps(t.entry_price, price, t.side, t.lev).min(BPS);
         t.ko = t.pnl_bps <= -BPS;
-        if !(t.ko || bell) {
-            return false;
-        }
         let (payout, fee) = math::perp_payout(t.stake, t.pnl_bps, edge_bps);
         t.payout = payout;
         t.fee = fee;
     } else {
-        if !bell {
-            return false;
-        }
         match math::prediction_outcome(t.kind, t.side == side::LONG, price, t.strike_lo, t.strike_hi) {
             1 => {
                 t.payout = (t.stake as u128 * t.mult_bps as u128 / BPS as u128) as u64;
@@ -297,9 +337,103 @@ fn score_trade(t: &mut GameTrade, key: Pubkey, price: u64, now: i64, edge_bps: u
         trade: key, player: t.player, game: t.game, kind: t.kind, market: t.market, side: t.side, entry_price: t.entry_price,
         exit_price: price, pnl_bps: t.pnl_bps, payout: t.payout, ko: t.ko, voided: false,
     });
-    true
 }
 
+/// Ends a live game trade with a full refund (no valid bell price, or nobody could finish it).
+fn void_trade_now(t: &mut GameTrade, key: Pubkey, now: i64) {
+    t.payout = t.stake;
+    t.fee = 0;
+    t.pnl_bps = 0;
+    t.voided = true;
+    t.end_ts = now;
+    t.status = trade_status::FINISHED;
+    emit!(TradeFinished {
+        trade: key, player: t.player, game: t.game, kind: t.kind, market: t.market, side: t.side, entry_price: t.entry_price,
+        exit_price: t.exit_price, pnl_bps: 0, payout: t.stake, ko: false, voided: true,
+    });
+}
+
+/// True when a perp is knocked out (-100%) at `price`.
+fn perp_knocked_out(t: &GameTrade, price: u64) -> bool {
+    t.kind == trade_kind::PERP && math::pnl_bps(t.entry_price, price, t.side, t.lev) <= -BPS
+}
+
+/// What a crank tick does to a live trade (audit C-1). The exit is bound to the bell: the first tick at or after the bell
+/// with a fresh price scores it, at that price. A tick only ever reads the price at the moment MagicBlock's scheduler runs
+/// it, so nobody can choose a later, better tick. If no tick could price it within BELL_WINDOW_SECS of the bell, it is
+/// voided (full refund) instead of being scored late. Before the bell a tick only enforces knockouts.
+#[derive(PartialEq, Debug)]
+enum TickOutcome {
+    Wait,
+    KnockOut,
+    Bell,
+    Void,
+}
+
+fn trade_tick_outcome(t: &GameTrade, price: Option<u64>, now: i64) -> TickOutcome {
+    let bell = t.start_ts + t.len_secs as i64;
+    match price {
+        Some(p) if perp_knocked_out(t, p) && now <= bell + BELL_WINDOW_SECS => TickOutcome::KnockOut,
+        Some(_) if now >= bell && now <= bell + BELL_WINDOW_SECS => TickOutcome::Bell,
+        _ if now > bell + BELL_WINDOW_SECS => TickOutcome::Void,
+        _ => TickOutcome::Wait,
+    }
+}
+
+/// The longest a Royale can run from its start: every round, the void grace and the settle slack.
+fn royale_life(t: &Tournament) -> i64 {
+    t.max_rounds as i64 * (t.round_secs as i64 + 2) + VOID_GRACE_SECS + SETTLE_SLACK_SECS
+}
+
+/// Which games a pending admin change could reach (audit H-3).
+enum Reach {
+    /// A duel or Royale on this coin (reads the coin's feed and pays rake).
+    Coin(u8),
+    /// A game trade on this desk market (reads the market's feed and pays the desk's edge).
+    Market(u8),
+    /// A clan war (pays rake).
+    War,
+}
+
+/// Refuses to start a game that a pending admin change would reach before the game could end, so a change never
+/// touches a live game: games already live when it was queued end before its timelock does.
+fn check_no_change(guard: &Guard, reach: Reach, until: i64) -> Result<()> {
+    for c in guard.changes.iter() {
+        let touches = match (c.kind, &reach) {
+            (change_kind::COIN_FEED, Reach::Coin(i)) => c.index == *i,
+            (change_kind::MARKET_FEED, Reach::Market(i)) => c.index == *i,
+            (change_kind::RAKE, Reach::Coin(_) | Reach::War) => true,
+            (change_kind::EDGE, Reach::Market(_)) => true,
+            _ => false,
+        };
+        require!(!touches || c.eta > until, ClashyError::ChangePending);
+    }
+    Ok(())
+}
+
+/// Queues an admin change (replacing a pending one of the same kind and index; its timelock starts over).
+#[allow(clippy::too_many_arguments)]
+fn queue_change(guard: &mut Guard, kind: u8, index: u8, key: Pubkey, value: u64, symbol: [u8; 8], min_delay: i64, now: i64) -> Result<()> {
+    let slot = guard
+        .changes
+        .iter()
+        .position(|c| c.kind == kind && c.index == index)
+        .or_else(|| guard.changes.iter().position(|c| c.kind == change_kind::NONE))
+        .ok_or(ClashyError::QueueFull)?;
+    let eta = now + guard.delay.max(min_delay);
+    guard.changes[slot] = Change { kind, index, key, value, symbol, queued_at: now, eta };
+    guard.seq += 1;
+    emit!(ChangeQueued { slot: slot as u8, kind, index, key, value, eta });
+    Ok(())
+}
+
+/// Reads a member's vote lock (an account that may not exist yet): the time until which their shares are locked.
+fn vote_locked_until(info: &AccountInfo) -> Result<i64> {
+    if info.owner != &crate::ID || info.data_is_empty() {
+        return Ok(0);
+    }
+    Ok(VoteLock::try_deserialize(&mut &info.try_borrow_data()?[..])?.locked_until)
+}
 
 /// The Magic Action that runs `settle_duel` on Solana right after the finished duel is undelegated, so the pot is paid
 /// in the same intent that brings the duel home. Its fees come from `escrow_auth`'s MagicBlock escrow. Actions are not
@@ -418,7 +552,7 @@ fn lock_pick_inner<'info>(
     require!(d.status == duel_status::ROLLED, ClashyError::WrongStatus);
     require!(now <= d.matched_at + DUEL_SETUP_SECS + DUEL_REVEAL_SECS, ClashyError::StepClosed);
     require!(dir == side::LONG || dir == side::SHORT, ClashyError::BadSide);
-    require!(lev >= 1 && lev <= MAX_LEVERAGE, ClashyError::BadLeverage);
+    require!((1..=MAX_LEVERAGE).contains(&lev), ClashyError::BadLeverage);
     player_index(d, &me)?;
     require!(!pick.locked, ClashyError::AlreadyDone);
     let duel = d.key();
@@ -469,6 +603,10 @@ fn check_session(token: &SessionTokenV2, token_key: &Pubkey, player: &Pubkey, si
 }
 
 fn update_players(a: &mut Player, b: &mut Player, winner: u8) {
+    // audit L-6: a void (nobody could finish the duel) is not a result; ratings and records stay as they were
+    if winner == 0 {
+        return;
+    }
     let score_a = match winner {
         1 => 10_000,
         2 => 0,
@@ -636,9 +774,12 @@ pub mod clashy {
 
     // ------------------------------------------------------------------ admin
 
+    /// Only the program's upgrade authority can initialize (audit H-3: a watcher can't front-run the deploy and own the
+    /// config). It may name a different admin later with transfer_admin. The treasury must be a USDC account (audit L-5).
     pub fn initialize(ctx: Context<Initialize>, rake_bps: u16, vrf_required: bool, crank: Pubkey, treasury: Pubkey) -> Result<()> {
         require!(rake_bps <= MAX_RAKE_BPS, ClashyError::RakeTooHigh);
         require_keys_neq!(crank, ctx.accounts.authority.key(), ClashyError::CrankIsAdmin);
+        require_keys_eq!(treasury, ctx.accounts.treasury_account.key(), ClashyError::BadTreasury);
         let c = &mut ctx.accounts.config;
         c.authority = ctx.accounts.authority.key();
         c.treasury = treasury;
@@ -655,10 +796,112 @@ pub mod clashy {
         Ok(())
     }
 
-    /// Pins the rollup validator duels and tournaments are delegated to.
-    pub fn set_er_validator(ctx: Context<AdminConfig>, validator: Pubkey) -> Result<()> {
-        ctx.accounts.config.er_validator = validator;
+    /// Admin: creates the guard (the timelock queue). `delay` is at least MIN_TIMELOCK_SECS.
+    pub fn init_guard(ctx: Context<InitGuard>, delay: i64) -> Result<()> {
+        require!(delay >= MIN_TIMELOCK_SECS, ClashyError::DelayTooShort);
+        let g = &mut ctx.accounts.guard;
+        g.bump = ctx.bumps.guard;
+        g.delay = delay;
+        g.pending_admin = Pubkey::default();
+        g.changes = [Change::default(); MAX_CHANGES];
         Ok(())
+    }
+
+    /// Admin: a longer timelock takes effect now; a shorter one waits out the current timelock.
+    pub fn set_timelock(ctx: Context<AdminGuarded>, delay: i64) -> Result<()> {
+        require!(delay >= MIN_TIMELOCK_SECS, ClashyError::DelayTooShort);
+        let now = Clock::get()?.unix_timestamp;
+        let g = &mut ctx.accounts.guard;
+        if delay >= g.delay {
+            g.delay = delay;
+            Ok(())
+        } else {
+            queue_change(g, change_kind::DELAY, 0, Pubkey::default(), delay as u64, [0; 8], 0, now)
+        }
+    }
+
+    /// Anyone, once a queued change's timelock is over: applies it. `desk` is needed for desk changes and `treasury`
+    /// (the new treasury's USDC account) for a treasury change.
+    pub fn apply_change(ctx: Context<ApplyChange>, slot: u8) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let c = *ctx.accounts.guard.changes.get(slot as usize).ok_or(ClashyError::NoChange)?;
+        require!(c.kind != change_kind::NONE, ClashyError::NoChange);
+        require!(now >= c.eta, ClashyError::Timelocked);
+        let i = c.index as usize;
+        match c.kind {
+            change_kind::COIN_FEED => {
+                let cfg = &mut ctx.accounts.config;
+                require!(i < cfg.coin_count as usize, ClashyError::BadCoin);
+                cfg.coins[i] = Coin { feed: c.key, symbol: c.symbol };
+            }
+            change_kind::MARKET_FEED => {
+                let d = ctx.accounts.desk.as_mut().ok_or(ClashyError::NoChange)?;
+                require!(i < d.market_count as usize, ClashyError::BadCoin);
+                d.markets[i] = c.key;
+                d.vol_bps[i] = c.value as u32;
+            }
+            change_kind::EDGE => {
+                let d = ctx.accounts.desk.as_mut().ok_or(ClashyError::NoChange)?;
+                d.edge_bps = c.value as u16;
+            }
+            change_kind::VALIDATOR => ctx.accounts.config.er_validator = c.key,
+            change_kind::RAKE => ctx.accounts.config.rake_bps = c.value as u16,
+            change_kind::TREASURY => {
+                let t = ctx.accounts.treasury.as_ref().ok_or(ClashyError::BadTreasury)?;
+                require_keys_eq!(t.key(), c.key, ClashyError::BadTreasury);
+                require_keys_eq!(t.mint, ctx.accounts.config.usdc_mint, ClashyError::BadTreasury);
+                ctx.accounts.config.treasury = c.key;
+            }
+            change_kind::VRF_OFF => ctx.accounts.config.vrf_required = false,
+            change_kind::DELAY => ctx.accounts.guard.delay = c.value as i64,
+            _ => return err!(ClashyError::NoChange),
+        }
+        ctx.accounts.guard.changes[slot as usize] = Change::default();
+        emit!(ChangeApplied { slot, kind: c.kind, index: c.index, key: c.key, value: c.value });
+        Ok(())
+    }
+
+    /// Admin: drops a queued change before it applies.
+    pub fn cancel_change(ctx: Context<AdminGuarded>, slot: u8) -> Result<()> {
+        let g = &mut ctx.accounts.guard;
+        let c = *g.changes.get(slot as usize).ok_or(ClashyError::NoChange)?;
+        require!(c.kind != change_kind::NONE, ClashyError::NoChange);
+        g.changes[slot as usize] = Change::default();
+        emit!(ChangeCancelled { slot, kind: c.kind });
+        Ok(())
+    }
+
+    /// Admin, step 1 of 2: names the next admin (for example a Squads multisig vault). Default clears it.
+    pub fn transfer_admin(ctx: Context<AdminGuarded>, new_admin: Pubkey) -> Result<()> {
+        require_keys_neq!(new_admin, ctx.accounts.config.crank, ClashyError::CrankIsAdmin);
+        ctx.accounts.guard.pending_admin = new_admin;
+        Ok(())
+    }
+
+    /// Step 2 of 2: the named key signs to take the admin role.
+    pub fn accept_admin(ctx: Context<AcceptAdmin>) -> Result<()> {
+        let me = ctx.accounts.new_admin.key();
+        require_keys_eq!(me, ctx.accounts.guard.pending_admin, ClashyError::NotPendingAdmin);
+        let old = ctx.accounts.config.authority;
+        ctx.accounts.config.authority = me;
+        ctx.accounts.guard.pending_admin = Pubkey::default();
+        emit!(AdminChanged { old, new: me });
+        Ok(())
+    }
+
+    /// Pins the rollup validator new delegations go to. The first one applies now; changing it waits out the timelock
+    /// (a rogue validator could commit any state for the games delegated to it, audit H-3).
+    pub fn set_er_validator(ctx: Context<AdminGuarded>, validator: Pubkey) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let current = ctx.accounts.config.er_validator;
+        if current == Pubkey::default() {
+            ctx.accounts.config.er_validator = validator;
+            Ok(())
+        } else if current == validator {
+            Ok(())
+        } else {
+            queue_change(&mut ctx.accounts.guard, change_kind::VALIDATOR, 0, validator, 0, [0; 8], 0, now)
+        }
     }
 
     /// Points coin rolls at another MagicBlock VRF queue (it must be owned by the VRF program).
@@ -667,27 +910,48 @@ pub mod clashy {
         Ok(())
     }
 
-    pub fn update_config(ctx: Context<AdminConfig>, rake_bps: u16, vrf_required: bool, crank: Pubkey, treasury: Pubkey) -> Result<()> {
+    /// The crank key rotates now (a leaked crank key must be replaceable at once). Lowering the rake and turning VRF on
+    /// apply now; raising the rake (RAKE_TIMELOCK_SECS), a new treasury and turning VRF off wait out the timelock.
+    pub fn update_config(ctx: Context<AdminGuarded>, rake_bps: u16, vrf_required: bool, crank: Pubkey, treasury: Pubkey) -> Result<()> {
         require!(rake_bps <= MAX_RAKE_BPS, ClashyError::RakeTooHigh);
         require_keys_neq!(crank, ctx.accounts.authority.key(), ClashyError::CrankIsAdmin);
-        let c = &mut ctx.accounts.config;
-        c.rake_bps = rake_bps;
-        c.vrf_required = vrf_required;
+        let now = Clock::get()?.unix_timestamp;
+        let (g, c) = (&mut ctx.accounts.guard, &mut ctx.accounts.config);
         c.crank = crank;
-        c.treasury = treasury;
+        if rake_bps <= c.rake_bps {
+            c.rake_bps = rake_bps;
+        } else {
+            queue_change(g, change_kind::RAKE, 0, Pubkey::default(), rake_bps as u64, [0; 8], RAKE_TIMELOCK_SECS, now)?;
+        }
+        if vrf_required {
+            c.vrf_required = true;
+        } else if c.vrf_required {
+            queue_change(g, change_kind::VRF_OFF, 0, Pubkey::default(), 0, [0; 8], 0, now)?;
+        }
+        if treasury != c.treasury {
+            queue_change(g, change_kind::TREASURY, 0, treasury, 0, [0; 8], 0, now)?;
+        }
         Ok(())
     }
 
-    /// Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account).
-    pub fn set_coin(ctx: Context<AdminConfig>, index: u8, feed: Pubkey, symbol: [u8; 8]) -> Result<()> {
-        require!((index as usize) < MAX_COINS, ClashyError::BadCoin);
+    /// Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account). A new coin (or a
+    /// new symbol on the same feed) applies now; pointing an existing coin at another feed waits out the timelock, so a
+    /// feed can't be swapped under a live game (audit H-3).
+    pub fn set_coin(ctx: Context<AdminGuarded>, index: u8, feed: Pubkey, symbol: [u8; 8]) -> Result<()> {
+        require!((index as usize) < MAX_COINS && feed != Pubkey::default(), ClashyError::BadCoin);
+        let now = Clock::get()?.unix_timestamp;
         let c = &mut ctx.accounts.config;
         require!(index <= c.coin_count, ClashyError::BadCoin);
-        c.coins[index as usize] = Coin { feed, symbol };
         if index == c.coin_count {
+            c.coins[index as usize] = Coin { feed, symbol };
             c.coin_count += 1;
+            Ok(())
+        } else if c.coins[index as usize].feed == feed {
+            c.coins[index as usize].symbol = symbol;
+            Ok(())
+        } else {
+            queue_change(&mut ctx.accounts.guard, change_kind::COIN_FEED, index, feed, 0, symbol, 0, now)
         }
-        Ok(())
     }
 
     // ------------------------------------------------------------------ price feeds
@@ -701,12 +965,14 @@ pub mod clashy {
         Ok(())
     }
 
-    /// Crank-only. Works on Solana and inside the ER (where the feed is delegated).
-    pub fn push_price(ctx: Context<PushPrice>, price: u64) -> Result<()> {
-        require!(price > 0, ClashyError::PriceZero);
+    /// Crank-only. Works on Solana and inside the ER (where the feed is delegated). `source_ts` is when the crank read
+    /// the price from its sources (in chain time); it must move forward and be recent, and the price may move at most
+    /// MAX_PUSH_MOVE_BPS_PER_SEC a second (audit H-4). `updated_at` is that source time, so staleness is the source's.
+    pub fn push_price(ctx: Context<PushPrice>, price: u64, source_ts: i64) -> Result<()> {
         let f = &mut ctx.accounts.feed;
+        price::check_push(f.price, f.updated_at, price, source_ts, Clock::get()?.unix_timestamp)?;
         f.price = price;
-        f.updated_at = Clock::get()?.unix_timestamp;
+        f.updated_at = source_ts;
         Ok(())
     }
 
@@ -731,12 +997,12 @@ pub mod clashy {
         Ok(())
     }
 
-    /// Crank-only, on Solana.
-    pub fn push_base_price(ctx: Context<PushBasePrice>, price: u64) -> Result<()> {
-        require!(price > 0, ClashyError::PriceZero);
+    /// Crank-only, on Solana. Bounded like push_price.
+    pub fn push_base_price(ctx: Context<PushBasePrice>, price: u64, source_ts: i64) -> Result<()> {
         let f = &mut ctx.accounts.feed;
+        price::check_push(f.price, f.updated_at, price, source_ts, Clock::get()?.unix_timestamp)?;
         f.price = price;
-        f.updated_at = Clock::get()?.unix_timestamp;
+        f.updated_at = source_ts;
         Ok(())
     }
 
@@ -1152,6 +1418,8 @@ pub mod clashy {
             d.status = duel_status::SETTLED;
         }
         close_vault(&tp, &vault, &ctx.accounts.rent_payer.to_account_info(), &auth, bump)?;
+        // audit L-2: a coin roll that never came back must not leave the duel unclosable; a late callback now fails
+        ctx.accounts.duel.vrf_pending = false;
         Ok(())
     }
 
@@ -1166,7 +1434,7 @@ pub mod clashy {
         d.vrf_pending = true;
         let duel_key = d.key();
         let seed = hashv(&[&caller_seed, duel_key.as_ref(), &Clock::get()?.slot.to_le_bytes()]).to_bytes();
-        let ix = create_request_randomness_ix(RequestRandomnessParams {
+        let ix = create_request_randomness_ix_const(RequestRandomnessParams {
             payer: ctx.accounts.payer.key(),
             oracle_queue: ctx.accounts.oracle_queue.key(),
             callback_program_id: crate::ID,
@@ -1177,7 +1445,7 @@ pub mod clashy {
                 SerializableAccountMeta { pubkey: duel_key, is_signer: false, is_writable: true },
             ]),
             callback_args: None,
-        });
+        }, PROGRAM_IDENTITY);
         ctx.accounts.duel.exit(&crate::ID)?;
         ctx.accounts.invoke_signed_vrf(&ctx.accounts.payer.to_account_info(), &ix)?;
         Ok(())
@@ -1236,7 +1504,7 @@ pub mod clashy {
         require!(now <= d.matched_at + DUEL_SETUP_SECS + DUEL_REVEAL_SECS, ClashyError::StepClosed);
         require!(d.picks_committed == 0b11, ClashyError::CommitsPending);
         require!(dir == side::LONG || dir == side::SHORT, ClashyError::BadSide);
-        require!(lev >= 1 && lev <= MAX_LEVERAGE, ClashyError::BadLeverage);
+        require!((1..=MAX_LEVERAGE).contains(&lev), ClashyError::BadLeverage);
         let i = player_index(d, &ctx.accounts.signer.key())?;
         require!(d.picks_revealed & (1 << i) == 0, ClashyError::AlreadyDone);
         require!(hashv(&[&math::pick_preimage(&d.key(), &ctx.accounts.signer.key(), dir, lev, &salt)]).to_bytes() == d.pick_hash[i], ClashyError::RevealMismatch);
@@ -1274,6 +1542,7 @@ pub mod clashy {
         let price = price::read_price(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
         let d = &mut ctx.accounts.duel;
         require!(d.status == duel_status::ROLLED && d.picks_revealed == 0b11, ClashyError::WrongStatus);
+        check_no_change(&ctx.accounts.guard, Reach::Coin(d.coin), now + d.len_secs as i64 + VOID_GRACE_SECS + SETTLE_SLACK_SECS)?;
         d.entry_price = price;
         d.start_ts = now;
         d.status = duel_status::LIVE;
@@ -1354,10 +1623,14 @@ pub mod clashy {
                 (to_winner, rake)
             }
             _ => {
-                let half = pot / 2;
+                // audit M-4: a played tie pays the rake too (two wallets duelling the same pick no longer cost the
+                // sponsor and keeper nothing); a void (winner 0, nobody could finish it) refunds in full
+                let (back, rake) = if winner == 3 { math::split_rake(pot, rake_bps) } else { (pot, 0) };
+                pay_out(&tp, &vault, &ctx.accounts.treasury.to_account_info(), &auth, bump, rake)?;
+                let half = back / 2;
                 pay_out(&tp, &vault, &ctx.accounts.creator_usdc.to_account_info(), &auth, bump, half)?;
-                pay_out(&tp, &vault, &ctx.accounts.joiner_usdc.to_account_info(), &auth, bump, pot - half)?;
-                (pot, 0)
+                pay_out(&tp, &vault, &ctx.accounts.joiner_usdc.to_account_info(), &auth, bump, back - half)?;
+                (back, rake)
             }
         };
         close_vault(&tp, &vault, &ctx.accounts.rent_payer.to_account_info(), &auth, bump)?;
@@ -1395,26 +1668,41 @@ pub mod clashy {
         Ok(())
     }
 
-    /// Admin: the edge and the payout cap.
+    /// Admin: the edge and the payout cap. The cap only prices new predictions and a lower edge only helps players, so
+    /// both apply now; a higher edge (taken from live perps at the bell) waits out the timelock (audit H-3).
     pub fn set_desk(ctx: Context<SetDesk>, edge_bps: u16, max_mult_bps: u32) -> Result<()> {
         require!(edge_bps <= MAX_EDGE_BPS && (10_000..=MAX_MULT_CAP_BPS).contains(&max_mult_bps), ClashyError::BadTrade);
+        let now = Clock::get()?.unix_timestamp;
         let d = &mut ctx.accounts.desk;
-        d.edge_bps = edge_bps;
         d.max_mult_bps = max_mult_bps;
-        Ok(())
+        if edge_bps <= d.edge_bps {
+            d.edge_bps = edge_bps;
+            Ok(())
+        } else {
+            queue_change(&mut ctx.accounts.guard, change_kind::EDGE, 0, Pubkey::default(), edge_bps as u64, [0; 8], 0, now)
+        }
     }
 
     /// Admin: sets market `index` (an existing one, or the next new one): its price account and its 60-second
-    /// volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on).
+    /// volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on; otherwise at least
+    /// MIN_VOL_BPS). A new market or a new volatility applies now (a trade's odds are fixed when it opens); pointing an
+    /// existing market at another price account waits out the timelock, so no live trade's feed can be swapped.
     pub fn set_market(ctx: Context<SetDesk>, index: u8, feed: Pubkey, vol_bps: u32) -> Result<()> {
+        require!(vol_bps == 0 || vol_bps >= MIN_VOL_BPS, ClashyError::VolTooLow);
+        let now = Clock::get()?.unix_timestamp;
         let d = &mut ctx.accounts.desk;
         require!((index as usize) < MAX_MARKETS && index <= d.market_count && feed != Pubkey::default(), ClashyError::BadCoin);
-        d.markets[index as usize] = feed;
-        d.vol_bps[index as usize] = vol_bps;
         if index == d.market_count {
+            d.markets[index as usize] = feed;
+            d.vol_bps[index as usize] = vol_bps;
             d.market_count += 1;
+            Ok(())
+        } else if d.markets[index as usize] == feed {
+            d.vol_bps[index as usize] = vol_bps;
+            Ok(())
+        } else {
+            queue_change(&mut ctx.accounts.guard, change_kind::MARKET_FEED, index, feed, vol_bps as u64, [0; 8], 0, now)
         }
-        Ok(())
     }
 
     /// Solana, admin: takes free USDC out of the house vault (to any USDC account). Safe while trades are open: each
@@ -1451,7 +1739,10 @@ pub mod clashy {
             }
             _ => return err!(ClashyError::BadTrade),
         };
-        require!(token_amount(&ctx.accounts.house.to_account_info())? >= cover, ClashyError::HouseShort);
+        let house = token_amount(&ctx.accounts.house.to_account_info())?;
+        require!(house >= cover, ClashyError::HouseShort);
+        // audit M-2: one trade's maximum win is at most MAX_COVER_BPS of the house, so mispriced tails can't empty it
+        require!((cover as u128) * BPS as u128 <= (house as u128) * MAX_COVER_BPS as u128, ClashyError::ExposureCap);
         check_stake(&mut ctx.accounts.profile, stake, now)?;
         let tp = ctx.accounts.token_program.to_account_info();
         pay_in(&tp, &ctx.accounts.player_usdc.to_account_info(), &ctx.accounts.vault.to_account_info(), &ctx.accounts.player.to_account_info(), stake)?;
@@ -1500,14 +1791,19 @@ pub mod clashy {
         Ok(())
     }
 
-    /// Rollup, anyone: sets the entry price from MagicBlock's live oracle and starts the clock. A prediction's strikes
-    /// are fixed here, relative to that entry.
+    /// Rollup, anyone: sets the entry price from the market's live price and starts the clock. A prediction's strikes
+    /// are fixed here, relative to that entry. It also schedules a MagicBlock crank that runs tick_trade every second
+    /// (audit C-1): ticks enforce knockouts on time and score the trade at the bell, so nobody chooses the exit moment.
+    /// The entry price must be at most MAX_TRADE_PRICE_AGE old and published after the trade opened (audit M-1).
     pub fn start_trade(ctx: Context<RunTrade>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         let feed = ctx.accounts.desk.markets[ctx.accounts.trade.market as usize];
-        let price = price::read_raw(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
+        let (price, ts) = price::read_raw_at(&ctx.accounts.price.to_account_info(), &feed, now, MAX_TRADE_PRICE_AGE)?;
         let t = &mut ctx.accounts.trade;
         require!(t.status == trade_status::OPEN, ClashyError::WrongStatus);
+        // published after the trade opened (2 s of slack for Solana's clock against the rollup's)
+        require!(ts >= t.opened_at - 2, ClashyError::PriceStale);
+        check_no_change(&ctx.accounts.guard, Reach::Market(t.market), now + t.len_secs as i64 + BELL_WINDOW_SECS + VOID_GRACE_SECS + SETTLE_SLACK_SECS)?;
         t.entry_price = price;
         t.exit_price = price;
         if t.kind == trade_kind::ABOVE {
@@ -1519,34 +1815,93 @@ pub mod clashy {
         }
         t.start_ts = now;
         t.status = trade_status::LIVE;
-        Ok(())
+        let iterations = (t.len_secs as i64 + BELL_WINDOW_SECS + 2) * 1000 / TICK_MILLIS;
+        let a = &ctx.accounts;
+        let metas = vec![
+            AccountMeta::new(a.keeper.key(), false),
+            AccountMeta::new_readonly(a.config.key(), false),
+            AccountMeta::new_readonly(a.desk.key(), false),
+            AccountMeta::new(a.trade.key(), false),
+            AccountMeta::new_readonly(a.price.key(), false),
+            AccountMeta::new(a.magic_fee_vault.key(), false),
+            AccountMeta::new_readonly(a.magic_program.key(), false),
+            AccountMeta::new(a.magic_context.key(), false),
+        ];
+        let infos = vec![
+            a.keeper.to_account_info(), a.config.to_account_info(), a.desk.to_account_info(), a.trade.to_account_info(), a.price.to_account_info(),
+            a.magic_fee_vault.to_account_info(), a.magic_program.to_account_info(), a.magic_context.to_account_info(),
+        ];
+        schedule_task(&a.keeper, a.magic_program.to_account_info(), a.trade.key(), metas, infos, crate::instruction::TickTrade {}, iterations)
     }
 
-    /// Rollup, anyone (the player's app at the bell, or the crank): scores the trade at the live price. At the bell, or
-    /// when a perp is knocked out, the trade is committed, goes home and is settled by a Magic Action.
+    /// Rollup, anyone: knocks out a perp whose live price is at -100%. It never scores a trade at the bell: that is the
+    /// crank's tick, at the bell (audit C-1). Before or after the bell with no knockout it does nothing, so the app can
+    /// keep calling it while it waits.
     pub fn check_trade(ctx: Context<CheckTrade>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         let feed = ctx.accounts.desk.markets[ctx.accounts.trade.market as usize];
-        let price = price::read_raw(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
+        let price = price::read_raw(&ctx.accounts.price.to_account_info(), &feed, now, MAX_TRADE_PRICE_AGE)?;
         let key = ctx.accounts.trade.key();
         let edge = ctx.accounts.desk.edge_bps;
-        let finished = {
+        {
             let t = &mut ctx.accounts.trade;
             require!(t.status == trade_status::LIVE, ClashyError::WrongStatus);
-            score_trade(t, key, price, now, edge)
-        };
-        if finished {
-            let action = settle_trade_action(&ctx.accounts.trade, key, &ctx.accounts.config, ctx.accounts.payer.to_account_info());
-            ctx.accounts.trade.exit(&crate::ID)?;
-            MagicIntentBundleBuilder::new(
-                ctx.accounts.payer.to_account_info(),
-                ctx.accounts.magic_context.to_account_info(),
-                ctx.accounts.magic_program.to_account_info(),
-            )
+            if !(perp_knocked_out(t, price) && now <= t.start_ts + t.len_secs as i64 + BELL_WINDOW_SECS) {
+                return Ok(());
+            }
+            finish_trade(t, key, price, now, edge);
+        }
+        let action = settle_trade_action(&ctx.accounts.trade, key, &ctx.accounts.config, ctx.accounts.payer.to_account_info());
+        ctx.accounts.trade.exit(&crate::ID)?;
+        MagicIntentBundleBuilder::new(
+            ctx.accounts.payer.to_account_info(),
+            ctx.accounts.magic_context.to_account_info(),
+            ctx.accounts.magic_program.to_account_info(),
+        )
+        .commit_and_undelegate(&[ctx.accounts.trade.to_account_info()])
+        .add_post_undelegate_actions([action])
+        .build_and_invoke()?;
+        Ok(())
+    }
+
+    /// Rollup, run every second by the MagicBlock crank start_trade scheduled (anyone may call it, but it reads the price
+    /// at the moment it runs and acts only as trade_tick_outcome says): a knockout, the bell, or a void when no tick
+    /// could price the bell within BELL_WINDOW_SECS. A finished trade goes home signed by the keeper with the settle
+    /// Magic Action.
+    pub fn tick_trade(ctx: Context<TickTrade>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        if ctx.accounts.trade.status != trade_status::LIVE {
+            return Ok(());
+        }
+        let key = ctx.accounts.trade.key();
+        let feed = ctx.accounts.desk.markets[ctx.accounts.trade.market as usize];
+        let price = price::read_raw(&ctx.accounts.price.to_account_info(), &feed, now, MAX_TRADE_PRICE_AGE).ok();
+        let edge = ctx.accounts.desk.edge_bps;
+        ctx.accounts.keeper.ticks += 1;
+        {
+            let t = &mut ctx.accounts.trade;
+            match (trade_tick_outcome(t, price, now), price) {
+                (TickOutcome::KnockOut | TickOutcome::Bell, Some(p)) => finish_trade(t, key, p, now, edge),
+                (TickOutcome::Void, _) => void_trade_now(t, key, now),
+                _ => {
+                    if let Some(p) = price {
+                        t.exit_price = p; // the latest tick's price, for the live chart
+                    }
+                    return Ok(());
+                }
+            }
+        }
+        ctx.accounts.keeper.finished += 1;
+        let keeper = ctx.accounts.keeper.to_account_info();
+        let action = settle_trade_action(&ctx.accounts.trade, key, &ctx.accounts.config, keeper.clone());
+        ctx.accounts.trade.exit(&crate::ID)?;
+        ctx.accounts.keeper.exit(&crate::ID)?;
+        cancel_ticks(&ctx.accounts.keeper, ctx.accounts.magic_context.to_account_info(), ctx.accounts.magic_program.to_account_info(), &key)?;
+        MagicIntentBundleBuilder::new(keeper, ctx.accounts.magic_context.to_account_info(), ctx.accounts.magic_program.to_account_info())
+            .magic_fee_vault(ctx.accounts.magic_fee_vault.to_account_info())
             .commit_and_undelegate(&[ctx.accounts.trade.to_account_info()])
             .add_post_undelegate_actions([action])
-            .build_and_invoke()?;
-        }
+            .build_and_invoke_signed(&[&[KEEPER_SEED, &[ctx.accounts.keeper.bump]]])?;
         Ok(())
     }
 
@@ -1557,19 +1912,11 @@ pub mod clashy {
         let key = ctx.accounts.trade.key();
         {
             let t = &mut ctx.accounts.trade;
-            let stuck_live = t.status == trade_status::LIVE && now > t.start_ts + t.len_secs as i64 + VOID_GRACE_SECS;
+            // past the bell window no tick can score it any more (audit C-1), so a refund is the only outcome left
+            let stuck_live = t.status == trade_status::LIVE && now > t.start_ts + t.len_secs as i64 + BELL_WINDOW_SECS + 5;
             let never_started = t.status == trade_status::OPEN && now > t.opened_at + TRADE_SETUP_SECS;
             require!(stuck_live || never_started, ClashyError::NotExpired);
-            t.payout = t.stake;
-            t.fee = 0;
-            t.pnl_bps = 0;
-            t.voided = true;
-            t.end_ts = now;
-            t.status = trade_status::FINISHED;
-            emit!(TradeFinished {
-                trade: key, player: t.player, game: t.game, kind: t.kind, market: t.market, side: t.side, entry_price: t.entry_price,
-                exit_price: t.exit_price, pnl_bps: 0, payout: t.stake, ko: false, voided: true,
-            });
+            void_trade_now(t, key, now);
         }
         let action = settle_trade_action(&ctx.accounts.trade, key, &ctx.accounts.config, ctx.accounts.payer.to_account_info());
         ctx.accounts.trade.exit(&crate::ID)?;
@@ -1626,6 +1973,16 @@ pub mod clashy {
         desk.cover_locked = desk.cover_locked.saturating_sub(cover);
         desk.open_trades = desk.open_trades.saturating_sub(1);
         ctx.accounts.trade.status = trade_status::CANCELLED;
+        Ok(())
+    }
+
+    /// Solana, anyone (the crank sweeps them): closes a settled or cancelled trade TRADE_KEEP_SECS after it ended; its
+    /// rent goes back to whoever paid it (audit H-2 / L-4).
+    pub fn close_trade(ctx: Context<CloseTrade>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let t = &ctx.accounts.trade;
+        require!(t.status == trade_status::SETTLED || t.status == trade_status::CANCELLED, ClashyError::WrongStatus);
+        require!(now > t.end_ts.max(t.opened_at) + TRADE_KEEP_SECS, ClashyError::NotExpired);
         Ok(())
     }
 
@@ -1715,11 +2072,12 @@ pub mod clashy {
     }
 
     /// Redeems `shares` of your chest shares for their pro-rata part of the chest, so war wins and
-    /// losses are shared by every member whatever order they leave in. Blocked while at war.
+    /// losses are shared by every member whatever order they leave in. Blocked while at war, and for a member whose own
+    /// vote is still open (audit H-1: an open proposal no longer freezes anyone else's withdrawals).
     pub fn withdraw_chest(ctx: Context<ChestMove>, shares: u64) -> Result<()> {
         let c = &ctx.accounts.clan;
         require!(c.war == Pubkey::default(), ClashyError::WarLocked);
-        require!(c.open_votes == 0, ClashyError::VoteOpen);
+        require!(Clock::get()?.unix_timestamp > vote_locked_until(&ctx.accounts.vote_lock.to_account_info())?, ClashyError::SharesLocked);
         let held = ctx.accounts.member.shares;
         require!(shares > 0 && shares <= held, ClashyError::NotEnoughShares);
         // the last redeemer takes everything left in the chest, so a stray transfer cannot strand it
@@ -1743,8 +2101,14 @@ pub mod clashy {
         coin_feed(&ctx.accounts.config, coin)?;
         // audit (medium): a member with nothing in the chest can't keep it locked with an endless proposal
         require!(ctx.accounts.member.shares > 0, ClashyError::NoShares);
+        // audit H-1: and proposing takes at least 1% of the chest's shares, unless you are the captain
+        let is_captain = ctx.accounts.wallet.key() == ctx.accounts.clan.captain;
+        require!(
+            is_captain || (ctx.accounts.member.shares as u128) * BPS as u128 >= (ctx.accounts.clan.shares as u128) * MIN_PROPOSE_BPS as u128,
+            ClashyError::StakeTooSmall
+        );
         require!(dir == side::LONG || dir == side::SHORT, ClashyError::BadSide);
-        require!(lev >= 1 && lev <= MAX_CLAN_LEV, ClashyError::BadLeverage);
+        require!((1..=MAX_CLAN_LEV).contains(&lev), ClashyError::BadLeverage);
         require!(size_bps >= 100 && size_bps as i64 <= BPS, ClashyError::BadSize);
         require!((MIN_VOTE_SECS..=MAX_VOTE_SECS).contains(&vote_secs), ClashyError::BadVoteWindow);
         let clan = &mut ctx.accounts.clan;
@@ -1767,10 +2131,23 @@ pub mod clashy {
         Ok(())
     }
 
-    /// Votes are weighted by the member's chest shares; one vote per member per proposal.
+    /// Votes are weighted by the member's chest shares; one vote per member per proposal. Voting locks the voter's own
+    /// shares until the proposal's deadline (no vote can be cast after it), so one deposit can't vote twice.
     pub fn vote(ctx: Context<CastVote>, yes: bool) -> Result<()> {
         let weight = ctx.accounts.member.shares;
         require!(weight > 0, ClashyError::NoWeight);
+        let deadline = ctx.accounts.proposal.deadline;
+        {
+            let (clan, wallet, payer) = (ctx.accounts.clan.key(), ctx.accounts.wallet.key(), ctx.accounts.payer.key());
+            let l = &mut ctx.accounts.vote_lock;
+            if l.wallet == Pubkey::default() {
+                l.clan = clan;
+                l.wallet = wallet;
+                l.bump = ctx.bumps.vote_lock;
+                l.rent_payer = payer;
+            }
+            l.locked_until = l.locked_until.max(deadline);
+        }
         let p = &mut ctx.accounts.proposal;
         require!(p.status == proposal_status::OPEN, ClashyError::WrongStatus);
         require!(Clock::get()?.unix_timestamp <= p.deadline, ClashyError::VotingClosed);
@@ -1821,7 +2198,7 @@ pub mod clashy {
         pos.bump = ctx.bumps.position;
         ctx.accounts.proposal.status = proposal_status::EXECUTED;
         ctx.accounts.clan.positions_open += 1;
-        ctx.accounts.clan.open_votes -= 1;
+        ctx.accounts.clan.open_votes = ctx.accounts.clan.open_votes.saturating_sub(1);
         Ok(())
     }
 
@@ -1833,7 +2210,33 @@ pub mod clashy {
         // a failed vote once its window closes, or any vote the captain left unexecuted past the grace period
         require!((now > p.deadline && p.yes <= p.no) || now > p.deadline + EXECUTE_GRACE_SECS, ClashyError::VotingOpen);
         p.status = proposal_status::REJECTED;
-        ctx.accounts.clan.open_votes -= 1;
+        ctx.accounts.clan.open_votes = ctx.accounts.clan.open_votes.saturating_sub(1);
+        Ok(())
+    }
+
+    /// The proposer or the captain withdraws an open proposal (audit H-1).
+    pub fn cancel_proposal(ctx: Context<CancelProposal>) -> Result<()> {
+        let me = ctx.accounts.signer.key();
+        let p = &mut ctx.accounts.proposal;
+        require!(p.status == proposal_status::OPEN, ClashyError::WrongStatus);
+        require!(me == p.proposer || me == ctx.accounts.clan.captain, ClashyError::NotProposer);
+        p.status = proposal_status::REJECTED;
+        ctx.accounts.clan.open_votes = ctx.accounts.clan.open_votes.saturating_sub(1);
+        Ok(())
+    }
+
+    /// The captain hands the role to another member (audit M-3: a captain could never leave or hand over).
+    pub fn transfer_captain(ctx: Context<SetCaptain>) -> Result<()> {
+        require_keys_eq!(ctx.accounts.signer.key(), ctx.accounts.clan.captain, ClashyError::NotCaptain);
+        ctx.accounts.clan.captain = ctx.accounts.new_captain.wallet;
+        Ok(())
+    }
+
+    /// A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad).
+    pub fn claim_captain(ctx: Context<SetCaptain>) -> Result<()> {
+        require_keys_eq!(ctx.accounts.signer.key(), ctx.accounts.new_captain.wallet, ClashyError::NotSquadMember);
+        require!((ctx.accounts.new_captain.shares as u128) * 2 > ctx.accounts.clan.shares as u128, ClashyError::NoMajority);
+        ctx.accounts.clan.captain = ctx.accounts.new_captain.wallet;
         Ok(())
     }
 
@@ -1884,6 +2287,8 @@ pub mod clashy {
         w.stake = stake;
         w.duration = duration;
         w.status = war_status::DECLARED;
+        // audit M-3: while declared, end_ts is the accept-by time; after it anyone can cancel and the stake returns
+        w.end_ts = Clock::get()?.unix_timestamp + WAR_ACCEPT_SECS;
         w.bump = ctx.bumps.war;
         w.vault_bump = ctx.bumps.vault;
         w.rent_payer = ctx.accounts.payer.key();
@@ -1896,6 +2301,9 @@ pub mod clashy {
     pub fn accept_war(ctx: Context<AcceptWar>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         require!(ctx.accounts.war.status == war_status::DECLARED, ClashyError::WrongStatus);
+        let accept_by = ctx.accounts.war.end_ts;
+        require!(accept_by == 0 || now <= accept_by, ClashyError::StepClosed);
+        check_no_change(&ctx.accounts.guard, Reach::War, now + ctx.accounts.war.duration + SETTLE_SLACK_SECS)?;
         let stake = ctx.accounts.war.stake;
         let b = &ctx.accounts.clan_b;
         require!(b.war == Pubkey::default(), ClashyError::WarLocked);
@@ -1921,10 +2329,13 @@ pub mod clashy {
         Ok(())
     }
 
-    /// The declaring captain withdraws an unaccepted war; the stake goes back to the chest.
+    /// The declaring captain withdraws an unaccepted war, or anyone once its accept-by time has passed (audit M-3); the
+    /// stake goes back to the chest.
     pub fn cancel_war(ctx: Context<CancelWar>) -> Result<()> {
         let w = &ctx.accounts.war;
         require!(w.status == war_status::DECLARED, ClashyError::WrongStatus);
+        let expired = Clock::get()?.unix_timestamp > w.end_ts;
+        require!(expired || ctx.accounts.captain.key() == ctx.accounts.clan_a.captain, ClashyError::NotCaptain);
         let bump = ctx.accounts.config.auth_bump;
         let (tp, vault, auth) = (ctx.accounts.token_program.to_account_info(), ctx.accounts.vault.to_account_info(), ctx.accounts.auth.to_account_info());
         let amount = token_amount(&vault)?;
@@ -1986,13 +2397,24 @@ pub mod clashy {
         Ok(())
     }
 
+    /// Anyone (the crank sweeps them): closes a settled or cancelled war DUEL_KEEP_SECS after it ended; its rent goes back
+    /// to whoever paid it (audit H-2 / L-4).
+    pub fn close_war(ctx: Context<CloseWar>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let w = &ctx.accounts.war;
+        require!(w.status == war_status::SETTLED || w.status == war_status::CANCELLED, ClashyError::WrongStatus);
+        require!(now > w.end_ts.max(w.start_ts) + DUEL_KEEP_SECS, ClashyError::NotExpired);
+        Ok(())
+    }
+
     // ------------------------------------------------------------------ tournaments (Royale)
 
+    #[allow(clippy::too_many_arguments)]
     pub fn create_tournament(ctx: Context<CreateTournament>, nonce: u64, entry: u64, max_players: u8, coin: u8, start_lives: u8, max_rounds: u16, round_secs: u32) -> Result<()> {
         require!(entry >= MIN_STAKE, ClashyError::StakeTooLow);
         require!(max_players >= 2 && max_players as usize <= MAX_TOUR_PLAYERS, ClashyError::TooFewPlayers);
         require!((MIN_ROUND_SECS..=MAX_ROUND_SECS).contains(&round_secs), ClashyError::BadLength);
-        require!(max_rounds >= 1 && max_rounds <= MAX_ROUNDS && start_lives >= 1, ClashyError::BadLength);
+        require!((1..=MAX_ROUNDS).contains(&max_rounds) && start_lives >= 1, ClashyError::BadLength);
         if coin != NO_COIN {
             require!(!ctx.accounts.config.vrf_required, ClashyError::VrfRequired);
             coin_feed(&ctx.accounts.config, coin)?;
@@ -2062,7 +2484,7 @@ pub mod clashy {
         t.vrf_pending = true;
         let key = t.key();
         let seed = hashv(&[&caller_seed, key.as_ref(), &Clock::get()?.slot.to_le_bytes()]).to_bytes();
-        let ix = create_request_randomness_ix(RequestRandomnessParams {
+        let ix = create_request_randomness_ix_const(RequestRandomnessParams {
             payer: ctx.accounts.payer.key(),
             oracle_queue: ctx.accounts.oracle_queue.key(),
             callback_program_id: crate::ID,
@@ -2073,7 +2495,7 @@ pub mod clashy {
                 SerializableAccountMeta { pubkey: key, is_signer: false, is_writable: true },
             ]),
             callback_args: None,
-        });
+        }, PROGRAM_IDENTITY);
         ctx.accounts.tournament.exit(&crate::ID)?;
         ctx.accounts.invoke_signed_vrf(&ctx.accounts.payer.to_account_info(), &ix)?;
         Ok(())
@@ -2116,6 +2538,7 @@ pub mod clashy {
         require!(t.count >= 2, ClashyError::TooFewPlayers);
         // audit (high): the creator starts it, or anyone once the lobby time is up, so entries can't be held hostage
         require!(ctx.accounts.signer.key() == t.creator || now > t.created_at + TOUR_LOBBY_SECS, ClashyError::Unauthorized);
+        check_no_change(&ctx.accounts.guard, Reach::Coin(t.coin), now + royale_life(t))?;
         let feed = coin_feed(&ctx.accounts.config, t.coin)?;
         let price = price::read_price(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
         let t = &mut ctx.accounts.tournament;
@@ -2219,6 +2642,16 @@ pub mod clashy {
         Ok(())
     }
 
+    /// Anyone (the crank sweeps them): closes a settled or cancelled Royale DUEL_KEEP_SECS after it was created or last
+    /// played; its rent goes back to whoever paid it (audit H-2 / L-4).
+    pub fn close_tournament(ctx: Context<CloseTournament>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let t = &ctx.accounts.tournament;
+        require!((t.status == tour_status::SETTLED || t.status == tour_status::CANCELLED) && !t.vrf_pending, ClashyError::WrongStatus);
+        require!(now > t.created_at.max(t.round_started_at) + DUEL_KEEP_SECS, ClashyError::NotExpired);
+        Ok(())
+    }
+
     // ------------------------------------------------------------------ MagicBlock keeper and cranks
     //
     // A MagicBlock crank (a task scheduled on the rollup) runs tick_duel or tick_round every second, so knockouts, bells
@@ -2260,6 +2693,7 @@ pub mod clashy {
         let d = Box::new(Duel::try_deserialize(&mut &ctx.accounts.game.try_borrow_data()?[..])?);
         require_keys_eq!(ctx.accounts.game.key(), Pubkey::create_program_address(&[DUEL_SEED, d.creator.as_ref(), &d.nonce.to_le_bytes(), &[d.bump]], &crate::ID).map_err(|_| error!(ClashyError::WrongStatus))?);
         require!(d.status == duel_status::ROLLED && d.picks_revealed == 0b11, ClashyError::WrongStatus);
+        check_no_change(&ctx.accounts.guard, Reach::Coin(d.coin), now + d.len_secs as i64 + VOID_GRACE_SECS + SETTLE_SLACK_SECS)?;
         let feed = coin_feed(config, d.coin)?;
         let price = price::read_price(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
         let mut d = d;
@@ -2283,6 +2717,7 @@ pub mod clashy {
         require!(t.status == tour_status::OPEN && t.coin != NO_COIN, ClashyError::WrongStatus);
         require!(t.count >= 2, ClashyError::TooFewPlayers);
         require!(ctx.accounts.signer.key() == t.creator || now > t.created_at + TOUR_LOBBY_SECS, ClashyError::Unauthorized);
+        check_no_change(&ctx.accounts.guard, Reach::Coin(t.coin), now + royale_life(&t))?;
         let feed = coin_feed(&ctx.accounts.config, t.coin)?;
         let price = price::read_price(&ctx.accounts.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
         let mut t = t;
@@ -2460,6 +2895,7 @@ pub mod clashy {
         let now = Clock::get()?.unix_timestamp;
         let a = &ctx.accounts;
         require!(a.duel.status == duel_status::ROLLED && a.duel.picks_committed == 0, ClashyError::WrongStatus);
+        check_no_change(&a.guard, Reach::Coin(a.duel.coin), now + a.duel.len_secs as i64 + VOID_GRACE_SECS + SETTLE_SLACK_SECS)?;
         require!(a.pick_a.locked && a.pick_b.locked, ClashyError::CommitsPending);
         let feed = coin_feed(&a.config, a.duel.coin)?;
         let price = price::read_price(&a.price.to_account_info(), &feed, now, MAX_ER_PRICE_AGE)?;
@@ -2566,7 +3002,7 @@ fn cancel_ticks<'info>(keeper: &Account<'info, Keeper>, magic_context: AccountIn
 
 /// Schedules a MagicBlock crank on the rollup that runs `tick` (tick_duel or tick_round) on this game every TICK_MILLIS,
 /// paid and signed by the keeper PDA. The scheduled instruction's accounts are exactly TickDuel / TickRound's.
-#[allow(deprecated)]
+#[allow(deprecated, clippy::too_many_arguments)]
 fn schedule_ticks<'info, T: anchor_lang::InstructionData>(
     keeper: &Account<'info, Keeper>,
     config: AccountInfo<'info>,
@@ -2588,14 +3024,30 @@ fn schedule_ticks<'info, T: anchor_lang::InstructionData>(
         AccountMeta::new_readonly(magic_program.key(), false),
         AccountMeta::new(magic_context.key(), false),
     ];
-    let ix = Instruction { program_id: crate::ID, accounts, data: tick.data() };
-    let task = task_id(&game.key());
+    let game_key = game.key();
+    let infos = vec![keeper.to_account_info(), config, game, price, fee_vault, magic_program.clone(), magic_context];
+    schedule_task(keeper, magic_program, game_key, accounts, infos, tick, iterations)
+}
+
+/// Schedules `tick` on the rollup every TICK_MILLIS for `iterations` runs, with exactly `metas` as its accounts, paid
+/// and signed by the keeper PDA. The task id is derived from `game`, so cancel_ticks can stop it.
+#[allow(deprecated)]
+fn schedule_task<'info, T: anchor_lang::InstructionData>(
+    keeper: &Account<'info, Keeper>,
+    magic_program: AccountInfo<'info>,
+    game: Pubkey,
+    metas: Vec<AccountMeta>,
+    infos: Vec<AccountInfo<'info>>,
+    tick: T,
+    iterations: i64,
+) -> Result<()> {
+    let ix = Instruction { program_id: crate::ID, accounts: metas, data: tick.data() };
+    let task = task_id(&game);
     // ScheduleCrankCpi borrows its AccountInfos for the whole 'info lifetime; leaking these few (on the per-transaction
     // heap) gives it that.
     let payer: &'info AccountInfo<'info> = Box::leak(Box::new(keeper.to_account_info()));
-    let magic: &'info AccountInfo<'info> = Box::leak(Box::new(magic_program.clone()));
-    let infos: &'info [AccountInfo<'info>] =
-        Box::leak(vec![keeper.to_account_info(), config, game, price, fee_vault, magic_program, magic_context].into_boxed_slice());
+    let magic: &'info AccountInfo<'info> = Box::leak(Box::new(magic_program));
+    let infos: &'info [AccountInfo<'info>] = Box::leak(infos.into_boxed_slice());
     ScheduleCrankCpi {
         payer,
         magic_program: magic,
@@ -2639,14 +3091,59 @@ pub struct Initialize<'info> {
     /// CHECK: the PDA that owns every vault token account; only its bump is stored.
     #[account(seeds = [AUTH_SEED], bump)]
     pub auth: UncheckedAccount<'info>,
+    /// The treasury's USDC account (audit L-5: a wrong treasury would brick every settlement).
+    #[account(token::mint = usdc_mint)]
+    pub treasury_account: Account<'info, TokenAccount>,
+    /// Audit H-3: initialize is gated on the upgrade authority, read from the program's ProgramData.
+    #[account(constraint = program.programdata_address()? == Some(program_data.key()) @ ClashyError::NotUpgradeAuthority)]
+    pub program: Program<'info, crate::program::Clashy>,
+    #[account(
+        seeds = [crate::ID.as_ref()], bump, seeds::program = anchor_lang::solana_program::bpf_loader_upgradeable::ID,
+        constraint = program_data.upgrade_authority_address == Some(authority.key()) @ ClashyError::NotUpgradeAuthority
+    )]
+    pub program_data: Account<'info, ProgramData>,
     pub system_program: Program<'info, System>,
 }
 
 #[derive(Accounts)]
-pub struct AdminConfig<'info> {
+pub struct InitGuard<'info> {
+    #[account(mut)]
+    pub authority: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = authority @ ClashyError::Unauthorized)]
+    pub config: Account<'info, Config>,
+    #[account(init, payer = authority, space = 8 + Guard::INIT_SPACE, seeds = [GUARD_SEED], bump)]
+    pub guard: Box<Account<'info, Guard>>,
+    pub system_program: Program<'info, System>,
+}
+
+/// Admin instructions that may queue a timelocked change.
+#[derive(Accounts)]
+pub struct AdminGuarded<'info> {
     pub authority: Signer<'info>,
     #[account(mut, seeds = [CONFIG_SEED], bump = config.bump, has_one = authority @ ClashyError::Unauthorized)]
-    pub config: Account<'info, Config>,
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
+}
+
+#[derive(Accounts)]
+pub struct ApplyChange<'info> {
+    #[account(mut, seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
+    #[account(mut, seeds = [DESK_SEED], bump = desk.bump)]
+    pub desk: Option<Box<Account<'info, Desk>>>,
+    pub treasury: Option<Box<Account<'info, TokenAccount>>>,
+}
+
+#[derive(Accounts)]
+pub struct AcceptAdmin<'info> {
+    pub new_admin: Signer<'info>,
+    #[account(mut, seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
 }
 
 #[derive(Accounts)]
@@ -2876,6 +3373,8 @@ pub struct RunDuel<'info> {
     pub duel: Account<'info, Duel>,
     /// CHECK: validated against the configured feed for the duel's coin.
     pub price: UncheckedAccount<'info>,
+    #[account(seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
 }
 
 #[commit]
@@ -2958,6 +3457,8 @@ pub struct StartCranked<'info> {
     pub magic_fee_vault: UncheckedAccount<'info>,
     #[account(mut, seeds = [KEEPER_SEED], bump = keeper.bump)]
     pub keeper: Box<Account<'info, Keeper>>,
+    #[account(seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
     /// CHECK: MagicBlock's magic context (the scheduled ticks commit through it).
     #[account(mut, address = ephemeral_rollups_sdk::consts::MAGIC_CONTEXT_ID)]
     pub magic_context: UncheckedAccount<'info>,
@@ -3066,6 +3567,8 @@ pub struct StartPrivateDuel<'info> {
     pub pick_a: Box<Account<'info, Pick>>,
     #[account(mut, seeds = [PICK_SEED, duel.key().as_ref(), duel.joiner.as_ref()], bump = pick_b.bump)]
     pub pick_b: Box<Account<'info, Pick>>,
+    #[account(seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
     /// CHECK: pick_a's permission PDA.
     #[account(mut, address = permission_of(&pick_a.key()))]
     pub permission_a: UncheckedAccount<'info>,
@@ -3249,6 +3752,9 @@ pub struct ChestMove<'info> {
     #[account(mut, token::mint = config.usdc_mint, token::authority = wallet)]
     pub wallet_usdc: Box<Account<'info, TokenAccount>>,
     pub token_program: Program<'info, Token>,
+    /// CHECK: this member's vote lock, if they ever voted (it may not exist); read in withdraw_chest.
+    #[account(seeds = [VOTE_LOCK_SEED, clan.key().as_ref(), wallet.key().as_ref()], bump)]
+    pub vote_lock: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -3279,7 +3785,29 @@ pub struct CastVote<'info> {
     pub proposal: Account<'info, Proposal>,
     #[account(init, payer = payer, space = 8 + Vote::INIT_SPACE, seeds = [VOTE_SEED, proposal.key().as_ref(), wallet.key().as_ref()], bump)]
     pub vote: Account<'info, Vote>,
+    #[account(init_if_needed, payer = payer, space = 8 + VoteLock::INIT_SPACE, seeds = [VOTE_LOCK_SEED, clan.key().as_ref(), wallet.key().as_ref()], bump)]
+    pub vote_lock: Box<Account<'info, VoteLock>>,
     pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct CancelProposal<'info> {
+    /// The proposer or the captain.
+    pub signer: Signer<'info>,
+    #[account(mut, address = proposal.clan)]
+    pub clan: Account<'info, Clan>,
+    #[account(mut)]
+    pub proposal: Account<'info, Proposal>,
+}
+
+#[derive(Accounts)]
+pub struct SetCaptain<'info> {
+    pub signer: Signer<'info>,
+    #[account(mut)]
+    pub clan: Account<'info, Clan>,
+    /// The new captain's membership in this squad.
+    #[account(seeds = [MEMBER_SEED, clan.key().as_ref(), new_captain.wallet.as_ref()], bump = new_captain.bump)]
+    pub new_captain: Account<'info, Member>,
 }
 
 #[derive(Accounts)]
@@ -3366,6 +3894,9 @@ pub struct AcceptWar<'info> {
     pub clan_b: Box<Account<'info, Clan>>,
     #[account(seeds = [MEMBER_SEED, clan_b.key().as_ref(), captain.key().as_ref()], bump = captain_member.bump)]
     pub captain_member: Box<Account<'info, Member>>,
+    /// Pending admin changes (a rake rise can't land inside a war).
+    #[account(seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
     /// CHECK: clan B's USDC chest, checked by seeds.
     #[account(mut, seeds = [CHEST_SEED, clan_b.key().as_ref()], bump = clan_b.chest_bump)]
     pub chest_b: UncheckedAccount<'info>,
@@ -3382,10 +3913,11 @@ pub struct AcceptWar<'info> {
 
 #[derive(Accounts)]
 pub struct CancelWar<'info> {
+    /// Clan A's captain, or anyone once the war's accept-by time has passed.
     pub captain: Signer<'info>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Box<Account<'info, Config>>,
-    #[account(mut, address = war.clan_a, constraint = clan_a.captain == captain.key() @ ClashyError::NotCaptain)]
+    #[account(mut, address = war.clan_a)]
     pub clan_a: Box<Account<'info, Clan>>,
     /// CHECK: clan A's USDC chest, checked by seeds.
     #[account(mut, seeds = [CHEST_SEED, clan_a.key().as_ref()], bump = clan_a.chest_bump)]
@@ -3435,6 +3967,24 @@ pub struct SettleWar<'info> {
 }
 
 #[derive(Accounts)]
+pub struct CloseWar<'info> {
+    #[account(mut, close = rent_payer, seeds = [WAR_SEED, war.clan_a.as_ref(), war.clan_b.as_ref(), &war.nonce.to_le_bytes()], bump = war.bump)]
+    pub war: Box<Account<'info, War>>,
+    /// CHECK: gets the war's rent back; must be who paid it.
+    #[account(mut, address = war.rent_payer @ ClashyError::PayoutMismatch)]
+    pub rent_payer: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct CloseTournament<'info> {
+    #[account(mut, close = rent_payer, seeds = [TOUR_SEED, tournament.creator.as_ref(), &tournament.nonce.to_le_bytes()], bump = tournament.bump)]
+    pub tournament: Box<Account<'info, Tournament>>,
+    /// CHECK: gets the Royale's rent back; must be who paid it.
+    #[account(mut, address = tournament.rent_payer @ ClashyError::PayoutMismatch)]
+    pub rent_payer: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
 #[instruction(nonce: u64)]
 pub struct CreateTournament<'info> {
     pub creator: Signer<'info>,
@@ -3442,6 +3992,9 @@ pub struct CreateTournament<'info> {
     pub payer: Signer<'info>,
     #[account(seeds = [CONFIG_SEED], bump = config.bump)]
     pub config: Box<Account<'info, Config>>,
+    /// Audit H-2: only a player with a profile can open a Royale lobby (the sponsor pays its rent).
+    #[account(seeds = [PROFILE_SEED, creator.key().as_ref()], bump = profile.bump)]
+    pub profile: Box<Account<'info, Profile>>,
     #[account(init, payer = payer, space = 8 + Tournament::INIT_SPACE, seeds = [TOUR_SEED, creator.key().as_ref(), &nonce.to_le_bytes()], bump)]
     pub tournament: Box<Account<'info, Tournament>>,
     #[account(address = config.usdc_mint)]
@@ -3542,6 +4095,8 @@ pub struct RunTournament<'info> {
     pub tournament: Account<'info, Tournament>,
     /// CHECK: validated against the configured feed for the tournament coin.
     pub price: UncheckedAccount<'info>,
+    #[account(seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
 }
 
 #[derive(Accounts)]
@@ -3854,6 +4409,8 @@ pub struct SetDesk<'info> {
     pub config: Box<Account<'info, Config>>,
     #[account(mut, seeds = [DESK_SEED], bump = desk.bump)]
     pub desk: Box<Account<'info, Desk>>,
+    #[account(mut, seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
 }
 
 #[derive(Accounts)]
@@ -3928,6 +4485,49 @@ pub struct RunTrade<'info> {
     pub trade: Box<Account<'info, GameTrade>>,
     /// CHECK: validated against the desk's price account for the trade's market.
     pub price: UncheckedAccount<'info>,
+    /// Pending admin changes (a trade can't start if one would reach it before it ends).
+    #[account(seeds = [GUARD_SEED], bump = guard.bump)]
+    pub guard: Box<Account<'info, Guard>>,
+    /// The keeper schedules and pays the trade's crank (it is delegated to the rollup).
+    #[account(mut, seeds = [KEEPER_SEED], bump = keeper.bump)]
+    pub keeper: Box<Account<'info, Keeper>>,
+    /// CHECK: the pinned validator's magic fee vault (the keeper is a delegated fee payer); by seeds, so clients resolve it.
+    #[account(mut, seeds = [b"magic-fee-vault", config.er_validator.as_ref()], bump, seeds::program = DELEGATION_PROGRAM_ID)]
+    pub magic_fee_vault: UncheckedAccount<'info>,
+    /// CHECK: MagicBlock's magic context.
+    #[account(mut, address = ephemeral_rollups_sdk::consts::MAGIC_CONTEXT_ID)]
+    pub magic_context: UncheckedAccount<'info>,
+    /// CHECK: MagicBlock's magic program (schedules the crank).
+    #[account(address = ephemeral_rollups_sdk::consts::MAGIC_PROGRAM_ID)]
+    pub magic_program: UncheckedAccount<'info>,
+}
+
+/// The crank's trade tick. Account order is the order start_trade schedules.
+#[commit]
+#[derive(Accounts)]
+pub struct TickTrade<'info> {
+    #[account(mut, seeds = [KEEPER_SEED], bump = keeper.bump)]
+    pub keeper: Box<Account<'info, Keeper>>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(seeds = [DESK_SEED], bump = desk.bump)]
+    pub desk: Box<Account<'info, Desk>>,
+    #[account(mut, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
+    pub trade: Box<Account<'info, GameTrade>>,
+    /// CHECK: validated against the desk's price account for the trade's market.
+    pub price: UncheckedAccount<'info>,
+    /// CHECK: the pinned validator's magic fee vault.
+    #[account(mut, address = fee_vault_of(&config))]
+    pub magic_fee_vault: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct CloseTrade<'info> {
+    #[account(mut, close = rent_payer, seeds = [GTRADE_SEED, trade.player.as_ref(), &trade.nonce.to_le_bytes()], bump = trade.bump)]
+    pub trade: Box<Account<'info, GameTrade>>,
+    /// CHECK: gets the trade's rent back; must be who paid it.
+    #[account(mut, address = trade.rent_payer @ ClashyError::PayoutMismatch)]
+    pub rent_payer: UncheckedAccount<'info>,
 }
 
 #[commit]
@@ -4007,4 +4607,83 @@ pub struct CancelTrade<'info> {
     #[account(mut, address = trade.rent_payer @ ClashyError::PayoutMismatch)]
     pub rent_payer: UncheckedAccount<'info>,
     pub token_program: Program<'info, Token>,
+}
+
+#[cfg(test)]
+mod audit_dec9_tests {
+    use super::*;
+
+    fn live_trade(kind: u8, side: u8, lev: u16, start: i64, len: u32) -> GameTrade {
+        GameTrade {
+            player: Pubkey::new_unique(), nonce: 1, game: 0, kind, market: 0, side, lev, offset_bps: 0, band_bps: 0, stake: 2_000_000,
+            cover: 2_000_000, mult_bps: 19_400, len_secs: len, status: trade_status::LIVE, entry_price: 100_000_000, exit_price: 100_000_000,
+            strike_lo: 100_000_000, strike_hi: 100_000_000, opened_at: start - 3, start_ts: start, end_ts: 0, pnl_bps: 0, payout: 0, fee: 0,
+            ko: false, voided: false, bump: 0, vault_bump: 0, rent_payer: Pubkey::new_unique(),
+        }
+    }
+
+    /// Audit C-1 (judge's PoC-2): a 10 s ABOVE trade can only be scored by the tick at the bell, never by a later tick.
+    #[test]
+    fn a_trade_is_scored_at_the_bell_not_later() {
+        let t = live_trade(trade_kind::ABOVE, side::LONG, 1, 1_000, 10);
+        assert_eq!(trade_tick_outcome(&t, Some(100_500_000), 1_005), TickOutcome::Wait, "before the bell a prediction waits");
+        assert_eq!(trade_tick_outcome(&t, Some(100_500_000), 1_010), TickOutcome::Bell, "the tick at the bell scores it");
+        assert_eq!(trade_tick_outcome(&t, None, 1_012), TickOutcome::Wait, "a stale price waits for the next tick");
+        // the PoC called check_trade 7 s after the bell: no tick can score it that late; it is refunded instead
+        assert_eq!(trade_tick_outcome(&t, Some(100_500_000), 1_017), TickOutcome::Void);
+        assert_eq!(trade_tick_outcome(&t, None, 1_017), TickOutcome::Void);
+    }
+
+    /// The perp knockout leak: a perp at -100% is knocked out on the tick that sees it, before the bell.
+    #[test]
+    fn perps_are_knocked_out_on_time() {
+        let t = live_trade(trade_kind::PERP, side::LONG, 100, 1_000, 60);
+        assert_eq!(trade_tick_outcome(&t, Some(99_000_000), 1_020), TickOutcome::KnockOut, "-1% at 100x is -100%");
+        assert_eq!(trade_tick_outcome(&t, Some(99_500_000), 1_020), TickOutcome::Wait);
+        assert!(perp_knocked_out(&t, 98_000_000));
+        let mut done = t.clone();
+        finish_trade(&mut done, Pubkey::new_unique(), 98_000_000, 1_020, 300);
+        assert!(done.ko && done.payout == 0 && done.status == trade_status::FINISHED);
+    }
+
+    fn guard_with(kind: u8, index: u8, eta: i64) -> Guard {
+        let mut g = Guard { bump: 0, delay: MIN_TIMELOCK_SECS, pending_admin: Pubkey::default(), changes: [Change::default(); MAX_CHANGES], seq: 0 };
+        g.changes[0] = Change { kind, index, key: Pubkey::new_unique(), value: 0, symbol: [0; 8], queued_at: 0, eta };
+        g
+    }
+
+    /// Audit H-3: a game that a pending feed or rake change would reach can't start; others can.
+    #[test]
+    fn pending_changes_block_only_the_games_they_reach() {
+        let g = guard_with(change_kind::COIN_FEED, 2, 10_000);
+        assert!(check_no_change(&g, Reach::Coin(2), 9_000).is_ok(), "ends before the change");
+        assert!(check_no_change(&g, Reach::Coin(2), 10_000).is_err(), "would still be live when it lands");
+        assert!(check_no_change(&g, Reach::Coin(3), 20_000).is_ok(), "another coin");
+        assert!(check_no_change(&g, Reach::Market(2), 20_000).is_ok(), "a desk market is not a coin");
+        let g = guard_with(change_kind::RAKE, 0, 10_000);
+        assert!(check_no_change(&g, Reach::War, 10_500).is_err());
+        assert!(check_no_change(&g, Reach::Coin(0), 10_500).is_err());
+        assert!(check_no_change(&g, Reach::Market(0), 10_500).is_ok(), "trades pay the edge, not the rake");
+        let g = guard_with(change_kind::EDGE, 0, 10_000);
+        assert!(check_no_change(&g, Reach::Market(7), 10_500).is_err());
+    }
+
+    #[test]
+    fn queued_changes_wait_and_replace() {
+        let mut g = guard_with(change_kind::NONE, 0, 0);
+        queue_change(&mut g, change_kind::MARKET_FEED, 1, Pubkey::new_unique(), 50, [0; 8], 0, 100).unwrap();
+        assert_eq!(g.changes[0].eta, 100 + MIN_TIMELOCK_SECS);
+        // the same market again replaces it and restarts the clock
+        queue_change(&mut g, change_kind::MARKET_FEED, 1, Pubkey::new_unique(), 60, [0; 8], 0, 200).unwrap();
+        assert_eq!(g.changes.iter().filter(|c| c.kind != change_kind::NONE).count(), 1);
+        assert_eq!(g.changes[0].eta, 200 + MIN_TIMELOCK_SECS);
+        // a rake rise waits longer than the longest war
+        queue_change(&mut g, change_kind::RAKE, 0, Pubkey::default(), 500, [0; 8], RAKE_TIMELOCK_SECS, 200).unwrap();
+        assert_eq!(g.changes[1].eta, 200 + RAKE_TIMELOCK_SECS);
+        assert!(RAKE_TIMELOCK_SECS > MAX_WAR_SECS && MIN_TIMELOCK_SECS > MAX_DUEL_SECS as i64 + VOID_GRACE_SECS + SETTLE_SLACK_SECS);
+        for i in 0..MAX_CHANGES as u8 {
+            let _ = queue_change(&mut g, change_kind::COIN_FEED, i, Pubkey::new_unique(), 0, [0; 8], 0, 300);
+        }
+        assert!(queue_change(&mut g, change_kind::VALIDATOR, 0, Pubkey::new_unique(), 0, [0; 8], 0, 300).is_err(), "a full queue refuses");
+    }
 }

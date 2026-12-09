@@ -56,10 +56,35 @@ pub const TOUR_LOBBY_SECS: i64 = 3_600;
 /// A proposal the captain never executes can be closed by anyone this long after its deadline.
 pub const EXECUTE_GRACE_SECS: i64 = 3_600;
 
-/// A feed read inside the rollup must be this fresh (the crank pushes about every second).
-pub const MAX_ER_PRICE_AGE: i64 = 15;
-/// A feed read on Solana (base feed or oracle) must be this fresh; the crank writes base feeds every ~5 s.
-pub const MAX_BASE_PRICE_AGE: i64 = 30;
+/// A feed read inside the rollup must be this fresh (the crank pushes about every second; MagicBlock's oracle several
+/// times a second). Audit M-1 (Dec 9): was 15 s, which let a caller pick among 15 s of prices.
+pub const MAX_ER_PRICE_AGE: i64 = 5;
+/// A feed read on Solana (base feed or oracle) must be this fresh; the crank writes base feeds every ~5 s. Was 30 s.
+pub const MAX_BASE_PRICE_AGE: i64 = 15;
+/// Game trades are against the house, so their prices must be fresher still.
+pub const MAX_TRADE_PRICE_AGE: i64 = 3;
+/// Audit C-1: a game trade is scored by the first crank tick at or after its bell. If no tick could read a fresh price
+/// within this long after the bell, the trade is voided (full refund) instead of being scored at a later price.
+pub const BELL_WINDOW_SECS: i64 = 5;
+/// An oracle price whose confidence band is wider than this (in bps of the price) is refused.
+pub const MAX_CONF_BPS: u64 = 100;
+
+/// Audit H-4: what the crank may do to a Clashy feed. Its source time must move forward and be at most this old,
+pub const MAX_PUSH_AGE: i64 = 10;
+/// and the price may move at most this much per second since the last update (in bps), capped at MAX_PUSH_MOVE_BPS.
+pub const MAX_PUSH_MOVE_BPS_PER_SEC: u64 = 100;
+pub const MAX_PUSH_MOVE_BPS: u64 = 1_000;
+
+/// Audit H-3: the timelock on admin changes that could touch a game (price feeds, desk markets, rollup validator,
+/// treasury, turning VRF off). Longer than any duel, Royale or trade can live, so a change queued now never touches a
+/// game that is already live, and start instructions refuse a game that a pending change would reach.
+pub const GUARD_SEED: &[u8] = b"guard";
+pub const MIN_TIMELOCK_SECS: i64 = 2 * 86_400;
+/// Raising the rake waits longer than the longest clan war, because wars pay rake when they settle.
+pub const RAKE_TIMELOCK_SECS: i64 = 15 * 86_400;
+pub const MAX_CHANGES: usize = 8;
+/// Slack added to a game's longest life when checking it against pending changes (settle Magic Action, clock skew).
+pub const SETTLE_SLACK_SECS: i64 = 300;
 
 pub const ELO_START: i32 = 1_000;
 pub const ELO_K: i32 = 32;
@@ -69,7 +94,14 @@ pub const RP_LOSS: u32 = 15;
 pub const CLAN_NAME_LEN: usize = 24;
 pub const MAX_CLAN_LEV: u16 = 20;
 pub const MIN_VOTE_SECS: i64 = 30;
-pub const MAX_VOTE_SECS: i64 = 7 * 86_400;
+/// Audit H-1: a vote locks only the voter's own shares, until its proposal closes; windows are at most 3 days.
+pub const MAX_VOTE_SECS: i64 = 3 * 86_400;
+/// A member's vote lock (open votes per member and squad).
+pub const VOTE_LOCK_SEED: &[u8] = b"vlock";
+/// Proposing needs at least this share of the chest (in bps of all shares), unless you are the captain.
+pub const MIN_PROPOSE_BPS: u64 = 100;
+/// Audit M-3: a declared war must be accepted within this; after it anyone can cancel it and the stake returns.
+pub const WAR_ACCEPT_SECS: i64 = 86_400;
 pub const MIN_WAR_SECS: i64 = 60;
 pub const MAX_WAR_SECS: i64 = 14 * 86_400;
 
@@ -157,3 +189,9 @@ pub const MAX_EDGE_BPS: u16 = 1_000;
 pub const MAX_MULT_CAP_BPS: u32 = 200_000;
 /** Markets the desk can trade: MagicBlock oracle feeds and Clashy crank feeds, set by the admin. */
 pub const MAX_MARKETS: usize = 48;
+/// The lowest 60-second volatility (bps) a market may be priced with; 0 still means predictions are off.
+pub const MIN_VOL_BPS: u32 = 5;
+/// One trade's maximum win may be at most this share (bps) of the house vault, so one lucky trade can't empty it.
+pub const MAX_COVER_BPS: u64 = 1_000;
+/// Settled and cancelled trades, wars and Royales stay readable this long, then anyone can close them (rent to the payer).
+pub const TRADE_KEEP_SECS: i64 = 86_400;
