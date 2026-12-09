@@ -10,7 +10,7 @@
 //   - EXPO_PUBLIC_CLASHY_DEV_WALLET=1 (local stack and devnet automated tests only) swaps in the device test key.
 //   - iOS has no Mobile Wallet Adapter: the iPhone build says so ("Setup required") instead of pretending.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Buffer } from 'buffer';
 import { PublicKey, Transaction, VersionedTransaction } from '@solana/web3.js';
@@ -114,7 +114,12 @@ function MwaWallet({ children }: { children: ReactNode }) {
   const login = useCallback(() => {
     setBusy(true);
     setError(undefined);
-    connect().then(persist).catch((e) => setError(mwaError(e))).finally(() => setBusy(false));
+    connect().then(persist).catch((e) => {
+      const msg = mwaError(e);
+      setError(msg);
+      // fail loudly: the sign-in card may not show wallet.error, so the phone says it too
+      if (msg !== 'You cancelled in the wallet.') Alert.alert('Connect a wallet', msg);
+    }).finally(() => setBusy(false));
   }, [persist]);
 
   const logout = useCallback(() => {
