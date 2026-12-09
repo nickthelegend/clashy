@@ -475,9 +475,14 @@ export function boundedPrice(last: { price: bigint; ts: number }, want: bigint, 
   return want > last.price + band ? last.price + band : want < last.price - band ? last.price - band : want;
 }
 async function boundedPush(conn: Connection, feed: PublicKey, want: bigint, readAtMs: number) {
-  const ts = await sourceTs(conn, feed, readAtMs);
+  let ts = await sourceTs(conn, feed, readAtMs);
   const last = await feedState(conn, feed);
-  if (ts <= last.ts) return null; // this second already has a price
+  // the program takes one price per source second, up to 2 s ahead of its clock: when the feed's last source time is
+  // already at or past ours (a clock offset, a fast loop), step one second past it if that is still allowed, else skip
+  if (ts <= last.ts) {
+    if (last.ts + 1 > ts + 2) return null;
+    ts = last.ts + 1;
+  }
   const price = boundedPrice(last, want, ts);
   if (price !== want) console.warn(`crank: ${feed.toBase58().slice(0, 6)}… moves ${want} → stepped to ${price} (max 1%/s)`);
   return { price, ts, record: () => lastPush.set(feed.toBase58(), { price, ts }) };
