@@ -57,6 +57,7 @@ function gameTour(g: GameDef): TourStep[] {
 
 export const GAME_TOURS: Record<string, TourStep[]> = {
   games: [
+    { target: 'games-coingecko', radius: 24, title: 'Start here: CoinGecko games.', body: 'Three one-minute games on CoinGecko data: back a trending coin, call a Solana pool launched today, or pick which pool pumps.' },
     { target: 'games-hot', radius: 28, title: 'Hot right now.', body: 'The most played games. Swipe for more.' },
     { target: 'games-cats', radius: 20, title: '150+ games.', body: 'Memes, perps, stocks, crypto and party games.' },
     { target: 'games-search', radius: 14, title: 'Know what you want?', body: 'Search any game by name.' },

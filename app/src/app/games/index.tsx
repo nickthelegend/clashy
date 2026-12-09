@@ -88,6 +88,7 @@ export default function Games() {
         </View>
 
         <View style={{ paddingHorizontal: S.gutter, marginTop: 14 }}>
+          <TourTarget id="games-coingecko">
           <Card style={{ gap: 8 }}>
             <Txt v="label">Today’s featured clash coins</Txt>
             {feed.featuredError() ? <ErrorLine msg={feed.featuredError()!} /> :
@@ -102,6 +103,7 @@ export default function Games() {
               : 'Finish one of these rounds today to start a daily streak.'}</Txt>
             <GeckoCredit />
           </Card>
+          </TourTarget>
           <Card style={{ marginTop: 10 }}><TodayBoard /></Card>
         </View>
         {/* hot right now */}
