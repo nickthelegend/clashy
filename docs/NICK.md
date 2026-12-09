@@ -61,7 +61,7 @@ Only these steps need you. Run each command from `projects/clashy/chain` unless 
 | 4 | Make `github.com/nickthelegend/clashy` public (Settings → General → Change visibility), or invite GitHub user `jonasXchen` (Settings → Collaborators); the secrets audit below is clean. | Nov 27 04:00 | 09:30 |
 | 5 | Website URL: paste the repo URL (zero work), or deploy `web/` as a static site on your Vercel/Netlify and point `clashy.fun` at it; never paste the parked page. | Nov 27 05:00 | 10:30 |
 | 6 | Second player: book a friend for a 20-minute slot to play player B in a second browser window on your Mac; fallback is two device-wallet players, said on screen. | Nov 27 05:30 | 11:00 |
-| 7 | Rebuild the devnet web app and start the relay and price crank (commands below); the Nov 25 build predates the 9e0a58e duel-screen fix. | Nov 27 06:00 | 11:30 |
+| 7 | Rebuild the devnet web app and start the relay and price crank (commands below); the Nov 25 build predates the a6a7fa9 duel-screen fix. | Nov 27 06:00 | 11:30 |
 | 8 | Record per FILM-DRAFT.md: live product in the first 15 s, a fresh devnet duel (not the Nov 25 one), explorer tabs, Royale, squads, landing. | Nov 27 08:30 | 14:00 |
 | 9 | Approve the cut and upload it unlisted (YouTube, or Drive "anyone with the link"); that link is Pitch & Demo. | Nov 27 11:00 | 16:30 |
 | 10 | Log in with Telegram, connect the payout wallet, fill About you, paste Proof of Work and Boost from HACKATHON_SUBMISSION_FORM.md (every `NICK:` field). | Nov 27 12:00 | 17:30 |
@@ -135,11 +135,11 @@ history does not need rewriting. Checked Nov 26 over all 188 commits on every br
   `chain/.env`, `chain/.devnet.env`, `chain/.keys/` (10 keypairs), `.env`, `app/.env.local` and `deploy/*.env` are all
   gitignored today.
 - Hits, all false positives: `CLASHY_PRIVY_APP_SECRET` appears only as a variable name (`chain/scripts/sponsor.ts`,
-  `deploy.sh`, `preflight.ts`, `tests/sponsor.test.ts`, `chain/README.md`, commits `f88ca02`, `5fa4937`); the
-  `deploy/*.env.example` files have every secret value empty (commits `5fa4937`, `c32f4b1`, `42adc8a`);
-  `chain/scripts/indexer.ts` reads `process.env.CLASHY_INDEXER_SECRET` (`5fa4937`); four base58-looking runs are
-  base64 PNG data inside `app/assets/lottie/squad-war.json` and `onboard-squad.json` (`f3ab866`); the BIP39 run is
-  emoji names in `app/src/stickers/emoji.json` (`2348bc2`).
+  `deploy.sh`, `preflight.ts`, `tests/sponsor.test.ts`, `chain/README.md`, commits `20a36a0`, `7830713`); the
+  `deploy/*.env.example` files have every secret value empty (commits `7830713`, `d1e6bb4`, `253e078`);
+  `chain/scripts/indexer.ts` reads `process.env.CLASHY_INDEXER_SECRET` (`7830713`); four base58-looking runs are
+  base64 PNG data inside `app/assets/lottie/squad-war.json` and `onboard-squad.json` (`5878387`); the BIP39 run is
+  emoji names in `app/src/stickers/emoji.json` (`a52f368`).
 - Public by design: the Privy app id (`cmwisksg…`), program and account addresses, the commit author
   `nickthelegend@users.noreply.github.com`.
 - The 28 test logs and the Nov 26 logs added to `chain/evidence/` were scanned the same way first; they contain no
@@ -166,11 +166,11 @@ before rebuilding the app for the film. The app lint and type check were not run
 
 | Commit | What |
 |---|---|
-| `e50830c` | The 28 test logs the docs cite, published in `chain/evidence/` (the `*.log` ignore rule had kept them out) |
-| `4f6f5bd` | `chain/scripts/devnet-livecheck.ts`, the read-only live check |
-| `f22fbde` | `TESTING.md`: every local suite re-run on Nov 26, 56 of 56 pass, logs in `chain/evidence/*-nov26.log` |
-| `b39ebe6` | README: the loop and "devnet, test USDC" up top, architecture, how to run, current counts |
-| `47f0718` | The form re-checked against the live form's code: field limits, reviewer `jonasXchen`, `NICK:` marks |
+| `ebfc4e9` | The 28 test logs the docs cite, published in `chain/evidence/` (the `*.log` ignore rule had kept them out) |
+| `e9478b3` | `chain/scripts/devnet-livecheck.ts`, the read-only live check |
+| `8d1998e` | `TESTING.md`: every local suite re-run on Nov 26, 56 of 56 pass, logs in `chain/evidence/*-nov26.log` |
+| `3363bb2` | README: the loop and "devnet, test USDC" up top, architecture, how to run, current counts |
+| `06d2eac` | The form re-checked against the live form's code: field limits, reviewer `jonasXchen`, `NICK:` marks |
 | this file | `docs/NICK.md` |
 
 ## Still not real (say so if asked)

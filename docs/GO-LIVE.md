@@ -39,8 +39,8 @@ This builds the devnet web app with Privy sign-in from `app/env/devnet.env` and 
 ## 3. Update the hosted backend (VPS, 201.18.198.162)
 
 Two services on the VPS run code from before Dec 3:
-- **The venue router (Phoenix hedger):** game trades route to perps only since `daf7ab6`.
-- **The social server:** NFT profile pictures need `server/` from `beee6cf` and `CLASHY_RPC=https://rpc.magicblock.app/devnet` in its environment (see `deploy/testnet.env.example`).
+- **The venue router (Phoenix hedger):** game trades route to perps only since `258ca51`.
+- **The social server:** NFT profile pictures need `server/` from `a7eb81d` and `CLASHY_RPC=https://rpc.magicblock.app/devnet` in its environment (see `deploy/testnet.env.example`).
 
 The VPS layout has not been re-checked since Nov 30. Check `/opt/hk/clashy` (docker compose) before updating, then
 rebuild those two services there. This step changes a live server; it is not needed for the submission itself,
