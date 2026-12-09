@@ -1,10 +1,10 @@
 // Wallet: the player's Privy wallet. It holds USDC only; Clashy's sponsor pays every network fee, so there is never
 // SOL to buy. One big balance, Add / Send / Receive as round actions that open bottom drawers, the wallet's real USDC
 // history from the chain, and the account rows (explorer, export key, sign out).
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import React, { useEffect, useState, type ComponentRef } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_LOCAL_NET, IS_MAINNET, NET, PROGRAM_ID, USDC, base, faucetUsdc, usdcAta } from '@/chain/client';
 import { SendUsdc, WalletCard, useChain } from '@/chain/useChain';
@@ -12,8 +12,9 @@ import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { ART, BackBtn, Btn, ErrorLine, Money, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { prepareCaptureWallet } from '@/games/kit/venue-round';
-import { ArrowDown, ArrowUp, Copy, Plus } from '@/ui/icons';
+import { ArrowDown, ArrowUp, Plus } from '@/ui/icons';
 import { Sheet } from '@/ui/sheet';
+import { DepositSheet } from '@/ui/deposit';
 import { C, F, FONT, S } from '@/ui/tokens';
 
 type Move = { sig: string; at: number; delta: number; game: boolean; what: string | null };
@@ -65,9 +66,9 @@ export default function Wallet() {
   const { wallet, me, bal, busy, guard, faucet, err, tick, refresh } = chain;
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [forkReady, setForkReady] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState(false);
-  const [receiving, setReceiving] = useState(false);
+  const { deposit } = useLocalSearchParams<{ deposit?: string }>();
+  const [receiving, setReceiving] = useState(deposit === '1');
 
   useEffect(() => {
     if (!me) return;
@@ -79,12 +80,6 @@ export default function Wallet() {
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
   useScreenTour('wallet', !!me && moves !== null);
 
-  const copy = async () => {
-    if (!me) return;
-    if (Platform.OS === 'web' && navigator.clipboard) await navigator.clipboard.writeText(me.toBase58());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
   const getTest = guard('faucet', async () => { await faucetUsdc(me!, wallet.signer); refresh(); });
   const explorer = () => me && Linking.openURL(`https://explorer.solana.com/address/${me.toBase58()}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`);
 
@@ -124,7 +119,7 @@ export default function Wallet() {
             {wallet.addFunds ? <Action label="Add" tint={C.up} icon={<Plus color="#04120A" />} onPress={wallet.addFunds} />
               : faucet ? <Action label={busy === 'faucet' ? 'Adding…' : 'Test USDC'} tint={C.up} icon={<Plus color="#04120A" />} disabled={!!busy} onPress={getTest} /> : null}
             <Action label="Send" icon={<ArrowUp />} disabled={!bal} onPress={() => setSending(true)} />
-            <Action label="Receive" icon={<ArrowDown />} onPress={() => setReceiving(true)} />
+            <Action label="Deposit" icon={<ArrowDown />} onPress={() => setReceiving(true)} />
           </Row>
           </TourTarget>
           {IS_LOCAL_NET && process.env.EXPO_PUBLIC_CLASHY_CAPTURE === '1' && wallet.signer?.kind === 'device' ?
@@ -168,17 +163,7 @@ export default function Wallet() {
         <Txt v="small">Any Solana address{bal != null ? ` · $${bal.toFixed(2)} available` : ''}</Txt>
         <SendUsdc chain={chain} onDone={() => setSending(false)} />
       </Sheet>
-      <Sheet open={receiving} onClose={() => setReceiving(false)} title="Receive USDC">
-        <View style={{ alignItems: 'center' }}>
-          <Image source={ART.coinsPile} style={{ width: 96, height: 96 }} contentFit="contain" />
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>USDC on Solana only</Txt>
-        </View>
-        <Pressable onPress={copy} style={{ marginTop: 14, backgroundColor: C.s2, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Txt v="label" style={{ flex: 1, minWidth: 0, wordBreak: 'break-all', lineHeight: 22 } as object}>{me?.toBase58()}</Txt>
-          {copied ? <Txt v="small" color={C.up}>Copied</Txt> : <Copy color={C.brandSoft} />}
-        </Pressable>
-        <Btn title={copied ? 'Copied' : 'Copy address'} style={{ marginTop: 12 }} onPress={copy} />
-      </Sheet>
+      <DepositSheet open={receiving} onClose={() => setReceiving(false)} me={me} onTestUsdc={faucet && !wallet.addFunds ? getTest : undefined} testBusy={busy === 'faucet'} />
       </TourScroll>
     </ScrollView>
   );
