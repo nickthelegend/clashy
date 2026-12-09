@@ -35,8 +35,13 @@ const set: string[] = [];
 for (const [i, m] of markets.entries()) {
   // predictions are priced only where volatility can be measured from a public 1 m candle feed; stocks and metals
   // stay perps-only (their sessions close, so a 24 h of minutes isn't one volatility)
-  const v = m.source === 'magicblock' && !['AAPL', 'NVDA', 'TSLA', 'XAU', 'XAG'].includes(m.sym) ? await vol60(m.sym) : 0;
+  const raw = m.source === 'magicblock' && !['AAPL', 'NVDA', 'TSLA', 'XAU', 'XAG'].includes(m.sym) ? await vol60(m.sym) : 0;
+  // the program prices predictions with at least 5 bps of 60 s volatility (audit M: a near-zero vol made far strikes free)
+  const v = raw ? Math.max(5, raw) : 0;
   await baseProgram.methods.setMarket(i, new PublicKey(m.account), v).accountsPartial({ authority: authority.publicKey }).rpc();
+  // a new market applies now; moving a live market to another price account waits out the timelock (audit H-3)
+  const d = await baseProgram.account.desk.fetch(PublicKey.findProgramAddressSync([Buffer.from('desk')], baseProgram.programId)[0]);
+  if (!d.markets[i]!.equals(new PublicKey(m.account))) console.log(`market ${i}: feed change queued behind the admin timelock; apply_change lands it`);
   set.push(`${m.sym} ${v || '-'}`);
 }
 console.log(`edge ${EDGE_BPS} bps · cap ${MAX_MULT_BPS / 10_000}x · ${markets.length} markets, 60 s volatility in bps ('-' = perps only): ${set.join(', ')}`);

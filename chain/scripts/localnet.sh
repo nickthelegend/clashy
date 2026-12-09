@@ -68,9 +68,11 @@ VRF_QUEUE_OVERRIDE="$DIR/vrf/GKE6d7iv8kCBrsxr78W3xVdjGLLLJnxsGiuzrsZCGEvb.json"
 [ -s "$VRF_QUEUE_OVERRIDE" ] && EXTRA+=(--account GKE6d7iv8kCBrsxr78W3xVdjGLLLJnxsGiuzrsZCGEvb "$VRF_QUEUE_OVERRIDE")
 # A fresh proof ledger can load the built program alongside the cloned venue programs.
 # Agave can execute existing SBPF v0 programs even when it requires v3 for new deployments.
+# It is loaded as an upgradeable program whose upgrade authority is the local admin key: `initialize` only accepts the
+# upgrade authority (audit H-3), exactly as on devnet and mainnet.
 if [ "${CLASHY_LOCALNET_PRELOAD_PROGRAM:-}" = "1" ]; then
   PROGRAM_ID=$(node -p 'require("../app/src/chain/idl.json").address')
-  EXTRA+=(--bpf-program "$PROGRAM_ID" "$HERE/target/deploy/clashy.so")
+  EXTRA+=(--upgradeable-program "$PROGRAM_ID" "$HERE/target/deploy/clashy.so" "$(solana-keygen pubkey .keys/local-authority.json)")
 fi
 # The sponsor pays every fee and rent so players only ever hold USDC. Made once, never printed.
 SPONSOR=.keys/local-sponsor.json

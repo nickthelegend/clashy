@@ -56,7 +56,8 @@ for (;;) {
       const price = data.readBigInt64LE(rawOffset);
       const published = Number(data.readBigInt64LE(rawOffset + 20));
       if (price <= 0n || published <= asset.lastPublish || published > now + 1 || now - published > 3) continue;
-      const ix = await erProgram.methods.pushPrice(new BN(price.toString())).accountsPartial({ crank: crank.publicKey, feed: asset.feed }).instruction();
+      // the oracle's own publish time is the source time; the program bounds the move per second (audit H-4)
+      const ix = await erProgram.methods.pushPrice(new BN(price.toString()), new BN(published)).accountsPartial({ crank: crank.publicKey, feed: asset.feed }).instruction();
       writes.push({ asset, published, ix });
     }
     const sends = [];

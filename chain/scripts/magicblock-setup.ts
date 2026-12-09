@@ -85,7 +85,10 @@ for (const [i, o] of Object.entries(ORACLE_FEEDS)) {
   if (!live) throw new Error(`MagicBlock oracle feed ${o.feed.toBase58()} (${o.symbol}) is not on ${process.env.CLASHY_ER}`);
   const sym = Buffer.alloc(8); sym.write(o.symbol);
   await baseProgram.methods.setCoin(idx, o.feed, [...sym]).accountsPartial({ authority: authority.publicKey }).rpc();
-  log(`${o.symbol}: now reads MagicBlock oracle ${o.feed.toBase58()}`);
+  // moving a live coin to another feed waits out the admin timelock (audit H-3); `apply_change` lands it after
+  const now = await baseProgram.account.config.fetch(P.config);
+  if (now.coins[idx].feed.equals(o.feed)) log(`${o.symbol}: now reads MagicBlock oracle ${o.feed.toBase58()}`);
+  else log(`${o.symbol}: switch to MagicBlock oracle ${o.feed.toBase58()} is queued behind the timelock; run apply_change after it (docs/MAINNET.md)`);
 }
 cfg = await baseProgram.account.config.fetch(P.config);
 
