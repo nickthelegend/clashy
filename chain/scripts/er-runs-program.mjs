@@ -24,6 +24,14 @@ function elfOf(data) {
   return null;
 }
 
+/** getTransaction over raw JSON-RPC with version 1 allowed: web3.js parses only legacy and v0 transactions, and
+ *  MagicBlock's validator 2.x records its own account patches as version-1 transactions. */
+async function rawTx(url, sig) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTransaction', params: [sig, { maxSupportedTransactionVersion: 1, encoding: 'json', commitment: 'confirmed' }] }) });
+  return (await r.json()).result ?? null;
+}
+
 for (const [name, url] of [['base', base], ['rollup', er]]) {
   const c = new Connection(url, 'confirmed');
   for (const key of [PID, PDATA]) {
@@ -35,12 +43,18 @@ for (const [name, url] of [['base', base], ['rollup', er]]) {
 }
 
 const c = new Connection(er, 'confirmed');
-const sigs = await c.getSignaturesForAddress(PID, { limit: Number(limitArg ?? 300) });
+const want = Number(limitArg ?? 300);
+const sigs = [];
+while (sigs.length < want) {
+  const page = await c.getSignaturesForAddress(PID, { limit: Math.min(1000, want - sigs.length), before: sigs.at(-1)?.signature });
+  if (!page.length) break;
+  sigs.push(...page);
+}
 const byIx = new Map();
 let failed = 0;
 for (const s of sigs) {
   if (s.err) { failed++; continue; }
-  const tx = await c.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 });
+  const tx = await rawTx(er, s.signature);
   const logs = tx?.meta?.logMessages ?? [];
   if (!logs.some((l) => l === `Program ${PID.toBase58()} success`)) continue;
   // the instruction log right after Clashy's own invoke line

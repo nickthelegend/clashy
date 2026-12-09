@@ -17,6 +17,8 @@
 #   CLASHY_ER_CONFIG   validator 2.x TOML (made here when CLASHY_MB_BIN is a 2.x release)
 #   REHEARSAL_DIR      ledgers and logs (default /Volumes/Extreme SSD/dev-cache/tmp/clashy-v3/run); deleted by `stop`
 #   CLASHY_BASE_PORT / CLASHY_ER_PORT   default 8299 / 7299 (off the 8999/7799 other sessions use)
+#   REHEARSAL_UPGRADE=0  control run: start from this commit's v0 build (target/deploy/clashy.so, `anchor build`) and
+#                        skip the upgrade, to tell a v3 effect from a rollup-version effect
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -71,10 +73,15 @@ EOF
 fi
 
 echo "== 2. local stack with devnet's feature set and devnet's program bytes"
-CLASHY_LOCALNET_RUN_DIR="$DIR" CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO="$DIR/devnet-old.so" \
+START_SO="$DIR/devnet-old.so"
+[ "${REHEARSAL_UPGRADE:-1}" = "0" ] && START_SO="$HERE/target/deploy/clashy.so" && echo "control run: starting from the v0 build, no upgrade"
+CLASHY_LOCALNET_RUN_DIR="$DIR" CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO="$START_SO" \
   bash scripts/localnet.sh
 echo "SBPF v0 deployment on this base layer: $("$SOLANA" feature status B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g -u "$URL" --output json-compact | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const f=JSON.parse(s).features[0];console.log(f.status==="active"?"disabled (B8JJXCy5… active, as on devnet)":"ALLOWED: B8JJXCy5… is "+f.status)})')"
 
+if [ "${REHEARSAL_UPGRADE:-1}" = "0" ]; then
+  echo "== 3. skipped (control run)"
+else
 echo "== 3. upgrade to the v3 build (UPGRADE.md section 2)"
 AUTH=.keys/local-authority.json
 CUR=$("$SOLANA" program show "$PROGRAM_ID" -u "$URL" --output json-compact | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).dataLen))')
@@ -97,6 +104,7 @@ echo "program data lamports $PDATA_BEFORE -> $PDATA_AFTER; deployer $AUTH_BEFORE
 "$SOLANA" program show "$PROGRAM_ID" -u "$URL"
 "$SOLANA" program dump "$PROGRAM_ID" "$DIR/upgraded.so" -u "$URL" >/dev/null
 node -e 'const b=require("fs").readFileSync(process.argv[1]); const f=b.readUInt32LE(48); console.log(`on-chain program ELF e_flags ${f}${f===3?" (SBPF v3)":" (NOT v3)"}`); if(f!==3) process.exit(1)' "$DIR/upgraded.so"
+fi
 
 if [ -n "${CLASHY_ER_CONFIG:-}" ]; then
   # Validator 2.x fires scheduled tasks through Hydra (eHyd5…), which needs a cranker running beside the rollup, as on
