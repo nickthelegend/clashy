@@ -1,4 +1,4 @@
-// Games: /games. The practice side of Clashy: 150+ games on live prices with practice money (real-money PvP lives on the
+// Games: /games. The practice side of Clashy: 165 games on live prices with practice money (real-money PvP lives on the
 // Play tab). Hot games up top, then one short shelf per category; a category chip or a search shows the full grid.
 // Each card opens the game (/games/[id]).
 import { router, useLocalSearchParams, type Href } from 'expo-router';
