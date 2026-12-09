@@ -4,8 +4,8 @@ How Clashy's public devnet beta is hosted today (Dec 9, 2026), and the exact ord
 backend, web app, landing, APK. Environment variables are named, never given values; secrets live only in gitignored
 files on the machine that uses them. Mainnet is a separate, unrun procedure: [MAINNET.md](MAINNET.md).
 
-**Current state:** devnet runs the Nov 29 program build. **Devnet: upgrade to `0473f65` pending** (the Dec 9 audit
-fixes). Until that upgrade, the backend, web app, landing and APK must keep the Nov 29 IDL; after it, all of them must
+**Current state:** devnet runs the Nov 29 program build. **Devnet: upgrade to `76e28b7` pending** (the Dec 9 audit
+fixes `0473f65` and the round-2 fixes). Until that upgrade, the backend, web app, landing and APK must keep the Nov 29 IDL; after it, all of them must
 move to the new IDL together (section 2).
 
 ## 1. Where everything runs
@@ -67,7 +67,8 @@ ls -l target/deploy/clashy.so                  # 0473f65: 1,974,488 bytes
 solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,805,240 today
 ```
 
-**Extend first when the build is bigger than the program's space.** For `0473f65`: 1,974,488 − 1,805,240 =
+**Extend first when the build is bigger than the program's space**, by (build size − Data Length) bytes; recompute
+both for the build you deploy. For `0473f65`: 1,974,488 − 1,805,240 =
 **169,248 bytes**. At devnet's rate on Dec 9 (2,575 lamports a byte; `solana rent 0 -u devnet` = 329,600 = 128 × 2,575)
 that is 169,248 × 2,575 = 435,813,600 lamports, **0.436 SOL**, kept as program rent.
 
