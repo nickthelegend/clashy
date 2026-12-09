@@ -19,10 +19,13 @@
 //   POST /v1/waitlist {email, ref?}  GET /v1/waitlist/:code  GET /v1/waitlist/stats   the mainnet waitlist (referrals move you up)
 //   PUT  /v1/me/pfp {mint | null}                    show an NFT you hold as your picture (checked on chain first)
 //   GET  /v1/pfp?owners=a,b,…                        pictures for up to 100 wallets (re-checked on chain every 10 min)
+//   POST /v1/interest {kind, org, contact, size?, message?}  sponsor / creator / press form on clashy.fun (5 per IP a day)
+//   POST /v1/events {anon, name, ref?}               first-party product events (wallet only from a signed-in token)
+//   GET  /v1/ops/metrics   GET /v1/ops/interest       founders only (x-clashy-ops: CLASHY_OPS_TOKEN)
 //   POST /internal/archive {posts, chat, members}     the indexer only (x-clashy-indexer: CLASHY_INDEXER_SECRET)
 //
 // Env: PORT (8791), CLASHY_DATA (./data, SQLite), CLASHY_DATABASE_URL (Postgres / Supabase instead of SQLite),
-// CLASHY_SOCIAL_SECRET (required off the local stack), CLASHY_INDEXER_SECRET, CLASHY_APP_ORIGIN (CORS; * only on the
+// CLASHY_SOCIAL_SECRET (required off the local stack), CLASHY_INDEXER_SECRET, CLASHY_OPS_TOKEN, CLASHY_APP_ORIGIN (CORS; * only on the
 // local stack), CLASHY_TRUST_PROXY=1 behind Caddy, CLASHY_ENV=local|devnet|mainnet, CLASHY_RPC (a Solana RPC for this
 // network: NFT pictures are checked there; a DAS RPC also covers compressed NFTs), CLASHY_IPFS_GATEWAY.
 import { timingSafeEqual } from 'node:crypto';
@@ -43,6 +46,9 @@ if (PROD && (!ORIGIN || ORIGIN === '*')) throw new Error('Setup required: CLASHY
 const INDEXER = process.env.CLASHY_INDEXER_SECRET ?? '';
 if (INDEXER && INDEXER.length < 32) throw new Error('Setup required: CLASHY_INDEXER_SECRET must be at least 32 characters');
 const TRUST_PROXY = process.env.CLASHY_TRUST_PROXY === '1';
+/** The founders' read access to the growth scorecard and the sponsor/creator/press inbox (GET /v1/ops/*). */
+const OPS = process.env.CLASHY_OPS_TOKEN ?? '';
+if (OPS && OPS.length < 32) throw new Error('Setup required: CLASHY_OPS_TOKEN must be at least 32 characters');
 
 mkdirSync(DATA, { recursive: true });
 const secret = loadSecret(DATA, PROD);
@@ -122,6 +128,11 @@ function archiveBatch(x: Record<string, unknown>) {
   }
   return { posts, chat, members };
 }
+function opsOk(h: string | string[] | undefined) {
+  if (!OPS) throw new HttpError(503, 'Setup required: CLASHY_OPS_TOKEN is not set on this server');
+  const got = Buffer.from(String(h ?? '').replace(/^Bearer /, '')), want = Buffer.from(OPS);
+  if (got.length !== want.length || !timingSafeEqual(got, want)) throw new HttpError(401, 'Not an operator');
+}
 function indexerOk(h: string | string[] | undefined) {
   if (!INDEXER) throw new HttpError(503, 'Setup required: CLASHY_INDEXER_SECRET is not set on this server');
   const got = Buffer.from(String(h ?? '')), want = Buffer.from(INDEXER);
@@ -149,6 +160,13 @@ async function route(c: Ctx): Promise<unknown> {
     if (m === 'POST' && !b) { const x = await body(c.req, 2_000); return store.joinWaitlist(x.email, x.ref, ipOf(c.req)); }
     if (m === 'GET' && b === 'stats') return { total: await store.waitlistTotal() };
     if (m === 'GET' && b) return store.waitlistStatus(b);
+  }
+  if (m === 'POST' && a === 'interest' && !b) return store.addInterest(await body(c.req, 4_000), ipOf(c.req));
+  if (m === 'POST' && a === 'events' && !b) return store.addEvent(await body(c.req, 1_000), c.me);
+  if (m === 'GET' && a === 'ops') {
+    opsOk(req.headers['x-clashy-ops']);
+    if (b === 'metrics') return store.metrics();
+    if (b === 'interest') return { interest: await store.interestList() };
   }
   if (m === 'POST' && a === 'auth' && b === 'challenge') return challenge(String((await body(req)).wallet ?? ''));
   if (m === 'POST' && a === 'auth' && b === 'verify') {
@@ -220,7 +238,7 @@ async function route(c: Ctx): Promise<unknown> {
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (ORIGIN === '*' || (origin && ORIGIN.split(',').includes(origin))) { res.setHeader('Access-Control-Allow-Origin', ORIGIN === '*' ? '*' : origin!); res.setHeader('Vary', 'Origin'); }
-  res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization, x-clashy-ops');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }

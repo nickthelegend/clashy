@@ -13,6 +13,7 @@ import { b58decode, b58encode } from '../src/b58.ts';
 const PORT = 18791 + Math.floor(Math.random() * 500);
 const URL_ = `http://127.0.0.1:${PORT}`;
 const INDEXER = 'i'.repeat(48);
+const OPS = 'o'.repeat(48);
 /** NFT pictures are checked on a real network: Solana devnet unless TEST_RPC says otherwise. */
 const RPC = process.env.TEST_RPC ?? 'https://api.devnet.solana.com';
 /** A real devnet NFT (a programmable NFT, "Animetardio #57") that none of the test wallets holds. */
@@ -52,7 +53,7 @@ async function signIn(w: W, tamper?: 'other' | 'sendable' | 'text') {
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'clashy-social-'));
-  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_DATA: dir, CLASHY_ENV: 'local', CLASHY_INDEXER_SECRET: INDEXER, CLASHY_RPC: RPC, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
+  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_DATA: dir, CLASHY_ENV: 'local', CLASHY_INDEXER_SECRET: INDEXER, CLASHY_OPS_TOKEN: OPS, CLASHY_RPC: RPC, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
   for (let i = 0; i < 50; i++) {
     try { if ((await fetch(URL_ + '/health')).ok) return; } catch { /* starting */ }
     await new Promise((r) => setTimeout(r, 100));
@@ -187,4 +188,42 @@ test('NFT picture: refuses a mint the wallet does not hold, and drops one it no 
   assert.deepEqual((await call('GET', `/v1/pfp?owners=${cy.addr},${bo.addr}`)).json.pfps, {}, 'cy never held it: dropped on read');
   assert.equal((db.prepare('SELECT COUNT(*) AS n FROM pfps WHERE owner = ?').get(cy.addr) as { n: number }).n, 0);
   db.close();
+});
+
+test('growth: sponsor/creator/press interest is validated, capped per network, and readable only by the founders', async () => {
+  assert.equal((await call('POST', '/v1/interest', undefined, { kind: 'casino', org: 'x', contact: 'y' })).status, 400);
+  assert.equal((await call('POST', '/v1/interest', undefined, { kind: 'sponsor', org: '', contact: 'y' })).status, 400);
+  assert.equal((await call('POST', '/v1/interest', undefined, { kind: 'sponsor', org: 'x', contact: 'y'.repeat(201) })).status, 400);
+  const ok = await call('POST', '/v1/interest', undefined, { kind: 'sponsor', org: 'Bonk squad', contact: '@bonk', size: '4k', message: 'Season in Feb' });
+  assert.equal(ok.status, 200, JSON.stringify(ok.json));
+  for (let i = 0; i < 4; i++) assert.equal((await call('POST', '/v1/interest', undefined, { kind: 'creator', org: `c${i}`, contact: '@c' })).status, 200);
+  assert.equal((await call('POST', '/v1/interest', undefined, { kind: 'press', org: 'p', contact: '@p' })).status, 429, 'sixth from one network today');
+  assert.equal((await fetch(URL_ + '/v1/ops/interest')).status, 401);
+  assert.equal((await fetch(URL_ + '/v1/ops/interest', { headers: { 'x-clashy-ops': 'o'.repeat(47) + 'x' } })).status, 401);
+  const list = await (await fetch(URL_ + '/v1/ops/interest', { headers: { 'x-clashy-ops': OPS } })).json() as { interest: { kind: string; org: string; contact: string }[] };
+  assert.equal(list.interest.length, 5);
+  assert.deepEqual([list.interest.at(-1)!.kind, list.interest.at(-1)!.org, list.interest.at(-1)!.contact], ['sponsor', 'Bonk squad', '@bonk']);
+});
+
+test('growth: events are validated, a wallet is taken only from a signed-in token, and the scorecard counts players and invites', async () => {
+  assert.equal((await call('POST', '/v1/events', undefined, { anon: 'short', name: 'visit' })).status, 400);
+  assert.equal((await call('POST', '/v1/events', undefined, { anon: 'a'.repeat(20), name: 'bought_a_yacht' })).status, 400);
+  const a = 'deviceaaaaaaaaaaaaaaaa', b = 'devicebbbbbbbbbbbbbbbb', d = 'devicedddddddddddddddd';
+  for (const [anon, name, ref] of [[a, 'visit', null], [a, 'first_clash', null], [a, 'clash_done', null], [a, 'clash_done', null],
+    [b, 'invite_open', 'ann_k'], [b, 'first_clash', null], [d, 'visit', null]] as const) {
+    const r = await call('POST', '/v1/events', undefined, { anon, name, ...(ref ? { ref } : {}), wallet: bo.addr });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+  }
+  assert.equal((await call('POST', '/v1/events', ann, { anon: a, name: 'signin' })).status, 200);
+  const db = new DatabaseSync(join(dir, 'social.db'));
+  const wallets = db.prepare('SELECT DISTINCT wallet FROM events WHERE wallet IS NOT NULL').all() as { wallet: string }[];
+  db.close();
+  assert.deepEqual(wallets.map((w) => w.wallet), [ann.addr], 'a wallet in the body is ignored; only the token sets it');
+  const m = await (await fetch(URL_ + '/v1/ops/metrics', { headers: { 'x-clashy-ops': OPS } })).json() as Record<string, any>;
+  assert.equal(m.players, 2, 'two devices finished a clash; the visitor who never played is not a player');
+  assert.equal(m.weeklyActivePlayers, 2);
+  assert.equal(m.invitedShare, 50);
+  assert.deepEqual(m.topReferrers, [{ ref: 'ann_k', players: 1 }]);
+  assert.equal(m.d1, null, 'no cohort is a day old yet');
+  assert.equal(m.clashesPerActivePlayerDay, 1);
 });
