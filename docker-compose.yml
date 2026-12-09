@@ -56,6 +56,13 @@ services:
     extra_hosts: ["host.docker.internal:host-gateway"]
     restart: unless-stopped
     mem_limit: 320m
+    # 503 while the sponsor is paused by its daily budget or reserve (audit H-2); the watchdog alerts on it
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 
   crank:
     image: clashy-chain-services
@@ -64,6 +71,8 @@ services:
     environment:
       <<: *chain-env
       CLASHY_ROLE: crank
+      # the watchdog reads /health on the compose network; the port is not published
+      CLASHY_CRANK_HEALTH_HOST: 0.0.0.0
     # chain/.env for local secrets; deploy/<target>.env (CLASHY_DEPLOY_ENV, set by deploy/up.sh) overrides it
     env_file: [{ path: chain/.env, required: false }, { path: "${CLASHY_DEPLOY_ENV:-deploy/none.env}", required: false }]
     volumes:
@@ -72,6 +81,13 @@ services:
     extra_hosts: ["host.docker.internal:host-gateway"]
     restart: unless-stopped
     mem_limit: 320m
+    # unhealthy when no price was pushed for 30 s (audit M6: the crank was dead for two days unnoticed)
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8789/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   # copies the rollup's calls board and squad channels into the social server's archive (read-only on chain, no keys)
   indexer:
@@ -82,10 +98,37 @@ services:
       <<: *chain-env
       CLASHY_SOCIAL: http://social:8791
       CLASHY_INDEXER_SECRET: ${CLASHY_INDEXER_SECRET:-}
+      CLASHY_INDEXER_HEALTH_HOST: 0.0.0.0
     env_file: [{ path: "${CLASHY_DEPLOY_ENV:-deploy/none.env}", required: false }]
     extra_hosts: ["host.docker.internal:host-gateway"]
     restart: unless-stopped
     mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8793/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # checks relay, crank, indexer, social and the chain every minute; alerts the ClashyBot ops chat (read-only, no keys)
+  watchdog:
+    image: clashy-chain-services
+    depends_on: [relay, crank]
+    command: ["npx", "tsx", "scripts/watchdog.ts"]
+    environment:
+      <<: *chain-env
+      CLASHY_RELAY_URL: http://relay:8790
+      CLASHY_CRANK_HEALTH_URL: http://crank:8789
+      CLASHY_INDEXER_HEALTH_URL: http://indexer:8793
+      CLASHY_SOCIAL_URL: http://social:8791
+      CLASHY_TELEGRAM_TOKEN: ${CLASHY_TELEGRAM_TOKEN:-}
+      CLASHY_TG_OPS_CHAT: ${CLASHY_TG_OPS_CHAT:-}
+    env_file: [{ path: "${CLASHY_DEPLOY_ENV:-deploy/none.env}", required: false }]
+    volumes:
+      - ./chain/.localnet:/app/chain/.localnet:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+    mem_limit: 160m
 
   # the house hedge: mirrors every live game trade on Phoenix perps (Solana mainnet); simulate mode unless
   # CLASHY_PHOENIX_MODE=live with a registered, funded CLASHY_PHOENIX_TRADER (docs/SYSTEM-DESIGN.md section 7)

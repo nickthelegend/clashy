@@ -4,10 +4,16 @@
 // few commits per delegated account.
 // It also does first-time setup (config, feeds, delegation) on a fresh stack, and records one sample a minute of the
 // prices it pushed to chain/.localnet/price-history.jsonl (last 7 days; served by the sponsor relay at GET /history).
+// Every price is checked against a second source first (Kraken for crypto, GeckoTerminal for the tokenized stocks) and
+// the program bounds each push (audit H-4). Health: GET /health on CLASHY_CRANK_HEALTH_PORT (default 8789) and a
+// heartbeat file (CLASHY_CRANK_HEARTBEAT, default .localnet/crank-heartbeat.json) that scripts/watchdog.ts reads.
 //
 //   npx tsx scripts/crank.ts          (Ctrl-C to stop)
-import { BASE_URL, COINS, IS_LOCAL, P, PRICE_SCALE, PublicKey, Transaction, authority, base, baseProgram, crank, ensureSetup, erProgram, pushBasePrices, pushPrices, sendEr, sleep } from '../tests/common.ts';
+import { BASE_URL, COINS, IS_LOCAL, P, PRICE_SCALE, PublicKey, Transaction, authority, base, baseProgram, crank, ensureSetup, erProgram, pushBasePrices, pushPrices, sendEr, sleep, sourceStats } from '../tests/common.ts';
 import { sendAndConfirmTransaction } from '@solana/web3.js';
+import { createServer } from 'node:http';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { HISTORY_FILE, SAMPLE_EVERY_SECS, appendSample, trimSamples } from './price-history.ts';
 
 // The rake goes to the USDC account of CLASHY_TREASURY (a wallet address); locally, the admin key's.
@@ -68,11 +74,13 @@ async function keep() {
   return acted;
 }
 
-/** Game trades (each mini-game round's real position) are checked by the player's app at the bell; this is the backup.
- *  On the rollup: check a live trade the app left BACKUP_SECS past its bell, void one stuck VOID_GRACE_SECS past it, or
- *  one that never started within TRADE_SETUP_SECS. On Solana: settle a finished trade the Magic Action missed, and
- *  cancel one that was opened but never handed to the rollup (both refund in full). */
+/** Game trades (each mini-game round's real position) are scored at the bell by the MagicBlock crank start_trade
+ *  schedules (audit C-1: nobody can score one later at a price they pick); this is the backup. On the rollup: void a
+ *  live trade no tick finished by its bell window (only a refund is possible then), or one that never started within
+ *  TRADE_SETUP_SECS. On Solana: settle a finished trade the Magic Action missed, and cancel one that was opened but never
+ *  handed to the rollup (both refund in full). */
 const TRADE_SETUP_SECS = 120;
+const BELL_WINDOW_SECS = 5;
 const T_OPEN = 0, T_LIVE = 1, T_FINISHED = 2;
 const pdaOf = (...s: Buffer[]) => PublicKey.findProgramAddressSync(s, baseProgram.programId)[0];
 const HOUSE = pdaOf(Buffer.from('house'));
@@ -84,13 +92,16 @@ async function keepTrades(now: number) {
   const desk = onEr.length ? await baseProgram.account.desk.fetch(pdaOf(Buffer.from('desk'))) : null;
   for (const { publicKey: trade, account: t } of onEr) {
     const bell = Number(t.startTs) + t.lenSecs;
-    const stuckLive = t.status === T_LIVE && now > bell + VOID_GRACE_SECS;
+    const stuckLive = t.status === T_LIVE && now > bell + BELL_WINDOW_SECS + BACKUP_SECS;
     const neverStarted = t.status === T_OPEN && now > Number(t.openedAt) + TRADE_SETUP_SECS;
-    if (!(stuckLive || neverStarted || (t.status === T_LIVE && now > bell + BACKUP_SECS))) continue;
+    // before the bell a perp may be knocked out: check it (only a -100% knockout can finish it early)
+    const perpCheck = t.status === T_LIVE && t.kind === 0 && now < bell && !cranked;
+    if (!(stuckLive || neverStarted || perpCheck)) continue;
     try {
       await sendEr(stuckLive || neverStarted ? erProgram.methods.voidTrade().accountsPartial({ payer: crank.publicKey, trade })
         : erProgram.methods.checkTrade().accountsPartial({ payer: crank.publicKey, trade, price: desk!.markets[t.market]! }), crank, crank);
       acted++;
+      if (stuckLive) health.tradesVoided++;
     } catch (e) { console.error(`keeper: trade ${trade.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
   }
   const home = await baseProgram.account.gameTrade.all().catch(() => []);
@@ -129,7 +140,70 @@ async function sweepDuels() {
     catch (e) { console.error(`sweep: ${(e as Error).message.split('\n')[0]}`); }
   }
   if (closed) console.log(`${new Date().toISOString()} closed ${closed} old duels; their rent went back to the sponsor`);
+  await sweepRest(now);
 }
+
+/** Rent back for the rest (audit H-2): trades a day after they settle, wars and Royales DUEL_KEEP_SECS after they end. */
+const TRADE_KEEP_SECS = 86_400;
+const W_SETTLED = 2, W_CANCELLED = 3, R_SETTLED = 3, R_CANCELLED = 4, TR_SETTLED = 3, TR_CANCELLED = 4;
+async function sweepRest(now: number) {
+  const ixs: { what: string; ix: Promise<import('@solana/web3.js').TransactionInstruction> }[] = [];
+  for (const { publicKey: trade, account: t } of await baseProgram.account.gameTrade.all().catch(() => [])) {
+    if ((t.status === TR_SETTLED || t.status === TR_CANCELLED) && now > Math.max(Number(t.endTs), Number(t.openedAt)) + TRADE_KEEP_SECS + 60) {
+      ixs.push({ what: 'trade', ix: baseProgram.methods.closeTrade().accountsPartial({ trade, rentPayer: t.rentPayer }).instruction() });
+    }
+  }
+  for (const { publicKey: war, account: w } of await baseProgram.account.war.all().catch(() => [])) {
+    if ((w.status === W_SETTLED || w.status === W_CANCELLED) && now > Math.max(Number(w.endTs), Number(w.startTs)) + DUEL_KEEP_SECS + 60) {
+      ixs.push({ what: 'war', ix: baseProgram.methods.closeWar().accountsPartial({ war, rentPayer: w.rentPayer }).instruction() });
+    }
+  }
+  for (const { publicKey: tournament, account: r } of await baseProgram.account.tournament.all().catch(() => [])) {
+    if ((r.status === R_SETTLED || r.status === R_CANCELLED) && !r.vrfPending && now > Math.max(Number(r.createdAt), Number(r.roundStartedAt)) + DUEL_KEEP_SECS + 60) {
+      ixs.push({ what: 'royale', ix: baseProgram.methods.closeTournament().accountsPartial({ tournament, rentPayer: r.rentPayer }).instruction() });
+    }
+  }
+  const counts: Record<string, number> = {};
+  for (let i = 0; i < ixs.length; i += 8) {
+    const batch = ixs.slice(i, i + 8);
+    try {
+      await sendAndConfirmTransaction(base, new Transaction().add(...(await Promise.all(batch.map((b) => b.ix)))), [crank], { commitment: 'confirmed' });
+      for (const b of batch) counts[b.what] = (counts[b.what] ?? 0) + 1;
+    } catch (e) { console.error(`sweep: ${(e as Error).message.split('\n')[0]}`); }
+  }
+  if (Object.keys(counts).length) console.log(`${new Date().toISOString()} closed ${Object.entries(counts).map(([k, v]) => `${v} ${k}s`).join(', ')}; rent back to who paid it`);
+}
+
+// ---- health (audit M6: the crank was dead for two days and nobody noticed)
+const health = {
+  startedAt: new Date().toISOString(), lastPushAt: 0, lastBasePushAt: 0, lastKeepAt: 0, pushErrors: 0, lastError: '', tradesVoided: 0,
+  crank: crank.publicKey.toBase58(),
+};
+const HEARTBEAT = process.env.CLASHY_CRANK_HEARTBEAT ?? new URL('../.localnet/crank-heartbeat.json', import.meta.url).pathname;
+mkdirSync(dirname(HEARTBEAT), { recursive: true });
+async function snapshot() {
+  const now = Date.now();
+  const lamports = await base.getBalance(crank.publicKey).catch(() => -1);
+  const pushAge = health.lastPushAt ? Math.round((now - health.lastPushAt) / 1000) : null;
+  return {
+    ok: pushAge !== null && pushAge < 30, service: 'clashy-crank', at: new Date(now).toISOString(), ...health,
+    pushAgeSecs: pushAge, basePushAgeSecs: health.lastBasePushAt ? Math.round((now - health.lastBasePushAt) / 1000) : null,
+    crankSol: lamports >= 0 ? lamports / 1e9 : null, sources: { ...sourceStats },
+  };
+}
+function beat() {
+  void snapshot().then((s) => { writeFileSync(`${HEARTBEAT}.tmp`, JSON.stringify(s)); renameSync(`${HEARTBEAT}.tmp`, HEARTBEAT); }).catch(() => undefined);
+}
+const HEALTH_PORT = Number(process.env.CLASHY_CRANK_HEALTH_PORT ?? 8789);
+const healthServer = createServer((req, res) => {
+  if (req.url?.split('?')[0] !== '/health') { res.writeHead(404).end(); return; }
+  void snapshot().then((s) => {
+    res.writeHead(s.ok ? 200 : 503, { 'content-type': 'application/json' });
+    res.end(req.method === 'HEAD' ? undefined : JSON.stringify(s));
+  });
+});
+healthServer.on('error', (e) => console.error(`health: ${(e as Error).message} (port ${HEALTH_PORT}); the heartbeat file still works`));
+healthServer.listen(HEALTH_PORT, process.env.CLASHY_CRANK_HEALTH_HOST ?? '127.0.0.1');
 
 let n = 0;
 let stop = false;
@@ -137,11 +211,12 @@ let lastSweep = 0;
 let lastSample = 0;
 let lastTrim = Date.now();
 process.on('SIGINT', () => { stop = true; });
+process.on('SIGTERM', () => { stop = true; });
 while (!stop) {
   const t0 = Date.now();
   try {
-    const px = await pushPrices();
-    if (n % 5 === 0) await pushBasePrices(px);
+    const px = await pushPrices().then((p) => { health.lastPushAt = Date.now(); return p; }, (e: Error) => { health.pushErrors++; health.lastError = e.message.split('\n')[0]; throw e; });
+    if (n % 5 === 0) { await pushBasePrices(px); health.lastBasePushAt = Date.now(); }
     if (Date.now() - lastSample >= SAMPLE_EVERY_SECS * 1000) {
       lastSample = Date.now();
       appendSample({ t: Math.floor(lastSample / 1000), p: Object.fromEntries(COINS.map((c, i) => [c.symbol, Number(px[i]) / PRICE_SCALE])) });
@@ -149,7 +224,7 @@ while (!stop) {
     if (Date.now() - lastTrim >= 3_600_000) { lastTrim = Date.now(); trimSamples(); }
     if (n % 2 === 0) {
       // the keeper never stops the price pushes: its own failures are logged once and the loop goes on
-      await keep().then(() => { keeperOff = ''; }).catch((e: Error) => {
+      await keep().then(() => { keeperOff = ''; health.lastKeepAt = Date.now(); }).catch((e: Error) => {
         const msg = e.message.split('\n')[0];
         if (msg !== keeperOff) console.error(`${new Date().toISOString()} keeper: ${msg}`);
         keeperOff = msg;
@@ -160,7 +235,9 @@ while (!stop) {
   } catch (e) {
     console.error(`${new Date().toISOString()} crank error: ${(e as Error).message.split('\n')[0]}`);
   }
+  if (n % 5 === 0) beat();
   n++;
   await sleep(Math.max(0, 1000 - (Date.now() - t0)));
 }
+healthServer.close();
 console.log('crank stopped');
