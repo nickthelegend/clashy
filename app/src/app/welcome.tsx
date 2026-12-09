@@ -25,11 +25,11 @@ export const ONBOARDED_KEY = 'clashy:onboarded';
 // real-money build says real money (see ui/money-copy.ts).
 // fit: the three onboarding clips are 9:16 and fill the card; the square and wide clips sit whole on its black, never cropped.
 const SLIDES: { loop: ClayName; fill?: boolean; title: string; body: string }[] = [
-  { loop: 'hero', title: 'Clash 1v1.', body: 'Higher or lower in 60 seconds. Best call takes the pot.' },
+  { loop: 'hero', title: 'Clash 1v1.', body: 'Higher or lower on one coin. Settle it in 60 seconds.' },
   REAL_MONEY
     ? { loop: 'ko', title: 'Real perps. Real books.', body: 'Calls route to Phoenix, Jupiter and Pacifica.' }
-    : { loop: 'ko', title: 'Real order books.', body: 'Perps calls are sized on the live Phoenix book. Beta: test USDC, no order sent.' },
-  { loop: 'war', title: 'Squad up. Go to war.', body: 'Pool a chest, vote the calls, beat rival squads.' },
+    : { loop: 'ko', title: 'Free practice. Live prices.', body: 'Clash Clashy Bot now, no sign-in. Perps clashes on your own trades come with mainnet.' },
+  { loop: 'war', title: 'Squad up. Go to war.', body: 'Vote the calls together and beat rival squads. Sponsored seasons are next.' },
 ];
 
 function NameStep({ onDone, onGuest }: { onDone: () => void; onGuest: () => void }) {
