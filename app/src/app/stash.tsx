@@ -150,10 +150,13 @@ export default function StashScreen() {
       </Row>
 
       {!me || hasProfile === false ? (
+        <>
+        <Image source={ART.stash} style={{ width: 150, height: 150, alignSelf: 'center', marginBottom: 12 }} contentFit="contain" accessibilityIgnoresInvertColors />
         <Card style={{ padding: 16 }}>
           <Txt v="label">{wallet.status === 'out' ? 'Sign in to open your Stash' : 'Pick your name on Home first'}</Txt>
           <Btn title={wallet.status === 'out' ? 'Sign in' : 'Go to Home'} kind="white" style={{ marginTop: 12 }} onPress={() => (wallet.status === 'out' ? wallet.login?.() : router.replace('/'))} />
         </Card>
+        </>
       ) : (
         <>
           {/* the total, the way the best money apps lead: one big number, cents dimmed */}

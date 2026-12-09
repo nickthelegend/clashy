@@ -93,7 +93,20 @@ export default function Wallet() {
       <TourScroll value={ts.scroller}>
       <Row style={{ gap: 10 }}><BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></Row>
 
-      {!me ? <View style={{ marginTop: 16 }}><WalletCard chain={chain} note="USDC only" need={0} /></View> : (
+      {!me ? (
+        <View style={{ marginTop: 8 }}>
+          {/* signed out: what this screen is, then the sign-in card */}
+          <View style={{ alignItems: 'center', marginBottom: 18 }}>
+            <Image source={ART.coinsPile} style={{ width: 150, height: 150 }} contentFit="contain" accessibilityIgnoresInvertColors />
+            <Txt v="title" style={{ marginTop: 4 }}>Wallet</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, backgroundColor: C.s1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <Image source={ART.logoUSDC} style={{ width: 18, height: 18, borderRadius: 9 }} contentFit="cover" />
+              <Txt v="small" color={C.ink}>USDC{IS_MAINNET ? '' : ' · testnet'} · no gas</Txt>
+            </View>
+          </View>
+          <WalletCard chain={chain} note="USDC only" need={0} />
+        </View>
+      ) : (
         <>
           <TourTarget id="wallet-balance" style={{ marginTop: 8 }}>
           <View style={{ alignItems: 'center' }}>
