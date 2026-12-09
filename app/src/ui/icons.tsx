@@ -148,3 +148,9 @@ export const ReplyArrow = ({ size = 18, color = '#fff' }: P) => (
 export const TrendUp = ({ size = 22, color = '#fff', stroke = 2.2 }: P) => (
   <Svg {...base(size)} stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round"><Path d="M3 17l6-6 4 4 8-8" /><Path d="M15 7h6v6" /></Svg>
 );
+export const Eye = ({ size = 18, color = '#fff', off }: P & { off?: boolean }) => (
+  <Svg {...base(size)} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><Circle cx={12} cy={12} r={3} />
+    {off ? <Line x1={3} y1={3} x2={21} y2={21} /> : null}
+  </Svg>
+);

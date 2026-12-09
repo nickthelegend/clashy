@@ -16,6 +16,8 @@ import { GameCard } from '@/games/kit';
 import { ProfileAvatar, Thread } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
 import { DepositSheet } from '@/ui/deposit';
+import { BalanceHero } from '@/ui/balance-hero';
+import { Rise, RowIn } from '@/ui/motion';
 import { PullSearchHint, usePullSearch } from '@/ui/pull-search';
 import { Bell, Jar, Plus, Search as SearchI } from '@/ui/icons';
 import { Avatar, Btn, Card, ErrorLine, Money, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART } from '@/ui/kit';
@@ -102,6 +104,11 @@ export default function HomeScreen() {
   const pos = portfolio.status === 'ready' ? portfolio.data : [];
   const stockVal = pos.reduce((a, x) => a + x.shares * (px[x.stock.symbol] ?? 0), 0);
   const worth = (bal ?? 0) + stashBal + stockVal;
+  // unrealized P&L on the stocks held, against what they cost (only priced positions count)
+  const priced = pos.filter((x) => x.shares > 0 && px[x.stock.symbol]);
+  const stockCost = priced.reduce((a, x) => a + x.cost, 0);
+  const pnlUsd = priced.reduce((a, x) => a + x.shares * px[x.stock.symbol], 0) - stockCost;
+  const pnl = stockCost > 0 ? { usd: pnlUsd, pct: (pnlUsd / stockCost) * 100 } : null;
   const top = posts.filter((p) => p.replyTo === null || !posts.some((q) => q.seq === p.replyTo));
   const repliesOf = (seq: number) => posts.filter((p) => p.replyTo === seq).sort((a, b) => a.seq - b.seq);
   const nameOf = (k: PublicKey) => profMap.get(k.toBase58())?.name ?? short(k.toBase58());
@@ -165,44 +172,43 @@ export default function HomeScreen() {
       </Row>
 
       {/* the hero, the way XORR leads: the balance first, then Deposit (a QR of your wallet) and Play */}
-      <TourTarget id="home-worth" style={{ marginBottom: 18 }}>
-      <View style={{ backgroundColor: '#111116', borderRadius: 26, padding: 18 }}>
-        <Pressable onPress={() => (me ? router.push('/portfolio' as Href) : wallet.login?.())} accessibilityRole="button" accessibilityLabel={me ? 'Balance. Open portfolio' : 'Sign in to see your balance'} style={{ alignSelf: 'flex-start' }}>
-          <Txt v="small">Balance{me ? ' ›' : ''}</Txt>
-          {me ? <Money value={worth} size={48} /> : <Txt v="title" color={C.dim} style={{ fontSize: 44, lineHeight: 52 }}>$—</Txt>}
-        </Pressable>
-        <Txt v="small" style={{ marginTop: 2 }}>
-          {!me ? 'Sign in, then deposit USDC to clash for real' : worth > 0 ? `Wallet ${fmtUsd(bal ?? 0)}${stashBal ? ` · Stash ${fmtUsd(stashBal)}` : ''}${stockVal ? ` · Stocks ${fmtUsd(stockVal)}` : ''}` : 'Deposit USDC to clash for real'}
-        </Txt>
-        <Row style={{ gap: 10, marginTop: 16 }}>
-          <Btn title={me ? 'Deposit' : 'Sign in'} h={48} style={{ flex: 1 }} onPress={() => (me ? setDepositing(true) : wallet.login?.())} />
-          <Btn title="Play" kind="ghost" h={48} style={{ flex: 1 }} onPress={() => router.push('/arena')} />
-        </Row>
-      </View>
+      <TourTarget id="home-worth" style={{ marginBottom: 20 }}>
+      <Rise i={0}>
+        <BalanceHero
+          signedIn={!!me}
+          loading={!!me && (bal == null || portfolio.status === 'loading')}
+          worth={worth} wallet={bal ?? 0} stash={stashBal} stocks={stockVal} pnl={pnl}
+          onBalance={() => (me ? router.push('/portfolio' as Href) : wallet.login?.())}
+          onDeposit={() => (me ? setDepositing(true) : wallet.login?.())}
+          onPlay={() => router.push('/arena')}
+          onStash={() => router.push('/stash' as Href)}
+          onStocks={() => router.push('/portfolio' as Href)}
+        />
+      </Rise>
       </TourTarget>
       <DepositSheet open={depositing} onClose={() => setDepositing(false)} me={me} onTestUsdc={faucet ? getTest : undefined} testBusy={busy === 'faucet'} />
 
-      {!me ? <View style={{ gap: 6, marginBottom: 14 }}>
+      {!me ? <Rise i={1}><View style={{ gap: 6, marginBottom: 14 }}>
         <Txt v="h2">Live clashes</Txt>
         {!f?.live.length ? <Txt v="small">{feed.status === 'loading' ? 'Reading the arena…' : feed.status === 'error' ? 'Clashes are offline right now.' : 'No live clashes'}</Txt> : null}
         <Btn title="Enter the arena" h={44} onPress={() => router.push('/arena')} />
-      </View> : null}
+      </View></Rise> : null}
       {f && f.live.length ? (
         <TourTarget id="home-live" style={{ marginBottom: 12 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.gutter }} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 10 }}>
-          {f.live.map((d) => <Story key={d.key.toBase58()} d={d} />)}
+          {f.live.map((d, i) => <RowIn key={d.key.toBase58()} i={i}><Story d={d} /></RowIn>)}
         </ScrollView>
         </TourTarget>
       ) : null}
 
       {<TourTarget id="home-pitch" style={{ gap: 8, marginBottom: 14 }}>
-        <Txt v="h2">Featured games</Txt>
+        <Rise i={2}><Txt v="h2">Featured games</Txt></Rise>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-          {GAMES.filter(g => g.badge === 'Hot').slice(0, 6).map(g => <GameCard key={g.id} g={g} w={164} />)}
+          {GAMES.filter(g => g.badge === 'Hot').slice(0, 6).map((g, i) => <Rise key={g.id} i={3 + i}><GameCard g={g} w={164} /></Rise>)}
         </ScrollView>
       </TourTarget>}
 
-      <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+      <Rise i={4}><View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <TourTarget id="home-tabs"><UnderTabs<Tab> value={tab} onChange={setTab} items={[{ key: 'duels', label: 'Clash results' }, { key: 'calls', label: 'Calls' }]} /></TourTarget>
         {/* post a new call: opens the call drawer */}
         <TourTarget id="home-call">
@@ -212,7 +218,7 @@ export default function HomeScreen() {
           <Txt v="small" color={C.onBrand} style={{ ...FONT.semi, fontSize: 13 }}>Call</Txt>
         </Pressable>
         </TourTarget>
-      </View>
+      </View></Rise>
       {likeErr ? <ErrorLine msg={likeErr} /> : null}
 
       {tab === 'calls' ? (
@@ -221,12 +227,12 @@ export default function HomeScreen() {
         ) : top.map((p, i) => {
           const thread = <Thread key={p.seq} post={p} replies={repliesOf(p.seq)} profiles={profMap} holdings={holdMap} prices={px} me={myProfile}
             onReply={(x) => (myProfile ? openCall(x) : wallet.login?.())} onLike={like} liking={liking} />;
-          return i === 0 ? <TourTarget key={p.seq} id="home-feed">{thread}</TourTarget> : thread;
+          return i === 0 ? <TourTarget key={p.seq} id="home-feed"><RowIn i={i}>{thread}</RowIn></TourTarget> : <RowIn key={p.seq} i={i}>{thread}</RowIn>;
         })
       ) : feed.status === 'loading' ? <SkeletonRows n={3} /> : feed.status === 'error' ? <ErrorLine msg="Clashes are offline right now." /> : (
         <>
           {f!.settled.length === 0 ? <Pending art={ART.duels} title="No clashes yet" body="" action="Start a clash" onAction={() => router.push('/onchain')} />
-            : f!.settled.map((d) => <DuelResult key={d.key.toBase58()} d={d} name={nameOf} />)}
+            : f!.settled.map((d, i) => <RowIn key={d.key.toBase58()} i={i}><DuelResult d={d} name={nameOf} /></RowIn>)}
         </>
       )}
       </TourScroll>
