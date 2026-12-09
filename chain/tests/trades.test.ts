@@ -105,7 +105,8 @@ async function runToSettle(p: Keypair, trade: PublicKey, price: PublicKey) {
     const t = await readEr(trade);
     if (t.status !== 1) continue;
     if (Date.now() / 1000 >= t.startTs.toNumber() + t.lenSecs) {
-      await sendEr(erProgram.methods.checkTrade().accountsPartial({ payer: sponsor.publicKey, trade, price })).catch((e) => { if (!/WrongStatus|not.*delegated|AccountOwnedByWrongProgram|0xbbf/i.test(String(e))) throw e; // the tick may be sending it home });
+      // a check racing the tick that is sending the trade home (0xbbf) is fine
+      await sendEr(erProgram.methods.checkTrade().accountsPartial({ payer: sponsor.publicKey, trade, price })).catch((e) => { if (!/WrongStatus|not.*delegated|AccountOwnedByWrongProgram|0xbbf/i.test(String(e))) throw e; });
     }
     assert.ok(i < 80, 'the trade finishes soon after its bell');
   }
