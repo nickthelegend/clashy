@@ -30,7 +30,7 @@ import { ART, BackBtn, Btn, ErrorLine, LiveChart, LiveDot, Row, Txt } from '@/ui
 import { PriceChart } from '@/ui/price-chart';
 import { useDeskColumn } from '@/ui/layout';
 import { C, F, FONT, S } from '@/ui/tokens';
-import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
+import { TourChip, TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { Sprite } from '@/ui/sprite';
 
 type Secrets = { seed: number[]; salt?: number[]; side?: number; lev?: number; locked?: boolean };
@@ -408,6 +408,7 @@ export default function OnChainDuel() {
         <Row style={{ gap: 10, marginBottom: 6 }}>
           <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           <View style={{ flex: 1 }} />
+          {!active || !duel || duel.status >= 5 ? <TourChip id="clash" /> : null}
           <TourTarget id="clash-wallet">
           <Pressable onPress={() => setProof(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#15151B', borderRadius: 14, paddingHorizontal: 12, height: 34 }}>
             <LiveDot color={C.up} /><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{bal === null ? 'Wallet' : `${bal.toFixed(2)} USDC`}</Txt>
@@ -554,9 +555,9 @@ export default function OnChainDuel() {
                         <Txt v="small" style={{ marginTop: 2, lineHeight: 18 }}>Warm up against Clashy Bot, or send a friend a challenge link.</Txt>
                       </View>
                     </Row>
-                    <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-                      <Btn title="Clash Clashy Bot now" kind="white" h={46} style={{ flex: 1 }} onPress={() => router.push('/practice/clash' as Href)} />
-                      <Btn title={signedOut ? 'Challenge a friend' : `Challenge a friend · $${stake}`} kind="ghost" h={46} style={{ flex: 1 }} disabled={!!busy} onPress={challengeFriend} />
+                    <View style={{ gap: 8, marginTop: 14 }}>
+                      <Btn title="Clash Clashy Bot now" kind="white" h={46} onPress={() => router.push('/practice/clash' as Href)} />
+                      <Btn title={signedOut ? 'Challenge a friend' : `Challenge a friend · $${stake}`} kind="ghost" h={46} disabled={!!busy} onPress={challengeFriend} />
                     </View>
                   </View>
                 ) : others.map((d) => (
