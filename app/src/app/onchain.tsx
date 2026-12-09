@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BN, COIN_SYMBOLS, DUEL_STATUS, MB, NET, P, USDC, USDC_MINT, base, ensureSession, er, feeVault, feedOf, hasKeeper, REAL_MONEY, openDuels, permissionOf, priceOf, random32, readDuel, sha256, usdcAta, type DuelView, PublicKey,
 } from '@/chain/client';
+import { ComputeBudgetProgram } from '@solana/web3.js';
 import { reader } from '@/chain/reads';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
 import { ClayLoop } from '@/ui/clay';
@@ -195,7 +196,9 @@ export default function OnChainDuel() {
         if (opened && d.status === 2 && driver) {
           await once('delegate-private', () => onBase('Hand the duel and both picks to the TEE rollup', () => progs.base.methods.delegatePrivateDuel(d.creator, new BN(d.nonce))
             .accountsPartial({ player: wallet, payer: sponsor, duel: active, pickA: P.pick(active, d.creator), pickB: P.pick(active, d.joiner) })
-            .remainingAccounts([{ pubkey: NET.erValidator, isSigner: false, isWritable: false }]).rpc()));
+            .remainingAccounts([{ pubkey: NET.erValidator, isSigner: false, isWritable: false }])
+            // delegating the duel and both pick accounts runs past the default 200k compute units
+            .preInstructions([ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 })]).rpc()));
         }
       }
       if (mode.private && d.status === 2 && d.onEr) {

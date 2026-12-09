@@ -255,7 +255,7 @@ export default function Help() {
           { q: 'Save part of my wins?', a: <A>Yes. Pick a share and it moves to your Stash when you win.</A> },
           { q: 'Are the stocks real?', a: REAL_MONEY ? <A>Yes: tokenized shares bought through Orca, in your own wallet. Prices move, so they can lose value.</A>
             : <A>On mainnet they are tokenized shares bought through Orca. Devnet has no stock pool, so the beta can't buy them.</A> },
-          { q: 'Is my money locked?', a: <A>Never. Take it out any time, no fees.</A> },
+          { q: 'Is my money locked?', a: <A>Your Stash never is: take it out any time, no fees. Squad chest shares you vote with stay locked until that vote closes.</A> },
         ]} />
 
       <Section id="cup" focus={focus === 'cup'} onLayout={onLayout} title="Weekly Cup" tint="#FFD66B" loop="cupBig" still={ART.cupBig}
