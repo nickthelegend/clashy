@@ -6,7 +6,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -25,21 +25,24 @@ import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { BarBtn, BotPic, BotTag, PaperBadge } from '@/ui/practice-kit';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 import { MONEY } from '@/ui/money-copy';
-import { trackClashDone } from '@/data/growth';
+import { isRef, refFromUrl, track, trackClashDone } from '@/data/growth';
+import { practiceLink, shareUrl } from '@/ui/challenge';
 
+/** Set once a friend's practice link has been counted in this page load (dev mode mounts screens twice). */
+let inviteSeen = false;
 const back = () => (router.canGoBack() ? router.back() : router.replace('/practice' as Href));
 const usd2 = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${usd2(Math.abs(n))}`;
 
 
-function Chips<T extends string | number>({ items, value, onChange, label }: { items: readonly T[]; value: T; onChange: (v: T) => void; label: (v: T) => string }) {
+function Chips<T extends string | number>({ items, value, onChange, label, h = 42 }: { items: readonly T[]; value: T; onChange: (v: T) => void; label: (v: T) => string; h?: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {items.map((x) => {
         const on = x === value;
         return (
           <Pressable key={String(x)} onPress={() => { Haptics.selectionAsync(); onChange(x); }} accessibilityRole="button" accessibilityState={{ selected: on }}
-            style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 21, backgroundColor: on ? C.ink : '#1A1A20', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            style={({ pressed }) => ({ flex: 1, height: h, borderRadius: h / 2, backgroundColor: on ? C.ink : '#1A1A20', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
             <Txt v="label" color={on ? '#000' : C.ink} style={{ fontSize: 14 }}>{label(x)}</Txt>
           </Pressable>
         );
@@ -50,6 +53,10 @@ function Chips<T extends string | number>({ items, value, onChange, label }: { i
 
 export default function PracticeClash() {
   const insets = useSafeAreaInsets();
+  // short phones (375×667 is about iPhone Safari's visible height) tighten the lobby so Higher/Lower stay above the fold
+  const { height: winH } = useWindowDimensions();
+  const tight = winH < 720, compact = winH < 900;
+  const gap = (big: number, mid: number, small: number) => (tight ? small : compact ? mid : big);
   const col = useDeskColumn(720);
   const column = useColumnWidth(720);
   const chartW = column - 2 * S.gutter;
@@ -65,6 +72,9 @@ export default function PracticeClash() {
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PaperClash | null>(null);
+  const [shareNote, setShareNote] = useState<string>();
+  // a friend's practice link (?ref=handle): count the open once per device for the growth scorecard
+  useEffect(() => { const r = refFromUrl(); if (r && !inviteSeen) { inviteSeen = true; void track('invite_open', { once: true, ref: r }); } }, []);
   useEffect(() => { if (live) setCoin(live.coin); }, [live?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // the coin is rolled for both sides before each round, like a real clash: a short spin, then it lands
   const [spin, setSpin] = useState<number | null>(null);
@@ -132,6 +142,17 @@ export default function PracticeClash() {
   };
 
   const cash = pr.book?.balance ?? 0;
+  /** Share this round (or, with null, just a practice challenge). The link carries the player's handle when they have one. */
+  const share = async (c: PaperClash | null) => {
+    const ref = me?.name && isRef(me.name) ? me.name : null;
+    const coinN = c ? coinName(c.coin) : coinName(coin);
+    const text = !c ? 'Settle it in 60 seconds: clash me in a free practice round on Clashy ⚔️'
+      : c.result === 'won' ? `I ${c.ko === 'bot' ? 'knocked Clashy Bot out' : 'beat Clashy Bot'} on ${coinN} in 60 seconds (${signed(c.pnl ?? 0)} practice money). Think you read it better? ⚔️`
+      : c.result === 'lost' ? `Clashy Bot ${c.ko === 'you' ? 'knocked me out' : 'beat me'} on ${coinN} this round. Think you read it better? ⚔️`
+      : `I just played a 60-second practice clash on ${coinN}. Think you read it better? ⚔️`;
+    const how = await shareUrl(practiceLink(ref), text);
+    setShareNote(how === 'copied' ? 'Link copied · send it to a friend' : how === 'shared' ? 'Sent · your friend gets a free practice clash' : undefined);
+  };
   const left = live ? Math.max(0, (live.endsAt - now) / 1000) : null;
   const since = live ? feed.seen.filter((x) => x.t * 1000 >= live.startedAt - 1000).map((x) => x.p) : [];
   const ret = live && price !== null ? sideReturns(live, price) : null;
@@ -195,7 +216,12 @@ export default function PracticeClash() {
             </Txt>
             <Txt v="small" style={{ marginTop: 6 }}>Practice money</Txt>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 24 }}>
-              <View style={{ flexDirection: 'row' }}><BarBtn title="Rematch" bg={C.ink} fg="#000" onPress={() => setResult(null)} h={56} /></View>
+              <View style={{ flexDirection: 'row' }}><BarBtn title="Rematch" bg={C.ink} fg="#000" onPress={() => { setShareNote(undefined); setResult(null); }} h={56} /></View>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <BarBtn title="Share result" bg={C.s2} fg={C.ink} onPress={() => share(result)} h={50} />
+                <BarBtn title="Challenge a friend" bg={C.s2} fg={C.ink} onPress={() => share(null)} h={50} />
+              </View>
+              <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>{shareNote ?? 'Your friend gets a free practice clash · no sign-in'}</Txt>
               {w.status === 'out' ? (
                 <>
                   <View style={{ flexDirection: 'row' }}><BarBtn title="Sign in to clash a real player" bg={C.brand} fg={C.onBrand} onPress={() => w.login?.()} h={56} /></View>
@@ -209,33 +235,33 @@ export default function PracticeClash() {
         ) : (
           /* ---------- the lobby ---------- */
           <Animated.View entering={FadeIn.duration(220)}>
-            <Row style={{ marginTop: 22, justifyContent: 'center', gap: 18 }}>
+            <Row style={{ marginTop: gap(22, 14, 8), justifyContent: 'center', gap: 18 }}>
               <View style={{ alignItems: 'center', width: 110 }}>
-                <ProfileAvatar p={me} size={64} />
+                <ProfileAvatar p={me} size={gap(64, 54, 44)} />
                 <Txt v="label" lines={1} style={{ marginTop: 8 }}>{me?.name ? `@${me.name}` : 'You'}</Txt>
                 <Txt v="small">{rec.won} won</Txt>
               </View>
-              <Text style={{ ...FONT.display, fontSize: 26, color: C.dim, marginTop: 18 }}>vs</Text>
+              <Text style={{ ...FONT.display, fontSize: 26, color: C.dim, marginTop: gap(18, 14, 8) }}>vs</Text>
               <View style={{ alignItems: 'center', width: 110 }}>
-                <BotPic size={64} />
+                <BotPic size={gap(64, 54, 44)} />
                 <Row style={{ gap: 5, marginTop: 8 }}><Txt v="label">{BOT_NAME}</Txt></Row>
                 <Row style={{ gap: 5 }}><BotTag /><Txt v="small">{rec.lost} won</Txt></Row>
               </View>
             </Row>
             {rec.won + rec.lost > 0 ? (
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>
+              <Txt v="small" style={{ textAlign: 'center', marginTop: gap(10, 8, 4) }}>
                 {rec.streak >= 2 ? `${rec.streak} wins in a row · ` : ''}{signed(rec.net)} net against the bot
               </Txt>
-            ) : <Txt v="small" style={{ textAlign: 'center', marginTop: 10, lineHeight: 18 }}>Practice money · live prices</Txt>}
+            ) : <Txt v="small" style={{ textAlign: 'center', marginTop: gap(10, 8, 4), lineHeight: 18 }}>Practice money · live prices</Txt>}
 
-            <TourTarget id="pc-coins" style={{ marginTop: 22 }}>
+            <TourTarget id="pc-coins" style={{ marginTop: gap(22, 14, 8) }}>
             <Row style={{ justifyContent: 'center', gap: 10 }}>
               {PRACTICE_COINS.map((c, i) => {
                 const on = rolling ? i === spin : c === coin;
                 return (
-                  <View key={c} style={{ alignItems: 'center', width: 96, paddingVertical: 12, borderRadius: 20, backgroundColor: on ? '#1C1C24' : 'transparent', borderWidth: 2, borderColor: on && !rolling ? '#FFC94A' : 'transparent', opacity: on ? 1 : 0.45 }}>
-                    <CoinToken sym={c} size={44} />
-                    <Txt v="label" style={{ marginTop: 6 }}>{c}</Txt>
+                  <View key={c} style={{ alignItems: 'center', width: 96, paddingVertical: gap(12, 9, 5), borderRadius: 20, backgroundColor: on ? '#1C1C24' : 'transparent', borderWidth: 2, borderColor: on && !rolling ? '#FFC94A' : 'transparent', opacity: on ? 1 : 0.45 }}>
+                    <CoinToken sym={c} size={gap(44, 40, 34)} />
+                    <Txt v="label" style={{ marginTop: gap(6, 5, 3) }}>{c}</Txt>
                   </View>
                 );
               })}
@@ -246,24 +272,24 @@ export default function PracticeClash() {
               <LiveDot color={feed.fresh ? C.up : C.dim} />
               <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{rolling ? ' ' : price !== null ? `${coinName(coin)} ${fmtUsd(price)} · ${feed.fresh ? 'live' : 'feed is quiet'}` : 'Reading the live price'}</Txt>
             </Row>
-            <View style={{ marginTop: 10, marginHorizontal: -4 }}>
-              {feed.seen.length > 1 ? <LiveChart data={feed.seen.map((x) => x.p)} w={chartW + 8} h={150} color={C.brand} minSpan={0.0006} /> : <View style={{ height: 150 }} />}
+            <View style={{ marginTop: gap(10, 8, 4), marginHorizontal: -4 }}>
+              {feed.seen.length > 1 ? <LiveChart data={feed.seen.map((x) => x.p)} w={chartW + 8} h={gap(150, 110, 70)} color={C.brand} minSpan={0.0006} /> : <View style={{ height: gap(150, 110, 70) }} />}
             </View>
 
-            <TourTarget id="pc-mode" style={{ marginTop: 18 }}>
-              <Txt v="small" style={{ marginBottom: 8 }}>Mode</Txt>
-              <Chips items={PRACTICE_LEVERAGE} value={lev as (typeof PRACTICE_LEVERAGE)[number]} onChange={setLev} label={(x) => (x === 1 ? 'Classic' : `${x}x`)} />
+            <TourTarget id="pc-mode" style={{ marginTop: gap(18, 14, 8) }}>
+              <Txt v="small" style={{ marginBottom: gap(8, 6, 4) }}>Mode</Txt>
+              <Chips items={PRACTICE_LEVERAGE} value={lev as (typeof PRACTICE_LEVERAGE)[number]} onChange={setLev} label={(x) => (x === 1 ? 'Classic' : `${x}x`)} h={gap(42, 40, 36)} />
             </TourTarget>
-            <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>
+            <Txt v="small" style={{ marginTop: gap(8, 6, 4), lineHeight: 17 }}>
               {lev === 1 ? 'Right call in 60 s wins' : `KO at a ${(100 / lev).toFixed(lev > 25 ? 1 : 0)}% move against you`}
             </Txt>
-            <TourTarget id="pc-stake" style={{ marginTop: 16 }}>
-              <Txt v="small" style={{ marginBottom: 8 }}>Stake · {usd2(cash)} practice</Txt>
-              <Chips items={PRACTICE_STAKES} value={stake as (typeof PRACTICE_STAKES)[number]} onChange={setStake} label={(x) => `$${x}`} />
+            <TourTarget id="pc-stake" style={{ marginTop: gap(16, 12, 8) }}>
+              <Txt v="small" style={{ marginBottom: gap(8, 6, 4) }}>Stake · {usd2(cash)} practice</Txt>
+              <Chips items={PRACTICE_STAKES} value={stake as (typeof PRACTICE_STAKES)[number]} onChange={setStake} label={(x) => `$${x}`} h={gap(42, 40, 36)} />
             </TourTarget>
 
-            <Txt v="small" style={{ marginTop: 22, textAlign: 'center' }}>Where will {coinName(coin)} be in 60 seconds?</Txt>
-            <TourTarget id="pc-call" style={{ marginTop: 10 }}>
+            <Txt v="small" style={{ marginTop: gap(22, 14, 10), textAlign: 'center' }}>Where will {coinName(coin)} be in 60 seconds?</Txt>
+            <TourTarget id="pc-call" style={{ marginTop: gap(10, 8, 6) }}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <BarBtn title="Higher ▲" bg={C.up} fg="#04120A" onPress={() => start('up')} disabled={busy || rolling || !pr.ready || !feed.fresh} h={60} />
               <BarBtn title="Lower ▼" bg={C.down} fg="#fff" onPress={() => start('down')} disabled={busy || rolling || !pr.ready || !feed.fresh} h={60} />

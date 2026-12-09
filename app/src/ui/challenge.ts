@@ -10,9 +10,18 @@ import { isRef, track } from '@/data/growth';
 export const challengeLink = (duel: PublicKey | string, ref?: string | null) =>
   `https://www.clashy.fun/c/${typeof duel === 'string' ? duel : duel.toBase58()}${ref && isRef(ref) ? `?ref=${encodeURIComponent(ref)}` : ''}`;
 
+/** A practice clash link for a friend: play.clashy.fun/practice/clash, with the sharer's handle as `ref` when they have one. */
+export const practiceLink = (ref?: string | null) =>
+  `https://play.clashy.fun/practice/clash${ref && isRef(ref) ? `?ref=${encodeURIComponent(ref)}` : ''}`;
+
 /** Share the link: the system sheet where there is one, else copy it (web), else a post on X. Says what happened. */
-export async function shareChallenge(duel: PublicKey | string, text: string, ref?: string | null): Promise<'shared' | 'copied' | 'opened' | 'closed'> {
-  const url = challengeLink(duel, ref);
+export async function shareChallenge(duel: PublicKey | string, text: string, ref?: string | null): Promise<ShareOutcome> {
+  return shareUrl(challengeLink(duel, ref), text);
+}
+
+export type ShareOutcome = 'shared' | 'copied' | 'opened' | 'closed';
+/** Share any Clashy link the same way, and count it as an invite share on the growth scorecard. */
+export async function shareUrl(url: string, text: string): Promise<ShareOutcome> {
   void track('invite_share');
   const nav = Platform.OS === 'web' && typeof navigator !== 'undefined'
     ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void>; clipboard?: Clipboard }) : null;
