@@ -2,8 +2,8 @@
 
 **Clash 1v1. Squad up. Play 150+ games.** Clashy is a mobile-first PvP trading game on Solana that does three things: 1v1 clashes (and
 perps clashes and Royales) on one coin; squads that pool one chest, vote every call and go to war with rival squads; and
-151 practice games on live prices. The live part of an on-chain clash (sealed picks, scoring every second, Royale rounds)
-runs on a MagicBlock Ephemeral Rollup; escrow and settlement are on Solana. The 151 practice games run off chain with
+165 practice games on live prices. The live part of an on-chain clash (sealed picks, scoring every second, Royale rounds)
+runs on a MagicBlock Ephemeral Rollup; escrow and settlement are on Solana. The 165 practice games run off chain with
 paper money on live prices. Domain: clashy.fun (not hosted yet). Entry for MagicBlock's Solana Blitz v10 (Entertainment
 Finance).
 
@@ -19,7 +19,7 @@ managed while the round runs and closed reduce-only at the bell.
 | Every proven open against the live mainnet book | 142 of 142 simulate OK (unsigned; a flat public Phoenix trader as the stand-in signer; nothing sent) | `mainnetSimulation` in each receipt |
 | Game trades on devnet, live program | 6/6 (Dec 5): a perp, an "ends above" call and a band call settled by Magic Action; refusals; the cancel guard; the admin withdraw | [chain/evidence/trades-devnet-dec05.log](chain/evidence/trades-devnet-dec05.log) |
 | Venue routing on devnet | 5/5 (Dec 5): SOL perp → Phoenix, WIF long and short → Pacifica perps, a BTC band → a dynamic Phoenix delta hedge, a BTC "ends above" → a Phoenix position sized to its delta; venue orders simulated on mainnet | [chain/evidence/venues-e2e-devnet-dec05.log](chain/evidence/venues-e2e-devnet-dec05.log) |
-| Every game, judged | 151 rows, each with a still, its proof and a score | [docs/judge/JUDGE-TABLE.md](docs/judge/JUDGE-TABLE.md) |
+| Every game, judged | 151 rows (the games up to Nov 27), each with a still, its proof and a score | [docs/judge/JUDGE-TABLE.md](docs/judge/JUDGE-TABLE.md) |
 
 **Real money** needs a stake at which every leg is at least one Phoenix lot (the app reads lot sizes live, so Draft
 Duel starts at $33). A game whose round can't be one position (quizzes, towers, wheels) sits on the Quiz shelf as
@@ -76,7 +76,7 @@ Where each feature lives and how it is proven: [docs/FEATURES.md](docs/FEATURES.
 | **Weekly Cup** | Clash winnings settled this week plus Stash stock profit (the stock part is not limited to the week: holdings keep no buy dates); resets Monday. | Read from program accounts, nothing entered by hand |
 | **Squad chat and the calls feed** | Each squad has `#general` and `#trades` channels (members only) with stickers, and there is a public feed of calls. | Channels and boards delegated to the rollup (`open_channel`, `post_message`, `post`) |
 | **Stash** | Save USDC, set spending limits and breaks; buy tokenized stocks (not on devnet, which has no xStock pool; the buy passes on the local stack against a mainnet snapshot of the five xStock Orca Whirlpool pools). | `stash_save`, `set_limits`, `take_break`, `stash_invest` |
-| **151 practice games** | Memes, perps, stocks, crypto and party games on live prices with practice money, on 33 engines (`app/src/games/catalog.ts`). Tap Grid plays full screen; Draw the Line (added Nov 27) has you draw the next 30 s against Clashy Bot. | Off chain, on purpose: free and instant |
+| **165 practice games** | Memes, perps, stocks, crypto and party games on live prices with practice money, on 33 engines (`app/src/games/catalog.ts`). Tap Grid plays full screen; Draw the Line (added Nov 27) has you draw the next 30 s against Clashy Bot. | Off chain, on purpose: free and instant |
 
 ### MagicBlock proof
 
@@ -134,7 +134,7 @@ settled on Solana by a Magic Action. See [docs/GAME-TRADES.md](docs/GAME-TRADES.
 |---|---|
 | Program instructions | `init_desk`, `set_desk`, `open_trade`, `delegate_trade`, `start_trade`, `check_trade`, `void_trade`, `settle_trade`, `cancel_trade`, `set_market` (local commits from `4d9a7ff`) |
 | Devnet | **Deployed Nov 29** (program extended to 1,805,240 bytes and upgraded, [upgrade tx](https://explorer.solana.com/tx/4CC8FbvdehadXHnK9uin7EgSQtFKz5J198nDeJ8kAdW3XASCGoSDh8UEBBY3yTEcpRdn1YyhDqj7Hn8WDueyQqh6?cluster=devnet)); desk `9KMvJYYv…` with 36 markets and a 2,000 test-USDC house. The change is additive: two new account types, no existing account changed, and the devnet live check passes after it. Desk transactions: [docs/proof/devnet-trades-nov29.json](docs/proof/devnet-trades-nov29.json) |
-| Games that trade | 36 of 151 on every round, 34 on some rounds, across 36 markets (34 MagicBlock oracle feeds plus 2 Clashy feeds). In 80, no single position matches the game's call; those say so on screen. |
+| Games that trade | Of the 151 games up to Nov 27 (the 14 Dec 9 games are practice only): 36 on every round, 34 on some rounds, across 36 markets (34 MagicBlock oracle feeds plus 2 Clashy feeds). In 80, no single position matches the game's call; those say so on screen. |
 | Tests | 19/19 program unit tests and 5/5 app pricing tests pass. The 6 on-chain trade tests pass **on devnet** against MagicBlock's TEE rollup and oracle, settled by Magic Actions (Nov 29, e.g. a 10x SOL long +0.68% paid 5.033 USDC on 5), and on the local MagicBlock stack ([TESTING.md](TESTING.md)) |
 | **Real Solana venues (Nov 29)** | Every live game trade goes to a real Solana venue, all 36 markets long and short: **Phoenix perps**, **Jupiter spot** (meme longs Phoenix doesn't list), **Pacifica perps** (their shorts, gold, silver), **Jupiter Prediction** (5/15-minute BTC/ETH Up/Down rounds) and a **dynamic Phoenix delta hedge** for band calls ([docs/VENUES.md](docs/VENUES.md)). Proven: every route end to end on devnet ([proof](docs/proof/venues-e2e-devnet.json)); Phoenix as real transactions on a local mainnet fork, 4/4 ([proof](docs/proof/phoenix-fork.json)); the venues' dry run 12/12 ([proof](docs/proof/venues-sim.json)) |
 | **Real order book (Nov 29)** | Every live game trade is mirrored on **Phoenix perps** (Solana mainnet's on-chain order book) by the house hedger: stake × leverage for a perp, the delta for a yes/no call, closed reduce-only at the bell. Each round's strip shows the Phoenix order. Mainnet dry run: register, deposit, seven real game-trade hedges (SOL, BTC, ETH, NVDA, FARTCOIN, kBONK, a yes/no call) and withdraw, **10/10 simulated OK on mainnet** with nothing sent ([docs/proof/phoenix-sim.json](docs/proof/phoenix-sim.json)). Live mode waits on a funded Phoenix trader: "Setup required" until then ([docs/SYSTEM-DESIGN.md §7](docs/SYSTEM-DESIGN.md)) |
@@ -314,7 +314,7 @@ After kickoff the program grew by 1,039 lines and lost 74 (`git diff --shortstat
     short title, one line on what to do, a step counter, Back, Next and Skip. It switches tabs and scrolls by itself,
     and skips anything that isn't on screen. 25 inner screens and every game get their own short tour on the first
     visit. Replay it from Settings → Take the tour again. Code: [app/src/tour/](app/src/tour/).
-  - **Games:** 151 games on live prices ([docs/GAMES.md](docs/GAMES.md)): memecoins, perps, US stocks, crypto and party
+  - **Games:** 165 games on live prices ([docs/GAMES.md](docs/GAMES.md)): memecoins, perps, US stocks, crypto and party
     games. Some examples:
     - tap trading on a price grid (Tap Grid, which plays full screen, and Meme Grid), drawing the next 30 seconds on the
       chart (Draw the Line, Nov 27), More or Less lines (More or Less, Power Play), a tower climb,
@@ -364,7 +364,7 @@ After kickoff the program grew by 1,039 lines and lost 74 (`git diff --shortstat
 
 | Path | What |
 |---|---|
-| `app/` | Expo app (web and iOS builds; Android configured, not built): on-chain duels, Royale and clans, 151 practice games on 33 engines, ranks, chat, squads and the tour |
+| `app/` | Expo app (web and iOS builds; Android configured, not built): on-chain duels, Royale and clans, 165 practice games on 33 engines, ranks, chat, squads and the tour |
 | `chain/` | Anchor program `clashy`, local MagicBlock stack launcher (with the local USDC mint), price crank, sponsor relay, mainnet-fork Phoenix trade, tests |
 | `server/` | Social server: DMs, follows, follow requests, notifications, bios (Node, built-in SQLite, wallet sign-in) |
 | `docker/`, `docker-compose.yml` | The backend in containers: relay, crank, social, web, the local chain, Caddy |
@@ -393,7 +393,7 @@ After kickoff the program grew by 1,039 lines and lost 74 (`git diff --shortstat
           finishing tick ─► keeper PDA commits and undelegates, cancels its crank, Magic Action settles on Solana
 
  Social server (server/): DMs, follows, notifications · indexer: archives calls and squad messages
- Practice games: 151 games in the app on live Phoenix / Pacifica / Jupiter prices, practice money, off chain
+ Practice games: 165 games in the app on live Phoenix / Pacifica / Jupiter prices, practice money, off chain
 ```
 
 The step-by-step flow, with the MagicBlock feature behind each step, is in [docs/MAGICBLOCK.md](docs/MAGICBLOCK.md);

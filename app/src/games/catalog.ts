@@ -1,4 +1,4 @@
-// The 151 games (100 on Nov 20, 50 more on Nov 21, then Draw the Line). Ideas from two Grok sessions and research on what ships today
+// The 165 games (100 on Nov 20, 50 more on Nov 21, then Draw the Line, then 14 themed ones on Dec 9). Ideas from two Grok sessions and research on what ships today
 // (grokbot/research/clashy-games), judged and merged into the engines in ./engines; see docs/GAMES.md. Each game is an engine with its own markets, clock, colour and settings.
 // "How to play" is written from those settings by `rules()`, so it always matches what the game really does.
 // Leverage here is game leverage on practice money, sized to each market's volatility so a round can bust or pay in
@@ -12,12 +12,15 @@ const T = {
 } as const;
 
 const PAIRS = {
-  stocks: [['NVDA', 'AMD'], ['AAPL', 'MSFT'], ['META', 'GOOGL'], ['AMZN', 'MSFT'], ['COIN', 'MSTR'], ['HOOD', 'COIN'], ['TSLA', 'NVDA'], ['PLTR', 'ORCL'], ['NFLX', 'META']],
-  chips: [['NVDA', 'AMD'], ['TSM', 'INTC'], ['MU', 'AVGO'], ['AMD', 'INTC'], ['NVDA', 'TSM'], ['AVGO', 'AMD']],
+  stocks: [['NVDA', 'AMD'], ['AAPL', 'MSFT'], ['META', 'GOOGL'], ['AMZN', 'MSFT'], ['COIN', 'MSTR'], ['HOOD', 'COIN'], ['TSLA', 'NVDA'], ['PLTR', 'ORCL'], ['NFLX', 'META'],
+    ['CRWD', 'PANW'], ['SNOW', 'CRM'], ['LLY', 'MRNA'], ['DELL', 'IBM'], ['CRCL', 'COIN'], ['NBIS', 'CRWV'], ['NET', 'CRWD'], ['BABA', 'AMZN']],
+  chips: [['NVDA', 'AMD'], ['TSM', 'INTC'], ['MU', 'AVGO'], ['AMD', 'INTC'], ['NVDA', 'TSM'], ['AVGO', 'AMD'],
+    ['ASML', 'TSM'], ['ARM', 'QCOM'], ['MRVL', 'AVGO'], ['KLAC', 'AMAT'], ['TXN', 'INTC'], ['ASML', 'AMAT']],
   index: [['SPY', 'NVDA'], ['QQQ', 'TSLA'], ['SPY', 'AAPL'], ['QQQ', 'META'], ['SPY', 'MSFT'], ['QQQ', 'AMZN']],
-  crypto: [['SOL', 'ETH'], ['BTC', 'ETH'], ['SOL', 'SUI'], ['HYPE', 'SOL'], ['XRP', 'ADA'], ['LINK', 'AAVE'], ['BTC', 'SOL'], ['NEAR', 'SUI']],
+  crypto: [['SOL', 'ETH'], ['BTC', 'ETH'], ['SOL', 'SUI'], ['HYPE', 'SOL'], ['XRP', 'ADA'], ['LINK', 'AAVE'], ['BTC', 'SOL'], ['NEAR', 'SUI'],
+    ['ARB', 'STRK'], ['TAO', 'FET'], ['LTC', 'BCH'], ['TRX', 'XLM'], ['UNI', 'CRV'], ['WLD', 'RENDER'], ['JTO', 'JUP'], ['AVAX', 'SUI'], ['ICP', 'FIL'], ['ZK', 'ARB']],
   memes: [['kBONK', 'WIF'], ['kPEPE', 'kSHIB'], ['FARTCOIN', 'PUMP'], ['PENGU', 'PIPPIN'], ['TRUMP', 'DOGE'], ['WIF', 'PENGU'], ['USELESS', 'FARTCOIN'], ['DOGE', 'kSHIB']],
-  macro: [['GOLD', 'SILVER'], ['SPY', 'QQQ'], ['GOLD', 'BTC'], ['WTIOIL', 'GOLD'], ['EURUSD', 'GBPUSD'], ['COPPER', 'SILVER']],
+  macro: [['GOLD', 'SILVER'], ['SPY', 'QQQ'], ['GOLD', 'BTC'], ['WTIOIL', 'GOLD'], ['EURUSD', 'GBPUSD'], ['COPPER', 'SILVER'], ['PLATINUM', 'GOLD'], ['NATGAS', 'WTIOIL'], ['TLT', 'SPY']],
 };
 /** Every symbol in a set of pairs, once. */
 const flat = (pp: string[][]) => [...new Set(pp.flat())];
@@ -168,7 +171,7 @@ const SPECS: Spec[] = [
   ['oil-knockout', 'Oil Knockout', 'Oil, gold, copper knockout.', 'ko', 'perps', 'commodities', 180, T.orange, { levs: [500, 1000, 2000] }],
 
   /* ---------- stocks (20) ---------- */
-  ['pair-pick', 'Pair Pick', 'NVDA or AMD?', 'race', 'stocks', 'stocks', 300, T.green, { pairs: PAIRS.stocks }, { badge: 'Hot' }],
+  ['pair-pick', 'Pair Pick', 'Two stocks. One climbs more.', 'race', 'stocks', 'stocks', 300, T.green, { pairs: PAIRS.stocks }, { badge: 'Hot' }],
   ['mag7-mix', 'Mag 7 Mix', 'Draft the Magnificent Seven.', 'draft', 'stocks', MAG7, 600, T.gold, { n: 7, k: 3, snake: true }],
   ['sector-draft', 'Sector Draft', 'Draft your three-stock basket.', 'draft', 'stocks', 'stocks', 900, T.purple, { n: 9, k: 3 }],
   ['index-edge', 'Index Edge', 'Beat the index, or ride it.', 'race', 'stocks', ['stocks', 'indexes'], 600, T.sky, { pairs: PAIRS.index }],
@@ -293,6 +296,22 @@ const SPECS: Spec[] = [
   ['meme-timer', 'Meme Timer', 'Pick the second to bail.', 'timer', 'memes', 'memes', 45, T.yellow, { lev: 50 }],
   ['stock-timer', 'Stock Timer', 'Ninety seconds. One exit.', 'timer', 'stocks', 'stocks', 90, T.aqua, { lev: 100 }],
   ['time-bomb', 'Time Bomb', '200×. When do you bail?', 'timer', 'party', 'alts', 30, T.orange, { lev: 200 }],
+
+  /* ---------- themed shelves (Dec 9): AI coins, Solana, chains, DeFi, chips, the old guard, metals ---------- */
+  ['ai-race', 'AI Race', 'Five AI coins. Back the runner.', 'race', 'crypto', 'ai', 120, T.purple, { n: 5 }, { badge: 'New' }],
+  ['robot-rocket', 'Robot Rocket', 'AI coins at 200×. Jump in time.', 'cashout', 'perps', 'ai', 90, T.violet, { lev: 200, side: 'choose' }, { badge: 'New' }],
+  ['sol-szn', 'Sol Szn', 'Solana coins only. Find the pump.', 'race', 'memes', 'solana', 90, T.mint, { n: 6 }, { badge: 'New' }],
+  ['sol-tower', 'Sol Tower', 'Climb on Solana coins.', 'tower', 'memes', 'solana', 64, T.green, { floors: 8, floorSecs: 8, mode: 'easy' }],
+  ['chain-wars', 'Chain Wars', 'Draft three chains. Best team wins.', 'draft', 'crypto', 'layer1', 600, T.sky, { n: 9, k: 3 }, { badge: 'New' }],
+  ['chain-picks', 'Chain Picks', 'More or Less on five chains.', 'picks', 'crypto', 'layer1', 60, T.cyan, { n: 5, min: 2 }],
+  ['defi-draft', 'DeFi Draft', 'Draft the DeFi blue chips.', 'draft', 'perps', 'defi', 600, T.aqua, { n: 8, k: 3 }],
+  ['defi-grid', 'DeFi Grid', 'Tap where DeFi goes.', 'tapgrid', 'perps', 'defi', 36, T.mint, { cols: 6, colSecs: 6, rows: 7, chips: 5 }],
+  ['chip-draft', 'Chip Draft', 'Draft three chipmakers. Beat the bot.', 'draft', 'stocks', 'chips', 900, T.green, { n: 9, k: 3 }, { badge: 'New' }],
+  ['chip-mines', 'Chip Mines', "Dodge today's two worst chip stocks.", 'mines', 'stocks', 'chips', 0, T.lav, { tiles: 9, mines: 'red', faceUp: true }],
+  ['og-coins', 'OG Coins', 'The old guard. Who still runs?', 'race', 'crypto', 'oldschool', 120, T.gold, { n: 5 }],
+  ['privacy-duel', 'Privacy Duel', 'ZEC or XMR?', 'race', 'crypto', ['ZEC', 'XMR'], 120, T.violet, { pairs: [['ZEC', 'XMR']] }],
+  ['metal-race', 'Metal Race', 'Gold, silver, platinum, copper.', 'race', 'perps', ['GOLD', 'SILVER', 'PLATINUM', 'COPPER'], 300, T.yellow, { n: 4 }],
+  ['whos-that-alt', "Who's That Alt", 'Forty alts. Name this one.', 'whochart', 'crypto', 'alts', 0, T.rose, { tf: '5m', choices: 4, candles: 48, step: 2.5 }, { badge: 'New' }],
 ];
 
 export const GAMES: GameDef[] = SPECS.map(make);

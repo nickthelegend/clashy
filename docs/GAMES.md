@@ -1,6 +1,6 @@
-# Clashy Games: 151 games on live prices
+# Clashy Games: 165 games on live prices
 
-Status: 100 games built Nov 20, 2026; 50 more on 11 new engines Nov 21; one more, Draw the Line, on a new engine (`drawline`) Nov 27, so 151 games on 33 engines (counted from `catalog.ts` and `engines/index.ts`). Every game is played with **practice money** (the Practice paper balance) on **live prices**
+Status: 100 games built Nov 20, 2026; 50 more on 11 new engines Nov 21; one more, Draw the Line, on a new engine (`drawline`) Nov 27; 14 themed games on Dec 9 (AI coins, Solana coins, chains, DeFi, chipmakers, the old guard, privacy coins, metals), so 165 games on 33 engines (counted from `catalog.ts` and `engines/index.ts`). Every game is played with **practice money** (the Practice paper balance) on **live prices**
 (Phoenix and Pacifica perps marks, about 110 markets: crypto, memecoins, US stocks, gold, oil, FX; plus Jupiter data
 for pump.fun launches). Nothing is sent on chain. Games are against **Clashy Bot** (it picks at random, except in Up/Down-style games where it always takes the other side, said plainly),
 seven bots (party games), or solo with a fixed payout priced from live volatility.
@@ -16,7 +16,7 @@ Every piece the games are drawn with is in one kit: see [GAME-KIT.md](GAME-KIT.m
 | Path | What |
 |---|---|
 | `app/src/games/types.ts` | `GameDef`, `EngineId`, categories |
-| `app/src/games/catalog.ts` | the 151 games |
+| `app/src/games/catalog.ts` | the 165 games |
 | `app/src/games/feed.ts` | the shared live feed (`useFeed`, `feed.mark/fresh/since/moving`), pools, names and logos |
 | `app/src/games/odds.ts` | volatility from ticks (`sigmaOf`), touch / stay odds, `payoutFor` (97% of fair), helpers |
 | `app/src/games/kit/` | the game kit: tokens, `GameApi`, round and market helpers, real past candles, charts, UI and screen pieces ([GAME-KIT.md](GAME-KIT.md)) |
