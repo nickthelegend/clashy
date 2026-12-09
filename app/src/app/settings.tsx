@@ -117,7 +117,8 @@ export default function Settings() {
           <ClayLoop name="onSquad" width="100%" height={196} blend />
           <View style={{ padding: 18, paddingTop: 14 }}>
             <Txt v="title" style={{ fontSize: 24 }}>Sign in to Clashy</Txt>
-            <Txt v="small" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 18, fontSize: 13 }}>Email or Google</Txt>
+            <Txt v="small" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 18, fontSize: 13 }}>{wallet.signInHint ?? 'Email or Google'}</Txt>
+            {wallet.error ? <Txt v="small" color="#FF8A8A" style={{ marginTop: 6, lineHeight: 18, fontSize: 13 }}>{wallet.error}</Txt> : null}
             <Btn title="Sign in" kind="white" h={52} style={{ marginTop: 14 }} onPress={() => wallet.login?.()} />
           </View>
         </Animated.View>

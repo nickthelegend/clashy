@@ -63,7 +63,8 @@ function NameStep({ onDone, onGuest }: { onDone: () => void; onGuest: () => void
       <View style={{ alignItems: 'center', paddingHorizontal: S.gutter }}>
         <Sprite name="bo-wave" size={190} />
         <Txt v="title" style={{ marginTop: 14, fontSize: 30, textAlign: 'center' }}>Sign in</Txt>
-        <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>Email or Google. No seed phrase. For real rivals, squads and your record.</Txt>
+        <Txt v="body" color="#B9B9C2" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>{wallet.signInHint ?? 'Email or Google'}. For real rivals, squads and your record.</Txt>
+        {wallet.error ? <Txt v="small" color="#FF8A8A" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>{wallet.error}</Txt> : null}
         <Btn title="Sign in" kind="white" style={{ marginTop: 22, alignSelf: 'stretch' }} onPress={() => wallet.login?.()} />
         <Btn title="Play free first" kind="ghost" style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={onGuest} />
         <Txt v="small" style={{ marginTop: 12, textAlign: 'center', fontSize: 12, lineHeight: 17, maxWidth: 320 }}>
