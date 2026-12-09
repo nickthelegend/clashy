@@ -38,7 +38,8 @@ pastel backgrounds. Nick asked for NFT-looking pictures instead of letter discs.
 4×4 sheets in one chat, so the style matches, and are original characters (no existing collection's art). They are cut
 into 256 px tiles. `ui/pfp-art.ts` lists them, and `InitialsDisc` in `ui/kit.tsx` picks one from the wallet address
 for any player without an NFT picture. They are app art, not NFTs: an NFT the player holds, set in Edit profile,
-always shows instead.
+always shows instead. Since Dec 9 only the 16 apes are in the pool (Nick wanted the monkeys); the crew set stays on
+disk unused.
 
 **Squad logos (Dec 8):** `app/assets/art/crests/crest-NN.webp`, 16 original esports-style team mascots (wolf pack,
 ape gang, frog army, shark, bull, bear, eagle, dragon, viking, ninja cat, robot fist, octopus on a rocket, lion, cobra,
