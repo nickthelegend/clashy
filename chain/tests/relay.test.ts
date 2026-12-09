@@ -1,0 +1,160 @@
+// The sponsor relay's guards (audit H-2 and the wallet-app sign-in): Sign In With Solana tokens checked with real
+// ed25519 signatures, rent quotas per player and per IP, the client IP behind a proxy, the daily SOL budget, and the
+// judge's PoC (six create_tournament in a row from one fresh wallet) replayed against the running relay.
+// The SIWS, quota, IP and budget tests need no chain; the PoC test needs the local stack (bash scripts/localnet.sh).
+// Run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
+import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
+import { readFileSync } from 'node:fs';
+import { after, before, describe, test } from 'node:test';
+import nacl from 'tweetnacl';
+import { Keypair, Transaction } from '@solana/web3.js';
+import { RENT_QUOTA, Quotas, SolBudget, clientIp, verifySiws, IP_NEW_WALLETS_PER_DAY } from '../scripts/relay-guard.ts';
+import { BN, P, USDC_MINT, base, baseProgram, sponsor } from './common.ts';
+import { authorize, server, vet } from '../scripts/sponsor.ts';
+
+const b64url = (b: Uint8Array) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** A SIWS token exactly as the app builds it (wallet standard message text, app/src/chain/walletSiws.ts). */
+function siws(kp: Keypair, o: { domain?: string; chain?: string; issued?: Date; ttlMs?: number; address?: string } = {}) {
+  const issued = o.issued ?? new Date();
+  const exp = new Date(issued.getTime() + (o.ttlMs ?? 24 * 3600_000));
+  const text = `${o.domain ?? 'play.clashy.fun'} wants you to sign in with your Solana account:\n${o.address ?? kp.publicKey.toBase58()}\n\n`
+    + 'Sign in to Clashy. This signs a message, not a transaction: it costs nothing.\n\n'
+    + `URI: https://play.clashy.fun\nVersion: 1\nChain ID: ${o.chain ?? 'solana:devnet'}\nNonce: 0a1b2c3d4e5f60718293a4b5\n`
+    + `Issued At: ${issued.toISOString()}\nExpiration Time: ${exp.toISOString()}`;
+  const msg = Buffer.from(text, 'utf8');
+  return `siws.${b64url(msg)}.${b64url(nacl.sign.detached(msg, kp.secretKey))}`;
+}
+const rules = { domain: 'play.clashy.fun', chainId: 'solana:devnet' };
+
+describe('relay sign-in: Sign In With Solana tokens', () => {
+  test('a wallet-signed token is accepted and names its wallet', () => {
+    const kp = Keypair.generate();
+    assert.equal(verifySiws(siws(kp), rules).address, kp.publicKey.toBase58());
+  });
+
+  test('refused: another domain, another chain, stale, from the future, expired, over 24 h, a forged or swapped signature', () => {
+    const kp = Keypair.generate();
+    const now = Date.now();
+    assert.throws(() => verifySiws(siws(kp, { domain: 'evil.example' }), rules), /not play\.clashy\.fun/);
+    assert.throws(() => verifySiws(siws(kp, { chain: 'solana:mainnet' }), rules), /this relay is solana:devnet/);
+    assert.throws(() => verifySiws(siws(kp, { issued: new Date(now - 25 * 3600_000) }), rules), /stale/);
+    assert.throws(() => verifySiws(siws(kp, { issued: new Date(now + 20 * 60_000) }), rules), /future/);
+    assert.throws(() => verifySiws(siws(kp, { issued: new Date(now - 2 * 3600_000), ttlMs: 3600_000 }), rules), /expired/);
+    assert.throws(() => verifySiws(siws(kp, { ttlMs: 30 * 24 * 3600_000 }), rules), /at most 24 h/);
+    // signed by one key, claiming another address
+    assert.throws(() => verifySiws(siws(kp, { address: Keypair.generate().publicKey.toBase58() }), rules), /does not verify/);
+    // a valid message with a signature over different bytes
+    const [, msg] = siws(kp).split('.');
+    assert.throws(() => verifySiws(`siws.${msg}.${b64url(nacl.sign.detached(Buffer.from('other'), kp.secretKey))}`, rules), /does not verify/);
+    assert.throws(() => verifySiws('siws.abc', rules), /not a SIWS token/);
+    assert.throws(() => verifySiws(`siws.${b64url(Buffer.from('hello'))}.${b64url(new Uint8Array(64))}`, rules), /not a Sign In With Solana message/);
+  });
+
+  test('the relay pays only for transactions the signed-in wallet signs, and faucet claims only for that wallet', async () => {
+    const kp = Keypair.generate();
+    const other = Keypair.generate().publicKey.toBase58();
+    // the relay on the local stack runs as devnet-like (not mainnet), so its chain is solana:devnet
+    assert.equal(await authorize(siws(kp), [kp.publicKey.toBase58()]), `siws:${kp.publicKey.toBase58()}`);
+    await assert.rejects(authorize(siws(kp), [kp.publicKey.toBase58(), other]), /not the one that signed in/);
+    await assert.rejects(authorize(siws(kp), []), /only transactions that wallet signs/);
+    await assert.rejects(authorize(siws(kp, { domain: 'clashy.fun.evil.example' }), [kp.publicKey.toBase58()]), (e: Error & { status?: number }) => e.status === 401);
+  });
+});
+
+describe('relay quotas (audit H-2)', () => {
+  test('every sponsored instruction that makes the sponsor pay rent has a daily cap', () => {
+    // read the program: any Accounts struct with `init` / `init_if_needed` behind a sponsored instruction must be capped
+    const src = readFileSync(new URL('../programs/clashy/src/lib.rs', import.meta.url), 'utf8');
+    const relaySrc = readFileSync(new URL('../scripts/sponsor.ts', import.meta.url), 'utf8');
+    const sponsored = new Set([...relaySrc.match(/const PLAYER_IXS = new Set\(\[([\s\S]*?)\]\);/)![1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
+    const missing: string[] = [];
+    for (const m of src.matchAll(/pub fn (\w+)(?:<[^>]*>)?\(\s*ctx: Context<(?:'\w+,\s*)*(\w+)(?:<[^>]*>)?>/g)) {
+      const [, ix, st] = m;
+      const body = src.match(new RegExp(`pub struct ${st}<'info> \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? '';
+      if (sponsored.has(ix) && /\binit\b|init_if_needed/.test(body) && RENT_QUOTA[ix] === undefined) missing.push(ix);
+    }
+    assert.deepEqual(missing, [], `sponsored instructions that create accounts with no daily cap: ${missing.join(', ')}`);
+  });
+
+  test('caps per player, per IP and on new wallets from one IP', () => {
+    const q = new Quotas();
+    const t0 = Date.UTC(2026, 11, 9, 12);
+    for (let i = 0; i < RENT_QUOTA.create_tournament; i++) q.take('w1', '1.2.3.4', ['create_tournament'], ['w1'], t0 + i);
+    assert.throws(() => q.take('w1', '1.2.3.4', ['create_tournament'], ['w1'], t0 + 10), /daily limit reached for create tournament/);
+    q.take('w1', '1.2.3.4', ['create_tournament'], ['w1'], t0 + 86_400_000); // a new UTC day
+    // a Sybil farm: many fresh wallets from one IP
+    const ip = '5.6.7.8';
+    for (let i = 0; i < IP_NEW_WALLETS_PER_DAY; i++) q.take(`s${i}`, ip, ['init_player'], [`s${i}`], t0);
+    assert.throws(() => q.take('s-more', ip, ['init_player'], ['s-more'], t0), /too many new wallets/);
+    // instructions that create nothing are not counted
+    q.take('w2', '9.9.9.9', ['check_duel', 'post'], ['w2'], t0);
+  });
+
+  test('behind the proxy the client IP is the last X-Forwarded-For hop, never a client-written first one', () => {
+    assert.equal(clientIp('10.0.0.2', '6.6.6.6, 203.0.113.7', true), '203.0.113.7');
+    assert.equal(clientIp('10.0.0.2', '6.6.6.6, 203.0.113.7', false), '10.0.0.2', 'without CLASHY_TRUST_PROXY the header is ignored');
+    assert.equal(clientIp('10.0.0.2', undefined, true), '10.0.0.2');
+  });
+
+  test('the daily SOL budget stops paying when spent, and the reserve is never touched', async () => {
+    // the balance function is the relay's own source of truth (getBalance); here it replays a day of spending
+    let lamports = 3e9;
+    const stops: string[] = [];
+    const b = new SolBudget(1e9, 0.5e9, async () => lamports, (why) => stops.push(why));
+    const t0 = Date.UTC(2026, 11, 9, 0, 1);
+    await b.check(t0);
+    lamports = 2.2e9; b.touch();
+    await b.check(t0 + 60_000); // 0.8 SOL spent: fine
+    lamports = 1.9e9; b.touch();
+    await assert.rejects(b.check(t0 + 120_000), /paused for today/);
+    lamports = 0.4e9; b.touch();
+    await assert.rejects(b.check(t0 + 86_400_000), /reserve/, 'next day, but under the reserve');
+    assert.equal(stops.length, 2);
+  });
+});
+
+describe("the judge's relay PoC, replayed against the running relay", () => {
+  let url = '';
+  before(async () => {
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+  after(() => { server.close(); });
+
+  test('six create_tournament from one fresh wallet: the chain refuses each (no profile), and the relay stops paying after 3', async (ctx) => {
+    if (!(await base.getAccountInfo(P.config).catch(() => null))) return ctx.skip('needs the local stack (bash scripts/localnet.sh)');
+    const info = await (await fetch(`${url}/info`)).json();
+    if (info.authRequired) return ctx.skip('this relay requires sign-in; the quota unit test covers the caps');
+    const p = Keypair.generate();
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const nonce = Date.now() + i;
+      const tour = P.tour(p.publicKey, nonce);
+      const ix = await baseProgram.methods.createTournament(new BN(nonce), new BN(2_000_000), 3, 255, 1, 3, 10)
+        .accountsPartial({ creator: p.publicKey, payer: sponsor.publicKey, tournament: tour, vault: P.vault(tour), usdcMint: USDC_MINT }).instruction();
+      const t = new Transaction().add(ix);
+      t.feePayer = sponsor.publicKey;
+      t.recentBlockhash = (await base.getLatestBlockhash()).blockhash;
+      t.partialSign(p);
+      assert.deepEqual(vet(t, 'base'), [p.publicKey.toBase58()]);
+      const r = await fetch(`${url}/relay`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tx: t.serialize({ requireAllSignatures: false }).toString('base64') }) });
+      statuses.push(r.status);
+      if (i >= RENT_QUOTA.create_tournament) assert.match((await r.json()).error, /daily limit reached for create tournament/);
+      assert.equal(await base.getAccountInfo(tour), null, 'no Royale was created (the creator has no profile)');
+    }
+    assert.deepEqual(statuses.slice(RENT_QUOTA.create_tournament), [429, 429, 429]);
+    assert.ok(statuses.slice(0, RENT_QUOTA.create_tournament).every((s) => s === 422), `the chain refused the first ones: ${statuses}`);
+    console.log(`  relay PoC: statuses ${statuses.join(' ')} (422 = refused on chain: no profile; 429 = refused by the relay's daily cap)`);
+  });
+
+  test('health: GET and HEAD /health and HEAD /info answer', async () => {
+    const h = await fetch(`${url}/health`);
+    const j = await h.json();
+    assert.ok(h.status === 200 || h.status === 503);
+    assert.equal(j.service, 'clashy-relay');
+    assert.equal(typeof j.sponsorSol, 'number');
+    assert.equal((await fetch(`${url}/health`, { method: 'HEAD' })).status, h.status);
+    assert.equal((await fetch(`${url}/info`, { method: 'HEAD' })).status, 200);
+  });
+});

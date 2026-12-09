@@ -9,10 +9,15 @@
 //   - the sponsor key may appear only as the fee payer, an instruction's `payer` or `rent_payer`, or the funder of a
 //     USDC token account;
 //   - every other required signature must already be there and valid;
-//   - a per-wallet rate limit.
-//   - with CLASHY_PRIVY_APP_SECRET set (chain/.env, gitignored): a valid Privy access token, and every wallet that signs
-//     the transaction must be one of that Privy user's wallets. Off the local stack this is required; locally, a request
-//     without a token is still served so device test wallets (automated browser tests) keep working.
+//   - a per-wallet rate limit, daily per-player caps on every instruction that makes it pay rent, per-IP caps (with
+//     CLASHY_TRUST_PROXY=1 the client IP is the one the proxy in front appended to X-Forwarded-For), a daily SOL budget
+//     with a hard stop and a reserve it never goes under (audit H-2; scripts/relay-guard.ts);
+//   - a signed-in player: either a valid Privy access token (CLASHY_PRIVY_APP_SECRET set, chain/.env, gitignored) where
+//     every wallet that signs is one of that Privy user's wallets, or a Sign In With Solana token from a wallet app
+//     (`Bearer siws.<message>.<signature>`, domain CLASHY_SIWS_DOMAIN, this relay's chain) whose address is every player
+//     signer. Off the local stack this is required; locally, a request without a token is still served so device test
+//     wallets (automated browser tests) keep working.
+// Health: GET or HEAD /health (sponsor SOL, today's spend against the budget; 503 when paused), and HEAD /info.
 // Besides game actions it pays for one plain-money move: sending USDC out of the player's own USDC account
 // (TransferChecked on the USDC mint, signed by the player), so a USDC-only wallet can always withdraw.
 // On the local stack it also runs a test-USDC faucet (the local mint authority is the local admin key).
@@ -28,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 try { process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url))); } catch { /* no chain/.env: Privy checks off */ }
 import { SAMPLE_EVERY_SECS, downsample, readSamples, type Sample } from './price-history.ts';
 import { BASE_URL, ER_URL, IS_LOCAL, IS_MAINNET, TEST_FAUCET, USDC, USDC_MINT, base, er, giveUsdc, programId, sponsor, tokenBalance, usdcAta } from '../tests/common.ts';
+import { Quotas, SolBudget, alert, clientIp, verifySiws } from './relay-guard.ts';
 
 const PORT = Number(process.env.CLASHY_SPONSOR_PORT ?? 8790);
 const ORIGIN = process.env.CLASHY_APP_ORIGIN ?? '*';
@@ -48,6 +54,7 @@ const PLAYER_IXS = new Set([
   'init_player', 'open_duel', 'join_duel', 'cancel_duel', 'abort_duel', 'void_duel', 'void_tournament', 'request_coin_roll', 'reveal_seed', 'commit_pick',
   'reveal_pick', 'delegate_duel', 'start_duel', 'check_duel', 'settle_duel', 'create_clan', 'join_clan', 'leave_clan',
   'deposit_chest', 'withdraw_chest', 'propose', 'vote', 'execute_proposal', 'reject_proposal', 'close_position',
+  'cancel_proposal', 'transfer_captain', 'claim_captain',
   'declare_war', 'accept_war', 'cancel_war', 'settle_war', 'create_tournament', 'join_tournament', 'cancel_tournament',
   'request_tournament_coin', 'delegate_tournament', 'start_tournament', 'call_round', 'resolve_round', 'settle_tournament',
   'create_profile', 'set_avatar', 'set_limits', 'take_break', 'open_stash', 'set_goal', 'stash_save', 'stash_withdraw',
@@ -138,6 +145,7 @@ export function vet(tx: Transaction, layer: Layer): string[] {
         throw new Refused('only the owner\'s own token account');
       }
       atas.push({ ata: ix.keys[1].pubkey, owner });
+      creates.push('ata');
       continue;
     }
     if (ix.programId.equals(SESSION_PROGRAM)) {
@@ -209,21 +217,21 @@ function limit(wallets: string[]) {
   }
 }
 
-/** Daily caps per player on what makes the sponsor pay lasting rent (audit H1/C2): new squads, channels, token accounts. */
-const QUOTA: Record<string, number> = { create_clan: 2, open_channel: 8, ata: 6, create_session: 24 };
-const quotas = new Map<string, { day: number; n: Record<string, number> }>();
-function quota(who: string, names: string[], tx: Transaction) {
-  const day = Math.floor(Date.now() / 86_400_000);
-  let q = quotas.get(who);
-  if (!q || q.day !== day) { q = { day, n: {} }; quotas.set(who, q); }
-  const want: Record<string, number> = {};
-  for (const n of names) if (QUOTA[n]) want[n] = (want[n] ?? 0) + 1;
-  const atas = tx.instructions.filter((ix) => ix.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)).length;
-  if (atas) want.ata = atas;
-  for (const [k, v] of Object.entries(want)) if ((q.n[k] ?? 0) + v > QUOTA[k]) throw Object.assign(new Refused(`daily limit reached for ${k.replace('_', ' ')}`), { status: 429 });
-  for (const [k, v] of Object.entries(want)) q.n[k] = (q.n[k] ?? 0) + v;
-  if (quotas.size > 50_000) for (const [k, v] of quotas) if (v.day !== day) quotas.delete(k);
-}
+/** Daily caps per player and per IP on everything that makes the sponsor pay lasting rent (audit H-2, scripts/relay-guard.ts). */
+export const quotas = new Quotas();
+const TRUST_PROXY = process.env.CLASHY_TRUST_PROXY === '1';
+/** The sponsor's daily SOL budget (hard stop) and the reserve it never spends: CLASHY_SPONSOR_DAILY_SOL,
+ *  CLASHY_SPONSOR_RESERVE_SOL. Defaults: mainnet 1 SOL a day over a 0.5 SOL reserve; devnet 3 over 0.2; local unlimited. */
+const solEnv = (k: string, d: number) => { const v = Number(process.env[k] ?? d); if (!Number.isFinite(v) || v < 0) throw new Error(`Setup required: ${k} must be a number of SOL`); return Math.round(v * 1e9); };
+export const budget = new SolBudget(
+  solEnv('CLASHY_SPONSOR_DAILY_SOL', IS_MAINNET ? 1 : IS_LOCAL ? 1e6 : 3),
+  solEnv('CLASHY_SPONSOR_RESERVE_SOL', IS_MAINNET ? 0.5 : IS_LOCAL ? 0 : 0.2),
+  () => base.getBalance(sponsor.publicKey, 'confirmed'),
+  (why) => void alert('sponsor-paused', `the sponsor relay stopped paying: ${why}`),
+);
+/** Sign In With Solana: the domain the app signs for and this relay's chain. */
+const SIWS_DOMAIN = process.env.CLASHY_SIWS_DOMAIN ?? 'play.clashy.fun';
+const SIWS_CHAIN = IS_MAINNET ? 'solana:mainnet' : 'solana:devnet';
 
 async function confirm(conn: Connection, sig: string) {
   for (let i = 0; i < 150; i++) {
@@ -249,8 +257,18 @@ async function walletsOf(userId: string) {
   return wallets;
 }
 
-/** With Privy configured: the bearer token must be valid and every player signer must be that user's wallet. */
-async function authorize(token: string | undefined, signers: string[]) {
+/** A signed-in player: a SIWS token (a wallet app) whose address is every player signer, or with Privy configured a
+ *  valid Privy token where every player signer is one of that user's wallets. Returns who to count quotas against. */
+export async function authorize(token: string | undefined, signers: string[], now = Date.now()) {
+  if (token?.startsWith('siws.')) {
+    let address: string;
+    try { address = verifySiws(token, { domain: SIWS_DOMAIN, chainId: SIWS_CHAIN, now }).address; } catch (e) {
+      throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 401 });
+    }
+    if (!signers.length) throw Object.assign(new Refused('a wallet sign-in covers only transactions that wallet signs'), { status: 403 });
+    for (const w of signers) if (w !== address) throw Object.assign(new Refused(`wallet ${w.slice(0, 6)}… is not the one that signed in`), { status: 403 });
+    return `siws:${address}`;
+  }
   if (!PRIVY) {
     if (AUTH_REQUIRED) throw Object.assign(new Refused('Setup required: CLASHY_PRIVY_APP_ID and CLASHY_PRIVY_APP_SECRET'), { status: 503 });
     return null;
@@ -266,15 +284,22 @@ async function authorize(token: string | undefined, signers: string[]) {
   return userId;
 }
 
-async function relay(body: { tx?: string; layer?: Layer }, token?: string) {
+async function relay(body: { tx?: string; layer?: Layer }, token: string | undefined, ip: string) {
   const layer: Layer = body.layer === 'er' ? 'er' : 'base';
   if (!body.tx) throw new Refused('tx (base64) is required');
   const tx = Transaction.from(Buffer.from(body.tx, 'base64'));
   const signers = vet(tx, layer);
+  // every signature but the sponsor's must already be there and valid before anything is counted against a quota
+  const missing = tx.signatures.some((s) => !s.publicKey.equals(sponsor.publicKey) && !s.signature);
+  if (missing || !tx.verifySignatures(false)) throw new Refused('a required signature is missing or invalid');
   const user = await authorize(token, signers);
   await checkSessions();
   limit(user ? [user, ...signers] : signers);
-  quota(user ?? signers[0] ?? '(none)', creates, tx);
+  // rent and fees are spent on Solana: the budget gates base-layer transactions (rollup ones cost the sponsor nothing)
+  if (layer === 'base') await budget.check();
+  try { quotas.take(user ?? signers[0] ?? '(none)', ip, creates, signers); } catch (e) {
+    throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 429 });
+  }
   if (layer === 'base') {
     const fee = (await base.getFeeForMessage(tx.compileMessage(), 'confirmed')).value;
     if (fee === null || fee > MAX_FEE) throw new Refused(`the fee for this transaction is too high to sponsor (${fee ?? 'unknown'} lamports)`);
@@ -283,6 +308,7 @@ async function relay(body: { tx?: string; layer?: Layer }, token?: string) {
   if (!tx.verifySignatures(true)) throw new Refused('a required signature is missing or invalid');
   const conn = layer === 'er' ? er : base;
   const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: layer === 'er' });
+  if (layer === 'base') budget.touch();
   await confirm(conn, sig);
   return { sig };
 }
@@ -296,8 +322,9 @@ async function faucet(body: { owner?: string }, token: string | undefined, ip: s
   let owner: PublicKey;
   try { owner = new PublicKey(body.owner ?? ''); } catch { throw new Refused('owner must be a wallet address'); }
   if (!PublicKey.isOnCurve(owner.toBytes()) || owner.equals(PublicKey.default)) throw new Refused('owner must be a wallet, not a program address');
-  await authorize(token, [owner.toBase58()]); // off the local stack: a signed-in Privy user claiming for their own wallet
+  await authorize(token, [owner.toBase58()]); // off the local stack: a signed-in player claiming for their own wallet
   if (!IS_LOCAL) {
+    await budget.check();
     const now = Date.now();
     const last = claims.get(owner.toBase58());
     if (last && now - last < 86_400_000) throw Object.assign(new Refused('this wallet already got test USDC today'), { status: 429 });
@@ -474,17 +501,27 @@ const server = http.createServer(async (req, res) => {
   if (ORIGIN === '*') res.setHeader('Access-Control-Allow-Origin', '*');
   else if (origin && ORIGIN.split(',').includes(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
   res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
   const send = (status: number, data: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(data)); };
   try {
-    if (req.method === 'GET' && req.url === '/info') {
-      return send(200, { sponsor: sponsor.publicKey.toBase58(), usdcMint: USDC_MINT.toBase58(), faucet: TEST_FAUCET, base: new URL(BASE_URL).host, er: new URL(ER_URL).host, privy: !!PRIVY, authRequired: AUTH_REQUIRED });
+    const path = (req.url ?? '').split('?')[0];
+    if ((req.method === 'GET' || req.method === 'HEAD') && path === '/info') {
+      if (req.method === 'HEAD') { res.writeHead(200, { 'content-type': 'application/json' }).end(); return; }
+      return send(200, { sponsor: sponsor.publicKey.toBase58(), usdcMint: USDC_MINT.toBase58(), faucet: TEST_FAUCET, base: new URL(BASE_URL).host, er: new URL(ER_URL).host, privy: !!PRIVY, siws: { domain: SIWS_DOMAIN, chain: SIWS_CHAIN }, authRequired: AUTH_REQUIRED });
+    }
+    if ((req.method === 'GET' || req.method === 'HEAD') && path === '/health') {
+      // health: the relay is up, Solana answers, and the sponsor can still pay (not paused by its budget or reserve)
+      const h = await budget.check().then((b) => ({ ok: true, paused: null as string | null, ...b }), (e: Error) => ({ ok: false, paused: e.message, ...budget.state() }));
+      const body = { service: 'clashy-relay', at: new Date().toISOString(), sponsor: sponsor.publicKey.toBase58(), sponsorSol: h.balance / 1e9, spentTodaySol: h.spentToday / 1e9, ...budget.state(), ok: h.ok, paused: h.paused };
+      res.writeHead(h.ok ? 200 : 503, { 'content-type': 'application/json' }).end(req.method === 'HEAD' ? undefined : JSON.stringify(body));
+      return;
     }
     if (req.method === 'GET' && (req.url ?? '').split('?')[0] === '/history') {
       return send(200, history(new URL(req.url ?? '/', 'http://relay').searchParams.get('range')));
     }
-    if (req.method === 'GET' && /^\/(jup|mkt|history)/.test(req.url ?? '')) ipLimit(String(req.socket.remoteAddress ?? '?'));
+    const ip = clientIp(req.socket.remoteAddress, req.headers['x-forwarded-for'], TRUST_PROXY);
+    if (req.method === 'GET' && /^\/(jup|mkt|history)/.test(req.url ?? '')) ipLimit(ip);
     if (req.method === 'GET' && /^\/(jup|mkt)\//.test(req.url ?? '')) {
       const r = await jupProxy((req.url ?? '').slice(4));
       res.writeHead(r.status, { 'content-type': 'application/json' }).end(r.body);
@@ -495,8 +532,8 @@ const server = http.createServer(async (req, res) => {
     for await (const chunk of req) { raw += chunk; if (raw.length > 64_000) throw new Refused('body too large'); }
     const body = raw ? JSON.parse(raw) : {};
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
-    if (req.url === '/relay') return send(200, await relay(body, token));
-    if (req.url === '/faucet') return send(200, await faucet(body, token, String(req.socket.remoteAddress ?? '?')));
+    if (req.url === '/relay') return send(200, await relay(body, token, ip));
+    if (req.url === '/faucet') return send(200, await faucet(body, token, ip));
     return send(404, { error: 'not found' });
   } catch (e) {
     const err = e as Error & { status?: number; logs?: string[]; transactionLogs?: string[] };
