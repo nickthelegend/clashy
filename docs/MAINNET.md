@@ -53,7 +53,7 @@ session fee to the player.
 
 ## Before real money (Nick's call)
 - A lawyer's read and a geofence: PvP stakes and a house desk are regulated in many places ([LAUNCH-PLAN.md](LAUNCH-PLAN.md)).
-- Move the upgrade authority to a Squads multisig (the deploy prints the command).
+- Move the upgrade authority and the admin role to a Squads multisig ([below](#admin-keys-squads-multisig-and-timelock)).
 - Run one mainnet game trade with the 100 USDC house before scaling it, to confirm Magic Action settlement.
 - The app keeps real money off until a build sets `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`.
 
@@ -64,6 +64,48 @@ session fee to the player.
    then `... phoenix-trader.ts deposit 100` and `... phoenix-trader.ts builder 5` (Clashy's Flight builder code).
 3. On the server: `CLASHY_PHOENIX_MODE=live`, `CLASHY_PHOENIX_RPC`, `CLASHY_PHOENIX_TRADER` in `deploy/mainnet.env`, then
    `bash deploy/up.sh mainnet` (the `phoenix` service). Until step 2 is done, every hedge shows "Setup required".
+
+## Admin keys: Squads multisig and timelock
+Not done yet; Nick runs these after the mainnet deploy. Nothing here has been run on mainnet.
+
+Roles (audit H-3, Dec 9):
+- **Upgrade authority:** can replace the program. It's the only key that can call `initialize` (the program checks
+  `ProgramData.upgrade_authority_address`), so nobody can front-run the deploy.
+- **Admin** (`config.authority`): queues feed, market, validator, treasury and VRF changes. These wait out the guard's
+  timelock: at least 2 days, and 15 days to raise the rake. Starts are refused for any game a pending change would
+  reach. Lowering the rake or the edge, turning VRF on and rotating the crank key apply at once.
+- **Crank:** pushes prices, bounded at 1% a second (10% at most) with a source time that only moves forward. It can't be
+  the admin.
+
+Steps after `mainnet-deploy.sh` (which deploys with the admin key as upgrade authority, then runs `initialize` and
+`init_guard`):
+1. Create a Squads v4 multisig at [app.squads.so](https://app.squads.so): 2-of-3 or better, with members on separate
+   devices. Note its **vault** address (`<VAULT>`), not the multisig account.
+2. Admin role, in two steps:
+   ```bash
+   cd chain
+   CLASHY_ROLE=admin CLASHY_BASE=<mainnet RPC> CLASHY_AUTHORITY=<admin keypair> CLASHY_MAINNET_GO=yes \
+     npx tsx scripts/admin-handover.ts <VAULT>
+   ```
+   It sends `transfer_admin` and prints the `accept_admin` instruction. Propose that in Squads (Transaction Builder,
+   import) and approve it. Check with `npx tsx scripts/mainnet-check.ts`: `config.authority` should be `<VAULT>`.
+3. Upgrade authority:
+   ```bash
+   solana program set-upgrade-authority <PROGRAM_ID> --new-upgrade-authority <VAULT> \
+     --skip-new-upgrade-authority-signer-check --keypair <admin keypair> --url <mainnet RPC>
+   solana program show <PROGRAM_ID> --url <mainnet RPC>   # Authority: <VAULT>
+   ```
+   From then on, upgrades are a Squads "program upgrade" proposal from a buffer:
+   `solana program write-buffer target/deploy/clashy.so`, then `solana program set-buffer-authority <BUFFER> --new-buffer-authority <VAULT>`.
+4. Verified build, uploaded from the multisig (the upgrade authority signs the verification PDA):
+   ```bash
+   solana-verify export-pda-tx https://github.com/KristenAB/clashy --program-id <PROGRAM_ID> --uploader <VAULT> \
+     --library-name clashy --mount-path chain --commit-hash <COMMIT> --encoding base58 --compute-unit-price 0
+   # propose the printed transaction in Squads and approve it, then:
+   solana-verify remote submit-job --program-id <PROGRAM_ID> --uploader <VAULT>
+   ```
+   `bash chain/scripts/verify-build.sh <PROGRAM_ID> <mainnet RPC>` compares the local Docker build with the deployed bytes.
+5. Watch queued changes: `scripts/watchdog.ts` posts every queued admin change to the ops chat the day it is queued.
 
 ## Commands
 ```bash
