@@ -15,6 +15,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { HISTORY_FILE, SAMPLE_EVERY_SECS, appendSample, trimSamples } from './price-history.ts';
+import { applyDueChanges } from './apply-due.ts';
 
 // The rake goes to the USDC account of CLASHY_TREASURY (a wallet address); locally, the admin key's.
 const treasury = process.env.CLASHY_TREASURY ? new PublicKey(process.env.CLASHY_TREASURY)
@@ -230,6 +231,8 @@ while (!stop) {
         keeperOff = msg;
       });
     }
+    // audit N-6 (round 2): a due admin change is applied within a minute, so it never holds up game starts
+    if (n % 60 === 30) void applyDueChanges(crank).catch((e: Error) => console.error(`apply-due: ${e.message.split('\n')[0]}`));
     if (Date.now() - lastSweep >= 3_600_000) { lastSweep = Date.now(); void sweepDuels().catch((e: Error) => console.error(`sweep: ${e.message.split('\n')[0]}`)); }
     if (n % 30 === 0) console.log(`${new Date().toISOString()} pushed ${px.map((p) => (Number(p) / 1e6).toFixed(2)).join(' / ')} · rollup every 1 s, Solana every 5 s`);
   } catch (e) {
