@@ -100,12 +100,20 @@ const cranked = async (signer: Keypair, game: PublicKey, coin: number) => ({
 });
 const pickOf = (duel: PublicKey, player: PublicKey) => PublicKey.findProgramAddressSync([Buffer.from('pick'), duel.toBuffer(), player.toBuffer()], programId)[0];
 
+/** getTransaction over raw JSON-RPC with version 1 allowed: web3.js only parses legacy and v0, and MagicBlock's
+ *  validator 2.x records its own account patches on a game as version-1 transactions (scripts/devnet-proof.ts). */
+async function rawTx(sig: string): Promise<{ meta?: { logMessages?: string[] } } | null> {
+  const r = await fetch(er.rpcEndpoint, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTransaction', params: [sig, { maxSupportedTransactionVersion: 1, encoding: 'json', commitment: 'confirmed' }] }) });
+  return ((await r.json()) as { result?: { meta?: { logMessages?: string[] } } }).result ?? null;
+}
+
 /** The tick that finished a game also cancelled its crank: its logs show the cancel request, and in the next 8 s the
  *  scheduler sends no further (failing) tick for the game, which has left the rollup. */
 async function assertCrankCancelled(game: PublicKey) {
   const ticksOf = async () => {
     const sigs = await er.getSignaturesForAddress(game, { limit: 100 });
-    return Promise.all(sigs.map(async (s) => ({ s, logs: (await er.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 }))?.meta?.logMessages ?? [] })));
+    return Promise.all(sigs.map(async (s) => ({ s, logs: (await rawTx(s.signature))?.meta?.logMessages ?? [] })));
   };
   const cancelled = await until('the finishing tick cancelled the crank', 30_000, async () => (await ticksOf()).find((t) => t.logs.some((l) => /cancel request for task/.test(l))) ?? null);
   await sleep(8_000);
