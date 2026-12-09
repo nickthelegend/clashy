@@ -126,7 +126,8 @@ describe('perps clash: leverage and liquidation', () => {
     const rake = Math.floor((2 * STAKE * rakeBps) / 10_000);
     if (d.winner === 1) { assert.equal(da, 2 * STAKE - rake); assert.equal(db, 0); assert.equal(dt, rake); }
     else if (d.winner === 2) { assert.equal(db, 2 * STAKE - rake); assert.equal(da, 0); assert.equal(dt, rake); }
-    else { assert.equal(da, STAKE); assert.equal(db, STAKE); assert.equal(dt, 0); }
+    else if (d.winner === 3) { assert.equal(da + db, 2 * STAKE - rake); assert.equal(dt, rake, 'a tie pays the rake like a win'); }
+    else { assert.equal(da, STAKE); assert.equal(db, STAKE); assert.equal(dt, 0, 'a void refunds in full'); }
     assert.equal(await lamports(a.publicKey), 0);
     assert.equal(await lamports(b.publicKey), 0);
     console.log(`  25x clash on ${COINS[d.coin].symbol}: entry ${entry} exit ${exit} pnl ${d.pnlBps.map(String)} ko ${d.ko} winner ${d.winner}`);
