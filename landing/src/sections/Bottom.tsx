@@ -4,6 +4,7 @@ import { LeaderboardStrip } from '../components/LeaderboardStrip'
 import { StoreBadges } from '../components/StoreBadges'
 import { Wordmark } from '../components/Wordmark'
 import { ClayLoop } from '../components/ClayLoop'
+import { GAME_COUNT, LINE } from '../facts'
 
 const rise = { initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-80px' }, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
 
@@ -40,10 +41,10 @@ const MODES: { art: string; name: string; line: string; tint: string; tag: strin
   { art: 'royale', name: 'Royale', line: 'Up to 16 players. Call up or down each round; a wrong call costs a heart.', tint: '#3a1230', tag: 'On devnet' },
   { art: 'diamond', name: 'Diamond duel', line: 'Hold longer than the bot. Sell higher.', tint: '#10284a', tag: 'Practice' },
   { art: 'double', name: 'Double or nothing', line: 'Fifteen-second calls at nearly 2×.', tint: '#3a2a0c', tag: 'Practice' },
-  { art: 'war', name: 'Squad war', line: "Your squad's chest against theirs. Members vote every call; the better return takes both stakes.", tint: '#2a1440', tag: 'On devnet', video: 'clan-war-loop' },
+  { art: 'war', name: 'Squad war', line: "Your squad against theirs. Members vote every call; the better return wins the war.", tint: '#2a1440', tag: 'On devnet', video: 'clan-war-loop' },
   { art: 'line', name: 'Draw the line', line: 'Draw the next minute. The closest line wins.', tint: '#1a1c4a', tag: 'Practice' },
-  { art: 'cup', name: 'Weekly cup', line: 'Stock profit plus clash winnings this week. Top three take the podium.', tint: '#3a2a0c', tag: 'In the app' },
-  { art: 'bounty', name: 'Bounty', line: "Beat a top player's week and take the bounty.", tint: '#3a1230', tag: 'Coming' },
+  { art: 'cup', name: 'Weekly cup', line: 'The best calls of the week. Top three take the podium.', tint: '#3a2a0c', tag: 'In the app' },
+  { art: 'bounty', name: 'Bounty', line: "Beat a top player's week and take their spot.", tint: '#3a1230', tag: 'Coming' },
 ]
 
 function ModeCard({ m }: { m: (typeof MODES)[number] }) {
@@ -76,9 +77,10 @@ export function Break() {
           <span>Fight your friends.</span>
         </h2>
         <p>
-          Trading arcades put you against a house pool that keeps your loss. Clashy's duels put a person
-          on the other side: the USDC pot sits in escrow on Solana and the winner takes it, minus a 3% rake. They run on Solana
-          devnet today in test USDC; real money comes later. The beta is free, on practice money.
+          Trading arcades put you against a house pool that keeps your loss. On Clashy a person sits on the other side and
+          Clashy only keeps score. Practice clashes are free today. With mainnet, perps clashes put each player on their own
+          order from their own wallet, and squad seasons pay prizes that sponsors fund, free to enter. Escrow duels run on
+          Solana devnet with test USDC as a tech showcase.
         </p>
       </div>
       <div className={`modes${reduce ? ' still' : ''}`}>
@@ -104,7 +106,7 @@ export function Join() {
           Make the first move.
         </motion.h2>
         <motion.div className="join-side" {...r}>
-          <p>The beta is live in your browser on Solana devnet: 150+ games on live prices, free with practice money. Real-money duels come later, and apps for iOS, Android and the Solana dApp Store are on the way.</p>
+          <p>The beta is live in your browser on Solana devnet: practice clashes and {GAME_COUNT} games on live prices, free for everyone. Squad seasons and perps clashes on your own trades come with mainnet, and apps for iOS, Android and the Solana dApp Store are on the way.</p>
           <a className="btn btn-primary" href="https://play.clashy.fun/practice/clash">
             Play free
             <span className="arrow" aria-hidden="true">
@@ -112,7 +114,7 @@ export function Join() {
             </span>
           </a>
           <StoreBadges size="sm" />
-          <span className="sample">Practice money only. No deposits, no real stakes.</span>
+          <span className="sample">Practice money only. No deposits, no stakes.</span>
         </motion.div>
       </div>
     </section>
@@ -169,11 +171,11 @@ export function Footer({ base = '' }: { base?: string }) {
           </div>
         </div>
         <div className="foot-q">
-          <p>Clash 1v1. Squad up. Play 150+ games.</p>
+          <p>Clash 1v1. Squad up. {LINE}</p>
         </div>
       </div>
       <div className="wrap foot-fine">
-        <span>© 2026 Clashy · clashy.fun · Public beta on practice money, 18+. Duels for money are not live.</span>
+        <span>© 2026 Clashy · clashy.fun · Public beta on practice money and devnet test USDC, 18+. No money modes are live.</span>
         <span>Leveraged trading is risky. Arena prices: Binance spot. Art generated with ChatGPT.</span>
       </div>
     </footer>

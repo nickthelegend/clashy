@@ -5,7 +5,7 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NET_LABEL, NotFound, pct, readDuel, type Duel } from './_duel.js';
+import { CLUSTER, NET_LABEL, NotFound, pct, readDuel, type Duel } from './_duel.js';
 
 const root = join(process.cwd(), 'api');
 const file = (p: string) => readFileSync(join(root, p));
@@ -41,7 +41,7 @@ export function card(d: Duel): Node {
       h('div', { marginLeft: 8 }, 'Clashy')),
     h('div', { flexDirection: 'column', gap: 10 },
       h('div', { fontFamily: 'Readex Pro', fontSize: 92, color: C.gold, lineHeight: 1 }, title),
-      h('div', { fontFamily: 'Inter', fontWeight: 500, fontSize: 30, color: C.muted }, `${d.coin} · ${d.lenSecs < 120 ? `${d.lenSecs}s` : `${Math.round(d.lenSecs / 60)} min`} clash · ${d.stakeUsd.toFixed(2)} USDC each`)),
+      h('div', { fontFamily: 'Inter', fontWeight: 500, fontSize: 30, color: C.muted }, `${d.coin} · ${d.lenSecs < 120 ? `${d.lenSecs}s` : `${Math.round(d.lenSecs / 60)} min`} clash · ${d.stakeUsd.toFixed(2)} ${CLUSTER === 'devnet' ? 'test USDC' : 'USDC'} each`)),
     h('div', { gap: 20, alignItems: 'center' },
       player(d.winner.name, d.winner.pnlBps, C.you, d.draw ? 'Player' : 'Winner'),
       h('div', { fontFamily: 'Readex Pro', fontSize: 34, color: C.muted }, 'vs'),

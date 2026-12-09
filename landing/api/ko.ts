@@ -1,7 +1,7 @@
 // MIT · Copyright (c) 2026 Nivesh Gajengi
 // GET /ko/<duel address> (rewritten to /api/ko?d=…) → a share page for a finished Clashy duel. On X, Telegram or
 // Discord the link unfurls as the KO card (/api/ko-card); in a browser it shows the card, the on-chain receipt and Play.
-import { NotFound, explorer, headline, pct, readDuel } from './_duel.js';
+import { CLUSTER, NotFound, explorer, headline, pct, readDuel } from './_duel.js';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const APP = process.env.CLASHY_APP_URL ?? 'https://play.clashy.fun';
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   try {
     const d = await readDuel(id);
     const title = headline(d);
-    const desc = d.draw ? `${pct(d.winner.pnlBps)} each on ${d.coin}. Clash back on Clashy.` : `${d.winner.name} ${pct(d.winner.pnlBps)} vs ${d.loser.name} ${pct(d.loser.pnlBps)} on ${d.coin}, ${d.stakeUsd.toFixed(2)} USDC each. Clash back on Clashy.`;
+    const desc = d.draw ? `${pct(d.winner.pnlBps)} each on ${d.coin}. Clash back on Clashy.` : `${d.winner.name} ${pct(d.winner.pnlBps)} vs ${d.loser.name} ${pct(d.loser.pnlBps)} on ${d.coin}, ${d.stakeUsd.toFixed(2)} ${CLUSTER === 'devnet' ? 'test USDC' : 'USDC'} each. Clash back on Clashy.`;
     const img = `${url.origin}/api/ko-card?d=${d.key}`;
     const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Clashy</title><meta name="description" content="${esc(desc)}">

@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { TopNav } from './Top'
 import { Footer } from './Bottom'
 import { Wordmark } from '../components/Wordmark'
+import { GAME_COUNT } from '../facts'
 
 // /sponsors, /creators and /press: the growth surface. Every line here is a plan or a fact we can show today; no user
 // counts, no revenue, no prize amounts we haven't signed. The interest form posts to Clashy's social server
@@ -194,10 +195,10 @@ export function CreatorsPage() {
         label="What you get"
         title="Built for clips and rivalries"
         cards={[
-          ['/art/tile-duel.webp', 'Your challenge link', 'One link with your handle: anyone who opens it lands in a clash against you, no sign-in needed for a practice round.'],
-          ['/art/sticker-ko.webp', 'KO cards', 'Every finished clash gets a share card that unfurls on X and Telegram with the coin, the calls and the result.'],
+          ['/art/tile-duel.webp', 'Your challenge link', 'One link with your handle shows your open clashes. When none is open, your audience warms up free against Clashy Bot, no sign-in.'],
+          ['/art/sticker-ko.webp', 'KO cards', 'Every finished on-chain clash gets a share card that unfurls on X and Telegram with the coin, the calls and the result. Practice rounds share as a link.'],
           ['/art/crest-flame.webp', 'A squad for your community', 'Your audience joins your squad, chats in it and fights other creators’ squads in wars.'],
-          ['/art/coins-pile.webp', 'Paid on results, never per post', 'When builder fees go live on mainnet, creators earn a share of the fees their players generate. We never pay for posts.'],
+          ['/art/coins-pile.webp', 'Paid on results, never per post', 'When builder fees go live on mainnet, creators get a share of the fees their players generate. We never pay for posts.'],
         ]}
       />
       <section className="wrap pt-sec">
@@ -227,9 +228,9 @@ export function CreatorsPage() {
 }
 
 const FACTS: [string, string][] = [
-  ['What', 'A PvP trading game: clash a rival 1v1 on one coin for 60 seconds, squad up for wars, or play 150+ practice games on live prices.'],
+  ['What', `A PvP trading game: clash a rival 1v1 on one coin for 60 seconds, squad up for wars, or play ${GAME_COUNT} practice games on live prices.`],
   ['Chain', 'Solana, with MagicBlock Ephemeral Rollups for live scoring and sealed calls, and MagicBlock VRF for the coin roll.'],
-  ['Status', 'Devnet beta with test USDC. Mainnet is not deployed yet. No real money moves anywhere.'],
+  ['Status', 'Devnet beta with test USDC. Mainnet is not deployed yet. Nothing of cash value moves anywhere.'],
   ['Code', 'Open source under the MIT license.'],
   ['Try it', 'play.clashy.fun in any browser, or the Android APK at clashy.fun/download.'],
 ]

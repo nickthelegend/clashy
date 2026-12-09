@@ -4,6 +4,7 @@ import { Wordmark } from '../components/Wordmark'
 import { Money } from '../components/Money'
 import { ClayLoop } from '../components/ClayLoop'
 import { MARKETS, useLivePrice } from '../components/arena/useLivePrice'
+import { GAME_COUNT, LINE } from '../facts'
 
 const LINKS: [string, string][] = [
   ['How it works', '#how'],
@@ -101,11 +102,12 @@ export function Hero() {
           <br />
           Squad <Tile src="/art/av-nova.webp" bg="#F0468C" delay={0.3} /> up.
           <br />
-          Play <Tile src="/art/crown.webp" bg="#FFC94A" delay={0.45} /> 150+ games.
+          Play <Tile src="/art/crown.webp" bg="#FFC94A" delay={0.45} /> {GAME_COUNT} games.
         </h1>
         <motion.p className="hero-sub" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.6 }}>
-          Clashy is PvP trading on Solana. Clash a rival on one coin, squad up to pool a chest and war rival squads, or play
-          150+ games on live prices. Clashes and squad wars run on Solana devnet with test USDC; real money comes later.
+          <b>{LINE}</b> Clashy is a PvP trading game on Solana: prove you read the market better than your friend, your squad
+          or a creator. Practice clashes are free today. Sponsored squad seasons and perps clashes on your own trades come
+          with mainnet.
         </motion.p>
         <motion.div className="hero-ctas" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 0.6 }}>
           <a className="btn btn-primary" href="https://play.clashy.fun/practice/clash">
@@ -122,7 +124,7 @@ export function Hero() {
           </a>
         </motion.div>
         <motion.p className="hero-note" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7, duration: 0.6 }}>
-          Sign in with email or Google. Practice money only: no deposits, no seed phrase.
+          No sign-in. Practice money on live prices: no deposits, no seed phrase.
         </motion.p>
         <HeroCard />
       </div>
@@ -130,8 +132,8 @@ export function Hero() {
   )
 }
 
-// The product card over a frosted stack, like tab.markets' event card. Prices are live; the
-// players and the pot preview a real-money duel, and the card says those come later.
+// The product card over a frosted stack, like tab.markets' event card. The price is live; the players are samples,
+// and the round is a free practice clash, the same one Play free opens.
 function HeroCard() {
   const sol = useLivePrice(MARKETS[0])
   const reduce = useReducedMotion()
@@ -147,16 +149,16 @@ function HeroCard() {
       <div className="hcard">
         <div className="hcard-top">
           <span className="chip">
-            <img src="/art/tile-duel.webp" alt="" width="20" height="20" /> knockout duel · quick match
+            <img src="/art/tile-duel.webp" alt="" width="20" height="20" /> practice clash · vs a friend
           </span>
-          <span className="sample">Preview · real-money duels come later</span>
+          <span className="sample">Sample players · live price</span>
         </div>
         <h3 className="hcard-title">SOL rolled for both of you. Long or short?</h3>
         <div className="hcard-who">
           <img src="/art/av-nova.webp" alt="" width="26" height="26" />
           <img src="/art/av-shark.webp" alt="" width="26" height="26" />
           <span>
-            <b>you</b> vs <b>rexx</b> · 5 USDC each · 60 s
+            <b>you</b> vs <b>rexx</b> · practice money · 60 s
           </span>
         </div>
         <div className="hcard-picks">
@@ -174,9 +176,9 @@ function HeroCard() {
           </div>
           <div className="hcard-pot">
             <b>
-              9.70 <small>USDC</small>
+              60 <small>s</small>
             </b>
-            <span>payout if you win (3% rake)</span>
+            <span>best call at the bell settles it</span>
           </div>
         </div>
       </div>

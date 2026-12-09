@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { APK_SIZE, APK_URL, APK_VERSION, QR } from 'virtual:apk'
 import { ClayLoop } from '../components/ClayLoop'
+import { GAME_COUNT } from '../facts'
 import { StoreBadge } from '../components/StoreBadges'
 import { TopNav } from './Top'
 import { Footer } from './Bottom'
@@ -20,8 +21,8 @@ const LOOPS: [string, string, string][] = [
   ['tile-royale-loop', 'Royales', 'Up to 16 players, last one standing'],
   ['clan-war-loop', 'Squad wars', 'Pool a chest, war rival squads'],
   ['tile-line-loop', 'Draw the Line', 'Sketch where the price goes'],
-  ['tile-cup-loop', 'Weekly cup', 'Best profit of the week wins'],
-  ['win-loop', 'Paid on Solana', 'The pot settles on chain'],
+  ['tile-cup-loop', 'Weekly cup', 'The best calls of the week'],
+  ['win-loop', 'Settled on Solana', 'Every result is on chain'],
 ]
 
 export function DownloadPage() {
@@ -47,7 +48,7 @@ export function DownloadPage() {
                 Clash from <span className="dl-h-hi">your pocket.</span>
               </motion.h1>
               <motion.p className="dl-sub" {...up(0.2)}>
-                Clash 1v1, squad up and play 150+ games on live prices. The whole Clashy app on your phone, running on Solana devnet.
+                Clash 1v1, squad up and play {GAME_COUNT} games on live prices. The whole Clashy app on your phone, running on Solana devnet.
               </motion.p>
               <motion.div className="dl-ctas" {...up(0.28)}>
                 <a className="btn btn-primary dl-apk" href={APK_URL} download>
@@ -68,7 +69,7 @@ export function DownloadPage() {
               </motion.div>
               <motion.div className="dl-beta" role="note" aria-label="Devnet beta" {...up(0.36)}>
                 <span className="dl-beta-tag">Devnet beta</span>
-                <span>Test USDC only, no real money</span>
+                <span>Practice money and test USDC only</span>
                 <span className="dl-dot" aria-hidden="true" />
                 <span>Android arm64</span>
               </motion.div>
@@ -94,7 +95,7 @@ export function DownloadPage() {
                 {...(reduce ? {} : { initial: { opacity: 0, x: 30, rotate: -2 }, animate: { opacity: 1, x: 0, rotate: -9 }, transition: { delay: 0.35, duration: 0.8, ease: [0.22, 1, 0.36, 1] } })}
               >
                 <div className="dl-screen">
-                  <img src="/shots/clash-won.webp" alt="Clashy result screen: You won +9.70 USDC" width="780" height="1688" />
+                  <img src="/shots/clash-won.webp" alt="Clashy result screen: a won clash on devnet, paid in test USDC" width="780" height="1688" />
                 </div>
               </motion.figure>
               <motion.figure

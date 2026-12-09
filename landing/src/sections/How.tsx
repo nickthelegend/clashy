@@ -11,7 +11,7 @@ import { MARKETS, useLivePrice } from '../components/arena/useLivePrice'
 const STEPS = [
   { k: 'Match', t: 'Get matched.', d: 'Clash a friend on Solana devnet with test USDC by sending a link, or practise against Clashy Bot with no sign-in.' },
   { k: 'Roll', t: 'One coin. Pick your side.', d: 'One coin is rolled for both of you. Go long or short and set your leverage.' },
-  { k: 'Battle', t: 'Sixty seconds. Best % wins.', d: 'One chart, both knockout lines. Hit yours and you are out. Best % at the bell takes the practice pot.' },
+  { k: 'Battle', t: 'Sixty seconds. Best % wins.', d: 'One chart, both knockout lines. Hit yours and you are out. Best % at the bell settles it.' },
 ]
 
 export function How() {
@@ -27,7 +27,7 @@ export function How() {
           <br />
           Duel it out.
         </h2>
-        <p>Three moves, one minute. The screens below are design samples with sample players; only the prices are live. In the beta no duel uses real money.</p>
+        <p>Three moves, one minute. The phone shows sample players on live prices. Practice clashes are free and need no sign-in.</p>
       </div>
       <div className="how-track" ref={ref}>
         <div className="how-sticky">
@@ -159,7 +159,7 @@ function ScreenBattle() {
         </div>
       ))}
       <ClayLoop name="win-loop" className="ps-trophy clay-vid" size={90} />
-      <span className="ps-note">best % at the bell takes the pot</span>
+      <span className="ps-note">best % at the bell wins</span>
     </div>
   )
 }
