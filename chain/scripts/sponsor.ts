@@ -17,7 +17,8 @@
 //     (`Bearer siws.<message>.<signature>`, domain CLASHY_SIWS_DOMAIN, this relay's chain) whose address is every player
 //     signer. Off the local stack this is required; locally, a request without a token is still served so device test
 //     wallets (automated browser tests) keep working.
-// Health: GET or HEAD /health (sponsor SOL, today's spend against the budget; 503 when paused), and HEAD /info.
+// Health: GET or HEAD /health (sponsor SOL, today's spend against the budget, the rent budget left and its per-IP and
+// per-network shares; 503 when paused), and HEAD /info.
 // Besides game actions it pays for one plain-money move: sending USDC out of the player's own USDC account
 // (TransferChecked on the USDC mint, signed by the player), so a USDC-only wallet can always withdraw.
 // On the local stack it also runs a test-USDC faucet (the local mint authority is the local admin key).
@@ -33,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 try { process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url))); } catch { /* no chain/.env: Privy checks off */ }
 import { SAMPLE_EVERY_SECS, downsample, readSamples, type Sample } from './price-history.ts';
 import { BASE_URL, ER_URL, IS_LOCAL, IS_MAINNET, TEST_FAUCET, USDC, USDC_MINT, base, er, giveUsdc, programId, sponsor, tokenBalance, usdcAta } from '../tests/common.ts';
-import { Quotas, SolBudget, alert, clientIp, verifySiws } from './relay-guard.ts';
+import { Quotas, RentBudget, SolBudget, Warmup, alert, clientIp, needsWarmup, verifySiws } from './relay-guard.ts';
 
 const PORT = Number(process.env.CLASHY_SPONSOR_PORT ?? 8790);
 const ORIGIN = process.env.CLASHY_APP_ORIGIN ?? '*';
@@ -229,6 +230,25 @@ export const budget = new SolBudget(
   () => base.getBalance(sponsor.publicKey, 'confirmed'),
   (why) => void alert('sponsor-paused', `the sponsor relay stopped paying: ${why}`),
 );
+/** Audit N-4 (round 2): the day's rent budget (CLASHY_RENT_DAILY_SOL; defaults to the sponsor's daily budget), split
+ *  so one IP spends at most CLASHY_RENT_IP_SHARE_BPS of it (default 10%) and one /24 or /64 at most
+ *  CLASHY_RENT_NET_SHARE_BPS (default 25%). */
+const bpsEnv = (k: string, d: number) => { const v = Number(process.env[k] ?? d); if (!Number.isInteger(v) || v < 1 || v > 10_000) throw new Error(`Setup required: ${k} must be 1..10000 (basis points)`); return v; };
+export const rentBudget = new RentBudget(
+  solEnv('CLASHY_RENT_DAILY_SOL', IS_MAINNET ? 1 : IS_LOCAL ? 1e6 : 3),
+  bpsEnv('CLASHY_RENT_IP_SHARE_BPS', IS_LOCAL ? 10_000 : 1_000),
+  bpsEnv('CLASHY_RENT_NET_SHARE_BPS', IS_LOCAL ? 10_000 : 2_500),
+);
+/** Lasting-rent instructions (squads, channels, tournaments, stashes, proposals, wars) wait until the player account is
+ *  CLASHY_RENT_WARMUP_MIN minutes old (default 10; 0 on the local stack), read from its first transaction on chain. */
+const PLAYER_SEED = Buffer.from('player');
+export const warmup = new Warmup(Number(process.env.CLASHY_RENT_WARMUP_MIN ?? (IS_LOCAL ? 0 : 10)), async (wallet) => {
+  const player = PublicKey.findProgramAddressSync([PLAYER_SEED, new PublicKey(wallet).toBuffer()], programId)[0];
+  const sigs = await base.getSignaturesForAddress(player, { limit: 1000 }, 'confirmed');
+  if (sigs.length === 0) return null;
+  if (sigs.length === 1000) return 0; // a thousand transactions in: long past any warm-up
+  return sigs[sigs.length - 1]!.blockTime ?? null;
+});
 /** Sign In With Solana: the domain the app signs for and this relay's chain. */
 const SIWS_DOMAIN = process.env.CLASHY_SIWS_DOMAIN ?? 'play.clashy.fun';
 const SIWS_CHAIN = IS_MAINNET ? 'solana:mainnet' : 'solana:devnet';
@@ -297,7 +317,12 @@ async function relay(body: { tx?: string; layer?: Layer }, token: string | undef
   limit(user ? [user, ...signers] : signers);
   // rent and fees are spent on Solana: the budget gates base-layer transactions (rollup ones cost the sponsor nothing)
   if (layer === 'base') await budget.check();
-  try { quotas.take(user ?? signers[0] ?? '(none)', ip, creates, signers); } catch (e) {
+  const makesRent = layer === 'base' && creates.length > 0;
+  try {
+    if (makesRent) rentBudget.check(ip);
+    if (makesRent && needsWarmup(creates)) await warmup.require(signers);
+    quotas.take(user ?? signers[0] ?? '(none)', ip, creates, signers);
+  } catch (e) {
     throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 429 });
   }
   if (layer === 'base') {
@@ -310,6 +335,12 @@ async function relay(body: { tx?: string; layer?: Layer }, token: string | undef
   const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: layer === 'er' });
   if (layer === 'base') budget.touch();
   await confirm(conn, sig);
+  // charge what the sponsor actually paid (fee + rent) against the IP's and network's share of the rent budget
+  if (makesRent) {
+    const landed = await base.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }).catch(() => null);
+    const paid = landed?.meta ? landed.meta.preBalances[0]! - landed.meta.postBalances[0]! : 0;
+    rentBudget.charge(ip, paid > 0 ? paid : 0);
+  }
   return { sig };
 }
 
@@ -513,7 +544,7 @@ const server = http.createServer(async (req, res) => {
     if ((req.method === 'GET' || req.method === 'HEAD') && path === '/health') {
       // health: the relay is up, Solana answers, and the sponsor can still pay (not paused by its budget or reserve)
       const h = await budget.check().then((b) => ({ ok: true, paused: null as string | null, ...b }), (e: Error) => ({ ok: false, paused: e.message, ...budget.state() }));
-      const body = { service: 'clashy-relay', at: new Date().toISOString(), sponsor: sponsor.publicKey.toBase58(), sponsorSol: h.balance / 1e9, spentTodaySol: h.spentToday / 1e9, ...budget.state(), ok: h.ok, paused: h.paused };
+      const body = { service: 'clashy-relay', at: new Date().toISOString(), sponsor: sponsor.publicKey.toBase58(), sponsorSol: h.balance / 1e9, spentTodaySol: h.spentToday / 1e9, ...budget.state(), rent: rentBudget.state(), ok: h.ok, paused: h.paused };
       res.writeHead(h.ok ? 200 : 503, { 'content-type': 'application/json' }).end(req.method === 'HEAD' ? undefined : JSON.stringify(body));
       return;
     }

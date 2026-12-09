@@ -69,6 +69,8 @@ export const RENT_QUOTA: Record<string, number> = {
   init_player: 1, create_profile: 1, open_stash: 1, create_clan: 2, join_clan: 6, open_channel: 8,
   open_duel: 40, open_private_picks: 40, open_trade: 400, create_tournament: 3,
   propose: 6, vote: 40, execute_proposal: 6, declare_war: 2, stash_invest: 20, stash_sell: 20,
+  // round 2 (N-1): the squad's captaincy record (init_if_needed, once per squad)
+  claim_captain: 2, transfer_captain: 2,
   // not program instructions: a token account (associated token program) and a MagicBlock session key
   ata: 6, create_session: 24,
 };
@@ -78,11 +80,29 @@ export const IP_RENT_PER_DAY = 600;
 export const IP_NEW_WALLETS_PER_DAY = 25;
 /** Relayed transactions one IP may send a minute. */
 export const IP_TX_PER_MIN = 240;
+/** New wallets one network (/24 for IPv4, /64 for IPv6) may bring a day: a farm rotating addresses inside one block
+ *  shares this (audit N-4, round 2). */
+export const NET_NEW_WALLETS_PER_DAY = 60;
+
+/** The network an IP belongs to for the shared caps: its /24 (IPv4, also IPv4-mapped IPv6) or /64 (IPv6). */
+export function netOf(ip: string): string {
+  const v4 = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/i.exec(ip);
+  if (v4) return `${v4[1]}.${v4[2]}.${v4[3]}.0/24`;
+  if (ip.includes(':')) {
+    // expand '::' so the first four groups are the /64
+    const [head, tail = ''] = ip.toLowerCase().split('::');
+    const h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
+    const groups = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+    return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '') || '0').join(':')}::/64`;
+  }
+  return ip;
+}
 
 const day = (now: number) => Math.floor(now / 86_400_000);
 export class Quotas {
   private byWho = new Map<string, { day: number; n: Record<string, number> }>();
   private byIp = new Map<string, { day: number; rent: number; wallets: Set<string>; minute: number; tx: number }>();
+  private byNet = new Map<string, { day: number; wallets: Set<string> }>();
   /** Checks then counts one transaction's rent-making instructions for `who` from `ip`. Throws 429 with the cap hit. */
   take(who: string, ip: string, names: string[], wallets: string[], now = Date.now()) {
     const d = day(now);
@@ -102,10 +122,17 @@ export class Quotas {
     if (ipq.rent + rent > IP_RENT_PER_DAY) throw new Refusal('daily limit reached for new accounts from this network', 429);
     const fresh = wallets.filter((w) => !ipq!.wallets.has(w));
     if (fresh.length && ipq.wallets.size + fresh.length > IP_NEW_WALLETS_PER_DAY) throw new Refusal('too many new wallets from this network today', 429);
+    const net = netOf(ip);
+    let nq = this.byNet.get(net);
+    if (!nq || nq.day !== d) { nq = { day: d, wallets: new Set() }; this.byNet.set(net, nq); }
+    const freshNet = wallets.filter((w) => !nq!.wallets.has(w));
+    if (freshNet.length && nq.wallets.size + freshNet.length > NET_NEW_WALLETS_PER_DAY) throw new Refusal('too many new wallets from this network block today', 429);
     for (const [k, v] of Object.entries(want)) q.n[k] = (q.n[k] ?? 0) + v;
     ipq.rent += rent;
     ipq.tx += 1;
     for (const w of fresh) ipq.wallets.add(w);
+    for (const w of freshNet) nq.wallets.add(w);
+    if (this.byNet.size > 50_000) for (const [k, v] of this.byNet) if (v.day !== d) this.byNet.delete(k);
     if (this.byWho.size > 50_000) for (const [k, v] of this.byWho) if (v.day !== d) this.byWho.delete(k);
     if (this.byIp.size > 50_000) for (const [k, v] of this.byIp) if (v.day !== d) this.byIp.delete(k);
   }
@@ -148,6 +175,71 @@ export class SolBudget {
   /** Forget the cached balance (after a send, so the next check sees it). */
   touch() { this.last.at = 0; }
   state() { return { balance: this.last.lamports, spentToday: this.dayStart ? this.dayStart.lamports - this.last.lamports : 0, dailyBudget: this.dailyLamports, reserve: this.reserveLamports }; }
+}
+
+// ---------------------------------------------------------------- rent budget split and warm-up (audit N-4, round 2)
+/** Rent-making instructions a brand-new wallet may have sponsored at once: getting set up and playing (the rent of
+ *  games comes back when the crank closes them). Everything else that makes the sponsor pay lasting rent (squads,
+ *  channels, tournaments, stashes, proposals, wars) waits until the player account is RENT_WARMUP_MIN old. */
+export const WARMUP_EXEMPT = new Set(['init_player', 'create_profile', 'ata', 'create_session', 'open_duel', 'open_trade', 'open_private_picks']);
+/** Whether a transaction's rent-making instructions need a warmed-up player. */
+export const needsWarmup = (names: string[]) => names.some((n) => RENT_QUOTA[n] !== undefined && !WARMUP_EXEMPT.has(n));
+
+/** The day's rent budget, split so no single source can spend it: one IP at most `ipShareBps` of it and one network
+ *  (/24, /64) at most `netShareBps`. Spending is what the sponsor actually paid for each confirmed transaction
+ *  (its balance drop in that transaction: fee plus rent), charged after it lands. */
+export class RentBudget {
+  private d = -1;
+  private total = 0;
+  private byIp = new Map<string, number>();
+  private byNet = new Map<string, number>();
+  constructor(readonly dailyLamports: number, readonly ipShareBps = 1_000, readonly netShareBps = 2_500) {
+    if (!(dailyLamports >= 0) || ipShareBps <= 0 || netShareBps <= 0 || ipShareBps > 10_000 || netShareBps > 10_000) throw new Error('Setup required: rent budget shares must be 1..10000 bps');
+  }
+  private roll(now: number) {
+    const d = day(now);
+    if (d !== this.d) { this.d = d; this.total = 0; this.byIp.clear(); this.byNet.clear(); }
+  }
+  ipCap() { return Math.floor((this.dailyLamports * this.ipShareBps) / 10_000); }
+  netCap() { return Math.floor((this.dailyLamports * this.netShareBps) / 10_000); }
+  /** Refuses (429/503) when the day's budget, this IP's share or its network's share is spent. */
+  check(ip: string, now = Date.now()) {
+    this.roll(now);
+    if (this.total >= this.dailyLamports) throw new Refusal('the rent budget for new accounts is spent for today; try again tomorrow', 503);
+    if ((this.byIp.get(ip) ?? 0) >= this.ipCap()) throw new Refusal('daily rent budget reached for this network address', 429);
+    if ((this.byNet.get(netOf(ip)) ?? 0) >= this.netCap()) throw new Refusal('daily rent budget reached for this network block', 429);
+  }
+  /** Counts what a confirmed transaction from `ip` cost the sponsor. */
+  charge(ip: string, lamports: number, now = Date.now()) {
+    this.roll(now);
+    if (!(lamports > 0)) return;
+    this.total += lamports;
+    this.byIp.set(ip, (this.byIp.get(ip) ?? 0) + lamports);
+    const net = netOf(ip);
+    this.byNet.set(net, (this.byNet.get(net) ?? 0) + lamports);
+  }
+  state(now = Date.now()) {
+    this.roll(now);
+    return { dailyLamports: this.dailyLamports, spentLamports: this.total, remainingLamports: Math.max(0, this.dailyLamports - this.total), perIpLamports: this.ipCap(), perNetLamports: this.netCap(), sources: this.byIp.size };
+  }
+}
+
+/** Remembers which players have passed the warm-up (an account is only ever older later), and asks `firstSeen` (the
+ *  block time of the player account's first transaction, or null when it has none) for the rest. */
+export class Warmup {
+  private warm = new Set<string>();
+  constructor(readonly minutes: number, private readonly firstSeen: (player: string) => Promise<number | null>) {}
+  async require(players: string[], now = Date.now()) {
+    for (const p of players) {
+      if (this.minutes <= 0 || this.warm.has(p)) continue;
+      const at = await this.firstSeen(p);
+      if (at === null) throw new Refusal('set up your player first (squads, channels and tournaments come after your first game)', 403);
+      const waitMs = at * 1000 + this.minutes * 60_000 - now;
+      if (waitMs > 0) throw new Refusal(`new players can create squads, channels and tournaments ${Math.ceil(waitMs / 60_000)} min from now`, 429);
+      this.warm.add(p);
+      if (this.warm.size > 200_000) this.warm.clear();
+    }
+  }
 }
 
 // ---------------------------------------------------------------- alerts
