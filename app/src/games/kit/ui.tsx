@@ -18,6 +18,7 @@ import type { GameApi } from './api';
 import { fmtPx, fmtSecs, usd } from './format';
 import { GS, GT } from './tokens';
 import { Sprite } from '@/ui/sprite';
+import { MONEY } from '@/ui/money-copy';
 
 /* ---------- markets ---------- */
 const STOCKISH = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
@@ -212,7 +213,7 @@ export function StakeRow({ value, onChange, balance, disabled, minReal }: { valu
           );
         })}
       </View>
-      {minReal ? <Txt v="small" style={{ marginTop: 6 }}>{`Real money from $${minReal}`}</Txt> : null}
+      {minReal ? <Txt v="small" style={{ marginTop: 6 }}>{MONEY.minOnchain(minReal)}</Txt> : null}
     </TourTarget>
   );
 }

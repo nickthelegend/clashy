@@ -23,6 +23,7 @@ import { BackBtn, ErrorLine, LiveChart, LiveDot, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { BarBtn, BotPic, BotTag, PaperBadge } from '@/ui/practice-kit';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { MONEY } from '@/ui/money-copy';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/practice' as Href));
 const usd2 = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -177,7 +178,7 @@ export default function PracticeClash() {
             <Txt v="small" style={{ marginTop: 6 }}>Practice money</Txt>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 24 }}>
               <View style={{ flexDirection: 'row' }}><BarBtn title="Rematch" bg={C.ink} fg="#000" onPress={() => setResult(null)} h={56} /></View>
-              <View style={{ flexDirection: 'row' }}><BarBtn title="Clash for real" bg={C.brand} fg={C.onBrand} onPress={() => router.push(`/clash?mode=${result.lev > 1 ? 'perps' : 'crypto'}` as Href)} h={56} /></View>
+              <View style={{ flexDirection: 'row' }}><BarBtn title={MONEY.playReal} bg={C.brand} fg={C.onBrand} onPress={() => router.push(`/clash?mode=${result.lev > 1 ? 'perps' : 'crypto'}` as Href)} h={56} /></View>
             </View>
           </Animated.View>
         ) : (

@@ -11,6 +11,7 @@ import { finishTrade, openTrade, readDesk, type TradeView } from '@/chain/game-t
 import { errText, explorer, short, useChain, type Tx } from '@/chain/useChain';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
+import { MONEY } from '@/ui/money-copy';
 
 export type TradeState =
   | { s: 'idle' }
@@ -47,8 +48,8 @@ export function useGameTrade() {
     const set = (x: TradeState | ((y: TradeState) => TradeState)) => { if (gen.current === my) setSt(x); };
     if (!call) { set({ s: 'none', why: 'This game has no matching trade yet' }); return; }
     if (call.kind === 'none') { set({ s: 'none', why: call.why }); return; }
-    if (!env) { set({ s: 'setup', why: chain.sponsor ? 'Sign in to trade for real' : 'Relay offline · no trade sent', call }); return; }
-    if (!hasProfile) { set({ s: 'setup', why: 'Pick a name to trade for real', call }); return; }
+    if (!env) { set({ s: 'setup', why: chain.sponsor ? MONEY.signInToPlay : 'Relay offline · no trade sent', call }); return; }
+    if (!hasProfile) { set({ s: 'setup', why: MONEY.nameToPlay, call }); return; }
     if (desk === null) { set({ s: 'setup', why: "Setup required: the house desk isn't open on this network", call }); return; }
     if (!desk) { set({ s: 'setup', why: 'Reading the house desk…', call }); return; }
     const q = quote(call, Math.round(stakeUsdc * USDC), lenSecs, desk);

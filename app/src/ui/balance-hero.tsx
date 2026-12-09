@@ -14,6 +14,7 @@ import { Eye } from './icons';
 import { ART, Press, Txt } from './kit';
 import { GlideMoney } from './motion';
 import { C, FONT, fmtUsd } from './tokens';
+import { MONEY } from './money-copy';
 
 const HIDE_KEY = 'clashy:hide-balance';
 const ACT = {
@@ -94,7 +95,7 @@ export function BalanceHero(p: Props) {
           <Mix wallet={p.wallet} stash={p.stash} stocks={p.stocks} hidden={hidden} />
         ) : (
           <Text style={{ ...FONT.regular, fontSize: 14, lineHeight: 20, color: 'rgba(235,231,255,0.72)', marginTop: 14 }}>
-            Sign in, deposit USDC, and put it on the line in clashes against real players.
+            {MONEY.depositHint}
           </Text>
         )}
 
@@ -114,7 +115,7 @@ function Mix({ wallet, stash, stocks, hidden }: { wallet: number; stash: number;
   const total = wallet + stash + stocks;
   const parts = ([['Wallet', wallet, SEG.wallet], ['Stash', stash, SEG.stash], ['Stocks', stocks, SEG.stocks]] as const).filter(([, v]) => v > 0.004);
   if (total <= 0.004) {
-    return <Text style={{ ...FONT.regular, fontSize: 14, lineHeight: 20, color: 'rgba(235,231,255,0.72)', marginTop: 14 }}>Deposit USDC to start clashing for real.</Text>;
+    return <Text style={{ ...FONT.regular, fontSize: 14, lineHeight: 20, color: 'rgba(235,231,255,0.72)', marginTop: 14 }}>{MONEY.depositHint}</Text>;
   }
   return (
     <View style={{ marginTop: 16 }}>

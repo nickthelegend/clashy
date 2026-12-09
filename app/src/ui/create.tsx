@@ -20,6 +20,7 @@ import { AmountSheet } from './amount';
 import { BotPic } from './practice-kit';
 import { SearchSheet, type SearchTab } from './search-sheet';
 import { C, F, FONT, fmtUsd } from './tokens';
+import { MONEY } from './money-copy';
 
 /** A call to start on a market, optionally with the author's Practice trade on it. */
 export type CallShare = { marketId: string; trade?: TradeTag };
@@ -63,7 +64,7 @@ function SaveDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** The Arena button in the tab bar opens this: every game in one drawer, real money first, then free practice. */
+/** The Arena button in the tab bar opens this: every game in one drawer, on-chain modes first, then free practice. */
 function ArenaDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const counts = useLiveCounts();
   const c = counts.status === 'ready' ? counts.data : null;
@@ -71,7 +72,7 @@ function ArenaDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
   const art = (src: number) => <Image source={src} style={{ width: 46, height: 46 }} contentFit="contain" />;
   return (
     <Sheet open={open} onClose={onClose} title="Pick a game">
-      <SheetLabel index={0}>Real money</SheetLabel>
+      <SheetLabel index={0}>{MONEY.onchain}</SheetLabel>
       <SheetTile index={1} art={art(ART.tileDuel)} title="Clash" line="From $5 · 60 s or 1 h" accent={C.opp} meta={c?.openDuels ? `${c.openDuels} waiting` : undefined} onPress={go('/clash?mode=crypto')} />
       <SheetTile index={2} art={<View style={{ flexDirection: 'row' }}><Image source={ART.logoSOL} style={{ width: 28, height: 28 }} /><Image source={ART.logoBTC} style={{ width: 28, height: 28, marginLeft: -9 }} /></View>} title="Perps clash" line="Up to 50× · 60 s" accent="#9B6BFF" onPress={go('/clash?mode=perps')} />
       <SheetTile index={3} art={art(ART.tileRoyale)} title="Battle royale" line="$2 in · up to 16" accent="#FFC94A" meta={c?.openRoyales ? `${c.openRoyales} open` : undefined} onPress={go('/onchain-royale')} />
@@ -115,7 +116,7 @@ export function CreateProvider({ children }: { children: ReactNode }) {
     <CreateCtx.Provider value={ctx}>
       {children}
       <Sheet open={menu} onClose={() => setMenu(false)} title="Start something">
-        <SheetTile art={<Image source={ART.megaphone} style={{ width: 50, height: 50 }} contentFit="contain" />} title="What's your call?" line="Post your real position" accent={C.opp} onPress={go(() => ctx.openCall(null))} />
+        <SheetTile art={<Image source={ART.megaphone} style={{ width: 50, height: 50 }} contentFit="contain" />} title="What's your call?" line="Say why, with your position" accent={C.opp} onPress={go(() => ctx.openCall(null))} />
         <SheetTile art={<Image source={ART.tileDuel} style={{ width: 52, height: 52 }} contentFit="contain" />} title="Clash someone" line="From $5 · 60 s or 1 h" onPress={go(() => router.push('/clash' as Href))} />
         <SheetTile art={<Image source={ART.stash} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Save to your Stash" line="Set money aside" accent={C.up} onPress={go(() => setSave(true))} />
         <SheetTile art={<Image source={ART.clubhouse} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Start or join a squad" line="Chat, chest, wars" accent="#FFC94A" onPress={go(() => router.push('/squads/discover' as Href))} />

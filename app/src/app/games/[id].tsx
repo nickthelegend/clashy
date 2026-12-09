@@ -26,6 +26,7 @@ import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { PaperBadge } from '@/ui/practice-kit';
 import { C, FONT, S } from '@/ui/tokens';
+import { MONEY } from '@/ui/money-copy';
 
 
 const perpMode = REAL_MONEY || (!IS_MAINNET && process.env.EXPO_PUBLIC_CLASHY_PERP_MODE === '1');
@@ -91,7 +92,7 @@ export default function GameScreen() {
     const rid = runId.current;
     if (!rid || !def) return;
     const allowed = eligibleById[def.id] ?? [];
-    const why = !signer ? 'Sign in to trade for real' : !perpMode ? QUIZ_LABEL
+    const why = !signer ? MONEY.signInToPlay : !perpMode ? QUIZ_LABEL
       : !realBoard(def, allowed) || plan.legs.some(l => !allowed.includes(l.symbol)) ? 'No perp lineup · practice' : null;
     if (why || !signer) {
       gt.start({ kind: 'none', why: why ?? QUIZ_LABEL }, stake, 0, 0);
@@ -103,7 +104,7 @@ export default function GameScreen() {
       const min = await fetchMinStake(plan.legs.map(l => ({ symbol: l.symbol, weight: l.weight })));
       if (stake < min) {
         setVenueId(null);
-        gt.start({ kind: 'none', why: `Real money from $${min} · practice round` }, stake, 0, 0);
+        gt.start({ kind: 'none', why: `${MONEY.minOnchain(min)} · practice round` }, stake, 0, 0);
         return;
       }
       await startVenue(signer, rid, def.id, plan, stake, end, window);
@@ -191,7 +192,7 @@ export default function GameScreen() {
           <Row style={{ gap: 8 }}>
             {['opening', 'live', 'settling', 'settled'].includes(gt.st.s) || (venue && venue.id === venueId) ? (
               <View style={{ backgroundColor: 'rgba(48,209,88,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                <Txt v="small" color={C.up} style={{ fontSize: 11.5 }}>{IS_MAINNET ? 'Real USDC' : 'Devnet USDC'}</Txt>
+                <Txt v="small" color={C.up} style={{ fontSize: 11.5 }}>{REAL_MONEY ? 'Real USDC' : IS_MAINNET ? 'USDC' : 'Devnet test USDC'}</Txt>
               </View>
             ) : <PaperBadge />}
             <TourTarget id="g-rules">

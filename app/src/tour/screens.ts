@@ -1,6 +1,7 @@
 // First-visit tours of the inner screens (Nov 20): 2–4 steps each, shown once per device the first time the screen
 // opens (useScreenTour in the screen). Same step shape as the main tour, minus routes and chapters.
 import type { TourStep } from './steps';
+import { IS_MAINNET } from '@/chain/client';
 
 export const SCREEN_TOURS: Record<string, TourStep[]> = {
   clash: [
@@ -24,10 +25,10 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   wallet: [
     { target: 'wallet-balance', radius: 18, title: 'Cash, ready to fight.', body: 'Your USDC on Solana. Clashy pays every network fee.' },
     { target: 'wallet-actions', radius: 30, title: 'Load up. Cash out.', body: 'Add USDC, send it to any Solana address, or receive it.' },
-    { target: 'wallet-activity', radius: 18, title: 'Every dollar, on the record.', body: 'Your real USDC moves. Tap one to see it on the explorer.' },
+    { target: 'wallet-activity', radius: 18, title: 'Every dollar, on the record.', body: 'Every USDC move. Tap one to see it on the explorer.' },
   ],
   stash: [
-    { target: 'stash-actions', radius: 26, title: 'Stack it up.', body: 'Add from your wallet, take it out, or buy real stocks.' },
+    { target: 'stash-actions', radius: 26, title: 'Stack it up.', body: IS_MAINNET ? 'Add from your wallet, take it out, or buy stocks.' : 'Add from your wallet or take it out. Stocks come with mainnet.' },
     { target: 'stash-goal', radius: 24, title: 'Save for something real.', body: 'Set a goal and watch your Stash fill it up.' },
     { target: 'stash-autopilot', radius: 22, title: 'Saving on autopilot.', body: 'Round up payments and keep a slice of every win.' },
     { target: 'stash-limits', radius: 22, title: 'Your limits, on chain.', body: 'Cap your daily stakes or take a break. The program enforces it.' },
@@ -36,7 +37,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'port-worth', radius: 18, title: 'Everything you own, one number.', body: 'Wallet, Stash, stocks and squad chests, read live from Solana.' },
     { target: 'port-chart', radius: 22, title: 'Rewind the tape.', body: 'Pick 1H, 24H or 7D. Drag across the chart to scrub.' },
     { target: 'port-alloc', radius: 22, title: 'See where it sits.', body: 'Cash, Stash, stocks and chests, each as a share of the total.' },
-    { target: 'port-stocks', radius: 22, title: 'Real shares, real P&L.', body: 'Profit since you bought. Tap a stock for its page.',
+    { target: 'port-stocks', radius: 22, title: 'Shares and P&L.', body: 'Profit since you bought. Tap a stock for its page.',
       alts: [{ target: 'port-nostocks', title: 'Start from $1.', body: 'Buy real tokenized shares out of your Stash.' }] },
   ],
   practice: [
@@ -147,7 +148,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   ],
   post: [
     { target: 'post-author', radius: 16, title: "Who's talking.", body: 'Tap for their profile and track record.' },
-    { target: 'post-receipt', radius: 16, title: 'Calls with receipts.', body: "The author's real shares ride along, with live profit.",
+    { target: 'post-receipt', radius: 16, title: 'Calls with receipts.', body: "The author's position rides along, with live profit.",
       alts: [{ target: 'post-call', title: 'Said on the record.', body: 'Every call lives on the public board, for all to see.' }] },
     { target: 'post-actions', radius: 14, title: 'Back it or fade it.', body: 'Reply, like or share. Every like is on chain.' },
     { target: 'post-replies', radius: 14, title: 'The comeback section.', body: 'Replies, oldest first. Tap one to open its thread.',

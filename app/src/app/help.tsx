@@ -219,7 +219,8 @@ export default function Help() {
           { q: 'Can my rival see my call?', a: <A>No. Calls stay sealed until you both lock in.</A> },
           { q: 'What does the winner get?', a: <A>Both stakes minus the {rate} fee. A $10 clash pays <B color={C.up}>{fmtUsd(ten.rest)}</B>.</A> },
           { q: 'A tie?', a: <A>Both stakes back, no fee.</A> },
-          { q: 'Nobody joins?', a: <A>Cancel an unjoined clash for a full refund. After 10 idle minutes either player can end it; a no-show forfeits.</A> },
+          { q: 'Nobody joins?', a: <A>Cancel an unjoined clash for a full refund. After 10 idle minutes either player can end it; a no-show forfeits. Or send the clash link to a friend, or practise against Clashy Bot while you wait.</A> },
+          { q: 'What is a perps clash?', a: <A>The same 60 s clash with leverage, <B>up to 50×</B>. A move against you that eats your whole stake liquidates you on the spot.{REAL_MONEY ? '' : ' In the beta no venue order is sent: the Phoenix leg is simulated and the clash settles on the on-chain price.'}</A> },
         ]} />
 
       <Section id="royale" focus={focus === 'royale'} onLayout={onLayout} title="Royale" tint="#FFC94A" loop="royale" still={ART.tileRoyale}
@@ -244,12 +245,13 @@ export default function Help() {
 
       <Section id="stash" focus={focus === 'stash'} onLayout={onLayout} title="Stash" tint={C.up} loop="stash" still={ART.stash}
         lead="Savings only you can open."
-        facts={[{ text: 'Only you can open it' }, { text: 'No lockups', color: C.up }, { text: 'Real stocks via Orca', color: '#FFC94A' }]}
+        facts={[{ text: 'Only you can open it' }, { text: 'No lockups', color: C.up }, { text: REAL_MONEY ? 'Real stocks via Orca' : 'Stocks: mainnet only', color: '#FFC94A' }]}
         faqs={[
           { q: 'What is the Stash?', a: <A>A savings jar apart from your play money. Nobody else can take from it, Clashy included.</A> },
           { q: 'Round-ups?', a: <A>Pay someone and the change up to your step (say $1) is saved in the same payment.</A> },
           { q: 'Save part of my wins?', a: <A>Yes. Pick a share and it moves to your Stash when you win.</A> },
-          { q: 'Are the stocks real?', a: <A>Yes: tokenized shares bought through Orca, in your own wallet. Prices move, so they can lose value.</A> },
+          { q: 'Are the stocks real?', a: REAL_MONEY ? <A>Yes: tokenized shares bought through Orca, in your own wallet. Prices move, so they can lose value.</A>
+            : <A>On mainnet they are tokenized shares bought through Orca. Devnet has no stock pool, so the beta can't buy them.</A> },
           { q: 'Is my money locked?', a: <A>Never. Take it out any time, no fees.</A> },
         ]} />
 
@@ -315,6 +317,9 @@ export default function Help() {
         lead="Your wallet, your key. Only game rules move stakes."
         facts={[{ text: 'Your own wallet' }, { text: 'USDC only', color: '#5AC8FA' }, { text: 'Key stays yours', color: C.up }]}
         faqs={[
+          { q: 'Is this real money?', a: REAL_MONEY ? <A>Yes: USDC on Solana mainnet, in your own wallet.</A>
+            : <A><B>No.</B> The beta runs on Solana devnet with practice money and free test USDC. Neither has cash value: no deposits, withdrawals or prizes.</A> },
+          { q: 'Is this gambling? Is it legal where I live?', a: <A>The beta stakes nothing of value. Real-money play on prices counts as gambling or a binary option in many places, including the US, the EU, India and the UAE. It opens only after legal review, with a region check and an 18+ check. Don't use Clashy where the law doesn't allow it.</A> },
           { q: 'Where is my money?', a: <A>In your own Solana wallet, made at sign-in. No seed phrase, USDC only.</A> },
           { q: 'Where is my stake mid-game?', a: <A>In the program's escrow until the game settles. Beta caveat: one admin key can still upgrade the program; a multisig comes before real money.</A> },
           { q: 'Can Clashy use my key?', a: <A>No. It lives with Privy, and you can export it from Settings.</A> },
