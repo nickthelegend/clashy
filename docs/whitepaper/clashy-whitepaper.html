@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Clashy White Paper v0.2</title>
+<title>Clashy White Paper v0.3</title>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#000; --ink:#121216; --soft:#4a4a55; --mute:#8a8a96; --line:#e7e5ee; --you:#5b6cff; --opp:#f0468c; --gold:#ffc94a; --up:#1fa64a; --cream:#fff3df; --lav:#c9c2ff; }
@@ -65,18 +65,18 @@
 <section class="page cover">
   <div class="brand"><i></i>Clashy</div>
   <h1>Trading,<br>played as a <em>game</em>.</h1>
-  <p class="lede">Sixty-second PvP rounds, squads and clan wars, where every call is a real order on Solana's own markets. White paper v0.2.</p>
+  <p class="lede">Settle it in 60 seconds: PvP rounds, squads and squad wars on live Solana markets. White paper v0.3.</p>
   <img class="hero" src="img/hero-duo.webp" alt="Two clay players facing off over a rising chart">
-  <div class="meta"><span>clashy.fun · play.clashy.fun</span><span>November 30, 2026</span></div>
+  <div class="meta"><span>clashy.fun · play.clashy.fun</span><span>December 9, 2026</span></div>
 </section>
 
 <!-- 1. ABSTRACT + PROBLEM -->
 <section class="page">
   <div class="kicker">Summary</div>
   <h2><span class="n">1</span>Abstract</h2>
-  <p>Clashy turns trading into a short, social game. Two players, or two squads, are matched on the same coin. Each picks long or short, and the better return after the bell wins the pot. There are more than 150 game formats built on the same core, from one-minute knockouts to day-long Royales and clan wars.</p>
-  <p>Under the game sits real market infrastructure. Stakes are USDC held in program-owned escrow on Solana. Rounds run on MagicBlock Ephemeral Rollups for sub-second, gasless play, with verifiable randomness (VRF) for coin rolls and a trusted execution environment (TEE) for sealed picks. A venue router sends each call to the right Solana market: Phoenix perps, Jupiter spot and Jupiter Prediction, or Pacifica perps.</p>
-  <p>Clashy earns builder and referral fees on the order flow it routes, sponsorship from communities that host seasons, and later a rake on real-money duels where they are legal. It needs no balance sheet and holds no customer funds outside on-chain escrow. <b>Clashy has no token.</b></p>
+  <p>Clashy turns trading into a short, social game. Two players, or two squads, are matched on the same coin. Each picks long or short, and the better return at the bell wins the round. There are 165 game formats built on the same core, from one-minute knockouts to day-long Royales and clan wars.</p>
+  <p>Under the game sits real market infrastructure. Rounds run on MagicBlock Ephemeral Rollups for sub-second, gasless play, with verifiable randomness (VRF) for coin rolls and a trusted execution environment (TEE) for sealed picks. In a perps clash each player places their own order from their own wallet, and a venue router picks the right Solana market: Phoenix perps, Jupiter spot and Jupiter Prediction, or Pacifica perps. Clashy only scores who traded better. Stake-against-stake duels, with test USDC in program-owned escrow, run on devnet as a showcase of on-chain settlement.</p>
+  <p>The business is builder fees on the orders players place through Clashy, and sponsors who fund prize pools for squad seasons that are free to enter. No stake moves between players. Clashy needs no balance sheet and holds no customer funds. <b>Clashy has no token.</b></p>
 
   <div class="kicker" style="margin-top:8mm">Why</div>
   <h2><span class="n">2</span>The problem</h2>
@@ -88,7 +88,7 @@
   </div>
   <p>The commercial signal is clear. Trading front-ends are among the most profitable apps on Solana. Axiom passed $100M in revenue four months after launch on a 1% swap fee (The Block), and Phantom earned $20.6M from Hyperliquid builder fees (Solana Compass). Users pay for a better way to trade. None of these products offers a game loop: rivals, squads, seasons and reasons to return after a loss.</p>
   <div class="callout"><b>Clashy's thesis:</b> retail already treats memecoins and perps as a game. Build the game properly, on real markets, with fair rules anyone can verify, and let communities compete with one another.</div>
-  <div class="foot"><span>Clashy White Paper v0.2</span><span>2</span></div>
+  <div class="foot"><span>Clashy White Paper v0.3</span><span>2</span></div>
 </section>
 
 <!-- 3. PRODUCT -->
@@ -102,11 +102,11 @@
     <tr><td><b>Coin clash</b></td><td>Each player picks their own coin; the better percentage move wins.</td><td><span class="tag live">devnet</span></td></tr>
     <tr><td><b>Royale</b></td><td>Many players, one entry fee, one day; the top 20% are paid on a fixed curve. Under 5 entries, everyone is refunded.</td><td><span class="tag live">devnet</span></td></tr>
     <tr><td><b>Squads and clan wars</b></td><td>Members pool USDC in a shared chest, vote on trades weighted by deposit, and war other squads. Cash-out is pro-rata.</td><td><span class="tag live">devnet</span></td></tr>
-    <tr><td><b>150+ games</b></td><td>Short formats on live prices (call the next candle, draw the line, survive the liquidation line, meme wars), built from one reusable game kit.</td><td><span class="tag live">practice</span></td></tr>
+    <tr><td><b>165 games</b></td><td>Short formats on live prices (call the next candle, draw the line, survive the liquidation line, meme wars), built from one reusable game kit.</td><td><span class="tag live">practice</span></td></tr>
     <tr><td><b>Social</b></td><td>Chats, profiles, ranks, rematches and spectating.</td><td><span class="tag live">beta</span></td></tr>
   </table>
   <p class="small">“devnet” means the mode runs on Clashy's program on Solana devnet with test USDC today; “practice” means live prices with no money at stake. Mainnet launches later, with small caps (section 12).</p>
-  <div class="foot"><span>Clashy White Paper v0.2</span><span>3</span></div>
+  <div class="foot"><span>Clashy White Paper v0.3</span><span>3</span></div>
 </section>
 
 <!-- 4. ROUND LIFECYCLE + ARCHITECTURE -->
@@ -119,7 +119,7 @@
     <li><b>Sealed picks.</b> Long or short and leverage are locked inside MagicBlock's TEE rollup, so neither side can copy the other.</li>
     <li><b>Live.</b> The round runs on the Ephemeral Rollup with sub-second updates. Players hold USDC only; a sponsor pays every network fee.</li>
     <li><b>Route.</b> The venue router places the matching position on a real Solana market (section 5).</li>
-    <li><b>Bell and settle.</b> A Magic Action commits the result back to Solana, pays the winner, takes the rake and updates ratings. A crank and a keeper finish any round nobody else does.</li>
+    <li><b>Bell and settle.</b> A Magic Action commits the result back to Solana, pays the winner and updates ratings. A crank and a keeper finish any round nobody else does.</li>
     <li><b>Safety nets.</b> An unmatched challenge refunds in full. A round left unfinished past its grace period is voided and both stakes are refunded with no rake.</li>
   </ol>
 
@@ -127,7 +127,7 @@
   <h2><span class="n">5</span>Architecture</h2>
   <table>
     <tr><th style="width:26%">Layer</th><th>What it does</th></tr>
-    <tr><td><b>Solana program</b> (Anchor)</td><td>Escrowed duels, Royale, clan chests and wars, rake, Elo, game trades. Devnet program <span class="mono">FQKy8fTD…gwdS</span>.</td></tr>
+    <tr><td><b>Solana program</b> (Anchor)</td><td>Escrowed duels, Royale, clan chests and wars, fees, Elo, game trades. Devnet program <span class="mono">FQKy8fTD…gwdS</span>.</td></tr>
     <tr><td><b>MagicBlock Ephemeral Rollups</b></td><td>Gasless, sub-second rounds; VRF coin rolls; TEE sealed picks; cranks and Magic Actions settle back to Solana.</td></tr>
     <tr><td><b>Sponsor relay</b></td><td>Co-signs only Clashy's own instructions and pays fees and rent, so players never need SOL.</td></tr>
     <tr><td><b>Wallets and app</b></td><td>Email or Google sign-in with an embedded Solana wallet (Privy); one Expo app for web, Android and iOS.</td></tr>
@@ -142,7 +142,7 @@
     <tr><td>BTC/ETH “ends above its start”, 5 or 15 min</td><td>Jupiter Prediction Up/Down rounds</td></tr>
     <tr><td>Band and other short binaries</td><td>Replicated with a delta hedge on Phoenix</td></tr>
   </table>
-  <div class="foot"><span>Clashy White Paper v0.2</span><span>4</span></div>
+  <div class="foot"><span>Clashy White Paper v0.3</span><span>4</span></div>
 </section>
 
 <!-- 6. FAIRNESS + 7. BUSINESS (1/2) -->
@@ -156,13 +156,13 @@
         <li>Stakes sit in program-owned escrow; refunds can only go back to the payer.</li>
         <li>Coins are rolled by VRF; picks are sealed in a TEE.</li>
         <li>Every result, payout and rake is an on-chain transaction with a receipt.</li>
-        <li>Real fills: money games trade on real venues, not on a house price.</li>
+        <li>Real fills: a perps clash is your own order on a real venue.</li>
       </ul>
     </div>
     <div>
       <h3>Abuse controls (enforced before mainnet money)</h3>
       <ul>
-        <li>Self-dueling: rank points fall for repeat pairs, and wallets funded from one source are flagged. The rake makes it a losing trade.</li>
+        <li>Self-dueling: rank points fall for repeat pairs, and wallets funded from one source are flagged. Fees make it a losing trade.</li>
         <li>Practice leaderboards carry no prizes until results are checked on chain.</li>
         <li>Per-player and per-round caps on routed size, and a switch that stops all routing.</li>
       </ul>
@@ -182,7 +182,7 @@
   <p>Players sign their own orders with their own embedded wallet. They approve once at sign-in, with limits such as a per-round cap, and the app signs each round silently after that: no pop-up per round, and Clashy never holds the key.</p>
   <h3>Why builder fees</h3>
   <p>Trading front-ends are the most profitable apps on Solana: Axiom passed $100M of revenue four months after launch (The Block) and runs at about $145M a year (DeFiLlama); Phantom earned $20.6M from Hyperliquid builder fees alone (Solana Compass). None of them has a game loop, so their users stay only while they win. Clashy's rounds, rivals and squads give players a reason to return after a loss, and every knockout becomes a share card that markets itself.</p>
-  <div class="foot"><span>Clashy White Paper v0.2</span><span>5</span></div>
+  <div class="foot"><span>Clashy White Paper v0.3</span><span>5</span></div>
 </section>
 
 <!-- 7. BUSINESS (2/2): unit economics, referrals, path -->
@@ -192,8 +192,8 @@
   <table>
     <tr><th style="width:5%">#</th><th style="width:27%">Stream</th><th>How it works</th><th style="width:13%">When</th></tr>
     <tr><td>1</td><td><b>Builder fees on routed flow</b></td><td>Every call is the player's own venue order carrying Clashy's builder code: Phoenix Flight (our bps on top of its 3.5 bps taker fee, paid in the fill; proven on a mainnet fork, 9/9 transactions), Pacifica builder codes, Jupiter referral fees on swaps and prediction orders.</td><td><span class="tag next">mainnet beta</span></td></tr>
-    <tr><td>2</td><td><b>Sponsored seasons</b> (B2B)</td><td>Token communities and venues pay to host a meme war or clan season: a prize pool plus a hosting fee to Clashy. Our marketer sells it; each season is its own content.</td><td><span class="tag next">month 2</span></td></tr>
-    <tr><td>3</td><td><b>Duel and Royale rake</b></td><td>3% of each real-money pot (2% Clashy, 1% to the clan or host), region by region after legal review.</td><td><span class="tag later">after counsel</span></td></tr>
+    <tr><td>2</td><td><b>Sponsored seasons</b> (B2B)</td><td>Token communities and venues pay to host a free-to-enter meme war or squad season: a prize pool plus a hosting fee to Clashy. Our marketer sells it; each season is its own content.</td><td><span class="tag next">month 2</span></td></tr>
+    <tr><td>3</td><td><b>Escrow duels and Royales</b></td><td>A devnet showcase with test USDC. Real stakes only via a licensed entity, if counsel says yes.</td><td><span class="tag later">not planned</span></td></tr>
     <tr><td>4</td><td><b>Cosmetics and season pass</b></td><td>Clay outfits, knockout frames, stickers. Small revenue that helps retention.</td><td><span class="tag later">later</span></td></tr>
   </table>
   <p class="small">The house desk (Clashy as counterparty, hedged on a venue) remains only for calls no venue lists, such as inside-the-band binaries, under small caps. What we do not build: our own exchange, our own liquidity, custody, or a token.</p>
@@ -201,23 +201,23 @@
   <table>
     <tr><th style="width:36%">Round</th><th>Clashy earns</th><th>Clashy pays</th><th style="width:22%">Fix</th></tr>
     <tr><td>Routed 60 s round, $20 stake at 10x ($400 notional in and out)</td><td>$0.20 at 5 bps</td><td>about $0.25 today: one MagicBlock rollup session per round (0.003 SOL) plus fees</td><td>One rollup session per player per play session, not per round (planned): cents per round</td></tr>
-    <tr><td>USDC duel, $1 a side</td><td>$0.04 (2% of $2)</td><td>about $0.28 (session, VRF, fees)</td><td>Mainnet minimum of $10 a side: $0.40 earned</td></tr>
+    <tr><td>Practice clash</td><td>nothing</td><td>nothing on chain (live price feed only)</td><td>none needed: it is the free front door</td></tr>
     <tr><td>Sponsored season</td><td>the hosting fee</td><td>prizes are funded by the sponsor</td><td>none needed</td></tr>
   </table>
-  <div class="callout dark"><b>Path to $10M a year (assumptions).</b> A 60-second 10x round on a $20 stake routes $400. An engaged player who plays 20 rounds a day routes about $8,000, or $4 a day in fees at 5 bps. $10M a year is about $27,400 a day: about 7,000 such daily players, fewer once meme spot routes (about ten times richer per dollar) are counted. Seasons and rake add to this without new users. It needs day-30 retention above about 15%, seasons that bring their own players, and venues keeping builder fees open (all three venues run them today).</div>
-  <div class="foot"><span>Clashy White Paper v0.2</span><span>6</span></div>
+  <div class="callout dark"><b>Path to $10M a year (assumptions).</b> A 60-second 10x round on a $20 stake routes $400. An engaged player who plays 20 rounds a day routes about $8,000, or $4 a day in fees at 5 bps. $10M a year is about $27,400 a day: about 7,000 such daily players, fewer once meme spot routes (about ten times richer per dollar) are counted. Sponsored seasons add to this without new users. It needs day-30 retention above about 15%, seasons that bring their own players, and venues keeping builder fees open (all three venues run them today).</div>
+  <div class="foot"><span>Clashy White Paper v0.3</span><span>6</span></div>
 </section>
 
 <!-- 8. GO TO MARKET -->
 <section class="page">
   <div class="kicker">Growth</div>
   <h2><span class="n">8</span>Go-to-market</h2>
-  <p><b>Beachhead: meme-coin communities on Telegram and X.</b> They already trade as a team sport, they have admins who organise them, and they want a way to beat rival communities in public. Clashy gives them a scoreboard with real money behind it.</p>
+  <p><b>Beachhead: meme-coin communities on Telegram and X.</b> They already trade as a team sport, they have admins who organise them, and they want a way to beat rival communities in public. Clashy gives them a public scoreboard and season prizes paid by sponsors.</p>
   <h3>The growth loop</h3>
   <ol class="flow">
     <li><b>A round ends.</b> Every finished duel gets a share card at <span class="mono">clashy.fun/ko/&lt;duel&gt;</span> that unfurls on X and Telegram (live today).</li>
-    <li><b>The card carries the inviter's link.</b> A friend taps “Clash back” and is in a practice round in seconds: email sign-in, no SOL, no seed phrase.</li>
-    <li><b>The friend plays and the inviter earns</b> a share of the friend's fees, so the best players and clan admins keep recruiting.</li>
+    <li><b>The card carries the inviter's link.</b> A friend taps “Clash back” and is in a free practice round in seconds: no sign-in, no SOL, no seed phrase.</li>
+    <li><b>The friend trades and the inviter gets</b> a share of the builder fees the friend's own orders pay, so the best players and clan admins keep recruiting.</li>
     <li><b>Squads pull in squads.</b> A clan war needs a rival clan, so each community recruits its competitor.</li>
   </ol>
   <h3>Channels</h3>
@@ -230,27 +230,27 @@
     <tr><td><b>Solana Mobile</b></td><td>Seeker dApp Store release; 60-second rounds suit a phone</td><td>CEO</td></tr>
     <tr><td><b>Hackathons and accelerators</b></td><td>Solana Perps and Prediction Markets (December 2026), Solana Incubator Cohort 6, ecosystem grants</td><td>CEO</td></tr>
   </table>
-  <div class="foot"><span>Clashy White Paper v0.2</span><span>7</span></div>
+  <div class="foot"><span>Clashy White Paper v0.3</span><span>7</span></div>
 </section>
 
 <!-- 8. GO TO MARKET (2/2) -->
 <section class="page">
   <div class="kicker">Growth, continued</div>
   <h3 style="margin-top:0">Referrals: paid from fees, one level</h3>
-  <p>Every player gets an invite link (<span class="mono">clashy.fun/r/&lt;handle&gt;</span>), carried on every knockout share card. The inviter earns <b>25% of the fees their friend's play generates, for six months</b>, paid weekly in USDC; the friend gets a free practice-cup entry and a recruit cosmetic, not cash. Planned rates, adjustable before launch.</p>
+  <p>Every player gets an invite link (<span class="mono">clashy.fun/r/&lt;handle&gt;</span>), carried on every knockout share card. The inviter gets <b>25% of the builder fees their friend's play generates, for six months</b>, paid weekly in USDC; the friend gets a free practice-cup entry and a recruit cosmetic, not cash. Planned rates, adjustable before launch.</p>
   <ul>
     <li><b>Paid only from revenue.</b> A sign-up pays nothing, so fake-wallet farms earn nothing; self-referral is at most a 25% rebate on one's own fees. It can never cost more than the player brought in.</li>
     <li><b>One level only.</b> No commission on friends of friends: multi-level payouts read as a pyramid, legally and to users.</li>
-    <li><b>Clan leaders become the sales team.</b> A meme-community admin who brings 200 players earns from all of them, at no fixed cost to Clashy.</li>
-    <li><b>Plain wording.</b> “Earn a share of the fees your friends' trades pay”, never “earn money”.</li>
+    <li><b>Clan leaders become the sales team.</b> A meme-community admin who brings 200 players gets a share from all of them, at no fixed cost to Clashy.</li>
+    <li><b>Plain wording.</b> “A share of the fees your friends' trades pay”, never “earn money” or “win money”.</li>
   </ul>
   <h3>Launch stages</h3>
   <table>
     <tr><th style="width:18%">Stage</th><th>What is open</th><th style="width:24%">Gate to the next</th></tr>
-    <tr><td><b>A. Practice</b> <span class="tag live">live</span></td><td>Every game on live prices, devnet test USDC, share cards</td><td>Players return on day 2</td></tr>
+    <tr><td><b>A. Practice</b> <span class="tag live">live</span></td><td>Every game on live prices, devnet test USDC, share cards; Season 0 on practice money (January 2027)</td><td>Players return on day 2</td></tr>
     <tr><td><b>B. Invite beta</b></td><td>Mainnet, invite codes, routed perps and spot, $10 per-round cap</td><td>No incident for 14 days</td></tr>
     <tr><td><b>C. Open beta</b></td><td>Public mainnet, higher caps, first sponsored season</td><td>Independent audit, legal read</td></tr>
-    <tr><td><b>D. Real-money duels</b></td><td>USDC duels and Royales in regions that allow them, geofenced, 18+</td><td>Counsel per region</td></tr>
+    <tr><td><b>D. Escrow duels (only if counsel says yes)</b></td><td>Stake-against-stake duels through a licensed entity, region by region, geofenced, 18+</td><td>Counsel per region</td></tr>
   </table>
   <h3>What we measure</h3>
   <table>
@@ -261,7 +261,7 @@
     <tr><td>Invites per active player</td><td>The viral factor of share cards and referral links</td></tr>
     <tr><td>Players per sponsored season</td><td>Whether seasons bring their own audience</td></tr>
   </table>
-  <div class="foot"><span>Clashy White Paper v0.2</span><span>8</span></div>
+  <div class="foot"><span>Clashy White Paper v0.3</span><span>8</span></div>
 </section>
 
 <!-- 9. TOKEN, COMPLIANCE, STATUS -->
@@ -273,8 +273,8 @@
   <h2 style="margin-top:6mm"><span class="n">10</span>Compliance and responsible play</h2>
   <ul>
     <li><b>Practice first.</b> Every game can be played free on live prices.</li>
-    <li><b>Real money in stages.</b> It launches region by region, after legal review, behind a geofence and an 18+ check.</li>
-    <li><b>Limits.</b> Before real money: deposit and loss limits, cool-off periods and self-exclusion.</li>
+    <li><b>Money features in stages.</b> Perps clashes on your own wallet and sponsored seasons launch region by region, after legal review, behind a geofence and an 18+ check. No money-mode marketing aimed at India.</li>
+    <li><b>Limits.</b> Before any money feature: deposit and loss limits, cool-off periods and self-exclusion.</li>
     <li><b>Non-custodial.</b> Players' funds stay in their own wallets or in program escrow; venues handle margin and liquidation.</li>
     <li><b>Plain records.</b> Terms, privacy and responsible-play pages are linked from every screen.</li>
   </ul>
@@ -290,7 +290,7 @@
     <tr><td>Growth tools</td><td>Knockout share cards live on clashy.fun; ClashyBot and the ops watchdog built</td></tr>
     <tr><td>Users and revenue</td><td>None yet. Mainnet launches when outside funding covers the deploy and house capital.</td></tr>
   </table>
-  <div class="foot"><span>Clashy White Paper v0.2</span><span>9</span></div>
+  <div class="foot"><span>Clashy White Paper v0.3</span><span>9</span></div>
 </section>
 
 <!-- 12. ROADMAP, TEAM, RISKS -->
@@ -303,7 +303,7 @@
     <tr><td>When funded</td><td>Mainnet invite beta with $10 caps and Clashy's Phoenix builder code (the deploy is rehearsed and its keys are made; it needs about 10.4 SOL and 200 USDC)</td></tr>
     <tr><td>Weeks 2–4</td><td>Game calls become players' own venue orders by default; Pacifica and Jupiter builder and referral fees; referral links and payouts; one rollup session per play session</td></tr>
     <tr><td>Weeks 4–8</td><td>Independent audit; open beta; first two sponsored community seasons; Seeker dApp Store release</td></tr>
-    <tr><td>Weeks 8–12</td><td>Real-money duels in regions that allow them; season 1 with a venue co-sponsor; pre-seed on retention and routed volume</td></tr>
+    <tr><td>Weeks 8–12</td><td>Season 1 with a venue co-sponsor; pre-seed on retention and routed volume</td></tr>
   </table>
 
   <h2 style="margin-top:6mm"><span class="n">13</span>Team</h2>
@@ -315,14 +315,14 @@
 
   <h2 style="margin-top:6mm"><span class="n">14</span>Risks</h2>
   <ul>
-    <li><b>Regulation.</b> Real-money skill games and leveraged trading are regulated differently by region. Mitigation: practice first, legal review, geofencing.</li>
+    <li><b>Regulation.</b> Money games between players and leveraged trading are regulated differently by region. Mitigation: no stakes between players, practice first, legal review, geofence, 18+.</li>
     <li><b>Smart-contract and rollup risk.</b> Mitigation: escrow-only design, audits, caps, staged rollout.</li>
     <li><b>Venue dependency.</b> Fees and markets depend on third-party venues. Mitigation: several venues behind one router.</li>
-    <li><b>Unit economics.</b> Small rounds cost more in rollup and network fees than they earn today. Mitigation: per-session rollup accounts and a $10 duel minimum (section 7).</li>
+    <li><b>Unit economics.</b> Small rounds cost more in rollup and network fees than they earn today. Mitigation: per-session rollup accounts and sponsor-funded seasons (section 7).</li>
     <li><b>Market risk.</b> Leverage can lose a whole stake quickly. The game shows the liquidation line at all times.</li>
   </ul>
   <p class="small" style="margin-top:6mm">This document describes software under development and is for information only. It is not an offer of securities, investment advice or a solicitation. Figures marked as assumptions are not forecasts. Sources: The Block (Axiom revenue), DeFiLlama, Solana Compass (Phantom builder fees), docs.phoenix.trade, Pacifica and Jupiter developer documentation. MIT-licensed code: github.com/nickthelegend/clashy.</p>
-  <div class="foot"><span>Clashy White Paper v0.2 · clashy.fun</span><span>10</span></div>
+  <div class="foot"><span>Clashy White Paper v0.3 · clashy.fun</span><span>10</span></div>
 </section>
 
 </body>
