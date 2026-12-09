@@ -1,4 +1,81 @@
-# Clashy security audit (Nov 19, 2026)
+# Clashy security audit
+
+**No external audit yet.** Everything below is internal review: a harsh technical judge on Dec 9 (findings C-1 to L-10
+below, with working PoCs on a local validator) and the Nov 19 internal audit further down. A paid third-party audit
+covering game trades, the keeper and cranks, private picks and session keys is still required before real money.
+
+## Dec 9 re-audit (contracts judge + engineering judge)
+
+Program commit: **`0473f65`**. Every fix below has a test on the real program, on a fresh local MagicBlock stack
+(no mocks), unless it says "unit" (a Rust unit test of the same function the instruction calls).
+
+**Account layout:** additive. No existing account changed size or field order; new state lives in two new PDAs
+(`Guard` `[b"guard"]`, `VoteLock` `[b"vlock", clan, wallet]`). Instruction account lists and `push_price` /
+`push_base_price` arguments changed, so the IDL changed (the app's copy is byte-identical, `a89b6a4`).
+Upgrading the live devnet program needs: run `init_guard` right after the upgrade (every start and admin change reads
+the guard), restart the crank (it now stamps each price with a source time), and ship the app with the new IDL. Trades
+live at the moment of the upgrade have no tick scheduled: they are refunded by `void_trade` after their bell window.
+Wars declared before the upgrade have no accept-by time (`end_ts = 0`), so anyone can cancel them (the stake goes back
+to the declaring chest).
+
+| # | Sev. | Finding | Status | Proof |
+|---|---|---|---|---|
+| C-1 | **Critical** | A game trade was scored whenever someone called `check_trade` after the bell: a free look-back option against the house (PoC: a 10 s ABOVE trade checked 7 s late). | **Fixed.** `start_trade` schedules a MagicBlock crank (`tick_trade`, every 1 s, signed and paid by the keeper PDA). Only the first tick at or after the bell, within `BELL_WINDOW_SECS = 5`, scores the trade, at a price under 3 s old. After the window no price can score it: it is voided and refunded in full. `check_trade` can only knock out a perp at -100% before the bell. `void_trade` works only after the window. | `tests/trades.test.ts`: "attack (C-1): checking a trade after its bell cannot score it at a later price; the tick at the bell does", "attack (C-1): when no tick can price the bell (the feed went stale), the trade is refunded, never scored late", "a perp at -100% is knocked out by the crank before the bell"; unit: `a_trade_is_scored_at_the_bell_not_later`, `perps_are_knocked_out_on_time` |
+| H-1 | **High** | A 0.000001 USDC outsider's 7-day proposal froze every member's withdrawals (`open_votes > 0`). | **Fixed.** Voting locks only the voter's own shares until the proposal's deadline (`VoteLock`); a non-voter withdraws any time. Proposing needs 1% of the chest's shares (or the captain). The proposer or captain can cancel (`cancel_proposal`). The longest vote is 3 days (was 7). | `tests/audit.test.ts`: "the judge's PoC: a 1-unit outsider can't propose; a 1% member's proposal locks only voters; captain withdraws" |
+| H-2 | **High** | The relay paid permanent rent with no caps (PoC: 6× `create_tournament` from a fresh wallet, no profile, no USDC). | **Fixed.** `create_tournament` needs a Clashy profile (on chain). The relay caps every sponsored instruction that creates an account per player per UTC day (a test reads the program source and fails if one is missing), caps rent-making instructions, new wallets and transactions per IP, and stops paying at a daily SOL budget (`CLASHY_SPONSOR_DAILY_SOL`) or a reserve (`CLASHY_SPONSOR_RESERVE_SOL`), with an ops alert. `close_trade`, `close_war` and `close_tournament` return rent to the sponsor; the crank sweeps them. | `tests/relay.test.ts`: "six create_tournament from one fresh wallet: …the relay stops paying after 3", "every sponsored instruction that makes the sponsor pay rent has a daily cap", "caps per player, per IP and on new wallets from one IP", "the daily SOL budget stops paying when spent, and the reserve is never touched"; `tests/audit.test.ts`: "a Royale needs a Clashy profile"; `tests/trades.test.ts`: "a settled trade is closed after a day by anyone…" |
+| H-3 | **High** | One hot key was admin and upgrade authority, with unbounded mid-game powers (swap a feed, raise the rake); `initialize` could be front-run. | **Fixed in code; multisig is Nick's step.** `initialize` requires the program's upgrade authority (ProgramData) and a USDC treasury account. Feed, market, validator, treasury and VRF-off changes are queued in the `Guard` for at least 2 days (15 days to raise the rake, longer than any war) and applied by anyone after; starts are refused for any game a pending change would still reach (`ChangePending`), so a live game never sees a change. Lowering the rake or edge, VRF on and crank rotation stay immediate. The admin role moves in two steps (`transfer_admin` / `accept_admin`). Mainnet plan with exact Squads commands: [MAINNET.md](MAINNET.md#admin-keys-squads-multisig-and-timelock) (not executed). | `tests/audit.test.ts`: "initialize is only for the upgrade authority…", "pointing a live coin at another feed is queued for 2 days…", "raising the rake waits 15 days, longer than any war: a war started while it is pending ends before it lands", "the ER validator, the treasury and VRF-off are queued too…", "the admin role moves in two steps…"; `tests/clashy.test.ts` (VRF test): VRF-off is queued; unit: `pending_changes_block_only_the_games_they_reach`, `queued_changes_wait_and_replace` |
+| H-4 | **High** | The crank key could write any price. | **Fixed.** `push_price(price, source_ts)`: the source time must move forward and be under 10 s old in chain time, and the price may move at most 1% a second (10% at most). The crank cross-checks every reading against a second source (Kraken for crypto, GeckoTerminal for tokenized stocks) and doesn't push a coin whose sources differ by over 2%; disagreements show in its `/health` and the watchdog alerts. Oracle reads (MagicBlock / Pyth) require a fully verified update with confidence under 1% of price. | `tests/audit.test.ts`: "a 5% jump, a replayed or old source time and a future one are refused…", "a stranger cannot push at all"; `tests/perps.test.ts`: the staged 2.5% move is refused in one push; unit: `crank_pushes_are_bounded`, `refuses_partial_or_wide_oracle_prices` |
+| M-1 | Medium | Caller-chosen entry moment; 15 s staleness; oracle confidence ignored. | **Fixed for trades, tightened elsewhere.** Trade entry needs a price under 3 s old, published after the trade opened; rollup reads 5 s (was 15), Solana reads 15 s (was 30); oracle confidence bound. **Open:** Royale calls still close at the bell (M-M2 below). | unit: `refuses_partial_or_wide_oracle_prices`; trades suite |
+| M-2 | Medium | Prediction pricing: normal model, static admin volatility, any strike. | **Mitigated.** Volatility must be 0 (no predictions) or at least 5 bps; one trade's cover is capped at 10% of the house (`ExposureCap`). **Accepted risk:** the normal model has no tail markup; far strikes stay capped by the 10x multiplier cap and the 3% edge. The app mirrors the pricing math bit for bit, so changing it needs an app release; tracked for the external audit. | trades suite ("refused: … no fair odds …") |
+| M-3 | Medium | An unaccepted war froze withdrawals forever; a vanished captain stranded the chest. | **Fixed.** A declared war must be accepted within 24 h; after that anyone can cancel it and the stake returns. `transfer_captain`, and `claim_captain` by a member holding over half the shares. | `tests/audit.test.ts`: the rake test checks the accept-by time and that a non-captain can't cancel early; the H-1 test covers captain transfer and claim |
+| M-4 | Medium | Free self-duels drain the keeper and sponsor (ties refunded with no rake). | **Fixed.** A tie pays the rake like a win (a void still refunds in full). | code review (`settle_duel`, winner 3); `tests/perps.test.ts` asserts the tie and void payouts when a clash ends that way (the live-price runs ended in wins) |
+| M-5 | Medium | Security process gaps. | **Improved:** `SECURITY.md` (disclosure, scope, safe harbor, response times, no bounty promised), on-chain `security.txt`, this table, `chain/scripts/verify-build.sh`, the on-chain CI workflow. **Open:** external audit. | — |
+| M-6 | Medium | Relay IP limits counted the proxy, not the client. | **Fixed.** With `CLASHY_TRUST_PROXY=1` the relay uses the last `X-Forwarded-For` hop (the one Caddy appends), never the client-written first one. | `tests/relay.test.ts`: "behind the proxy the client IP is the last X-Forwarded-For hop…" |
+| L-1 | Low | Orphaned crank tasks after a game is finished by a check or void. | **Accepted.** The task fails harmlessly each tick until its iteration count runs out (at most len + 125 s); it moves no money. |
+| L-2 | Low | `vrf_pending` stuck after abort made a duel unclosable. | **Fixed.** `abort_duel` clears it. | code review |
+| L-3 | Low | A player can `commit_pick` on a private duel to force the 15-minute refund. | **Accepted.** Grief only, no money moves; both stakes are refunded. |
+| L-4 | Low | Permanent rent sinks. | **Partly fixed.** Trades, wars and Royales are now closable (rent to the sponsor); proposals, votes, positions, holdings, stashes and profiles stay, capped per player per day by the relay. |
+| L-5 | Low | Treasury not validated. | **Fixed.** `initialize` takes the treasury as a USDC token account; a new treasury is checked (key and mint) when its queued change is applied. | `tests/audit.test.ts` (treasury queued) |
+| L-6 | Low | Elo moved on voids. | **Fixed.** `update_players` skips winner 0. | code review |
+| L-7 | Low | Likes only for profile numbers under 1,024; ring buffers can be flushed. | **Accepted** for now (social only, no money). |
+| L-8 | Low | Global vault signer passed to Orca. | **Open** (Stash only; per-stash authority before mainnet). |
+| L-9 | Low | Limits skip chests and wars. | **Open.** |
+| L-10 | Low | A duel could be started on Solana after an `admin_undelegate`. | **Open** (needs an admin action to arise). |
+| Info | — | `create_request_randomness_ix_const`; f64 `isqrt`; `oracle_exponent` sign guess; CORS default. | VRF requests now use the compile-time program identity. The rest unchanged (noted). |
+| J3-M6 | Medium | No health checks or alerts: the crank was down two days unnoticed; the relay had no `/health`; `HEAD /info` was 404; the sponsor sat under its alert line. | **Fixed.** `/health` on the relay (GET and HEAD; 503 when paused), the crank (`:8789`, plus a heartbeat file) and the indexer (`:8793`); `HEAD /info`; compose healthchecks; `scripts/watchdog.ts` (compose service, or `--once` from cron) checks every service, the sponsor's and crank's SOL, feed freshness, the keeper escrow and queued admin changes, and alerts the ClashyBot ops chat (`CLASHY_TELEGRAM_TOKEN`, `CLASHY_TG_OPS_CHAT`; "Setup required" is logged when unset). | `tests/relay.test.ts`: "health: GET and HEAD /health and HEAD /info answer" |
+| J3-M9 | Medium | CI didn't cover the money paths. | **Added** `.github/workflows/onchain.yml`: clippy `-D warnings`, the relay guards, and the attack and game suites on a local MagicBlock stack built from the commit. **Not yet run on GitHub** (it runs on the next push). | — |
+
+**security.txt:** embedded with `solana-security-txt` (name, project URL, contact = GitHub private advisories, policy,
+source code, release, auditors "None (internal review, see docs/AUDIT.md)"). The source commit is published through the
+verified build rather than embedded.
+
+**Tests on the fixed program (Dec 9, fresh local MagicBlock stack: Agave 4.5 base with the program loaded as
+upgradeable, MagicBlock validator 1.1.1, VRF oracle; live Coinbase / Kraken / Jupiter / GeckoTerminal prices):**
+
+| Suite | Result |
+|---|---|
+| Program unit tests (`cargo test -p clashy --lib`) | **25/25** |
+| `cargo clippy -p clashy --lib -- -D warnings` | clean |
+| `tests/audit.test.ts` (new: H-1, H-2, H-3, H-4 attacks, initialize front-run on a fresh ledger) | **9/9** |
+| `tests/relay.test.ts` (new: SIWS, quotas, IP, budget, the 6× `create_tournament` PoC: `422 422 422 429 429 429`) | **9/9** |
+| `tests/trades.test.ts` (C-1 attacks: 25 late `check_trade` calls, trade scored 0 s after the bell; stale bell voided 6 s after it and refunded) | **10/10** |
+| `tests/perps.test.ts` (staged 2.5% push refused; stepped liquidation) | **3/3** |
+| `tests/clashy.test.ts` (duel, challenge board, VRF with VRF-off queued, squad chest and war, Royale) | **5/5** |
+| `tests/magicblock.test.ts` (cranks, keeper, Magic Actions) | **4/4** |
+| `tests/sponsor.test.ts` | **5/5** |
+| `tests/void.test.ts` | **1/1** |
+
+The Royale test passed 5/5 on the second run after a test fix (a VRF roll of coin 0 read as "not yet"); every other
+suite passed on the first full run. Tests commits: `2f83eca`, `bfd3771`, `7b5c2b6`. Relay `0160e1f`, monitoring `4a62e46`, scripts
+`07aea77`, CI `6622840`, policy and verify script `945ed89`.
+
+**Verifiable build:** `chain/scripts/verify-build.sh` is written but **not run yet** (solana-verify isn't installed
+here and its Docker image wasn't pulled: the Mac's boot disk has about 7 GB free). Exact commands for the OtterSec
+registry after a deploy are in the script and in [MAINNET.md](MAINNET.md#admin-keys-squads-multisig-and-timelock).
+
+---
+
+# Nov 19 internal audit
 
 **Status:** pre-mainnet internal audit. **Not a substitute for a paid third-party audit before real money.**
 
