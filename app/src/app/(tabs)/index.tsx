@@ -184,7 +184,7 @@ export default function HomeScreen() {
           <Pressable onPress={() => router.push('/clash' as Href)} accessibilityRole="button" accessibilityLabel="Clash. Find a rival" style={{ padding: 18, paddingBottom: 0 }}>
             <Txt v="small" style={{ ...FONT.bold, letterSpacing: 0.6 }}>{rec && rec.wins + rec.losses > 0 ? `${rec.wins}W · ${rec.losses}L${rec.streak >= 2 ? ` · ${rec.streak} in a row` : ''} · ${rankFor(rec.rp).label}` : '1 V 1 · 60 SECONDS'}</Txt>
             <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: '#fff', marginTop: 4, lineHeight: 56 }}>Clash</Text>
-            <Txt v="small" color="#C9C3D6" style={{ marginTop: 2, lineHeight: 18, maxWidth: 220 }}>Call it higher or lower. Best call takes the pot.</Txt>
+            <Txt v="small" color="#C9C3D6" style={{ marginTop: 2, lineHeight: 18, maxWidth: 220 }}>Call it higher or lower. Settle it in 60 seconds.</Txt>
           </Pressable>
           <View style={{ flexDirection: 'row', gap: 8, margin: 14, marginTop: 14 }}>
             <Pressable onPress={() => router.push('/clash' as Href)} accessibilityRole="button"
@@ -192,8 +192,8 @@ export default function HomeScreen() {
               <Text style={{ ...FONT.semi, fontSize: 17, letterSpacing: -0.3, color: '#fff' }}>Find a rival</Text>
             </Pressable>
             <Pressable onPress={() => router.push('/practice/clash' as Href)} accessibilityRole="button"
-              style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-              <Text style={{ ...FONT.semi, fontSize: 17, letterSpacing: -0.3, color: '#fff' }}>vs Clashy Bot · free</Text>
+              style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 16, letterSpacing: -0.3, color: '#fff' }}>vs Clashy Bot · free</Text>
             </Pressable>
           </View>
         </View>
