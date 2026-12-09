@@ -269,6 +269,66 @@ export type Clashy = {
       "args": []
     },
     {
+      "name": "acceptAdmin",
+      "docs": [
+        "Step 2 of 2: the named key signs to take the admin role."
+      ],
+      "discriminator": [
+        112,
+        42,
+        45,
+        90,
+        116,
+        181,
+        13,
+        170
+      ],
+      "accounts": [
+        {
+          "name": "newAdmin",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "acceptWar",
       "discriminator": [
         135,
@@ -332,6 +392,26 @@ export type Clashy = {
               {
                 "kind": "account",
                 "path": "captain"
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "docs": [
+            "Pending admin changes (a rake rise can't land inside a war)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
               }
             ]
           }
@@ -495,6 +575,90 @@ export type Clashy = {
       "args": []
     },
     {
+      "name": "applyChange",
+      "docs": [
+        "Anyone, once a queued change's timelock is over: applies it. `desk` is needed for desk changes and `treasury`",
+        "(the new treasury's USDC account) for a treasury change."
+      ],
+      "discriminator": [
+        248,
+        177,
+        9,
+        41,
+        50,
+        98,
+        255,
+        50
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
+          "type": "u8"
+        }
+      ]
+    },
+    {
       "name": "callRound",
       "docs": [
         "ER, player: calls up (1) or down (2) for the current round. Can be changed until the bell."
@@ -606,6 +770,74 @@ export type Clashy = {
       "args": [
         {
           "name": "dir",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "cancelChange",
+      "docs": [
+        "Admin: drops a queued change before it applies."
+      ],
+      "discriminator": [
+        100,
+        30,
+        4,
+        148,
+        3,
+        244,
+        243,
+        168
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
           "type": "u8"
         }
       ]
@@ -724,6 +956,40 @@ export type Clashy = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancelProposal",
+      "docs": [
+        "The proposer or the captain withdraws an open proposal (audit H-1)."
+      ],
+      "discriminator": [
+        106,
+        74,
+        128,
+        146,
+        19,
+        65,
+        39,
+        23
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "docs": [
+            "The proposer or the captain."
+          ],
+          "signer": true
+        },
+        {
+          "name": "clan",
+          "writable": true
+        },
+        {
+          "name": "proposal",
+          "writable": true
         }
       ],
       "args": []
@@ -999,7 +1265,8 @@ export type Clashy = {
     {
       "name": "cancelWar",
       "docs": [
-        "The declaring captain withdraws an unaccepted war; the stake goes back to the chest."
+        "The declaring captain withdraws an unaccepted war, or anyone once its accept-by time has passed (audit M-3); the",
+        "stake goes back to the chest."
       ],
       "discriminator": [
         187,
@@ -1014,6 +1281,9 @@ export type Clashy = {
       "accounts": [
         {
           "name": "captain",
+          "docs": [
+            "Clan A's captain, or anyone once the war's accept-by time has passed."
+          ],
           "signer": true
         },
         {
@@ -1225,8 +1495,9 @@ export type Clashy = {
     {
       "name": "checkTrade",
       "docs": [
-        "Rollup, anyone (the player's app at the bell, or the crank): scores the trade at the live price. At the bell, or",
-        "when a perp is knocked out, the trade is committed, goes home and is settled by a Magic Action."
+        "Rollup, anyone: knocks out a perp whose live price is at -100%. It never scores a trade at the bell: that is the",
+        "crank's tick, at the bell (audit C-1). Before or after the bell with no knockout it does nothing, so the app can",
+        "keep calling it while it waits."
       ],
       "discriminator": [
         25,
@@ -1321,6 +1592,63 @@ export type Clashy = {
           "name": "magicContext",
           "writable": true,
           "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "claimCaptain",
+      "docs": [
+        "A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad)."
+      ],
+      "discriminator": [
+        126,
+        244,
+        186,
+        140,
+        103,
+        18,
+        119,
+        151
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "clan",
+          "writable": true
+        },
+        {
+          "name": "newCaptain",
+          "docs": [
+            "The new captain's membership in this squad."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "new_captain.wallet",
+                "account": "member"
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -1492,6 +1820,165 @@ export type Clashy = {
             "The clan's war, needed when someone other than the captain closes."
           ],
           "optional": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeTournament",
+      "docs": [
+        "Anyone (the crank sweeps them): closes a settled or cancelled Royale DUEL_KEEP_SECS after it was created or last",
+        "played; its rent goes back to whoever paid it (audit H-2 / L-4)."
+      ],
+      "discriminator": [
+        14,
+        80,
+        54,
+        9,
+        221,
+        239,
+        201,
+        35
+      ],
+      "accounts": [
+        {
+          "name": "tournament",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  111,
+                  117,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "tournament.creator",
+                "account": "tournament"
+              },
+              {
+                "kind": "account",
+                "path": "tournament.nonce",
+                "account": "tournament"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeTrade",
+      "docs": [
+        "Solana, anyone (the crank sweeps them): closes a settled or cancelled trade TRADE_KEEP_SECS after it ended; its",
+        "rent goes back to whoever paid it (audit H-2 / L-4)."
+      ],
+      "discriminator": [
+        161,
+        199,
+        69,
+        82,
+        9,
+        63,
+        203,
+        42
+      ],
+      "accounts": [
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "gameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "gameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeWar",
+      "docs": [
+        "Anyone (the crank sweeps them): closes a settled or cancelled war DUEL_KEEP_SECS after it ended; its rent goes back",
+        "to whoever paid it (audit H-2 / L-4)."
+      ],
+      "discriminator": [
+        239,
+        154,
+        200,
+        93,
+        31,
+        72,
+        102,
+        63
+      ],
+      "accounts": [
+        {
+          "name": "war",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
         }
       ],
       "args": []
@@ -1973,6 +2460,32 @@ export type Clashy = {
                   105,
                   103
                 ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "profile",
+          "docs": [
+            "Audit H-2: only a player with a profile can open a Royale lobby (the sponsor pays its rent)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
               }
             ]
           }
@@ -4371,6 +4884,31 @@ export type Clashy = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "voteLock",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -4714,6 +5252,78 @@ export type Clashy = {
       ]
     },
     {
+      "name": "initGuard",
+      "docs": [
+        "Admin: creates the guard (the timelock queue). `delay` is at least MIN_TIMELOCK_SECS."
+      ],
+      "discriminator": [
+        80,
+        108,
+        68,
+        230,
+        253,
+        134,
+        39,
+        155
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "delay",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "initKeeper",
       "docs": [
         "Solana, admin: creates the keeper and funds it with `lamports` for Magic Action fees on the rollup."
@@ -4840,6 +5450,10 @@ export type Clashy = {
     },
     {
       "name": "initialize",
+      "docs": [
+        "Only the program's upgrade authority can initialize (audit H-3: a watcher can't front-run the deploy and own the",
+        "config). It may name a different admin later with transfer_admin. The treasury must be a USDC account (audit L-5)."
+      ],
       "discriminator": [
         175,
         175,
@@ -4895,6 +5509,100 @@ export type Clashy = {
                 ]
               }
             ]
+          }
+        },
+        {
+          "name": "treasuryAccount",
+          "docs": [
+            "The treasury's USDC account (audit L-5: a wrong treasury would brick every settlement)."
+          ]
+        },
+        {
+          "name": "program",
+          "docs": [
+            "Audit H-3: initialize is gated on the upgrade authority, read from the program's ProgramData."
+          ],
+          "address": "FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS"
+        },
+        {
+          "name": "programData",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  213,
+                  253,
+                  108,
+                  43,
+                  15,
+                  63,
+                  226,
+                  137,
+                  8,
+                  37,
+                  73,
+                  9,
+                  225,
+                  160,
+                  13,
+                  102,
+                  203,
+                  201,
+                  247,
+                  230,
+                  228,
+                  244,
+                  61,
+                  118,
+                  101,
+                  154,
+                  89,
+                  169,
+                  166,
+                  46,
+                  47,
+                  233
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
           }
         },
         {
@@ -6780,7 +7488,7 @@ export type Clashy = {
     {
       "name": "pushBasePrice",
       "docs": [
-        "Crank-only, on Solana."
+        "Crank-only, on Solana. Bounded like push_price."
       ],
       "discriminator": [
         123,
@@ -6824,13 +7532,19 @@ export type Clashy = {
         {
           "name": "price",
           "type": "u64"
+        },
+        {
+          "name": "sourceTs",
+          "type": "i64"
         }
       ]
     },
     {
       "name": "pushPrice",
       "docs": [
-        "Crank-only. Works on Solana and inside the ER (where the feed is delegated)."
+        "Crank-only. Works on Solana and inside the ER (where the feed is delegated). `source_ts` is when the crank read",
+        "the price from its sources (in chain time); it must move forward and be recent, and the price may move at most",
+        "MAX_PUSH_MOVE_BPS_PER_SEC a second (audit H-4). `updated_at` is that source time, so staleness is the source's."
       ],
       "discriminator": [
         113,
@@ -6874,6 +7588,10 @@ export type Clashy = {
         {
           "name": "price",
           "type": "u64"
+        },
+        {
+          "name": "sourceTs",
+          "type": "i64"
         }
       ]
     },
@@ -7444,7 +8162,9 @@ export type Clashy = {
     {
       "name": "setCoin",
       "docs": [
-        "Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account)."
+        "Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account). A new coin (or a",
+        "new symbol on the same feed) applies now; pointing an existing coin at another feed waits out the timelock, so a",
+        "feed can't be swapped under a live game (audit H-3)."
       ],
       "discriminator": [
         168,
@@ -7482,6 +8202,24 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -7507,7 +8245,8 @@ export type Clashy = {
     {
       "name": "setDesk",
       "docs": [
-        "Admin: the edge and the payout cap."
+        "Admin: the edge and the payout cap. The cap only prices new predictions and a lower edge only helps players, so",
+        "both apply now; a higher edge (taken from live perps at the bell) waits out the timelock (audit H-3)."
       ],
       "discriminator": [
         208,
@@ -7561,6 +8300,24 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -7577,7 +8334,8 @@ export type Clashy = {
     {
       "name": "setErValidator",
       "docs": [
-        "Pins the rollup validator duels and tournaments are delegated to."
+        "Pins the rollup validator new delegations go to. The first one applies now; changing it waits out the timelock",
+        "(a rogue validator could commit any state for the games delegated to it, audit H-3)."
       ],
       "discriminator": [
         205,
@@ -7611,6 +8369,24 @@ export type Clashy = {
                   102,
                   105,
                   103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
                 ]
               }
             ]
@@ -7745,7 +8521,9 @@ export type Clashy = {
       "name": "setMarket",
       "docs": [
         "Admin: sets market `index` (an existing one, or the next new one): its price account and its 60-second",
-        "volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on)."
+        "volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on; otherwise at least",
+        "MIN_VOL_BPS). A new market or a new volatility applies now (a trade's odds are fixed when it opens); pointing an",
+        "existing market at another price account waits out the timelock, so no live trade's feed can be swapped."
       ],
       "discriminator": [
         24,
@@ -7799,6 +8577,24 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -7813,6 +8609,74 @@ export type Clashy = {
         {
           "name": "volBps",
           "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "setTimelock",
+      "docs": [
+        "Admin: a longer timelock takes effect now; a shorter one waits out the current timelock."
+      ],
+      "discriminator": [
+        131,
+        159,
+        222,
+        21,
+        225,
+        226,
+        54,
+        214
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "delay",
+          "type": "i64"
         }
       ]
     },
@@ -8541,6 +9405,23 @@ export type Clashy = {
         },
         {
           "name": "price"
+        },
+        {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -8609,6 +9490,23 @@ export type Clashy = {
                   112,
                   101,
                   114
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
                 ]
               }
             ]
@@ -8746,6 +9644,23 @@ export type Clashy = {
           }
         },
         {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
           "name": "permissionA",
           "writable": true
         },
@@ -8867,6 +9782,23 @@ export type Clashy = {
         },
         {
           "name": "price"
+        },
+        {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -8940,6 +9872,23 @@ export type Clashy = {
           }
         },
         {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
           "name": "magicContext",
           "writable": true,
           "address": "MagicContext1111111111111111111111111111111"
@@ -8954,8 +9903,10 @@ export type Clashy = {
     {
       "name": "startTrade",
       "docs": [
-        "Rollup, anyone: sets the entry price from MagicBlock's live oracle and starts the clock. A prediction's strikes",
-        "are fixed here, relative to that entry."
+        "Rollup, anyone: sets the entry price from the market's live price and starts the clock. A prediction's strikes",
+        "are fixed here, relative to that entry. It also schedules a MagicBlock crank that runs tick_trade every second",
+        "(audit C-1): ticks enforce knockouts on time and score the trade at the bell, so nobody chooses the exit moment.",
+        "The entry price must be at most MAX_TRADE_PRICE_AGE old and published after the trade opened (audit M-1)."
       ],
       "discriminator": [
         70,
@@ -9040,6 +9991,127 @@ export type Clashy = {
         },
         {
           "name": "price"
+        },
+        {
+          "name": "guard",
+          "docs": [
+            "Pending admin changes (a trade can't start if one would reach it before it ends)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "keeper",
+          "docs": [
+            "The keeper schedules and pays the trade's crank (it is delegated to the rollup)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  101,
+                  101,
+                  112,
+                  101,
+                  114
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "magicFeeVault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  103,
+                  105,
+                  99,
+                  45,
+                  102,
+                  101,
+                  101,
+                  45,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.er_validator",
+                "account": "config"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                181,
+                183,
+                0,
+                225,
+                242,
+                87,
+                58,
+                192,
+                204,
+                6,
+                34,
+                1,
+                52,
+                74,
+                207,
+                151,
+                184,
+                53,
+                6,
+                235,
+                140,
+                229,
+                25,
+                152,
+                204,
+                98,
+                126,
+                24,
+                147,
+                128,
+                167,
+                62
+              ]
+            }
+          }
+        },
+        {
+          "name": "magicContext",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        },
+        {
+          "name": "magicProgram",
+          "address": "Magic11111111111111111111111111111111111111"
         }
       ],
       "args": []
@@ -10072,6 +11144,126 @@ export type Clashy = {
       "args": []
     },
     {
+      "name": "tickTrade",
+      "docs": [
+        "Rollup, run every second by the MagicBlock crank start_trade scheduled (anyone may call it, but it reads the price",
+        "at the moment it runs and acts only as trade_tick_outcome says): a knockout, the bell, or a void when no tick",
+        "could price the bell within BELL_WINDOW_SECS. A finished trade goes home signed by the keeper with the settle",
+        "Magic Action."
+      ],
+      "discriminator": [
+        191,
+        151,
+        132,
+        65,
+        29,
+        222,
+        45,
+        227
+      ],
+      "accounts": [
+        {
+          "name": "keeper",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  101,
+                  101,
+                  112,
+                  101,
+                  114
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "gameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "gameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "price"
+        },
+        {
+          "name": "magicFeeVault",
+          "writable": true
+        },
+        {
+          "name": "magicProgram",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magicContext",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "tournamentCoinCallback",
       "discriminator": [
         234,
@@ -10151,7 +11343,136 @@ export type Clashy = {
       ]
     },
     {
+      "name": "transferAdmin",
+      "docs": [
+        "Admin, step 1 of 2: names the next admin (for example a Squads multisig vault). Default clears it."
+      ],
+      "discriminator": [
+        42,
+        242,
+        66,
+        106,
+        228,
+        10,
+        111,
+        156
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "newAdmin",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "transferCaptain",
+      "docs": [
+        "The captain hands the role to another member (audit M-3: a captain could never leave or hand over)."
+      ],
+      "discriminator": [
+        129,
+        224,
+        189,
+        141,
+        126,
+        125,
+        225,
+        34
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "clan",
+          "writable": true
+        },
+        {
+          "name": "newCaptain",
+          "docs": [
+            "The new captain's membership in this squad."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "new_captain.wallet",
+                "account": "member"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "updateConfig",
+      "docs": [
+        "The crank key rotates now (a leaked crank key must be replaceable at once). Lowering the rake and turning VRF on",
+        "apply now; raising the rake (RAKE_TIMELOCK_SECS), a new treasury and turning VRF off wait out the timelock."
+      ],
       "discriminator": [
         29,
         158,
@@ -10184,6 +11505,24 @@ export type Clashy = {
                   102,
                   105,
                   103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
                 ]
               }
             ]
@@ -10454,7 +11793,8 @@ export type Clashy = {
     {
       "name": "vote",
       "docs": [
-        "Votes are weighted by the member's chest shares; one vote per member per proposal."
+        "Votes are weighted by the member's chest shares; one vote per member per proposal. Voting locks the voter's own",
+        "shares until the proposal's deadline (no vote can be cast after it), so one deposit can't vote twice."
       ],
       "discriminator": [
         227,
@@ -10538,6 +11878,32 @@ export type Clashy = {
           }
         },
         {
+          "name": "voteLock",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
+        },
+        {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
         }
@@ -10553,7 +11919,8 @@ export type Clashy = {
       "name": "withdrawChest",
       "docs": [
         "Redeems `shares` of your chest shares for their pro-rata part of the chest, so war wins and",
-        "losses are shared by every member whatever order they leave in. Blocked while at war."
+        "losses are shared by every member whatever order they leave in. Blocked while at war, and for a member whose own",
+        "vote is still open (audit H-1: an open proposal no longer freezes anyone else's withdrawals)."
       ],
       "discriminator": [
         213,
@@ -10664,6 +12031,31 @@ export type Clashy = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "voteLock",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -10888,6 +12280,19 @@ export type Clashy = {
       ]
     },
     {
+      "name": "guard",
+      "discriminator": [
+        54,
+        187,
+        84,
+        137,
+        192,
+        15,
+        74,
+        248
+      ]
+    },
+    {
       "name": "handle",
       "discriminator": [
         150,
@@ -11070,6 +12475,19 @@ export type Clashy = {
       ]
     },
     {
+      "name": "voteLock",
+      "discriminator": [
+        83,
+        95,
+        46,
+        43,
+        238,
+        13,
+        207,
+        97
+      ]
+    },
+    {
       "name": "war",
       "discriminator": [
         54,
@@ -11084,6 +12502,58 @@ export type Clashy = {
     }
   ],
   "events": [
+    {
+      "name": "adminChanged",
+      "discriminator": [
+        232,
+        34,
+        31,
+        226,
+        62,
+        18,
+        19,
+        114
+      ]
+    },
+    {
+      "name": "changeApplied",
+      "discriminator": [
+        226,
+        1,
+        224,
+        100,
+        192,
+        110,
+        58,
+        24
+      ]
+    },
+    {
+      "name": "changeCancelled",
+      "discriminator": [
+        139,
+        179,
+        97,
+        81,
+        214,
+        21,
+        119,
+        93
+      ]
+    },
+    {
+      "name": "changeQueued",
+      "discriminator": [
+        232,
+        143,
+        80,
+        230,
+        125,
+        117,
+        169,
+        213
+      ]
+    },
     {
       "name": "duelFinished",
       "discriminator": [
@@ -11558,9 +13028,130 @@ export type Clashy = {
       "code": 6078,
       "name": "noVol",
       "msg": "Predictions aren't open on that coin"
+    },
+    {
+      "code": 6079,
+      "name": "notUpgradeAuthority",
+      "msg": "Only the program's upgrade authority can initialize it"
+    },
+    {
+      "code": 6080,
+      "name": "timelocked",
+      "msg": "That admin change is still in its timelock"
+    },
+    {
+      "code": 6081,
+      "name": "queueFull",
+      "msg": "The timelock queue is full; apply or cancel a pending change first"
+    },
+    {
+      "code": 6082,
+      "name": "noChange",
+      "msg": "No pending change in that slot"
+    },
+    {
+      "code": 6083,
+      "name": "changePending",
+      "msg": "An admin change to this game's price feed or rake takes effect before the game could end; start it after the change"
+    },
+    {
+      "code": 6084,
+      "name": "delayTooShort",
+      "msg": "The timelock must be at least two days"
+    },
+    {
+      "code": 6085,
+      "name": "badTreasury",
+      "msg": "The treasury must be a USDC token account"
+    },
+    {
+      "code": 6086,
+      "name": "staleSource",
+      "msg": "The price source time must move forward and be recent"
+    },
+    {
+      "code": 6087,
+      "name": "priceJump",
+      "msg": "The price moved more than the crank may move it in one update"
+    },
+    {
+      "code": 6088,
+      "name": "priceUncertain",
+      "msg": "The oracle price is not fully verified or its confidence band is too wide"
+    },
+    {
+      "code": 6089,
+      "name": "sharesLocked",
+      "msg": "Your shares are locked by a vote that is still open; release the vote once its proposal closes"
+    },
+    {
+      "code": 6090,
+      "name": "stakeTooSmall",
+      "msg": "Proposing needs at least 1% of the chest's shares (or the captain)"
+    },
+    {
+      "code": 6091,
+      "name": "notProposer",
+      "msg": "Only the proposer or the captain can cancel a proposal"
+    },
+    {
+      "code": 6092,
+      "name": "proposalOpen",
+      "msg": "That proposal is still open"
+    },
+    {
+      "code": 6093,
+      "name": "voteReleased",
+      "msg": "That vote is already released"
+    },
+    {
+      "code": 6094,
+      "name": "notSquadMember",
+      "msg": "Only that member can claim the captaincy for themselves"
+    },
+    {
+      "code": 6095,
+      "name": "noMajority",
+      "msg": "Only a member holding over half of the chest's shares can claim the captaincy"
+    },
+    {
+      "code": 6096,
+      "name": "notPendingAdmin",
+      "msg": "Only the pending admin can accept the admin role"
+    },
+    {
+      "code": 6097,
+      "name": "volTooLow",
+      "msg": "A volatility of 0 (off) or at least the floor is required"
+    },
+    {
+      "code": 6098,
+      "name": "exposureCap",
+      "msg": "This trade's maximum win is too large a share of the house vault"
+    },
+    {
+      "code": 6099,
+      "name": "noProfile",
+      "msg": "A creator needs a Clashy profile to open a Royale"
     }
   ],
   "types": [
+    {
+      "name": "adminChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "old",
+            "type": "pubkey"
+          },
+          {
+            "name": "new",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
     {
       "name": "board",
       "docs": [
@@ -11606,6 +13197,129 @@ export type Clashy = {
                 24
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "change",
+      "docs": [
+        "A queued admin change. It can be applied by anyone once `eta` has passed, or cancelled by the admin before that."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "symbol",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "queuedAt",
+            "type": "i64"
+          },
+          {
+            "name": "eta",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "changeApplied",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "changeCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "changeQueued",
+      "docs": [
+        "Audit H-3: every admin change that could touch a game is announced, then waits out the timelock."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "eta",
+            "type": "i64"
           }
         ]
       }
@@ -12457,6 +14171,53 @@ export type Clashy = {
           {
             "name": "rentPayer",
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "guard",
+      "docs": [
+        "The admin guard (seeds [GUARD_SEED]): the timelock queue and the two-step admin handover. A separate account so the",
+        "live Config keeps its layout."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "delay",
+            "docs": [
+              "Seconds a queued change waits (at least MIN_TIMELOCK_SECS; raising the rake waits RAKE_TIMELOCK_SECS)."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "pendingAdmin",
+            "docs": [
+              "Set by the admin, accepted by that key (for example a Squads multisig vault)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "changes",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "change"
+                  }
+                },
+                8
+              ]
+            }
+          },
+          {
+            "name": "seq",
+            "type": "u64"
           }
         ]
       }
@@ -13355,6 +15116,42 @@ export type Clashy = {
           {
             "name": "bump",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "voteLock",
+      "docs": [
+        "A member's vote lock in one squad (seeds [VOTE_LOCK_SEED, clan, wallet]). Until `locked_until` that member's own",
+        "shares can't be withdrawn (so one deposit can't vote twice); nobody else's are affected (audit H-1)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "clan",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "lockedUntil",
+            "docs": [
+              "The latest voting deadline among this member's votes. Votes can't be cast after a deadline, so once it has passed",
+              "the member's shares can't be counted twice and are free to withdraw."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "type": "pubkey"
           }
         ]
       }
