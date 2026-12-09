@@ -16,8 +16,12 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$HERE"
-BASE_PORT=8999
-ER_PORT=7799
+# Ports can be moved so a rehearsal stack runs beside another session's (defaults: the ones the tests assume).
+BASE_PORT=${CLASHY_BASE_PORT:-8999}
+ER_PORT=${CLASHY_ER_PORT:-7799}
+FAUCET_PORT=${CLASHY_FAUCET_PORT:-9898}
+GOSSIP_PORT=${CLASHY_GOSSIP_PORT:-18000}
+DYNAMIC_PORTS=${CLASHY_DYNAMIC_PORTS:-18001-18060}
 HOST=${CLASHY_BIND:-127.0.0.1}
 DIR="$HERE/.localnet"
 # Independent proof runs can share the binaries and genesis inputs while keeping their own ledgers and logs.
@@ -72,7 +76,9 @@ VRF_QUEUE_OVERRIDE="$DIR/vrf/GKE6d7iv8kCBrsxr78W3xVdjGLLLJnxsGiuzrsZCGEvb.json"
 # upgrade authority (audit H-3), exactly as on devnet and mainnet.
 if [ "${CLASHY_LOCALNET_PRELOAD_PROGRAM:-}" = "1" ]; then
   PROGRAM_ID=$(node -p 'require("../app/src/chain/idl.json").address')
-  EXTRA+=(--upgradeable-program "$PROGRAM_ID" "$HERE/target/deploy/clashy.so" "$(solana-keygen pubkey .keys/local-authority.json)")
+  # CLASHY_LOCALNET_PROGRAM_SO: start from other program bytes, e.g. the program dumped from devnet, to rehearse an upgrade.
+  PROGRAM_SO=${CLASHY_LOCALNET_PROGRAM_SO:-$HERE/target/deploy/clashy.so}
+  EXTRA+=(--upgradeable-program "$PROGRAM_ID" "$PROGRAM_SO" "$(solana-keygen pubkey .keys/local-authority.json)")
 fi
 # The sponsor pays every fee and rent so players only ever hold USDC. Made once, never printed.
 SPONSOR=.keys/local-sponsor.json
@@ -81,6 +87,9 @@ SPONSOR=.keys/local-sponsor.json
 # MagicBlock's validator 1.1.1 (the version mainnet and the devnet TEE run) is built on Solana 4.0, and its committor's
 # transactions don't deserialize on an Agave 3.x base. Devnet runs Agave 4.5, so the local base uses an Agave 4.0
 # test validator when one is unpacked under .localnet/agave-*/ (the global CLI that builds the program stays as it is).
+# CLASHY_MB_BIN: a directory holding another MagicBlock release's ephemeral-validator, mb-test-validator and vrf-oracle
+# (e.g. node_modules/.bin of @magicblock-labs/ephemeral-validator@2.1.1, the version devnet's rollups run).
+[ -n "${CLASHY_MB_BIN:-}" ] && export PATH="$CLASHY_MB_BIN:$PATH" && echo "rollup: $(ephemeral-validator --version)"
 AGAVE_BIN=${CLASHY_AGAVE_BIN:-$(ls -d "$DIR"/agave-*/solana-release/bin 2>/dev/null | tail -1)}
 if [ -n "$AGAVE_BIN" ]; then
   export PATH="$AGAVE_BIN:$PATH"; echo "base layer: $(solana-test-validator --version)"
@@ -91,7 +100,7 @@ fi
 
 if up "$BASE_PORT"; then echo "base already up on :$BASE_PORT"; else
   echo "starting base on :$BASE_PORT"
-  mb-test-validator --rpc-port "$BASE_PORT" --ledger "$RUN_DIR/ledger" --faucet-port 9898 --gossip-port 18000 --dynamic-port-range 18001-18060 \
+  mb-test-validator --rpc-port "$BASE_PORT" --ledger "$RUN_DIR/ledger" --faucet-port "$FAUCET_PORT" --gossip-port "$GOSSIP_PORT" --dynamic-port-range "$DYNAMIC_PORTS" \
     --limit-ledger-size "${CLASHY_LOCALNET_LEDGER_SHREDS:-5000000}" ${EXTRA[@]+"${EXTRA[@]}"} >"$RUN_DIR/base.log" 2>&1 &
   wait_rpc "$BASE_PORT" base
 fi
@@ -116,7 +125,11 @@ fi
 
 if up "$ER_PORT"; then echo "rollup already up on :$ER_PORT"; else
   echo "starting rollup on :$ER_PORT"
-  RUST_LOG=${CLASHY_ER_LOG:-info,magicblock_task_scheduler=debug} ephemeral-validator --no-tui --storage "$RUN_DIR/er" --listen "$HOST:$ER_PORT" \
+  ER_ARGS=(--no-tui --storage "$RUN_DIR/er")
+  # Validator 2.x takes a TOML config instead of --no-tui/--storage (scripts/rehearse-v3-upgrade.sh writes one with
+  # this run's storage and metrics address).
+  [ -n "${CLASHY_ER_CONFIG:-}" ] && ER_ARGS=("$CLASHY_ER_CONFIG")
+  RUST_LOG=${CLASHY_ER_LOG:-info,magicblock_task_scheduler=debug} ephemeral-validator "${ER_ARGS[@]}" --listen "$HOST:$ER_PORT" \
     --remotes "http://$HOST:$BASE_PORT" --remotes "ws://$HOST:$((BASE_PORT + 1))" >"$RUN_DIR/er.log" 2>&1 &
   wait_rpc "$ER_PORT" rollup
 fi
