@@ -8,9 +8,10 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_LOCAL_NET, IS_MAINNET, NET, PROGRAM_ID, USDC, base, faucetUsdc, usdcAta } from '@/chain/client';
 import { SendUsdc, WalletCard, useChain } from '@/chain/useChain';
+import { GlideMoney, Stagger } from '@/ui/motion';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { ART, BackBtn, Btn, ErrorLine, Money, Row, SkeletonRows, Txt } from '@/ui/kit';
+import { ART, BackBtn, Btn, ErrorLine, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { prepareCaptureWallet } from '@/games/kit/venue-round';
 import { ArrowDown, ArrowUp, Plus } from '@/ui/icons';
 import { Sheet } from '@/ui/sheet';
@@ -86,6 +87,7 @@ export default function Wallet() {
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 30 }}>
       <TourScroll value={ts.scroller}>
+      <Stagger>
       <Row style={{ gap: 10 }}><BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></Row>
 
       {!me ? (
@@ -106,7 +108,7 @@ export default function Wallet() {
           <TourTarget id="wallet-balance" style={{ marginTop: 8 }}>
           <View style={{ alignItems: 'center' }}>
             <Txt v="small">{wallet.signer?.kind === 'privy' ? wallet.signer.label : 'Your wallet'}</Txt>
-            <View style={{ marginTop: 4 }}>{bal == null ? <Txt v="title">…</Txt> : <Money value={bal} size={56} />}</View>
+            <View style={{ marginTop: 4 }}>{bal == null ? <Txt v="title">…</Txt> : <GlideMoney value={bal} size={56} color={C.ink} centsColor={C.dim} style={FONT.semi} />}</View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, backgroundColor: C.s1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
               <Image source={ART.logoUSDC} style={{ width: 18, height: 18, borderRadius: 9 }} contentFit="cover" />
               <Txt v="small" color={C.ink}>USDC{IS_MAINNET ? '' : ' · testnet'} · no gas</Txt>
@@ -164,6 +166,7 @@ export default function Wallet() {
         <SendUsdc chain={chain} onDone={() => setSending(false)} />
       </Sheet>
       <DepositSheet open={receiving} onClose={() => setReceiving(false)} me={me} onTestUsdc={faucet && !wallet.addFunds ? getTest : undefined} testBusy={busy === 'faucet'} />
+      </Stagger>
       </TourScroll>
     </ScrollView>
   );

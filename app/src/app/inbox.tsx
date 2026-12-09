@@ -10,6 +10,7 @@ import { PublicKey } from '@solana/web3.js';
 import { useWallet } from '@/chain/wallet';
 import { readBoard, readChannel, readClanServer, readMyClan, readProfile, readStash, usePoll, useProfiles, ago } from '@/chain/social';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
+import { Stagger } from '@/ui/motion';
 import { ProfileAvatar } from '@/ui/feed';
 import { Lottie } from '@/ui/lottie';
 import { ART, BackBtn, Btn, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
@@ -67,6 +68,7 @@ export default function Inbox() {
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 40 }}>
       <TourScroll value={ts.scroller}>
+      <Stagger>
       <Row style={{ gap: 10, marginBottom: 14 }}>
         <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <Txt v="title" style={{ flex: 1 }}>Inbox</Txt>
@@ -112,6 +114,7 @@ export default function Inbox() {
         <Txt v="small" style={{ fontSize: 18 }}>›</Txt>
       </Pressable>
       </TourTarget>
+      </Stagger>
       </TourScroll>
     </ScrollView>
   );

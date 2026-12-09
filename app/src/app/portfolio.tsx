@@ -13,6 +13,7 @@ import { useChain } from '@/chain/useChain';
 import { readPortfolio, readStash, usePoll, usePrices } from '@/chain/social';
 import { readChestStakes, type ChestStake } from '@/chain/chest-stakes';
 import { usePriceHistory, type PriceRange } from '@/chain/history-prices';
+import { Stagger } from '@/ui/motion';
 import { STOCK_ART } from '@/ui/feed';
 import { ART, BackBtn, Bone, Btn, CRESTS, ErrorLine, LiveChart, LiveDot, Money, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
@@ -212,6 +213,7 @@ export default function PortfolioScreen() {
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 36 }}>
       <TourScroll value={ts.scroller}>
+      <Stagger>
       <Row style={{ gap: 10 }}>
         <BackBtn onPress={back} />
         <Txt v="title">Portfolio</Txt>
@@ -388,6 +390,7 @@ export default function PortfolioScreen() {
           )}
         </>
       )}
+      </Stagger>
       </TourScroll>
     </ScrollView>
   );

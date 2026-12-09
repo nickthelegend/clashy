@@ -11,6 +11,7 @@ import { COIN_SYMBOLS } from '@/chain/client';
 import { useChain } from '@/chain/useChain';
 import { useFeed, useLeaderboardOnchain, useLiveCounts, type FeedDuel } from '@/chain/reads';
 import { ago, isTestAccount, useProfiles, type Profile } from '@/chain/social';
+import { Stagger } from '@/ui/motion';
 import { ClayLoop } from '@/ui/clay';
 import { WarScene } from '@/ui/lottie';
 import { CoinToken } from '@/ui/clash';
@@ -91,6 +92,7 @@ export default function Play() {
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: insets.top + 10, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 148, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <TourScroll value={ts.scroller}>
+      <Stagger>
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt v="title">Play</Txt>
         <TourTarget id="arena-wallet">
@@ -219,6 +221,7 @@ export default function Play() {
       <Pressable accessibilityRole="button" onPress={go('/games?shelf=quiz')} style={{ minHeight: 44, justifyContent: 'center' }}>
         <Txt v="label" color={C.brandSoft}>All quiz games ›</Txt>
       </Pressable>
+      </Stagger>
       </TourScroll>
     </ScrollView>
   );

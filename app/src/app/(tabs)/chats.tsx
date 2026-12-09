@@ -12,6 +12,7 @@ import { useChain } from '@/chain/useChain';
 import { isTestAccount, useBoard, usePoll, useProfiles, type Profile } from '@/chain/social';
 import { CHANNELS, metaOf, readChannelMetas, readMySquads, readSeen, seenOf } from '@/chain/squads';
 import { social, useInbox, type SocialError, type FollowState, type Note, type Thread } from '@/chain/social-api';
+import { Rise, RowIn } from '@/ui/motion';
 import { ProfileAvatar } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
 import { Plus, Search } from '@/ui/icons';
@@ -85,18 +86,18 @@ export default function Chats() {
         {searching ? <View style={{ marginBottom: 12 }}><SearchBar value={q} onChange={setQ} placeholder="Search your messages" /></View> : null}
 
         {!me ? (
-          <><PublicArena /><TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="" action="Sign in" onAction={() => chain.wallet.login?.()} /></TourTarget></>
+          <><Rise i={1}><PublicArena /></Rise><TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="" action="Sign in" onAction={() => chain.wallet.login?.()} /></TourTarget></>
         ) : (
           <>
-            <TourTarget id="chats-squads"><SquadStrip me={me} /></TourTarget>
-            <TourTarget id="chats-tabs" style={{ marginTop: 16 }}><UnderTabsWide items={tabs} value={tab} onChange={openTab} /></TourTarget>
+            <Rise i={1}><TourTarget id="chats-squads"><SquadStrip me={me} /></TourTarget></Rise>
+            <Rise i={2}><TourTarget id="chats-tabs" style={{ marginTop: 16 }}><UnderTabsWide items={tabs} value={tab} onChange={openTab} /></TourTarget></Rise>
             {inbox.error && !inbox.data ? <ErrorLine msg="Chats are offline right now." onRetry={inbox.reload} />
               : inbox.loading && !inbox.data ? <SkeletonRows n={5} />
                 : tab === 'messages' ? (
                   threads.length === 0 ? (
                     <Pending art={ART.emptyChats} title={q ? 'No chats match' : 'No messages yet'} body=""
                       action={q ? undefined : 'New message'} onAction={() => setComposing(true)} />
-                  ) : threads.map((t) => <ThreadRow key={t.peer} t={t} me={me.toBase58()} p={names?.get(t.peer)} name={nameOf(t.peer)} on={desk && t.peer === open} onOpen={pick} />)
+                  ) : threads.map((t, i) => <RowIn key={t.peer} i={i}><ThreadRow t={t} me={me.toBase58()} p={names?.get(t.peer)} name={nameOf(t.peer)} on={desk && t.peer === open} onOpen={pick} /></RowIn>)
                 ) : tab === 'notifications' ? (
                   <Notifications notes={inbox.data?.notifications ?? []} names={names} nameOf={nameOf} onChange={inbox.reload} />
                 ) : (

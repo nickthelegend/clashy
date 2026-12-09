@@ -11,6 +11,7 @@ import { BN, P, STASH_FEE_BPS, USDC, sendSponsored, treasuryOf, usdcAta, usdcPay
 import { errText, short, useChain } from '@/chain/useChain';
 import { readPortfolio, readProfile, readStash, usePoll, usePrices } from '@/chain/social';
 import { SHARE, STOCKS, createStockAtaIx, minSharesFor, minUsdcFor, swapAccounts, type Stock } from '@/chain/stocks';
+import { GlideMoney, Stagger } from '@/ui/motion';
 import { ClayLoop } from '@/ui/clay';
 import { Lottie } from '@/ui/lottie';
 import { STOCK_ART } from '@/ui/feed';
@@ -144,6 +145,7 @@ export default function StashScreen() {
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <TourScroll value={ts.scroller}>
+      <Stagger>
       <Row style={{ gap: 10, marginBottom: 12 }}>
         <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <Txt v="title">Stash</Txt>
@@ -163,7 +165,7 @@ export default function StashScreen() {
           <Row style={{ alignItems: 'center', gap: 14 }}>
             <View style={{ flex: 1 }}>
               <Txt v="small">Stash + stocks</Txt>
-              <Money value={(s?.balance ?? 0) + invested} size={46} />
+              <GlideMoney value={(s?.balance ?? 0) + invested} size={46} color={C.ink} centsColor={C.dim} style={FONT.semi} />
               <Row style={{ gap: 8, marginTop: 2 }}>
                 <View style={{ backgroundColor: stockProfit >= 0 ? C.upBg : C.downBg, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
                   <Txt v="small" color={stockProfit >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{stockProfit >= 0 ? '+' : '−'}${Math.abs(stockProfit).toFixed(2)}</Txt>
@@ -327,6 +329,7 @@ export default function StashScreen() {
             onPress={() => { setPickStock(false); setTimeout(() => setAmt({ kind: 'buy', st }), 260); }} />
         ))}
       </Sheet>
+      </Stagger>
       </TourScroll>
     </ScrollView>
   );

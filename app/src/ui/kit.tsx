@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { ReactNode, useEffect, useState } from 'react';
 import { ImageStyle, Pressable, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
 import { DEFAULT_PFPS } from './pfp-art';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { C, DISC, F, FONT, R, fmtPct } from './tokens';
 import { Scrub, fmtNum, fmtWhen } from './scrub';
@@ -366,9 +366,17 @@ export const Wordmark = ({ height = 26 }: { height?: number }) => (
   <Image source={ART.wordmark} style={{ height, width: height * (1280 / 300) }} contentFit="contain" />
 );
 
+/** Empty-state art floats gently, so an empty screen still feels alive (off under reduce motion). */
+const Float = ({ children }: { children: ReactNode }) => {
+  const reduce = useReducedMotion();
+  const y = useSharedValue(0);
+  useEffect(() => { if (!reduce) y.value = withRepeat(withSequence(withTiming(-5, { duration: 1700 }), withTiming(0, { duration: 1700 })), -1, true); }, [y, reduce]);
+  const st = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View style={st}>{children}</Animated.View>;
+};
 export const Pending = ({ title, body, action, onAction, art }: { title: string; body: string; action?: string; onAction?: () => void; art?: number }) => (
   <Card style={{ alignItems: 'center', paddingVertical: 22, gap: 6 }}>
-    {art ? <Art src={art} size={92} /> : <Swords size={26} color={C.dim} />}
+    {art ? <Float><Art src={art} size={92} /></Float> : <Swords size={26} color={C.dim} />}
     <Txt v="h2" style={{ textAlign: 'center' }}>{title}</Txt>
     <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>{body}</Txt>
     {action ? <Btn title={action} kind="ghost" h={38} onPress={onAction} style={{ marginTop: 6 }} /> : null}

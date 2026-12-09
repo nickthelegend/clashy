@@ -17,6 +17,7 @@ import {
   CHANNELS, fmtPnl, loadSelected, metaOf, pnlColor, readChannelMetas, readMySquads, readSeen, readStockPnl, saveSelected, seenOf,
 } from '@/chain/squads';
 import { errText, short, useChain } from '@/chain/useChain';
+import { Rise } from '@/ui/motion';
 import { ClayLoop } from '@/ui/clay';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, Btn, ErrorLine, Row, SkeletonRows, Txt, Bone } from '@/ui/kit';
@@ -132,6 +133,7 @@ export default function Squads() {
         </View> : null}
 
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
+          <Rise key={loading ? 'loading' : current ? current.key.toBase58() : 'none'}>
           {loading ? (
             <View><Bone w="100%" h={240} r={20} /><View style={{ height: 14 }} /><SkeletonRows n={4} square /></View>
           ) : none ? (
@@ -232,6 +234,7 @@ export default function Squads() {
             </>
           ) : null}
           {mine.status === 'error' ? <ErrorLine msg="Squads are offline right now." onRetry={mine.reload} /> : null}
+          </Rise>
         </ScrollView>
       </View>
 

@@ -23,12 +23,13 @@ import { callTarget } from '@/chain/calls';
 import { Back, Chat as ChatI, Gear, Heart, Reply, Share, Swords, WalletI } from './icons';
 import { useWallet } from '@/chain/wallet';
 import { social, useSocialProfile, type FollowState, type SocialError } from '@/chain/social-api';
-import { ART, BADGES, Bone, Btn, ChangePill, Chips, ErrorLine, Money, Pending, RANKS, Row, SkeletonRows, Txt, rankFor } from './kit';
+import { ART, BADGES, Bone, Btn, ChangePill, Chips, ErrorLine, Pending, RANKS, Row, SkeletonRows, Txt, rankFor } from './kit';
 import { Sheet } from './sheet';
 import { useDeskColumn } from './layout';
 import { Scrub, fmtWhen } from './scrub';
 import { C, F, FONT, S, fmtUsd } from './tokens';
 import { TourScroll, TourTarget, useTourScroll } from '@/tour';
+import { GlideMoney, Stagger } from './motion';
 
 const CARD = '#15151B';
 const HAIR = '#23232B';
@@ -132,6 +133,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: 40 }}>
       <TourScroll value={ts.scroller}>
+      <Stagger>
       {/* ---------- header ---------- */}
       <View style={{ height: 150, borderRadius: 24, overflow: 'hidden', backgroundColor: CARD }}>
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}><ClayLoop name="journey" width="100%" height={150} cover /></View>
@@ -193,7 +195,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
         <TourTarget id="you-record">
         <Txt v="small" style={{ ...FONT.semi, letterSpacing: 0.2 }}>Net worth</Txt>
         <View style={{ marginTop: 2, minHeight: 56, justifyContent: 'center' }}>
-          {worthReady ? <Money value={worth} size={48} /> : <Bone w={190} h={40} r={10} />}
+          {worthReady ? <GlideMoney value={worth} size={48} color={C.ink} centsColor={C.dim} style={FONT.semi} /> : <Bone w={190} h={40} r={10} />}
         </View>
         </TourTarget>
 
@@ -326,6 +328,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
         )}
       </View>
 
+      </Stagger>
       </TourScroll>
     </ScrollView>
   );
@@ -514,6 +517,7 @@ export function ProfileSignedOut({ onSignIn, error, loading }: { onSignIn?: () =
   const col = useDeskColumn();
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: 40 }}>
+      <Stagger>
       <View style={{ height: 150, borderRadius: 24, overflow: 'hidden' }}>
         <Image source={ART.banner} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} contentFit="cover" />
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.7)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -537,6 +541,7 @@ export function ProfileSignedOut({ onSignIn, error, loading }: { onSignIn?: () =
           </View>
         ))}
       </Row>
+      </Stagger>
     </ScrollView>
   );
 }
