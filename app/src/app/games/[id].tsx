@@ -38,6 +38,9 @@ import { C, FONT, S } from '@/ui/tokens';
 
 const perpMode = REAL_MONEY || (!IS_MAINNET && process.env.EXPO_PUBLIC_CLASHY_PERP_MODE === '1');
 const eligibleById: Record<string, string[]> = eligibility;
+/** The Long Tail edition's games: CoinGecko data decides them, and they never open a perp. */
+const GECKO_GAMES = new Set(['trending-war', 'fresh-pool', 'pick-the-pump']);
+const GECKO_LABEL = 'Practice money. CoinGecko data decides this round.';
 /** Markets the desk cannot quote but Phoenix lists on cross margin: the call opens a player-signed directional leg. */
 const directById: Record<string, string[]> = directMarkets;
 const back = () => (router.canGoBack() ? router.back() : router.replace('/games' as Href));
@@ -175,7 +178,7 @@ export default function GameScreen() {
         return true;
       }
       const allowed = def && eligibleById[def.id];
-      const reason = isQuiz(def) ? QUIZ_LABEL : !allowed?.length ? 'Practice. No eligible perp market for this call.' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
+      const reason = isQuiz(def) ? QUIZ_LABEL : GECKO_GAMES.has(def.id) ? GECKO_LABEL : !allowed?.length ? 'Practice. No eligible perp market for this call.' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
         ? 'No eligible perp for this call. This round uses practice money.' : IS_MAINNET && !REAL_MONEY ? 'Practice round. No venue order was sent.' : null;
       gt.start(reason ? { kind: 'none', why: reason } : call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -256,7 +259,7 @@ export default function GameScreen() {
         <View style={{ marginTop: 8 }}>
           <GeckoCredit />
           {def.cat === 'stocks' ? <Txt v="small">Prices are USD per tokenized share.</Txt> : null}
-          {isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>Practice. No eligible perp market for this call.</Txt> : null}
+          {isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : GECKO_GAMES.has(def.id) ? <Txt v="small" style={{ marginTop: 8 }}>{GECKO_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>Practice. No eligible perp market for this call.</Txt> : null}
         </View>
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
         <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 16 }}>
