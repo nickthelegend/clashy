@@ -16,7 +16,7 @@ Clashy's backend runs as six containers (`docker-compose.yml`):
 ## Before the first run
 
 ```bash
-cd chain && anchor build            # target/idl and target/types go into the images; target/deploy is mounted
+cd chain && anchor build            # only for the local chain profile: target/deploy (the program) is mounted; images use the committed IDL
 cd app && npx expo export -p web --output-dir dist   # the web container serves app/dist
 ```
 

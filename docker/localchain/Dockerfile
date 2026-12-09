@@ -14,8 +14,8 @@ COPY chain/package.json chain/package-lock.json ./
 RUN npm ci --legacy-peer-deps --no-audit --no-fund && npm cache clean --force
 COPY chain/scripts ./scripts
 COPY chain/tests/common.ts ./tests/common.ts
-COPY chain/target/idl ./target/idl
-COPY chain/target/types ./target/types
+# the committed IDL (chain/Dockerfile does the same); the program binary itself is mounted from chain/target/deploy
+COPY app/src/chain/idl.json ./target/idl/clashy.json
 COPY docker/localchain/entry.sh /entry.sh
 ENV CLASHY_BIND=0.0.0.0
 EXPOSE 8999 9000 7799 7800

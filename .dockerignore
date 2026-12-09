@@ -8,11 +8,11 @@ chain/.keys
 chain/.localnet
 chain/.forknet
 chain/test-ledger
-chain/target/*
-!chain/target/idl
-!chain/target/types
+chain/target
 server/data
 app
+# the one app file an image needs: the program's committed IDL (chain/Dockerfile)
+!app/src/chain/idl.json
 web
 landing
 assets
