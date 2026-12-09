@@ -6,7 +6,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const IDL_PATH = process.env.CLASHY_IDL ?? fileURLToPath(new URL('../../chain/target/idl/clashy.json', import.meta.url));
+const IDL_PATH = process.env.CLASHY_IDL ?? fileURLToPath(new URL('../../app/src/chain/idl.json', import.meta.url));
 const idl = JSON.parse(readFileSync(IDL_PATH, 'utf8'));
 export const RPC = process.env.CLASHY_BASE ?? 'https://rpc.magicblock.app/devnet';
 export const connection = new Connection(RPC, 'confirmed');
