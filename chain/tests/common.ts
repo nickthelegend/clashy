@@ -359,21 +359,6 @@ export async function sendEr(builder: { transaction(): Promise<Transaction> }, s
   return sig;
 }
 
-let returnCrankTo: PublicKey | null = null;
-async function giveCrankBack() {
-  const to = returnCrankTo;
-  if (!to) return;
-  returnCrankTo = null;
-  try {
-    const c = await baseProgram.account.config.fetch(P.config);
-    if (c.crank.equals(crank.publicKey)) await baseProgram.methods.updateConfig(c.rakeBps, c.vrfRequired, to, c.treasury).accountsPartial({ authority: authority.publicKey }).rpc();
-    console.log(`[setup] the crank role is back with ${to.toBase58()}`);
-  } catch (e) {
-    console.error(`[setup] FAILED to hand the crank back to ${to.toBase58()}: ${(e as Error).message}; run scripts/set-crank.ts ${to.toBase58()}`);
-    process.exitCode = 1;
-  }
-}
-
 /** Idempotent setup: config (no VRF on the local stack), three Clashy feeds with live prices, delegated to the ER. */
 export async function ensureSetup(treasuryOwner: PublicKey) {
   const cfg = await base.getAccountInfo(P.config);
@@ -392,15 +377,11 @@ export async function ensureSetup(treasuryOwner: PublicKey) {
   // the crank is its own key (audit C1): move an older config whose crank was the admin key onto it
   const cur = await baseProgram.account.config.fetch(P.config);
   if (!cur.crank.equals(crank.publicKey)) {
-    await baseProgram.methods.updateConfig(cur.rakeBps, cur.vrfRequired, crank.publicKey, cur.treasury).accountsPartial({ authority: authority.publicKey }).rpc();
-    // off the local stack the crank is a hosted service (its key stays on the VPS): a test run borrows the role and
-    // hands it back when the run ends, or the hosted crank refuses to start (Dec 5–7: it crash-looped for two days)
-    if (!IS_LOCAL && !returnCrankTo) {
-      returnCrankTo = cur.crank;
-      console.log(`[setup] the crank role moves to this run's key; it goes back to ${cur.crank.toBase58()} when the run ends (else: scripts/set-crank.ts)`);
-      process.once('beforeExit', () => void giveCrankBack());
-    }
+    // round 2 (H-4): a new crank key waits out the admin timelock, so a run can no longer borrow the role; it must hold
+    // the program's own crank key (or queue the rotation with scripts/set-crank.ts and apply it once due)
+    throw new Error(`Setup required: this run's crank key ${crank.publicKey.toBase58()} is not the program's crank (${cur.crank.toBase58()}); set CLASHY_CRANK to the program's crank key, or queue the rotation with scripts/set-crank.ts and apply it after the timelock (scripts/apply-due.ts)`);
   }
+
   if (IS_LOCAL && (await base.getBalance(crank.publicKey)) < LAMPORTS_PER_SOL) {
     await base.confirmTransaction(await base.requestAirdrop(crank.publicKey, 5 * LAMPORTS_PER_SOL), 'confirmed');
   }
@@ -425,7 +406,8 @@ export async function ensureSetup(treasuryOwner: PublicKey) {
       info = await base.getAccountInfo(feed);
     }
     if (info!.owner.equals(programId)) {
-      await baseProgram.methods.pushPrice(new BN(startPx[i].toString()), new BN(await sourceTs(base, feed))).accountsPartial({ crank: crank.publicKey, feed }).signers([crank]).rpc();
+      const ts = await sourceTs(base, feed);
+      if (ts > (await feedState(base, feed)).ts) await baseProgram.methods.pushPrice(new BN(startPx[i].toString()), new BN(ts)).accountsPartial({ crank: crank.publicKey, feed }).signers([crank]).rpc();
       await baseProgram.methods.delegateFeed(i).accountsPartial({ authority: authority.publicKey, feed }).remainingAccounts([{ pubkey: LOCAL_ER_VALIDATOR, isSigner: false, isWritable: false }]).rpc();
     }
   }
@@ -478,10 +460,11 @@ async function feedState(conn: Connection, feed: PublicKey) {
   const f = baseProgram.coder.accounts.decode('priceFeed', info.data);
   return { price: BigInt(f.price.toString()), ts: Number(f.updatedAt) };
 }
-/** The source time to stamp a push to `feed` on `conn` with: now in that chain's clock, never behind the feed's last. */
-export async function sourceTs(conn: Connection, feed: PublicKey, readAtMs = Date.now()): Promise<number> {
-  const ts = Math.floor(readAtMs / 1000) + (await chainOffset(conn));
-  return Math.max(ts, (await feedState(conn, feed)).ts);
+/** The source time to stamp a push to `feed` on `conn` with: now in that chain's clock. The program takes it only if it
+ *  is strictly after the feed's last source time (round 2: one price per feed per second), so a push in the same second
+ *  as the last one is skipped. */
+export async function sourceTs(conn: Connection, _feed: PublicKey, readAtMs = Date.now()): Promise<number> {
+  return Math.floor(readAtMs / 1000) + (await chainOffset(conn));
 }
 /** `want` clamped to what the program accepts after `last` (the crank catches up over a few seconds). */
 export function boundedPrice(last: { price: bigint; ts: number }, want: bigint, ts: number): bigint {
@@ -493,7 +476,9 @@ export function boundedPrice(last: { price: bigint; ts: number }, want: bigint, 
 }
 async function boundedPush(conn: Connection, feed: PublicKey, want: bigint, readAtMs: number) {
   const ts = await sourceTs(conn, feed, readAtMs);
-  const price = boundedPrice(await feedState(conn, feed), want, ts);
+  const last = await feedState(conn, feed);
+  if (ts <= last.ts) return null; // this second already has a price
+  const price = boundedPrice(last, want, ts);
   if (price !== want) console.warn(`crank: ${feed.toBase58().slice(0, 6)}… moves ${want} → stepped to ${price} (max 1%/s)`);
   return { price, ts, record: () => lastPush.set(feed.toBase58(), { price, ts }) };
 }
@@ -510,6 +495,7 @@ export async function pushPrices(): Promise<bigint[]> {
     const feed = P.feed(i);
     try {
       const b = await boundedPush(er, feed, p, readAt);
+      if (!b) return;
       await sendEr(erProgram.methods.pushPrice(new BN(b.price.toString()), new BN(b.ts)).accountsPartial({ crank: crank.publicKey, feed }), crank, crank);
       b.record();
     } catch (e) {
@@ -526,7 +512,7 @@ export async function pushBasePrices(prices?: bigint[]): Promise<bigint[]> {
   const readAt = Date.now();
   const px = prices ?? (await livePrices());
   const ok = prices ? px.map(() => true) : await crossCheck(px);
-  const pushes = await Promise.all(px.map(async (p, i) => (ok[i] ? { i, b: await boundedPush(base, P.baseFeed(i), p, readAt) } : null)));
+  const pushes = await Promise.all(px.map(async (p, i) => { const b = ok[i] ? await boundedPush(base, P.baseFeed(i), p, readAt) : null; return b ? { i, b } : null; }));
   const live = pushes.filter((x): x is NonNullable<typeof x> => !!x);
   if (!live.length) return px;
   const ixs = await Promise.all(live.map(({ i, b }) => baseProgram.methods.pushBasePrice(new BN(b.price.toString()), new BN(b.ts)).accountsPartial({ crank: crank.publicKey, feed: P.baseFeed(i) }).instruction()));
