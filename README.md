@@ -1,21 +1,45 @@
 # Clashy
 
-**Clash 1v1. Squad up. Play 150+ games.** Clashy is a mobile-first PvP trading game on Solana that does three things: 1v1 clashes (and
-perps clashes and Royales) on one coin; squads that pool one chest, vote every call and go to war with rival squads; and
-165 practice games on live prices. The live part of an on-chain clash (sealed picks, scoring every second, Royale rounds)
-runs on a MagicBlock Ephemeral Rollup; escrow and settlement are on Solana. The 165 practice games run off chain with
-paper money on live prices. Domain: clashy.fun (not hosted yet). Entry for MagicBlock's Solana Blitz v10 (Entertainment
-Finance).
+**Clashy is a PvP trading game on Solana: 1v1 clashes on one coin, squads that trade one shared chest by vote, and
+165 short games on live prices.** Play it now at **[play.clashy.fun](https://play.clashy.fun)** (Solana devnet, test
+USDC).
 
-## Solana Perps & Prediction Markets (Dec 2026): a real perp behind every game
+[![CI](https://github.com/KristenAB/clashy/actions/workflows/ci.yml/badge.svg)](https://github.com/KristenAB/clashy/actions/workflows/ci.yml)
+[![Live checks](https://github.com/KristenAB/clashy/actions/workflows/live.yml/badge.svg)](https://github.com/KristenAB/clashy/actions/workflows/live.yml)
 
-Every call you make in a Clashy game is a real position. Since Dec 3, 2026 (during the hackathon), every game whose
-call can be one honest position opens it as a **perp leg on Phoenix**, Solana's on-chain perps order book. The leg is
-managed while the round runs and closed reduce-only at the bell.
+## Status (checked Dec 9, 2026)
+
+| | Status |
+|---|---|
+| **Play** | Live: [play.clashy.fun](https://play.clashy.fun) (the Expo web app on Vercel). Landing: [clashy.fun](https://clashy.fun) |
+| **Network** | **Solana devnet beta with test USDC** (mint `8Jb66Cfu…`, no value) and MagicBlock's devnet TEE rollup. **Mainnet is not deployed**; no real money moves anywhere |
+| **Backend** | Sponsor relay, price crank, social server and Phoenix hedger in Docker on one VPS (`*.201-18-198-162.sslip.io`); the devnet live check passes 22/22 (`chain/scripts/devnet-livecheck.ts`) |
+| **What is real** | On-chain clashes, Royales, squads and squad wars on devnet: escrow, MagicBlock VRF, sealed picks in the TEE, a crank scoring every second, Magic Action payouts ([proof table](#magicblock-proof)) |
+| **What is simulated** | The perp legs behind the games. The hosted Phoenix hedger runs in **simulate mode** (`/status`: `"mode":"simulate","trader":null`): each eligible round is sized and routed as a Phoenix order and simulated against the live mainnet book, not filled. Real fills have only happened on a local mainnet fork ([below](#solana-perps--prediction-markets-dec-2026-a-perp-leg-behind-every-eligible-game)) |
+| **Practice games** | 165 games on 33 engines, practice money, live Phoenix / Pacifica / Jupiter prices, off chain |
+| **Android** | Release-signed devnet APK, version 2.1.0 (versionCode 2), built Dec 9 with a real phone wallet: **Mobile Wallet Adapter** (Seed Vault on Seeker, Phantom, Solflare). Store kit in [`app/store/`](app/store/). `clashy.fun/download` still serves the Nov 27 debug-signed `v0.1.0-devnet-beta` until the new APK is uploaded as a release. Nothing is submitted to any store |
+| **iOS** | Play in Safari at play.clashy.fun (Mobile Wallet Adapter is Android-only; no iOS build is shipped) |
+| **Tests** | CI on every push ([ci.yml](.github/workflows/ci.yml)): 19 program unit tests, 9 social-server tests, the app typecheck and 21 app tests, the bot's offline replies, and a production npm audit. Every 6 hours ([live.yml](.github/workflows/live.yml)): ClashyBot against devnet (5 + 1 skipped without a Telegram token) and the venue router against live Phoenix and Pacifica (13). The on-chain suites need MagicBlock's validator stack and run by hand ([TESTING.md](TESTING.md)) |
+
+**60-second path for a judge:** open [play.clashy.fun](https://play.clashy.fun) → sign in (email or Google, Privy) →
+take the 100 test USDC → open a 1v1 clash (or play any game on the Play tab) → when it settles, open the settle
+transaction on Solana Explorer from the result screen. Or read one finished clash end to end:
+[one private duel, start to finish](#devnet-deployment).
+
+**History note.** This repo (`KristenAB/clashy`) was re-authored on Dec 8, 2026: author dates are the original ones,
+committer dates are not, and every hash cited in these docs is a commit on `main`.
+
+## Solana Perps & Prediction Markets (Dec 2026): a perp leg behind every eligible game
+
+Since Dec 3, 2026 (during the hackathon), every game whose call can be one honest position is sized and routed as a
+**perp leg on Phoenix**, Solana's on-chain perps order book, managed while the round runs and closed reduce-only at the
+bell. **Proven on a local fork of Solana mainnet and simulated against the live mainnet book; real fills need the
+mainnet deploy and a funded Phoenix trader.** On the hosted devnet beta the hedger runs in simulate mode, so no
+live-demo round opens a real position.
 
 | Proof | Result | Where |
 |---|---|---|
-| Every eligible game on a local fork of Solana mainnet | 89 of 89 games, 145 legs: 141 opened, were marked (entry, mark, P&L) and closed flat with realised P&L (54 against the copied mainnet book, 87 against a labelled fork-only maker because mainnet makers don't refresh quotes on a fork); 4 band rounds opened no position, as the app says | [docs/GAME-PERPS.md](docs/GAME-PERPS.md), [docs/proof/games/](docs/proof/games/) |
+| Every eligible game on a local fork of Solana mainnet | 91 game receipts (recounted Dec 9 from `docs/proof/games/*.json`): 86 games closed every leg, 4 band rounds opened no position (as the app says), 1 failed (Pacifica's Gold Rush: Pacifica matches off chain, so there was no Solana order to execute). 147 legs: 142 opened, were marked (entry, mark, P&L) and closed flat with realised P&L, 87 of them against a labelled fork-only maker because mainnet makers don't refresh quotes on a fork, the rest against the copied mainnet book | [docs/GAME-PERPS.md](docs/GAME-PERPS.md), [docs/proof/games/](docs/proof/games/) |
 | Every proven open against the live mainnet book | 142 of 142 simulate OK (unsigned; a flat public Phoenix trader as the stand-in signer; nothing sent) | `mainnetSimulation` in each receipt |
 | Game trades on devnet, live program | 6/6 (Dec 5): a perp, an "ends above" call and a band call settled by Magic Action; refusals; the cancel guard; the admin withdraw | [chain/evidence/trades-devnet-dec05.log](chain/evidence/trades-devnet-dec05.log) |
 | Venue routing on devnet | 5/5 (Dec 5): SOL perp → Phoenix, WIF long and short → Pacifica perps, a BTC band → a dynamic Phoenix delta hedge, a BTC "ends above" → a Phoenix position sized to its delta; venue orders simulated on mainnet | [chain/evidence/venues-e2e-devnet-dec05.log](chain/evidence/venues-e2e-devnet-dec05.log) |
@@ -45,8 +69,8 @@ that zooms out from a single game (each game recorded live for about 10 s in a d
 buttons pressed by a script, `marketing/clashy-x/demo/allgames-rec.mjs` in the grokbot folder), then a few favourites: Tap Grid full screen and
 Draw the Line on Bitcoin, and two walls of six practice games recorded live in a desktop browser at phone size; the web app on desktop;
 the same clash's and war's transactions on Solana Explorer; an end card with no narration: the tagline and
-store badges with their logos (App Store, Google Play, Seeker dApp Store and an Android APK download: all coming soon,
-no build exists yet; Web: play in your browser). Trails:
+store badges with their logos (App Store, Google Play, Seeker dApp Store and an Android APK download: all "coming soon"
+at filming on Nov 27, when no Android build existed; Web: play in your browser). Trails:
 [`chain/evidence/devnet-proof-nov27-ios-duel2.txt`](chain/evidence/devnet-proof-nov27-ios-duel2.txt),
 [`chain/evidence/devnet-proof-nov27-ios-squad-rematch.txt`](chain/evidence/devnet-proof-nov27-ios-squad-rematch.txt),
 [`chain/evidence/devnet-proof-nov27-ios-squad-war.txt`](chain/evidence/devnet-proof-nov27-ios-squad-war.txt). Off camera:
@@ -81,20 +105,21 @@ Where each feature lives and how it is proven: [docs/FEATURES.md](docs/FEATURES.
 ### MagicBlock proof
 
 One row per MagicBlock feature: where it is in the program and one devnet transaction that shows it (each one read
-back with `getTransaction`). Solana links open on devnet; rollup links open MagicBlock's TEE rollup
+back with `getTransaction`). Code links are pinned to commit `8978241` (the program source is unchanged since Nov 30;
+line numbers regenerated Dec 9 with `grep -n 'fn <name>'`). Solana links open on devnet; rollup links open MagicBlock's TEE rollup
 through Explorer's custom-RPC setting.
 
 | Feature | Code | Devnet transaction |
 |---|---|---|
-| Delegation to the TEE rollup | `delegate_private_duel` ([lib.rs:2075](chain/programs/clashy/src/lib.rs#L2075)) | [`WdtSjg2a…`](https://explorer.solana.com/tx/WdtSjg2a61LVRNT4i6g8mbFMCZMkvLb1DkKzf8SgQYY1jUV9TJCoGFjuhFLaFHM61FoBXvDiF82MbnqPWyoKHyn?cluster=devnet) DelegatePrivateDuel (Solana) |
-| VRF coin roll | `request_coin_roll` / `coin_roll_callback` ([lib.rs:1067](chain/programs/clashy/src/lib.rs#L1067), [:1095](chain/programs/clashy/src/lib.rs#L1095)) | [`2Zw2y1eK…`](https://explorer.solana.com/tx/2Zw2y1eKtUcCwezCpjLyhn5JJwTBTTaf9d1yKAdpAR7a4dd4xUEBG19TTk2BbsM4VkjzjD75QZDFpNHpkTXe2v71?cluster=devnet) CoinRollCallback, signed by MagicBlock's VRF oracle `vrfkfM4u…` (Solana) |
-| Private ER (TEE) pick | `lock_pick_inner` ([lib.rs:314](chain/programs/clashy/src/lib.rs#L314)), `lock_pick` ([:2091](chain/programs/clashy/src/lib.rs#L2091)) | [`5XprAGcb…`](https://explorer.solana.com/tx/5XprAGcb1V3TPCXuPhsKAnhNbyru2jHbvwoeobFHdhjS6fbu9dgNqC4fgjcApU37z7SnVUmzPUcCPMdMuJQ4axL7?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) LockPick (rollup) |
-| Session keys | `check_session` ([lib.rs:368](chain/programs/clashy/src/lib.rs#L368)), `lock_pick_session` / `call_round_session` ([:2099](chain/programs/clashy/src/lib.rs#L2099), [:2107](chain/programs/clashy/src/lib.rs#L2107)) | [`39c58MZ8…`](https://explorer.solana.com/tx/39c58MZ8THhCZHWRewCmX3mBxSq5FrbVXR27MSdZgLrZTY5RQPErDWgWac5tizxNsovtXJeLm8hYUicVqymgojTT?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) CallRoundSession, signed by the relay and the player's session key (rollup, Nov 26) |
-| Crank scheduled (ScheduleTask) | `schedule_ticks` ([lib.rs:2227](chain/programs/clashy/src/lib.rs#L2227)), called by `start_private_duel` ([:2116](chain/programs/clashy/src/lib.rs#L2116)) | [`45DauMxT…`](https://explorer.solana.com/tx/45DauMxTGoQnq3frKWPY48KR8b7pXAjsyTrBFKgfzuR7NrpaAFY56rvUcqEmDi8CL7EtMhfput8vkWz2Uh2NJ7r2?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) StartPrivateDuel, logs `Scheduled task request with ID …` (rollup) |
-| Crank tick + oracle price | `tick_duel` ([lib.rs:1964](chain/programs/clashy/src/lib.rs#L1964)); `read_price` accepts MagicBlock's oracle owner `PriCems5…` ([price.rs:41](chain/programs/clashy/src/price.rs#L41)) | [`4NHsJ6eh…`](https://explorer.solana.com/tx/4NHsJ6ehn78NCT9j285LXHCP7zduBmNkbLp75R4BucrAsaENDMD7YETCX8BBVVfw9gQ2eLynoNHBNM4cNuEuUL26?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) TickDuel, signed by the TEE validator `MTEWGuqx…`, reads the ETH oracle account `5vaYr1hp…` (rollup) |
-| Crank cancelled (CancelTask) | `cancel_ticks` ([lib.rs:2215](chain/programs/clashy/src/lib.rs#L2215)) | [`5XckXUfd…`](https://explorer.solana.com/tx/5XckXUfdGfgS3iNWzBR5oa9Uw6SKFLTJ4xwbykXPtA3dUxsPtx2ZCzKRbLoP7ZQaitVN45CY14ebCHwUaS411abN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) the finishing TickDuel, logs `Successfully added cancel request for task …` (rollup) |
-| Magic Action: duel payout | `settle_duel_action` ([lib.rs:215](chain/programs/clashy/src/lib.rs#L215)), attached after commit and undelegate in `tick_duel` ([:1998](chain/programs/clashy/src/lib.rs#L1998)) | [`3TRqj5wU…`](https://explorer.solana.com/tx/3TRqj5wUv7Euxm2kSfToEiKrrMvjnzgCzF3UQDQLQGkL4LcTNQ37nfwwvhJrbgABAwRA7SdcNHLuSgrvL9vfCMC5?cluster=devnet) ProcessUndelegation + SettleDuel, signed by the TEE validator `MTEWGuqx…` (Solana) |
-| Magic Action: Royale payout | `settle_tournament_action` ([lib.rs:242](chain/programs/clashy/src/lib.rs#L242)), attached in `tick_round` ([:2038](chain/programs/clashy/src/lib.rs#L2038)) | [`KauWRCg6…`](https://explorer.solana.com/tx/KauWRCg6xyYhYCB4zuWN75UxYVQfVfGWBBgg9iqnhKDh1B4a177is8b3Z4e9h2aMh3KDmjRVXT5F5w5jNWACi87?cluster=devnet) ProcessUndelegation + SettleTournament, signed by the TEE validator `MTEWGuqx…` (Solana, Nov 26) |
+| Delegation to the TEE rollup | `delegate_private_duel` ([lib.rs:2418](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2418)) | [`WdtSjg2a…`](https://explorer.solana.com/tx/WdtSjg2a61LVRNT4i6g8mbFMCZMkvLb1DkKzf8SgQYY1jUV9TJCoGFjuhFLaFHM61FoBXvDiF82MbnqPWyoKHyn?cluster=devnet) DelegatePrivateDuel (Solana) |
+| VRF coin roll | `request_coin_roll` / `coin_roll_callback` ([lib.rs:1159](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L1159), [:1187](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L1187)) | [`2Zw2y1eK…`](https://explorer.solana.com/tx/2Zw2y1eKtUcCwezCpjLyhn5JJwTBTTaf9d1yKAdpAR7a4dd4xUEBG19TTk2BbsM4VkjzjD75QZDFpNHpkTXe2v71?cluster=devnet) CoinRollCallback, signed by MagicBlock's VRF oracle `vrfkfM4u…` (Solana) |
+| Private ER (TEE) pick | `lock_pick_inner` ([lib.rs:406](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L406)), `lock_pick` ([:2434](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2434)) | [`5XprAGcb…`](https://explorer.solana.com/tx/5XprAGcb1V3TPCXuPhsKAnhNbyru2jHbvwoeobFHdhjS6fbu9dgNqC4fgjcApU37z7SnVUmzPUcCPMdMuJQ4axL7?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) LockPick (rollup) |
+| Session keys | `check_session` ([lib.rs:460](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L460)), `lock_pick_session` / `call_round_session` ([:2442](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2442), [:2450](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2450)) | [`39c58MZ8…`](https://explorer.solana.com/tx/39c58MZ8THhCZHWRewCmX3mBxSq5FrbVXR27MSdZgLrZTY5RQPErDWgWac5tizxNsovtXJeLm8hYUicVqymgojTT?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) CallRoundSession, signed by the relay and the player's session key (rollup, Nov 26) |
+| Crank scheduled (ScheduleTask) | `schedule_ticks` ([lib.rs:2570](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2570)), called by `start_private_duel` ([:2459](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2459)) | [`45DauMxT…`](https://explorer.solana.com/tx/45DauMxTGoQnq3frKWPY48KR8b7pXAjsyTrBFKgfzuR7NrpaAFY56rvUcqEmDi8CL7EtMhfput8vkWz2Uh2NJ7r2?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) StartPrivateDuel, logs `Scheduled task request with ID …` (rollup) |
+| Crank tick + oracle price | `tick_duel` ([lib.rs:2307](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2307)); `read_price` accepts MagicBlock's oracle owner `PriCems5…` ([price.rs:41](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/price.rs#L41)) | [`4NHsJ6eh…`](https://explorer.solana.com/tx/4NHsJ6ehn78NCT9j285LXHCP7zduBmNkbLp75R4BucrAsaENDMD7YETCX8BBVVfw9gQ2eLynoNHBNM4cNuEuUL26?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) TickDuel, signed by the TEE validator `MTEWGuqx…`, reads the ETH oracle account `5vaYr1hp…` (rollup) |
+| Crank cancelled (CancelTask) | `cancel_ticks` ([lib.rs:2558](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2558)) | [`5XckXUfd…`](https://explorer.solana.com/tx/5XckXUfdGfgS3iNWzBR5oa9Uw6SKFLTJ4xwbykXPtA3dUxsPtx2ZCzKRbLoP7ZQaitVN45CY14ebCHwUaS411abN?cluster=custom&customUrl=https%3A%2F%2Fdevnet-tee.magicblock.app) the finishing TickDuel, logs `Successfully added cancel request for task …` (rollup) |
+| Magic Action: duel payout | `settle_duel_action` ([lib.rs:307](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L307)), attached after commit and undelegate in `tick_duel` ([:2334](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2334)) | [`3TRqj5wU…`](https://explorer.solana.com/tx/3TRqj5wUv7Euxm2kSfToEiKrrMvjnzgCzF3UQDQLQGkL4LcTNQ37nfwwvhJrbgABAwRA7SdcNHLuSgrvL9vfCMC5?cluster=devnet) ProcessUndelegation + SettleDuel, signed by the TEE validator `MTEWGuqx…` (Solana) |
+| Magic Action: Royale payout | `settle_tournament_action` ([lib.rs:334](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L334)), attached in `tick_round` ([:2374](https://github.com/KristenAB/clashy/blob/8978241/chain/programs/clashy/src/lib.rs#L2374)) | [`KauWRCg6…`](https://explorer.solana.com/tx/KauWRCg6xyYhYCB4zuWN75UxYVQfVfGWBBgg9iqnhKDh1B4a177is8b3Z4e9h2aMh3KDmjRVXT5F5w5jNWACi87?cluster=devnet) ProcessUndelegation + SettleTournament, signed by the TEE validator `MTEWGuqx…` (Solana, Nov 26) |
 
 The two settles are version-1 transactions. Full trails: [`chain/evidence/devnet-proof.txt`](chain/evidence/devnet-proof.txt)
 (Nov 25 duel), [`devnet-proof3.txt`](chain/evidence/devnet-proof3.txt) (the crank cancel),
@@ -112,10 +137,10 @@ transactions). Every evidence file is listed in [docs/README.md](docs/README.md#
 
 | Platform | Status |
 |---|---|
-| Web app | Runs in any browser: the same Expo app exported for web, with a desktop layout on wide screens. Sign-in with Privy (email or Google). Not hosted yet |
-| iOS | Same Expo codebase. The native iOS project is generated locally with `npx expo run:ios` and is gitignored, so it is not in the repo. A native Release build ran once on an iOS Simulator (it needed the Web Crypto polyfill, `app/src/polyfill.ts`). The demo film does not use it: its Nov 27 clash and squad war were played in the Clashy web app (devnet build) added to the iOS home screen in iOS Simulators, with device test wallets; Privy is web only |
-| Android | Same Expo codebase (`app/app.json` names the package). No Android build has been made or run yet |
-| App Store, Google Play, Solana dApp Store | Coming soon. Nothing has been submitted to any store, and there is no APK or IPA in the repo |
+| Web app | Live at [play.clashy.fun](https://play.clashy.fun) (Vercel; deployed with `scripts/deploy-web.sh`): the same Expo app exported for web, with a desktop layout on wide screens. Sign-in with Privy (email or Google) |
+| Android | Release-signed APK (2.1.0, versionCode 2, arm64-v8a, R8 + resource shrinking), built with `bash scripts/build-android.sh devnet`; signed through the config plugin [`app/plugins/with-release-signing.js`](app/plugins/with-release-signing.js), which refuses to package a release without the release key. The wallet is **Mobile Wallet Adapter** ([`app/src/chain/wallet.tsx`](app/src/chain/wallet.tsx)): Seed Vault, Phantom or Solflare sign in their own sheet, on `solana:devnet` for a devnet build and `solana:mainnet` for a mainnet build. The device test key is only for automated local/devnet runs (`EXPO_PUBLIC_CLASHY_DEV_WALLET=1`) |
+| iOS | Same Expo codebase, not shipped: Mobile Wallet Adapter does not exist on iOS, so the native iOS build says "Setup required" and points to play.clashy.fun. The demo film's Nov 27 clash and squad war were played in the web app added to the iOS home screen, in iOS Simulators, with device test wallets |
+| Solana dApp Store, Google Play, App Store | Not submitted. The dApp Store kit (512 px icon, 1200 × 600 banner, listing text, reviewer notes) is in [`app/store/`](app/store/) |
 
 ## Status: live on Solana devnet with MagicBlock's Private Ephemeral Rollup, VRF, cranks and Magic Actions (deployed Nov 22, upgraded Nov 25, 2026)
 
@@ -135,9 +160,9 @@ settled on Solana by a Magic Action. See [docs/GAME-TRADES.md](docs/GAME-TRADES.
 | Program instructions | `init_desk`, `set_desk`, `open_trade`, `delegate_trade`, `start_trade`, `check_trade`, `void_trade`, `settle_trade`, `cancel_trade`, `set_market` (local commits from `08eae34`) |
 | Devnet | **Deployed Nov 29** (program extended to 1,805,240 bytes and upgraded, [upgrade tx](https://explorer.solana.com/tx/4CC8FbvdehadXHnK9uin7EgSQtFKz5J198nDeJ8kAdW3XASCGoSDh8UEBBY3yTEcpRdn1YyhDqj7Hn8WDueyQqh6?cluster=devnet)); desk `9KMvJYYv…` with 36 markets and a 2,000 test-USDC house. The change is additive: two new account types, no existing account changed, and the devnet live check passes after it. Desk transactions: [docs/proof/devnet-trades-nov29.json](docs/proof/devnet-trades-nov29.json) |
 | Games that trade | Of the 151 games up to Nov 27 (the 14 Dec 9 games are practice only): 36 on every round, 34 on some rounds, across 36 markets (34 MagicBlock oracle feeds plus 2 Clashy feeds). In 80, no single position matches the game's call; those say so on screen. |
-| Tests | 19/19 program unit tests and 5/5 app pricing tests pass. The 6 on-chain trade tests pass **on devnet** against MagicBlock's TEE rollup and oracle, settled by Magic Actions (Nov 29, e.g. a 10x SOL long +0.68% paid 5.033 USDC on 5), and on the local MagicBlock stack ([TESTING.md](TESTING.md)) |
-| **Real Solana venues (Nov 29)** | Every live game trade goes to a real Solana venue, all 36 markets long and short: **Phoenix perps**, **Jupiter spot** (meme longs Phoenix doesn't list), **Pacifica perps** (their shorts, gold, silver), **Jupiter Prediction** (5/15-minute BTC/ETH Up/Down rounds) and a **dynamic Phoenix delta hedge** for band calls ([docs/VENUES.md](docs/VENUES.md)). Proven: every route end to end on devnet ([proof](docs/proof/venues-e2e-devnet.json)); Phoenix as real transactions on a local mainnet fork, 4/4 ([proof](docs/proof/phoenix-fork.json)); the venues' dry run 12/12 ([proof](docs/proof/venues-sim.json)) |
-| **Real order book (Nov 29)** | Every live game trade is mirrored on **Phoenix perps** (Solana mainnet's on-chain order book) by the house hedger: stake × leverage for a perp, the delta for a yes/no call, closed reduce-only at the bell. Each round's strip shows the Phoenix order. Mainnet dry run: register, deposit, seven real game-trade hedges (SOL, BTC, ETH, NVDA, FARTCOIN, kBONK, a yes/no call) and withdraw, **10/10 simulated OK on mainnet** with nothing sent ([docs/proof/phoenix-sim.json](docs/proof/phoenix-sim.json)). Live mode waits on a funded Phoenix trader: "Setup required" until then ([docs/SYSTEM-DESIGN.md §7](docs/SYSTEM-DESIGN.md)) |
+| Tests | 19/19 program unit tests and the app pricing tests pass (5 then; 21 app tests in 4 files on Dec 9). The 6 on-chain trade tests pass **on devnet** against MagicBlock's TEE rollup and oracle, settled by Magic Actions (Nov 29, e.g. a 10x SOL long +0.68% paid 5.033 USDC on 5), and on the local MagicBlock stack ([TESTING.md](TESTING.md)) |
+| **Real Solana venues (Nov 29)** | Every live game trade is routed to a real Solana venue's market, all 36 markets long and short (on the hosted devnet beta the orders are simulated on mainnet, not sent): **Phoenix perps**, **Jupiter spot** (meme longs Phoenix doesn't list), **Pacifica perps** (their shorts, gold, silver), **Jupiter Prediction** (5/15-minute BTC/ETH Up/Down rounds) and a **dynamic Phoenix delta hedge** for band calls ([docs/VENUES.md](docs/VENUES.md)). Proven: every route end to end on devnet ([proof](docs/proof/venues-e2e-devnet.json)); Phoenix as real transactions on a local mainnet fork, 4/4 ([proof](docs/proof/phoenix-fork.json)); the venues' dry run 12/12 ([proof](docs/proof/venues-sim.json)) |
+| **Real order book (Nov 29)** | Every live game trade is sized as a **Phoenix perps** order (Solana mainnet's on-chain order book) by the house hedger, which runs in simulate mode until a funded Phoenix trader exists: stake × leverage for a perp, the delta for a yes/no call, closed reduce-only at the bell. Each round's strip shows the Phoenix order. Mainnet dry run: register, deposit, seven real game-trade hedges (SOL, BTC, ETH, NVDA, FARTCOIN, kBONK, a yes/no call) and withdraw, **10/10 simulated OK on mainnet** with nothing sent ([docs/proof/phoenix-sim.json](docs/proof/phoenix-sim.json)). Live mode waits on a funded Phoenix trader: "Setup required" until then ([docs/SYSTEM-DESIGN.md §7](docs/SYSTEM-DESIGN.md)) |
 
 ### Mainnet: ready, not deployed (Nick's step)
 Clashy is ready for Solana mainnet on MagicBlock's mainnet Private Ephemeral Rollup (`mainnet-tee.magicblock.app`,
@@ -158,13 +183,13 @@ Not deployed to mainnet yet. `chain/scripts/mainnet-record.ts --readme` fills th
 
 | Piece | Address | Notes |
 |---|---|---|
-| Program `clashy` | [`FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`](https://explorer.solana.com/address/FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS?cluster=devnet) | Anchor. [Initialized](https://explorer.solana.com/tx/4p3J8MfGMNSBjhiyjTLpA9T1CcnC1ewXb6bjgVBvawMuokZJCyQeF2jjJY4AxyY568CWYxKthMLPkiBvMJdsfD7o?cluster=devnet) Nov 22 02:27 UTC. Upgraded four times on Nov 25: [cranks, keeper, Magic Actions, private picks, oracle](https://explorer.solana.com/tx/4VJAbxj2mqY962jYCXSRhdrf86p3bGuyAkuGuhVFh8adfPC4XW32iNm7Tme8aWWdHyPXuJABskug16qnKQhGbwZw?cluster=devnet), [session keys](https://explorer.solana.com/tx/2bfRV8kMn2X3PWXwz7fxRamt1Akd1MhSQjWTviTvc6B3ydiyXh5Z6mLbgsgXVdoNQU8CpgHCv1sYnHbXbheydEJZ?cluster=devnet), [VRF callback fix and 0.5% Stash fee](https://explorer.solana.com/tx/jKQqVjuN48xpkFaKwkAwkwui86jg3nnKEx6L6CYYPLReu8zBEwQ4WVmfJMVVREFFz9vGfhaVNriYSHo6axhqSnt?cluster=devnet), [crank cancelled by the finishing tick](https://explorer.solana.com/tx/3LJSPdfkpULiu9HnWVaJxHh3rhLTew6rpRPwvS1NVwDZvHsnKejPYj5Fv8dMDEycfNH6sVrXZV3SXyfymyU944k6?cluster=devnet). Program space: 1,605,240 bytes (the program data account is 1,605,285 bytes with its 45-byte header). Its first 1,583,160 bytes match `chain/target/deploy/clashy.so` (sha256 `707e9cb8…2dc9b7`) and the rest is zero padding (checked Nov 25 with `solana program dump`). Upgrade authority: one deployer key, `6XdpT4…nYbe`. |
+| Program `clashy` | [`FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`](https://explorer.solana.com/address/FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS?cluster=devnet) | Anchor. [Initialized](https://explorer.solana.com/tx/4p3J8MfGMNSBjhiyjTLpA9T1CcnC1ewXb6bjgVBvawMuokZJCyQeF2jjJY4AxyY568CWYxKthMLPkiBvMJdsfD7o?cluster=devnet) Nov 22 02:27 UTC. Upgraded four times on Nov 25: [cranks, keeper, Magic Actions, private picks, oracle](https://explorer.solana.com/tx/4VJAbxj2mqY962jYCXSRhdrf86p3bGuyAkuGuhVFh8adfPC4XW32iNm7Tme8aWWdHyPXuJABskug16qnKQhGbwZw?cluster=devnet), [session keys](https://explorer.solana.com/tx/2bfRV8kMn2X3PWXwz7fxRamt1Akd1MhSQjWTviTvc6B3ydiyXh5Z6mLbgsgXVdoNQU8CpgHCv1sYnHbXbheydEJZ?cluster=devnet), [VRF callback fix and 0.5% Stash fee](https://explorer.solana.com/tx/jKQqVjuN48xpkFaKwkAwkwui86jg3nnKEx6L6CYYPLReu8zBEwQ4WVmfJMVVREFFz9vGfhaVNriYSHo6axhqSnt?cluster=devnet), [crank cancelled by the finishing tick](https://explorer.solana.com/tx/3LJSPdfkpULiu9HnWVaJxHh3rhLTew6rpRPwvS1NVwDZvHsnKejPYj5Fv8dMDEycfNH6sVrXZV3SXyfymyU944k6?cluster=devnet). Extended and upgraded Nov 29 at slot 527528893 (game trades). Program space: 1,805,240 bytes (the program data account is 1,805,285 bytes with its 45-byte header). Its first 1,767,536 bytes match `chain/target/deploy/clashy.so` (sha256 `51d42597…73b8df63`) and the rest is zero padding (checked Dec 9 with `solana program dump`). Upgrade authority: one deployer key, `6XdpT4…nYbe`. |
 | Test USDC (stake currency) | [`8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN`](https://explorer.solana.com/address/8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN?cluster=devnet) | SPL token, 6 decimals. It has no value and exists only on devnet. |
-| Ephemeral Rollup | `https://devnet-tee.magicblock.app` | MagicBlock's Private Ephemeral Rollup (TEE), validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo`, validator version 1.1.1. Transactions need an auth token (valid 30 days); public reads need none. The Nov 22 runs used `devnet-as.magicblock.app` (validator `MAS1Dt9…`); feeds, boards and the squad channel were moved home from there with `admin_undelegate` and re-delegated to the TEE on Nov 25 (`chain/evidence/devnet-migrate.log`, `devnet-migrate2.log`). |
+| Ephemeral Rollup | `https://devnet-tee.magicblock.app` | MagicBlock's Private Ephemeral Rollup (TEE), validator `MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo` (version: core 2.1.0 in the Dec 9 live check). Transactions need an auth token (valid 30 days); public reads need none. The Nov 22 runs used `devnet-as.magicblock.app` (validator `MAS1Dt9…`); feeds, boards and the squad channel were moved home from there with `admin_undelegate` and re-delegated to the TEE on Nov 25 (`chain/evidence/devnet-migrate.log`, `devnet-migrate2.log`). |
 | Prices | SOL `ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu`, BTC `71wtTRDY8Gxgw56bXFt2oc6qeAbTxzStdNiC425Z51sr`, ETH `5vaYr1hpv8yrSpu8w3K95x22byYxUJCCNCSYJtqVWPvG` | SOL, BTC and ETH read MagicBlock's oracle accounts. The five stocks (NVDA, TSLA, AAPL, SPY, GOOGL) keep Clashy's own crank-pushed feeds. |
 | Keeper | `TRpZrvYjB4nBqpq36kEzoghkG7RMipuMZirFbXBwyPK` | A PDA delegated to the rollup. It signs the crank's commits. Its escrow `FxRMULTCDTT4xXbiwdacGDPtn5J9cM9jK2hqq8Jj13nE` is the account MagicBlock can charge for Magic Actions; its balance did not change during the Nov 25 MagicBlock runs (0.05065024 SOL at the start of `devnet-mb-test.log` and of the later `devnet-mb-cancel.log`). |
 | VRF | queue [`Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh`](https://explorer.solana.com/address/Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh?cluster=devnet) | MagicBlock VRF program `Vrf1RNUjXmQGjmQrQLvJHs9SNkvDJEsRVFPkfSQUwGz`. The callbacks are signed by their oracle `vrfkfM4uoisXZQPrFiS2brY4oMkU9EWjyvmvqaFd5AS`. `vrf_required = true`, so the commit-reveal fallback is refused. |
-| Fee sponsor (relay) | [`AjdLmw9hedd9o1ATPRRQgxQKUDRop2Lmz79krZLEP4Hz`](https://explorer.solana.com/address/AjdLmw9hedd9o1ATPRRQgxQKUDRop2Lmz79krZLEP4Hz?cluster=devnet) | Pays every Solana fee and rent for players, who hold 0 SOL. Magic Actions are sent by MagicBlock's TEE validator. |
+| Fee sponsor (relay) | Hosted relay (play.clashy.fun): [`6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M`](https://explorer.solana.com/address/6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M?cluster=devnet) (0.58 SOL on Dec 9). Test runs from the Mac: [`AjdLmw9hedd9o1ATPRRQgxQKUDRop2Lmz79krZLEP4Hz`](https://explorer.solana.com/address/AjdLmw9hedd9o1ATPRRQgxQKUDRop2Lmz79krZLEP4Hz?cluster=devnet) (1.34 SOL) | Pays every Solana fee and rent for players, who hold 0 SOL. The hosted relay's `/info` names its sponsor. Magic Actions are sent by MagicBlock's TEE validator. |
 | Base RPC | `https://rpc.magicblock.app/devnet` | The rake is 3% (300 bps). The admin can change it (up to 10%) with `update_config`. |
 
 **One private duel through the app, start to finish** (Nov 25, 11:33–11:35 UTC, duel `3iqsLN25cTK2SMMHqLyvvQhDLKPDBfHPBEUWBjhx8PW4`,
@@ -247,10 +272,15 @@ run, several only after reruns.
 - **Nothing is on mainnet.** The program is not deployed there, and no real money moves anywhere. The open Medium
   findings and the follow-ups to the three mitigated Highs in [docs/AUDIT.md](docs/AUDIT.md) gate mainnet. The Nov 25
   MagicBlock code has not been audited yet.
-- **Not hosted yet.** `clashy.fun` is still a parked Hostinger page, and `play.clashy.fun` has no DNS record (both
-  checked Nov 27, 2026). The relay, crank and app ran on a Mac for the devnet tests.
-- **No store builds.** Nothing is submitted to the App Store, Google Play or the Solana dApp Store, and no Android
-  build has been made.
+- **Hosting is one shared VPS.** play.clashy.fun and clashy.fun are on Vercel; the relay, crank, social server and
+  hedger run in Docker on one VPS behind `sslip.io` hostnames, with no CDN and no paging alert yet (the Live checks
+  workflow is the only scheduled check). The devnet runs before Nov 29 used a Mac.
+- **No store submission.** Nothing is submitted to the App Store, Google Play or the Solana dApp Store. The Android APK
+  is a devnet beta.
+- **Phone wallets on the hosted relay.** The Android app signs with Mobile Wallet Adapter and sends the relay a Sign In
+  With Solana proof instead of a Privy token ([`app/src/chain/walletSiws.ts`](app/src/chain/walletSiws.ts)). The
+  hosted relay accepts that proof only once its SIWS check is deployed; until then it answers a phone wallet with
+  "sign in first".
 
 ### Who can change the program
 
@@ -262,7 +292,8 @@ multisig is the mainnet plan; it is not done.
 ### Before and after kickoff
 
 Solana Blitz v10 ran from Nov 20, 2026 14:00 UTC to Nov 27, 2026 14:00 UTC (MagicBlock's events list). All times
-below are commit times in UTC (`TZ=UTC git log`).
+below are author times in UTC (`TZ=UTC git log --format=%ad`); the Dec 8 re-author kept author dates and rewrote
+committer dates, so the hashes below are the ones on `main`.
 
 | Range | Commits | When (UTC) | What |
 |---|---|---|---|
@@ -273,8 +304,9 @@ below are commit times in UTC (`TZ=UTC git log`).
 | `ebfc4e9..b98d855` | 15 | Nov 26 04:39 to 22:52 (after kickoff) | Docs and evidence: the cited test logs, the Nov 26 test re-run (TESTING.md), the read-only devnet live check, the proof scripts and the Nov 26 trails, this README. App UI: sprite animations, live-clash polish, the Play tab, the squad leverage vote (62 app files, +376/−112 from `a6a7fa9` to `b98d855`). Landing: the Squads rename. The program, tests, server and `web/` are unchanged |
 | `4e88151..2af04e8`, then doc commits | 17 to `2af04e8` | Nov 26 23:09 to Nov 27 10:29, then Nov 27 (after kickoff) | Docs, form and the demo films v4 to v6; the Nov 27 devnet trails. App (17 files, +405/−27 from `b98d855`): the coin's price chart before the call (clash and Royale), the tie line, the Clash again fix, Tap Grid full screen, Draw the Line (151 games), its tour, the Web Crypto polyfill for phones. The new tagline in the app, `landing/` and `web/` (7 lines in `web/`). `chain/scripts`: `close-war-trades.ts` and the Royale and squad proof scripts. The program, tests and server are unchanged |
 
-After kickoff the program grew by 1,039 lines and lost 74 (`git diff --shortstat 2c64ea6 HEAD -- chain/programs`);
-`lib.rs` is now 3,485 lines and the program source 4,564.
+During the Blitz the program grew by 1,039 lines and lost 74 (`git diff --shortstat 2c64ea6 2af04e8 -- chain/programs`);
+the Nov 27-29 game trades added 826 more (`2af04e8..8978241`). `lib.rs` is now 4,010 lines and the program source
+5,390 (Dec 9).
 
 ### Details
 
@@ -283,8 +315,8 @@ After kickoff the program grew by 1,039 lines and lost 74 (`git diff --shortstat
   rollup, settlement with rake and Elo, clans with vote-run chest trades, clan wars and Royale tournaments. **Money is
   USDC only**: players never hold SOL, a sponsor relay pays every fee and rent. Latest local run (Nov 26, MagicBlock
   validator 1.1.1 over Agave 4.5.0-beta.0): magicblock 4/4, clashy 5/5, perps 3/3, brief 9/9, void 1/1, sponsor relay
-  5/5, practice clash 5/5, live order books 7/7, 13/13 Rust unit tests and the social server 4/4, every test player at
-  0 SOL ([TESTING.md](TESTING.md), logs in `chain/evidence/*-nov26.log`). See [chain/README.md](chain/README.md), [chain/TESTING.md](chain/TESTING.md) and
+  5/5, practice clash 5/5, live order books 7/7, 13/13 Rust unit tests and the social server 4/4 (those two suites are
+  19 and 9 tests on Dec 9), every test player at 0 SOL ([TESTING.md](TESTING.md), logs in `chain/evidence/*-nov26.log`). See [chain/README.md](chain/README.md), [chain/TESTING.md](chain/TESTING.md) and
   [docs/DEVNET.md](docs/DEVNET.md).
 - **MagicBlock VRF rolls the coin of every on-chain duel and Royale:** proven locally with MagicBlock's own
   `vrf-oracle`, and on devnet with their hosted oracle. Practice games roll their coin in the app.
@@ -349,34 +381,36 @@ After kickoff the program grew by 1,039 lines and lost 74 (`git diff --shortstat
   - **Archive and database:** every call and squad message is archived by `chain/scripts/indexer.ts`. Storage is
     SQLite on testnet and Supabase Postgres on mainnet (`CLASHY_DATABASE_URL`).
   - **Deploying:** `bash deploy/up.sh testnet|mainnet` (settings in `deploy/*.env.example`), followed by a read-only
-    preflight. Not yet run against a server.
+    preflight. The devnet backend has run on the VPS this way since Nov 29; the mainnet hosts are not set up.
   - **System design and costs:** [docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md). It plans for 100 players (load-test
-    script `server/test/load.ts`; no run output is stored in the repo) and an exact-size mainnet deploy (8.155 SOL rent for 1,605,240 bytes).
+    script `server/test/load.ts`; no run output is stored in the repo) and an exact-size mainnet deploy (8.98 SOL rent for
+    1,767,536 bytes, [docs/MAINNET.md](docs/MAINNET.md)).
 - **App:** the practice games run on live prices with no money. Three screens play the real program on the local
   stack or on devnet: **On-chain duel** (commit-reveal or private TEE picks), **On-chain Royale** and **On-chain clan**
   (chest, votes, wars), plus a **Live on MagicBlock** screen that reads the config, keeper and oracle accounts. On web
   you sign in with **Privy** (email or Google); Privy makes a Solana wallet that holds USDC, signs silently inside the
-  game, and lets you send USDC out or export the key. Locally the relay hands out 100 test USDC. Automated runs and the
-  native phone build use device test keys (Privy is web only; `app/src/chain/wallet.tsx`). In-game moves (the private pick lock and Royale calls) are signed by a MagicBlock session key the
+  game, and lets you send USDC out or export the key. The devnet relay hands out 100 test USDC. On Android the wallet
+  app on the phone signs through Mobile Wallet Adapter (`app/src/chain/wallet.tsx`); automated runs use device test
+  keys. In-game moves (the private pick lock and Royale calls) are signed by a MagicBlock session key the
   app keeps on the device for 6 hours.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `app/` | Expo app (web and iOS builds; Android configured, not built): on-chain duels, Royale and clans, 165 practice games on 33 engines, ranks, chat, squads and the tour |
+| `app/` | Expo app (web at play.clashy.fun; Android release APK; store kit in `app/store/`): on-chain duels, Royale and clans, 165 practice games on 33 engines, ranks, chat, squads and the tour |
+| `bot/` | ClashyBot, the Telegram bot: live on-chain leaderboard, knockout feed, prices (reads the program on devnet) |
 | `chain/` | Anchor program `clashy`, local MagicBlock stack launcher (with the local USDC mint), price crank, sponsor relay, mainnet-fork Phoenix trade, tests |
 | `server/` | Social server: DMs, follows, follow requests, notifications, bios (Node, built-in SQLite, wallet sign-in) |
 | `docker/`, `docker-compose.yml` | The backend in containers: relay, crank, social, web, the local chain, Caddy |
-| `web/` | Landing page (Vite + React + motion), one file: `web/src/App.tsx`. Not hosted yet |
-| `landing/` | Second landing page variant with the clay animation clips and the Arena demo; `docs/DEPLOY-RUNBOOK.md` builds this one. Not hosted yet |
+| `landing/` | The landing page at [clashy.fun](https://clashy.fun) (Vite + React): clay animation clips, the Arena demo, the waitlist, `/download` |
 | `assets/` | Brand, 3D/clay art and clay animation clips (`assets/SOURCES.md` says how each was made) |
 | `docs/` | Start at [docs/README.md](docs/README.md). MagicBlock, devnet, features, audit and system design; game design, mini-games, launch and the real-trades plan are planning documents, not built |
 
 ## Architecture
 
 ```text
- Player (Expo app: web, iOS)                 holds test USDC only, 0 SOL; Privy wallet on web, device test key on phones
+ Player (Expo app: web, Android)             holds test USDC only, 0 SOL; Privy wallet on web, Mobile Wallet Adapter on Android
    │  signs moves                                   │ in-game moves (pick lock, Royale calls) by a 6-hour MagicBlock session key
    ▼                                                ▼
  Sponsor relay (chain/scripts/sponsor.ts)  ── pays every Solana fee and rent, co-signs only Clashy player instructions
@@ -401,7 +435,7 @@ capacity and costs are in [docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md).
 
 ## How to run
 
-Tools: Node 22+, Rust with Anchor 0.32.1, the Solana CLI, and MagicBlock's validator CLI
+Tools: Node 24 (CI uses 24), Rust with Anchor 0.32.1, the Solana CLI, and MagicBlock's validator CLI
 (`npm i -g @magicblock-labs/ephemeral-validator@1.1.1`).
 
 **Check the devnet deployment (read-only, no keys):**
@@ -434,29 +468,21 @@ in [docs/DEVNET.md](docs/DEVNET.md#running-the-backend-against-devnet-from-chain
 
 ## Website
 
+The landing page is [`landing/`](landing/) (Vite + React), live at [clashy.fun](https://clashy.fun):
+
 ```bash
-cd web
+cd landing
 npm install
-npm run dev      # http://localhost:5173
-npm run build && npm run lint
+npm run dev
+npm run build
 ```
 
-`web/src/App.tsx` has these sections, in order:
-1. Hero: the headline, two CTAs, a clay loop and a live price card (Coinbase).
-2. Ticker: live prices from Coinbase and DexScreener; an error is shown if a feed fails.
-3. Gameplay: three clips recorded from the app.
-4. How a duel works: four pinned steps.
-5. Games rail: one card per game mode, marked playable now or planned.
-6. Real fights: how an on-chain clash runs and settles.
-7. Ranks: the ten ranks.
-8. Live race: race two coins for 60 s on Coinbase prices, in the browser, with no money.
-9. Statement, then the MagicBlock tech cards and the footer.
+It has the hero with the clay mascot, the Arena widget (`landing/src/components/arena/`), the leaderboard strip, store
+badges, the waitlist (it posts emails to the social server) and `/download`. The older `web/` landing was never
+deployed and was removed on Dec 9.
 
-Prices come from `web/src/lib/markets.ts`. The Arena widget (`landing/src/components/arena/`), `LeaderboardStrip` and
-`StoreBadges` live in `landing/`, not in `web/`.
-
-Theme (`web/src/styles.css`): pure black `#000`, surfaces `#0f0f12`/`#18181c`/`#232329`, Inter, indigo `#5b6cff`
-(you), pink `#f0468c` (your rival), green `#30d158` / red `#ff453a` for long and short.
+**Android APK:** `bash scripts/build-android.sh devnet` (release-signed; needs the release keystore's properties file,
+see the script).
 
 ## Credits
 

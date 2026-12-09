@@ -1,5 +1,10 @@
 # Clashy: Solana Blitz v10 submission (ready to paste)
 
+> **Historical record (Dec 9, 2026).** This is the Blitz v10 form as prepared for the Nov 27 deadline; the event is
+> over. Statements such as "not hosted" or "no Android build" were true then and are not now: play.clashy.fun is live,
+> and a release-signed Android APK exists. Current status: [README.md](README.md#status-checked-dec-9-2026). Commit
+> hashes below were remapped on Dec 9 to the commits on `main` of `KristenAB/clashy` (re-authored Dec 8).
+
 Prepared Nov 24, 2026 (UTC) for Nick, who submits; updated Nov 25 after the TEE rollup move and the program upgrades,
 and re-checked on **Nov 26, 2026 at 04:30–05:10 UTC** against the live form's own code, the events API, the Luma page
 and devnet (every explorer link below resolves on chain); updated Nov 27 for the new app features, the Nov 27 devnet

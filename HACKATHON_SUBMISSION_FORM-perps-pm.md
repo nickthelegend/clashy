@@ -15,6 +15,17 @@
 > - **Earlier code:** extending an existing project is allowed if "you say in your description what you added during
 >   the hackathon"; judges "score what you built during the hackathon". One submission per team.
 
+> **Corrections after submission (Dec 9, 2026).** The text below is what was pasted before the Dec 8 deadline. Three
+> things in it read bigger or older than the repo shows today:
+> - "Every call you make in a game is a real perp position" overstates the live demo. Every eligible game's call is
+>   sized and routed as a Phoenix perp leg; real fills happened on a local mainnet fork, and the hosted hedger on the
+>   devnet beta runs in **simulate mode** (orders simulated against the live mainnet book, not filled).
+> - The recount of `docs/proof/games/*.json` gives 91 receipts and 147 legs: 142 closed with realised P&L (87 against
+>   the fork-only maker), 4 band rounds with no position and 1 failed (Pacifica's Gold Rush). The form says 145 legs,
+>   141 closed, 0 failed.
+> - The catalog has 165 games since Dec 9 (151 when this was written; the 14 new ones are practice only).
+> The linked repo is `KristenAB/clashy` (history re-authored Dec 8; the hashes cited in the docs are on its `main`).
+
 ## Project name
 Clashy
 
@@ -65,7 +76,7 @@ verify each one.
 ## Links
 | Field | Value |
 |---|---|
-| GitHub | https://github.com/nickthelegend/clashy (public; `main` pushed Dec 7) |
+| GitHub | https://github.com/KristenAB/clashy (public; mirror: https://github.com/nickthelegend/clashy, `main` pushed Dec 7) |
 | Live demo | https://play.clashy.fun (Solana devnet + MagicBlock's TEE rollup, test USDC; redeployed Dec 7 with the backend on the VPS) |
 | Pitch video (≤3:00) | https://drive.google.com/file/d/19-X_F-jCItLGQYm_NUdSIIJU5R1S8Plj/view (2:19, anyone with the link; same file as `docs/media/clashy-perps-pm.mp4`) |
 | Technical video (≤5:00) | optional; not made |

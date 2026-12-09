@@ -1,6 +1,34 @@
 # Testing
 
-## December 5: current results (read these first)
+## December 9: current results (re-run today; read these first)
+
+Run on a Mac (Node 26.5, Rust from `chain/rust-toolchain.toml`) at commit `8978241` plus the Dec 9 fixes. Every count
+below was counted by running the suite, not copied from an older run.
+
+| Suite | Command | Tests | Dec 9 result | Where it runs |
+|---|---|---:|---|---|
+| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account) | `cd chain && cargo test -p clashy --lib` | 19 | 19 pass | CI on every push |
+| Social server (DMs, follows, archive, NFT profile pictures, waitlist), SQLite | `cd server && npm ci && npm test` | 9 | 9 pass | CI on every push |
+| App typecheck | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | CI on every push |
+| App tests: game pools and catalog, trade-call pricing mirror, trade cards, phone-wallet sign-in (SIWS with real ed25519 signatures) | `cd app && node --test --experimental-strip-types tests/*.test.ts` | 21 | 21 pass | CI on every push |
+| ClashyBot replies and scam filter (offline) | `cd bot && node --test --test-name-pattern replies test/*.test.ts` | 1 | 1 pass | CI on every push |
+| Production dependency audit, fails on critical | `npm audit --omit=dev --audit-level=critical` in `app/`, `bot/`, `server/` | 3 | 0 critical (app 23 advisories: 16 high, 7 moderate; bot 6; server 0) | CI on every push |
+| ClashyBot against the Clashy program on devnet: leaderboard, settled duels with a live share card, crank prices under 120 s old, live counts; the Telegram API case is skipped without `CLASHY_TELEGRAM_TOKEN` ("Setup required") | `cd bot && npm test` | 6 | 5 pass, 1 skipped | Live checks, every 6 h |
+| Venue router + Phoenix hedge sizing against live Phoenix and Pacifica market lists | `cd chain && npx tsx --test tests/venues-route.test.ts tests/phoenix-hedge.test.ts` | 13 | 13 pass | Live checks, every 6 h |
+| Devnet live check (read-only, no keys): program, config, TEE rollup, keeper, 8 prices, VRF queue, sponsor and crank balances | `cd chain && npx tsx scripts/devnet-livecheck.ts` | 22 checks | 22 PASS, no FAIL (13:34 UTC) | by hand |
+| Android release build: prebuild, R8, release signing, signer check | `bash scripts/build-android.sh devnet` | build | `fun.clashy.app` 2.1.0 (versionCode 2), 116,556,640 bytes, signer SHA-256 `daff0f2c…9cb60226` (the release key, not the debug key); installed on an Android 15 emulator: launches, and Sign in reaches Mobile Wallet Adapter, which answers "no installed wallet" there (no wallet app on the emulator) and the app says so | by hand |
+
+**CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) holds the deterministic suites (no live network), so a
+red run means broken code. [`.github/workflows/live.yml`](.github/workflows/live.yml) holds the suites that read live
+networks (devnet, the crank, Phoenix and Pacifica); it runs every 6 hours, on every push to `main` and on demand, so a
+devnet or venue outage shows there without turning CI red. Until Dec 9 every run on `KristenAB/clashy` failed: the bot
+job read the gitignored `chain/target/idl/clashy.json`; it now reads the committed, byte-identical
+`app/src/chain/idl.json`.
+
+The on-chain suites (`magicblock`, `clashy`, `perps`, `brief`, `void`, `sponsor`, `trades`) need MagicBlock's validator
+stack (`chain/scripts/localnet.sh`) or devnet funds and are not in CI; their last runs are below.
+
+## December 5: game trades and venue routing on devnet
 
 | Suite | Command (from `chain/`) | Result |
 |---|---|---|
@@ -29,7 +57,7 @@ The local rollup lacked the 34 native MagicBlock price accounts. On this desk, r
 
 ## December 3 round-two inventory and rerun commands
 
-The live inventory covers 151 games. It lists 54 with full perp coverage, 32 with partial coverage, 51 Quiz games and 14 additional practice-only games. The 33 multi-leg games count toward full or partial coverage. The seven new engine routes have 94 planned rehearsal legs across 38 games, including five single-leg tap games. [Coverage and per-leg replication](docs/GAME-PERPS.md)
+The Dec 3 inventory covers the 151 games of that day (165 on Dec 9; the 14 added Dec 9 are practice only). It lists 54 with full perp coverage, 32 with partial coverage, 51 Quiz games and 14 additional practice-only games. The 33 multi-leg games count toward full or partial coverage. The seven new engine routes have 94 planned rehearsal legs across 38 games, including five single-leg tap games. [Coverage and per-leg replication](docs/GAME-PERPS.md)
 
 Round one produced nine confirmed opens, mark readbacks and closes. Its other 40 receipts record 35 Phoenix IOC minimum failures, four band deltas below one lot and one Pacifica off-chain quote. The December 3 Pacifica recheck returned a fresh quote and the same execution limit. Its original receipt is in `previousAttempts`. The shared chain lock held by `clashy-base-codex-r2` blocked fresh Phoenix proofs and signed venue stills during this pass. [Observed receipts and capture status](docs/judge/JUDGE-TABLE.md)
 
@@ -56,7 +84,8 @@ Every suite below was re-run on **Nov 26, 2026 (04:38–05:05 UTC)** on a Mac, u
 program, tests and server are unchanged since `a6a7fa9` (later commits change the app, the landing page, the docs, the
 proof scripts and `chain/scripts/close-war-trades.ts`, and on Nov 27 seven tagline lines in `web/`, whose build and
 lint were re-run then; everything is pushed to GitHub), and the program
-binary they ran, `chain/target/deploy/clashy.so`, has sha256 `707e9cb8…`, the same build that is deployed on devnet. Raw output is in [`chain/evidence/`](chain/evidence/) (files
+binary they ran, `chain/target/deploy/clashy.so`, had sha256 `707e9cb8…`, the build deployed on devnet at the time (the
+Nov 29 game-trades upgrade replaced it; today's build and devnet bytes are sha256 `51d42597…`). Raw output is in [`chain/evidence/`](chain/evidence/) (files
 ending `-nov26.log`). Per-test detail is in [chain/TESTING.md](chain/TESTING.md).
 
 Nothing on chain is mocked. The on-chain suites run the real Clashy program against MagicBlock's own validator
@@ -101,7 +130,8 @@ The existing fork runner clones Phoenix and Flight accounts. Jupiter's instant f
 the mainnet message. The owner-only reduction creates a request that requires a separate keeper fill. The Phoenix fork
 provides neither service. No validator was started for this run. The existing [Phoenix and Flight fork proof](docs/proof/phoenix-fork.json)
 records 9/9 steps. The [hosted venue run](chain/evidence/venues-e2e-hosted-nov29.log) records 5/5 earlier routes.
-The Dec 3 docs build and internal link check passed for 58 pages with zero broken targets.
+The Dec 3 docs build and internal link check passed for 58 pages with zero broken targets (`docs-site/`, built
+locally; it is not hosted).
 
 ## Game trades (Nov 27, 2026, commits 08eae34..c508321)
 Each mini-game round's call as a real position (design: [docs/GAME-TRADES.md](docs/GAME-TRADES.md)).
@@ -110,7 +140,7 @@ Each mini-game round's call as a real position (design: [docs/GAME-TRADES.md](do
 |---|---|---|---|---|
 | Program unit tests, now with trade pricing and payouts (normal table, volatility scaling, odds and the 5–95% refusal, perp payout and fee, prediction outcomes) and the raw read of a real MagicBlock oracle account | `cd chain && cargo test -p clashy --lib` | 19 (13 before + 6 new) | 19 pass | `chain/evidence/unit-nov27-trades.log` |
 | App pricing mirror: the same cases as the program, plus market mapping (kBONK→BONK, GOLD→XAU), raw-price scaling and quote refusals | `cd app && node --test --experimental-strip-types tests/trade-call.test.ts` | 5 | 5 pass | `chain/evidence/app-trade-call-nov27.log` |
-| App type check (all 34 engines now pass their call to `begin`) | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | `chain/evidence/app-tsc-nov27.log` |
+| App type check (all engines now pass their call to `begin`; 33 engines on Dec 9) | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | `chain/evidence/app-tsc-nov27.log` |
 | Game trades on chain: a 10x perp with exact P&L, fee and balances; an ends-above prediction at 1.94x; a band priced from volatility; refusals; no early cancel; the admin house withdrawal (refused for others and above the balance) | `cd chain && npx tsx --test --test-concurrency=1 tests/trades.test.ts` | 6 | **6 pass on devnet (Nov 29, after the upgrade)** and 6 pass on the local stack | `chain/evidence/trades-devnet-nov29.log`, `chain/evidence/trades-local-nov29.log`, `docs/proof/devnet-trades-nov29.json` |
 | Mainnet readiness, read-only: program id free; MagicBlock delegation, VRF and session-key programs; VRF base queue served; mainnet-tee and regional rollup identities; all 34 oracle markets updating on mainnet-tee | `cd chain && npx tsx scripts/mainnet-check.ts` | 13 | **13 pass (Nov 29)** | `docs/proof/mainnet-checks.json` |
 | Mainnet deploy rehearsal: the exact deploy command on a local validator cloning mainnet (delegation and VRF programs, VRF queue, oracle accounts, USDC), with mainnet rules (VRF required, USDC moved by transfer, never minted) | `cd chain && bash scripts/mainnet-deploy.sh --dry-run` | 7 steps | **pass (Nov 29)**: deploy, config, oracle coins, keeper and escrow, desk with 36 markets, 100 USDC house, record | `chain/evidence/mainnet-dryrun-nov29.log`, `docs/proof/mainnet-dryrun.json` |
@@ -125,15 +155,10 @@ Each mini-game round's call as a real position (design: [docs/GAME-TRADES.md](do
 | **Duel legs through the hosted stack:** a cranked devnet duel on the TEE rollup; the hosted hedger routes each side as that player's own venue order (simulated on mainnet) | `CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json npx tsx --test --test-name-pattern="a cranked duel finishes" tests/magicblock.test.ts` while the VPS hedger runs; then `GET /duel/<duel>` | 2 legs | **both legs opened and closed (Nov 30)**: a BTC duel, creator long 10x and joiner short 10x, each went to Phoenix BTC-PERP (8 lots, about 47.6 USD, simulated OK) when the duel went live and closed at the finish; the duel settled on Solana by its Magic Action (clashy.fun/ko/HTr6TM… serves the result). The suite's last check, MagicBlock's crank cancelling itself within 30 s, timed out on devnet and is kept in the log | `chain/evidence/duel-legs-hosted-nov30.log` |
 | App end to end: one game per mapped engine on devnet, checking the trade on chain | not written yet (needs the devnet upgrade first) | none | not run | none |
 
-## Totals
+## Nov 26 full local run (historical)
 
-**56 tests in 10 suites, 56 pass, 0 fail** (Nov 26, 2026). The website also builds and lints cleanly.
-
-**CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs the two suites that need no validator on every push
-to `main` and every pull request: the program unit tests (`cargo test -p clashy --lib` in `chain/`, 13 tests) and the
-social server tests (`npm ci && npm test` in `server/` on Node 24, 4 tests). The on-chain suites need MagicBlock's
-validator stack (`chain/scripts/localnet.sh`) and are not in CI. Both test commands were run locally on Nov 27 when the
-workflow was added (Rust with `--offline`): 13 of 13 and 4 of 4 pass. No CI run result is recorded here yet.
+**56 tests in 10 suites, 56 pass, 0 fail** (Nov 26, 2026). Since then the unit tests grew to 19 and the social server
+tests to 9 (the Dec 9 table above); CI is described there.
 
 | Suite | Command (from `chain/` unless noted) | Tests | Nov 26 result | Log |
 |---|---|---|---|---|
@@ -147,7 +172,7 @@ workflow was added (Rust with `--offline`): 13 of 13 and 4 of 4 pass. No CI run 
 | Practice clash vs Clashy Bot (rules + live rollup feeds) | `npx tsx scripts/crank.ts`, then `npx tsx --test tests/practice-clash.test.ts` | 5 | 5 pass | `suite-practice-nov26.log` |
 | Practice order-book perps on live Phoenix and Pacifica books | `npx tsx scripts/sponsor.ts`, then `npx tsx --test tests/markets.test.ts` | 7 | 7 pass | `suite-markets-nov26.log` |
 | Social server (DMs, follows, archive), SQLite | `cd server && npm test` | 4 | 4 pass | `social-nov26.log` |
-| Website | `cd web && npm run build && npm run lint` | build + lint | both clean (re-run Nov 27 10:39 UTC at `18c5f93`, after the tagline edit) | not stored |
+| Website (the old `web/` landing, removed Dec 9) | `cd web && npm run build && npm run lint` | build + lint | both clean (re-run Nov 27 10:39 UTC at `18c5f93`, after the tagline edit) | not stored |
 
 What the Nov 26 run printed (from the logs):
 - **Cranked duel (local):** ETH, settled by the Magic Action 30.8 s after the start, keeper ticks 0 → 31, and the
@@ -190,15 +215,16 @@ in-app duel (100 transactions, 88 on the rollup) is in `chain/evidence/devnet-pr
 | The same MagicBlock suite on the devnet TEE rollup | It spends devnet SOL and test USDC; this run was read-only on devnet | 4/4 pass in one run on Nov 25 after upgrade `3LJSPdfk…` (`chain/evidence/devnet-mb-cancel.log`) |
 | The other suites on devnet | Same reason | Nov 22, on the first program and devnet-as: each passed in at least one run, several after reruns; the 0-SOL sponsored-player test failed there because it needs a real Privy sign-in (`devnet-test-*.log`) |
 | Mainnet-fork Phoenix trade | Needs the mainnet fork (`scripts/forknet.sh`) | Sold 1 SOL for 54.660103 USDC, the book expected 54.660103 (Nov 18; not stored in the repo) |
-| App lint and type check | Another session had uncommitted app changes in progress, so a run would not test the committed app | Not recorded |
+| App lint and type check | Another session had uncommitted app changes in progress, so a run would not test the committed app | Not recorded then; the type check is in CI since Dec 9 |
 
 ## No automated tests
 
-- **The app has no test suite.** The Nov 27 app changes (the price chart on the pick screen, the tie line, the Clash
+- **The app's screens have no UI or end-to-end tests.** `app/tests/` (21 tests) covers the game pools and catalog,
+  trade-call pricing, trade cards and the phone-wallet sign-in, not the screens. The Nov 27 app changes (the price chart on the pick screen, the tie line, the Clash
   again fix, the Royale round line, Tap Grid full screen, Draw the Line, the Web Crypto polyfill) are covered only by
   the Nov 27 devnet trails and the demo film. The tie rule itself is the program's (`finish_duel`), and the suites
   above have settled dead heats (`suite-perps-nov26.log`: `winner 3`).
-- **The 151 practice games** have no per-game test. `practice-clash.test.ts` covers the practice clash rules and the
+- **The 165 practice games** have no per-game test (the catalog test checks every game can deal the lineup it asks for). `practice-clash.test.ts` covers the practice clash rules and the
   live feeds; `markets.test.ts` covers the live order books.
 - **`chain/scripts/close-war-trades.ts`** has no test and no stored run log. The program rule it relies on (any closer
   after the war window, `close_position`) is not covered by a test either; the attack test only checks that a
@@ -207,4 +233,5 @@ in-app duel (100 transactions, 88 on the rollup) is in `chain/evidence/devnet-pr
 ## Devnet live check (read-only)
 
 `npx tsx scripts/devnet-livecheck.ts` (from `chain/`) reads the deployed program, config, keeper, prices, VRF queue
-and balances without loading any key. Its Nov 26 04:36 UTC result is in [docs/NICK.md](docs/NICK.md#devnet-live-check).
+and balances without loading any key. Its Nov 26 04:36 UTC result is in [docs/NICK.md](docs/NICK.md#devnet-live-check); the
+Dec 9 result (22 PASS, no FAIL) is in the table at the top.

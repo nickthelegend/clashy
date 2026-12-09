@@ -12,7 +12,7 @@ Clashy does three things:
 2. **Squads.** A shared USDC chest. Members vote every trade, weighted by their chest shares. Squad wars put chest
    against chest. Each squad has Discord-style `#general` and `#trades` channels on the MagicBlock rollup, with
    stickers.
-3. **151 practice games** on live prices. These are off chain and use paper money.
+3. **165 practice games** on live prices. These are off chain and use paper money.
 
 Where each feature lives in the code, and how it is proven: **[FEATURES.md](FEATURES.md)**.
 
@@ -20,12 +20,12 @@ Where each feature lives in the code, and how it is proven: **[FEATURES.md](FEAT
 
 | Platform | Status |
 |---|---|
-| Web app | Runs in any browser. It is the same Expo app exported for web, with a desktop layout on wide screens. Sign-in with Privy (email or Google). Not hosted yet: `clashy.fun` is a parked page |
+| Web app | Live at [play.clashy.fun](https://play.clashy.fun) (Vercel). It is the same Expo app exported for web, with a desktop layout on wide screens. Sign-in with Privy (email or Google). Landing: [clashy.fun](https://clashy.fun) |
 | iOS | Same Expo codebase. The native iOS project is generated locally with `npx expo run:ios` and is gitignored, so it is not in the repo. A native Release build ran once on an iOS Simulator (it needed the Web Crypto polyfill, `app/src/polyfill.ts`). The demo film uses the web app instead: the Clashy web app (devnet build) added to the iOS home screen in iOS Simulators, with device test wallets on devnet (no Privy there) |
-| Android | Same Expo codebase; `app/app.json` names the package `fun.clashy.app`. No Android build has been made or run yet |
-| App Store, Google Play, Solana dApp Store | Coming soon. Nothing has been submitted to any store |
+| Android | Release-signed devnet APK, `fun.clashy.app` 2.1.0 (versionCode 2), built with `scripts/build-android.sh`; the wallet is Mobile Wallet Adapter (Seed Vault, Phantom, Solflare) |
+| App Store, Google Play, Solana dApp Store | Nothing has been submitted to any store. The dApp Store kit is in [`app/store/`](../app/store/) |
 
-There is no APK or IPA in the repo.
+There is no APK or IPA in the repo (build outputs are not committed).
 
 ## Every doc
 
@@ -106,6 +106,7 @@ stripped colour codes and home paths. Trails (`devnet-proof*.txt`) were printed 
 ## Not live
 
 - Nothing is on mainnet. The program is upgradeable by one deployer key.
-- The site and app are not hosted. The relay, crank and app ran on a Mac for every devnet run.
+- Hosting is one shared VPS for the backend (relay, crank, social, hedger) plus Vercel for play.clashy.fun and
+  clashy.fun; the devnet runs before Nov 29 used a Mac. The hosted hedger runs in simulate mode.
 - Tokenized stock buys need an Orca xStock pool, which devnet does not have.
 - The Nov 25 MagicBlock code has not been security-audited.
