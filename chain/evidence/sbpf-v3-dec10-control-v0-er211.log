@@ -1,0 +1,118 @@
+===== CONTROL: this commit's v0 build (anchor build), no upgrade, MagicBlock 2.1.1 rollup
+base   FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS: owner BPFLoaderUpgradeab1e11111111111111111111111, 36 bytes, no ELF
+base   CSzuKDD89xAHucZRNEx5zHv9sR6g9QQJtqnGXpcuhTJB: owner BPFLoaderUpgradeab1e11111111111111111111111, 2026157 bytes, ELF 2026112 bytes, e_flags 0
+rollup FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS: owner LoaderV411111111111111111111111111111111111, 2026112 bytes, ELF 2026112 bytes, e_flags 0
+rollup CSzuKDD89xAHucZRNEx5zHv9sR6g9QQJtqnGXpcuhTJB: owner BPFLoaderUpgradeab1e11111111111111111111111, 2026157 bytes, ELF 2026112 bytes, e_flags 0
+rollup: last 1 transactions naming Clashy, 1 failed (program errors are expected: the suites run attacks)
+===== tests/audit.test.ts
+(node:79220) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ audit H-3: admin changes wait out a timelock and never reach a live game
+  ✔ initialize is only for the upgrade authority (a stranger front-running the deploy is refused) (1.693ms)
+  ✔ pointing a live coin at another feed is queued for 2 days; nobody can apply it early; the admin can cancel it (1146.711166ms)
+  ✔ raising the rake waits 15 days, longer than any war: a war started while it is pending ends before it lands (9829.808916ms)
+  ✔ the ER validator, the treasury and VRF-off are queued too; a shorter timelock waits out the current one (2008.154042ms)
+  ✔ the admin role moves in two steps; only the named key can take it (1154.1395ms)
+✔ audit H-3: admin changes wait out a timelock and never reach a live game (30507.865959ms)
+▶ audit H-4: the crank key cannot write any price it likes
+  ✔ a 5% jump, a replayed or old source time and a future one are refused; a 0.5% move is accepted (1143.289625ms)
+  ✔ round 2, the judge's PoC: 20 pushes of +0.99% at one source time in one transaction move nothing (1752.650209ms)
+  ✔ round 2: a new crank key waits out the timelock (nobody can apply it early); the admin can cancel it (1151.720667ms)
+  ✔ a stranger cannot push at all (570.713958ms)
+✔ audit H-4: the crank key cannot write any price it likes (4618.968833ms)
+▶ audit H-1: one dust deposit can no longer freeze a squad chest
+  ✔ the judge's PoC: a 1-unit outsider can't propose; a 1% member's proposal locks only voters; captain withdraws (7754.573125ms)
+✔ audit H-1: one dust deposit can no longer freeze a squad chest (7754.8865ms)
+▶ audit N-1 (round 2): an outsider cannot buy a squad and war its chest against their own squad
+  ✔ the judge's PoC: deposit + claim captain + declare + accept in one transaction is refused (CaptainTenure) (20830.757375ms)
+✔ audit N-1 (round 2): an outsider cannot buy a squad and war its chest against their own squad (20830.911125ms)
+▶ audit H-2: rent the sponsor pays comes back
+  ✔ a Royale needs a Clashy profile (no rent-farming from fresh keys) (864.075833ms)
+✔ audit H-2: rent the sponsor pays comes back (864.173167ms)
+ℹ tests 12
+ℹ suites 5
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66140.313208
+===== tests/magicblock.test.ts
+(node:80513) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  keeper TRpZrvYjB4nBqpq36kEzoghkG7RMipuMZirFbXBwyPK · action escrow FxRMULTCDTT4xXbiwdacGDPtn5J9cM9jK2hqq8Jj13nE holds 0.10089088 SOL
+▶ MagicBlock crank + keeper + Magic Action settlement
+  ✖ a cranked duel finishes and pays out on Solana with no transaction after the start (43624.039208ms)
+  ✖ a cranked Royale resolves every round and pays the survivors with no resolve or settle call (20294.051ms)
+  ✖ private duel: picks locked inside the MagicBlock Private Ephemeral Rollup, then a cranked clash that settles itself (43821.965333ms)
+  ✔ the keeper cannot be abused: only the admin can create or delegate it (26.901625ms)
+✖ MagicBlock crank + keeper + Magic Action settlement (109356.400708ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 111114.955125
+
+✖ failing tests:
+
+test at tests/magicblock.test.ts:1:6591
+✖ a cranked duel finishes and pays out on Solana with no transaction after the start (43624.039208ms)
+  AssertionError [ERR_ASSERTION]: no failed tick after the cancel (10 later transactions)
+  
+  9 !== 0
+  
+      at assertCrankCancelled (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:121:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:161:25)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 9,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/magicblock.test.ts:1:9219
+✖ a cranked Royale resolves every round and pays the survivors with no resolve or settle call (20294.051ms)
+  AssertionError [ERR_ASSERTION]: no failed tick after the cancel (10 later transactions)
+  
+  9 !== 0
+  
+      at assertCrankCancelled (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:121:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:219:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 9,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/magicblock.test.ts:1:12568
+✖ private duel: picks locked inside the MagicBlock Private Ephemeral Rollup, then a cranked clash that settles itself (43821.965333ms)
+  AssertionError [ERR_ASSERTION]: no failed tick after the cancel (10 later transactions)
+  
+  9 !== 0
+  
+      at assertCrankCancelled (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:121:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:299:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 9,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

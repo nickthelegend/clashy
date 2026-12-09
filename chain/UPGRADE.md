@@ -5,60 +5,86 @@ build (docs/AUDIT.md, "Dec 9 round 2"). The program, the hosted crank and relay,
 (docs/DEPLOY-RUNBOOK.md section 2). Nothing here has been run on devnet. Key files are named by path and never opened or
 printed. Measured on Dec 9 2026.
 
-## 0. Before you start: devnet refuses SBPF v0 deployments
+## 0. Devnet only takes SBPF v3 programs now
 
-Devnet activated `disable_sbpf_v0_v1_v2_deployment` (feature `B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g`) at slot
-528,768,000. That was after the last devnet deploy (slot 527,528,893), and devnet now runs Agave 4.5.0-rc.1. Since
-then a program can only be deployed or upgraded with an **SBPF v3** build. Programs already deployed keep running.
-
-`anchor build` (platform-tools v1.52, `cargo-build-sbf` 3.1.11) makes an SBPF v0 ELF (`e_flags` 0). On a local
-Agave 4.5 validator with devnet's feature set, upgrading to that build fails at the last step:
-`Detected sbpf_version required by the executable which are not enabled`. Check the feature yourself (a read):
+Devnet activated `disable_sbpf_v0_v1_v2_deployment` (SIMD-0500, feature `B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g`)
+at slot 528,768,000. That was after the last devnet deploy (slot 527,528,893), and devnet now runs Agave 4.5.0-rc.1.
+Since then a program can only be deployed or upgraded with an **SBPF v3** build. Programs already deployed keep running.
+Check the feature yourself (a read):
 
 ```bash
 curl -s https://api.devnet.solana.com -X POST -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"getAccountInfo","params":["B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g",{"encoding":"base64"}]}'
 ```
 
-**BLOCKED on a toolchain decision.** The pinned platform-tools v1.52 has no SBPF v3 standard library:
-`cargo build-sbf --arch v3` fails with `can't find crate for std` (`the sbpfv3-solana-solana target may not be
-installed`; only `sbf`, `sbpf`, `sbpfv1` and `sbpfv2` are in `~/.cache/solana/v1.52`). An SBPF v3 build needs a newer
-platform-tools and `cargo-build-sbf`. That is a toolchain upgrade, which this round was told not to make. Then rehearse
-it on the local stack: the program must run on the base layer and in MagicBlock's rollup before devnet gets it.
-Until then the round-2 code can't reach devnet, and neither can `0473f65`.
+`anchor build` (platform-tools v1.52, `cargo-build-sbf` 3.1.11) still makes an SBPF v0 ELF (`e_flags` 0), and v1.52 has
+no SBPF v3 standard library (`cargo build-sbf --arch v3` fails with `can't find crate for std`). The devnet artifact
+comes from **`scripts/build-v3.sh`** instead (Dec 10):
+
+| Piece | Version | Where |
+|---|---|---|
+| `cargo-build-sbf` | **4.5.0** (crates.io; Agave 4.5's own `cargo-build-sbf` wrapper installs exactly this) | `/Volumes/Extreme SSD/dev-cache/solana-sbf/cargo-build-sbf-4.5.0/bin` |
+| platform-tools | **v1.56** (Rust 1.89.0, the same rustc as v1.52; v1.53 is the first with SBPF v3 and v1.56 has the v3 fixes `cargo-build-sbf`'s README recommends) | `SOLANA_PLATFORM_TOOLS_DIR=/Volumes/Extreme SSD/dev-cache/solana-sbf/platform-tools` |
+| Crates | unchanged: Anchor 0.32.1, `ephemeral-rollups-sdk` 0.18.0, `session-keys` 3.1.1, `solana-define-syscall` ≥ 2.3.0 already in the lock | |
+| Solana CLI for the upgrade | **Agave 4.5.0-rc.1** (devnet's version; 4.x is required for v3) | `/Volumes/Extreme SSD/dev-cache/agave-4.5.0-rc.1/solana-release/bin` |
+
+`cargo-build-sbf` 4.5.0 defaults to `--arch v3` and platform-tools v1.57 (Rust 1.95); the script pins v1.56 so the
+compiler doesn't move. It needs rustc ≥ 1.97.1 to compile itself (`cargo +1.99.0 install cargo-build-sbf@4.5.0 --locked
+--root …`; the script does this on a fresh machine with `CLASHY_HOST_RUST`). Nothing goes on the boot disk: the
+toolchains are on the SSD, and the program builds into `chain/target`. `anchor build` is unchanged and still makes the
+IDL, the TypeScript types and the v0 `target/deploy/clashy.so` (byte-identical to before).
+
+`~/.cache/solana/v2.3.2` is not a toolchain: it holds Criterion (the C test framework `cargo-build-sbf` fetches for C
+programs), 744 KB, unrelated to this build.
 
 ## 1. Build
 
 ```bash
 cd chain
-anchor build                                    # IDL + types (and a v0 .so for the local stack and CI)
+anchor build                                    # IDL + types (and the v0 .so the local stack has always run)
 cmp target/idl/clashy.json ../app/src/chain/idl.json && cmp target/types/clashy.ts ../app/src/chain/idl-types.ts
-# the devnet artifact; needs platform-tools with SBPF v3 (see section 0), not v1.52
-cargo build-sbf --manifest-path programs/clashy/Cargo.toml --arch v3 --sbf-out-dir target/deploy-v3
-ls -l target/deploy-v3/clashy.so
-solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,805,240 on Dec 9
+bash scripts/build-v3.sh                        # the devnet artifact: target/deploy-v3/clashy.so, checks e_flags = 3
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,805,240 on Dec 10
 ```
 
-## 2. Extend, then upgrade
+On `b6cc171`'s program source: **1,706,256 bytes**, `e_flags` 3, sha256
+`c507d4321fe010877701bcbe8284122f769a974dd484dfc9be93b0417ecd4e65`. The v3 build is smaller than the v0 one
+(2,026,112 bytes) and smaller than what devnet runs today (1,805,240).
 
-Extend by the build's size minus the current program data length. Agave 4.x refuses extensions under **10,240 bytes**
-unless they reach the maximum size, so round a smaller difference up to 10,240. For the round-2 v0 build (2,026,112 bytes,
-`anchor build`) the difference is 220,872 bytes: `solana rent 220872 -u devnet` = **0.569 SOL**, kept as program rent.
-On mainnet the same extension would cost about 1.12 SOL. Recompute it for the v3 file, which has a different size.
+## 2. Upgrade (no extend)
+
+**No `solana program extend`.** The v3 build is 98,984 bytes smaller than devnet's program data. On top of that, devnet
+has SIMD-0433 active (`EhisBfVtGvEA8bVCVN5VMaYEaX6iTfoUrmcDi8LY7Kxy`, slot 528,336,000): `Upgrade` itself resizes the
+program data account to the new ELF's length, in both directions, so an extend before an upgrade is never needed there
+again. (The old formula `EXTRA=size − 1805240`, rounded up to 10,240, would have *extended by 10,240* on a negative
+difference; that rent would just have been refunded by the upgrade.)
+
+Use the Agave 4.5 CLI (section 0):
 
 ```bash
-SO=target/deploy-v3/clashy.so
-EXTRA=$(( $(stat -f %z $SO) - 1805240 )); [ $EXTRA -lt 10240 ] && EXTRA=10240; echo "extend by $EXTRA bytes"
-solana rent $EXTRA -u devnet
-solana program extend FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS $EXTRA --keypair .keys/devnet-deployer.json -u devnet
-solana program deploy $SO --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS \
+export PATH="/Volumes/Extreme SSD/dev-cache/agave-4.5.0-rc.1/solana-release/bin:$PATH"; solana --version   # 4.5.0-rc.1
+solana program deploy target/deploy-v3/clashy.so --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS \
   --upgrade-authority .keys/devnet-deployer.json --keypair .keys/devnet-deployer.json -u devnet
 ```
 
-The upload buffer holds the whole build while it is written: `solana rent 2026149 -u devnet` = **5.218 SOL**, returned
-when the upgrade lands. So the deployer needs about **5.8 SOL** at the peak and ends about 0.58 SOL down. If the upload
-stops halfway, `solana program show --buffers -u devnet` lists the buffer and `solana program close <buffer>` returns
-the SOL.
+The 4.5 CLI prints a 12-word recovery phrase for the temporary **buffer** account while it uploads (not the deployer's
+key; it only matters if the upload stops halfway). Keep that terminal output private all the same.
+
+**SOL** (devnet's rent on Dec 10, `solana rent <bytes> -u devnet`; the loader code is Agave 4.5's `Upgrade`):
+
+| | Bytes | SOL |
+|---|---|---|
+| Upload buffer (37-byte header + ELF), held during the upload | 1,706,293 | **4.394034075** |
+| Write transactions (about 1,700 at 5,000 lamports; 0.0086 SOL measured locally) | | ~0.009 |
+| Program data today (holds more than its rent) | 1,805,285 | 9.17149804 |
+| Program data after the upgrade (set to exactly its rent) | 1,706,301 | 4.394054675 |
+| Back to the deployer at the upgrade (program data surplus + buffer) | | **9.17147744** |
+
+So the deployer needs about **4.41 SOL** at the peak and ends about **4.77 SOL up** (9.17147744 − 4.394034075 − fees):
+the upgrade refunds the program data's surplus rent. In the local rehearsal (section 6) the same rule moved the program
+data from 12.565674480 to 11.876745840 SOL and the deployer ended 0.680373640 SOL up (0.688928640 − 0.008555000 in
+fees); local rent is higher than devnet's, so only the rule carries over, not the amounts. If the upload stops halfway,
+`solana program show --buffers -u devnet` lists the buffer and `solana program close <buffer>` returns the SOL.
 
 ## 3. Right after the upgrade, in this order
 
@@ -108,13 +134,59 @@ curl -s https://clashy-relay.201-18-198-162.sslip.io/health | jq .rent
 ## The rollup validator version matters for scheduled ticks
 
 MagicBlock's devnet rollups (`devnet-tee`, `devnet`, `devnet-as`) report **core 2.1.1** (released Dec 9), not the 1.1.1
-the local stack runs (`ephemeral-validator --version`: 1.1.1). The two run scheduled tasks differently:
+the local stack and CI run (`ephemeral-validator --version`: 1.1.1). The two run scheduled tasks differently:
 
 - **1.1.1:** a top-level `ExecuteCrank` of `Crank111…`, signed by the validator.
-- **2.1.1:** a Hydra crank (`eHyd5…`). Its `Trigger` is followed by the stored instruction, and scheduled instructions
-  may not name any signer.
+- **2.1.1:** a Hydra crank (`eHyd5…`) fired by a separate `hydra-cranker`. Its `Trigger` is followed by the stored
+  instruction, and scheduled instructions may not name any signer.
 
-`tick_trade` accepts both (`scheduled_by_keeper`, unit test `only_the_keepers_scheduled_task_can_tick`). The 2.1.1
-path is checked against MagicBlock's own source (validator v2.1.1, Hydra v0.2.2) but has **not run** yet: no local 2.1.1
-stack, and no devnet deploy (not allowed for this round). `devnet-livecheck.ts` right after the upgrade is the first real
-run of it.
+`tick_trade` accepts both (`scheduled_by_keeper`, unit test `only_the_keepers_scheduled_task_can_tick`). Since Dec 10
+the 2.1.1 path **has run** on a local 2.1.1 rollup with `hydra-cranker` 0.2.2 (section 6): 97 Hydra-fired `TickTrade`s,
+the N-3 test ("the player's own tick at the bell is refused; the scheduled tick scores it") passes, and so do all 11
+trade tests. `devnet-livecheck.ts` right after the upgrade is still the first run on MagicBlock's hosted rollup.
+
+**Known 2.1.1 difference: the finishing tick's cancel doesn't stop the Hydra crank.** When a duel or Royale ends, its
+last tick calls `CancelCrank` (`cancel_ticks`). On 1.1.1 the crank stops. On 2.1.1 the cancel is accepted
+("Successfully added cancel request for task …") but the Hydra crank keeps firing: about 10 triggers fail with
+`Invalid account owner` (the game has gone home) before `hydra-cranker` parks it. Money is not affected: every game
+settled and paid out with the right rake and Elo, and the failing triggers change nothing. The same happens with the
+v0 build (control run), so it is MagicBlock 2.1.1's behavior, not the SBPF v3 build's. Effects on devnet: some failed
+trigger transactions per finished game on the rollup, and the `magicblock` suite's check "no failed tick after the
+cancel" fails against a 2.x rollup (3 of its 4 tests). Not tried yet: ask MagicBlock how a program cancels a Hydra
+crank created through the legacy `ScheduleTask`; check whether their newer SDK's scheduling (≥ 0.20, which needs Anchor
+1.2) cancels it; or have Clashy listed in the rollup's `legacy-crank-programs` setting ("targets that need Crank as the
+top-level program"; a validator config, so MagicBlock's to set on hosted rollups), which may bring back the 1.1.1 path.
+
+## 6. Rehearsal on a local stack with devnet's rules (Dec 10)
+
+`scripts/rehearse-v3-upgrade.sh` does what section 2 does, locally: it dumps devnet's program (a read), starts the stack
+on its own ports (8299/7299) and ledger (`/Volumes/Extreme SSD/dev-cache/tmp/clashy-v3/run`) with an **Agave 4.5.0-rc.1**
+base whose genesis copies devnet's feature set (`--clone-feature-set`: SBPF v0 deployment off, SIMD-0433 on), loads
+devnet's bytes as the upgradeable program, upgrades it to `target/deploy-v3/clashy.so` with the 4.5 CLI, and checks the
+on-chain ELF is v3. `scripts/er-runs-program.mjs <rollup> <base>` then shows which ELF the rollup holds and which Clashy
+instructions it executed.
+
+```bash
+bash scripts/build-v3.sh
+bash scripts/rehearse-v3-upgrade.sh                                      # MagicBlock 1.1.1 rollup (the installed one)
+CLASHY_MB_BIN="/Volumes/Extreme SSD/dev-cache/magicblock-2.1.1/node_modules/.bin" \
+  bash scripts/rehearse-v3-upgrade.sh                                    # MagicBlock 2.1.1 rollup + hydra-cranker
+# it prints the env for the suites (CLASHY_LOCAL=1 CLASHY_BASE=…:8299 CLASHY_ER=…:7299 …), then:
+bash scripts/rehearse-v3-upgrade.sh stop                                 # stops it and deletes the ledgers
+```
+
+Results (`chain/evidence/sbpf-v3-rehearsal-dec10.txt` and the `sbpf-v3-dec10-*.log` files next to it):
+
+| Rollup | Upgrade | Suites on the v3 program | The rollup ran the v3 ELF |
+|---|---|---|---|
+| MagicBlock **1.1.1** | devnet bytes (1,805,240, v0) → v3 (1,706,256): no extend, landed, on-chain `e_flags` 3 | audit 12/12, relay 9/9, sponsor 5/5, trades 11/11, perps 3/3, magicblock 4/4, clashy 5/5, void 1/1: **50/50** | yes: holds it as a LoaderV4 program, `e_flags` 3; ran `StartDuelCranked`, cranked `TickDuel`s, `CheckDuel`, `PushPrice` |
+| MagicBlock **2.1.1** + hydra-cranker 0.2.2 | same | audit 12/12, relay 9/9, sponsor 5/5, trades 11/11, perps 3/3, void 1/1, clashy 5/5 (Royale passed on a rerun; first run `PriceStale` at `startTournament`), magicblock 1/4: only the crank-cancel check fails (above) | yes: `e_flags` 3; ran 18 instruction kinds incl. Hydra-fired `TickTrade` (97), `TickDuel` (124), `TickRound` (14), `StartPrivateDuel`, `LockPickSession`, `VoidDuel` |
+| 2.1.1, **control** (v0 build, no upgrade) | none | audit 12/12, magicblock 1/4 with the same cancel failures | `e_flags` 0 |
+
+**Does MagicBlock's rollup execute an SBPF v3 program? Yes, on both 1.1.1 and 2.1.1**, locally, with the exact devnet
+v3 artifact. Not proven: MagicBlock's hosted devnet rollups (their build, their settings such as
+`legacy-crank-programs`) and their hosted `hydra-cranker`; the local 2.1.1 base layer used 2.1.1's bundled delegation
+program, not devnet's.
+
+The Agave 4.5 CLI printed a buffer recovery phrase during each local upgrade even though the upload completed; the
+evidence file has it removed.

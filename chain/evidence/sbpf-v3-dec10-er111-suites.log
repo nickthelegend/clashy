@@ -1,0 +1,315 @@
+===== tests/audit.test.ts (v3 build, MagicBlock 1.1.1 rollup, Agave 4.5.0-rc.1 base with devnet's features)
+(node:41453) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ audit H-3: admin changes wait out a timelock and never reach a live game
+  ✔ initialize is only for the upgrade authority (a stranger front-running the deploy is refused) (3.272917ms)
+  ✔ pointing a live coin at another feed is queued for 2 days; nobody can apply it early; the admin can cancel it (1144.062667ms)
+  ✔ raising the rake waits 15 days, longer than any war: a war started while it is pending ends before it lands (9216.036083ms)
+  ✔ the ER validator, the treasury and VRF-off are queued too; a shorter timelock waits out the current one (1999.288334ms)
+  ✔ the admin role moves in two steps; only the named key can take it (1149.244125ms)
+✔ audit H-3: admin changes wait out a timelock and never reach a live game (29740.588375ms)
+▶ audit H-4: the crank key cannot write any price it likes
+  ✔ a 5% jump, a replayed or old source time and a future one are refused; a 0.5% move is accepted (1457.17175ms)
+  ✔ round 2, the judge's PoC: 20 pushes of +0.99% at one source time in one transaction move nothing (1701.128291ms)
+  ✔ round 2: a new crank key waits out the timelock (nobody can apply it early); the admin can cancel it (1155.717459ms)
+  ✔ a stranger cannot push at all (615.944833ms)
+✔ audit H-4: the crank key cannot write any price it likes (4930.200625ms)
+▶ audit H-1: one dust deposit can no longer freeze a squad chest
+  ✔ the judge's PoC: a 1-unit outsider can't propose; a 1% member's proposal locks only voters; captain withdraws (7752.035083ms)
+✔ audit H-1: one dust deposit can no longer freeze a squad chest (7752.146625ms)
+▶ audit N-1 (round 2): an outsider cannot buy a squad and war its chest against their own squad
+  ✔ the judge's PoC: deposit + claim captain + declare + accept in one transaction is refused (CaptainTenure) (19892.69925ms)
+✔ audit N-1 (round 2): an outsider cannot buy a squad and war its chest against their own squad (19892.805791ms)
+▶ audit H-2: rent the sponsor pays comes back
+  ✔ a Royale needs a Clashy profile (no rent-farming from fresh keys) (859.55425ms)
+✔ audit H-2: rent the sponsor pays comes back (859.69825ms)
+ℹ tests 12
+ℹ suites 5
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64332.147667
+===== tests/relay.test.ts (v3 build, MagicBlock 1.1.1 rollup, Agave 4.5.0-rc.1 base with devnet's features)
+(node:42771) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ relay sign-in: Sign In With Solana tokens
+  ✔ a wallet-signed token is accepted and names its wallet (15.079209ms)
+  ✔ refused: another domain, another chain, stale, from the future, expired, over 24 h, a forged or swapped signature (57.493167ms)
+  ✔ the relay pays only for transactions the signed-in wallet signs, and faucet claims only for that wallet (26.775167ms)
+✔ relay sign-in: Sign In With Solana tokens (100.029875ms)
+▶ relay quotas (audit H-2)
+  ✔ every sponsored instruction that makes the sponsor pay rent has a daily cap (12.319458ms)
+  ✔ caps per player, per IP and on new wallets from one IP (0.7905ms)
+  ✔ behind the proxy the client IP is the last X-Forwarded-For hop, never a client-written first one (0.094ms)
+  ✔ the daily SOL budget stops paying when spent, and the reserve is never touched (0.178709ms)
+✔ relay quotas (audit H-2) (13.585166ms)
+  relay PoC: statuses 422 422 422 429 429 429 (422 = refused on chain: no profile; 429 = refused by the relay's daily cap)
+▶ the judge's relay PoC, replayed against the running relay
+  ✔ six create_tournament from one fresh wallet: the chain refuses each (no profile), and the relay stops paying after 3 (137.984834ms)
+  ✔ health: GET and HEAD /health and HEAD /info answer (6.976791ms)
+✔ the judge's relay PoC, replayed against the running relay (149.631375ms)
+ℹ tests 9
+ℹ suites 3
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2192.97125
+===== tests/sponsor.test.ts (v3 build, MagicBlock 1.1.1 rollup, Agave 4.5.0-rc.1 base with devnet's features)
+(node:42865) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+▶ sponsor relay: what it will not pay for
+  ✔ a player instruction with the sponsor as payer is accepted (2.885417ms)
+  ✔ refuses another fee payer, admin and feed instructions, the sponsor in a player slot, the wrong layer, other programs (5.352916ms)
+✔ sponsor relay: what it will not pay for (12.176ms)
+▶ sponsor relay: withdrawals and Privy sign-in
+  ✔ pays for a USDC transfer out of the signer's own account only (3.6295ms)
+  ✔ a forged Privy access token is refused (checked against Privy with the app secret) (471.229459ms)
+✔ sponsor relay: withdrawals and Privy sign-in (475.051625ms)
+  sponsored init_player 2iQ9SJLB3vL5… for a wallet holding 100 USDC and 0 SOL
+▶ sponsor relay: a real sponsored transaction
+  ✔ a wallet with zero SOL creates its player account through the relay; the faucet gives it test USDC (889.5235ms)
+✔ sponsor relay: a real sponsored transaction (889.718375ms)
+ℹ tests 5
+ℹ suites 3
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2469.988417
+===== tests/trades.test.ts (v3 build, MagicBlock 1.1.1 rollup, Agave 4.5.0-rc.1 base with devnet's features)
+(node:42957) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+crank: NVDA sources disagree by 237 bps (129125511 vs 132265833); not pushed
+crank: NVDA sources disagree by 241 bps (129073896 vs 132265833); not pushed
+crank: NVDA sources disagree by 241 bps (129073896 vs 132265833); not pushed
+crank: NVDA sources disagree by 241 bps (129073896 vs 132265833); not pushed
+crank: NVDA sources disagree by 241 bps (129073896 vs 132265833); not pushed
+crank: NVDA sources disagree by 241 bps (129073896 vs 132265833); not pushed
+crank: NVDA sources disagree by 237 bps (129128838 vs 132265833); not pushed
+crank: NVDA sources disagree by 237 bps (129128838 vs 132265833); not pushed
+crank: NVDA sources disagree by 237 bps (129128838 vs 132265833); not pushed
+crank: NVDA sources disagree by 237 bps (129128838 vs 132265833); not pushed
+crank: NVDA sources disagree by 237 bps (129128838 vs 132265833); not pushed
+crank: NVDA sources disagree by 246 bps (129001699 vs 132265833); not pushed
+crank: NVDA sources disagree by 246 bps (129001699 vs 132265833); not pushed
+crank: NVDA sources disagree by 246 bps (129001699 vs 132265833); not pushed
+  perp SOL 10x long: entry 60850000 exit 60820000 pnl -49 bps payout 4975500 fee 0 (magic action)
+▶ game trades
+  ✔ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (15150.483041ms)
+crank: NVDA sources disagree by 246 bps (129001699 vs 132265833); not pushed
+crank: NVDA sources disagree by 246 bps (129001699 vs 132265833); not pushed
+crank: NVDA sources disagree by 258 bps (128851118 vs 132265833); not pushed
+crank: NVDA sources disagree by 258 bps (128851118 vs 132265833); not pushed
+crank: NVDA sources disagree by 258 bps (128851118 vs 132265833); not pushed
+crank: NVDA sources disagree by 258 bps (128851118 vs 132265833); not pushed
+crank: NVDA sources disagree by 258 bps (128851118 vs 132265833); not pushed
+crank: NVDA sources disagree by 255 bps (128881924 vs 132265833); not pushed
+crank: NVDA sources disagree by 255 bps (128881924 vs 132265833); not pushed
+crank: NVDA sources disagree by 255 bps (128881924 vs 132265833); not pushed
+crank: NVDA sources disagree by 255 bps (128881924 vs 132265833); not pushed
+  above-no SOL: strike 60790000 exit 60760000 payout 9700000 (magic action)
+  ✔ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (13683.219166ms)
+crank: NVDA sources disagree by 258 bps (128847110 vs 132265833); not pushed
+crank: NVDA sources disagree by 258 bps (128847110 vs 132265833); not pushed
+crank: NVDA sources disagree by 258 bps (128847110 vs 132265833); not pushed
+crank: NVDA sources disagree by 258 bps (128847110 vs 132265833); not pushed
+crank: NVDA sources disagree by 258 bps (128847110 vs 132265833); not pushed
+crank: NVDA sources disagree by 233 bps (129177322 vs 132265833); not pushed
+crank: NVDA sources disagree by 233 bps (129177322 vs 132265833); not pushed
+crank: NVDA sources disagree by 233 bps (129177322 vs 132265833); not pushed
+crank: NVDA sources disagree by 233 bps (129177322 vs 132265833); not pushed
+crank: NVDA sources disagree by 233 bps (129177322 vs 132265833); not pushed
+crank: NVDA sources disagree by 233 bps (129177322 vs 132265833); not pushed
+crank: NVDA sources disagree by 233 bps (129177322 vs 132265833); not pushed
+crank: NVDA sources disagree by 233 bps (129177322 vs 132265833); not pushed
+crank: NVDA sources disagree by 233 bps (129177322 vs 132265833); not pushed
+crank: NVDA sources disagree by 228 bps (129240966 vs 132265833); not pushed
+  inside BTC ±10 bps: [49233357360, 49331922640] exit 49321370000 payout 7103500 (magic action)
+  ✔ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (18088.9935ms)
+crank: NVDA sources disagree by 228 bps (129240966 vs 132265833); not pushed
+  ✔ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1017.332791ms)
+crank: NVDA sources disagree by 228 bps (129240966 vs 132265833); not pushed
+  ✔ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1366.054958ms)
+crank: NVDA sources disagree by 228 bps (129240966 vs 132265833); not pushed
+crank: NVDA sources disagree by 228 bps (129240966 vs 132265833); not pushed
+crank: NVDA sources disagree by 228 bps (129247887 vs 132265833); not pushed
+crank: NVDA sources disagree by 228 bps (129247887 vs 132265833); not pushed
+crank: NVDA sources disagree by 228 bps (129247887 vs 132265833); not pushed
+crank: NVDA sources disagree by 228 bps (129247887 vs 132265833); not pushed
+crank: NVDA sources disagree by 228 bps (129247887 vs 132265833); not pushed
+  attack C-1: 25 late check_trade calls; trade scored at 0 s after the bell, exit 60990000
+  ✔ attack (C-1): checking a trade after its bell cannot score it at a later price; the tick at the bell does (21150.604625ms)
+crank: NVDA sources disagree by 224 bps (129291518 vs 132265833); not pushed
+crank: NVDA sources disagree by 224 bps (129291518 vs 132265833); not pushed
+crank: NVDA sources disagree by 226 bps (129268003 vs 132265833); not pushed
+  attack C-1 (stale bell): voided at 6 s after the bell; stake refunded
+  ✔ attack (C-1): when no tick can price the bell (the feed went stale), the trade is refunded, never scored late (20019.5745ms)
+crank: NVDA sources disagree by 226 bps (129268003 vs 132265833); not pushed
+crank: NVDA sources disagree by 226 bps (129268003 vs 132265833); not pushed
+crank: NVDA sources disagree by 226 bps (129268003 vs 132265833); not pushed
+crank: rollup push failed for SOL: rollup rejected the transaction: Simulation failed. 
+crank: NVDA sources disagree by 226 bps (129268003 vs 132265833); not pushed
+crank: 23zLLi… moves 61040000 → stepped to 60685850 (max 1%/s)
+  perp 100x: entry 61000000, pushed 60085000; knocked out 59 s before the bell
+  ✔ a perp at -100% is knocked out by the crank before the bell (no recovering by the bell) (4777.860167ms)
+crank: NVDA sources disagree by 226 bps (129268003 vs 132265833); not pushed
+crank: NVDA sources disagree by 226 bps (129268003 vs 132265833); not pushed
+crank: NVDA sources disagree by 226 bps (129268003 vs 132265833); not pushed
+crank: NVDA sources disagree by 226 bps (129268003 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389958 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389958 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389958 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389958 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389958 vs 132265833); not pushed
+crank: NVDA sources disagree by 212 bps (129456993 vs 132265833); not pushed
+crank: NVDA sources disagree by 212 bps (129456993 vs 132265833); not pushed
+  attack N-3: player ticks refused (NotScheduler, NotScheduler); scored by the scheduled tick 1 s after the bell
+  ✔ attack (N-3, round 2): the player's own tick_trade at the bell is refused; the scheduled tick scores it (13112.959208ms)
+crank: NVDA sources disagree by 212 bps (129456993 vs 132265833); not pushed
+crank: NVDA sources disagree by 212 bps (129456993 vs 132265833); not pushed
+crank: NVDA sources disagree by 212 bps (129456993 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129507534 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129507534 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129507534 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129507534 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129507534 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129501575 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129501575 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129501575 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129501575 vs 132265833); not pushed
+  ✔ a settled trade is closed after a day by anyone, its rent back to the sponsor; not before (15258.228583ms)
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+  ✔ the admin can take free USDC out of the house; nobody else can, and never more than it holds (1375.221583ms)
+✔ game trades (131041.69375ms)
+ℹ tests 11
+ℹ suites 1
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 132194.898
+===== tests/perps.test.ts (v3 build, MagicBlock 1.1.1 rollup, Agave 4.5.0-rc.1 base with devnet's features)
+(node:45894) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 217 bps (129389976 vs 132265833); not pushed
+crank: NVDA sources disagree by 203 bps (129576688 vs 132265833); not pushed
+crank: NVDA sources disagree by 203 bps (129576688 vs 132265833); not pushed
+crank: NVDA sources disagree by 203 bps (129576688 vs 132265833); not pushed
+crank: NVDA sources disagree by 203 bps (129576688 vs 132265833); not pushed
+crank: NVDA sources disagree by 203 bps (129576688 vs 132265833); not pushed
+crank: NVDA sources disagree by 201 bps (129603984 vs 132265833); not pushed
+crank: NVDA sources disagree by 201 bps (129603984 vs 132265833); not pushed
+crank: NVDA sources disagree by 201 bps (129603984 vs 132265833); not pushed
+crank: NVDA sources disagree by 201 bps (129603984 vs 132265833); not pushed
+crank: NVDA sources disagree by 201 bps (129603984 vs 132265833); not pushed
+  settled magic action
+  25x clash on BTC: entry 49502850000 exit 49583870000 pnl 409,-409 ko 0 winner 1
+▶ perps clash: leverage and liquidation
+  ✔ 25x long vs 25x short at the live price: leverage recorded, P&L is 25x the move, settles at the bell (36875.181875ms)
+crank: rollup push failed for BTC: rollup rejected the transaction: Simulation failed. 
+  settled magic action
+  liquidation on BTC: entry 49622120000 → 48381567000 pnl -10000,2500 ko 1 winner 2 · short +9.701 USDC
+  ✔ a 50x long is liquidated by a 2.5% drop and loses to a 10x short, even mid-clash; the short takes the pot (5944.520833ms)
+crank: CrVxnP… moves 49627010000 → stepped to 48865382670 (max 1%/s)
+crank: CrVxnP… moves 49627100000 → stepped to 49354036496 (max 1%/s)
+  ✔ leverage above the program's 100x cap is refused at reveal (3871.148708ms)
+✔ perps clash: leverage and liquidation (49946.402041ms)
+ℹ tests 3
+ℹ suites 1
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51062.889084
+===== tests/magicblock.test.ts (v3 build, MagicBlock 1.1.1 rollup, Agave 4.5.0-rc.1 base with devnet's features)
+(node:46791) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  keeper TRpZrvYjB4nBqpq36kEzoghkG7RMipuMZirFbXBwyPK · action escrow FxRMULTCDTT4xXbiwdacGDPtn5J9cM9jK2hqq8Jj13nE holds 0.10089088 SOL
+  crank cancelled by the finishing tick; 1 transactions on the duel after it, none failed
+  cranked duel on ETH: entry 1482740000 exit 1482920000 winner 1 · settled 30.6 s after start · keeper ticks 98→129
+▶ MagicBlock crank + keeper + Magic Action settlement
+  ✔ a cranked duel finishes and pays out on Solana with no transaction after the start (43527.988333ms)
+  cranked Royale on SOL: 1 rounds, lives 0,1,0 → payouts 0,5.8206,0 USDC, nobody resolved or settled by hand
+  ✔ a cranked Royale resolves every round and pays the survivors with no resolve or settle call (20279.238375ms)
+  private duel on BTC: long 25x vs short 25x, entry 49668750000 exit 49618590000 winner 2; picks private until the start
+  ✔ private duel: picks locked inside the MagicBlock Private Ephemeral Rollup, then a cranked clash that settles itself (43812.704458ms)
+  ✔ the keeper cannot be abused: only the admin can create or delegate it (21.660667ms)
+✔ MagicBlock crank + keeper + Magic Action settlement (108432.407083ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 109833.702
+===== tests/clashy.test.ts (v3 build, MagicBlock 1.1.1 rollup, Agave 4.5.0-rc.1 base with devnet's features)
+(node:48701) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  duel on BTC (settled magic action): entry 49597020000 exit 49589400000 pnl -76,76 winner 2 · USDC 95/104.701 · ratings 984/1016
+▶ knockout duel: quick match on one rolled coin
+  ✔ open → join → roll → sealed picks → live on the ER → settle with rake and Elo, all in USDC (37657.0895ms)
+  ✔ challenge board: an unmatched challenge refunds in full; joining your own is refused; payouts only to the right owner (2628.865958ms)
+  VRF roll: SOL in 1096 ms via MagicBlock's oracle on queue GKE6d7…
+  ✔ MagicBlock VRF rolls the coin; with VRF required the commit-reveal roll and a forged callback are refused (5149.923709ms)
+✔ knockout duel: quick match on one rolled coin (46268.980417ms)
+  clan trade long SOL 5x: 61200000 → 61170000, P&L -0.03 USDC of notional
+crank: NVDA sources disagree by 202 bps (129589717 vs 132265833); not pushed
+  war returns -10,0 bps → winner moon-mxgkwuzu
+  member cashed out 10000000 shares of 30000000 for 8.333333 USDC of a 25 USDC chest
+▶ clans: group trading by vote, then clan vs clan
+  ✔ USDC chest as shares, weighted votes, captain executes and closes at the oracle price, war settles to the better return (74367.598083ms)
+✔ clans: group trading by vote, then clan vs clan (74367.973584ms)
+crank: NVDA sources disagree by 202 bps (129589717 vs 132265833); not pushed
+crank: NVDA sources disagree by 202 bps (129589717 vs 132265833); not pushed
+crank: NVDA sources disagree by 202 bps (129589717 vs 132265833); not pushed
+crank: NVDA sources disagree by 202 bps (129589717 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129502762 vs 132265833); not pushed
+  Royale VRF coin: AAPL
+crank: NVDA sources disagree by 208 bps (129502762 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129502762 vs 132265833); not pushed
+crank: NVDA sources disagree by 208 bps (129502762 vs 132265833); not pushed
+  royale (settled magic action): lives 1,0,0 rounds 3 → payouts 5.8206,0,0 USDC
+▶ tournament: an on-chain Royale
+  ✔ USDC entries escrowed, calls and rounds on the ER, survivors split the pot (28852.732125ms)
+✔ tournament: an on-chain Royale (28852.930375ms)
+ℹ tests 5
+ℹ suites 3
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 151287.634958
+===== tests/void.test.ts (v3 build, MagicBlock 1.1.1 rollup, Agave 4.5.0-rc.1 base with devnet's features)
+(node:52169) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  void refunded magic action
+✔ a live duel nobody finishes is voided after the grace and refunds both stakes, no rake (161825.844291ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 163482.347875
