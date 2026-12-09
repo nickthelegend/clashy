@@ -28,6 +28,7 @@ import { Badge, CARD, Channel, GOLD, Group, HAIR, LevelBar, RailButton, RailIcon
 import { CreateSquadSheet } from '@/ui/squads/sheets';
 import { useCreate } from '@/ui/create';
 import { C, F, FONT } from '@/ui/tokens';
+import { usdcAmt } from '@/ui/money-copy';
 import { previewText } from '@/stickers';
 import { TourTarget } from '@/tour';
 
@@ -256,14 +257,19 @@ function EmptySquads({ signedOut, onLogin, onCreate }: { signedOut: boolean; onL
   const clans = useClansOnchain();
   const profiles = useProfiles();
   const prof = profiles.status === 'ready' ? profiles.data : null;
-  const top = clans.status === 'ready' && prof ? clans.data.filter((c) => !isTestSquad(c.name) && !isTestAccount(prof.get(c.captain.toBase58()))).slice(0, 3) : [];
+  // the public board: every squad but the chain-test ones; signed out it is the whole list (read-only), signed in the top 3
+  const pub = clans.status === 'ready' && prof ? clans.data.filter((c) => !isTestSquad(c.name) && !isTestAccount(prof.get(c.captain.toBase58()))) : [];
+  const top = signedOut ? pub : pub.slice(0, 3);
+  const listLoading = clans.status === 'loading' || profiles.status === 'loading';
   return (
     <View>
+      <Txt v="title" style={{ marginTop: 4, marginBottom: 12 }}>Squads</Txt>
       <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: CARD }}>
         <ClayLoop name="clubhouse" width="100%" height={210} blend />
         <View style={{ padding: 16, paddingTop: 12 }}>
           <Txt v="title" style={{ ...FONT.display, fontSize: 26, letterSpacing: -0.4, lineHeight: 30 }}>Join your first squad</Txt>
-          {signedOut ? <Btn title="Sign in" kind="white" h={52} style={{ marginTop: 14 }} onPress={onLogin} /> : (
+          {signedOut ? <Txt v="small" style={{ marginTop: 6, lineHeight: 18 }}>A squad is your crew: a chat, a shared chest, votes on every call and wars against rival squads. Sign in to join or start one.</Txt> : null}
+          {signedOut ? <Btn title="Sign in to join or start a squad" kind="white" h={52} style={{ marginTop: 14 }} onPress={onLogin} /> : (
             <>
               <Btn title="Find a squad" h={52} style={{ marginTop: 14 }} onPress={() => openSearch('squads')} />
               <Btn title="Start a squad" kind="ghost" h={48} style={{ marginTop: 8 }} onPress={onCreate} />
@@ -271,15 +277,26 @@ function EmptySquads({ signedOut, onLogin, onCreate }: { signedOut: boolean; onL
           )}
         </View>
       </View>
+      {signedOut && listLoading ? <View style={{ marginTop: 14 }}><SkeletonRows n={3} square /></View> : null}
+      {signedOut && clans.status === 'error' ? <View style={{ marginTop: 14 }}><ErrorLine msg={clans.error} /></View> : null}
+      {signedOut && !listLoading && clans.status === 'ready' && !top.length ? (
+        <>
+          <Group title="PUBLIC SQUADS" />
+          <Txt v="small" style={{ paddingHorizontal: 8, lineHeight: 18 }}>No public squads yet. Sign in and start the first one.</Txt>
+        </>
+      ) : null}
+      <Pressable onPress={() => router.push('/season' as Href)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, marginTop: 6 }}>
+        <Txt v="label" color={C.brandSoft}>Season 0: the squad league, opens January 2027 ›</Txt>
+      </Pressable>
       {top.length ? (
         <>
-          <Group title="POPULAR" />
+          <Group title={signedOut ? `PUBLIC SQUADS · ${top.length}` : 'POPULAR'} />
           {top.map((c) => (
             <Pressable key={c.key.toBase58()} onPress={() => router.push(`/squad/${c.key.toBase58()}` as Href)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 14, backgroundColor: pressed ? '#1A1A21' : 'transparent' })}>
               <Image source={crestSrc(c.crest)} style={{ width: 42, height: 42 }} contentFit="contain" />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt v="label" lines={1}>{c.name}</Txt>
-                <Txt v="small" lines={1}>{c.members} member{c.members === 1 ? '' : 's'} · chest ${c.chest.toFixed(2)}</Txt>
+                <Txt v="small" lines={1}>{c.members} member{c.members === 1 ? '' : 's'} · chest {usdcAmt(c.chest)}</Txt>
               </View>
               <Txt v="label" color={C.muted}>›</Txt>
             </Pressable>
