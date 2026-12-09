@@ -360,7 +360,7 @@ fn perp_knocked_out(t: &GameTrade, price: u64) -> bool {
 
 /// What a crank tick does to a live trade (audit C-1). The exit is bound to the bell: the first scheduled tick at or
 /// after the bell that reads a fresh price *published at or after the bell* scores it, at that price. Round 2 (N-3):
-/// tick_trade only runs as MagicBlock's scheduled crank (signed by the scheduler's crank-signer PDA), so the player can neither call
+/// tick_trade only runs as MagicBlock's scheduled crank (the keeper's task, checked in the instructions sysvar), so the player can neither call
 /// it at a moment of their choosing nor score at a price from before the bell. If no tick could price it within
 /// BELL_WINDOW_SECS of the bell, it is voided (full refund) instead of being scored late. Before the bell a tick only
 /// enforces knockouts.
@@ -1937,14 +1937,14 @@ pub mod clashy {
             AccountMeta::new(a.trade.key(), false),
             AccountMeta::new_readonly(a.price.key(), false),
             AccountMeta::new(a.magic_fee_vault.key(), false),
-            // round 2 (N-3): the scheduler signs every scheduled tick with the keeper's crank-signer PDA; a player can't
-            AccountMeta::new_readonly(a.crank_signer.key(), true),
+            // round 2 (N-3): tick_trade reads the instructions sysvar to check it runs as this scheduled task
+            AccountMeta::new_readonly(a.instructions.key(), false),
             AccountMeta::new_readonly(a.magic_program.key(), false),
             AccountMeta::new(a.magic_context.key(), false),
         ];
         let infos = vec![
             a.keeper.to_account_info(), a.config.to_account_info(), a.desk.to_account_info(), a.trade.to_account_info(), a.price.to_account_info(),
-            a.magic_fee_vault.to_account_info(), a.crank_signer.to_account_info(), a.magic_program.to_account_info(), a.magic_context.to_account_info(),
+            a.magic_fee_vault.to_account_info(), a.instructions.to_account_info(), a.magic_program.to_account_info(), a.magic_context.to_account_info(),
         ];
         schedule_task(&a.keeper, a.magic_program.to_account_info(), a.trade.key(), metas, infos, crate::instruction::TickTrade {}, iterations)
     }
@@ -1980,12 +1980,16 @@ pub mod clashy {
     }
 
     /// Rollup, run every second by the MagicBlock crank start_trade scheduled, and only by it (round 2, N-3): the rollup
-    /// scheduler invokes every scheduled tick signed by its crank-signer PDA for the keeper (a PDA of MagicBlock's crank
-    /// program that only the scheduler can sign for), so `crank_signer` must sign; a player's own tick_trade at a
-    /// moment they chose is refused. It acts only as trade_tick_outcome says: a knockout, the bell (at a price published
+    /// instructions sysvar must show this instruction running as the keeper's scheduled task for this trade (see
+    /// scheduled_by_keeper); a player's own tick_trade at a moment they chose is refused. It acts only as trade_tick_outcome says: a knockout, the bell (at a price published
     /// at or after the bell), or a void when no tick could price the bell within BELL_WINDOW_SECS. A finished trade goes
     /// home signed by the keeper with the settle Magic Action.
     pub fn tick_trade(ctx: Context<TickTrade>) -> Result<()> {
+        let height = anchor_lang::solana_program::instruction::get_stack_height();
+        require!(
+            scheduled_by_keeper(&ctx.accounts.instructions.to_account_info(), &ctx.accounts.keeper.key(), &ctx.accounts.trade.key(), height)?,
+            ClashyError::NotScheduler
+        );
         let now = Clock::get()?.unix_timestamp;
         if ctx.accounts.trade.status != trade_status::LIVE {
             return Ok(());
@@ -3215,13 +3219,50 @@ fn schedule_task<'info, T: anchor_lang::InstructionData>(
     .map_err(Into::into)
 }
 
-/// MagicBlock's crank program; the scheduler (validator 1.1.x) invokes each scheduled instruction signed by
-/// ["crank-executor", task authority] under it.
+/// MagicBlock's crank program. Validator 1.1.x runs a due task as a top-level `ExecuteCrank` instruction of this program
+/// (signed by the validator, account 1 = the task authority's crank signer, ["crank-executor", authority] under it);
+/// validator 2.x uses it for its legacy wrapper (validator-attested).
 const CRANK_PROGRAM_ID: Pubkey = pubkey!("Crank11111111111111111111111111111111111111");
+/// MagicBlock's Hydra crank program on the rollup. Validator 2.x stores each task in a Hydra crank
+/// (["crank", sha256(authority, task id)]) and runs it as `Trigger(crank)` followed by the stored instruction, which
+/// Hydra checks byte for byte; `Trigger` is refused before the task's next due slot.
+const HYDRA_EPHEMERAL_ID: Pubkey = pubkey!("eHyd5BU8QffvHi4GnXwxrK4WpS7pM2x9UGKHBWii7mf");
+const HYDRA_TRIGGER: u8 = 1;
 
-/// The scheduler's signer for tasks the keeper scheduled (round 2, N-3).
+/// The validator 1.1.x crank signer for tasks the keeper scheduled.
 fn crank_signer_of(keeper: &Pubkey) -> Pubkey {
     Pubkey::find_program_address(&[b"crank-executor", keeper.as_ref()], &CRANK_PROGRAM_ID).0
+}
+
+/// The validator 2.x Hydra crank holding the keeper's task for `game`.
+fn hydra_crank_of(keeper: &Pubkey, game: &Pubkey) -> Pubkey {
+    let seed = hashv(&[keeper.as_ref(), &task_id(game).to_le_bytes()]).to_bytes();
+    Pubkey::find_program_address(&[b"crank", &seed], &HYDRA_EPHEMERAL_ID).0
+}
+
+/// Round 2 (N-3): whether the running instruction is the keeper's scheduled task for `game`, from the instructions
+/// sysvar. Validator 1.1.x: the top-level instruction is the validator's `ExecuteCrank` for the keeper's crank signer.
+/// Validator 2.x: the top-level instruction right before this one is Hydra's `Trigger` on the keeper's crank for this
+/// game (Hydra only lets the stored instruction follow it, and only once the task is due), and this instruction is that
+/// stored one (`stack_height` 1) or runs inside the validator's legacy wrapper. A player's own call has neither.
+fn scheduled_by_keeper(ixs: &AccountInfo, keeper: &Pubkey, game: &Pubkey, stack_height: usize) -> Result<bool> {
+    use anchor_lang::solana_program::sysvar::instructions::{load_current_index_checked, load_instruction_at_checked};
+    let cur = load_current_index_checked(ixs)? as usize;
+    let top = load_instruction_at_checked(cur, ixs)?;
+    if top.program_id == CRANK_PROGRAM_ID
+        && top.accounts.first().is_some_and(|m| m.is_signer)
+        && top.accounts.get(1).is_some_and(|m| m.pubkey == crank_signer_of(keeper))
+    {
+        return Ok(true);
+    }
+    let wraps_this = (top.program_id == crate::ID && stack_height == 1) || top.program_id == CRANK_PROGRAM_ID;
+    if !wraps_this || cur == 0 {
+        return Ok(false);
+    }
+    let prev = load_instruction_at_checked(cur - 1, ixs)?;
+    Ok(prev.program_id == HYDRA_EPHEMERAL_ID
+        && prev.data == [HYDRA_TRIGGER]
+        && prev.accounts.first().is_some_and(|m| m.pubkey == hydra_crank_of(keeper, game)))
 }
 
 /// The pinned rollup validator's magic fee vault ([b"magic-fee-vault", validator] under the delegation program): the
@@ -4696,9 +4737,9 @@ pub struct RunTrade<'info> {
     /// CHECK: MagicBlock's magic program (schedules the crank).
     #[account(address = ephemeral_rollups_sdk::consts::MAGIC_PROGRAM_ID)]
     pub magic_program: UncheckedAccount<'info>,
-    /// CHECK: the scheduler's crank-signer PDA for the keeper; the scheduled ticks name it as a signer.
-    #[account(address = crank_signer_of(&keeper.key()))]
-    pub crank_signer: UncheckedAccount<'info>,
+    /// CHECK: the instructions sysvar; the scheduled ticks read it (round 2, N-3).
+    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
+    pub instructions: UncheckedAccount<'info>,
 }
 
 /// The crank's trade tick. Account order is the order start_trade schedules.
@@ -4718,11 +4759,9 @@ pub struct TickTrade<'info> {
     /// CHECK: the pinned validator's magic fee vault.
     #[account(mut, address = fee_vault_of(&config))]
     pub magic_fee_vault: UncheckedAccount<'info>,
-    /// Round 2 (N-3): MagicBlock's scheduler invokes each scheduled instruction signed by the crank-signer PDA of the
-    /// task's authority (["crank-executor", keeper] under the crank program). Nobody else can sign for it, so a
-    /// player's own tick_trade is refused.
-    #[account(address = crank_signer_of(&keeper.key()) @ ClashyError::NotScheduler)]
-    pub crank_signer: Signer<'info>,
+    /// CHECK: the instructions sysvar (round 2, N-3): tick_trade runs only as the keeper's scheduled task for this trade.
+    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
+    pub instructions: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -4927,6 +4966,75 @@ mod audit_dec9_tests {
         let mut g = guard_with(change_kind::MARKET_FEED, 1, 10);
         assert_eq!(apply_due(&mut cfg, &mut g, 100).unwrap(), 0);
         assert_eq!(g.changes[0].kind, change_kind::MARKET_FEED);
+    }
+
+    /// (program, [(account, is_signer)], data)
+    type SysIx = (Pubkey, Vec<(Pubkey, bool)>, Vec<u8>);
+
+    /// The instructions sysvar's wire format (solana-instructions-sysvar), for scheduled_by_keeper's tests.
+    fn ix_sysvar(ixs: &[SysIx], current: u16) -> Vec<u8> {
+        let mut body: Vec<Vec<u8>> = Vec::new();
+        for (program, metas, data) in ixs {
+            let mut b = (metas.len() as u16).to_le_bytes().to_vec();
+            for (k, signer) in metas {
+                b.push(u8::from(*signer));
+                b.extend_from_slice(k.as_ref());
+            }
+            b.extend_from_slice(program.as_ref());
+            b.extend_from_slice(&(data.len() as u16).to_le_bytes());
+            b.extend_from_slice(data);
+            body.push(b);
+        }
+        let mut out = (ixs.len() as u16).to_le_bytes().to_vec();
+        let mut at = 2 + 2 * ixs.len();
+        for b in &body {
+            out.extend_from_slice(&(at as u16).to_le_bytes());
+            at += b.len();
+        }
+        for b in body {
+            out.extend_from_slice(&b);
+        }
+        out.extend_from_slice(&current.to_le_bytes());
+        out
+    }
+
+    fn scheduled(data: Vec<u8>, keeper: &Pubkey, game: &Pubkey, height: usize) -> bool {
+        let key = anchor_lang::solana_program::sysvar::instructions::ID;
+        let owner = anchor_lang::solana_program::sysvar::ID;
+        let (mut lamports, mut data) = (0u64, data);
+        let info = AccountInfo::new(&key, false, false, &mut lamports, &mut data, &owner, false, 0);
+        scheduled_by_keeper(&info, keeper, game, height).unwrap()
+    }
+
+    /// Round 2 (N-3): tick_trade runs only as the keeper's scheduled task for that trade, on validator 1.1.x
+    /// (ExecuteCrank) and 2.x (Hydra Trigger, then the stored instruction); a player's direct call is refused.
+    #[test]
+    fn only_the_keepers_scheduled_task_can_tick() {
+        let (keeper, game, other, player, validator) = (Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique());
+        let tick = (crate::ID, vec![(keeper, false), (game, false)], vec![1, 2, 3]);
+        let trigger = |crank: Pubkey| (HYDRA_EPHEMERAL_ID, vec![(crank, false), (player, true)], vec![HYDRA_TRIGGER]);
+        // validator 2.x, direct replay: Trigger(keeper's crank for this game), then tick_trade at top level
+        assert!(scheduled(ix_sysvar(&[trigger(hydra_crank_of(&keeper, &game)), tick.clone()], 1), &keeper, &game, 1));
+        // the same inside the validator's legacy wrapper
+        let wrapped = (CRANK_PROGRAM_ID, vec![(crate::ID, false), (keeper, false)], vec![9; 70]);
+        assert!(scheduled(ix_sysvar(&[trigger(hydra_crank_of(&keeper, &game)), wrapped], 1), &keeper, &game, 2));
+        // validator 1.1.x: ExecuteCrank signed by the validator for the keeper's crank signer
+        let exec = |signer: Pubkey| (CRANK_PROGRAM_ID, vec![(validator, true), (signer, false), (crate::ID, false)], vec![7; 40]);
+        assert!(scheduled(ix_sysvar(&[exec(crank_signer_of(&keeper))], 0), &keeper, &game, 2));
+        // refused: the player's own call (the judge's PoC), alone or after an unrelated instruction
+        assert!(!scheduled(ix_sysvar(std::slice::from_ref(&tick), 0), &keeper, &game, 1));
+        assert!(!scheduled(ix_sysvar(&[(other, vec![], vec![1]), tick.clone()], 1), &keeper, &game, 1));
+        // a Trigger of another task (the player's own crank, or the keeper's crank for another game)
+        assert!(!scheduled(ix_sysvar(&[trigger(hydra_crank_of(&player, &game)), tick.clone()], 1), &keeper, &game, 1));
+        assert!(!scheduled(ix_sysvar(&[trigger(hydra_crank_of(&keeper, &other)), tick.clone()], 1), &keeper, &game, 1));
+        // a second tick after the triggered one (not the instruction Hydra checked)
+        assert!(!scheduled(ix_sysvar(&[trigger(hydra_crank_of(&keeper, &game)), tick.clone(), tick.clone()], 2), &keeper, &game, 1));
+        // a player's program calling tick_trade by CPI right after a Trigger
+        assert!(!scheduled(ix_sysvar(&[trigger(hydra_crank_of(&keeper, &game)), (other, vec![], vec![])], 1), &keeper, &game, 2));
+        // 1.1.x tasks of another authority, or without the validator's signature
+        assert!(!scheduled(ix_sysvar(&[exec(crank_signer_of(&player))], 0), &keeper, &game, 2));
+        let unsigned = (CRANK_PROGRAM_ID, vec![(validator, false), (crank_signer_of(&keeper), false)], vec![7; 40]);
+        assert!(!scheduled(ix_sysvar(&[unsigned], 0), &keeper, &game, 2));
     }
 
     /// Round 2 (H-4): a new crank key is never set at once (it queues behind the timelock); a pause is immediate.

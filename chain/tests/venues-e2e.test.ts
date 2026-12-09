@@ -42,7 +42,7 @@ async function open(p: Keypair, o: { kind: 0 | 1 | 2; market: number; side: 1 | 
   await until('trade on the rollup', 30_000, () => er.getAccountInfo(trade));
   return { trade, price: (await baseProgram.account.desk.fetch(T.desk)).markets[o.market]! };
 }
-const start = (p: Keypair, trade: PublicKey, price: PublicKey) => sendEr(programFor(p, true).methods.startTrade().accountsPartial({ signer: p.publicKey, trade, price, crankSigner: PublicKey.findProgramAddressSync([Buffer.from('crank-executor'), P.keeper.toBuffer()], new PublicKey('Crank11111111111111111111111111111111111111'))[0] }), p);
+const start = (p: Keypair, trade: PublicKey, price: PublicKey) => sendEr(programFor(p, true).methods.startTrade().accountsPartial({ signer: p.publicKey, trade, price }), p);
 async function settle(trade: PublicKey, price: PublicKey) {
   for (let i = 0; ; i++) {
     await sleep(2000);

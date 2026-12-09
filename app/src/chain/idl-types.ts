@@ -10426,7 +10426,8 @@ export type Clashy = {
           "address": "Magic11111111111111111111111111111111111111"
         },
         {
-          "name": "crankSigner"
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         }
       ],
       "args": []
@@ -11462,9 +11463,8 @@ export type Clashy = {
       "name": "tickTrade",
       "docs": [
         "Rollup, run every second by the MagicBlock crank start_trade scheduled, and only by it (round 2, N-3): the rollup",
-        "scheduler invokes every scheduled tick signed by its crank-signer PDA for the keeper (a PDA of MagicBlock's crank",
-        "program that only the scheduler can sign for), so `crank_signer` must sign; a player's own tick_trade at a",
-        "moment they chose is refused. It acts only as trade_tick_outcome says: a knockout, the bell (at a price published",
+        "instructions sysvar must show this instruction running as the keeper's scheduled task for this trade (see",
+        "scheduled_by_keeper); a player's own tick_trade at a moment they chose is refused. It acts only as trade_tick_outcome says: a knockout, the bell (at a price published",
         "at or after the bell), or a void when no tick could price the bell within BELL_WINDOW_SECS. A finished trade goes",
         "home signed by the keeper with the settle Magic Action."
       ],
@@ -11569,13 +11569,8 @@ export type Clashy = {
           "writable": true
         },
         {
-          "name": "crankSigner",
-          "docs": [
-            "Round 2 (N-3): MagicBlock's scheduler invokes each scheduled instruction signed by the crank-signer PDA of the",
-            "task's authority ([\"crank-executor\", keeper] under the crank program). Nobody else can sign for it, so a",
-            "player's own tick_trade is refused."
-          ],
-          "signer": true
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         },
         {
           "name": "magicProgram",
