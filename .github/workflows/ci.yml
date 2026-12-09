@@ -112,3 +112,13 @@ jobs:
           node-version: 24
       # reads the app's game catalog with Node's TypeScript stripping; no npm install needed
       - run: node scripts/doc-numbers.mjs --print && node scripts/doc-numbers.mjs
+
+  docker-images:
+    name: Docker images build from a fresh clone (relay/crank/indexer, social)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f chain/Dockerfile -t clashy-chain-services .
+      - run: docker build -f server/Dockerfile -t clashy-social .
+      # the services read the committed IDL at the path the scripts expect
+      - run: docker run --rm clashy-chain-services node -e "const i=require('/app/chain/target/idl/clashy.json'); console.log(i.address, i.instructions.length, 'instructions')"
