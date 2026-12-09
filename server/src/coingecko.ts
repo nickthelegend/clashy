@@ -126,7 +126,7 @@ export async function marketQuotes() {
   }));
 }
 
-type Featured = { id: string; symbol: string; name: string; thumb?: string };
+type Featured = { id: string; symbol: string; name: string; thumb?: string; small?: string; large?: string };
 const recent = new Map<string, { coin: Featured; at: number }>();
 export async function featuredCoins() {
   const list = await get<{ coins: { item: Featured }[] }>('rest', '/search/trending', (t) => t.trending);
@@ -136,7 +136,8 @@ export async function featuredCoins() {
   for (const { item } of list.coins) {
     if (!item?.id || !item.symbol || !item.name || offensiveName(item.name) || offensiveName(item.symbol)) continue;
     current.add(item.id);
-    recent.set(item.id, { coin: { id: item.id, name: item.name, symbol: item.symbol, thumb: item.thumb }, at: now });
+    // CoinGecko's thumb is 25 px: the game cards show the logo at 44 px, so prefer the large one
+    recent.set(item.id, { coin: { id: item.id, name: item.name, symbol: item.symbol, thumb: item.large ?? item.small ?? item.thumb }, at: now });
   }
   // Keep quoting the previous lineup long enough for an open race to settle.
   for (const [id, row] of recent) if (now - row.at > 600_000) recent.delete(id);

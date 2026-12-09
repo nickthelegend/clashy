@@ -178,6 +178,8 @@ export function nameOf(info: Map<string, Info> | null, sym: string) {
   return featuredByKey.get(sym)?.name ?? NICE[sym] ?? info?.get(sym)?.name ?? sym;
 }
 /** What a symbol is shown as: kBONK is 1,000 BONK on the venues, so it's shown as BONK. */
+/** A trending coin's logo, from CoinGecko's trending list. */
+export const featuredIcon = (sym: string) => featuredByKey.get(sym)?.thumb;
 export const tickerOf = (sym: string) => featuredByKey.get(sym)?.symbol ?? (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
 
 const stockSymbols = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
