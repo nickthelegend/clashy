@@ -334,3 +334,79 @@
      1 × rollup FAILED CheckTrade
      8 × rollup FAILED MagicBlock scheduler run
   failed rollup runs after it went home (21:11:09): 9, last at 21:11:12
+
+## Attempt 5 summaries (22:29–22:36 UTC, after 488a0cc + 2cede5a): target-tap, hot-streak, liq-line, price-tower, micro-scalp, path-pick, move-roulette
+# Each settled by the scheduled tick's ProcessUndelegation + SettleTrade; 9–10 failed scheduler runs per trade, all within 4 s of going home (68 in all).
+# path-pick and move-roulette each show one FAILED CheckTrade: the app's own check racing the scheduled settle, which 488a0cc now tolerates (the strip still settled).
+
+== C5nEgizJ3UJSaPFQF6pDg6Mf9XvUt9cu39P4GuBr7oWW · 77 transactions (74 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+    61 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+    10 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (22:30:42): 10, last at 22:30:45
+
+== 63xL1Fmik3a7iPKVZ17hgg84YbRXrceFTMbrKSxLDD7 · 29 transactions (26 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     4 × rollup validator account sync
+    11 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+    10 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (22:31:04): 10, last at 22:31:08
+
+== EkjVLU2jSLb7PUeHdQcP1tHPuBtL3r2kyXV5CE2mKfFi · 107 transactions (104 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+    91 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+    10 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (22:32:47): 10, last at 22:32:50
+
+== 7qgjvTGWP4PbZhDGVEufFmsdFt7gHbeYZfmmPVbtZSPZ · 28 transactions (25 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     4 × rollup validator account sync
+    11 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     9 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (22:33:11): 9, last at 22:33:15
+
+== GtPkeQM91vUj5pZnGBymb8ejFgvUUwPzrmYASSNSu8Hk · 33 transactions (30 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     4 × rollup validator account sync
+    16 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+     9 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (22:33:37): 9, last at 22:33:41
+
+== 4oPyhuP7VvrvWCuxbV9NmhFvD7Vnej9wBqE2y3DdfiZn · 78 transactions (75 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+    61 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × rollup FAILED CheckTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+    10 × rollup FAILED MagicBlock scheduler run
+  failed rollup runs after it went home (22:34:51): 10, last at 22:34:54
+
+== CS7mRKuXU7KXATutdkZ6XKz8zB7F1dQfVN3zZeE8FGjw · 48 transactions (45 on the rollup)
+     1 × Solana OpenTrade
+     1 × Solana DelegateTrade
+     2 × rollup validator account sync
+    31 × rollup TickTrade
+     1 × rollup StartTrade
+     1 × Solana ProcessUndelegation + SettleTrade
+    10 × rollup FAILED MagicBlock scheduler run
+     1 × rollup FAILED CheckTrade
+  failed rollup runs after it went home (22:35:34): 11, last at 22:35:37

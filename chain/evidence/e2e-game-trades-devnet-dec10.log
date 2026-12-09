@@ -46,3 +46,25 @@ liq-line: app strip: APP FAILED · ROUND TRADE · DEVNET ≈ Long ETH 100x: The 
 liq-line: FAIL trade 6QmNQBn9yqW1mD2s3btGkRVWgTgKnw5qn7dapkm4CWo2 kind 0 market 2 side 1 lev 100 entry 150489137273 exit 150734735388 payout 5.79 USDC status 3
 flip: PASS trade FzXrbeN7eqdm7ZDgSGyeJX6paWQ3U8XgXHHguXwyWzqd kind 0 market 2 side 1 lev 100 entry 150804256038 exit 150557331083 payout 4.18 USDC status 3
 2026-12-09T22:13:22.228Z 2/8 games settled a real trade that matches the app · player SOL 0 lamports · USDC 62.088035
+
+## attempt 5 (22:29–22:36), after 488a0cc (app tolerates the settle racing CheckTrade; strip follows each trade to its own bell) and 2cede5a (relay resends until the blockhash expires);
+## web build rebuilt from 2cede5a, local dev-open relay restarted from it, house vault topped up to 2,006.8 test USDC. Practice-only games dropped from the list;
+## path-pick plays the straight UP · UP path, move-roulette one end chip (BIG JUMP). Player funded with 35 test USDC; the 31.66 left went back to the bank.
+2026-12-09T22:29:28.941Z player BTXLYWskJtBcqZrXQ7kzX4XvDrhw9YA8HpvurUmaaaUa @e2e_btxlywsk · 35 USDC · app http://127.0.0.1:8098
+target-tap: PASS trade C5nEgizJ3UJSaPFQF6pDg6Mf9XvUt9cu39P4GuBr7oWW kind 1 market 2 side 1 lev 1 entry 150448879133 exit 150436202060 payout 0.00 USDC status 3
+hot-streak: PASS trade 63xL1Fmik3a7iPKVZ17hgg84YbRXrceFTMbrKSxLDD7 kind 1 market 1 side 1 lev 1 entry 5015176318091 exit 5015434596079 payout 9.70 USDC status 3
+liq-line: PASS trade EkjVLU2jSLb7PUeHdQcP1tHPuBtL3r2kyXV5CE2mKfFi kind 0 market 0 side 1 lev 100 entry 6216866586 exit 6220038449 payout 5.25 USDC status 3
+price-tower: PASS trade 7qgjvTGWP4PbZhDGVEufFmsdFt7gHbeYZfmmPVbtZSPZ kind 1 market 1 side 1 lev 1 entry 5021864461620 exit 5022217261781 payout 7.01 USDC status 3
+micro-scalp: PASS trade GtPkeQM91vUj5pZnGBymb8ejFgvUUwPzrmYASSNSu8Hk kind 1 market 1 side 1 lev 1 entry 5020448058246 exit 5019908447459 payout 0.00 USDC status 3
+path-pick: PASS trade 4oPyhuP7VvrvWCuxbV9NmhFvD7Vnej9wBqE2y3DdfiZn kind 1 market 1 side 1 lev 1 entry 5020045258020 exit 5023864993252 payout 9.70 USDC status 3
+move-roulette: PASS trade CS7mRKuXU7KXATutdkZ6XKz8zB7F1dQfVN3zZeE8FGjw kind 1 market 2 side 1 lev 1 entry 150948800000 exit 150960849250 payout 0.00 USDC status 3
+2026-12-09T22:35:38.274Z 7/7 games settled a real trade that matches the app · player SOL 0 lamports · USDC 31.66135
+returned 31.66135 test USDC to the bank (CLASHY_TEST_USDC_FROM)
+## settle transactions (Solana devnet, ProcessUndelegation + SettleTrade sent by the validator at each trade's bell):
+##   C5nEgizJ3UJSaPFQF6pDg6Mf9XvUt9cu39P4GuBr7oWW → 6ivbfibGaE1sBqhqc6qfqtkhMhmndC9vQCgCffTkz7N5q2b5EGeUh2RZuo5u5zbrcwivBBChUXrnNNNM5xGbaMz (2026-12-09T22:30:42.000Z)
+##   63xL1Fmik3a7iPKVZ17hgg84YbRXrceFTMbrKSxLDD7 → 62SYeek5gAjiZrPAAcSa3h2ew3miuEtzvmw3zGa8nrs5W2MCeiRKtdWYxkg2GFjgdpeRmYtemoVvoMer6b6BWykZ (2026-12-09T22:31:04.000Z)
+##   EkjVLU2jSLb7PUeHdQcP1tHPuBtL3r2kyXV5CE2mKfFi → 2ZciTEq98RwJ3dqr3NT2TXU837vYQiZqmGQWESQReXuAajhxGM91srbCTwvztv5Ls3AxfNPu1bKcgBd6uabR6wHA (2026-12-09T22:32:47.000Z)
+##   7qgjvTGWP4PbZhDGVEufFmsdFt7gHbeYZfmmPVbtZSPZ → 2oRZrf5w5fSnSUagXA5kiL3FTfaruxpJUMXGPqCh9jyWC4kv8kCn4Qe5JyPZFWFA6XmsHW9PjvsK2dXmcAKvQdmS (2026-12-09T22:33:11.000Z)
+##   GtPkeQM91vUj5pZnGBymb8ejFgvUUwPzrmYASSNSu8Hk → 4SpiNnSTm6SqYDYu8hgEdxzygCw8umPeup8ecBq1R4XLoNbwVeT3QexWTCGbXcJtsjE6KRPjcytCx63GCLA7vH6Q (2026-12-09T22:33:37.000Z)
+##   4oPyhuP7VvrvWCuxbV9NmhFvD7Vnej9wBqE2y3DdfiZn → 2SNcnSo1HVB6xQT4kJ42fm73fhmGbAL3E83ewPCRAvA9rZNZnYqMFoP9H6fU5iotnuxjkiA3YKAVBsqD5DTMNaME (2026-12-09T22:34:51.000Z)
+##   CS7mRKuXU7KXATutdkZ6XKz8zB7F1dQfVN3zZeE8FGjw → 3ZhrBwwTrvTvL57RuQP4yoXt4Ghjb4vERpipV1hxSRgVAQhQy3uj8kuz4pJg8rwJwvxCXukXw4aAFhj6t1mbF8fX (2026-12-09T22:35:34.000Z)
