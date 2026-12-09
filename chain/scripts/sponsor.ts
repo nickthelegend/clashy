@@ -253,14 +253,26 @@ export const warmup = new Warmup(Number(process.env.CLASHY_RENT_WARMUP_MIN ?? (I
 const SIWS_DOMAIN = process.env.CLASHY_SIWS_DOMAIN ?? 'play.clashy.fun';
 const SIWS_CHAIN = IS_MAINNET ? 'solana:mainnet' : 'solana:devnet';
 
-async function confirm(conn: Connection, sig: string) {
-  for (let i = 0; i < 150; i++) {
+/** Waits for a transaction, resending the same signed bytes every 2 s (devnet drops some) until it lands or its
+ *  blockhash expires, so a dropped send isn't a failed round. Gives up after 90 s either way. */
+async function confirm(conn: Connection, sig: string, raw?: Buffer, blockhash?: string) {
+  const until = Date.now() + 90_000;
+  for (let i = 0; Date.now() < until; i++) {
     const [st] = (await conn.getSignatureStatuses([sig])).value;
     if (st?.err) {
       const landed = await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }).catch(() => null);
       throw Object.assign(new Error(`transaction failed: ${JSON.stringify(st.err)}`), { logs: landed?.meta?.logMessages ?? [] });
     }
     if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return;
+    if (raw && i > 0 && i % 13 === 0) {
+      if (blockhash && !(await conn.isBlockhashValid(blockhash, { commitment: 'processed' }).then((r) => r.value).catch(() => true))) {
+        // one last look: it may have landed just before the blockhash ran out
+        const [last] = (await conn.getSignatureStatuses([sig], { searchTransactionHistory: true })).value;
+        if (last && !last.err) return;
+        throw new Error(`not confirmed before its blockhash expired: ${sig}`);
+      }
+      await conn.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => undefined);
+    }
     await new Promise((r) => setTimeout(r, 150));
   }
   throw new Error(`not confirmed in time: ${sig}`);
@@ -332,9 +344,10 @@ async function relay(body: { tx?: string; layer?: Layer }, token: string | undef
   tx.partialSign(sponsor);
   if (!tx.verifySignatures(true)) throw new Refused('a required signature is missing or invalid');
   const conn = layer === 'er' ? er : base;
-  const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: layer === 'er' });
+  const raw = tx.serialize();
+  const sig = await conn.sendRawTransaction(raw, { skipPreflight: layer === 'er' });
   if (layer === 'base') budget.touch();
-  await confirm(conn, sig);
+  await confirm(conn, sig, raw, tx.recentBlockhash ?? undefined);
   // charge what the sponsor actually paid (fee + rent) against the IP's and network's share of the rent budget
   if (makesRent) {
     const landed = await base.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }).catch(() => null);
