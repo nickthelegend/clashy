@@ -14,6 +14,7 @@ import { TabIcon } from './tab-icons';
 import { TourTarget } from '@/tour';
 import { ART, Art, Btn, LiveDot, PfpImage, Row, Txt, Wordmark } from './kit';
 import { C, F, FONT, R } from './tokens';
+import { stakeAmt, usdcAmt } from './money-copy';
 
 type NavProps = Omit<TabTriggerSlotProps, 'ref'> & { label: string; icon: (on: boolean) => ReactNode; collapsed: boolean; tour: string };
 function NavItem({ label, icon, collapsed, tour, isFocused, ref: _r, ...props }: NavProps & { ref?: unknown }) {
@@ -117,7 +118,7 @@ export function RightRail() {
                     <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi }}>
                       {tag !== 'settled' ? `${nameOf(d.creator)} · ${COIN_SYMBOLS[d.coin] ?? '?'}` : tie ? `${nameOf(d.creator)} drew ${nameOf(d.joiner)}` : `${nameOf(w)} beat ${nameOf(l)}`}
                     </Txt>
-                    <Txt v="small" lines={1} style={{ fontSize: 12 }}>{COIN_SYMBOLS[d.coin] ?? '?'} · {d.stake * 2} USDC pot{tag === 'settled' && d.ts ? ` · ${ago(d.ts)} ago` : ''}</Txt>
+                    <Txt v="small" lines={1} style={{ fontSize: 12 }}>{COIN_SYMBOLS[d.coin] ?? '?'} · {usdcAmt(d.stake * 2, 0)} pot{tag === 'settled' && d.ts ? ` · ${ago(d.ts)} ago` : ''}</Txt>
                   </View>
                   {tag === 'live' ? <Row style={{ gap: 5 }}><LiveDot color={C.down} /><Txt v="small">live</Txt></Row>
                     : tag === 'open' ? <Txt v="small" color={C.brandSoft}>join</Txt>
@@ -134,7 +135,7 @@ export function RightRail() {
           </View>
         )}
         <Txt v="small" style={{ textAlign: 'center' }}>{c ? `${c.openDuels} open challenge${c.openDuels === 1 ? '' : 's'} · ${c.openRoyales} Royale lobb${c.openRoyales === 1 ? 'y' : 'ies'}` : ' '}</Txt>
-        <Btn title="Clash for $5" kind="ghost" h={36} onPress={() => router.push('/onchain')} />
+        <Btn title={`Clash for ${stakeAmt(5)}`} kind="ghost" h={36} onPress={() => router.push('/onchain')} />
       </View>
       <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
         <Txt v="h2">Squads</Txt>

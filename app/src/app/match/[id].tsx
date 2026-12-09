@@ -21,6 +21,7 @@ import { ART, BackBtn, Bone, Btn, ErrorLine, IconBtn, LiveDot, Row, Txt } from '
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { Sheet } from '@/ui/sheet';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { MONEY, usdcAmt } from '@/ui/money-copy';
 
 const CARD = '#111116';
 const EDGE = '#1F1F27';
@@ -261,9 +262,9 @@ export default function MatchReplay() {
 
   const share = () => {
     if (!m || !cash) return;
-    const msg = !settled ? `A ${cash.stake.toFixed(2)} USDC clash on Clashy: ${names2[0]} vs ${names2[1]}.`
-      : tie ? `${names2[0]} and ${names2[1]} tied a clash on ${coinName(sym)} (${price(m.entryPrice)} → ${price(m.exitPrice)}). Both got their ${fmtUsd(cash.stake)} back. On Clashy.`
-      : `${names2[wi]} ${koed(1 - wi) ? 'knocked out' : 'beat'} ${names2[1 - wi]} on ${coinName(sym)}: called ${m.side[wi] === 1 ? 'UP' : 'DOWN'}, ${pct(m.pnlBps[wi])}, took home ${fmtUsd(cash.payout)}. On Clashy.`;
+    const msg = !settled ? `A ${usdcAmt(cash.stake)} clash on Clashy: ${names2[0]} vs ${names2[1]}.`
+      : tie ? `${names2[0]} and ${names2[1]} tied a clash on ${coinName(sym)} (${price(m.entryPrice)} → ${price(m.exitPrice)}). Both got their ${usdcAmt(cash.stake)} back. On Clashy.`
+      : `${names2[wi]} ${koed(1 - wi) ? 'knocked out' : 'beat'} ${names2[1 - wi]} on ${coinName(sym)}: called ${m.side[wi] === 1 ? 'UP' : 'DOWN'}, ${pct(m.pnlBps[wi])}, took home ${usdcAmt(cash.payout)}. On Clashy.`;
     RNShare.share({ message: msg }).catch(() => {});
   };
 
@@ -366,7 +367,7 @@ export default function MatchReplay() {
             {/* the money */}
             <TourTarget id="match-pot" style={{ marginTop: 12 }}>
             <Panel style={{ marginTop: 0 }}>
-              <Label>The pot</Label>
+              <Label>The pot · {MONEY.usdc}</Label>
               <Line k="Stakes" v={hasJoiner ? `${fmtUsd(cash.stake)} × 2` : `${fmtUsd(cash.stake)} (waiting)`} />
               {settled && !tie ? (
                 <>

@@ -9,7 +9,7 @@ import { Image } from 'expo-image';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BN, COIN_SYMBOLS, DUEL_STATUS, MB, NET, P, USDC, USDC_MINT, base, ensureSession, er, feeVault, feedOf, fmtUsdc, hasKeeper, openDuels, permissionOf, priceOf, random32, readDuel, sha256, usdcAta, type DuelView, PublicKey,
+  BN, COIN_SYMBOLS, DUEL_STATUS, MB, NET, P, USDC, USDC_MINT, base, ensureSession, er, feeVault, feedOf, hasKeeper, REAL_MONEY, openDuels, permissionOf, priceOf, random32, readDuel, sha256, usdcAta, type DuelView, PublicKey,
 } from '@/chain/client';
 import { reader } from '@/chain/reads';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
@@ -32,6 +32,10 @@ import { useDeskColumn } from '@/ui/layout';
 import { C, F, FONT, S } from '@/ui/tokens';
 import { TourChip, TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { Sprite } from '@/ui/sprite';
+import { MONEY, stakeAmt, stakeChip, usdcAmt } from '@/ui/money-copy';
+
+/** USDC base units with the build's unit ("5.00 test USDC" on devnet). */
+const fmtUsdc = (units: number, dp = 2) => usdcAmt(units / USDC, dp);
 
 type Secrets = { seed: number[]; salt?: number[]; side?: number; lev?: number; locked?: boolean };
 /** The program's DUEL_SETUP_SECS: after this a matched duel that never reached the rollup can be aborted. */
@@ -389,7 +393,7 @@ export default function OnChainDuel() {
   const perps = duelLev > 1;
   const koMe = !!duel && me >= 0 && !!(duel.ko & (1 << me));
   const koThem = !!duel && me >= 0 && !!(duel.ko & (1 << (1 - me)));
-  const pot = (stake * 2 * 0.97).toFixed(2);
+  const pot = stake * 2 * 0.97;
   /** What MagicBlock is doing for this clash right now (from the duel account and the keeper; nothing simulated). */
   const mbSteps: MbStep[] = duel && duel.status >= 1 && duel.status <= 5 ? [
     { key: 'vrf', label: 'Coin rolled by MagicBlock VRF', detail: duel.status >= 2 ? coinName(sym2) : 'Rolling…', state: duel.status >= 2 ? 'done' : 'active' },
@@ -411,7 +415,7 @@ export default function OnChainDuel() {
           {!active || !duel || duel.status >= 5 ? <TourChip id="clash" /> : null}
           <TourTarget id="clash-wallet">
           <Pressable onPress={() => setProof(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#15151B', borderRadius: 14, paddingHorizontal: 12, height: 34 }}>
-            <LiveDot color={C.up} /><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{bal === null ? 'Wallet' : `${bal.toFixed(2)} USDC`}</Txt>
+            <LiveDot color={C.up} /><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{bal === null ? 'Wallet' : usdcAmt(bal)}</Txt>
           </Pressable>
           </TourTarget>
         </Row>
@@ -514,21 +518,21 @@ export default function OnChainDuel() {
 
                 <TourTarget id="clash-stake">
                 <Row style={{ justifyContent: 'space-between', marginTop: 20, marginBottom: 8, gap: 10 }}>
-                  <Txt v="small" style={{ ...FONT.semi, color: C.dim }}>Stake</Txt>
-                  <Txt v="small" lines={1} style={{ flexShrink: 1 }}>{bal === null ? 'USDC' : `${bal.toFixed(2)} USDC`}</Txt>
+                  <Txt v="small" style={{ ...FONT.semi, color: C.dim }}>Stake · {MONEY.usdc}</Txt>
+                  <Txt v="small" lines={1} style={{ flexShrink: 1 }}>{bal === null ? ' ' : `${usdcAmt(bal)} in wallet`}</Txt>
                 </Row>
                 <View style={{ flexDirection: 'row', backgroundColor: '#0F0F13', borderRadius: 18, padding: 4, gap: 4 }}>
                   {[5, 10, 25].map((n) => (
                     <Pressable key={n} onPress={() => setStake(n)} accessibilityRole="button" accessibilityState={{ selected: stake === n }}
                       style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 14, backgroundColor: stake === n ? C.ink : 'transparent', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                      <Text style={{ ...FONT.semi, fontSize: 18, color: stake === n ? '#000' : C.ink }}>${n}</Text>
+                      <Text style={{ ...FONT.semi, fontSize: 18, color: stake === n ? '#000' : C.ink }}>{stakeChip(n)}</Text>
                     </Pressable>
                   ))}
                 </View>
 
                 <View style={{ marginTop: 12, backgroundColor: '#0F0F13', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, gap: 8 }}>
-                  <Row style={{ justifyContent: 'space-between' }}><Txt v="small">You put in</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{stake.toFixed(2)} USDC</Txt></Row>
-                  <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Winner takes</Txt><Txt v="label" color={C.up} style={{ fontVariant: ['tabular-nums'] }}>{pot} USDC</Txt></Row>
+                  <Row style={{ justifyContent: 'space-between' }}><Txt v="small">You put in</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{usdcAmt(stake)}</Txt></Row>
+                  <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Winner takes</Txt><Txt v="label" color={C.up} style={{ fontVariant: ['tabular-nums'] }}>{usdcAmt(pot)}</Txt></Row>
                   <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Tie or no rival</Txt><Txt v="small" color={C.ink}>Refunded</Txt></Row>
                 </View>
                 </TourTarget>
@@ -536,7 +540,7 @@ export default function OnChainDuel() {
                 <TourTarget id="clash-go">
                 <Pressable onPress={ready ? open : signedOut ? () => chain.wallet.login?.() : () => setProof(true)} disabled={!!busy} accessibilityRole="button"
                   style={({ pressed }) => ({ marginTop: 14, height: 62, borderRadius: 31, backgroundColor: C.opp, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: C.opp, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } })}>
-                  <Text style={{ ...FONT.bold, fontSize: 20, color: '#fff' }}>{busy === 'open' ? 'Opening…' : ready ? (mode === 'perps' ? `Find a rival · $${stake} at ${lev}×` : `Find a rival · $${stake}`) : signedOut ? 'Sign in to find a rival' : 'Set up wallet'}</Text>
+                  <Text style={{ ...FONT.bold, fontSize: 20, color: '#fff' }}>{busy === 'open' ? 'Opening…' : ready ? (mode === 'perps' ? `Find a rival · ${stakeAmt(stake)} at ${lev}×` : `Find a rival · ${stakeAmt(stake)}`) : signedOut ? 'Sign in to find a rival' : 'Set up wallet'}</Text>
                 </Pressable>
                 </TourTarget>
 
@@ -557,7 +561,7 @@ export default function OnChainDuel() {
                     </Row>
                     <View style={{ gap: 8, marginTop: 14 }}>
                       <Btn title="Clash Clashy Bot now" kind="white" h={46} onPress={() => router.push('/practice/clash' as Href)} />
-                      <Btn title={signedOut ? 'Challenge a friend' : `Challenge a friend · $${stake}`} kind="ghost" h={46} disabled={!!busy} onPress={challengeFriend} />
+                      <Btn title={signedOut ? 'Challenge a friend' : `Challenge a friend · ${stakeAmt(stake)}`} kind="ghost" h={46} disabled={!!busy} onPress={challengeFriend} />
                     </View>
                   </View>
                 ) : others.map((d) => (
@@ -630,7 +634,7 @@ export default function OnChainDuel() {
                 </View>
                 <View style={{ alignSelf: 'stretch', marginTop: 26, backgroundColor: '#0E0E13', borderRadius: 26, paddingVertical: 18 }}>
                   <FaceOff me={meProf} rival={rivalProf} meLabel={meProf?.name ?? 'You'} rivalLabel={rivalProf?.name ?? 'Rival'} size={60} />
-                  <Txt v="small" style={{ textAlign: 'center', marginTop: 12 }}>Winner takes {fmtUsdc(duel.stake * 2 - Math.floor((duel.stake * 2 * 300) / 10_000))}</Txt>
+                  <Txt v="small" style={{ textAlign: 'center', marginTop: 12 }}>Winner takes {usdcAmt((duel.stake * 2 - Math.floor((duel.stake * 2 * 300) / 10_000)) / USDC)}</Txt>
                 </View>
               </View>
             ) : (
@@ -648,7 +652,7 @@ export default function OnChainDuel() {
             )}
             {setupLeft !== null && setupLeft < DUEL_SETUP_SECS - 30 ? (
               setupLeft <= 0
-                ? <Btn title={busy === 'abort' ? 'Refunding…' : `Refund ${STAKE_USDC} USDC`} kind="white" style={{ marginTop: 18 }} disabled={!!busy} onPress={abort} />
+                ? <Btn title={busy === 'abort' ? 'Refunding…' : `Refund ${usdcAmt(STAKE_USDC, 0)}`} kind="white" style={{ marginTop: 18 }} disabled={!!busy} onPress={abort} />
                 : <Txt v="small" style={{ marginTop: 14, textAlign: 'center' }}>Refund unlocks in {Math.floor(setupLeft / 60)}:{String(Math.floor(setupLeft % 60)).padStart(2, '0')}</Txt>
             ) : null}
             {mbSteps.length ? (
@@ -664,7 +668,7 @@ export default function OnChainDuel() {
       </ScrollView>
 
       <Sheet open={proof} onClose={() => setProof(false)} title="On-chain proof">
-        <WalletCard chain={chain} note={`${STAKE_USDC} USDC each · 3% rake`} need={STAKE_USDC} />
+        <WalletCard chain={chain} note={REAL_MONEY ? `${STAKE_USDC} USDC each · 3% fee` : `${usdcAmt(STAKE_USDC, 0)} each · devnet showcase`} need={STAKE_USDC} />
         <TxStrip txs={txs} />
         <Pressable onPress={() => { setProof(false); router.push('/magicblock' as Href); }} style={{ marginTop: 12, alignItems: 'center', paddingVertical: 10 }}>
           <Txt v="label" color={C.brandSoft}>Live on MagicBlock →</Txt>

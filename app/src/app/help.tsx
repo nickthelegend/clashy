@@ -17,6 +17,7 @@ import { ClayLoop, type ClayName } from '@/ui/clay';
 import { ART, BackBtn, Btn, ErrorLine, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { MONEY, usdcAmt } from '@/ui/money-copy';
 
 const CARD = '#111116';
 const HAIR = '#1F1F27';
@@ -121,6 +122,8 @@ function Section({ id, title, lead, loop, still, tint, facts, faqs, focus, extra
 function PotTable({ bps }: { bps: number }) {
   const rows = [5, 10, 25].map((s) => ({ s, ...split(s * 2, bps) }));
   const cell = { flex: 1, textAlign: 'right' as const, fontVariant: ['tabular-nums' as const] };
+  // dollars only in a real-money build; the beta's amounts are test USDC (named in the line under the table)
+  const amt = (n: number) => (REAL_MONEY ? fmtUsd(n) : n.toFixed(2));
   return (
     <View style={{ backgroundColor: '#17171D', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
       <Row style={{ height: 32 }}>
@@ -130,10 +133,10 @@ function PotTable({ bps }: { bps: number }) {
       </Row>
       {rows.map((r) => (
         <Row key={r.s} style={{ height: 36, borderTopWidth: 1, borderTopColor: HAIR }}>
-          <Txt v="label" style={{ flex: 0.8, fontVariant: ['tabular-nums'] }}>${r.s}</Txt>
-          <Txt v="label" color="#C9C9D1" style={cell}>{fmtUsd(r.s * 2)}</Txt>
-          <Txt v="label" color={C.muted} style={cell}>{fmtUsd(r.fee)}</Txt>
-          <Txt v="label" color={C.up} style={cell}>{fmtUsd(r.rest)}</Txt>
+          <Txt v="label" style={{ flex: 0.8, fontVariant: ['tabular-nums'] }}>{REAL_MONEY ? `$${r.s}` : r.s}</Txt>
+          <Txt v="label" color="#C9C9D1" style={cell}>{amt(r.s * 2)}</Txt>
+          <Txt v="label" color={C.muted} style={cell}>{amt(r.fee)}</Txt>
+          <Txt v="label" color={C.up} style={cell}>{amt(r.rest)}</Txt>
         </Row>
       ))}
     </View>
@@ -192,7 +195,7 @@ export default function Help() {
         <ClayLoop name="journey" width="100%" height={180} cover />
         <View style={{ padding: 18, paddingTop: 14 }}>
           <Txt v="title" style={{ fontSize: 30, lineHeight: 35, letterSpacing: -1 }}>How Clashy works</Txt>
-          <Txt v="body" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 20 }}>Call the price. Win the pot. {REAL_MONEY ? 'Real USDC.' : 'Beta: practice money and test USDC.'}</Txt>
+          <Txt v="body" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 20 }}>Call the price. Settle it in 60 seconds. {REAL_MONEY ? 'Real USDC.' : 'Beta: practice money and test USDC.'}</Txt>
         </View>
       </View>
 
@@ -213,11 +216,11 @@ export default function Help() {
 
       <Section id="clash" focus={focus === 'clash'} onLayout={onLayout} title="Clash" tint={C.opp} loop="duel" still={ART.tileDuel}
         lead="1 v 1 sealed calls. Best call takes the pot."
-        facts={[{ text: '$5 · $10 · $25' }, { text: 'Stocks · 1 hour', color: '#FFC94A' }, { text: 'Crypto · 60 s', color: C.brandSoft }, { text: 'Ties refund', color: C.up }]}
+        facts={[{ text: REAL_MONEY ? '$5 · $10 · $25' : `5 · 10 · 25 ${MONEY.usdc}` }, { text: 'Stocks · 1 hour', color: '#FFC94A' }, { text: 'Crypto · 60 s', color: C.brandSoft }, { text: 'Ties refund', color: C.up }]}
         faqs={[
-          { q: 'How does it work?', a: <A>Stake <B>$5, $10 or $25</B> on a stock (<B>1 hour</B>) or crypto (<B>60 s</B>). You each call up or down; the best call wins.</A> },
+          { q: 'How does it work?', a: <A>Stake <B>5, 10 or 25 {MONEY.usdc}</B> on a stock (<B>1 hour</B>) or crypto (<B>60 s</B>). You each call up or down; the best call wins.</A> },
           { q: 'Can my rival see my call?', a: <A>No. Calls stay sealed until you both lock in.</A> },
-          { q: 'What does the winner get?', a: <A>Both stakes minus the {rate} fee. A $10 clash pays <B color={C.up}>{fmtUsd(ten.rest)}</B>.</A> },
+          { q: 'What does the winner get?', a: <A>Both stakes minus the {rate} fee. A 10 {MONEY.usdc} clash pays <B color={C.up}>{usdcAmt(ten.rest)}</B>.</A> },
           { q: 'A tie?', a: <A>Both stakes back, no fee.</A> },
           { q: 'Nobody joins?', a: <A>Cancel an unjoined clash for a full refund. After 10 idle minutes either player can end it; a no-show forfeits. Or send the clash link to a friend, or practise against Clashy Bot while you wait.</A> },
           { q: 'What is a perps clash?', a: <A>The same 60 s clash with leverage, <B>up to 50×</B>. A move against you that eats your whole stake liquidates you on the spot.{REAL_MONEY ? '' : ' In the beta no venue order is sent: the Phoenix leg is simulated and the clash settles on the on-chain price.'}</A> },
@@ -225,11 +228,11 @@ export default function Help() {
 
       <Section id="royale" focus={focus === 'royale'} onLayout={onLayout} title="Royale" tint="#FFC94A" loop="royale" still={ART.tileRoyale}
         lead="Up to 16 players. Wrong call, lose a heart."
-        facts={[{ text: '$2 entry' }, { text: '2 to 16 seats' }, { text: '1 to 3 hearts', color: C.opp }, { text: '10 s rounds', color: C.brandSoft }]}
+        facts={[{ text: `${usdcAmt(2, 0)} entry` }, { text: '2 to 16 seats' }, { text: '1 to 3 hearts', color: C.opp }, { text: '10 s rounds', color: C.brandSoft }]}
         faqs={[
-          { q: 'How does it work?', a: <A>Join for <B>2 USDC</B> and call up or down every 10 seconds. A wrong call costs a heart; no hearts, you're out.</A> },
+          { q: 'How does it work?', a: <A>Join for <B>{usdcAmt(2, 0)}</B> and call up or down every 10 seconds. A wrong call costs a heart; no hearts, you're out.</A> },
           { q: 'Who wins?', a: <A>The last one standing. If the rounds run out, the most hearts split the pot.</A> },
-          { q: 'How big is the pot?', a: <A>Every entry minus the {rate} fee. A full table pays <B color={C.up}>{fmtUsd(royale.rest)}</B>.</A> },
+          { q: 'How big is the pot?', a: <A>Every entry minus the {rate} fee. A full table pays <B color={C.up}>{usdcAmt(royale.rest)}</B>.</A> },
           { q: 'Table never fills?', a: <A>Cancelled before round 1, every entry comes back in full.</A> },
         ]} />
 
@@ -265,17 +268,20 @@ export default function Help() {
         ]} />
 
       <Section id="fees" focus={focus === 'fees'} onLayout={onLayout} title="Fees" tint={C.ink} loop="spend" still={ART.spend}
-        lead={`${bps === null ? 'A small cut' : pct(bps)} of the pot, only on payouts.`}
-        facts={[{ text: `${rate} of each pot` }, { text: 'Network fees on us', color: C.up }, { text: 'Free in and out', color: C.up }]}
+        lead={REAL_MONEY ? `${bps === null ? 'A small cut' : pct(bps)} of the pot, only on payouts.` : 'Practice is free. The devnet showcase takes a small cut of test USDC.'}
+        facts={REAL_MONEY ? [{ text: `${rate} of each pot` }, { text: 'Network fees on us', color: C.up }, { text: 'Free in and out', color: C.up }]
+          : [{ text: 'Practice: free', color: C.up }, { text: `Showcase: ${rate} of a test-USDC pot` }, { text: 'Network fees on us', color: C.up }]}
         extra={(
           <View>
             <PotTable bps={r} />
             {rake.status === 'error' ? <ErrorLine msg="Live rate unavailable · showing 3%" onRetry={rake.reload} />
-              : <Txt v="small" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Live rate ${pct(bps)} · rounded down`}</Txt>}
+              : <Txt v="small" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Live rate ${pct(bps)} · rounded down${REAL_MONEY ? '' : ` · amounts in ${MONEY.usdc}`}`}</Txt>}
           </View>
         )}
         faqs={[
-          { q: 'What does Clashy charge?', a: <A>{rate} of the pot when a game pays out. Ties, refunds and cancels are free.</A> },
+          { q: 'What does Clashy charge?', a: REAL_MONEY ? <A>{rate} of the pot when a game pays out. Ties, refunds and cancels are free.</A>
+            : <A>Nothing for practice. In the devnet showcase the program keeps <B>{rate}</B> of a test-USDC pot when a game pays out, to show settlement end to end. Ties, refunds and cancels are free.</A> },
+          { q: 'How will Clashy make money?', a: <A>Not from the beta. The plan: a builder fee on perps clashes, where each player trades their own order from their own wallet and Clashy only scores, and sponsored squad seasons that are free to enter. Stake-against-stake duels and Royales stay a devnet showcase with test USDC.</A> },
           { q: 'Network fees?', a: <A>Never. Clashy pays them; you only need USDC.</A> },
           { q: 'Deposit or withdraw fees?', a: <A>None. Stock trades pay only Orca's own pool fee.</A> },
         ]} />
@@ -319,9 +325,9 @@ export default function Help() {
         faqs={[
           { q: 'Is this real money?', a: REAL_MONEY ? <A>Yes: USDC on Solana mainnet, in your own wallet.</A>
             : <A><B>No.</B> The beta runs on Solana devnet with practice money and free test USDC. Neither has cash value: no deposits, withdrawals or prizes.</A> },
-          { q: 'Is this gambling? Is it legal where I live?', a: <A>The beta stakes nothing of value. Real-money play on prices counts as gambling or a binary option in many places, including the US, the EU, India and the UAE. It opens only after legal review, with a region check and an 18+ check. Don't use Clashy where the law doesn't allow it.</A> },
+          { q: 'Is this gambling? Is it legal where I live?', a: <A>The beta stakes nothing of value. Stakes between players on prices count as gambling or a binary option in many places, including the US, the EU, India and the UAE, so Clashy's plan avoids them: perps clashes score trades each player makes from their own wallet, and season prizes come from sponsors, free to enter. Anything with money opens only after legal review, with a region check and an 18+ check. Don't use Clashy where the law doesn't allow it.</A> },
           { q: 'Where is my money?', a: <A>In your own Solana wallet, made at sign-in. No seed phrase, USDC only.</A> },
-          { q: 'Where is my stake mid-game?', a: <A>In the program's escrow until the game settles. Beta caveat: one admin key can still upgrade the program; a multisig comes before real money.</A> },
+          { q: 'Where is my stake mid-game?', a: <A>In the program's escrow until the game settles. Beta caveat: one admin key can still upgrade the program; a multisig comes before mainnet.</A> },
           { q: 'Can Clashy use my key?', a: <A>No. It lives with Privy, and you can export it from Settings.</A> },
           { q: 'Can I check all this?', a: <A>Yes. Every stake, payout and fee is a public Solana transaction.</A> },
         ]} />

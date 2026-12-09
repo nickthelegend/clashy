@@ -21,3 +21,10 @@ export const MONEY = REAL_MONEY ? {
   playReal: 'Clash a real player',
   depositHint: IS_MAINNET ? 'Practice is free. On-chain clashes open later.' : 'Free test USDC on devnet. No real money.',
 };
+
+/** An on-chain amount with its unit: "5.00 test USDC" on devnet, "5.00 USDC" on mainnet. */
+export const usdcAmt = (n: number, dp = 2) => `${n.toFixed(dp)} ${MONEY.usdc}`;
+/** A stake or entry in short copy: "$5" in a real-money build, "5 test USDC" on devnet, "5 USDC" on mainnet. */
+export const stakeAmt = (n: number) => (REAL_MONEY ? `$${n}` : `${n} ${MONEY.usdc}`);
+/** The chip label for a stake: "$5" in a real-money build, a bare "5" otherwise (the row's heading names the unit). */
+export const stakeChip = (n: number) => (REAL_MONEY ? `$${n}` : `${n}`);

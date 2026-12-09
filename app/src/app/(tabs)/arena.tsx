@@ -1,6 +1,6 @@
 // Play: the real-USDC PvP modes first, practice last. The 1v1 Clash is the hero, the squad war (squad chest vs squad chest,
 // calls voted by the members) is second, then Royale, the perps clash and the Weekly Cup, then what is happening on chain
-// right now (clashes live on the rollup, top players, results). Practice (vs the bot, and the 150+ practice games) closes it.
+// right now (clashes live on the rollup, top players, results). Practice (vs the bot, and every practice game) closes it.
 import type React from 'react';
 import { router, type Href } from 'expo-router';
 import { Image } from 'expo-image';
@@ -18,7 +18,8 @@ import { CoinToken } from '@/ui/clash';
 import { ProfileAvatar } from '@/ui/feed';
 import { BotPic } from '@/ui/practice-kit';
 import { ART, ErrorLine, LiveDot, Row, SkeletonRows, Txt } from '@/ui/kit';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, F, FONT, S } from '@/ui/tokens';
+import { stakeAmt, usdcAmt } from '@/ui/money-copy';
 import { TourScroll, TourTarget, useTourScroll } from '@/tour';
 import { ENGINE_ART } from '@/games/art';
 import { isQuiz } from '@/games/types';
@@ -63,12 +64,12 @@ function VersusRow({ d, names, live }: { d: FeedDuel; names: Map<string, Profile
         <Txt v="label" lines={1}><Txt v="label" color={d.winner === 1 ? C.up : C.ink}>{a?.name ?? 'someone'}</Txt> <Txt v="small" color={C.dim}>vs</Txt> <Txt v="label" color={d.winner === 2 ? C.up : C.ink}>{b?.name ?? 'someone'}</Txt></Txt>
         <Row style={{ gap: 6, marginTop: 3 }}>
           {live ? <><LiveDot /><Txt v="small" color={C.down} style={{ ...FONT.semi }}>LIVE</Txt></> : <Txt v="small">{ago(d.ts)}</Txt>}
-          <Txt v="small">· {fmtUsd(d.stake)} each</Txt>
+          <Txt v="small">· {usdcAmt(d.stake)} each</Txt>
         </Row>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
         <CoinToken sym={sym} size={30} />
-        {live ? null : won ? <Txt v="small" color={C.up} style={{ ...FONT.bold }}>+{fmtUsd(pot - d.stake)}</Txt> : <Txt v="small">Tie</Txt>}
+        {live ? null : won ? <Txt v="small" color={C.up} style={{ ...FONT.bold }}>+{usdcAmt(pot - d.stake)}</Txt> : <Txt v="small">Tie</Txt>}
       </View>
     </Pressable>
   );
@@ -98,7 +99,7 @@ export default function Play() {
         <TourTarget id="arena-wallet">
         <Pressable onPress={go('/wallet')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.s2, borderRadius: 20, paddingHorizontal: 14, height: 38, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.up }} />
-          <Txt v="label">{chain.bal == null ? '…' : `$${chain.bal.toFixed(2)}`}</Txt>
+          <Txt v="label">{chain.bal == null ? '…' : usdcAmt(chain.bal)}</Txt>
         </Pressable>
         </TourTarget>
       </Row>
@@ -114,7 +115,7 @@ export default function Play() {
                 {waiting ? <><LiveDot /><Txt v="small" color={C.down} style={{ ...FONT.bold, letterSpacing: 0.6 }}>{waiting} WAITING</Txt></> : <Txt v="small" style={{ ...FONT.bold, letterSpacing: 0.6 }}>1 V 1</Txt>}
               </Row>
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: '#fff', marginTop: 4, lineHeight: 60 }}>Clash</Text>
-              <Txt v="small" color="#C9C3D6" style={{ marginTop: 6, lineHeight: 18, maxWidth: 230 }}>From $5 · best call wins</Txt>
+              <Txt v="small" color="#C9C3D6" style={{ marginTop: 6, lineHeight: 18, maxWidth: 230 }}>From {stakeAmt(5)} · best call wins</Txt>
             </View>
           </View>
           <View style={{ margin: 14, marginTop: 14, height: 56, borderRadius: 18, backgroundColor: C.opp, alignItems: 'center', justifyContent: 'center', shadowColor: C.opp, shadowOpacity: 0.5, shadowRadius: 18 }}>
@@ -146,7 +147,7 @@ export default function Play() {
       <TourTarget id="arena-games">
       <Row style={{ gap: 10, marginTop: 10, alignItems: 'stretch' }}>
         <TourTarget id="arena-royale" style={{ flex: 1 }}>
-        <GameTile title="Royale" sub="$2 in · up to 16" loop="royale" tint="#FFC94A" onPress={go('/onchain-royale')} />
+        <GameTile title="Royale" sub={`${stakeAmt(2)} in · up to 16`} loop="royale" tint="#FFC94A" onPress={go('/onchain-royale')} />
         </TourTarget>
         <TourTarget id="arena-perps" style={{ flex: 1 }}>
         <GameTile title="Perps clash" sub="50× · 60 s" art={<Row><Image source={ART.logoSOL} style={{ width: 52, height: 52 }} /><Image source={ART.logoBTC} style={{ width: 52, height: 52, marginLeft: -16 }} /><Image source={ART.logoETH} style={{ width: 52, height: 52, marginLeft: -16 }} /></Row>} tint="#B79BFF" onPress={go('/clash?mode=perps')} />

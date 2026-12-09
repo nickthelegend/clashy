@@ -20,7 +20,7 @@ import { AmountSheet } from './amount';
 import { BotPic } from './practice-kit';
 import { SearchSheet, type SearchTab } from './search-sheet';
 import { C, F, FONT, fmtUsd } from './tokens';
-import { MONEY } from './money-copy';
+import { MONEY, stakeAmt } from './money-copy';
 
 /** A call to start on a market, optionally with the author's Practice trade on it. */
 export type CallShare = { marketId: string; trade?: TradeTag };
@@ -73,9 +73,9 @@ function ArenaDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
   return (
     <Sheet open={open} onClose={onClose} title="Pick a game">
       <SheetLabel index={0}>{MONEY.onchain}</SheetLabel>
-      <SheetTile index={1} art={art(ART.tileDuel)} title="Clash" line="From $5 · 60 s or 1 h" accent={C.opp} meta={c?.openDuels ? `${c.openDuels} waiting` : undefined} onPress={go('/clash?mode=crypto')} />
+      <SheetTile index={1} art={art(ART.tileDuel)} title="Clash" line={`From ${stakeAmt(5)} · 60 s or 1 h`} accent={C.opp} meta={c?.openDuels ? `${c.openDuels} waiting` : undefined} onPress={go('/clash?mode=crypto')} />
       <SheetTile index={2} art={<View style={{ flexDirection: 'row' }}><Image source={ART.logoSOL} style={{ width: 28, height: 28 }} /><Image source={ART.logoBTC} style={{ width: 28, height: 28, marginLeft: -9 }} /></View>} title="Perps clash" line="Up to 50× · 60 s" accent="#9B6BFF" onPress={go('/clash?mode=perps')} />
-      <SheetTile index={3} art={art(ART.tileRoyale)} title="Battle royale" line="$2 in · up to 16" accent="#FFC94A" meta={c?.openRoyales ? `${c.openRoyales} open` : undefined} onPress={go('/onchain-royale')} />
+      <SheetTile index={3} art={art(ART.tileRoyale)} title="Battle royale" line={`${stakeAmt(2)} in · up to 16`} accent="#FFC94A" meta={c?.openRoyales ? `${c.openRoyales} open` : undefined} onPress={go('/onchain-royale')} />
       <SheetTile index={4} art={art(ART.tileWar)} title="Squad war" line="Chest vs chest" accent={C.brand} onPress={go('/clans')} />
       <SheetLabel index={5}>Free practice</SheetLabel>
       <SheetTile index={6} art={<BotPic size={44} />} title="Practice clash" line="vs Clashy Bot · live prices" accent={C.brandSoft} onPress={go('/practice/clash')} />
@@ -117,7 +117,7 @@ export function CreateProvider({ children }: { children: ReactNode }) {
       {children}
       <Sheet open={menu} onClose={() => setMenu(false)} title="Start something">
         <SheetTile art={<Image source={ART.megaphone} style={{ width: 50, height: 50 }} contentFit="contain" />} title="What's your call?" line="Say why, with your position" accent={C.opp} onPress={go(() => ctx.openCall(null))} />
-        <SheetTile art={<Image source={ART.tileDuel} style={{ width: 52, height: 52 }} contentFit="contain" />} title="Clash someone" line="From $5 · 60 s or 1 h" onPress={go(() => router.push('/clash' as Href))} />
+        <SheetTile art={<Image source={ART.tileDuel} style={{ width: 52, height: 52 }} contentFit="contain" />} title="Clash someone" line={`From ${stakeAmt(5)} · 60 s or 1 h`} onPress={go(() => router.push('/clash' as Href))} />
         <SheetTile art={<Image source={ART.stash} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Save to your Stash" line="Set money aside" accent={C.up} onPress={go(() => setSave(true))} />
         <SheetTile art={<Image source={ART.clubhouse} style={{ width: 50, height: 50 }} contentFit="contain" />} title="Start or join a squad" line="Chat, chest, wars" accent="#FFC94A" onPress={go(() => router.push('/squads/discover' as Href))} />
       </Sheet>

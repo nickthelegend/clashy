@@ -294,7 +294,7 @@ export function LiveOrderSheet({ open, side: side0, onClose, m, venue, symbol, a
       <View style={{ flexDirection: 'row', marginTop: 12 }}>
         <BarBtn title={v ? `Review ${L}x ${side}` : 'Enter an amount'} bg={v ? actColor : '#2A2A31'} fg={v ? (side === 'short' ? '#fff' : '#04120A') : C.muted} onPress={go} disabled={!v} h={56} />
       </View>
-      <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Real money · you sign every order</Txt>
+      <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Mainnet · your own wallet · you sign every order</Txt>
     </Sheet>
   );
 }
@@ -365,7 +365,7 @@ export function TxSheet({ t, signer, onClose, onDone }: { t: Tx | null; signer: 
               ? <BarBtn title="Close" bg="#24242B" fg={C.ink} onPress={onClose} h={56} />
               : <BarBtn title={stage === 'sign' ? 'Sending…' : 'Sign and send'} bg={stage === 'review' ? C.up : '#2A2A31'} fg={stage === 'review' ? '#04120A' : C.muted} onPress={send} disabled={stage !== 'review'} h={56} />}
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Real money on Solana mainnet. Clashy never holds your funds.</Txt>
+          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Your own funds on Solana mainnet. Clashy never holds them.</Txt>
         </View>
       )}
     </Sheet>
