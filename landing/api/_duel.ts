@@ -87,3 +87,23 @@ export async function readDuel(id: string): Promise<Duel> {
 export const pct = (bps: number) => `${bps >= 0 ? '+' : ''}${(bps / 100).toFixed(2)}%`;
 export const headline = (d: Duel) => d.draw ? `Draw on ${d.coin}` : d.ko ? `${d.winner.name} KO'd ${d.loser.name} on ${d.coin}` : `${d.winner.name} beat ${d.loser.name} on ${d.coin}`;
 export const explorer = (key: string) => `https://explorer.solana.com/address/${key}${CLUSTER ? `?cluster=${CLUSTER}` : ''}`;
+
+/** An open clash (waiting for a rival) for a challenge link: who opened it, the stake, the game and its leverage. */
+export type Challenge = { key: string; open: boolean; creator: string; name: string; stakeUsd: number; lenSecs: number; game: string; lev: number };
+const PERPS_NONCE = 10n ** 14n;
+export async function readChallenge(id: string): Promise<Challenge> {
+  let key: Address;
+  try { key = address(id); } catch { throw new NotFound('Not a clash address'); }
+  const a: Info = (await rpc('getAccountInfo', [key, { encoding: 'base64' }])).value;
+  if (!a || a.owner !== PROGRAM) throw new NotFound('No Clashy clash at this address');
+  const d = decode('Duel', bytes(a));
+  const nonce = BigInt(d.nonce);
+  const lev = nonce >= PERPS_NONCE ? Math.max(1, Math.min(100, Number(nonce % 1000n))) : 1;
+  const stocks = (d.pool_mask & 0b1111_1000) !== 0 && (d.pool_mask & 0b111) === 0;
+  const [name] = await names([d.creator as string]);
+  return {
+    // open = still waiting and not past its join window (the app's board uses the same rule)
+    key, open: d.status === 0 && Number(d.expires_at) > Date.now() / 1000, creator: d.creator as string, name, stakeUsd: Number(d.stake) / 1e6, lenSecs: d.len_secs, lev,
+    game: lev > 1 ? `${lev}× perps clash` : stocks ? 'stocks clash' : 'crypto clash',
+  };
+}

@@ -1,11 +1,37 @@
 {
   "rewrites": [
-    { "source": "/download", "destination": "/index.html" },
-    { "source": "/ko/:duel", "destination": "/api/ko?d=:duel" }
+    {
+      "source": "/download",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ko/:duel",
+      "destination": "/api/ko?d=:duel"
+    },
+    {
+      "source": "/c/:duel",
+      "destination": "/api/c?d=:duel"
+    }
   ],
-  "redirects": [{ "source": "/whitepaper", "destination": "/clashy-whitepaper.pdf", "permanent": false }],
+  "redirects": [
+    {
+      "source": "/whitepaper",
+      "destination": "/clashy-whitepaper.pdf",
+      "permanent": false
+    }
+  ],
   "functions": {
-    "api/ko-card.ts": { "includeFiles": "api/**/*.{ttf,png,json}" },
-    "api/ko.ts": { "includeFiles": "api/_idl.json" }
+    "api/ko-card.ts": {
+      "includeFiles": "api/**/*.{ttf,png,json}"
+    },
+    "api/ko.ts": {
+      "includeFiles": "api/_idl.json"
+    },
+    "api/c-card.ts": {
+      "includeFiles": "api/**/*.{ttf,png,json}"
+    },
+    "api/c.ts": {
+      "includeFiles": "api/_idl.json"
+    }
   }
 }

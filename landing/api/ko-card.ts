@@ -9,20 +9,21 @@ import { NET_LABEL, NotFound, pct, readDuel, type Duel } from './_duel.js';
 
 const root = join(process.cwd(), 'api');
 const file = (p: string) => readFileSync(join(root, p));
-const fonts = [
+export const fonts = [
   { name: 'Readex Pro', data: file('_fonts/Readex_Pro_wght_700.ttf'), weight: 700 as const, style: 'normal' as const },
   { name: 'Inter', data: file('_fonts/Inter_wght_500.ttf'), weight: 500 as const, style: 'normal' as const },
   { name: 'Inter', data: file('_fonts/Inter_wght_700.ttf'), weight: 700 as const, style: 'normal' as const },
 ];
 const png = (p: string) => `data:image/png;base64,${file(p).toString('base64')}`;
-const KO_ART = png('_art/ko-burst.png'), DUO_ART = png('_art/hero-duo.png');
+const KO_ART = png('_art/ko-burst.png');
+export const DUO_ART = png('_art/hero-duo.png');
 
-const C = { bg: '#000', s1: '#111113', ink: '#f5f5f7', muted: '#9a9aa6', you: '#5b6cff', opp: '#f0468c', gold: '#ffc94a', up: '#30d158', down: '#ff453a' };
-type Node = { type: string; props: Record<string, unknown> };
-const h = (type: string, style: Record<string, unknown>, ...children: (Node | string)[]): Node =>
+export const C = { bg: '#000', s1: '#111113', ink: '#f5f5f7', muted: '#9a9aa6', you: '#5b6cff', opp: '#f0468c', gold: '#ffc94a', up: '#30d158', down: '#ff453a' };
+export type Node = { type: string; props: Record<string, unknown> };
+export const h = (type: string, style: Record<string, unknown>, ...children: (Node | string)[]): Node =>
   ({ type, props: { style: { display: 'flex', ...style }, children: children.length === 1 ? children[0] : children } });
-const img = (src: string, style: Record<string, unknown>): Node => ({ type: 'img', props: { src, style } });
-const fit = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+export const img = (src: string, style: Record<string, unknown>): Node => ({ type: 'img', props: { src, style } });
+export const fit = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 function player(name: string, bps: number, color: string, label: string) {
   return h('div', { flexDirection: 'column', gap: 6, padding: '18px 24px', borderRadius: 22, background: C.s1, minWidth: 250 },
