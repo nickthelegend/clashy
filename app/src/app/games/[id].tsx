@@ -189,7 +189,11 @@ export default function GameScreen() {
         <Row style={{ justifyContent: 'space-between' }}>
           <BackBtn onPress={back} />
           <Row style={{ gap: 8 }}>
-            <PaperBadge />
+            {['opening', 'live', 'settling', 'settled'].includes(gt.st.s) || (venue && venue.id === venueId) ? (
+              <View style={{ backgroundColor: 'rgba(48,209,88,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                <Txt v="small" color={C.up} style={{ fontSize: 11.5 }}>{IS_MAINNET ? 'Real USDC' : 'Devnet USDC'}</Txt>
+              </View>
+            ) : <PaperBadge />}
             <TourTarget id="g-rules">
               <Pressable onPress={() => setRules(true)} accessibilityRole="button" accessibilityLabel="How to play" hitSlop={6}
                 style={({ pressed }) => ({ height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: pressed ? '#24242C' : C.s2, justifyContent: 'center' })}>
