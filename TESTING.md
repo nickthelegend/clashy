@@ -8,7 +8,7 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 
 | Suite | Command | Tests | Dec 9 result | Where it runs |
 |---|---|---:|---|---|
-| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account, the Dec 9 audit invariants) | `cd chain && cargo test -p clashy --lib` | <!-- n:rust-tests -->29<!-- /n --> | all pass | CI on every push |
+| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account, the Dec 9 audit invariants) | `cd chain && cargo test -p clashy --lib` | <!-- n:rust-tests -->30<!-- /n --> | all pass | CI on every push |
 | Social server (DMs, follows, archive, NFT profile-picture rules, waitlist, interest form, growth events), SQLite, offline | `cd server && npm ci && npm test` | <!-- n:server-tests -->11<!-- /n --> | 9 pass, 2 skipped (the devnet reads, below) | CI on every push |
 | Social server NFT pictures against a real devnet NFT (Metaplex metadata, holder check) | `cd server && npm run test:live` (`CLASHY_LIVE_TESTS=1`) | 3 | 3 pass | Live checks, every 6 h |
 | App typecheck | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | CI on every push |
