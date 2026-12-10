@@ -78,6 +78,18 @@ Clashy already had the clay UI, 150+ practice games, paper ledger, wallets, the 
 | `299991c` | Dec 07 13:37 | Rank committed Fresh Pool and Pick the Pump calls on a daily leaderboard |
 | `0c60972` | Dec 07 13:37 | Commit each Fresh Pool and Pick the Pump call on devnet before its minute |
 | `86c2a28` | Dec 07 13:37 | Prove the leaderboard rules on devnet with live CoinGecko candles |
+| `56660db` | Dec 07 14:16 | Show the committed call while the round runs, and format pool counts |
+| `a8ee923` | Dec 07 14:27 | Trending War: wait for a bell price that is stamped in time but arrives late |
+| `3c377f5` | Dec 09 22:16 | Open the Games tour on the CoinGecko card, so a newcomer starts at the three edition games |
+| `bf1108f` | Dec 09 22:17 | Leave pools and trending coins whose names carry a slur out of the games, with a test |
+| `4d064f1` | Dec 09 22:18 | Show trending coins with their CoinGecko logo instead of a letter |
+| `c3b5c18` | Dec 09 22:18 | Say CoinGecko data decides the round on the three edition games |
+| `e0b7dd1` | Dec 09 22:20 | Grade a token CoinGecko hasn't indexed yet from its mint account and pool row |
+| `980cb10` | Dec 09 22:38 | Hide the venue trade card on the three CoinGecko games |
+| `52def34` | Dec 09 22:38 | Open Fresh Pool on the busiest new pool, and point to Next fresh pool when one stops trading |
+| `f339af8` | Dec 10 05:05 | Tell a signed-out player to sign in, with a button, instead of naming a developer env var |
+
+Between `01be32e` and `621430a` (Dec 07 14:57–15:00) the same bell-window rule went into 26 of the shared game engines; that's a fix to the existing app made during the edition, not part of the edition itself.
 
 The full list: `TZ=UTC git log --format='%h %ad %s' --date=format-local:'%b %d %H:%M' main..coingecko`.
 
@@ -123,14 +135,15 @@ Open `/games`, then Trending War, Fresh Pool or Pick the Pump. Only `EXPO_PUBLIC
 
 ### Tests
 
-| Suite | Command | What it checks | Result (7 Dec) |
+| Suite | Command | What it checks | Result |
 | --- | --- | --- | --- |
-| App rules | `cd app && node --test tests/*.test.ts` | catalog coin IDs, candle minute boundaries, Fresh Pool and Pick the Pump payouts, receipt and call encoding (calls parse exactly as the server reads them), the daily streak, trade-call math, the bell window (a price stamped within 90 s settles even when it arrives late) | 19/19 |
-| Types | `cd app && npx tsc --noEmit` | the whole app | 0 errors |
-| Server | `cd server && npm test` | social API; the missing-key HTTP response with `COINGECKO_PLAN=demo` and no key; plan selection; **live** prices, trending, pools and one-minute candles on the plan the environment selects, and that repeat reads in the cache window cost no upstream call; the rug-check grading rules, a real Solana mint account (USDC) and a live fresh pool graded end to end; leaderboard call parsing, scoring and budget, and the HTTP route refusing a real devnet result receipt as a call; NFT pictures on devnet | 24/24 keyless, 24/24 on the Demo plan (Dec 7). The keyless live checks fail loudly when CoinGecko rate-limits the machine’s IP; rerun after a minute or use a Demo key |
-| Relay receipts | `cd chain && npx tsx --test tests/sponsor-receipt.test.ts` | the relay pays for a Clashy receipt signed by the player, and refuses other memos, the sponsor as signer, extra signers, the rollup, oversize, a SOL transfer riding along, and any receipt on a mainnet relay | 3/3 |
-| Daily leaderboard on devnet | `cd chain && CLASHY_SPONSOR=<devnet fee payer> COINGECKO_API_KEY=… COINGECKO_PLAN=demo npx tsx scripts/leaderboard-devnet.ts` | three fresh wallets commit real call memos on devnet; the server's own code scores the honest Fresh Pool and Pick the Pump calls on CoinGecko candles and refuses a wallet's two opposite calls for one minute and a call sent after its minute began | 5/5 ([log](chain/evidence/leaderboard-devnet-dec07.log)) |
-| Devnet receipts | relay from step 2, then `cd app && EXPO_PUBLIC_CLASHY_NET=devnet EXPO_PUBLIC_CLASHY_BASE=https://api.devnet.solana.com EXPO_PUBLIC_CLASHY_SPONSOR=http://127.0.0.1:8795 npx tsx --tsconfig tsconfig.json scripts/round-receipt-devnet.mts` | plays one Trending War and one Fresh Pool round on live data and writes both receipts through the app’s own send path | 2 receipts ([log](chain/evidence/round-receipts-devnet-dec07.log)) |
+| App rules | `cd app && node --test tests/*.test.ts` | catalog coin IDs, candle minute boundaries, Fresh Pool and Pick the Pump payouts, receipt and call encoding (calls parse exactly as the server reads them), the daily streak, trade-call math, the bell window (a price stamped within 90 s settles even when it arrives late) | 19/19 (10 Dec) |
+| Types | `cd app && npx tsc --noEmit` | the whole app | 0 errors (10 Dec) |
+| Server | `cd server && npm test` | social API; the missing-key HTTP response with `COINGECKO_PLAN=demo` and no key; plan selection; **live** prices, trending, pools and one-minute candles on the plan the environment selects, and that repeat reads in the cache window cost no upstream call; the rug-check grading rules, a real Solana mint account (USDC) and a live fresh pool graded end to end; leaderboard call parsing, scoring and budget, and the HTTP route refusing a real devnet result receipt as a call; NFT pictures on devnet; the name filter that keeps slurs out of the games (and lets Raccoon or Niger Delta Oil through) | 26/26 keyless (10 Dec); 24/24 on the Demo plan before the name filter (7 Dec). The keyless live checks fail loudly when CoinGecko rate-limits the machine’s IP; rerun after a minute or use a Demo key |
+| Newcomer play-through | web build running, then `cd app && npm i --no-save playwright@1.63.0 && node scripts/longtail-play.mjs <web url>` | a 375 px browser with no wallet and the tours skipped plays one live round each of Trending War, Fresh Pool and Pick the Pump until the result card, and fails on any page error | 3/3 settled, 0 page errors (10 Dec, production web build, keyless) |
+| Relay receipts | `cd chain && npx tsx --test tests/sponsor-receipt.test.ts` | the relay pays for a Clashy receipt signed by the player, and refuses other memos, the sponsor as signer, extra signers, the rollup, oversize, a SOL transfer riding along, and any receipt on a mainnet relay | 3/3 (7 Dec) |
+| Daily leaderboard on devnet | `cd chain && CLASHY_SPONSOR=<devnet fee payer> COINGECKO_API_KEY=… COINGECKO_PLAN=demo npx tsx scripts/leaderboard-devnet.ts` | three fresh wallets commit real call memos on devnet; the server's own code scores the honest Fresh Pool and Pick the Pump calls on CoinGecko candles and refuses a wallet's two opposite calls for one minute and a call sent after its minute began | 5/5, 7 Dec ([log](chain/evidence/leaderboard-devnet-dec07.log)) |
+| Devnet receipts | relay from step 2, then `cd app && EXPO_PUBLIC_CLASHY_NET=devnet EXPO_PUBLIC_CLASHY_BASE=https://api.devnet.solana.com EXPO_PUBLIC_CLASHY_SPONSOR=http://127.0.0.1:8795 npx tsx --tsconfig tsconfig.json scripts/round-receipt-devnet.mts` | plays one Trending War and one Fresh Pool round on live data and writes both receipts through the app’s own send path | 2 receipts, 7 Dec ([log](chain/evidence/round-receipts-devnet-dec07.log)) |
 
 The resources the app reads are at `/v1/coingecko/quotes`, `/featured`, `/pools`, `/candles/{address}`, `/check/{address}` and `/status` on the proxy, and `/v1/leaderboard/today` and `POST /v1/leaderboard/rounds` on the same server.
 
