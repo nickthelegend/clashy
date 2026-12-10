@@ -7,10 +7,12 @@ name: Live checks
 # an outage of devnet, the crank or a venue API shows up here without turning the deterministic CI red.
 # GitHub runs `schedule` only from the default branch (main), may delay or drop a slot under load, and disables it after
 # 60 days without repository activity; the VPS's own `watch` service checks every minute from inside (docs/NICK.md has
-# the external pinger and Telegram steps).
+# the external pinger and Telegram steps). The first cron ('17 */6') was on main, the workflow active, the repos public
+# and not forks, yet no slot fired on either mirror from Dec 9 18:45 to Dec 10 10:45 UTC (00:17 and 06:17 passed);
+# on Dec 10 the minute moved to :41 and the workflow was disabled and re-enabled on both mirrors to re-register it.
 on:
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '41 */6 * * *'
   push:
     branches: [main]
   workflow_dispatch:

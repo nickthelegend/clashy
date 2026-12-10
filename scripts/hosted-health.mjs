@@ -20,7 +20,7 @@ async function get(url) {
   return { status: r.status, body, ms: Date.now() - t0, text };
 }
 async function step(what, f) {
-  try { await f(); } catch (e) { add('FAIL', what, `error: ${e.cause?.code ?? e.message}`); }
+  try { await f(); } catch (e) { add('FAIL', what, `error: ${e.message}${e.cause ? ` (${e.cause.code ?? e.cause.message})` : ''}`); }
 }
 
 await step('Relay /health', async () => {
