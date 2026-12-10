@@ -258,9 +258,20 @@ export async function giveUsdc(owner: PublicKey, amount: number) {
  *  Returns the amount sent (0 without a bank, or with nothing left). */
 export async function returnUsdc(kp: Keypair) {
   if (!testUsdcBank) return 0;
-  const left = await usdcOf(kp.publicKey);
-  if (left > 0) await transfer(base, sponsor, usdcAta(kp.publicKey), usdcAta(testUsdcBank.publicKey), kp, left, [], { commitment: 'confirmed' });
-  return left;
+  // devnet drops some transfers ("block height exceeded"): a fresh blockhash per try, and re-read what is left each time so
+  // a transfer that landed late is never sent twice
+  for (let i = 0; i < 4; i++) {
+    const left = await usdcOf(kp.publicKey);
+    if (left <= 0) return 0;
+    try {
+      await transfer(base, sponsor, usdcAta(kp.publicKey), usdcAta(testUsdcBank.publicKey), kp, left, [], { commitment: 'confirmed' });
+      return left;
+    } catch (e) {
+      if (i === 3) throw new Error(`could not return ${left} test USDC from ${kp.publicKey.toBase58()} to the bank: ${(e as Error).message.split('\n')[0]}`);
+      await new Promise((r) => setTimeout(r, 2_000));
+    }
+  }
+  return 0;
 }
 
 /** A player holding only USDC: never airdropped a lamport, so every fee and rent must come from the sponsor. */
