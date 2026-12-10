@@ -1,7 +1,8 @@
 // Read-only live check of Clashy on Solana devnet + MagicBlock's devnet-tee rollup: is everything a demo needs still up?
 // It loads no key file, signs nothing, sends nothing, and only calls public read RPC methods.
 //   npx tsx scripts/devnet-livecheck.ts
-// Optional: CLASHY_BASE (default https://rpc.magicblock.app/devnet), CLASHY_ER (default https://devnet-tee.magicblock.app)
+// Optional: CLASHY_BASE (default https://rpc.magicblock.app/devnet), CLASHY_ER (default https://devnet-tee.magicblock.app),
+// CLASHY_RELAY_URL (default the hosted relay; the sponsor row checks the key its /info names)
 import { BorshAccountsCoder, type Idl } from '@coral-xyz/anchor';
 import { Connection, LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,8 @@ const BASE = process.env.CLASHY_BASE ?? 'https://rpc.magicblock.app/devnet';
 const ER = process.env.CLASHY_ER ?? 'https://devnet-tee.magicblock.app';
 const TEE_VALIDATOR = 'MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo';
 const DEVNET_GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
-const SPONSOR = new PublicKey('AjdLmw9hedd9o1ATPRRQgxQKUDRop2Lmz79krZLEP4Hz');
+// the fee sponsor is the hosted relay's key, read from its /info (not a key on this machine)
+const RELAY = process.env.CLASHY_RELAY_URL ?? 'https://clashy-relay.201-18-198-162.sslip.io';
 const KEEPER_ESCROW = new PublicKey('FxRMULTCDTT4xXbiwdacGDPtn5J9cM9jK2hqq8Jj13nE');
 const USDC = new PublicKey('8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN');
 const VRF_QUEUE = new PublicKey('Cuj97ggrhhidhbu39TijNVqE74xvKJ69gDervRUXAxGh');
@@ -127,8 +129,14 @@ await step('VRF queue', async () => {
 });
 
 await step('Balances', async () => {
-  const sp = await base.getBalance(SPONSOR);
-  add(sp >= 0.2 * LAMPORTS_PER_SOL ? 'PASS' : 'FAIL', 'Fee sponsor (relay)', `${SPONSOR.toBase58()} · ${sol(sp)} SOL`);
+  await step('Fee sponsor (hosted relay)', async () => {
+    const info = (await (await fetch(`${RELAY}/info`, { signal: AbortSignal.timeout(15_000) })).json()) as { sponsor?: string };
+    if (!info.sponsor) throw new Error(`${RELAY}/info names no sponsor`);
+    const sponsor = new PublicKey(info.sponsor);
+    const sp = await base.getBalance(sponsor);
+    // under the relay's 0.2 SOL reserve it stops paying; under 1 SOL it should be topped up
+    add(sp >= LAMPORTS_PER_SOL ? 'PASS' : sp >= 0.2 * LAMPORTS_PER_SOL ? 'WARN' : 'FAIL', 'Fee sponsor (hosted relay)', `${sponsor.toBase58()} · ${sol(sp)} SOL (from ${new URL(RELAY).host}/info)`);
+  });
   if (crank) { const b = await base.getBalance(crank); add(b >= 0.05 * LAMPORTS_PER_SOL ? 'PASS' : 'FAIL', 'Price crank key', `${(crank as PublicKey).toBase58()} · ${sol(b)} SOL`); }
   if (treasury) {
     const t = await base.getParsedAccountInfo(treasury);

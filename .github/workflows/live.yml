@@ -1,8 +1,9 @@
 name: Live checks
 
-# Suites that talk to live networks: the Clashy program on Solana devnet (ClashyBot reads, crank freshness,
-# the clashy.fun share card), the social server's NFT profile-picture reads (a real devnet NFT) and the Phoenix +
-# Pacifica market lists (venue router). They run every 6 hours, on every push to main and on demand, so an outage of
+# Suites that talk to live networks: the hosted devnet beta from outside its VPS (relay, social and hedger health, the
+# hosted sponsor's balance), the Clashy program on Solana devnet (the devnet live check, ClashyBot reads, crank
+# freshness, the clashy.fun share card), the social server's NFT profile-picture reads (a real devnet NFT) and the
+# Phoenix + Pacifica market lists (venue router). They run every 6 hours, on every push to main and on demand, so an outage of
 # devnet, the crank or a venue API shows up here without turning the deterministic CI red.
 on:
   schedule:
@@ -15,6 +16,34 @@ permissions:
   contents: read
 
 jobs:
+  hosted-health:
+    name: Hosted beta health (relay /health and /info, sponsor >= 1 SOL, social /health, hedger /status)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/hosted-health.mjs
+
+  devnet-livecheck:
+    name: Devnet live check (program, config, rollup, oracle and crank prices, VRF, hosted sponsor, keeper)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: chain/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # the committed IDL the app and the hosted services use (anchor build output is gitignored)
+      - run: mkdir -p target/idl && cp ../app/src/chain/idl.json target/idl/clashy.json
+      - run: npx tsx scripts/devnet-livecheck.ts
+
   bot-devnet:
     name: ClashyBot against the Clashy program on devnet (leaderboard, knockouts, crank prices < 120 s old)
     runs-on: ubuntu-latest
