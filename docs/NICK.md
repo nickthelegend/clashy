@@ -26,6 +26,29 @@ These need your accounts or your keys, so no agent did them. Details are in the
 4. **A real name for the relay before the next APK** (versionCode 3): `relay.clashy.fun` pointing at the VPS, so a
    server move doesn't need a new APK.
 
+## Product judge round 3 (Dec 10, 2026): what only you can do
+
+The product fixes are local commits (nothing pushed or deployed). These need you:
+
+1. **Deploy the landing and the web app.** Guest share links and game results now point at `clashy.fun/p/<slug>`, which
+   unfurls a practice card (`landing/api/p.ts`, `p-card.ts`). Until the landing is deployed those links 404, and the
+   deck's slide 15 says the practice cards "ship with the next deploy". Deploy the landing first, then the web app.
+2. **Terms: the legal entity and jurisdiction.** The Terms still name no company and no governing law. Pick the entity
+   (or say "Nivesh Gajengi, sole trader" for the beta) and the country whose law applies, then have the lawyer review
+   the draft before any real-money mode.
+3. **A closed alpha of 20 people.** The deck's launch plan starts with a closed alpha (20 to 50 testers, devnet test
+   USDC). Nobody has been invited yet; the judge counts "no users" against the score. Only you can pick and invite them.
+   Don't claim traction until they have played.
+4. **Default avatars (judge's IP concern, not changed).** The judge flagged that some default avatars look like known
+   characters. You picked that set, so it stays as it is. Decide whether to swap the ones that could raise an IP
+   question before mainnet or any paid promotion.
+5. **The deck PDF.** `docs/deck/Clashy-Nivesh-Gajengi.pptx` was edited (slides 1, 3, 5, 15), but no renderer is
+   installed on the Mac, so `Clashy-Nivesh-Gajengi.pdf` still shows the old text. Open the .pptx in Keynote or
+   PowerPoint, check that slides 1, 5 and 15 still fit their boxes, and export the PDF again. Slide 3's label now says
+   +10.00 (today's 0% devnet fee); if its screenshot still shows +9.70 from Nov 27, replace the screenshot or the label.
+6. **Slide 16, "Unit economics today."** It shows $0.20 in against $0.25 out per round today, which is negative, and
+   the $0.05 is a projection. Decide whether to keep it as it is or label it as a target.
+
 1. ~~Prior code~~ **Allowed** (you confirmed with the organizers, Nov 29). Still open: is the deadline one week or 14
    days after launch ([HACKATHON_SUBMISSION_FORM-perps-pm.md](../HACKATHON_SUBMISSION_FORM-perps-pm.md))?
 2. ~~Send devnet SOL~~ **Done Nov 29** (you sent 5): the program is upgraded on devnet, the desk is open with a 2,000
