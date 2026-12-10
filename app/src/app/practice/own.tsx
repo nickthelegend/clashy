@@ -337,7 +337,7 @@ export default function OwnTradeClash() {
           <PaperBadge />
         </Row>
         <View style={{ alignSelf: 'flex-start', marginTop: 10, backgroundColor: 'rgba(255,122,69,0.14)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-          <Txt v="small" color="#FF9A6B" style={{ fontSize: 11.5, ...FONT.semi }}>Practice · simulated fill on Phoenix’s book · no order sent</Txt>
+          <Txt v="small" color="#FF9A6B" style={{ fontSize: 11.5, ...FONT.semi }}>Practice · simulated fill · no order sent</Txt>
         </View>
 
         {r ? (
