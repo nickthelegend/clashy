@@ -59,7 +59,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   squad: [
     { target: 'squad-card', radius: 24, title: 'Meet the squad.', body: 'Level, captain and members, straight from the chain.' },
     { target: 'squad-stats', radius: 18, title: "Numbers don't lie.", body: 'Squad P&L, the shared USDC chest, members and war record.' },
-    { target: 'squad-wars', radius: 20, title: 'Every war, on the record.', body: 'Live wars and past results. Chest against chest.' },
+    { target: 'squad-wars', radius: 20, title: 'Every war, on the record.', body: 'Live wars and past results. Only enlisted members stake.' },
     { target: 'squad-join', radius: 14, title: 'Join the crew.', body: 'Free to join. Be in as many squads as you like.',
       alts: [{ target: 'squad-open', title: 'Back to base.', body: 'Open your squad for its chest, chat and wars.' }] },
   ],
@@ -109,10 +109,10 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   ],
   clan: [
     { target: 'clan-chest', radius: 28, title: 'One chest, one crew.', body: 'Chip in USDC for a share and a vote.' },
-    { target: 'clan-propose', radius: 19, title: 'Call the next move.', body: 'Anyone calls a trade. The squad backs or fades it for 60 s. The captain fires it.' },
-    { target: 'clan-war', radius: 26, title: 'Chest against chest.', body: 'Best return when the clock hits zero takes the pot.',
-      alts: [{ target: 'clan-nowar', title: 'Go to war.', body: 'Your captain stakes $5 of the chest. Best return wins both.' }] },
-    { target: 'clan-members', radius: 16, title: 'Meet the crew.', body: 'The crown marks the captain, who fires passed calls.' },
+    { target: 'clan-propose', radius: 19, title: 'Call the next move.', body: 'Anyone calls a trade, the squad backs or fades it for 60 s, the captain fires it. In a war, enlisted members do all three.' },
+    { target: 'clan-war', radius: 26, title: 'Squad against squad.', body: 'Enlisted members vote by ticket, and two must back a trade. Best return at zero takes the pot.',
+      alts: [{ target: 'clan-nowar', title: 'Go to war.', body: 'Your captain declares. Members who enlist stake up to $5 a side. Best return takes the pot.' }] },
+    { target: 'clan-members', radius: 16, title: 'Meet the crew.', body: 'The crown marks the captain, who fires chest calls and declares wars.' },
     { target: 'clan-wallet', radius: 17, title: 'Every move, on chain.', body: 'Tap for your wallet and every squad transaction.' },
   ],
   search: [

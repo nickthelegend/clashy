@@ -258,7 +258,7 @@ export default function Help() {
         faqs={[
           { q: 'What is a squad?', a: <A>Players with a chat, a shared USDC chest and a level. Join <B>as many as you like</B>; starting one is free.</A> },
           { q: 'How does the chest work?', a: <A>Deposit USDC for shares; trades go by share-weighted vote. Cash out any time, and before you leave.</A> },
-          { q: 'What is a squad war?', a: <A>Two chests stake and trade for a set window. Best return wins both stakes minus the {rate} fee; a tie refunds. In a war, <B>only members who enlisted vote</B> on its trades, weighted by their ticket.</A> },
+          { q: 'What is a squad war?', a: <A>Your captain declares on a rival squad. <B>Only members who enlist stake</B>, up to $5 a side from their own share; the rest of the chest is never at risk. They vote war trades by ticket, two of them must back each one, and it enters at the next price. Best return at the bell takes the pot minus the {rate} fee; a tie refunds.</A> },
           { q: 'Who runs it?', a: <A>The captain, who started it, declares wars. Members chat, deposit, vote and clash.</A> },
         ]} />
 

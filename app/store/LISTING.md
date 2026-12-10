@@ -37,7 +37,8 @@ wins.
 - **Season 0.** A free-to-enter squad-war league with sponsor-funded prizes, opening January 2027.
 - **Royale.** Up to 16 players, a call every round, a wrong call costs a heart. The last ones standing split the pot.
 - **Squads.** Pool one shared chest, vote on every trade weighted by your share, and go to war with a rival squad:
-  the better return takes both stakes.
+  members who enlist stake up to $5 a side, vote by ticket, and need two of them to back a trade. Best return takes
+  the pot.
 - **165 games on live prices.** Tap Grid, Draw the Line, Rocket, Knockout, brackets, drafts and more, on real Phoenix,
   Pacifica and Jupiter prices, with practice money.
 - **Chat and calls.** Squad channels with stickers, DMs, and a public feed of calls.

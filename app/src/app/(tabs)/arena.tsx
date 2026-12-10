@@ -145,16 +145,16 @@ export default function Play() {
         </TourTarget>
       </Animated.View>
 
-      {/* the squad war: squad vs squad, chest vs chest */}
+      {/* the squad war: squad vs squad; only members who enlist stake */}
       <Animated.View entering={FadeInDown.delay(60).duration(380)}>
         <TourTarget id="arena-war">
-          <Pressable onPress={go('/clans')} accessibilityRole="button" accessibilityLabel="Squad war. Pool USDC in your squad chest, vote every call, the better return takes both stakes."
+          <Pressable onPress={go('/clans')} accessibilityRole="button" accessibilityLabel="Squad war. Members who enlist stake up to 5 dollars a side, vote each war trade by ticket with two of them backing it, and the better return takes the pot."
             style={({ pressed }) => ({ marginTop: 10, borderRadius: 30, overflow: 'hidden', backgroundColor: '#0F1020', borderWidth: 1.5, borderColor: '#2A2F55', transform: [{ scale: pressed ? 0.985 : 1 }] })}>
             <View style={{ position: 'absolute', right: 10, top: 14 }}><WarScene width={136} height={88} /></View>
             <View style={{ padding: 18, paddingBottom: 0 }}>
               <Txt v="small" color={C.brandSoft} style={{ ...FONT.bold, letterSpacing: 0.6 }}>SQUAD VS SQUAD</Txt>
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 34, letterSpacing: -1.2, color: '#fff', marginTop: 4, lineHeight: 50, maxWidth: '62%' }}>Squad war</Text>
-              <Txt v="small" color="#C9C3D6" style={{ marginTop: 4, maxWidth: '58%' }}>Winner takes both chests</Txt>
+              <Txt v="small" color="#C9C3D6" style={{ marginTop: 4, maxWidth: '58%' }}>Enlisted members stake · best return takes the pot</Txt>
             </View>
             <View style={{ margin: 14, marginTop: 16, height: 52, borderRadius: 18, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ ...FONT.semi, fontSize: 18, letterSpacing: -0.3, color: '#0B0A12' }}>Find your squad</Text>
