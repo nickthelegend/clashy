@@ -1,6 +1,59 @@
 # Testing
 
-## December 10: round-4 contracts fixes (read these first)
+## December 10: round-5 contracts fixes (read these first)
+
+Run on a Mac on the round-5 commits (program `11e83ec`, the build deployed to devnet as `v2.4.0-devnet`), on a **fresh
+local MagicBlock stack** that started from **devnet's round-4 program bytes** (`solana program dump`), so the upgrade
+and the record migration were rehearsed first: old-layout records were made on the round-4 program (two proposals,
+their votes, a closed position), the program was upgraded in place to `target/deploy-v3/clashy.so`, and
+`scripts/migrate-records.ts --send` grew all 5; then every record read with the new layout, a migrated vote of the
+executed proposal closed with its rent back to the sponsor, and the open proposal's vote was refused (`VotingOpen`).
+Then the suites in `onchain.yml`'s order, one ledger for all (base Agave 4.5 with devnet's feature set on :8299,
+rollup MagicBlock 1.1.1 on :7299, VRF oracle):
+
+```bash
+cd chain
+CLASHY_BASE_PORT=8299 CLASHY_ER_PORT=7299 CLASHY_FAUCET_PORT=9299 CLASHY_LOCALNET_RUN_DIR=<scratch dir> \
+  CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=<devnet's dumped program> bash scripts/localnet.sh
+solana program deploy target/deploy-v3/clashy.so --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS ...   # after an extend
+npx tsx scripts/migrate-records.ts --send
+for t in audit crank-warbell relay sponsor trades perps magicblock clashy void crank-abort relay-rent relay-state geo-gate; do npx tsx --test --test-concurrency=1 tests/$t.test.ts; done
+```
+
+| Suite | Tests | Fresh ledger, MagicBlock 1.1.1 |
+|---|---:|---|
+| `audit` (… R4, **R5: the judge's PoC-S1, PoC-M and PoC-G, R3-9 record closes and migration refusals**) | 22 | 20 pass, 1 fail, 1 skipped (as before); the R3-9 test, fixed and rerun alone: 1 pass |
+| `crank-warbell` (the running crank prices war entries and marks the bell; **PoC-T: 20 positions marked in 3 transactions**) | 3 | 3 pass |
+| `relay` | 13 | 13 pass |
+| `sponsor` | 5 | 5 pass |
+| `trades` | 12 | 12 pass |
+| `perps` | 3 | 3 pass |
+| `magicblock` | 4 | 4 pass |
+| `clashy` (squads: chest votes, then a war traded by tickets, entries priced after execution, marked at the bell) | 5 | 5 pass |
+| `void` | 1 | 1 pass |
+| `crank-abort` | 3 | 3 pass |
+| `relay-rent` | 5 | 5 pass |
+| `relay-state` | 6 | 6 pass |
+| `geo-gate` | 9 | 9 pass |
+
+The one `audit` failure was the R3-9 test's own arithmetic: it expected the sponsor's balance to rise by exactly the
+vote's rent, but the sponsor also paid the closing transaction's fee (5,000 lamports). The test now subtracts that fee.
+The `audit` suite ran on the build just before security.txt's `source_release` became `v2.4.0-devnet`; the local
+program was then upgraded to the deployed build for the other suites. PoC-S1 measured: A (a 2x long, two of its
+members voting yes) +20 bps, B (Y's pre-approved 20x long, fired on a stale feed) entered at the market price, 0 bps;
+A won; H, V1 and V2 claimed 38.804 USDC each, Y 0 (round 4: B won with 400 bps and Y took 116.412).
+
+Program unit tests: `cargo test -p clashy --lib` 47/47; `cargo clippy -p clashy -- -D warnings` and `--tests` clean.
+App: `npx tsc --noEmit -p .` clean, `node --test --experimental-strip-types tests/*.test.ts` 48/48.
+
+**Devnet after the upgrade** (slot 531,542,835, Dec 10 12:29 UTC): 40 old-layout records migrated (11 proposals, 19
+votes, 10 positions; rent payer the sponsor `AjdLmw…`); `npx tsx scripts/devnet-livecheck.ts` 22 PASS, no FAIL;
+`bash scripts/verify-build.sh FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` MATCH (executable hash `dd6c4c34…`). The
+devnet e2e war `h7afdg` (`2hhvFW…`, declared on the round-3 program, 2+2 tickets) is still declared; its fight phase
+(`scripts/e2e-war.ts fight h7afdg`, now the round-5 flow: two yes votes per trade, entries priced with the crank key, a
+vote window past the last call refused, the bell marked in slices) can run from Dec 11 07:04:30 UTC.
+
+## December 10: round-4 contracts fixes
 
 Run on a Mac on the round-4 commits (program `5a4d50f`, the build deployed to devnet), on a **fresh local MagicBlock
 stack** (base Agave 4.5 with devnet's feature set and the program preloaded from `chain/target/deploy-v3/clashy.so`;
@@ -129,7 +182,7 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 
 | Suite | Command | Tests | Dec 9 result | Where it runs |
 |---|---|---:|---|---|
-| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account, the Dec 9 audit invariants) | `cd chain && cargo test -p clashy --lib` | <!-- n:rust-tests -->43<!-- /n --> | all pass | CI on every push |
+| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account, the Dec 9 audit invariants) | `cd chain && cargo test -p clashy --lib` | <!-- n:rust-tests -->47<!-- /n --> | all pass | CI on every push |
 | Social server (DMs, follows, archive, NFT profile-picture rules, waitlist, interest form, growth events, the private 18+ confirmation), SQLite, offline | `cd server && npm ci && npm test` | <!-- n:server-tests -->12<!-- /n --> | 10 pass, 2 skipped (the devnet reads, below) | CI on every push |
 | Social server NFT pictures against a real devnet NFT (Metaplex metadata, holder check) | `cd server && npm run test:live` (`CLASHY_LIVE_TESTS=1`) | 3 | 3 pass | Live checks, every 6 h |
 | App typecheck | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | CI on every push |
@@ -137,7 +190,7 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 | Relay geofence (G6): money-opening instructions on mainnet need a fresh signed location token (valid, expired, forged, impossible times, blocked country and region, missing secret, wiring), real HMAC-SHA256, no chain | `cd chain && npx tsx --test tests/geo-gate.test.ts` | 9 | 9 pass | CI on every push |
 | Relay limits survive a restart (judge 3 round 4, N-M5): the daily SOL hard stop, each IP's rent share, the new-wallet and per-player caps and faucet claims saved and reloaded; dropped at the UTC day boundary; an unreadable file stops the relay; no chain | `cd chain && npx tsx --test tests/relay-state.test.ts` | 6 | 6 pass (Dec 10, Mac) | On-chain, relay-guards job |
 | The crank's stuck-duel abort (N-L1): the status filter's offset against the IDL coder and the abort window (no chain); on the local stack a matched duel refunded by the crank key after the real 10-minute setup window, open and delegated duels not picked | `cd chain && npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts` | 3 | 2 pass + 1 skipped without a chain (Dec 10, Mac; a validator was in use, so the local-stack case runs first in CI) | On-chain, relay-guards and local-stack jobs |
-| The crank's war bell (N5-L3, `scripts/war-bells.ts`): the War.status filter's offset against the IDL coder (no chain); on the local stack a 60 s war with a position on each side (A long SOL 5x, B short) marked at a price published after the end and settled, by the crank key through the routine the crank runs | `cd chain && npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts` | 2 | Mac: 1 pass (no chain; a validator was in use). CI: **2/2 pass** in On-chain on `77f43dd` ([run](https://github.com/KristenAB/clashy/actions/runs/48529955572), the whole run green): "war ANGNb4… 2 position(s) marked at the bell", then "settled", returns -20 / +20 bps, B (short) won, 96 s | On-chain, relay-guards and local-stack jobs |
+| The crank's war bell (N5-L3, R5-1, R5-3; `scripts/war-bells.ts`): the War.status filter's offset against the IDL coder (no chain); on the local stack the running crank prices each war trade's entry from a push after its execution, marks a 90 s war at the bell and settles it; PoC-T: 10 positions a side, the 11th refused, 20 marked at the bell in slices of 8 and settled (no void) | `cd chain && npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts` | 3 | Mac, round 5 (Dec 10, fresh local stack, `11e83ec`): **3/3 pass** ("20 position(s) marked at the bell in 3 transaction(s)"). Before: CI 2/2 on `77f43dd` ([run](https://github.com/KristenAB/clashy/actions/runs/48529955572)) | On-chain, relay-guards and local-stack jobs |
 | Chain typecheck (N-L2): relay, crank, indexer, hedger, scripts and tests, strict | `cd chain && npx tsc -p .` (needs `target/idl` and `target/types`: anchor build, or the app's committed copies) | type check | clean (exit 0, Dec 10) | CI on every push |
 | Landing: eslint, the share-card API's strict typecheck, the production build | `cd landing && npm ci && npm run lint && npx tsc --noEmit -p api && npm run build` | check | pass (the 4 `no-explicit-any` errors in `api/_duel.ts` fixed Dec 10) | CI on every push |
 | ClashyBot replies and scam filter (offline) | `cd bot && node --test --test-name-pattern replies test/*.test.ts` | 1 | 1 pass | CI on every push |

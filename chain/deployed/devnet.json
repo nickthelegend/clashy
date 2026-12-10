@@ -1,11 +1,11 @@
 {
   "note": "What is deployed on Solana devnet today. Update it in the same commit as an upgrade; scripts/doc-numbers.mjs checks the docs against it and chain/scripts/verify-build.sh checks the bytes.",
   "program": "FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS",
-  "commit": "5a4d50f459248d713606471b2f073ceb3f5f467d",
-  "tag": "v2.3.0-devnet",
-  "slot": 531498255,
-  "upgradedAt": "2026-12-10T09:31:06Z",
-  "upgradeTx": "5P9hRKoS4XCHtEv38GzVR4fzJ1dFqajxB1iMtE5YNcY6WndTwtxt4wBURJD4b85UPU8vrgt5sBppp4BkzmR2o6Rd",
-  "dataLength": 1832632,
-  "executableSha256": "2190dfc133fdac38b2d636681c9581977b51bc225171f53c5210f3d0c8d8888e"
+  "commit": "11e83ec95088300f995a7fb482bedad10f0449ec",
+  "tag": "v2.4.0-devnet",
+  "slot": 531542835,
+  "upgradedAt": "2026-12-10T12:29:23Z",
+  "upgradeTx": "5WXJJ6dnYbWaHsd3QvS7yKfpi7iyzRVYSr2i4NEKtpz6jRuSeptpVBgg6nDkdXQcbwmyEPLmc3hocVTTnQNgSZX3",
+  "dataLength": 1886936,
+  "executableSha256": "dd6c4c343b8a07c0cee05fa819c1f825a399a5e273dcac69ce430b01e991165e"
 }

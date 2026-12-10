@@ -4,14 +4,17 @@ How Clashy's public devnet beta is hosted today (checked Dec 10, 2026), and the 
 backend, web app, landing, APK. Environment variables are named, never given values; secrets live only in gitignored
 files on the machine that uses them. Mainnet is a separate, unrun procedure: [MAINNET.md](MAINNET.md).
 
-**Current state (Dec 10, 11:20 UTC):** devnet runs the SBPF v3 build of `5a4d50f` (tag
-`<!-- n:devnet-tag -->v2.3.0-devnet<!-- /n -->`), upgraded at slot <!-- n:devnet-slot -->531,498,255<!-- /n --> (Dec 10 09:31 UTC,
-[upgrade tx](https://explorer.solana.com/tx/5P9hRKoS4XCHtEv38GzVR4fzJ1dFqajxB1iMtE5YNcY6WndTwtxt4wBURJD4b85UPU8vrgt5sBppp4BkzmR2o6Rd?cluster=devnet)),
-program data <!-- n:devnet-data-length -->1,832,632<!-- /n --> bytes ([`chain/deployed/devnet.json`](../chain/deployed/devnet.json)). The
+**Current state (Dec 10, 12:40 UTC):** devnet runs the SBPF v3 build of `11e83ec` (round 5, tag
+`<!-- n:devnet-tag -->v2.4.0-devnet<!-- /n -->`), upgraded at slot <!-- n:devnet-slot -->531,542,835<!-- /n --> (Dec 10 12:29 UTC,
+[upgrade tx](https://explorer.solana.com/tx/5WXJJ6dnYbWaHsd3QvS7yKfpi7iyzRVYSr2i4NEKtpz6jRuSeptpVBgg6nDkdXQcbwmyEPLmc3hocVTTnQNgSZX3?cluster=devnet)),
+program data <!-- n:devnet-data-length -->1,886,936<!-- /n --> bytes ([`chain/deployed/devnet.json`](../chain/deployed/devnet.json)). The
 VPS runs commit `c14a3ad`'s `chain/`, `bot/` and `deploy/` (relay, crank, indexer, hedger, router and watch images
 stamped `c14a3ad`; the social image `8c423a5`, the last `server/` change), with per-service env files (section 1).
-Every service is `(healthy)`, relay and social `/health` name their commits, and `watch` logs `all 9 ok` with the
-115-instruction IDL. play.clashy.fun names its own commit at `/version.json`. The APK on `clashy.fun/download` is
+Every service was `(healthy)`, relay and social `/health` name their commits, and `watch` logged `all 9 ok` with the
+115-instruction IDL. **Pending since the round-5 upgrade:** the VPS crank (and the images built with it) and
+play.clashy.fun still carry the round-4 IDL and war flow; redeploy them from the round-5 commits (chain/UPGRADE.md,
+"Round 5 upgrade"). Until then the crank marks war positions at the bell but never prices a war trade's entry, so war
+trades close flat. play.clashy.fun names its own commit at `/version.json`. The APK on `clashy.fun/download` is
 <!-- n:apk-version -->2.2.0<!-- /n --> (`<!-- n:apk-tag -->android-v2.2.0<!-- /n -->`).
 
 ## 1. Where everything runs
@@ -117,7 +120,7 @@ cd chain
 anchor build                                   # IDL + types; the IDL must equal app/src/chain/idl.json
 cmp <(node -p 'JSON.stringify(require("./target/idl/clashy.json"))') <(node -p 'JSON.stringify(require("../app/src/chain/idl.json"))')
 bash scripts/build-v3.sh                       # target/deploy-v3/clashy.so, e_flags 3 (5a4d50f: 1,832,632 bytes)
-solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: <!-- n:devnet-data-length -->1,832,632<!-- /n --> since the round-4 upgrade (slot <!-- n:devnet-slot -->531,498,255<!-- /n -->)
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: <!-- n:devnet-data-length -->1,886,936<!-- /n --> since the round-5 upgrade (slot <!-- n:devnet-slot -->531,542,835<!-- /n -->)
 export PATH="/Volumes/Extreme SSD/dev-cache/agave-4.5.0-rc.1/solana-release/bin:$PATH"   # Solana CLI 4.5.0-rc.1
 solana program deploy target/deploy-v3/clashy.so --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS \
   --upgrade-authority .keys/devnet-deployer.json --keypair .keys/devnet-deployer.json -u devnet
