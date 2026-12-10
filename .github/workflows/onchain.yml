@@ -46,18 +46,25 @@ jobs:
       # (app/src/chain/idl.json); the local-stack job builds the program and fails if that copy has drifted.
       # tests/common.ts makes the throwaway local keys on first use, so no .keys/ setup is needed here.
       - name: Committed IDL in place of anchor build output
+        id: idl
         run: mkdir -p target/idl && cp ../app/src/chain/idl.json target/idl/clashy.json
       - name: SIWS, quotas, budget (the PoC replay skips without a chain)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
         run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
       - name: Rent sponsorship limits (audit N-4 round 2; no chain)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
         run: npx tsx --test --test-concurrency=1 tests/relay-rent.test.ts
       - name: Geofence on money-opening instructions (G6; no chain)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
         run: npx tsx --test --test-concurrency=1 tests/geo-gate.test.ts
       - name: Relay limits survive a restart (judge 3 round 4, N-M5; no chain)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
         run: npx tsx --test --test-concurrency=1 tests/relay-state.test.ts
       - name: The crank's stuck-duel scan (filter offset and window; the refund itself runs in local-stack)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
         run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
       - name: The crank's war-bell scan (filter offset against the IDL; the war itself runs in local-stack)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
         run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
 
   local-stack:
@@ -142,28 +149,74 @@ jobs:
       # MagicBlock's validator refuses to start unless it can raise its open-file limit to 1,000,000 ("unable to set open
       # file descriptor limit"); the runner's hard limit is 65,536, so lift it for this shell, whose children keep it.
       - name: Start the local stack with this commit's SBPF v3 program (upgrade authority = the local admin key)
+        id: stack
         run: |
           sudo prlimit --pid $$ --nofile=1048576:1048576
           ulimit -n 1048576
           CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=target/deploy-v3/clashy.so bash scripts/localnet.sh
+      # Every suite runs even when an earlier one failed (round 6, N6-M2/N6-L3: one red suite used to skip all the
+      # later ones), as long as the stack came up. A failed suite still fails the job; the last step lists them all.
       # audit first: on a fresh ledger it also replays a stranger front-running `initialize`
-      - run: npx tsx --test --test-concurrency=1 tests/audit.test.ts
+      - name: Suite audit
+        id: s_audit
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/audit.test.ts
       # the crank's war bell (scripts/war-bells.ts): a 60 s war with a position on each side is marked at a price
       # published after its end and settled, by the crank key, through the routine the crank runs (early: it
       # needs about 3 minutes and no other suite's state)
-      - run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
-      - run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
-      - run: npx tsx --test --test-concurrency=1 tests/sponsor.test.ts
-      - run: npx tsx --test --test-concurrency=1 tests/trades.test.ts
-      - run: npx tsx --test --test-concurrency=1 tests/perps.test.ts
-      - run: npx tsx --test --test-concurrency=1 tests/magicblock.test.ts
+      - name: Suite crank-warbell
+        id: s_crank_warbell
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
+      - name: Suite relay
+        id: s_relay
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
+      - name: Suite sponsor
+        id: s_sponsor
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/sponsor.test.ts
+      - name: Suite trades
+        id: s_trades
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/trades.test.ts
+      - name: Suite perps
+        id: s_perps
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/perps.test.ts
+      - name: Suite magicblock
+        id: s_magicblock
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/magicblock.test.ts
       # duels, squads, chests, proposals and wars end to end
-      - run: npx tsx --test --test-concurrency=1 tests/clashy.test.ts
+      - name: Suite clashy
+        id: s_clashy
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/clashy.test.ts
       # a live duel nobody finishes is voided after the grace and refunded in full (about three minutes)
-      - run: npx tsx --test --test-concurrency=1 tests/void.test.ts
+      - name: Suite void
+        id: s_void
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/void.test.ts
       # the crank's auto-abort refunds a matched duel stuck before the rollup after the real 10-minute setup window
       # (about 11 minutes); open and delegated duels are not picked
-      - run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
+      - name: Suite crank-abort
+        id: s_crank_abort
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
       - name: Rollup and validator logs on failure
         if: failure()
         run: tail -n 200 .localnet/base.log .localnet/er.log .localnet/vrf-oracle.log || true
+      - name: Suite results (fails the job if any suite failed)
+        if: ${{ always() }}
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          node -e '
+            const steps = JSON.parse(process.env.STEPS);
+            const rows = Object.entries(steps).filter(([id]) => id === "stack" || id.startsWith("s_"));
+            const lines = ["| Step | Outcome |", "|---|---|", ...rows.map(([id, s]) => `| ${id === "stack" ? "local stack" : id.slice(2).replace(/_/g, "-")} | ${s.outcome} |`)];
+            require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### On-chain suites\n\n${lines.join("\n")}\n`);
+            console.log(lines.join("\n"));
+            const bad = rows.filter(([, s]) => s.outcome !== "success");
+            if (!rows.length || bad.length) { console.error(`not green: ${bad.map(([id]) => id).join(", ") || "no suite ran"}`); process.exit(1); }'
