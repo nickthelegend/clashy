@@ -150,7 +150,7 @@ export default function Play() {
             <View style={{ position: 'absolute', right: 10, top: 14 }}><WarScene width={136} height={88} /></View>
             <View style={{ padding: 18, paddingBottom: 0 }}>
               <Txt v="small" color={C.brandSoft} style={{ ...FONT.bold, letterSpacing: 0.6 }}>SQUAD VS SQUAD</Txt>
-              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 36, letterSpacing: -1.2, color: '#fff', marginTop: 4, lineHeight: 50, maxWidth: '58%' }}>Squad war</Text>
+              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 34, letterSpacing: -1.2, color: '#fff', marginTop: 4, lineHeight: 50, maxWidth: '62%' }}>Squad war</Text>
               <Txt v="small" color="#C9C3D6" style={{ marginTop: 4, maxWidth: '58%' }}>Winner takes both chests</Txt>
             </View>
             <View style={{ margin: 14, marginTop: 16, height: 52, borderRadius: 18, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
