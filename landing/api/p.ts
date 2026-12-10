@@ -19,8 +19,14 @@ export async function GET(request: Request) {
   const x = url.searchParams.get('x');
   if (p && x) q.set('x', x);
   if (p?.kind === 'game') q.set('n', p.name);
+  if (p?.kind === 'pvp') q.set('vs', p.vs);
+  const mv = url.searchParams.get('mv');
+  if (p && mv && (p.kind === 'bot' || p.kind === 'own')) q.set('mv', mv);
   const img = `${url.origin}/api/p-card?${q}`;
-  const self = `${url.origin}/p/${encodeURIComponent(p ? slug : 'challenge')}${ref && REF.test(ref) ? `?ref=${encodeURIComponent(ref)}` : ''}`;
+  const sq = new URLSearchParams();
+  for (const k of ['x', 'mv', 'n', 'vs']) { const v = url.searchParams.get(k); if (p && v) sq.set(k, v); }
+  if (ref && REF.test(ref)) sq.set('ref', ref);
+  const self = `${url.origin}/p/${encodeURIComponent(p ? slug : 'challenge')}${sq.toString() ? `?${sq}` : ''}`;
   const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Clashy</title><meta name="description" content="${esc(t.desc)}"><meta name="theme-color" content="#000000">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Clashy"><meta property="og:title" content="${esc(title)}">

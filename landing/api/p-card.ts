@@ -8,7 +8,7 @@ import { parsePractice, practiceCopy, type Practice } from './_practice.js';
 
 function card(p: Practice | null): Node {
   const t = practiceCopy(p);
-  const tone = p && p.kind !== 'challenge' ? (p.result === 'won' ? C.up : p.result === 'lost' ? C.down : C.gold) : C.gold;
+  const tone = p && p.kind !== 'challenge' && p.kind !== 'pvp' ? (p.result === 'won' ? C.up : p.result === 'lost' ? C.down : C.gold) : C.gold;
   return h('div', { width: 1200, height: 630, background: C.bg, color: C.ink, padding: '52px 60px', flexDirection: 'column', justifyContent: 'space-between', position: 'relative' },
     img(DUO_ART, { position: 'absolute', right: 20, top: 150, width: 520 }),
     h('div', { alignItems: 'center', gap: 14, fontFamily: 'Readex Pro', fontSize: 30 },
@@ -16,7 +16,8 @@ function card(p: Practice | null): Node {
       h('div', { marginLeft: 8 }, 'Clashy')),
     h('div', { flexDirection: 'column', gap: 12, maxWidth: 600 },
       h('div', { fontFamily: 'Inter', fontWeight: 700, fontSize: 28, color: C.opp }, t.tag),
-      h('div', { fontFamily: 'Readex Pro', fontSize: 76, color: tone, lineHeight: 1.05 }, fit(t.title, 22)),
+      // the headline wraps to two lines and steps down a size when long, never clipped ("Settle it in 60 seconds")
+      h('div', { fontFamily: 'Readex Pro', fontSize: t.title.length > 16 ? 66 : 76, color: tone, lineHeight: 1.05, width: 600, flexWrap: 'wrap' }, fit(t.title, 40)),
       h('div', { fontFamily: 'Inter', fontWeight: 500, fontSize: 27, color: C.muted }, t.line)),
     h('div', { justifyContent: 'space-between', fontFamily: 'Inter', fontWeight: 500, fontSize: 22, color: C.muted },
       h('div', {}, 'Practice money · not on chain'), h('div', { color: C.ink }, 'Free at play.clashy.fun · no sign-in')));

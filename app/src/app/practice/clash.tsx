@@ -4,7 +4,7 @@
 // feed real clashes settle on; Clashy Bot takes the other side of your call. The stake comes from
 // the Practice paper balance; nothing is sent on chain. When you're ready, the result screen sends you to a real clash.
 import * as Haptics from 'expo-haptics';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
@@ -66,6 +66,9 @@ export default function PracticeClash() {
   const me: Profile | undefined = w.signer && profiles.status === 'ready' ? profiles.data.get(w.signer.publicKey.toBase58()) : undefined;
 
   const live = pr.book?.liveClash ?? null;
+  // a friend's link (?coin=ETH) lands the first roll on the coin they played
+  const { coin: linkCoin } = useLocalSearchParams<{ coin?: string }>();
+  const firstCoin = useRef<PracticeCoin | null>((PRACTICE_COINS as readonly string[]).includes(linkCoin ?? '') ? linkCoin as PracticeCoin : null);
   const [coin, setCoin] = useState<PracticeCoin>(live?.coin ?? 'SOL');
   const [lev, setLev] = useState<number>(1);
   const [stake, setStake] = useState<number>(10);
@@ -80,7 +83,8 @@ export default function PracticeClash() {
   const [spin, setSpin] = useState<number | null>(null);
   useEffect(() => {
     if (live || result || !pr.ready) return;
-    const final = PRACTICE_COINS[Math.floor(Math.random() * PRACTICE_COINS.length)]!;
+    const final = firstCoin.current ?? PRACTICE_COINS[Math.floor(Math.random() * PRACTICE_COINS.length)]!;
+    firstCoin.current = null;
     let n = 0;
     setSpin(0);
     const h = setInterval(() => {
@@ -159,11 +163,14 @@ export default function PracticeClash() {
     const ref = await myRef(me?.name);
     const coinN = c ? coinName(c.coin) : coinName(coin);
     const text = !c ? 'Settle it in 60 seconds: clash me in a free practice round on Clashy ⚔️'
+      : c.cashedOut ? `I cashed out ${c.result === 'won' ? 'ahead' : c.result === 'lost' ? 'behind' : 'level'} against Clashy Bot on ${coinN} (${signed(c.pnl ?? 0)} practice money). Think you read it better? ⚔️`
       : c.result === 'won' ? `I ${c.ko === 'bot' ? 'knocked Clashy Bot out' : 'beat Clashy Bot'} on ${coinN} in 60 seconds (${signed(c.pnl ?? 0)} practice money). Think you read it better? ⚔️`
       : c.result === 'lost' ? `Clashy Bot ${c.ko === 'you' ? 'knocked me out' : 'beat me'} on ${coinN} this round. Think you read it better? ⚔️`
       : `I just played a 60-second practice clash on ${coinN}. Think you read it better? ⚔️`;
     const done = c && (c.result === 'won' || c.result === 'lost' || c.result === 'tie') ? c.result : null;
-    const how = await shareUrl(practiceLink(ref, c && done ? { slug: `bot-${c.coin}-${done}`, pct: ((c.pnl ?? 0) / c.stake) * 100 } : undefined), text);
+    // the card says "cashed out" for an early exit, with the price move next to the share of the stake
+    const mv = c && c.exit ? ((c.exit / c.entry - 1) * 100).toFixed(3) : undefined;
+    const how = await shareUrl(practiceLink(ref, c && done ? { slug: `bot-${c.coin}-${done}${c.cashedOut ? '-cashout' : ''}`, pct: ((c.pnl ?? 0) / c.stake) * 100, q: mv ? { mv } : undefined } : undefined), text);
     setShareNote(how === 'copied' ? 'Link copied · send it to a friend' : how === 'shared' ? 'Sent · your friend gets a free practice clash' : undefined);
   };
   const left = live ? Math.max(0, (live.endsAt - now) / 1000) : null;
