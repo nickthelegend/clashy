@@ -28,7 +28,77 @@ if [ -d assets/node_modules ]; then
 fi
 mkdir -p .vercel
 echo '{"projectId":"prj_PmjjdKFgBtM6WC2sD1U3X9gtHaJE","orgId":"team_gwapD8j8P5T3NxIU746NjNxe","projectName":"clashy-play"}' > .vercel/project.json
-echo '{"cleanUrls":false,"rewrites":[{"source":"/((?!_expo/|assets/|api/|favicon|manifest|apple-touch|version\\.json|\\.well-known/).*)","destination":"/index.html"}],"headers":[{"source":"/_expo/static/(.*)","headers":[{"key":"Cache-Control","value":"public, max-age=31536000, immutable"}]},{"source":"/(.*)","headers":[{"key":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Frame-Options","value":"DENY"},{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},{"key":"Permissions-Policy","value":"camera=(), microphone=(), geolocation=(), payment=()"}]},{"source":"/.well-known/assetlinks.json","headers":[{"key":"Content-Type","value":"application/json"}]}]}' > vercel.json
+# play.clashy.fun's headers. Round 6 (N6-L7): a Content-Security-Policy in Report-Only mode first (violations show in the
+# browser console; nothing is blocked while Privy sign-in, wallets and every price feed are checked against it), and
+# Access-Control-Allow-Origin scoped to play itself instead of Vercel's default `*`.
+cat > vercel.json <<'JSON'
+{
+  "cleanUrls": false,
+  "rewrites": [
+    {
+      "source": "/((?!_expo/|assets/|api/|favicon|manifest|apple-touch|version\\.json|\\.well-known/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/_expo/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://auth.privy.io https://*.privy.io https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.magicblock.app wss://*.magicblock.app https://*.201-18-198-162.sslip.io wss://*.201-18-198-162.sslip.io https://*.clashy.fun https://clashy.fun https://api.xorr.finance https://*.jup.ag https://*.phoenix.trade wss://*.phoenix.trade https://*.pacifica.fi wss://*.pacifica.fi https://api.exchange.coinbase.com wss://ws-feed.exchange.coinbase.com https://api.dexscreener.com https://*.coingecko.com https://gateway.pinata.cloud https://arweave.net https://*.arweave.net https://*.privy.io wss://*.privy.io https://*.privy.systems https://*.walletconnect.com wss://*.walletconnect.com https://*.walletconnect.org wss://*.walletconnect.org https://*.reown.com wss://*.reown.com https://api.devnet.solana.com https://api.mainnet-beta.solana.com; frame-src 'self' https://auth.privy.io https://*.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "https://play.clashy.fun"
+        },
+        {
+          "key": "Vary",
+          "value": "Origin"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    }
+  ]
+}
+JSON
 [ -f .well-known/assetlinks.json ] || { echo "assetlinks.json missing from the export" >&2; exit 1; }
 vercel deploy --prod --yes --scope team_gwapD8j8P5T3NxIU746NjNxe
 echo "deployed $NET build of $COMMIT from $OUT (play.clashy.fun/version.json)"
