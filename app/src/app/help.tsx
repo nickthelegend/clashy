@@ -268,13 +268,13 @@ export default function Help() {
         ]} />
 
       <Section id="fees" focus={focus === 'fees'} onLayout={onLayout} title="Fees" tint={C.ink} loop="spend" still={ART.spend}
-        lead={REAL_MONEY ? `${bps === null ? 'A small cut' : pct(bps)} of the pot, only on payouts.` : 'Practice is free. The devnet showcase takes a small cut of test USDC.'}
+        lead={REAL_MONEY ? `${bps === null ? 'A small cut' : pct(bps)} of the pot, only on payouts.` : bps === 0 ? 'Practice is free. No fee on devnet: the winner gets the whole test-USDC pot.' : bps === null ? 'Practice is free. Reading the devnet fee…' : `Practice is free. The devnet showcase keeps ${pct(bps)} of a test-USDC pot.`}
         facts={REAL_MONEY ? [{ text: `${rate} of each pot` }, { text: 'Network fees on us', color: C.up }, { text: 'Free in and out', color: C.up }]
           : [{ text: 'Practice: free', color: C.up }, { text: `Showcase: ${rate} of a test-USDC pot` }, { text: 'Network fees on us', color: C.up }]}
         extra={(
           <View>
             <PotTable bps={r} />
-            {rake.status === 'error' ? <ErrorLine msg="Live rate unavailable · showing 3%" onRetry={rake.reload} />
+            {rake.status === 'error' ? <ErrorLine msg={`Live rate unavailable · showing ${pct(r)}`} onRetry={rake.reload} />
               : <Txt v="small" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Live rate ${pct(bps)} · rounded down${REAL_MONEY ? '' : ` · amounts in ${MONEY.usdc}`}`}</Txt>}
           </View>
         )}
