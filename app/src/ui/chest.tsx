@@ -155,7 +155,7 @@ export function PositionCard({ sym, side, lev = 1, notional, entry, now, open, p
             <Txt v="label" lines={1} color={up ? C.up : C.down} style={{ flexShrink: 1 }}>{up ? '▲ Up' : '▼ Down'} {sym} {lev}×</Txt>
             {open ? <Chip text="LIVE" color={C.up} bg={C.upBg} /> : <Chip text="Closed" />}
           </Row>
-          <Txt v="small" lines={1} style={{ marginTop: 2 }}>{fmtUsd(notional)} · {fmtUsd(entry)} → {now !== null ? fmtUsd(now) : '…'}</Txt>
+          <Txt v="small" lines={1} style={{ marginTop: 2 }}>{fmtUsd(notional)} · {entry > 0 ? `${fmtUsd(entry)} → ${now !== null ? fmtUsd(now) : '…'}` : 'entry at the next price'}</Txt>
         </View>
         <Text style={{ ...FONT.semi, fontSize: 20, color: tone(pnl), fontVariant: ['tabular-nums'] }}>{fmtSigned(pnl)}</Text>
       </Row>

@@ -39,7 +39,9 @@ type WarView = { key: PublicKey; a: PublicKey; b: PublicKey; nonce: number; stak
   /** The enlisted pot (null on a pre-round-3 war): state 0 open, 1 live, 2 settled, 3 refund; per side enlisted USDC. */
   pool: { state: number; enlisted: number[]; tickets: number[] } | null;
   /** This wallet's enlisted ticket in the war, if any. */
-  myTicket: { side: number; amount: number } | null };
+  myTicket: { side: number; amount: number } | null;
+  /** Every enlisted ticket (round 5, R5-2: who holds how much of each side, shown read-only on the war card). */
+  holders: { wallet: PublicKey; side: number; amount: number }[] };
 type PosView = { key: PublicKey; id: number; coin: number; side: number; lev: number; notional: number; entry: number; exit: number; pnl: number; open: boolean; closedAt: number };
 /** Where an action's error is shown: next to the thing that was tapped. */
 type Spot = 'chest' | 'trades' | 'war' | 'leave';
@@ -146,9 +148,11 @@ export default function OnchainClan() {
         setMyDeposit(m ? Number(m.deposit) : 0);
         setMyShares(m ? Number(m.shares) : 0);
         const warRows = [...warsA, ...warsB];
-        const [pools, tickets] = await Promise.all([
+        const [pools, tickets, allTickets] = await Promise.all([
           rp.account.warPool.fetchMultiple(warRows.map((w) => P.warPool(w.publicKey))),
           rp.account.warTicket.fetchMultiple(warRows.map((w) => P.warTicket(w.publicKey, wallet))),
+          // the active wars' tickets (WarTicket.war sits right after the discriminator)
+          Promise.all(warRows.map((w) => (w.account.status <= 1 ? rp.account.warTicket.all([{ memcmp: { offset: 8, bytes: w.publicKey.toBase58() } }]) : Promise.resolve([])))),
         ]);
         if (!alive) return;
         setWars(warRows.map((w, i) => ({
@@ -158,6 +162,7 @@ export default function OnchainClan() {
           status: w.account.status, winner: w.account.winner, rentPayer: w.account.rentPayer,
           pool: pools[i] ? { state: pools[i]!.state, enlisted: pools[i]!.enlisted.map((x: BN) => Number(x)), tickets: pools[i]!.tickets } : null,
           myTicket: tickets[i] ? { side: tickets[i]!.side, amount: Number(tickets[i]!.amount) } : null,
+          holders: allTickets[i]!.map((t) => ({ wallet: t.account.wallet, side: t.account.side, amount: Number(t.account.amount) })).sort((x, y) => y.amount - x.amount),
         })).sort((x, y) => y.nonce - x.nonce));
         setProps(ps.map((p, i) => ({
           key: p.publicKey, id: Number(p.account.id), proposer: p.account.proposer, coin: p.account.coin, side: p.account.side, lev: p.account.lev,
@@ -180,10 +185,13 @@ export default function OnchainClan() {
   const server = usePoll(() => (mine ? readClanServer(mine.key) : Promise.resolve(null)), 6000, [mine?.key.toBase58(), tick]);
 
   const captain = !!(mine && wallet && mine.captain.equals(wallet));
+  // round 5 (R5-4): Clan.war is set from the declaration (the captaincy is frozen from then), not only once it's live
   const warLocked = !!mine && !mine.war.equals(PublicKey.default);
   // round 4 (R4-1/R4-2): in a live war, trades are proposed, voted and fired by the enlisted members, weighted by their
-  // tickets (the war and my ticket go along with each call); positions are marked at the bell by the crank
+  // tickets (the war and my ticket go along with each call); positions are marked at the bell by the crank. While the
+  // war is only declared the squad trades its chest as usual (the war still goes along, so the program can tell).
   const myWar = warLocked ? wars.find((w) => w.key.equals(mine!.war)) ?? null : null;
+  const warLive = myWar?.status === 1;
   const warSide = myWar && mine ? (myWar.a.equals(mine.key) ? 0 : 1) : 0;
   const ro = (pubkey: PublicKey) => ({ pubkey, isSigner: false, isWritable: false });
   const seat = () => [ro(mine!.war), ro(P.warTicket(mine!.war, wallet!))];
@@ -198,9 +206,19 @@ export default function OnchainClan() {
     await onBase(`Propose ${what}`, () => progs!.base.methods.propose(+coin, dir, +lev, +size, new BN(VOTE_SECS)).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: prop }).remainingAccounts(warLocked ? seat() : []).rpc());
     setProposing(false);
   });
-  const vote = (p: PropView, yes: boolean) => guard(`vote-${p.id}`, () => onBase(`Vote ${yes ? 'yes' : 'no'} on #${p.id}`, () => progs!.base.methods.vote(yes).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: p.key, vote: P.vote(p.key, wallet!) }).remainingAccounts(p.status === WAR_OPEN && warLocked ? seat() : []).rpc()))();
-  const execute = (p: PropView) => guard(`exec-${p.id}`, () => onBase(`Execute #${p.id} at the oracle price`, () => progs!.base.methods.executeProposal().accountsPartial({ captain: wallet!, payer: sponsor!, clan: mine!.key, proposal: p.key, position: P.position(mine!.key, p.id), price: P.baseFeed(p.coin), war: warLocked ? mine!.war : null })
-    .remainingAccounts(warLocked ? [ro(P.warTicket(mine!.war, wallet!)), ro(P.warPool(mine!.war))] : []).rpc()))();
+  const vote = (p: PropView, yes: boolean) => guard(`vote-${p.id}`, () => onBase(`Vote ${yes ? 'yes' : 'no'} on #${p.id}`, () => progs!.base.methods.vote(yes).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: p.key, vote: P.vote(p.key, wallet!) }).remainingAccounts(p.status === WAR_OPEN && warLocked ? [...seat(), ro(P.warPool(mine!.war))] : []).rpc()))();
+  /** Round 5 (R5-1/R5-2): a war trade also carries every open position of the squad (one direction per coin, at most a
+   *  full-size 20× trade in all) and two members' yes votes; its entry is set by the crank's next price push. */
+  const execute = (p: PropView) => guard(`exec-${p.id}`, async () => {
+    const war = p.status === WAR_OPEN;
+    const extra = war ? [
+      ro(P.warTicket(mine!.war, wallet!)), ro(P.warPool(mine!.war)),
+      ...positions.filter((x) => x.open).map((x) => ro(x.key)),
+      ...(await progs!.base.account.vote.all([{ memcmp: { offset: 8, bytes: p.key.toBase58() } }])).filter((v) => v.account.yes).slice(0, 2).map((v) => ro(v.publicKey)),
+    ] : [];
+    await onBase(war ? `Fire war trade #${p.id} (entry at the next price)` : `Execute #${p.id} at the oracle price`, () => progs!.base.methods.executeProposal().accountsPartial({ captain: wallet!, payer: sponsor!, clan: mine!.key, proposal: p.key, position: P.position(mine!.key, p.id), price: P.baseFeed(p.coin), war: warLocked ? mine!.war : null })
+      .remainingAccounts(extra).rpc());
+  })();
   const reject = (p: PropView) => guard(`rej-${p.id}`, () => onBase(`Close failed vote #${p.id}`, () => progs!.base.methods.rejectProposal().accountsPartial({ clan: mine!.key, proposal: p.key }).rpc()))();
   const closePos = (p: PosView) => guard(`close-${p.id}`, () => onBase(`Close position #${p.id}`, () => progs!.base.methods.closePosition().accountsPartial({ closer: wallet!, clan: mine!.key, position: p.key, price: P.baseFeed(p.coin), war: warLocked ? mine!.war : null }).rpc()))();
 
@@ -413,10 +431,11 @@ export default function OnchainClan() {
                 <SectionHead title="In play" sub="Live P&L" />
                 {positions.slice(0, 8).map((p) => {
                   const px = prices[p.coin] ?? null;
-                  const live = p.open && px ? (p.notional * pnlBps(p.entry, px, p.side, p.lev)) / 10_000 : p.pnl;
+                  // a war trade's entry is 0 until the crank prices it from the next push (round 5, R5-1)
+                  const live = p.open && px && p.entry > 0 ? (p.notional * pnlBps(p.entry, px, p.side, p.lev)) / 10_000 : p.open ? 0 : p.pnl;
                   return (
                     <PositionCard key={p.key.toBase58()} sym={COIN_SYMBOLS[p.coin] ?? '…'} side={p.side} lev={p.lev} notional={usd(p.notional)} entry={p.entry} now={p.open ? px : p.exit} open={p.open} pnl={usd(Math.round(live))}
-                      action={p.open && captain && !warLocked ? <Btn title={busy === `close-${p.id}` ? 'Closing…' : 'Close now'} kind="white" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => closePos(p))} /> : undefined} />
+                      action={p.open && captain && (!warLocked || myWar?.status === 0) ? <Btn title={busy === `close-${p.id}` ? 'Closing…' : 'Close now'} kind="white" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => closePos(p))} /> : undefined} />
                   );
                 })}
               </>
@@ -444,7 +463,7 @@ export default function OnchainClan() {
               const rUs = us ? (weA ? retBps(us.score, w.baseA, w.chestA) : retBps(us.score, w.baseB, w.chestB)) : 0;
               const rThem = them ? (weA ? retBps(them.score, w.baseB, w.chestB) : retBps(them.score, w.baseA, w.chestA)) : 0;
               // our open trades are not booked yet; show what they would add if closed now
-              const openPnl = positions.filter((p) => p.open).reduce((sum, p) => { const px = prices[p.coin]; return sum + (px ? (p.notional * pnlBps(p.entry, px, p.side, p.lev)) / 10_000 : 0); }, 0);
+              const openPnl = positions.filter((p) => p.open && p.entry > 0).reduce((sum, p) => { const px = prices[p.coin]; return sum + (px ? (p.notional * pnlBps(p.entry, px, p.side, p.lev)) / 10_000 : 0); }, 0);
               const chestStart = weA ? w.chestA : w.chestB;
               const rUsLive = rUs + (chestStart ? (openPnl * 10_000) / chestStart : 0);
               const themName = them?.name ?? short((weA ? w.b : w.a).toBase58());
@@ -466,6 +485,27 @@ export default function OnchainClan() {
                     usScore={live ? pctTxt(rUs) : undefined} themScore={live ? pctTxt(rThem) : undefined}
                     usSub={live ? 'booked return' : undefined} themSub={live ? 'booked return' : undefined} />
                   {live && Math.abs(rUsLive - rUs) >= 0.5 ? <Txt v="small" color={rUsLive >= 0 ? C.up : C.down} style={{ textAlign: 'center', marginTop: 10 }}>{pctTxt(rUsLive)} for you if your open trades closed now</Txt> : null}
+                  {/* round 5 (R5-2): who holds each side's tickets, read-only (a war trade needs two of a side's members) */}
+                  {w.holders.length ? (
+                    <Row style={{ marginTop: 14, gap: 10, alignItems: 'flex-start' }}>
+                      {[weA ? 0 : 1, weA ? 1 : 0].map((side, k) => {
+                        const total = w.pool?.enlisted[side] ?? 0;
+                        const rows = w.holders.filter((h) => h.side === side);
+                        return (
+                          <View key={side} style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                            <Txt v="small" style={{ fontSize: 11, ...FONT.semi }}>{k === 0 ? 'Our tickets' : 'Their tickets'}</Txt>
+                            {rows.length ? rows.slice(0, 6).map((h) => (
+                              <Row key={h.wallet.toBase58()} style={{ gap: 6, justifyContent: 'space-between' }}>
+                                <Txt v="small" lines={1} color={C.ink} style={{ flex: 1, minWidth: 0, fontSize: 12 }}>{nameOf(h.wallet)}</Txt>
+                                <Txt v="small" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{total ? `${Math.round((h.amount * 100) / total)}%` : '—'}</Txt>
+                              </Row>
+                            )) : <Txt v="small" style={{ fontSize: 12 }}>None yet</Txt>}
+                            {rows.length > 6 ? <Txt v="small" style={{ fontSize: 11 }}>+{rows.length - 6} more</Txt> : null}
+                          </View>
+                        );
+                      })}
+                    </Row>
+                  ) : null}
                   <View style={{ marginTop: 14 }}>
                     {!live ? (
                       <>
