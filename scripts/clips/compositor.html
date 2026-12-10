@@ -1,0 +1,208 @@
+<!doctype html>
+<!-- MIT · Copyright (c) 2026 Nivesh Gajengi
+     Clip compositor: one 1080×1920 frame of the KO clip per call of window.frame(state). render.mjs drives it with
+     Playwright, frame by frame, and pipes the screenshots into ffmpeg. Every number on screen comes from record.json. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Readex Pro'; font-weight: 700; src: url('../../landing/api/_fonts/Readex_Pro_wght_700.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 500; src: url('../../landing/api/_fonts/Inter_wght_500.ttf'); }
+  @font-face { font-family: 'Inter'; font-weight: 700; src: url('../../landing/api/_fonts/Inter_wght_700.ttf'); }
+  :root {
+    --ink: #f5f5f7; --muted: #9a9aa6; --dim: #5a5a64; --you: #5b6cff; --opp: #f0468c; --gold: #ffc94a; --lav: #c9c2ff;
+    --up: #30d158; --down: #ff453a; --display: 'Readex Pro', system-ui, sans-serif; --ui: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; background: #000; overflow: hidden; color: var(--ink); font-family: var(--ui); }
+  .layer { position: absolute; inset: 0; }
+  .abs { position: absolute; }
+  .center { left: 0; right: 0; text-align: center; }
+  .display { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; }
+  .muted { color: var(--muted); }
+  .dim { color: var(--dim); }
+  .b { font-weight: 700; }
+  .m { font-weight: 500; }
+  .vignette { background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%); pointer-events: none; }
+  .glow { background: radial-gradient(circle at 50% 50%, rgba(91,108,255,0.16), rgba(91,108,255,0) 60%); }
+  .phone { position: absolute; overflow: hidden; border-radius: 44px; background: #000;
+           box-shadow: 0 0 0 2px rgba(255,255,255,0.14), 0 30px 80px rgba(0,0,0,0.6); }
+  .phone img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+  .pfp { border-radius: 50%; object-fit: cover; background: #1c1c1f; }
+  .tag { display: inline-flex; align-items: center; gap: 10px; }
+  .sprite { background-repeat: no-repeat; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .accent { color: var(--lav); }
+</style>
+</head>
+<body>
+  <!-- hook -->
+  <div id="hook" class="layer">
+    <div class="layer glow"></div>
+    <div id="hookTop" class="abs center muted m" style="top:400px;font-size:30px;letter-spacing:0.16em">LIVE ON SOLANA DEVNET</div>
+    <div id="hookTitle" class="abs center display" style="top:460px;font-size:92px;line-height:1.05"></div>
+    <img id="hookPfpA" class="abs pfp" style="width:270px;height:270px;top:850px;left:110px" />
+    <img id="hookPfpB" class="abs pfp" style="width:270px;height:270px;top:850px;left:700px" />
+    <img id="hookVs" class="abs" src="../../app/assets/art/vs.webp" style="width:240px;height:240px;top:865px;left:420px" />
+    <div id="hookNameA" class="abs b" style="top:1150px;left:45px;width:400px;text-align:center;font-size:38px"></div>
+    <div id="hookNameB" class="abs b" style="top:1150px;left:635px;width:400px;text-align:center;font-size:38px"></div>
+    <div id="hookSub" class="abs center muted m" style="top:1300px;font-size:38px"></div>
+  </div>
+
+  <!-- split / ko -->
+  <div id="duo" class="layer">
+    <div id="duoTop" class="abs center muted m" style="top:96px;font-size:28px;letter-spacing:0.14em"></div>
+    <div id="labA" class="abs tag" style="top:208px;left:27px;width:500px;justify-content:center">
+      <img id="labPfpA" class="pfp" style="width:60px;height:60px" /><span id="labNameA" class="b" style="font-size:30px"></span><span id="labCallA" class="b" style="font-size:30px"></span>
+    </div>
+    <div id="labB" class="abs tag" style="top:208px;left:553px;width:500px;justify-content:center">
+      <img id="labPfpB" class="pfp" style="width:60px;height:60px" /><span id="labNameB" class="b" style="font-size:30px"></span><span id="labCallB" class="b" style="font-size:30px"></span>
+    </div>
+    <div id="phA" class="phone"><img id="imgA" /></div>
+    <div id="phB" class="phone"><img id="imgB" /></div>
+    <div id="koHead" class="abs center display" style="top:62px;font-size:72px"></div>
+    <div id="koSub" class="abs center muted m" style="top:178px;font-size:32px"></div>
+    <div id="cap" class="abs center b" style="top:1452px;font-size:48px"></div>
+    <div id="speed" class="abs center muted m" style="top:1526px;font-size:28px"></div>
+    <div id="foot" class="abs center tag" style="top:1790px;justify-content:center;width:100%">
+      <img src="../../app/assets/art/app-icon.webp" style="width:52px;height:52px;border-radius:12px" />
+      <span class="display" style="font-size:34px">play.clashy.fun</span>
+    </div>
+  </div>
+
+  <!-- result card -->
+  <div id="result" class="layer">
+    <div class="layer glow" style="top:-200px"></div>
+    <div id="resSprite" class="abs sprite" style="left:360px;top:210px;width:360px;height:360px"></div>
+    <div id="resWho" class="abs center tag" style="top:610px;justify-content:center;width:100%">
+      <img id="resPfp" class="pfp" style="width:96px;height:96px;box-shadow:0 0 0 4px var(--gold)" />
+      <span id="resName" class="display" style="font-size:60px"></span>
+    </div>
+    <div id="resHow" class="abs center muted m" style="top:740px;font-size:36px"></div>
+    <div id="resAmt" class="abs center display" style="top:810px;font-size:150px;color:var(--up)"></div>
+    <div id="resUnit" class="abs center m" style="top:990px;font-size:40px"></div>
+    <div id="resPrice" class="abs center muted m" style="top:1110px;font-size:34px"></div>
+    <div id="resCalls" class="abs center muted m" style="top:1166px;font-size:34px"></div>
+    <div id="resPot" class="abs center dim m" style="top:1222px;font-size:28px"></div>
+    <div id="resSettle" class="abs center b" style="top:1400px;font-size:36px">Settled on Solana devnet</div>
+    <div id="resTx" class="abs center muted m" style="top:1454px;font-size:32px;font-variant-numeric:tabular-nums"></div>
+  </div>
+
+  <!-- end card -->
+  <div id="end" class="layer">
+    <div class="layer glow"></div>
+    <div id="endSprite" class="abs sprite" style="left:330px;top:330px;width:420px;height:420px"></div>
+    <div id="endBrand" class="abs center tag" style="top:830px;justify-content:center;width:100%">
+      <img src="../../app/assets/art/app-icon.webp" style="width:120px;height:120px;border-radius:28px" />
+      <span class="display" style="font-size:112px">Clashy</span>
+    </div>
+    <div id="endLine" class="abs center muted m" style="top:1010px;font-size:38px">1v1 trading clashes. Best call wins.</div>
+    <div id="endUrl" class="abs center display" style="top:1150px;font-size:64px">play.clashy.fun</div>
+    <div id="endNote" class="abs center dim m" style="top:1720px;font-size:26px">Played with test USDC on Solana devnet</div>
+  </div>
+
+  <div class="layer vignette"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let P = null; // the plan: record + layout, set once by setup()
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const show = (id, on, op = 1) => { const e = $(id); e.style.display = on ? '' : 'none'; e.style.opacity = String(op); };
+function sprite(id, s, t) {
+  const e = $(id), n = s.frames;
+  let f = Math.floor(t * s.fps);
+  if (s.mode === 'pingpong') { const p = 2 * n - 2; f = f % p; if (f >= n) f = p - f; }
+  else if (s.mode === 'once') f = Math.min(f, n - 1);
+  else f = f % n;
+  const w = parseFloat(e.style.width);
+  e.style.backgroundImage = `url('${s.url}')`;
+  e.style.backgroundSize = `${w * n}px ${w}px`;
+  e.style.backgroundPosition = `${-f * w}px 0`;
+}
+window.setup = (plan) => {
+  P = plan;
+  const r = plan.rec, A = r.players.A, B = r.players.B;
+  for (const [k, p] of [['A', A], ['B', B]]) {
+    $(`hookPfp${k}`).src = plan.pfp[k]; $(`labPfp${k}`).src = plan.pfp[k];
+    $(`hookName${k}`).textContent = '@' + p.handle; $(`labName${k}`).textContent = '@' + p.handle;
+  }
+  $('hookTitle').innerHTML = `Who calls <span class="accent">${plan.coin}</span> right<br>in ${r.lenSecs} seconds?`;
+  $('hookSub').textContent = `${r.stakeUsdc} test USDC each · best call takes the pot`;
+  $('duoTop').textContent = `${plan.coin} · ${r.lenSecs} S CLASH · SOLANA DEVNET`;
+  const W = plan.winnerKey ? r.players[plan.winnerKey] : null;
+  $('koHead').innerHTML = plan.headline;
+  $('koSub').textContent = plan.koSub;
+  $('resPfp').src = W ? plan.pfp[plan.winnerKey] : plan.pfp.A;
+  $('resName').textContent = W ? '@' + W.handle : 'Dead heat';
+  $('resHow').textContent = plan.how;
+  $('resAmt').textContent = plan.amount;
+  $('resUnit').textContent = plan.amountUnit;
+  $('resPrice').innerHTML = plan.priceLine;
+  $('resCalls').innerHTML = plan.callsLine;
+  $('resPot').textContent = plan.potLine;
+  $('resTx').textContent = plan.txLine;
+  return document.fonts.ready.then(() => Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; })))));
+};
+function placePhone(k, box, zoom) {
+  const ph = $(`ph${k}`);
+  ph.style.left = `${box.x}px`; ph.style.top = `${box.y}px`; ph.style.width = `${box.w}px`; ph.style.height = `${box.h}px`;
+  ph.style.borderRadius = `${box.w * 0.088}px`;
+  ph.style.opacity = String(box.op ?? 1);
+  ph.style.display = (box.op ?? 1) <= 0 ? 'none' : '';
+  const img = $(`img${k}`);
+  if (zoom && zoom.z > 1.0001) img.style.transform = `translate(${-zoom.ox * box.w}px, ${-zoom.oy * box.h}px) scale(${zoom.z})`;
+  else img.style.transform = 'none';
+}
+async function setImg(k, src) {
+  const img = $(`img${k}`);
+  if (!src) return;
+  if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; await img.decode().catch(() => {}); }
+}
+const callHtml = (c) => (c === 'UP' ? '<span class="up">▲ UP</span>' : c === 'DOWN' ? '<span class="down">▼ DOWN</span>' : '');
+
+/** s: { t, scene, u (time in scene), frames: {A, B}, phones: {A:{x,y,w,h,op}, B:{…}}, zoom, caption, speed, calls } */
+window.frame = async (s) => {
+  for (const id of ['hook', 'duo', 'result', 'end']) show(id, s.scene === id || (id === 'duo' && s.scene === 'ko'), 1);
+  if (s.scene === 'hook') {
+    const u = s.u;
+    const kIn = ease(u / 0.45);
+    $('hookPfpA').style.transform = `translateX(${lerp(-420, 0, kIn)}px)`;
+    $('hookPfpB').style.transform = `translateX(${lerp(420, 0, kIn)}px)`;
+    $('hookNameA').style.opacity = $('hookNameB').style.opacity = String(ease((u - 0.25) / 0.3));
+    const kv = ease((u - 0.3) / 0.25);
+    $('hookVs').style.transform = `scale(${lerp(0.4, 1, kv)})`; $('hookVs').style.opacity = String(kv);
+    $('hookTitle').style.opacity = String(ease(u / 0.3)); $('hookTitle').style.transform = `translateY(${lerp(24, 0, ease(u / 0.3))}px)`;
+    $('hookSub').style.opacity = String(ease((u - 0.5) / 0.3));
+  }
+  if (s.scene === 'duo' || s.scene === 'ko') {
+    await Promise.all([setImg('A', s.frames.A), setImg('B', s.frames.B)]);
+    placePhone('A', s.phones.A, s.zoom?.A); placePhone('B', s.phones.B, s.zoom?.B);
+    const labOp = s.scene === 'duo' ? 1 : 1 - ease(s.u / 0.3);
+    show('labA', labOp > 0, labOp); show('labB', labOp > 0, labOp); show('duoTop', labOp > 0, labOp);
+    $('labCallA').innerHTML = callHtml(s.calls.A); $('labCallB').innerHTML = callHtml(s.calls.B);
+    $('cap').innerHTML = s.caption ?? ''; $('speed').textContent = s.speed ?? '';
+    show('cap', !!s.caption, s.capOp ?? 1); show('speed', !!s.speed, s.capOp ?? 1);
+    const ko = s.scene === 'ko' ? ease((s.u - 0.9) / 0.35) : 0;
+    show('koHead', ko > 0, ko); show('koSub', ko > 0, ko);
+    $('koHead').style.transform = `scale(${lerp(1.25, 1, ko)})`;
+    show('foot', s.scene === 'duo', 1);
+  }
+  if (s.scene === 'result') {
+    const u = s.u;
+    sprite('resSprite', P.sprites.win, u);
+    const pop = (id, at) => { const k = ease((u - at) / 0.3); $(id).style.opacity = String(k); $(id).style.transform = `translateY(${lerp(30, 0, k)}px)`; };
+    pop('resSprite', 0); pop('resWho', 0.1); pop('resHow', 0.2); pop('resAmt', 0.3); pop('resUnit', 0.35);
+    pop('resPrice', 0.5); pop('resCalls', 0.55); pop('resPot', 0.6); pop('resSettle', 0.7); pop('resTx', 0.75);
+  }
+  if (s.scene === 'end') {
+    const u = s.u;
+    sprite('endSprite', P.sprites.end, u);
+    const pop = (id, at) => { const k = ease((u - at) / 0.3); $(id).style.opacity = String(k); $(id).style.transform = `translateY(${lerp(30, 0, k)}px)`; };
+    pop('endSprite', 0); pop('endBrand', 0.1); pop('endLine', 0.25); pop('endUrl', 0.35); pop('endNote', 0.5);
+  }
+};
+</script>
+</body>
+</html>
