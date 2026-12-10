@@ -70,8 +70,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: chain/package-lock.json
+          cache-dependency-path: |
+            chain/package-lock.json
+            app/package-lock.json
       - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      # a few scripts and tests import the app's pure modules (SIWS message, game catalog types, book math, clash
+      # rules), which resolve their own imports (react types, @noble/curves, web3.js) from app/node_modules
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+        working-directory: app
       # the scripts import the program's IDL and its TypeScript type (anchor build output, gitignored): use the
       # committed copies the app ships (onchain.yml fails if they drift from the build)
       - name: Committed IDL and IDL type in place of anchor build output
