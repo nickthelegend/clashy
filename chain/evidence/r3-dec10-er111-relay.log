@@ -1,0 +1,24 @@
+▶ relay sign-in: Sign In With Solana tokens
+  ✔ a wallet-signed token is accepted and names its wallet (10.9255ms)
+  ✔ refused: another domain, another chain, stale, from the future, expired, over 24 h, a forged or swapped signature (56.675208ms)
+  ✔ the relay pays only for transactions the signed-in wallet signs, and faucet claims only for that wallet (24.652084ms)
+✔ relay sign-in: Sign In With Solana tokens (92.741708ms)
+▶ relay quotas (audit H-2)
+  ✔ every sponsored instruction that makes the sponsor pay rent has a daily cap (12.338959ms)
+  ✔ caps per player, per IP and on new wallets from one IP (0.598709ms)
+  ✔ behind the proxy the client IP is the last X-Forwarded-For hop, never a client-written first one (0.07625ms)
+  ✔ the daily SOL budget stops paying when spent, and the reserve is never touched (0.147209ms)
+✔ relay quotas (audit H-2) (13.289542ms)
+  relay PoC: statuses 422 422 422 429 429 429 (422 = refused on chain: no profile; 429 = refused by the relay's daily cap)
+▶ the judge's relay PoC, replayed against the running relay
+  ✔ six create_tournament from one fresh wallet: the chain refuses each (no profile), and the relay stops paying after 3 (108.591292ms)
+  ✔ health: GET and HEAD /health and HEAD /info answer (5.5765ms)
+✔ the judge's relay PoC, replayed against the running relay (118.333417ms)
+ℹ tests 9
+ℹ suites 3
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1851.245292

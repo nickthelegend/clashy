@@ -131,6 +131,11 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
 
     const t0 = Date.now();
     await sendEr(programFor(a, true).methods.startDuelCranked().accountsPartial(await cranked(a, duel, coin)), a);
+    // round 3 (R3-2): a player can't fire the duel's tick at a moment of their choosing (only the keeper's scheduled
+    // task can), nor score it with check_duel (the backup crank's key only)
+    const tickAccts = { keeper: KEEPER, duel, price: await feedOf(coin), magicFeeVault: FEE_VAULT, magicContext: MAGIC_CONTEXT_ID, magicProgram: MAGIC_PROGRAM_ID };
+    await assert.rejects(sendEr(programFor(a, true).methods.tickDuel().accountsPartial(tickAccts), a), /NotScheduler|0x17d8/, "a player's own tick_duel is refused");
+    await assert.rejects(sendEr(programFor(a, true).methods.checkDuel().accountsPartial({ payer: a.publicKey, duel, price: await feedOf(coin) }), a), /NotCrank|0x17e0/, "a player's check_duel is refused");
     // nobody calls check_duel or settle_duel from here on: only MagicBlock's crank and the Magic Action run
     let liveTicksSeen = 0;
     const settled = await until('the cranked duel settled on Solana by the Magic Action', 120_000, async () => {
@@ -147,6 +152,7 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
     const secs = (Date.now() - t0) / 1000;
     const keeper1 = erProgram.coder.accounts.decode('keeper', (await er.getAccountInfo(KEEPER))!.data);
     assert.ok(liveTicksSeen > 0, 'the crank scored the live duel (exit price moved while live)');
+    assert.ok(settled.entryPrice.gtn(0), 'the entry came from a scheduled tick (R3-6)');
     assert.ok(keeper1.ticks.gt(keeper0.ticks), `the keeper counted crank ticks (${keeper0.ticks} → ${keeper1.ticks})`);
     assert.ok(keeper1.finished.gt(keeper0.finished), 'the keeper finished the duel');
     assert.equal(await base.getAccountInfo(vault), null, 'the Magic Action closed the vault');
@@ -183,6 +189,9 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
     await until('Royale on the rollup', 30_000, () => er.getAccountInfo(tour));
     const balances = await Promise.all(ps.map((p) => usdcOf(p.publicKey)));
     await sendEr(programFor(host, true).methods.startTournamentCranked().accountsPartial(await cranked(host, tour, coin)), host);
+    // round 3 (R3-2): a player can't fire a round's tick (or resolve it) at a moment of their choosing
+    await assert.rejects(sendEr(programFor(ps[0], true).methods.tickRound().accountsPartial({ keeper: KEEPER, tournament: tour, price: await feedOf(coin), magicFeeVault: FEE_VAULT, magicContext: MAGIC_CONTEXT_ID, magicProgram: MAGIC_PROGRAM_ID }), ps[0]), /NotScheduler|0x17d8/, "a player's own tick_round is refused");
+    await assert.rejects(sendEr(programFor(ps[0], true).methods.resolveRound().accountsPartial({ payer: ps[0].publicKey, tournament: tour, price: await feedOf(coin) }), ps[0]), /NotCrank|0x17e0/, "a player's resolve_round is refused");
     // players only call (up / down / silent); the crank resolves the rounds, the keeper and the Magic Action settle
     const sess1 = await createSession(ps[1]);
     let sessionErr = '';

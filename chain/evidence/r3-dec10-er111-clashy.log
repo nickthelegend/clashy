@@ -1,0 +1,26 @@
+  duel on SOL (settled magic action): entry 60820000 exit 60810000 pnl -82,82 winner 2 · USDC 95/104.701 · ratings 984/1016
+▶ knockout duel: quick match on one rolled coin
+  ✔ open → join → roll → sealed picks → live on the ER → settle with rake and Elo, all in USDC (38857.121875ms)
+  ✔ challenge board: an unmatched challenge refunds in full; joining your own is refused; payouts only to the right owner (2862.408291ms)
+  VRF roll: BTC in 1039 ms via MagicBlock's oracle on queue GKE6d7…
+  ✔ MagicBlock VRF rolls the coin; with VRF required the commit-reveal roll and a forged callback are refused (5155.225125ms)
+✔ knockout duel: quick match on one rolled coin (48717.219708ms)
+  clan trade long SOL 5x: 60830000 → 60810000, P&L -0.024 USDC of notional
+  war returns -8,0 bps → winner moon-mxh5yhh7
+  member cashed out 10999000 shares of 25999000 for 10.999 USDC of a 25.999 USDC chest
+▶ clans: group trading by vote, then clan vs clan
+  ✔ USDC chest as shares, weighted votes, captain executes and closes at the oracle price, war settles to the better return (72823.315875ms)
+✔ clans: group trading by vote, then clan vs clan (72823.645167ms)
+  Royale VRF coin: GOOGL
+  royale (settled magic action): lives 1,0,0 rounds 1 → payouts 5.8206,0,0 USDC
+▶ tournament: an on-chain Royale
+  ✔ USDC entries escrowed, calls and rounds on the ER, survivors split the pot (15074.317959ms)
+✔ tournament: an on-chain Royale (15074.497584ms)
+ℹ tests 5
+ℹ suites 3
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 138024.448834

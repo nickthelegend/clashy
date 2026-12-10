@@ -1,0 +1,19 @@
+▶ relay geofence (G6)
+  ✔ a fresh token for an allowed country lets a duel open (0.581625ms)
+  ✔ every money-opening instruction is gated; settling, cancelling and withdrawing are not (0.350625ms)
+  ✔ an expired token is refused (0.087625ms)
+  ✔ a forged token is refused: another secret, an edited payload, a swapped signature, junk (0.15725ms)
+  ✔ impossible times are refused even when signed: issued in the future, or living longer than the TTL (0.101042ms)
+  ✔ a blocked place is refused, even with a validly signed token (the list changed after it was issued) (0.154959ms)
+  ✔ a mainnet relay without CLASHY_GEO_SECRET refuses with Setup required, never lets money through (0.081792ms)
+  ✔ the gated names are real sponsored instructions, and the relay checks them after sign-in, before any quota or send (4.146791ms)
+  ✔ devnet and the local stack do not check (test USDC has no value) (0.070458ms)
+✔ relay geofence (G6) (6.263583ms)
+ℹ tests 9
+ℹ suites 1
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 247.902625

@@ -40,8 +40,11 @@ describe('sponsor relay: what it will not pay for', () => {
     assert.throws(() => vet(tx(asOwner), 'base'), /sponsor cannot be init_player.owner/);
 
     // rollup-only instructions on Solana and the other way round
+    const voidIx = await erProgram.methods.voidDuel().accountsPartial({ payer: sponsor.publicKey, duel: P.duel(p.publicKey, 1) }).instruction();
+    assert.throws(() => vet(tx(voidIx), 'base'), /runs on the rollup/);
+    // round 3 (R3-2): the price crank's own checks are not sponsored for anyone (the program refuses them too, NotCrank)
     const check = await erProgram.methods.checkDuel().accountsPartial({ payer: sponsor.publicKey, duel: P.duel(p.publicKey, 1), price: P.feed(0) }).instruction();
-    assert.throws(() => vet(tx(check), 'base'), /runs on the rollup/);
+    assert.throws(() => vet(tx(check), 'er'), /check_duel is not sponsored/);
     assert.throws(() => vet(tx(init), 'er'), /runs on Solana/);
 
     // a plain SOL transfer out of the sponsor, and a token account for some other mint

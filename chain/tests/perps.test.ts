@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import {
   BN, COINS, Keypair, P, PublicKey, USDC, USDC_MINT, authority, baseProgram, ensureSetup, er, erProgram, lamports, LOCAL_ER_VALIDATOR,
-  crank as crankKey, programFor, randomSeed, runCrank, sendEr, settledByAction, sha256, sleep, sponsor, sponsorProgram, tokenBalance, until, usdcAta, usdcOf, usdcPlayer, waitHome, rollDuel } from './common.ts';
+  bandMeta, crank as crankKey, programFor, randomSeed, runCrank, sendEr, settledByAction, sha256, sleep, sponsor, sponsorProgram, tokenBalance, until, usdcAta, usdcOf, usdcPlayer, waitHome, rollDuel } from './common.ts';
 
 const STAKE = 5 * USDC;
 const BPS = 10_000n;
@@ -84,8 +84,16 @@ async function liveDuel(lenSecs: number, picks: [{ side: number; lev: number }, 
   // balances before the clash: the settle Magic Action may pay out the moment the duel comes home
   pre.set(duel.toBase58(), await Promise.all([usdcOf(a.publicKey), usdcOf(b.publicKey), tokenBalance(treasury)]));
   await sendEr(programFor(a, true).methods.startDuel().accountsPartial({ signer: a.publicKey, duel, price: priceAcct }), a);
+  // round 3 (R3-6): the start reads no price; the backup crank's first checks set the entry from a later one
+  await until('the entry price from the crank', 15_000, async () => {
+    await crankCheck(duel, priceAcct).catch(() => undefined);
+    return (await readEr(duel)).entryPrice.gtn(0) ? true : null;
+  });
   return { a, b, duel, vault, coin: d.coin, priceAcct };
 }
+
+/** The backup crank's check (round 3, R3-2: only the crank key may score a duel). */
+const crankCheck = (duel: PublicKey, price: PublicKey) => sendEr(erProgram.methods.checkDuel().accountsPartial({ payer: crankKey.publicKey, duel, price }), crankKey, crankKey);
 
 const readEr = async (duel: PublicKey) => erProgram.coder.accounts.decode('duel', (await er.getAccountInfo(duel))!.data);
 
@@ -102,15 +110,14 @@ async function settle(a: Keypair, b: Keypair, duel: PublicKey, vault: PublicKey)
 describe('perps clash: leverage and liquidation', () => {
   test('25x long vs 25x short at the live price: leverage recorded, P&L is 25x the move, settles at the bell', async () => {
     const { a, b, duel, vault, priceAcct } = await liveDuel(30, [{ side: 1, lev: 25 }, { side: 2, lev: 25 }]);
-    const erA = programFor(a, true);
     let checks = 0;
     for (;;) {
-      await sleep(2000);
+      await sleep(1000);
       if ((await readEr(duel)).status !== 3) break;
-      await sendEr(erA.methods.checkDuel().accountsPartial({ payer: sponsor.publicKey, duel, price: priceAcct })).catch((e) => {
+      await crankCheck(duel, priceAcct).catch((e) => {
         if (!String(e).includes('WrongStatus')) throw e;
       });
-      assert.ok(++checks < 40, 'the clash finishes within its length');
+      assert.ok(++checks < 60, 'the clash finishes within its length');
     }
     await waitHome(duel);
     const d = await baseProgram.account.duel.fetch(duel);
@@ -144,25 +151,25 @@ describe('perps clash: leverage and liquidation', () => {
     const f0 = await feedNow();
     const staged = (BigInt(f0.price.toString()) * 975n) / 1000n;
     await assert.rejects(sendEr(erProgram.methods.pushPrice(new BN(staged.toString()), new BN(Math.max(await erNow(), f0.updatedAt.toNumber()))).accountsPartial({ crank: crankKey.publicKey, feed: priceAcct }), crankKey, crankKey), /PriceJump|0x17|custom program error/);
-    // ...and only a move the elapsed source time allows (1% a second) goes through. The test pauses its crank, lets
-    // the feed's source time age 2-3 s, and writes the 2.5% drop stamped 2 s ahead (the most the program allows),
-    // so 3%+ is allowed; the permissionless check scores both sides in the same transaction. The crank then walks
-    // the feed back to the market at 1% a second.
+    // ...and only a move the elapsed source time allows goes through (round 3, R3-4: 0.25% a second by default, 3% at
+    // most). The test pauses its crank, lets the feed's source time age 10 s, and writes the 2.5% drop stamped 2 s
+    // ahead (the most the program allows), so 3% is allowed; the backup crank's check scores both sides in the same
+    // transaction. The crank then walks the feed back to the market at 0.25% a second.
     await crank?.stop();
     let drop = 0n;
     for (let tries = 0; ; tries++) {
       const f = await feedNow();
       const now = await erNow();
-      if (now - f.updatedAt.toNumber() < 1) { await sleep(400); continue; }
+      if (now - f.updatedAt.toNumber() < 10) { await sleep(500); continue; }
       // 2.5% under the feed, and at least 2.1% under the entry (a 50x knockout) if the market moved up since
       const fp = BigInt(f.price.toString());
       drop = (fp * 975n) / 1000n;
       const ko = (entry * 979n) / 1000n;
       if (drop > ko) drop = ko;
       assert.ok(drop * 1000n >= fp * 971n, 'the market moved too far up since the start to stage a knockout within 3%');
-      const tx = erProgram.methods.checkDuel().accountsPartial({ payer: sponsor.publicKey, duel, price: priceAcct })
-        .preInstructions([await erProgram.methods.pushPrice(new BN(drop.toString()), new BN(now + 2)).accountsPartial({ crank: crankKey.publicKey, feed: priceAcct }).instruction()]);
-      try { await sendEr(tx, crankKey); break; } catch (e) { if (tries > 8) throw e; await sleep(500); }
+      const tx = erProgram.methods.checkDuel().accountsPartial({ payer: crankKey.publicKey, duel, price: priceAcct })
+        .preInstructions([await erProgram.methods.pushPrice(new BN(drop.toString()), new BN(now + 2)).accountsPartial({ crank: crankKey.publicKey, feed: priceAcct }).remainingAccounts(bandMeta(coin)).instruction()]);
+      try { await sendEr(tx, crankKey, crankKey); break; } catch (e) { if (tries > 8) throw e; await sleep(500); }
     }
     if (crank) crank = runCrank();
     await waitHome(duel);

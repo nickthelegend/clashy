@@ -1,0 +1,12 @@
+crank: HewkHv… moves 132414134 → stepped to 132572304 (band 25 bps/s, cap 300)
+crank: HewkHv… moves 132971132 → stepped to 132745169 (band 25 bps/s, cap 300)
+  void refunded magic action
+✔ a live duel nobody finishes is voided after the grace and refunds both stakes, no rake (161889.351125ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 162199.064709

@@ -154,6 +154,12 @@ export const P = {
   keeper: pda(Buffer.from('keeper')),
   desk: pda(Buffer.from('desk')),
   voteLock: (clan: PublicKey, wallet: PublicKey) => pda(Buffer.from('vlock'), clan.toBuffer(), wallet.toBuffer()),
+  squadTerm: (clan: PublicKey) => pda(Buffer.from('squad'), clan.toBuffer()),
+  /** Round 3 (R3-4): a coin's crank move band (absent = the program's default). */
+  band: (coin: number) => pda(Buffer.from('band'), Buffer.from([coin])),
+  /** Round 3 (R3-1): a war's pool of enlisted tickets, and one wallet's ticket in it. */
+  warPool: (war: PublicKey) => pda(Buffer.from('wpool'), war.toBuffer()),
+  warTicket: (war: PublicKey, wallet: PublicKey) => pda(Buffer.from('wticket'), war.toBuffer(), wallet.toBuffer()),
 };
 /** The admin timelock on feed, market, validator, treasury and VRF changes (the program's MIN_TIMELOCK_SECS). */
 export const TIMELOCK_SECS = 2 * 86_400;
@@ -416,7 +422,7 @@ export async function ensureSetup(treasuryOwner: PublicKey) {
     }
     if (info!.owner.equals(programId)) {
       const ts = await sourceTs(base, feed);
-      if (ts > (await feedState(base, feed)).ts) await baseProgram.methods.pushPrice(new BN(startPx[i].toString()), new BN(ts)).accountsPartial({ crank: crank.publicKey, feed }).signers([crank]).rpc();
+      if (ts > (await feedState(base, feed)).ts) await baseProgram.methods.pushPrice(new BN(startPx[i].toString()), new BN(ts)).accountsPartial({ crank: crank.publicKey, feed }).remainingAccounts(bandMeta(i)).signers([crank]).rpc();
       await baseProgram.methods.delegateFeed(i).accountsPartial({ authority: authority.publicKey, feed }).remainingAccounts([{ pubkey: LOCAL_ER_VALIDATOR, isSigner: false, isWritable: false }]).rpc();
     }
   }
@@ -444,11 +450,32 @@ export async function ensureSetup(treasuryOwner: PublicKey) {
   return (await baseProgram.account.config.fetch(P.config));
 }
 
-// ---- bounded pushes (audit H-4). The program takes a price only with a source time that moves forward and is recent
-// in the chain's own clock, and moves it at most 1% a second (10% at most). The crank stamps each reading in the
-// clock of the layer it writes to (a local Solana validator can run a minute behind the wall), and steps a feed
-// toward a bigger move over several pushes instead of being refused.
-const MOVE_BPS_PER_SEC = 100n, MOVE_CAP_BPS = 1_000n;
+// ---- bounded pushes (audit H-4, round 3 R3-4). The program takes a price only with a source time that moves forward
+// and is recent in the chain's own clock, and moves it at most the coin's band per second of source time, up to the
+// band's cap: by default 0.25% a second and 3% at most; a coin's FeedBand account (set by scripts/set-bands.ts from its
+// 60 s volatility) may loosen that up to 1% a second and 10%. Every push passes the coin's band account (the program
+// uses the default when it doesn't exist). The crank stamps each reading in the clock of the layer it writes to (a local
+// Solana validator can run a minute behind the wall), and steps a feed toward a bigger move over several pushes instead
+// of being refused.
+export const DEFAULT_BAND = { bpsPerSec: 25n, capBps: 300n };
+export type Band = { bpsPerSec: bigint; capBps: bigint };
+const bands = new Map<number, { at: number; band: Band }>();
+/** A coin's crank band as the program applies it (read from Solana, cached for a minute). */
+export async function bandOf(coin: number): Promise<Band> {
+  const hit = bands.get(coin);
+  if (hit && Date.now() - hit.at < 60_000) return hit.band;
+  const info = await base.getAccountInfo(P.band(coin), 'confirmed');
+  let band = DEFAULT_BAND;
+  if (info && info.owner.equals(programId)) {
+    const b = baseProgram.coder.accounts.decode('feedBand', info.data);
+    const per = BigInt(b.bpsPerSec), cap = BigInt(b.capBps);
+    band = { bpsPerSec: per > DEFAULT_BAND.bpsPerSec ? per : DEFAULT_BAND.bpsPerSec, capBps: cap > DEFAULT_BAND.capBps ? cap : DEFAULT_BAND.capBps };
+  }
+  bands.set(coin, { at: Date.now(), band });
+  return band;
+}
+/** The band account every push passes as its first remaining account. */
+export const bandMeta = (coin: number) => [{ pubkey: P.band(coin), isSigner: false, isWritable: false }];
 const clockOffsets = new Map<Connection, { at: number; offset: number }>();
 /** Seconds to add to the wall clock to get `conn`'s on-chain clock (refreshed every 30 s). */
 async function chainOffset(conn: Connection): Promise<number> {
@@ -476,14 +503,14 @@ export async function sourceTs(conn: Connection, _feed: PublicKey, readAtMs = Da
   return Math.floor(readAtMs / 1000) + (await chainOffset(conn));
 }
 /** `want` clamped to what the program accepts after `last` (the crank catches up over a few seconds). */
-export function boundedPrice(last: { price: bigint; ts: number }, want: bigint, ts: number): bigint {
+export function boundedPrice(last: { price: bigint; ts: number }, want: bigint, ts: number, band: Band = DEFAULT_BAND): bigint {
   if (last.price <= 0n) return want;
   const secs = BigInt(Math.max(1, ts - last.ts));
-  const allowed = (MOVE_BPS_PER_SEC * secs < MOVE_CAP_BPS ? MOVE_BPS_PER_SEC * secs : MOVE_CAP_BPS);
-  const band = (last.price * allowed) / 10_000n;
-  return want > last.price + band ? last.price + band : want < last.price - band ? last.price - band : want;
+  const allowed = (band.bpsPerSec * secs < band.capBps ? band.bpsPerSec * secs : band.capBps);
+  const room = (last.price * allowed) / 10_000n;
+  return want > last.price + room ? last.price + room : want < last.price - room ? last.price - room : want;
 }
-async function boundedPush(conn: Connection, feed: PublicKey, want: bigint, readAtMs: number) {
+async function boundedPush(conn: Connection, feed: PublicKey, want: bigint, readAtMs: number, coin: number) {
   let ts = await sourceTs(conn, feed, readAtMs);
   const last = await feedState(conn, feed);
   // the program takes one price per source second, up to 2 s ahead of its clock: when the feed's last source time is
@@ -492,8 +519,9 @@ async function boundedPush(conn: Connection, feed: PublicKey, want: bigint, read
     if (last.ts + 1 > ts + 2) return null;
     ts = last.ts + 1;
   }
-  const price = boundedPrice(last, want, ts);
-  if (price !== want) console.warn(`crank: ${feed.toBase58().slice(0, 6)}… moves ${want} → stepped to ${price} (max 1%/s)`);
+  const band = await bandOf(coin);
+  const price = boundedPrice(last, want, ts, band);
+  if (price !== want) console.warn(`crank: ${feed.toBase58().slice(0, 6)}… moves ${want} → stepped to ${price} (band ${band.bpsPerSec} bps/s, cap ${band.capBps})`);
   return { price, ts, record: () => lastPush.set(feed.toBase58(), { price, ts }) };
 }
 
@@ -508,9 +536,9 @@ export async function pushPrices(): Promise<bigint[]> {
     if (!ok[i]) return;
     const feed = P.feed(i);
     try {
-      const b = await boundedPush(er, feed, p, readAt);
+      const b = await boundedPush(er, feed, p, readAt, i);
       if (!b) return;
-      await sendEr(erProgram.methods.pushPrice(new BN(b.price.toString()), new BN(b.ts)).accountsPartial({ crank: crank.publicKey, feed }), crank, crank);
+      await sendEr(erProgram.methods.pushPrice(new BN(b.price.toString()), new BN(b.ts)).accountsPartial({ crank: crank.publicKey, feed }).remainingAccounts(bandMeta(i)), crank, crank);
       b.record();
     } catch (e) {
       lastPush.delete(feed.toBase58()); // someone else wrote the feed: read it again next time
@@ -526,10 +554,10 @@ export async function pushBasePrices(prices?: bigint[]): Promise<bigint[]> {
   const readAt = Date.now();
   const px = prices ?? (await livePrices());
   const ok = prices ? px.map(() => true) : await crossCheck(px);
-  const pushes = await Promise.all(px.map(async (p, i) => { const b = ok[i] ? await boundedPush(base, P.baseFeed(i), p, readAt) : null; return b ? { i, b } : null; }));
+  const pushes = await Promise.all(px.map(async (p, i) => { const b = ok[i] ? await boundedPush(base, P.baseFeed(i), p, readAt, i) : null; return b ? { i, b } : null; }));
   const live = pushes.filter((x): x is NonNullable<typeof x> => !!x);
   if (!live.length) return px;
-  const ixs = await Promise.all(live.map(({ i, b }) => baseProgram.methods.pushBasePrice(new BN(b.price.toString()), new BN(b.ts)).accountsPartial({ crank: crank.publicKey, feed: P.baseFeed(i) }).instruction()));
+  const ixs = await Promise.all(live.map(({ i, b }) => baseProgram.methods.pushBasePrice(new BN(b.price.toString()), new BN(b.ts)).accountsPartial({ crank: crank.publicKey, feed: P.baseFeed(i) }).remainingAccounts(bandMeta(i)).instruction()));
   try {
     await sendAndConfirmTransaction(base, new Transaction().add(...ixs), [crank], { commitment: 'confirmed' });
   } catch (e) {

@@ -1,0 +1,24 @@
+  keeper TRpZrvYjB4nBqpq36kEzoghkG7RMipuMZirFbXBwyPK · action escrow FxRMULTCDTT4xXbiwdacGDPtn5J9cM9jK2hqq8Jj13nE holds 0.10089088 SOL
+crank: 23zLLi… moves 60790000 → stepped to 60004594 (band 25 bps/s, cap 300)
+crank: 23zLLi… moves 60790000 → stepped to 60154605 (band 25 bps/s, cap 300)
+crank: 23zLLi… moves 60790000 → stepped to 60304991 (band 25 bps/s, cap 300)
+crank: 23zLLi… moves 60770000 → stepped to 60606515 (band 25 bps/s, cap 300)
+crank: 23zLLi… moves 60770000 → stepped to 60758031 (band 25 bps/s, cap 300)
+  crank cancelled by the finishing tick; 2 transactions on the duel after it, none failed
+  cranked duel on ETH: entry 1479720000 exit 1480420000 winner 1 · settled 33.1 s after start · keeper ticks 133→167
+▶ MagicBlock crank + keeper + Magic Action settlement
+  ✔ a cranked duel finishes and pays out on Solana with no transaction after the start (45931.556083ms)
+  cranked Royale on SOL: 1 rounds, lives 0,1,0 → payouts 0,5.8206,0 USDC, nobody resolved or settled by hand
+  ✔ a cranked Royale resolves every round and pays the survivors with no resolve or settle call (23163.2695ms)
+  private duel on ETH: long 25x vs short 25x, entry 1481550000 exit 1482210000 winner 1; picks private until the start
+  ✔ private duel: picks locked inside the MagicBlock Private Ephemeral Rollup, then a cranked clash that settles itself (47068.515875ms)
+  ✔ the keeper cannot be abused: only the admin can create or delegate it (18.128333ms)
+✔ MagicBlock crank + keeper + Magic Action settlement (117841.597333ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 118999.133541

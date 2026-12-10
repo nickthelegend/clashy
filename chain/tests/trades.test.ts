@@ -12,7 +12,7 @@ import { ComputeBudgetProgram } from '@solana/web3.js';
 import {
   BN, IS_LOCAL, Keypair, P, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, ensureKeeper, ensureSetup, er, erProgram, faucetAuthority,
   feedOf, lamports, programFor, runCrank, sendEr, sleep, sponsor, sponsorProgram, tokenBalance, until, usdcAta, usdcOf, usdcPlayer, waitHome, programId,
-  crank as crankKey,
+  crank as crankKey, bandMeta,
 } from './common.ts';
 
 const pda = (...s: Buffer[]) => PublicKey.findProgramAddressSync(s, programId)[0];
@@ -90,13 +90,18 @@ async function openAndStart(p: Keypair, o: { kind: Kind; coin?: number; side: 1 
   await sponsorProgram.methods.delegateTrade(p.publicKey, new BN(nonce)).accountsPartial({ ...pay, trade }).remainingAccounts(validatorMeta(validator)).rpc();
   await until('trade on the rollup', 30_000, () => er.getAccountInfo(trade));
   const price = await marketFeed(coin);
+  const requestedAt = await erNow();
   await sendEr(programFor(p, true).methods.startTrade().accountsPartial({ signer: p.publicKey, trade, price }), p);
-  return { trade, price, nonce };
+  // round 3 (R3-6): the start reads no price; the first scheduled tick that sees a price published after the request
+  // sets the entry (and the prediction's strikes) and starts the clock
+  const live = await until('the entry from a scheduled tick', 15_000, async () => { const t = await readEr(trade); return t.entryPrice.gtn(0) || t.status !== 1 ? t : null; });
+  return { trade, price, nonce, requestedAt, live };
 }
+const erNow = async () => Number((await er.getAccountInfo(new PublicKey('SysvarC1ock11111111111111111111111111111111'), 'confirmed'))!.data.readBigInt64LE(32));
 const readEr = async (t: PublicKey) => erProgram.coder.accounts.decode('gameTrade', (await er.getAccountInfo(t))!.data);
 
-/** Waits for the crank's tick to finish the trade at its bell (the app's own check_trade calls change nothing after the
- *  bell; this keeps sending them, as the app does), then for it to come home and be settled (Magic Action, else by hand). */
+/** Waits for the crank's tick to finish the trade at its bell (the backup crank's check_trade calls change nothing after
+ *  the bell; this keeps sending them, as the crank does), then for it to come home and be settled (Magic Action, else by hand). */
 async function runToSettle(p: Keypair, trade: PublicKey, price: PublicKey) {
   for (let i = 0; ; i++) {
     await sleep(1500);
@@ -106,7 +111,7 @@ async function runToSettle(p: Keypair, trade: PublicKey, price: PublicKey) {
     if (t.status !== 1) continue;
     if (Date.now() / 1000 >= t.startTs.toNumber() + t.lenSecs) {
       // a check racing the tick that is sending the trade home (0xbbf) is fine
-      await sendEr(erProgram.methods.checkTrade().accountsPartial({ payer: sponsor.publicKey, trade, price })).catch((e) => { if (!/WrongStatus|not.*delegated|AccountOwnedByWrongProgram|0xbbf/i.test(String(e))) throw e; });
+      await sendEr(erProgram.methods.checkTrade().accountsPartial({ payer: crankKey.publicKey, trade, price }), crankKey, crankKey).catch((e) => { if (!/WrongStatus|not.*delegated|AccountOwnedByWrongProgram|0xbbf/i.test(String(e))) throw e; });
     }
     assert.ok(i < 80, 'the trade finishes soon after its bell');
   }
@@ -224,16 +229,17 @@ describe('game trades', () => {
     const { trade, price } = await openAndStart(p, { kind: 1, side: 1, secs: 10 });
     const start = (await readEr(trade)).startTs.toNumber();
     const bell = start + 10;
-    // before the bell the player's check does nothing to a prediction
-    await sendEr(programFor(p, true).methods.checkTrade().accountsPartial({ payer: p.publicKey, trade, price }), p, p).catch(() => undefined);
-    assert.equal((await readEr(trade)).status, 1, 'still live before the bell');
-    // the attacker keeps sending check_trade every 700 ms until 8 s after the bell, hoping to pick a good tick
+    // the attacker keeps sending check_trade every 700 ms until 8 s after the bell, hoping to pick a good tick (round 3:
+    // check_trade is the backup crank's only, so every one is refused outright)
     const tries: string[] = [];
     while (Date.now() / 1000 < bell + 8) {
-      await sendEr(programFor(p, true).methods.checkTrade().accountsPartial({ payer: p.publicKey, trade, price }), p, p)
-        .then(() => tries.push('ok'), (e) => tries.push(/WrongStatus|delegat/i.test(String(e)) ? 'done' : String(e).split('\n')[0]));
+      await sendEr(programFor(p, true).methods.checkTrade().accountsPartial({ payer: p.publicKey, trade, price }), p)
+        .then(() => tries.push('ok'), (e) => tries.push(/NotCrank|0x17e0/.test(String(e)) ? 'NotCrank' : /WrongStatus|delegat/i.test(String(e)) ? 'done' : String(e).split('\n')[0]));
       await sleep(700);
     }
+    // refused while live (NotCrank); once the trade has gone home the rollup refuses any call on it
+    assert.ok(!tries.includes('ok'), `no player check landed (${[...new Set(tries)].join(', ')})`);
+    assert.ok(tries.includes('NotCrank'), 'refused on chain as not the crank');
     const { t } = await runToSettle(p, trade, price);
     assert.equal(t.voided, false);
     assert.ok(t.endTs.toNumber() >= bell && t.endTs.toNumber() <= bell + BELL_WINDOW, `scored by the tick at the bell (end ${t.endTs}, bell ${bell}), not at bell+8`);
@@ -261,16 +267,17 @@ describe('game trades', () => {
     const p = await newPlayer();
     const u0 = await usdcOf(p.publicKey);
     // 100x long on a 60 s trade: a 1% drop is -100%. The crank stops, and its key moves the price 1.5% down within the
-    // per-second band (3 s of source time allows 3%), so a scheduled tick must knock it out well before the bell.
+    // per-second band (round 3: 0.25% a second by default, so 10 s of source time allows 2.5%), so a scheduled tick must
+    // knock it out well before the bell.
     const { trade, price } = await openAndStart(p, { kind: 0, side: 1, lev: 100, secs: 60 });
     const t0 = await readEr(trade);
     const entry = BigInt(t0.entryPrice.toString());
     await crank.stop();
-    const erNow = async () => Number((await er.getAccountInfo(new PublicKey('SysvarC1ock11111111111111111111111111111111'), 'confirmed'))!.data.readBigInt64LE(32));
     const f = await erProgram.account.priceFeed.fetch(price);
-    while ((await erNow()) < f.updatedAt.toNumber() + 1) await sleep(250);
+    while ((await erNow()) < f.updatedAt.toNumber() + 8) await sleep(250);
     const drop = (entry * 985n) / 1000n;
-    await sendEr(erProgram.methods.pushPrice(new BN(drop.toString()), new BN(f.updatedAt.toNumber() + 3)).accountsPartial({ crank: crankKey.publicKey, feed: price }), crankKey, crankKey);
+    assert.ok(drop * 10_000n >= BigInt(f.price.toString()) * 9_750n, 'the market moved too far since the entry to stage the drop within 2.5%');
+    await sendEr(erProgram.methods.pushPrice(new BN(drop.toString()), new BN(f.updatedAt.toNumber() + 10)).accountsPartial({ crank: crankKey.publicKey, feed: price }).remainingAccounts(bandMeta(0)), crankKey, crankKey);
     try {
       await until('the knockout tick', 20_000, async () => ((await readEr(trade)).status !== 1 ? true : null)).catch(() => undefined);
     } finally {
@@ -280,7 +287,7 @@ describe('game trades', () => {
     const bell = t.startTs.toNumber() + 60;
     assert.equal(t.ko, true, 'knocked out');
     assert.ok(BigInt(t.pnlBps.toString()) <= -BPS, '-100%');
-    assert.ok(t.endTs.toNumber() < bell - 30, `knocked out on a tick long before the bell (end ${t.endTs}, bell ${bell})`);
+    assert.ok(t.endTs.toNumber() < bell - 20, `knocked out on a tick long before the bell (end ${t.endTs}, bell ${bell})`);
     assert.equal(t.payout.toNumber(), 0, 'nothing back');
     assert.equal(await usdcOf(p.publicKey), u0 - STAKE, 'the stake is lost');
     console.log(`  perp 100x: entry ${entry}, pushed ${drop}; knocked out ${bell - t.endTs.toNumber()} s before the bell`);
@@ -290,7 +297,6 @@ describe('game trades', () => {
     const p = await newPlayer();
     const { trade, price } = await openAndStart(p, { kind: 1, side: 1, secs: 10 });
     const bell = (await readEr(trade)).startTs.toNumber() + 10;
-    const erNow = async () => Number((await er.getAccountInfo(new PublicKey('SysvarC1ock11111111111111111111111111111111'), 'confirmed'))!.data.readBigInt64LE(32));
     const feeVault = PublicKey.findProgramAddressSync([Buffer.from('magic-fee-vault'), validator.toBuffer()], new PublicKey('DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh'))[0];
     const tick = () => programFor(p, true).methods.tickTrade().accountsPartial({ trade, price, magicFeeVault: feeVault });
     // the judge's PoC: wait for the rollup clock to reach the bell, then tick it ourselves (before round 2 this scored it)
@@ -305,6 +311,19 @@ describe('game trades', () => {
     assert.equal(t.voided, false);
     assert.ok(t.endTs.toNumber() >= bell && t.endTs.toNumber() <= bell + BELL_WINDOW, `scored by the scheduled tick (end ${t.endTs}, bell ${bell})`);
     console.log(`  attack N-3: player ticks refused (${tries.join(', ')}); scored by the scheduled tick ${t.endTs.toNumber() - bell} s after the bell`);
+  });
+
+  test('attack (R3-6, round 3): the starter cannot pick the entry price; it comes from a tick after the start request', async () => {
+    const p = await newPlayer();
+    const { trade, price, requestedAt, live } = await openAndStart(p, { kind: 1, side: 1, secs: 10 });
+    assert.equal(live.status, 1, 'live');
+    assert.ok(live.startTs.toNumber() >= requestedAt + 1, `the clock starts at the entry tick (${live.startTs}), at least a second after the request (${requestedAt})`);
+    assert.equal(live.strikeLo.toString(), live.entryPrice.toString(), 'the strike is fixed at the tick-set entry');
+    // a started trade can't be walked away from: nobody can void it before its bell window is over
+    await assert.rejects(sendEr(erProgram.methods.voidTrade().accountsPartial({ payer: sponsor.publicKey, trade })), /NotExpired|0x177d/, 'no free abandon after the start');
+    const { t } = await runToSettle(p, trade, price);
+    assert.equal(t.voided, false);
+    console.log(`  R3-6: start requested at ${requestedAt}, entry ${live.entryPrice} set by the tick at ${live.startTs}`);
   });
 
   test('a settled trade is closed after a day by anyone, its rent back to the sponsor; not before', async () => {
