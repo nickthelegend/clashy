@@ -3,7 +3,7 @@
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { errText } from '@/chain/useChain';
@@ -32,6 +32,11 @@ const MEME: Record<string, number> = {
   USELESS: require('../../assets/logos/useless.png'), PENGU: require('../../assets/logos/pengu.png'),
 };
 
+/** Logos whose own background is black. */
+const DARK_MARK = new Set(['FARTCOIN']);
+/** Monogram colours for a coin with no loadable logo: disc, letter. */
+const MONO: readonly (readonly [string, string])[] = [['#7B61FF', '#fff'], ['#F0468C', '#fff'], ['#FF7A45', '#1A0D06'], ['#22C58B', '#04120A'], ['#2EA8FF', '#03121F'], ['#FFC94A', '#1A1206']];
+
 type LogoOf = Pick<Market, 'kind' | 'icon' | 'stockSym' | 'art'> & { symbol?: string };
 /** The real logo: bundled for the five stocks, SOL / BTC / ETH and the meme coins above, Jupiter's token icon for the rest. A token
  *  whose image host refuses to be loaded from another site gets its initial on a disc, never an empty circle. */
@@ -42,9 +47,12 @@ export function MarketLogo({ m, size = 40 }: { m: LogoOf; size?: number }) {
   // stocks (and stock perps) sit on a rounded tile: their logos are wordmarks, not coins
   const tile = m.kind === 'stock' || !!m.stockSym;
   if (!local && (broken || !m.icon) && !tile) {
+    // no logo we can load: a coin-like monogram in a colour of its own (the same symbol always gets the same one)
+    const sym = (m.symbol ?? '?').replace(/^k(?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || '?';
+    const [bg, fg] = MONO[[...sym].reduce((a, ch) => a + ch.charCodeAt(0), 0) % MONO.length]!;
     return (
-      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#24242E', alignItems: 'center', justifyContent: 'center' }}>
-        <Txt v="label" color={C.brandSoft} style={{ fontSize: size * 0.42 }}>{(m.symbol ?? '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 1).toUpperCase() || '?'}</Txt>
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, borderWidth: Math.max(1.5, size / 26), borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ ...FONT.bold, fontSize: size * 0.44, color: fg, letterSpacing: -0.5 }} allowFontScaling={false}>{sym.slice(0, 1)}</Text>
       </View>
     );
   }
@@ -56,7 +64,8 @@ export function MarketLogo({ m, size = 40 }: { m: LogoOf; size?: number }) {
       </View>
     );
   }
-  if (local) return <Image source={local} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
+  // a mark drawn on black (Fartcoin's wordmark) gets a light ring, so it reads as a coin on a dark card
+  if (local) return <Image source={local} style={{ width: size, height: size, borderRadius: size / 2, ...(DARK_MARK.has((m.symbol ?? '').toUpperCase()) ? { borderWidth: Math.max(1.5, size / 26), borderColor: 'rgba(255,255,255,0.35)' } : null) }} contentFit="cover" />;
   if (m.icon) return <Image source={{ uri: m.icon }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: CARD }} contentFit="cover" transition={150} />;
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.s2 }} />;
 }

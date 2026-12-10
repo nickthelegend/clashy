@@ -90,6 +90,8 @@ export default function Play() {
   const live = feed.status === 'ready' ? feed.data.live.filter(real) : [];
   const settled = feed.status === 'ready' ? feed.data.settled.filter((d) => real(d) && d.ts > 0).slice(0, 6) : [];
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
+  const ws = chain.wallet.status;
+  const guest = ws === 'out' || ws === 'setup' || ws === 'error';
   const top = board.status === 'ready' ? board.data.filter((p) => names.has(p.owner.toBase58()) && !isTestAccount(names.get(p.owner.toBase58()))).slice(0, 3) : [];
 
   return (
@@ -100,8 +102,9 @@ export default function Play() {
         <Txt v="title">Play</Txt>
         <TourTarget id="arena-wallet">
         <Pressable onPress={go('/wallet')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.s2, borderRadius: 20, paddingHorizontal: 14, height: 38, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.up }} />
-          <Txt v="label">{chain.bal == null ? '…' : usdcAmt(chain.bal)}</Txt>
+          {/* signed in: the wallet's USDC; a guest has no wallet yet, so the pill says how to get one */}
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: guest ? C.dim : C.up }} />
+          <Txt v="label">{guest ? 'Sign in' : chain.bal == null ? '…' : usdcAmt(chain.bal)}</Txt>
         </Pressable>
         </TourTarget>
       </Row>

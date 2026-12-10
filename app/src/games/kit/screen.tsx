@@ -11,7 +11,7 @@ import type { GameRun } from '@/chain/practice';
 import { Row, Txt } from '@/ui/kit';
 import { Sheet } from '@/ui/sheet';
 import { C, FONT } from '@/ui/tokens';
-import { ENGINE_ART } from '../art';
+import { artOf } from '../art';
 import { POOLS, poolOf, type PoolKey } from '../feed';
 import { CATEGORIES, type Category, type GameDef } from '../types';
 import type { Line } from './api';
@@ -56,7 +56,7 @@ export function HotCard({ g, i = 0, w, onPress = () => openGame(g) }: { g: GameD
     <Animated.View entering={FadeInDown.delay(i * 50).duration(320)}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${g.name}. ${g.hook}`}
         style={({ pressed }) => ({ width: w, height: 184, borderRadius: GS.radius.hero, overflow: 'hidden', backgroundColor: GT.hero, borderWidth: 1.5, borderColor: `${g.tint}55`, padding: 16, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-        <Image source={ENGINE_ART[g.engine]} style={{ position: 'absolute', right: 8, top: 10, width: 92, height: 92 }} contentFit="contain" />
+        <Image source={artOf(g)} style={{ position: 'absolute', right: 8, top: 10, width: 92, height: 92 }} contentFit="contain" />
         <Badge text={g.badge ?? 'Hot'} />
         <View style={{ flex: 1 }} />
         <Text numberOfLines={1} style={{ ...FONT.displayB, fontSize: 26, letterSpacing: -0.8, color: g.tint }}>{g.name}</Text>
@@ -73,7 +73,7 @@ export function GameCard({ g, w, onPress = () => openGame(g) }: { g: GameDef; w:
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${g.name}. ${g.hook}`}
       style={({ pressed }) => ({ width: w, minHeight: 196, borderRadius: GS.radius.card, overflow: 'hidden', backgroundColor: pressed ? GT.panelPressed : GT.panel, borderWidth: 1, borderColor: `${g.tint}26`, padding: 12, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Image source={ENGINE_ART[g.engine]} style={{ width: 64, height: 64 }} contentFit="contain" />
+        <Image source={artOf(g)} style={{ width: 64, height: 64 }} contentFit="contain" />
         {g.badge ? <Badge text={g.badge} /> : null}
       </Row>
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 18, letterSpacing: -0.4, color: g.tint, marginTop: 8 }}>{g.name}</Text>
@@ -92,7 +92,7 @@ export function GameChip({ g, onPress = () => openGame(g) }: { g: GameDef; onPre
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={g.name}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingLeft: 6, paddingRight: 14, borderRadius: 24, backgroundColor: pressed ? '#1C1C24' : '#14141A' })}>
-      <Image source={ENGINE_ART[g.engine]} style={{ width: 36, height: 36 }} contentFit="contain" />
+      <Image source={artOf(g)} style={{ width: 36, height: 36 }} contentFit="contain" />
       <Txt v="label" color={g.tint} style={{ fontSize: 14 }}>{g.name}</Txt>
     </Pressable>
   );
@@ -136,7 +136,7 @@ export function GameHero({ def, record }: { def: GameDef; record?: { wins: numbe
   return (
     <Animated.View entering={FadeInDown.duration(320)} style={{ borderRadius: GS.radius.hero, overflow: 'hidden', backgroundColor: GT.hero, borderWidth: 1.5, borderColor: `${def.tint}44`, padding: 16 }}>
       <Row style={{ gap: 14, alignItems: 'center' }}>
-        <Image source={ENGINE_ART[def.engine]} style={{ width: 84, height: 84 }} contentFit="contain" />
+        <Image source={artOf(def)} style={{ width: 84, height: 84 }} contentFit="contain" />
         <View style={{ flex: 1, minWidth: 0 }}>
           {/* web ignores adjustsFontSizeToFit, so long names step down a size instead of being cut off */}
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: def.name.length > 14 ? 26 : 32, letterSpacing: -1, color: def.tint, lineHeight: 38 }}>{def.name}</Text>

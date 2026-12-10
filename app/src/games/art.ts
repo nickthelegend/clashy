@@ -54,3 +54,12 @@ export const ENGINE_ART: Record<EngineId, number> = {
   sync: icon.sync,
   timer: icon.timer,
 };
+
+/** A game's own picture where its engine's art would repeat in Home's featured row (Dec 10): existing kit art only. */
+const GAME_ART: Partial<Record<string, number>> = {
+  'rug-radar': require('../../assets/art/radar.webp'),
+  'liq-line': ART.ko,
+  'pair-pick': icon.compare,
+};
+/** The picture for a game: its own if it has one, else its engine's. */
+export const artOf = (g: { id: string; engine: EngineId }) => GAME_ART[g.id] ?? ENGINE_ART[g.engine];
