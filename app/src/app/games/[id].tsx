@@ -15,7 +15,7 @@ import { QUIZ_LABEL, isQuiz } from '@/games/types';
 import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
 import { useFeed, useInfo } from '@/games/feed';
-import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, winStreak, type GameApi, type Line, type Phase } from '@/games/kit';
+import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, frozenFeed, freezeNow, winStreak, type Frozen, type GameApi, type Line, type Phase } from '@/games/kit';
 import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
 import { useWallet } from '@/chain/wallet';
 import { LEG_ENGINES, directional, realBoard, smallestWeight, type PerpPlan } from '@/games/kit/perp-plan';
@@ -73,6 +73,8 @@ export default function GameScreen() {
   const [result, setResult] = useState<Result | null>(null);
   const [rules, setRules] = useState(false);
   const runId = useRef<string | null>(null);
+  // the bell freeze: once the round is settled, the engine draws the prices it was settled on (kit/freeze.ts)
+  const [frozen, setFrozen] = useState<Frozen | null>(null);
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const balance = pr.book?.balance ?? 0;
   const gt = useGameTrade();
@@ -147,6 +149,7 @@ export default function GameScreen() {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
+    setFrozen(freezeNow(feed));
     setPhase('done');
     if (signer) finishVenue(signer, rid);
     gt.finish();
@@ -161,6 +164,7 @@ export default function GameScreen() {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
+    setFrozen(freezeNow(feed));
     setPhase('done');
     if (signer) finishVenue(signer, rid);
     gt.finish(); // the trade still settles at its own bell on the oracle price
@@ -168,7 +172,7 @@ export default function GameScreen() {
       .catch((e) => setErr(errText(e)));
   }, [pr, def, stake, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = () => { gt.reset(); setVenueId(null); setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
+  const again = () => { setFrozen(null); gt.reset(); setVenueId(null); setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
 
   if (!def) {
     return (
@@ -181,7 +185,7 @@ export default function GameScreen() {
 
   const Engine = ENGINES[def.engine];
   const api: GameApi = {
-    def: engineDef!, feed, info, stake, balance, phase, busy, round, width: chartW,
+    def: engineDef!, feed: phase === 'done' && frozen ? frozenFeed(feed, frozen) : feed, info, stake, balance, phase, busy, round, width: chartW,
     begin, end, abandon, openLegs, fail: setErr,
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} minReal={minReal} />,
   };

@@ -84,6 +84,8 @@ export const feed = {
   /** Ticks since `from` (ms), oldest first. */
   since: (sym: string, from = 0) => (hist.get(sym) ?? []).filter((x) => x.t >= from),
   error: () => error,
+  /** A copy of every market's current mark (the game screen freezes a settled round on it, see kit/freeze.ts). */
+  snapshot: (): Map<string, Mark> => new Map(marks),
   /** Has the market moved at all in the last few minutes? US stocks barely move outside market hours. */
   moving: (sym: string, ms = 180_000) => {
     const h = (hist.get(sym) ?? []).filter((x) => Date.now() - x.t < ms);
