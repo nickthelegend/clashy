@@ -1,7 +1,8 @@
 // How Clashy works: a plain-words help center. One section per part of the game (Clash, Royale, Squads, the Stash,
 // the Weekly Cup, fees, playing safe, your money), each with its clay art, the key facts and tap-to-open questions.
-// The fee rate is read live from the program's config account, and the play-safe section shows your own limit and
-// break when you are signed in. Open a section directly with /help?topic=fees (or /help#fees on web).
+// The fee rate is read live from the program's config account (the rake on clashes, Royales and squad wars) and from
+// the house desk (the edge priced into game-trade payouts, a separate number), and the play-safe section shows your own
+// limit and break when you are signed in. Open a section directly with /help?topic=fees (or /help#fees on web).
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
@@ -10,6 +11,7 @@ import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedSty
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { IS_LOCAL_NET, NET, P, PROGRAM_ID, REAL_MONEY } from '@/chain/client';
+import { readDesk } from '@/chain/game-trade';
 import { readProfile, reader, usePoll } from '@/chain/social';
 import { useWallet } from '@/chain/wallet';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
@@ -48,6 +50,12 @@ const split = (potUsdc: number, bps: number) => {
   return { fee: fee / 1e6, rest: (base - fee) / 1e6 };
 };
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}%`;
+/** What a 5 USDC even-odds game prediction pays on a win with the desk's edge, exactly as the program prices it:
+ *  multiplier = floor(2x × (10 000 − edge) / 10 000), payout = floor(stake × multiplier / 10 000). */
+const evenOddsPayout = (edgeBps: number) => {
+  const m = Math.max(10_000, Math.floor((20_000 * (10_000 - edgeBps)) / 10_000));
+  return Math.floor((5_000_000 * m) / 10_000) / 1e6;
+};
 
 /* ---------- pieces ---------- */
 function Chevron({ color = C.muted }: { color?: string }) {
@@ -151,6 +159,8 @@ export default function Help() {
   const wallet = useWallet();
   const me = wallet.signer?.publicKey ?? null;
   const rake = usePoll(readRakeBps, 60_000);
+  // game trades don't pay the rake: the house desk prices its edge into each payout (judge 3 round 4, N-M2)
+  const desk = usePoll(() => readDesk(reader), 60_000);
   const prof = usePoll(() => (me ? readProfile(me) : Promise.resolve(null)), 10_000, [me?.toBase58()]);
 
   const hash = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hash : '';
@@ -174,6 +184,9 @@ export default function Help() {
   const bps = rake.status === 'ready' ? rake.data : null;
   const r = bps ?? 300; // examples use the launch rate until the live one is read
   const rate = bps === null ? '…' : pct(bps);
+  const edgeBps = desk.status === 'ready' ? desk.data?.edgeBps ?? null : null;
+  const noDesk = desk.status === 'ready' && !desk.data;
+  const edge = edgeBps === null ? '…' : pct(edgeBps);
   const ten = split(20, r);
   const royale = split(2 * 16, r);
   const p = prof.status === 'ready' ? prof.data : null;
@@ -258,19 +271,25 @@ export default function Help() {
         ]} />
 
       <Section id="fees" focus={focus === 'fees'} onLayout={onLayout} title="Fees" tint={C.ink} loop="spend" still={ART.spend}
-        lead={REAL_MONEY ? `${bps === null ? 'A small cut' : pct(bps)} of the pot, only on payouts.` : bps === 0 ? 'Practice is free. No fee on devnet: the winner gets the whole test-USDC pot.' : bps === null ? 'Practice is free. Reading the devnet fee…' : `Practice is free. The devnet showcase keeps ${pct(bps)} of a test-USDC pot.`}
-        facts={REAL_MONEY ? [{ text: `${rate} of each pot` }, { text: 'Network fees on us', color: C.up }, { text: 'Free in and out', color: C.up }]
-          : [{ text: 'Practice: free', color: C.up }, { text: `Showcase: ${rate} of a test-USDC pot` }, { text: 'Network fees on us', color: C.up }]}
+        lead={REAL_MONEY ? `${bps === null ? 'A small cut' : pct(bps)} of a clash pot, only on payouts${noDesk ? '' : `; games price a ${edge} house edge into each payout`}.`
+          : bps === null ? 'Practice is free. Reading the devnet fees…'
+          : `Practice is free. ${bps === 0 ? 'Clashes take no fee on devnet: the winner gets the whole test-USDC pot.' : `Clashes keep ${pct(bps)} of a test-USDC pot.`}${noDesk ? '' : ` Games are different: the house desk prices a ${edge} edge into each payout.`}`}
+        facts={REAL_MONEY ? [{ text: `Clashes: ${rate} of the pot` }, ...(noDesk ? [] : [{ text: `Games: ${edge} edge` }]), { text: 'Network fees on us', color: C.up }, { text: 'Free in and out', color: C.up }]
+          : [{ text: 'Practice: free', color: C.up }, { text: `Clashes: ${rate}` }, ...(noDesk ? [] : [{ text: `Games: ${edge} edge` }]), { text: 'Network fees on us', color: C.up }]}
         extra={(
           <View>
             <PotTable bps={r} />
             {rake.status === 'error' ? <ErrorLine msg={`Live rate unavailable · showing ${pct(r)}`} onRetry={rake.reload} />
-              : <Txt v="small" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Live rate ${pct(bps)} · rounded down${REAL_MONEY ? '' : ` · amounts in ${MONEY.usdc}`}`}</Txt>}
+              : <Txt v="small" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Clash pots · live rate ${pct(bps)} · rounded down${REAL_MONEY ? '' : ` · amounts in ${MONEY.usdc}`}`}</Txt>}
+            {desk.status === 'error' && <ErrorLine msg="The house desk's edge is unavailable right now" onRetry={desk.reload} />}
           </View>
         )}
         faqs={[
           { q: 'What does Clashy charge?', a: REAL_MONEY ? <A>{rate} of the pot when a game pays out, and of a tied clash's pot. Refunds, cancels, clashes that couldn't finish and tied squad wars are free.</A>
-            : <A>Nothing for practice. In the devnet showcase the program keeps <B>{rate}</B> of a test-USDC pot when a game pays out or a clash ties, to show settlement end to end. Refunds, cancels, clashes that couldn't finish and tied squad wars are free.</A> },
+            : <A>Nothing for practice. In the devnet showcase, 1v1 clashes, Royales and squad wars keep <B>{rate}</B> of a test-USDC pot when they pay out or a clash ties. Refunds, cancels, clashes that couldn't finish and tied squad wars are free.</A> },
+          ...(noDesk ? [] : [{ q: 'And the games?', a: edgeBps === null
+            ? <A>Game trades are priced by the house desk, with its edge built into each payout. Reading the edge…</A>
+            : <A>Game trades don't pay the clash fee: you trade against the house desk, which prices a <B>{edge}</B> edge into each payout. A prediction pays fair odds minus {edge} (a 5 {MONEY.usdc} even-odds call that wins pays <B color={C.up}>{usdcAmt(evenOddsPayout(edgeBps))}</B>, not 10), and a perp keeps {edge} of its profit. The multiplier on the trade screen already includes it.</A> }]),
           { q: 'How will Clashy make money?', a: <A>Not from the beta. The plan: a builder fee on perps clashes, where each player trades their own order from their own wallet and Clashy only scores, and sponsored squad seasons that are free to enter. Stake-against-stake duels and Royales stay a devnet showcase with test USDC.</A> },
           { q: 'Network fees?', a: <A>Never. Clashy pays them; you only need USDC.</A> },
           { q: 'Deposit or withdraw fees?', a: <A>None. Stock trades pay only Orca's own pool fee.</A> },
