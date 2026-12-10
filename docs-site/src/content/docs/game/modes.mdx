@@ -91,21 +91,25 @@ rollup, members only. A player can be in any number of squads.
 
 ## Squad war
 
-Chest against chest over a time window.
+Squad against squad over a time window. Only members who enlist put money in; the rest of each chest is never at
+stake (round 3 onwards).
 
-1. A captain declares war on another squad with a stake from the chest (`declare_war`). The rival captain accepts
-   with the same stake (`accept_war`). The app stakes **5 USDC** and offers windows of 2 minutes, 1 hour or 1 day
-   (program: at least 1 USDC, 60 s to 14 days).
-2. Both squads trade by vote during the window. Only trades opened during the war count; both squads must start with
-   no open positions.
-3. After the window every position must be closed. Once the window is over, anyone may close a squad's positions so the
-   war can always settle (`chain/scripts/close-war-trades.ts` does this).
-4. `settle_war` compares each squad's return on its starting chest. The better return takes both stakes, minus the
-   3% rake, into its chest. A tie refunds both.
+1. A captain declares war on another squad (`declare_war`): the most each side may put at risk (the app uses **5 USDC**)
+   and a window of 2 minutes, 1 hour or 1 day (program: at least 1 USDC, 60 s to 14 days). Declaring moves no money.
+2. During the notice, members of both squads **enlist** (`enlist_war`): their own chest shares become a war ticket. The
+   rival captain accepts once each side has at least 1 USDC enlisted (`accept_war`); each side stakes the smaller of the
+   two sides' enlisted amounts, and anything enlisted past it comes back pro rata.
+3. In the live war, only enlisted members propose, vote and fire war trades, weighted by their ticket (`propose`,
+   `vote`, `execute_proposal`). A trade needs yes from over half of the side's ticket USDC and, when two or more members
+   are enlisted, from two different members. A passed trade must be fired within 120 s, and no war trade opens in the
+   war's last minute (the last quarter of a war under four minutes). Each enters at the next base price the crank
+   pushes after it fires (`mark_war_entries`), at most 10 positions a side, one direction per coin.
+4. At the bell the crank marks every open position at a price published after the end (`mark_war_bell`), and
+   `settle_war` compares each squad's return on its starting chest. The better return takes the pot, minus the rake, and
+   its ticket holders claim it pro rata (`claim_war`). A tie refunds both sides.
 
-**Guards (program):** a stake may be at most half the chest (`WarStakeTooBig`), and declaring or accepting needs a
-captain who holds more than half the chest's shares (`NeedsMajority`), so a captain cannot stake other members' money.
-No deposits or withdrawals while at war.
+**Guards (program):** captaincy is frozen from the declaration, so nobody can buy the captaincy and cancel a war; a
+side can't hedge a long with a short or stack trades past one full-size 20× trade.
 
 ## Planned, not built
 

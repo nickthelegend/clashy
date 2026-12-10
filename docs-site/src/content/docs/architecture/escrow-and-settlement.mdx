@@ -65,9 +65,11 @@ The players left with the most lives split the pot minus the rake; the last winn
 
 ## Squad wars
 
-`declare_war` and `accept_war` move the same stake out of each clan's chest (at most half a chest, and only by a
-captain holding most of the chest's shares). After the window, `settle_war` pays the pot minus the rake into the
-winning clan's chest; a tie splits it back. `cancel_war` returns an unaccepted stake to clan A's chest.
+Since round 3 a war stakes only what members enlist. `declare_war` moves no money; `enlist_war` burns a member's own
+chest shares into a war ticket and moves that USDC into the war vault, and `accept_war` fixes each side's stake at the
+smaller side's enlisted amount (at most the declared stake). After the bell, `settle_war` sets each side's payout (the
+winner takes the pot minus the rake; a tie refunds), and each ticket holder claims their share with `claim_war` (the
+crank also pays them out). `cancel_war` before acceptance lets every ticket be taken back in full.
 
 ## Game trades
 
