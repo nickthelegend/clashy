@@ -55,7 +55,7 @@ These need your accounts or your keys, so no agent did them. Details are in the
    stays where it is, only the encrypted copy goes offline), plus the nightly volume snapshot cron. Losing
    the crank key stops stock prices for 2+ days (the admin timelock); losing the keystore means the APK can never be
    updated.
-4. **DNS names for the VPS services (before the next APK, 2.2.1).** The 2.2.0 APK (versionCode 3) shipped on the
+4. **DNS names for the VPS services (before the next APK after 2.3.0).** The 2.2.0 and 2.3.0 APKs (versionCodes 3 and 4) shipped on the
    `*.201-18-198-162.sslip.io` names, so a VPS move would strand it. clashy.fun's DNS is at **Hostinger** (nameservers
    `artemis.dns-parking.com` / `hermes.dns-parking.com`), not Vercel, so no agent can add records. In hPanel: **Domains →
    clashy.fun → DNS / Nameservers → Manage DNS records**, then add four records, each **Type A**, **Points to
@@ -71,7 +71,7 @@ These need your accounts or your keys, so no agent did them. Details are in the
    `dig +short relay.clashy.fun` shows `201.18.198.162` it turns on the routers that are ready in
    `deploy/compose.dns.yml` (not before: an unresolved name makes Let's Encrypt rate-limit the whole VPS), checks
    `https://relay.clashy.fun/health`, moves the app, landing and checks to the new names and redeploys the web app;
-   the lead cuts 2.2.1 on them. The sslip.io names keep working for 2.2.0 phones.
+   the lead cuts the next APK on them. The sslip.io names keep working for 2.2.0 and 2.3.0 phones (2.3.0 shipped Dec 10 on sslip.io because the records weren't in yet).
 
 ## Product judge round 3 (Dec 10, 2026): what only you can do
 
