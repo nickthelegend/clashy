@@ -43,7 +43,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   practice: [
     { target: 'prac-balance', radius: 24, title: 'Ten grand. Zero risk.', body: 'A $10,000 paper balance on live prices. Reset it any time.' },
     { target: 'prac-bot', radius: 22, title: 'Spar with the bot.', body: '60-second rounds against Clashy Bot. Practice money, live prices.' },
-    { target: 'prac-markets', radius: 14, title: 'Pick any market.', body: 'Stocks, crypto, perps up to 100× and memecoins. Search them all.' },
+    { target: 'prac-markets', radius: 14, title: 'Pick any market.', body: 'Perps, crypto, memecoins and stocks. Search them all.' },
   ],
   trade: [
     { target: 'trade-result', radius: 26, title: 'Profit, front and center.', body: "Profit and ROI, live while it's open. Paper money only." },

@@ -1,5 +1,5 @@
-// Practice: /practice. Paper trading on real, live markets: tokenized stocks, crypto, Jupiter Perps up to 100x and
-// pump.fun memecoins. A $10,000 paper balance on this device (per wallet when signed in), open trades with live P&L
+// Practice: /practice. Paper trading on real, live markets: Jupiter Perps up to 100x first, then crypto, pump.fun
+// memecoins and tokenized stocks. A $10,000 paper balance on this device (per wallet when signed in), open trades with live P&L
 // and liquidation prices, every market with its live Jupiter price, and the history of closed trades. No real USDC
 // moves anywhere on this screen.
 import { router, type Href } from 'expo-router';
@@ -23,7 +23,7 @@ import { C, S, fmtUsd } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const TABS: { key: Kind; label: string }[] = [
-  { key: 'stock', label: 'Stocks' }, { key: 'crypto', label: 'Crypto' }, { key: 'perp', label: 'Perps' }, { key: 'meme', label: 'Memecoins' },
+  { key: 'perp', label: 'Perps' }, { key: 'crypto', label: 'Crypto' }, { key: 'meme', label: 'Memecoins' }, { key: 'stock', label: 'Stocks' },
 ];
 const count = (n: number) => n.toLocaleString('en-US');
 const usd2 = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -114,7 +114,7 @@ export default function PracticeHome() {
   const col = useDeskColumn(720);
   const pr = usePractice();
   const { cat, error: catErr, reload } = useCatalog();
-  const [tab, setTab] = useState<Kind>('stock');
+  const [tab, setTab] = useState<Kind>('perp');
   const [q, setQ] = useState('');
   const [closing, setClosing] = useState<Position | null>(null);
   const [resetting, setResetting] = useState(false);
