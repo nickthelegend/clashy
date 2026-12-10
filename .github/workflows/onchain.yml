@@ -148,6 +148,10 @@ jobs:
           CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=target/deploy-v3/clashy.so bash scripts/localnet.sh
       # audit first: on a fresh ledger it also replays a stranger front-running `initialize`
       - run: npx tsx --test --test-concurrency=1 tests/audit.test.ts
+      # the crank's war bell (scripts/war-bells.ts): a 60 s war with a position on each side is marked at a price
+      # published after its end and settled, by the crank key, through the routine the crank runs (early: it
+      # needs about 3 minutes and no other suite's state)
+      - run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
       - run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
       - run: npx tsx --test --test-concurrency=1 tests/sponsor.test.ts
       - run: npx tsx --test --test-concurrency=1 tests/trades.test.ts
@@ -160,9 +164,6 @@ jobs:
       # the crank's auto-abort refunds a matched duel stuck before the rollup after the real 10-minute setup window
       # (about 11 minutes); open and delegated duels are not picked
       - run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
-      # the crank's war bell (scripts/war-bells.ts): a 60 s war with a position on each side is marked at a price
-      # published after its end and settled, by the crank key, through the routine the crank runs
-      - run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
       - name: Rollup and validator logs on failure
         if: failure()
         run: tail -n 200 .localnet/base.log .localnet/er.log .localnet/vrf-oracle.log || true
