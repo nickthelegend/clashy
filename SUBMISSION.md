@@ -14,11 +14,19 @@ NICK — paste the public URL of the deployed edition, ending in `/games`. BLOCK
 
 ### Public GitHub repository
 
-NICK — paste the public repository URL for the submitted revision. Link directly to the edition branch or commit if the default branch shows the original Clashy.
+NICK — paste the public repository URL for the submitted revision. The edition is pushed to https://github.com/nickthelegend/clashy/tree/coingecko (public); link that branch, since the default branch shows the original Clashy.
 
 ### Demo video
 
 NICK — paste the link-viewable YouTube, Loom or X recording after Claude films it. Maximum length is three minutes.
+
+### Screenshots
+
+Four 375 px stills from the production web build, 10 Dec 2026 (upload these files, or paste the links):
+1. Games with today's CoinGecko featured coins and the three edition games: https://raw.githubusercontent.com/nickthelegend/clashy/coingecko/docs/screens/longtail-games.jpg
+2. Trending War, two trending coins with their CoinGecko logos: https://raw.githubusercontent.com/nickthelegend/clashy/coingecko/docs/screens/longtail-trending-war.jpg
+3. Fresh Pool, a pool launched today with its rug check and one-minute candles: https://raw.githubusercontent.com/nickthelegend/clashy/coingecko/docs/screens/longtail-fresh-pool-call.jpg
+4. A Pick the Pump result settled on candles: https://raw.githubusercontent.com/nickthelegend/clashy/coingecko/docs/screens/longtail-pick-result.jpg
 
 ### What role does CoinGecko API play in your project?
 
