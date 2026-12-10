@@ -10,8 +10,11 @@
 //   fight    once the notice has run: B1 accepts, A3 withdraws the rest of their shares mid-war, each squad opens a
 //            war trade voted by its tickets (round 4, R4-1/R4-2: A long SOL, B short SOL; only enlisted members
 //            propose, vote and execute, weighted by their tickets, and a trade needs a majority of its side's tickets),
-//            A3 (no ticket) is refused a vote and B1 a mid-war close (WarBell); at the end the crank marks both
-//            positions at a price published right after the bell (R4-3), anyone settles, and each ticket owner
+//            A3 (no ticket) is refused a vote and B1 a mid-war close (WarBell). Round 5 (R5-1/R5-2): each trade needs
+//            yes from both of its side's members, opens with no entry price, and the crank key prices its entry from a
+//            base push published after the execution; a vote window past the war's last call is refused (WarLastCall).
+//            At the end the crank key marks both positions at a price published right after the bell (R4-3, in
+//            slices: R5-3), anyone settles, and each ticket owner
 //            claims: each side's payout split pro rata over its tickets. Then every member cashes out and the
 //            leftover test USDC goes back to the bank.
 //
@@ -24,7 +27,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs
 import type { Transaction } from '@solana/web3.js';
 import { BN, Keypair, P, PublicKey, USDC, USDC_MINT, base, baseProgram, programFor, returnUsdc, sleep, tokenBalance, usdcAta, usdcOf, usdcPlayer } from '../tests/common.ts';
 import { pushBasePrices } from '../tests/common.ts';
-import { markAtBell, ro, sharesOf, ticketsOf } from '../tests/wars.ts';
+import { markBell, openPositionsOf, priceEntries, ro, sharesOf, ticketsOf, yesVotesOf } from '../tests/wars.ts';
 
 const RELAY = process.env.CLASHY_RELAY_URL ?? 'http://127.0.0.1:8790';
 const LOG = process.env.E2E_LOG ?? new URL(`../evidence/e2e-war-${new Date().toISOString().slice(0, 10)}.log`, import.meta.url);
@@ -176,6 +179,7 @@ if (phase === 'fight') {
   // each squad trades by a ticket vote on the crank's Solana prices: A long SOL 5x, B short SOL 5x, 50% of the war
   // capital. Round 4: the proposal carries the war and the proposer's ticket; each vote is weighted by the voter's
   // ticket; any ticket holder of the side executes once yes is over half of the side's tickets
+  const entries: boolean[] = [];
   const trade = async (clan: PublicKey, cap: Keypair, mate: Keypair, dir: 1 | 2, tag: string) => {
     const c = await baseProgram.account.clan.fetch(clan);
     const id = c.proposals.toNumber();
@@ -183,21 +187,31 @@ if (phase === 'fight') {
     const seat = (k: Keypair) => [ro(war), ro(P.warTicket(war, k.publicKey))];
     await send(`${tag} propose war trade ${dir === 1 ? 'long' : 'short'} SOL 5x 50%`, cap, programFor(cap).methods.propose(0, dir, 5, 5000, new BN(90))
       .accountsPartial({ wallet: cap.publicKey, ...pay, clan, member: P.member(clan, cap.publicKey), proposal: prop }).remainingAccounts(seat(cap)));
-    for (const v of [cap, mate]) await send(`${tag} vote yes (ticket weight)`, v, programFor(v).methods.vote(true).accountsPartial({ wallet: v.publicKey, ...pay, clan, member: P.member(clan, v.publicKey), proposal: prop, vote: P.vote(prop, v.publicKey) }).remainingAccounts(seat(v)));
+    // round 5 (R5-1): the pool goes along with a war vote (the vote that gives the majority starts a 120 s execution clock)
+    for (const v of [cap, mate]) await send(`${tag} vote yes (ticket weight)`, v, programFor(v).methods.vote(true).accountsPartial({ wallet: v.publicKey, ...pay, clan, member: P.member(clan, v.publicKey), proposal: prop, vote: P.vote(prop, v.publicKey) }).remainingAccounts([...seat(v), ro(P.warPool(war))]));
     const p = await baseProgram.account.proposal.fetch(prop);
-    log(`${tag} proposal ${id}: status ${p.status} (3 = war trade) · yes ${u(p.yes)} of ${u(pool0.enlisted[clan.equals(clanA) ? 0 : 1]!)} USDC of tickets`);
+    log(`${tag} proposal ${id}: status ${p.status} (3 = war trade) · yes ${u(p.yes)} of ${u(pool0.enlisted[clan.equals(clanA) ? 0 : 1]!)} USDC of tickets · execute by ${new Date(p.deadline.toNumber() * 1000).toISOString()}`);
     const pos = P.position(clan, id);
+    // round 5 (R5-2/R5-3): the squad's open positions (none yet) and two yes votes from two members go along
+    const open = (await openPositionsOf(clan)).map((x) => ro(x.key));
+    const votes = (await yesVotesOf(prop)).slice(0, 2).map(ro);
     await send(`${tag} execute war trade (by ${tag}2, a ticket holder)`, mate, programFor(mate).methods.executeProposal().accountsPartial({ captain: mate.publicKey, ...pay, clan, proposal: prop, position: pos, price: P.baseFeed(0), war })
-      .remainingAccounts([ro(P.warTicket(war, mate.publicKey)), ro(P.warPool(war))]));
+      .remainingAccounts([ro(P.warTicket(war, mate.publicKey)), ro(P.warPool(war)), ...open, ...votes]));
+    const opened = await baseProgram.account.clanPosition.fetch(pos);
+    // the entry: a base price published after the execution, priced with the crank key (the hosted crank does the same)
+    const [entry] = await priceEntries(war, [pos]);
+    const feed = await baseProgram.account.priceFeed.fetch(P.baseFeed(0));
+    log(`${tag} entry: opened ${new Date(opened.openedAt.toNumber() * 1000).toISOString()} with entry ${opened.entryPrice} → priced at ${entry} (feed published ${new Date(feed.updatedAt.toNumber() * 1000).toISOString()})`);
+    entries.push(Number(opened.entryPrice) === 0 && entry! > 0n);
     return { pos, prop, id };
   };
-  const { pos: posA, prop: propA, id: idA } = await trade(clanA, kp.A1, kp.A2, 1, 'A');
-  const { pos: posB, id: idB } = await trade(clanB, kp.B1, kp.B2, 2, 'B');
+  const { pos: posA, prop: propA } = await trade(clanA, kp.A1, kp.A2, 1, 'A');
+  const { pos: posB } = await trade(clanB, kp.B1, kp.B2, 2, 'B');
   // A3 holds A shares but no ticket: no vote in the war (the relay's preflight simulation runs the program)
   let a3Vote = '';
   try {
     await send('A3 (no ticket) vote', kp.A3, programFor(kp.A3).methods.vote(false).accountsPartial({ wallet: kp.A3.publicKey, ...pay, clan: clanA, member: P.member(clanA, kp.A3.publicKey), proposal: propA, vote: P.vote(propA, kp.A3.publicKey) })
-      .remainingAccounts([ro(war), ro(P.warTicket(war, kp.A3.publicKey))]));
+      .remainingAccounts([ro(war), ro(P.warTicket(war, kp.A3.publicKey)), ro(P.warPool(war))]));
   } catch (e) { a3Vote = (e as Error).message; }
   const okNoTicket = /NoTicket|AccountNotInitialized|VotingClosed/.test(a3Vote);
   log(`A3 vote without a ticket: ${okNoTicket ? `refused by the program (${a3Vote.match(/NoTicket|AccountNotInitialized|VotingClosed/)![0]})` : `NOT refused as expected: ${a3Vote || 'it landed'}`}`);
@@ -206,24 +220,34 @@ if (phase === 'fight') {
   try { await send('B1 close_position mid-war', kp.B1, programFor(kp.B1).methods.closePosition().accountsPartial({ closer: kp.B1.publicKey, clan: clanB, position: posB, price: P.baseFeed(0), war })); } catch (e) { midClose = (e as Error).message; }
   const okNoClose = /WarBell/.test(midClose);
   log(`B1 mid-war close: ${okNoClose ? 'refused by the program (WarBell)' : `NOT refused as expected: ${midClose || 'it landed'}`}`);
-  results.push(`ticket-only vote ${okNoTicket}`, `no mid-war close ${okNoClose}`);
+  // round 5 (R5-1): no vote window reaches past the war's last call (a minute before the bell)
+  let lastCall = '';
+  try {
+    const left = w.endTs.toNumber() - Math.floor(Date.now() / 1000);
+    const c = await baseProgram.account.clan.fetch(clanA);
+    await send('A1 propose with a vote window past the last call', kp.A1, programFor(kp.A1).methods.propose(0, 1, 2, 1000, new BN(Math.max(30, left - 30)))
+      .accountsPartial({ wallet: kp.A1.publicKey, ...pay, clan: clanA, member: P.member(clanA, kp.A1.publicKey), proposal: P.proposal(clanA, c.proposals.toNumber()) }).remainingAccounts([ro(war), ro(P.warTicket(war, kp.A1.publicKey))]));
+  } catch (e) { lastCall = (e as Error).message; }
+  const okLastCall = /WarLastCall/.test(lastCall);
+  log(`A1 vote window past the last call: ${okLastCall ? 'refused by the program (WarLastCall)' : `NOT refused as expected: ${lastCall || 'it landed'}`}`);
+  results.push(`ticket-only vote ${okNoTicket}`, `no mid-war close ${okNoClose}`, `entries priced after execution ${entries.length === 2 && entries.every(Boolean)}`, `last call ${okLastCall}`);
 
   // the bell: from the war's end the crank marks every open position at a base price published within 10 s after it
   // (the hosted crank does this by itself; this run marks with the crank key so it doesn't depend on it)
   while (Date.now() / 1000 < w.endTs.toNumber() + 2) await sleep(2_000);
   let marked = 0;
-  for (const [clan, pos, id, tag] of [[clanA, posA, idA, 'A'], [clanB, posB, idB, 'B']] as const) {
-    const p0 = await baseProgram.account.clanPosition.fetch(pos);
-    if (p0.open) {
-      await pushBasePrices();
-      try {
-        const sig = await markAtBell(clan, war, id, 0).rpc();
-        log(`${tag} marked at the bell by the crank: ${sig}`);
-      } catch (e) {
-        if ((await baseProgram.account.clanPosition.fetch(pos)).open) throw e;
-        log(`${tag} already marked by the hosted crank`);
+  const still = (await Promise.all([posA, posB].map(async (k) => ({ k, p: await baseProgram.account.clanPosition.fetch(k) })))).filter((x) => x.p.open).map((x) => x.k);
+  if (still.length) {
+    for (let i = 0; i < 8; i++) {
+      await pushBasePrices().catch(() => undefined);
+      try { log(`marked ${still.length} at the bell by the crank: ${await (await markBell(war, still)).rpc()}`); break; } catch (e) {
+        if (!(await Promise.all(still.map((k) => baseProgram.account.clanPosition.fetch(k)))).some((p) => p.open)) { log('already marked by the hosted crank'); break; }
+        if (i === 7) throw e;
+        await sleep(1_500);
       }
-    } else log(`${tag} already marked by the hosted crank`);
+    }
+  } else log('both already marked by the hosted crank');
+  for (const [pos, tag] of [[posA, 'A'], [posB, 'B']] as const) {
     const p = await baseProgram.account.clanPosition.fetch(pos);
     const okBell = !p.open && p.closedAt.toNumber() >= w.endTs.toNumber() && p.closedAt.toNumber() <= w.endTs.toNumber() + 120;
     if (okBell) marked++;
@@ -268,7 +292,7 @@ if (phase === 'fight') {
   let back = 0;
   for (const k of Object.values(kp)) back += await returnUsdc(k);
   log(`returned ${u(back)} test USDC to the bank`);
-  const pass = okA3 && okNoTicket && okNoClose && marked === 2 && okClaims && closed;
+  const pass = okA3 && okNoTicket && okNoClose && okLastCall && entries.length === 2 && entries.every(Boolean) && marked === 2 && okClaims && closed;
   log(`${pass ? 'PASS' : 'FAIL'} fight phase: ${results.join(', ')}`);
   process.exit(pass ? 0 : 1);
 }

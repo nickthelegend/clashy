@@ -131,7 +131,8 @@ async function keepTrades(now: number) {
 }
 
 /** Round 4 (R4-3): squad wars' open positions are marked at the bell and the war settled (or voided after the bell
- *  window) by this crank: scripts/war-bells.ts, tested in tests/crank-warbell.test.ts. */
+ *  window) by this crank: scripts/war-bells.ts, tested in tests/crank-warbell.test.ts. Round 5 (R5-1): it also prices
+ *  each war trade's entry from a push published after the execution. */
 const warBells = makeWarBells({
   program: baseProgram, base, crank, treasury: cfg.treasury, P, pushBasePrices, voidGraceSecs: VOID_GRACE_SECS,
   onPush: () => { health.lastBasePushAt = Date.now(); },
@@ -159,6 +160,8 @@ async function sweepDuels() {
 
 /** Rent back for the rest (audit H-2): trades a day after they settle, wars and Royales DUEL_KEEP_SECS after they end. */
 const TRADE_KEEP_SECS = 86_400;
+/** Account sizes of the round-5 squad records (8-byte discriminator + InitSpace; state.rs, rent_payer appended). */
+const PROPOSAL_LEN = 8 + 136, VOTE_LEN = 8 + 106, POSITION_LEN = 8 + 126;
 const W_SETTLED = 2, W_CANCELLED = 3, R_SETTLED = 3, R_CANCELLED = 4, TR_SETTLED = 3, TR_CANCELLED = 4, POOL_SETTLED = 2, POOL_REFUND = 3;
 let cfgTreasury: PublicKey | undefined;
 async function sweepRest(now: number) {
@@ -189,6 +192,25 @@ async function sweepRest(now: number) {
   }
   for (const { publicKey: voteLock, account: l } of await baseProgram.account.voteLock.all().catch(() => [])) {
     if (now > Number(l.lockedUntil) + 60) ixs.push({ what: 'vote lock', ix: baseProgram.methods.closeVoteLock().accountsPartial({ voteLock, rentPayer: l.rentPayer }).instruction() });
+  }
+  // round 5 (R3-9): squad records give their rent back once over: votes when their proposal is over, proposals and
+  // positions a day after they ended (the squad screen shows them until then). Only records of the current size are
+  // read (a record made before round 5 is closable once migrate_record has grown it).
+  const P_EXECUTED = 1, P_REJECTED = 2;
+  const props = await baseProgram.account.proposal.all([{ dataSize: PROPOSAL_LEN }]).catch(() => []);
+  const over = new Set(props.filter(({ account: p }) => p.status === P_EXECUTED || p.status === P_REJECTED).map(({ publicKey }) => publicKey.toBase58()));
+  for (const { publicKey: proposal, account: p } of props) {
+    if (over.has(proposal.toBase58()) && now > Number(p.deadline) + TRADE_KEEP_SECS + 60) {
+      ixs.push({ what: 'proposal', ix: baseProgram.methods.closeProposal().accountsPartial({ proposal, rentPayer: p.rentPayer }).instruction() });
+    }
+  }
+  for (const { publicKey: vote, account: v } of await baseProgram.account.vote.all([{ dataSize: VOTE_LEN }]).catch(() => [])) {
+    if (over.has(v.proposal.toBase58())) ixs.push({ what: 'vote', ix: baseProgram.methods.closeVote().accountsPartial({ vote, proposal: v.proposal, rentPayer: v.rentPayer }).instruction() });
+  }
+  for (const { publicKey: position, account: q } of await baseProgram.account.clanPosition.all([{ dataSize: POSITION_LEN }]).catch(() => [])) {
+    if (!q.open && now > Number(q.closedAt) + TRADE_KEEP_SECS + 60) {
+      ixs.push({ what: 'squad position', ix: baseProgram.methods.closeClanPosition().accountsPartial({ position, rentPayer: q.rentPayer }).instruction() });
+    }
   }
   for (const { publicKey: tournament, account: r } of await baseProgram.account.tournament.all().catch(() => [])) {
     if ((r.status === R_SETTLED || r.status === R_CANCELLED) && !r.vrfPending && now > Math.max(Number(r.createdAt), Number(r.roundStartedAt)) + DUEL_KEEP_SECS + 60) {

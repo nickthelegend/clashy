@@ -1,5 +1,6 @@
 // Round 4 (R4-3): a squad war's positions still open at its end are marked at the bell by the crank alone, at a base
-// price published within 10 s after the end, no later than 120 s after it (lib.rs close_position). The running crank
+// price published within 10 s after the end, no later than 120 s after it (lib.rs mark_war_bell; round 5, R5-3: in
+// slices of 8, positions already marked are skipped). The running crank
 // does this by itself (scripts/crank.ts, warBells); this is the manual fallback with the crank key: it pushes fresh base
 // prices and marks every open position of one squad's live war. Past the window the war can only be voided (void_war,
 // every ticket refunded), which the crank also does.
@@ -17,7 +18,11 @@ if (now > w.endTs.toNumber() + 120) throw new Error('the bell window is over: th
 const open = (await baseProgram.account.clanPosition.all([{ memcmp: { offset: 8, bytes: clan.toBase58() } }])).filter(({ account: p }) => p.open);
 if (!open.length) { console.log('no open positions'); process.exit(0); }
 await pushBasePrices();
-const ixs = await Promise.all(open.map(({ publicKey: position, account: p }) => baseProgram.methods.closePosition()
-  .accountsPartial({ closer: crank.publicKey, clan, position, price: P.baseFeed(p.coin), war: c.war }).instruction()));
-const sig = await sendAndConfirmTransaction(base, new Transaction().add(...ixs), [crank], { commitment: 'confirmed' });
-console.log(`${open.length} position(s) of ${clan.toBase58()} marked at the bell: https://explorer.solana.com/tx/${sig}?cluster=devnet`);
+for (let i = 0; i < open.length; i += 8) {
+  const slice = open.slice(i, i + 8);
+  const ix = await baseProgram.methods.markWarBell().accountsPartial({ crank: crank.publicKey, war: c.war, clanA: w.clanA, clanB: w.clanB })
+    .remainingAccounts(slice.flatMap(({ publicKey, account: p }) => [{ pubkey: publicKey, isSigner: false, isWritable: true }, { pubkey: P.baseFeed(p.coin), isSigner: false, isWritable: false }]))
+    .instruction();
+  const sig = await sendAndConfirmTransaction(base, new Transaction().add(ix), [crank], { commitment: 'confirmed' });
+  console.log(`${slice.length} position(s) of ${clan.toBase58()} marked at the bell: https://explorer.solana.com/tx/${sig}?cluster=devnet`);
+}
