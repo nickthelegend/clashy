@@ -24,8 +24,8 @@ const HAIR = '#1F1F27';
 
 type TopicKey = 'clash' | 'royale' | 'squads' | 'stash' | 'cup' | 'fees' | 'safe' | 'money';
 const TOPICS: { key: TopicKey; label: string }[] = [
-  { key: 'clash', label: 'Clash' }, { key: 'royale', label: 'Royale' }, { key: 'squads', label: 'Squads' }, { key: 'stash', label: 'Stash' },
-  { key: 'cup', label: 'Weekly Cup' }, { key: 'fees', label: 'Fees' }, { key: 'safe', label: 'Play safe' }, { key: 'money', label: 'Your money' },
+  { key: 'clash', label: 'Clash' }, { key: 'royale', label: 'Royale' }, { key: 'squads', label: 'Squads' },
+  { key: 'cup', label: 'Weekly Cup' }, { key: 'fees', label: 'Fees' }, { key: 'safe', label: 'Play safe' }, { key: 'money', label: 'Your money' }, { key: 'stash', label: 'Stash' },
 ];
 const ALIAS: Record<string, TopicKey> = {
   clash: 'clash', duel: 'clash', royale: 'royale', squads: 'squads', squad: 'squads', stash: 'stash', savings: 'stash', cup: 'cup',
@@ -246,18 +246,6 @@ export default function Help() {
           { q: 'Who runs it?', a: <A>The captain, who started it, declares wars. Members chat, deposit, vote and clash.</A> },
         ]} />
 
-      <Section id="stash" focus={focus === 'stash'} onLayout={onLayout} title="Stash" tint={C.up} loop="stash" still={ART.stash}
-        lead="Savings only you can open."
-        facts={[{ text: 'Only you can open it' }, { text: 'No lockups', color: C.up }, { text: REAL_MONEY ? 'Real stocks via Orca' : 'Stocks: mainnet only', color: '#FFC94A' }]}
-        faqs={[
-          { q: 'What is the Stash?', a: <A>A savings jar apart from your play money. Nobody else can take from it, Clashy included.</A> },
-          { q: 'Round-ups?', a: <A>Pay someone and the change up to your step (say $1) is saved in the same payment.</A> },
-          { q: 'Save part of my wins?', a: <A>Yes. Pick a share and it moves to your Stash when you win.</A> },
-          { q: 'Are the stocks real?', a: REAL_MONEY ? <A>Yes: tokenized shares bought through Orca, in your own wallet. Prices move, so they can lose value.</A>
-            : <A>On mainnet they are tokenized shares bought through Orca. Devnet has no stock pool, so the beta can't buy them.</A> },
-          { q: 'Is my money locked?', a: <A>Your Stash never is: take it out any time, no fees. Squad chest shares you vote with stay locked until that vote closes.</A> },
-        ]} />
-
       <Section id="cup" focus={focus === 'cup'} onLayout={onLayout} title="Weekly Cup" tint="#FFD66B" loop="cupBig" still={ART.cupBig}
         lead="This week's best callers. Fresh every Monday."
         facts={[{ text: 'Resets Monday 00:00 UTC' }, { text: 'No entry fee', color: C.up }]}
@@ -330,6 +318,18 @@ export default function Help() {
           { q: 'Where is my stake mid-game?', a: <A>In the program's escrow until the game settles. Beta caveat: one admin key can still upgrade the program; a multisig comes before mainnet.</A> },
           { q: 'Can Clashy use my key?', a: <A>No. It lives with Privy, and you can export it from Settings.</A> },
           { q: 'Can I check all this?', a: <A>Yes. Every stake, payout and fee is a public Solana transaction.</A> },
+        ]} />
+
+      <Section id="stash" focus={focus === 'stash'} onLayout={onLayout} title="Stash" tint={C.up} loop="stash" still={ART.stash}
+        lead="Savings only you can open."
+        facts={[{ text: 'Only you can open it' }, { text: 'No lockups', color: C.up }, { text: REAL_MONEY ? 'Real stocks via Orca' : 'Stocks: mainnet only', color: '#FFC94A' }]}
+        faqs={[
+          { q: 'What is the Stash?', a: <A>A savings jar apart from your play money. Nobody else can take from it, Clashy included.</A> },
+          { q: 'Round-ups?', a: <A>Pay someone and the change up to your step (say $1) is saved in the same payment.</A> },
+          { q: 'Save part of my wins?', a: <A>Yes. Pick a share and it moves to your Stash when you win.</A> },
+          { q: 'Are the stocks real?', a: REAL_MONEY ? <A>Yes: tokenized shares bought through Orca, in your own wallet. Prices move, so they can lose value.</A>
+            : <A>On mainnet they are tokenized shares bought through Orca. Devnet has no stock pool, so the beta can't buy them.</A> },
+          { q: 'Is my money locked?', a: <A>Your Stash never is: take it out any time, no fees. Squad chest shares you vote with stay locked until that vote closes.</A> },
         ]} />
 
       <TourTarget id="help-chain" style={{ marginTop: 18 }}>
