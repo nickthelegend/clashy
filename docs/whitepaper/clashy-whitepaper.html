@@ -67,14 +67,14 @@
   <h1>Trading,<br>played as a <em>game</em>.</h1>
   <p class="lede">Settle it in 60 seconds: PvP rounds, squads and squad wars on live Solana markets. White paper v0.3.</p>
   <img class="hero" src="img/hero-duo.webp" alt="Two clay players facing off over a rising chart">
-  <div class="meta"><span>clashy.fun · play.clashy.fun</span><span>December 9, 2026</span></div>
+  <div class="meta"><span>clashy.fun · play.clashy.fun</span><span>December 10, 2026</span></div>
 </section>
 
 <!-- 1. ABSTRACT + PROBLEM -->
 <section class="page">
   <div class="kicker">Summary</div>
   <h2><span class="n">1</span>Abstract</h2>
-  <p>Clashy turns trading into a short, social game. Two players, or two squads, are matched on the same coin. Each picks long or short, and the better return at the bell wins the round. There are 165 game formats built on the same core, from one-minute knockouts to day-long Royales and clan wars.</p>
+  <p>Clashy turns trading into a short, social game. Two players, or two squads, are matched on the same coin. Each picks long or short, and the better return at the bell wins the round. There are 165 game formats built on the same core, from one-minute knockouts to day-long Royales and squad wars.</p>
   <p>Under the game sits real market infrastructure. Rounds run on MagicBlock Ephemeral Rollups for sub-second, gasless play, with verifiable randomness (VRF) for coin rolls and a trusted execution environment (TEE) for sealed picks. In a perps clash each player places their own order from their own wallet, and a venue router picks the right Solana market: Phoenix perps, Jupiter spot and Jupiter Prediction, or Pacifica perps. Clashy only scores who traded better. Stake-against-stake duels, with test USDC in program-owned escrow, run on devnet as a showcase of on-chain settlement.</p>
   <p>The business is builder fees on the orders players place through Clashy, and sponsors who fund prize pools for squad seasons that are free to enter. No stake moves between players. Clashy needs no balance sheet and holds no customer funds. <b>Clashy has no token.</b></p>
 
@@ -101,7 +101,7 @@
     <tr><td><b>Knockout duel</b></td><td>Quick match. VRF rolls one coin for both players; each picks long or short with leverage; best return in 60 s wins. Liquidation means a knockout.</td><td><span class="tag live">devnet</span></td></tr>
     <tr><td><b>Coin clash</b></td><td>Each player picks their own coin; the better percentage move wins.</td><td><span class="tag live">devnet</span></td></tr>
     <tr><td><b>Royale</b></td><td>Many players, one entry fee, one day; the top 20% are paid on a fixed curve. Under 5 entries, everyone is refunded.</td><td><span class="tag live">devnet</span></td></tr>
-    <tr><td><b>Squads and clan wars</b></td><td>Members pool USDC in a shared chest, vote on trades weighted by deposit, and war other squads. Cash-out is pro-rata.</td><td><span class="tag live">devnet</span></td></tr>
+    <tr><td><b>Squads and squad wars</b></td><td>Members pool USDC in a shared chest, vote on its trades weighted by deposit, and war other squads; in a war only members who enlisted vote, weighted by their ticket. Cash-out is pro-rata.</td><td><span class="tag live">devnet</span></td></tr>
     <tr><td><b>165 games</b></td><td>Short formats on live prices (call the next candle, draw the line, survive the liquidation line, meme wars), built from one reusable game kit.</td><td><span class="tag live">practice</span></td></tr>
     <tr><td><b>Social</b></td><td>Chats, profiles, ranks, rematches and spectating.</td><td><span class="tag live">beta</span></td></tr>
   </table>
@@ -127,7 +127,7 @@
   <h2><span class="n">5</span>Architecture</h2>
   <table>
     <tr><th style="width:26%">Layer</th><th>What it does</th></tr>
-    <tr><td><b>Solana program</b> (Anchor)</td><td>Escrowed duels, Royale, clan chests and wars, fees, Elo, game trades. Devnet program <span class="mono">FQKy8fTD…gwdS</span>.</td></tr>
+    <tr><td><b>Solana program</b> (Anchor)</td><td>Escrowed duels, Royale, squad chests and wars, fees, Elo, game trades. Devnet program <span class="mono">FQKy8fTD…gwdS</span>.</td></tr>
     <tr><td><b>MagicBlock Ephemeral Rollups</b></td><td>Gasless, sub-second rounds; VRF coin rolls; TEE sealed picks; cranks and Magic Actions settle back to Solana.</td></tr>
     <tr><td><b>Sponsor relay</b></td><td>Co-signs only Clashy's own instructions and pays fees and rent, so players never need SOL.</td></tr>
     <tr><td><b>Wallets and app</b></td><td>Email or Google sign-in with an embedded Solana wallet (Privy); one Expo app for web, Android and iOS.</td></tr>
@@ -175,7 +175,7 @@
   <p><b>Clashy owns the game; the venues own the trade.</b> A three-person team needs a model with no balance sheet, no custody and no risk desk, so the split is deliberate:</p>
   <table>
     <tr><th style="width:18%">Layer</th><th style="width:22%">Run by</th><th>What it is</th></tr>
-    <tr><td><b>The game</b></td><td>Clashy</td><td>Rounds, duels, Royales, squads, clan wars, knockouts, ranks, share cards and the app. Scoring runs in Clashy's program on the MagicBlock rollup.</td></tr>
+    <tr><td><b>The game</b></td><td>Clashy</td><td>Rounds, duels, Royales, squads, squad wars, knockouts, ranks, share cards and the app. Scoring runs in Clashy's program on the MagicBlock rollup.</td></tr>
     <tr><td><b>The trade</b></td><td>Phoenix, Pacifica, Jupiter</td><td>The real position: matching, margin, liquidation and custody of collateral.</td></tr>
     <tr><td><b>The link</b></td><td>Clashy's router</td><td>Turns “SOL long, 10x, 60 s” into the right venue order with Clashy's builder code, and closes it at the bell.</td></tr>
   </table>
@@ -200,7 +200,7 @@
   <h3>Unit economics, honestly</h3>
   <table>
     <tr><th style="width:36%">Round</th><th>Clashy earns</th><th>Clashy pays</th><th style="width:22%">Fix</th></tr>
-    <tr><td>Routed 60 s round, $20 stake at 10x ($400 notional in and out)</td><td>$0.20 at 5 bps</td><td>about $0.25 today: one MagicBlock rollup session per round (0.003 SOL) plus fees</td><td>One rollup session per player per play session, not per round (planned): cents per round</td></tr>
+    <tr><td>Routed 60 s round, $20 stake at 10x ($400 notional in and out)</td><td>target $0.20 at 5 bps</td><td>about $0.25 today: one MagicBlock rollup session per round (0.003 SOL) plus fees</td><td>Target $0.05: one rollup session per play session of about 5 rounds (planned). Targets, not yet measured</td></tr>
     <tr><td>Practice clash</td><td>nothing</td><td>nothing on chain (live price feed only)</td><td>none needed: it is the free front door</td></tr>
     <tr><td>Sponsored season</td><td>the hosting fee</td><td>prizes are funded by the sponsor</td><td>none needed</td></tr>
   </table>
@@ -217,8 +217,8 @@
   <ol class="flow">
     <li><b>A round ends.</b> Every finished duel gets a share card at <span class="mono">clashy.fun/ko/&lt;duel&gt;</span> that unfurls on X and Telegram (live today).</li>
     <li><b>The card carries the inviter's link.</b> A friend taps “Clash back” and is in a free practice round in seconds: no sign-in, no SOL, no seed phrase.</li>
-    <li><b>The friend trades and the inviter gets</b> a share of the builder fees the friend's own orders pay, so the best players and clan admins keep recruiting.</li>
-    <li><b>Squads pull in squads.</b> A clan war needs a rival clan, so each community recruits its competitor.</li>
+    <li><b>The friend trades and the inviter gets</b> a share of the builder fees the friend's own orders pay, so the best players and squad admins keep recruiting.</li>
+    <li><b>Squads pull in squads.</b> A squad war needs a rival squad, so each community recruits its competitor.</li>
   </ol>
   <h3>Channels</h3>
   <table>
@@ -241,7 +241,7 @@
   <ul>
     <li><b>Paid only from revenue.</b> A sign-up pays nothing, so fake-wallet farms earn nothing; self-referral is at most a 25% rebate on one's own fees. It can never cost more than the player brought in.</li>
     <li><b>One level only.</b> No commission on friends of friends: multi-level payouts read as a pyramid, legally and to users.</li>
-    <li><b>Clan leaders become the sales team.</b> A meme-community admin who brings 200 players gets a share from all of them, at no fixed cost to Clashy.</li>
+    <li><b>Squad leaders become the sales team.</b> A meme-community admin who brings 200 players gets a share from all of them, at no fixed cost to Clashy.</li>
     <li><b>Plain wording.</b> “A share of the fees your friends' trades pay”, never “earn money” or “win money”.</li>
   </ul>
   <h3>Launch stages</h3>
