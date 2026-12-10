@@ -31,7 +31,7 @@ for (const key of LEGAL_ORDER) {
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(d.title)} · Clashy</title><meta name="description" content="${esc(d.lead)}"><meta name="theme-color" content="#000000">
-<link rel="icon" href="/favicon.ico">
+<link rel="icon" type="image/png" href="/art/icon-64.png">
 <style>
 :root{color-scheme:dark}body{margin:0;background:#000;color:#e8e6f0;font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:720px;margin:0 auto;padding:48px 20px 80px}a{color:#b9a7ff}h1{font:700 40px/1.1 "Readex Pro",Inter,system-ui,sans-serif;margin:16px 0 8px;color:#fff}
