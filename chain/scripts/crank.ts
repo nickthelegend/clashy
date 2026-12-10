@@ -127,6 +127,28 @@ async function keepTrades(now: number) {
   return acted;
 }
 
+/** A matched duel that never reached the rollup (a lost coin roll, a player who left before the picks) keeps both
+ *  stakes in its vault until someone sends abort_duel, which the program allows to anyone once the setup window
+ *  (plus the reveal window, when both picks are in) has passed. Players can press Abort in the app; this backup sends it
+ *  for them once a minute, so a stuck duel refunds on its own (Dec 10 hosted-relay run: duel 38uF6S… waited for a tap). */
+const D_MATCHED = 1, D_ROLLED = 2, DUEL_SETUP_SECS = 600, DUEL_REVEAL_SECS = 300;
+async function abortStuckDuels() {
+  const now = Date.now() / 1000;
+  const stuck = (await baseProgram.account.duel.all()).filter(({ account: d }) => (d.status === D_MATCHED || d.status === D_ROLLED)
+    && now > Number(d.matchedAt) + DUEL_SETUP_SECS + (d.picksCommitted === 0b11 ? DUEL_REVEAL_SECS : 0) + 5);
+  for (const { publicKey: duel, account: d } of stuck) {
+    const info = await base.getAccountInfo(duel);
+    if (!info?.owner.equals(baseProgram.programId)) continue; // on the rollup: the keeper's void path handles it
+    try {
+      await baseProgram.methods.abortDuel().accountsPartial({
+        duel, vault: pdaOf(Buffer.from('vault'), duel.toBuffer()), creatorUsdc: usdcAtaOf(d.creator), joinerUsdc: usdcAtaOf(d.joiner),
+        treasury: cfg.treasury, rentPayer: d.rentPayer,
+      }).rpc(); // the crank role pays the fee: baseProgram signs with the crank key
+      console.log(`${new Date().toISOString()} aborted stuck duel ${duel.toBase58().slice(0, 6)}…: stakes refunded`);
+    } catch (e) { console.error(`keeper: abort duel ${duel.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
+  }
+}
+
 /** Rent back for the sponsor: settled and cancelled duels older than DUEL_KEEP_SECS (14 days, kept for match pages,
  *  history and the weekly cup) are closed, up to 8 per transaction, once an hour. The crank pays the fee (5,000
  *  lamports a signature); each duel's rent (about 0.0028 SOL) goes to whoever paid it. */
@@ -255,6 +277,7 @@ while (!stop) {
       });
     }
     // audit N-6 (round 2): a due admin change is applied within a minute, so it never holds up game starts
+    if (n % 60 === 45) void abortStuckDuels().catch((e: Error) => console.error(`abort: ${e.message.split('\n')[0]}`));
     if (n % 60 === 30) void applyDueChanges(crank).catch((e: Error) => console.error(`apply-due: ${e.message.split('\n')[0]}`));
     if (Date.now() - lastSweep >= 3_600_000) { lastSweep = Date.now(); void sweepDuels().catch((e: Error) => console.error(`sweep: ${e.message.split('\n')[0]}`)); }
     if (n % 30 === 0) console.log(`${new Date().toISOString()} pushed ${px.map((p) => (Number(p) / 1e6).toFixed(2)).join(' / ')} · rollup every 1 s, Solana every 5 s`);
