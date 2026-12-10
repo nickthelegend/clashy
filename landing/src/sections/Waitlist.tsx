@@ -51,7 +51,7 @@ export function Waitlist() {
         <div className="waitlist-side">
           <span className="kicker">Mainnet waitlist</span>
           <h2>Get in before mainnet.</h2>
-          <p>Clashy runs on Solana devnet today. Mainnet brings perps clashes on your own wallet and sponsored squad seasons, and it opens in waves, in waitlist order. Every friend who joins with your link moves you up {spot?.boostPerReferral ?? 25} places.</p>
+          <p>Clashy runs on Solana devnet today. Mainnet brings real perps orders from your own wallet and sponsored squad seasons, and it opens in waves, in waitlist order. Every friend who joins with your link moves you up {spot?.boostPerReferral ?? 25} places.</p>
           {spot ? (
             <div className="spot" aria-live="polite">
               <div className="spot-place"><b>#{spot.place.toLocaleString()}</b><span>of {spot.total.toLocaleString()} · {spot.referrals} friend{spot.referrals === 1 ? '' : 's'} joined</span></div>

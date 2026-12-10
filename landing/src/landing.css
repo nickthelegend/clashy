@@ -143,6 +143,12 @@
   color: var(--muted);
   font-size: clamp(17px, 1.5vw, 20px);
 }
+.hero-link {
+  color: var(--ink, #fff);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 .hero-ctas {
   display: flex;
   gap: 12px;

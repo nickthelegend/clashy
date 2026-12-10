@@ -41,7 +41,7 @@ const MODES: { art: string; name: string; line: string; tint: string; tag: strin
   { art: 'royale', name: 'Royale', line: 'Up to 16 players. Call up or down each round; a wrong call costs a heart.', tint: '#3a1230', tag: 'On devnet' },
   { art: 'diamond', name: 'Diamond duel', line: 'Hold longer than the bot. Sell higher.', tint: '#10284a', tag: 'Practice' },
   { art: 'double', name: 'Double or nothing', line: 'Fifteen-second calls at nearly 2×.', tint: '#3a2a0c', tag: 'Practice' },
-  { art: 'war', name: 'Squad war', line: "Your squad against theirs. Enlisted members vote each call, weighted by their ticket; the better return wins.", tint: '#2a1440', tag: 'On devnet', video: 'clan-war-loop' },
+  { art: 'war', name: 'Squad war', line: "Your squad against theirs. Members who enlist stake up to $5 a side, vote by ticket, and two must back each trade; the best return takes the pot.", tint: '#2a1440', tag: 'On devnet', video: 'clan-war-loop' },
   { art: 'line', name: 'Draw the line', line: 'Draw the next minute. The closest line wins.', tint: '#1a1c4a', tag: 'Practice' },
   { art: 'cup', name: 'Weekly cup', line: 'The best calls of the week. Top three take the podium.', tint: '#3a2a0c', tag: 'In the app' },
   { art: 'bounty', name: 'Bounty', line: "Beat a top player's week and take their spot.", tint: '#3a1230', tag: 'Coming' },
@@ -78,8 +78,8 @@ export function Break() {
         </h2>
         <p>
           Trading arcades put you against a house pool that keeps your loss. On Clashy a person sits on the other side and
-          Clashy only keeps score. Practice clashes are free today. With mainnet, perps clashes put each player on their own
-          order from their own wallet, and squad seasons pay prizes that sponsors fund, free to enter. USDC duels (a stake in
+          Clashy only keeps score. Practice clashes and perps clashes are free today. With mainnet, each player's perps order
+          is a real order from their own wallet, and squad seasons pay prizes that sponsors fund, free to enter. USDC duels (a stake in
           escrow) run on Solana devnet with test USDC as a tech showcase.
         </p>
       </div>
@@ -106,7 +106,7 @@ export function Join() {
           Make the first move.
         </motion.h2>
         <motion.div className="join-side" {...r}>
-          <p>The beta is live in your browser on Solana devnet: practice clashes and {GAME_COUNT} games on live prices, free for everyone. Squad seasons and perps clashes on your own trades come with mainnet. The Android beta APK is out today; the App Store, Google Play and the Solana dApp Store come next.</p>
+          <p>The beta is live in your browser on Solana devnet: practice clashes and {GAME_COUNT} games on live prices, free for everyone. Real perps orders and squad seasons come with mainnet. The Android beta APK is out today; the App Store, Google Play and the Solana dApp Store come next.</p>
           <a className="btn btn-primary" href="https://play.clashy.fun/practice/clash">
             Play free
             <span className="arrow" aria-hidden="true">

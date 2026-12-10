@@ -18,7 +18,7 @@ const CARDS: Card[] = [
     n: '01',
     label: 'Squads',
     title: 'Your squad vs theirs.',
-    body: 'Pool one chest with your crew, vote every call up or down, then take on a rival squad. Test USDC on devnet; seasons with sponsor-funded prizes come next.',
+    body: 'Pool one chest with your crew and vote every call. In a war, members who enlist stake up to $5 a side and the best return takes the pot. Test USDC on devnet; sponsored seasons come next.',
     bg: '#F0468C',
     ink: '#fff',
     ui: (
