@@ -199,7 +199,7 @@ services:
     environment:
       CLASHY_BASE: https://rpc.magicblock.app/devnet
       CLASHY_WATCH_WALLETS: crank=GJQkg2jqPj5wiwrXmusbA2uHfKhA8riV1Go9Y6qsfEty,sponsor=6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M
-      CLASHY_TG_OPS_CHAT: ${CLASHY_TG_OPS_CHAT:-}
+    # CLASHY_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT come from .env.devnet (not set here, so the env file's values win)
     env_file: [../.env.devnet]
     volumes: ["bot-data:/data"]
     restart: unless-stopped
@@ -216,7 +216,6 @@ services:
       CLASHY_BASE: https://rpc.magicblock.app/devnet
       CLASHY_RELAY: http://relay:8790
       CLASHY_PHOENIX: http://phoenix:8792
-      CLASHY_TG_FEED_CHAT: ${CLASHY_TG_FEED_CHAT:-}
     env_file: [../.env.devnet]
     volumes: ["bot-data:/data"]
     restart: unless-stopped
