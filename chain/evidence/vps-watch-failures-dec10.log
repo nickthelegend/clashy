@@ -1,0 +1,23 @@
+# ClashyBot watch on the VPS (clashy-watch-1, bot/src/watch.ts), Nov 30 to Dec 10 05:30 UTC: every stretch of failing
+# checks, condensed: one line per series of failing checks with the same failure (first and last minute, how many
+# failing checks, the first and last detail; passing minutes in between aren't shown, so a series can span gaps).
+# Alerts are off (no CLASHY_TELEGRAM_TOKEN on the VPS), so none of this was sent: the stale crank feed from Dec 2 to
+# Dec 7 (thousands of failing minutes) went unnoticed for days.
+# Pulled read-only with: docker logs clashy-watch-1 2>&1 | grep -v 'all 9 ok', then condensed.
+# lines saying all 9 ok: 4568
+2026-11-30T08:35:39.211Z .. 2026-11-30T10:12:47.462Z  x97  price crank (oldest feed 107s)  ->  price crank (oldest feed 5935s)
+2026-11-30T10:13:48.017Z .. 2026-11-30T10:13:48.017Z  x1  price crank (oldest feed 5996s); social (HTTP 503)
+2026-11-30T10:14:48.588Z .. 2026-12-01T12:01:25.766Z  x1531  price crank (oldest feed 6056s)  ->  price crank (oldest feed 98849s)
+2026-12-01T12:03:27.923Z .. 2026-12-01T12:03:27.923Z  x1  price crank (fetch failed); stuck rounds (fetch failed); crank wallet (failed to get balance of account GJQkg2jqPj5wiwrXmusbA2uHfKhA8riV1Go9Y6qsfEty: TypeError: fetch failed); hedger (Failed to connect to the Phoenix HTTP API (GET https://perp-api.phoenix.trade/v1/view/exchange/markets): fetch failed)
+2026-12-01T12:04:28.568Z .. 2026-12-01T16:47:59.551Z  x281  price crank (oldest feed 99036s)  ->  price crank (oldest feed 116047s)
+2026-12-01T18:52:45.756Z .. 2026-12-01T18:52:45.756Z  x1  price crank (oldest feed 123529s); relay (fetch failed); social (fetch failed); hedger (fetch failed)
+2026-12-01T18:53:47.612Z .. 2026-12-02T15:15:42.961Z  x1205  price crank (oldest feed 123594s)  ->  price crank (oldest feed 196910s)
+2026-12-02T15:18:49.315Z .. 2026-12-02T15:18:49.315Z  x1  price crank (524 <none>: <!DOCTYPE html>
+2026-12-02T15:21:34.872Z .. 2026-12-05T18:47:37.640Z  x4473  price crank (oldest feed 197261s)  ->  price crank (oldest feed 377s)
+2026-12-05T18:48:38.143Z .. 2026-12-07T11:58:34.762Z  x2444  price crank (oldest feed 438s); stuck rounds (0 duels, 1 game trades past bell + 300s (run scripts/sweep-trades.ts))  ->  price crank (oldest feed 148634s); stuck rounds (0 duels, 1 game trades past bell + 300s (run scripts/sweep-trades.ts))
+2026-12-07T12:04:40.683Z .. 2026-12-07T12:04:40.683Z  x1  relay (HTTP 502); social (HTTP 503); hedger (HTTP 503)
+2026-12-07T15:22:58.784Z .. 2026-12-08T04:17:00.749Z  x7  price crank (oldest feed 79s)  ->  price crank (oldest feed 122s)
+2026-12-09T01:15:05.489Z .. 2026-12-09T01:15:05.489Z  x1  site (fetch failed)
+2026-12-09T19:56:02.744Z .. 2026-12-09T19:56:02.744Z  x1  social (HTTP 503)
+2026-12-09T20:56:42.283Z .. 2026-12-09T20:57:43.022Z  x2  price crank (oldest feed 67s)  ->  price crank (oldest feed 128s)
+2026-12-09T22:21:37.021Z .. 2026-12-09T22:21:37.021Z  x1  relay (HTTP 502); hedger (HTTP 502)
