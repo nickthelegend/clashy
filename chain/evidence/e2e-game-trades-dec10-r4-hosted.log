@@ -1,0 +1,12 @@
+## round 4 (Dec 10): devnet program at slot 531,498,255 (v2.3.0-devnet), VPS relay/crank/indexer/hedger at 2fb312d with R4-4 (sponsor-only steps bound to the signed-in wallet, CU price cap 1,000). Page at origin https://play.clashy.fun from a local device-wallet build of 606fb71 with EXPO_PUBLIC_CLASHY_SPONSOR=https://clashy-relay.201-18-198-162.sslip.io (app/env/devnet.env + EXPO_PUBLIC_CLASHY_DEV_WALLET=1), SIWS sign-in by the player device key (scripts/e2e-hosted.ts)
+2026-12-10T10:10:47.257Z player HZcHQg4ihsrrYeR9TcTxMnsho1rgL2pBcxjatM6DEaCj @e2e_hzchqg4i · 30 USDC · app https://play.clashy.fun · relay https://clashy-relay.201-18-198-162.sslip.io (SIWS sign-in)
+liq-line: hosted relay POSTs /relay 200, /relay 200, /relay 200
+liq-line: PASS trade 2N3casmSLgLVwyyKHEPTnJPMhTPMPmR6J2wf1P57L5Hj kind 0 market 1 side 1 lev 100 entry 4787254589518 exit 4781448454653 payout 4.39 USDC status 3
+hot-streak: hosted relay POSTs /relay 200, /relay 200, /relay 200
+hot-streak: PASS trade 3Uc7w8heEX6cxTaeigNegcMPR2d8Atwt8yB36UdhxERv kind 1 market 2 side 1 lev 1 entry 146177479939 exit 146182304742 payout 9.70 USDC status 3
+micro-scalp: hosted relay POSTs /relay 200, /relay 200, /relay 200
+micro-scalp: PASS trade Hhm1LyLuyFxxrHnzuWjqH6jsuEAXtjH8wuMD719cQW8J kind 1 market 1 side 1 lev 1 entry 4780098000000 exit 4780098000000 payout 5.00 USDC status 3
+path-pick: hosted relay POSTs /relay 200, /relay 200, /relay 200
+path-pick: PASS trade FP7BVRcpqUzYVw32tbq3Quv4vcK4UpmFvKHQgoChHpxj kind 1 market 0 side 1 lev 1 entry 5960131125 exit 5958963274 payout 0.00 USDC status 3
+2026-12-10T10:14:35.591Z 4/4 games settled a real trade that matches the app · player SOL 0 lamports · USDC 29.094
+returned 29.094 test USDC to the bank (CLASHY_TEST_USDC_FROM)

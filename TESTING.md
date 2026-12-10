@@ -45,6 +45,24 @@ FAIL; `bash scripts/verify-build.sh FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS
 The devnet e2e war `h7afdg` (`2hhvFW…`, declared on the round-3 program, 2+2 tickets) is still declared; its fight phase
 (`scripts/e2e-war.ts fight h7afdg`, round-4 flow) can run from Dec 11 07:04:30 UTC.
 
+**Devnet through the hosted relay after the round-4 deploy** (Dec 10, 10:10–10:18 UTC): the VPS relay, crank, indexer
+and hedger at `2fb312d` (relay `/health` commit), so R4-4 is live on the relay players use: a sponsor-only step under a
+sign-in must be on the signed-in wallet's own game, and the compute-unit price is capped at 1,000 µlamports/CU. Driven
+as on Dec 10 round 3 (`chain/scripts/e2e-hosted.ts`): the page at origin `https://play.clashy.fun` from a local
+device-wallet build of `606fb71` (`app/env/devnet.env` plus `EXPO_PUBLIC_CLASHY_DEV_WALLET=1`, served on :8097), each
+player signed in with SIWS by its own device key. From `chain/` with `.devnet.env` sourced, `unset CLASHY_FAUCET;
+export CLASHY_TEST_USDC_FROM=.keys/devnet-deployer.json CLASHY_E2E_HOSTED_RELAY=1 CLASHY_E2E_LOCAL_URL=http://127.0.0.1:8097`.
+
+| Run | Command | Result |
+|---|---|---|
+| 4 game trades through the hosted relay, a 100x perp among them | `CLASHY_E2E_USDC=30 E2E_LOG=evidence/e2e-game-trades-dec10-r4-hosted.log npx tsx scripts/e2e-game-trades.ts liq-line hot-streak micro-scalp path-pick` | **4/4 pass**: each settled at its bell by `ProcessUndelegation + SettleTrade` from the TEE validator (the scheduled tick's Magic Action), the app strip showing the chain's payout: liq-line (BTC 100x long) 4.39 USDC [`2HmsVpcz…`](https://explorer.solana.com/tx/2HmsVpczLNWNc4jy1adc2xy46aXpRkkKYbvHdPobaQGeEvQAac2ZbcnJeWMiUBFEXMbAyQxXpoXXWTZ5u5ukPVoE?cluster=devnet), hot-streak 9.70 [`4XwpNEPk…`](https://explorer.solana.com/tx/4XwpNEPkZ92VqNVxbjMS4LamseCt1qNA7M934Wjzeo6dWJiuYhmGcEJsdTJKRvUDqzqFcpDKA2njgTy9HKG8faAZ?cluster=devnet), micro-scalp 5.00 (entry = exit, stake back) [`3KfFf4HJ…`](https://explorer.solana.com/tx/3KfFf4HJJTofHAwnfKZoxC2S4i3AhvYDyPGqvrfPveToSgZXgy8aY9fksQUr2HcJTnUxudtxYkrykwtGLoWsf33M?cluster=devnet), path-pick (UP · UP) 0 [`3BcXRtFM…`](https://explorer.solana.com/tx/3BcXRtFMKAgy7XCGBMSzmYjp74xXre5UySReRLp4yPqRRJ3dmqHERbNep9cmynnLvkFbkiLvGBG3s8LHcTzY59tp?cluster=devnet). Every relay call 200 (3 per game: `open_trade`, the sponsor-only `delegate_trade` under the player's own sign-in, `start_trade`), fee payer the hosted sponsor `6bhtfR…`; no `check_trade` from anyone. Player 0 lamports throughout; 29.094 test USDC back to the bank |
+| 1v1 clash through the hosted relay, each player signed in | `DUEL_LOG=evidence/duel-dec10-r4-hosted.log npx tsx scripts/e2e-duel.ts` | **Pass**: duel `GKVmvN…` (ETH), A called UP and won, A 10 → 15, B 10 → 5 test USDC, vault closed, rake 0 bps, both 0 lamports, screens "You won" / "You lost"; settled by the TEE validator [`2NystoNo…`](https://explorer.solana.com/tx/2NystoNoGyKK9RrmJ4GdXBmnTXjoE2CJNbnCuytF79fDYxk6V5fxyS9yPbY4BMiu9axWqtsmWUvqR8TRe2b343vn?cluster=devnet) after 61 `TickDuel` (plus 2 backup `CheckDuel` from the crank key `GJQkg2…`). 10 relay calls, all 200, the sponsor-only `open_private_picks` and `delegate_private_duel` included; no player `check_duel`. A's 15 went back to the bank; **B's 5 test USDC are stranded** in `AhBVyi…` (B's return transfer expired, "block height exceeded", and the driver keeps keys in memory only: `chain/tests/common.ts:262` has no retry) |
+| R4-4 refusals on the hosted relay (a second, signed-in, never-funded wallet) | `GUARD_LOG=evidence/relay-guard-dec10-r4-hosted.log npx tsx scripts/e2e-relay-guard-hosted.ts 2N3casmSLgLVwyyKHEPTnJPMhTPMPmR6J2wf1P57L5Hj` | **2/2 pass, nothing sponsored**: `cancel_trade` on the first player's (settled) liq-line trade, signed in as `EQXWA7…`: **403** "cancel_trade: this trade is not yours"; the same wallet's own `init_player` with a compute-unit price of 145,000: **400** "compute budget: only a capped unit limit and price". Afterwards no player account for `EQXWA7…` and the trade unchanged (status 3) |
+| Crank war-bell routine (R4-3) on the VPS | read-only: `docker compose … exec crank grep warBells`, `logs --since 30m crank`; live wars by `getProgramAccounts` | **Deployed, idle**: `acted += await warBells(now)` is in the running crank's keeper loop (container up since 10:00:53 UTC); devnet has no live war (1 declared, 4 settled), so it had nothing to mark and logged nothing. Crank log: 3 "block height exceeded" price pushes and 1 "keeper: fetch failed" in 30 minutes, no war errors ([note](chain/evidence/crank-warbell-dec10-r4-hosted.txt)) |
+
+Hydra (MagicBlock scheduler) failed runs after each game went home: 7, 9, 8 and 8 for the trades (32), 3 for the clash,
+each within 4 s ([trails](chain/evidence/hosted-relay-dec10-r4-trails.txt)).
+
 ## December 10: round-3 contracts fixes
 
 Run on a Mac on the round-3 commits (program `b0660eb`), on a **fresh local MagicBlock stack** (base Agave with the

@@ -1,0 +1,9 @@
+## round 4 (Dec 10), R4-4 on the hosted relay (VPS at 2fb312d): a second signed-in throwaway wallet tries to have a sponsor-only step on the first player's trade sponsored, then sends its own transaction with a compute-unit price of 145,000 (scripts/e2e-relay-guard-hosted.ts). The victim is the liq-line trade of the hosted run (e2e-game-trades-dec10-r4-hosted.log), already settled.
+2026-12-10T10:13:07.361Z relay https://clashy-relay.201-18-198-162.sslip.io · commit 2fb312d43d1dbe110846a4b58f703866b6b5fc5c · sponsor 6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M
+2026-12-10T10:13:07.390Z throwaway wallet EQXWA7bXXJJAbT4BQ7hiWJiT6GLPsvbyDMuw4SukyvtM signed in (SIWS, domain play.clashy.fun, solana:devnet); 0 SOL, 0 USDC, never funded
+2026-12-10T10:13:07.828Z victim trade 2N3casmSLgLVwyyKHEPTnJPMhTPMPmR6J2wf1P57L5Hj · player HZcHQg4ihsrrYeR9TcTxMnsho1rgL2pBcxjatM6DEaCj · status 3 (settled)
+2026-12-10T10:13:08.152Z cancel_trade on the victim's trade, signed in as the throwaway wallet: POST /relay → 403 "cancel_trade: this trade is not yours"
+2026-12-10T10:13:08.152Z check 1 (sponsor-only step bound to the signed-in wallet): PASS (expected 403 "… is not yours")
+2026-12-10T10:13:08.203Z init_player for the throwaway wallet with compute-unit price 145,000 µlamports/CU: POST /relay → 400 "compute budget: only a capped unit limit and price"
+2026-12-10T10:13:08.203Z check 2 (compute-unit price capped at 1,000): PASS (expected 400 "compute budget: only a capped unit limit and price")
+2026-12-10T10:13:08.570Z throwaway wallet's player account on chain: none (nothing was sponsored) · victim trade status now 3
