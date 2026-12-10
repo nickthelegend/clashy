@@ -4,8 +4,10 @@
 // so leverage can't buy the win: chain/own-challenge.ts). Clashy only scores.
 //
 // Rivals: Clashy Bot (opens its own order on the other side at the same moment), or a friend, async: a link carries
-// the sharer's trade and score (?coin=SOL&vs=l.10.0.0342.0.34&ref=…); the friend trades the same market for their own
-// 60 seconds and the two scores are compared. Either side can send theirs back.
+// the sharer's trade and score (?coin=SOL&vs=l.10.0.0342.0.34&ref=…) and their minute (&at=<unix s>&mv=<move %>); the
+// friend trades the same market for their own 60 seconds and the two scores are compared, with both minutes' market
+// moves shown side by side (Phoenix keeps 1-minute candles only, so the challenger's exact minute can't be replayed).
+// Either side can send theirs back.
 //
 // Practice: your order is a paper position in your Practice book (src/chain/practice.ts), filled level by level against
 // Phoenix's LIVE order book (the asks for a long, the bids for a short) at Phoenix's taker fee, with Phoenix's funding
@@ -36,7 +38,9 @@ import { BarBtn, BotPic, BotTag, PaperBadge } from '@/ui/practice-kit';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { countInviteOpen, myRef, trackClashDone } from '@/data/growth';
 import { practiceLink, shareUrl } from '@/ui/challenge';
-import { challengerName, decodeChallenge, encodeChallenge, fmtScore, liveBoard, sideNums, winnerOf, type OwnChallenge } from '@/chain/own-challenge';
+import {
+  challengerName, decodeChallenge, encodeChallenge, encodeMinute, fmtMinute, fmtScore, liveBoard, minuteMove, roundTripPct, sideNums, winnerOf, type OwnChallenge,
+} from '@/chain/own-challenge';
 
 const COINS = ['SOL', 'BTC', 'ETH'] as const;
 type Coin = (typeof COINS)[number];
@@ -55,10 +59,14 @@ const px = (n: number) => fmtUsd(n);
 /** One side's order: the paper position (yours is in your Practice book; the bot's lives only on this screen). */
 type Leg = { pos: Position; qty: number };
 /** Against Clashy Bot `bot` is its order; against a friend `rival` is the trade their link carried. */
-type Round = { coin: Coin; marketId: string; takerPct: number; startedAt: number; endsAt: number; you: Leg; bot?: Leg; rival?: OwnChallenge };
+type Round = { coin: Coin; marketId: string; takerPct: number; startedAt: number; endsAt: number; you: Leg; bot?: Leg; rival?: OwnChallenge;
+  /** The book's mid when the round opened, for the minute's market move. */
+  startMid?: number };
 /** One side's P&L at the bell, line by line. `ros` (net ÷ size) is the score; `roi` (net ÷ margin) is shown. */
 type Score = { exit: number; move: number; fees: number; funding: number; net: number; roi: number; ros: number; liquidated: boolean };
-type Done = { round: Round; you: Score; bot?: Score; winner: 'you' | 'rival' | 'tie' };
+type Done = { round: Round; you: Score; bot?: Score; winner: 'you' | 'rival' | 'tie';
+  /** The market's move over this round's minute, mid to mid, in percent (sent with a challenge as "their minute"). */
+  move?: number };
 
 // the round in play survives leaving and coming back to this screen (your order also stays in Practice)
 let current: Round | null = null;
@@ -127,6 +135,9 @@ function OrderCard({ who, pic, leg, exit, s, live }: { who: string; pic: ReactNo
   );
 }
 
+/** "+0.042%" for a minute's market move. */
+const moveTxt = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(3)}%`;
+
 /** A friend's trade from their link: played earlier on the same market, scored the same way. */
 function RivalCard({ c }: { c: OwnChallenge }) {
   const long = c.side === 'long';
@@ -146,7 +157,7 @@ function RivalCard({ c }: { c: OwnChallenge }) {
         </View>
       </Row>
       {line('Market', `${c.coin}-PERP`)}
-      {line('Played', 'own 60 s')}
+      {line('Their minute', c.mv !== undefined ? `${c.coin} ${moveTxt(c.mv)}` : 'own 60 s', c.mv === undefined ? undefined : c.mv >= 0 ? C.up : C.down)}
       {line('On margin', pctS(c.roi), c.roi >= 0 ? C.up : C.down)}
       {line('Score', fmtScore(c.ros), c.ros >= 0 ? C.up : C.down, true)}
     </View>
@@ -163,8 +174,8 @@ export default function OwnTradeClash() {
   const me: Profile | undefined = w.signer && profiles.status === 'ready' ? profiles.data.get(w.signer.publicKey.toBase58()) : undefined;
 
   // a friend's link: their trade to beat, on their market (?coin=…&vs=…&ref=…); ?coin= alone just picks the market
-  const params = useLocalSearchParams<{ coin?: string; vs?: string; ref?: string }>();
-  const linked = useMemo(() => decodeChallenge(params.coin, params.vs, params.ref), [params.coin, params.vs, params.ref]);
+  const params = useLocalSearchParams<{ coin?: string; vs?: string; ref?: string; at?: string; mv?: string }>();
+  const linked = useMemo(() => decodeChallenge(params.coin, params.vs, params.ref, params.at, params.mv), [params.coin, params.vs, params.ref, params.at, params.mv]);
   const [vs, setVs] = useState<OwnChallenge | null>(current ? current.rival ?? null : linked);
   const [round, setRound] = useState<Round | null>(current);
   const [done, setDone] = useState<Done | null>(current ? null : linked ? null : lastDone);
@@ -239,7 +250,7 @@ export default function OwnTradeClash() {
         openFee: Math.round(((margin * botLev * m.takerPct) / 100) * 100) / 100, borrowPctHr: botSide === 'long' ? funding : -funding,
       };
       const r: Round = {
-        coin, marketId: m.id, takerPct: m.takerPct, startedAt: t, endsAt: t + ROUND_SECS * 1000, you: { pos: p, qty: notional(p) / p.entry },
+        coin, marketId: m.id, takerPct: m.takerPct, startedAt: t, endsAt: t + ROUND_SECS * 1000, you: { pos: p, qty: notional(p) / p.entry }, startMid: mid(book),
         ...(vs ? { rival: vs } : { bot: { pos: botPos, qty: notional(botPos) / botPos.entry } }),
       };
       current = r; lastDone = null;
@@ -271,7 +282,8 @@ export default function OwnTradeClash() {
         const you = score(round.you, liqYou ? markPx : yx, t, liqYou, c.pnl);
         const bot = rb ? score(rb, liqBot ? markPx : bx, t, liqBot) : undefined;
         const theirs = bot ? bot.ros : round.rival!.ros;
-        const d: Done = { round, you, bot, winner: winnerOf(you.ros, theirs) };
+        const endMid = book ? mid(book) : undefined;
+        const d: Done = { round, you, bot, winner: winnerOf(you.ros, theirs), move: round.startMid && endMid ? minuteMove(round.startMid, endMid) : undefined };
         current = null; lastDone = d;
         setRound(null); setDone(d); trackClashDone();
         Haptics.notificationAsync(d.winner === 'you' ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
@@ -297,7 +309,9 @@ export default function OwnTradeClash() {
     const rivalName = d.round.rival ? challengerName(d.round.rival.from) : BOT;
     if (challenge) {
       const text = `Perps clash on Clashy: I went ${pos.side} ${pos.lev}× on ${d.round.coin}-PERP and scored ${fmtScore(d.you.ros)} on size in 60 s. Open your own order on the same market and beat it. Free practice ⚔️`;
-      const how = await shareUrl(practiceLink(ref, { slug: `pvp-${d.round.coin}`, q: { vs: encodeChallenge({ side: pos.side, lev: pos.lev, ros: d.you.ros, roi: d.you.roi }) } }), text);
+      // the link also carries this round's minute (when, and the market's move), shown next to the friend's own minute
+      const q = { vs: encodeChallenge({ side: pos.side, lev: pos.lev, ros: d.you.ros, roi: d.you.roi }), ...(d.move !== undefined ? encodeMinute(d.round.startedAt, d.move) : {}) };
+      const how = await shareUrl(practiceLink(ref, { slug: `pvp-${d.round.coin}`, q }), text);
       setShareNote(how === 'copied' ? 'Link copied · your friend trades the same market and tries to beat your score' : how === 'shared' ? 'Sent · your friend trades the same market and tries to beat your score' : undefined);
       return;
     }
@@ -385,13 +399,28 @@ export default function OwnTradeClash() {
             </Row>
             <View style={{ backgroundColor: '#0E0E13', borderRadius: 18, padding: 12, marginTop: 10, gap: 4 }}>
               <Txt v="small" color={C.ink} style={{ lineHeight: 18, ...FONT.semi }}>How it’s scored: net P&L ÷ position size. Two traders on the same side of the same move score the same at 2× or 50×, so leverage can’t buy the win; it only changes how much each makes or loses.</Txt>
-              <Txt v="small" style={{ lineHeight: 18 }}>Price move = size ÷ entry × (exit − entry), short the other way. Fees = Phoenix taker {done.round.takerPct.toFixed(3)}% on the way in and out. A liquidation scores the whole margin lost.</Txt>
+              <Txt v="small" style={{ lineHeight: 18 }}>Price move = size ÷ entry × (exit − entry), short the other way. A liquidation scores the whole margin lost.</Txt>
+              <Txt v="small" color={C.ink} style={{ lineHeight: 18 }}>Fees: Phoenix taker {done.round.takerPct.toFixed(3)}% in + {done.round.takerPct.toFixed(3)}% out = {roundTripPct(done.round.takerPct).toFixed(3)}% of size round trip, so a trade on a flat minute scores −{roundTripPct(done.round.takerPct).toFixed(3)}%. In a quiet minute both sides can end down; the smaller loss for its size still wins.</Txt>
+              {done.round.rival ? (
+                <View style={{ backgroundColor: '#15151B', borderRadius: 12, padding: 10, gap: 2, marginVertical: 2 }}>
+                  <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+                    <Txt v="small" lines={1} style={{ flexShrink: 1 }}>Your minute{` · ${fmtMinute(Math.floor(done.round.startedAt / 1000))}`}</Txt>
+                    <Txt v="small" color={done.move === undefined ? C.muted : done.move >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'], ...FONT.semi }}>{done.move === undefined ? '…' : `${done.round.coin} ${moveTxt(done.move)}`}</Txt>
+                  </Row>
+                  <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+                    <Txt v="small" lines={1} style={{ flexShrink: 1 }}>Their minute{done.round.rival.at ? ` · ${fmtMinute(done.round.rival.at)}` : ''}</Txt>
+                    <Txt v="small" color={done.round.rival.mv === undefined ? C.muted : done.round.rival.mv >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'], ...FONT.semi }}>{done.round.rival.mv === undefined ? 'not in this link' : `${done.round.coin} ${moveTxt(done.round.rival.mv)}`}</Txt>
+                  </Row>
+                </View>
+              ) : done.move !== undefined ? (
+                <Txt v="small" style={{ lineHeight: 18 }}>This minute {done.round.coin} moved {moveTxt(done.move)} on Phoenix (mid to mid).</Txt>
+              ) : null}
               <Txt v="small" style={{ lineHeight: 18 }}>{done.round.rival
-                ? `${challengerName(done.round.rival.from)} traded the same market in their own 60 seconds, so the price paths differ: it’s an async challenge, like two golfers on the same course. Nothing passed between you.`
+                ? `Not the same minute: ${challengerName(done.round.rival.from)} traded this market in their own 60 seconds, so the price paths differ. Phoenix keeps only 1-minute candles, so their exact minute can't be replayed; compare the two moves above. Nothing passed between you.`
                 : 'Nothing passed between you and the bot: your net went to your practice balance.'} Fills simulated on Phoenix’s live book; no order was sent.</Txt>
             </View>
             <View style={{ gap: 10, marginTop: 16 }}>
-              <View style={{ flexDirection: 'row' }}><BarBtn title={done.round.rival ? 'Play Clashy Bot' : 'Trade again'} bg={C.ink} fg="#000" onPress={() => { lastDone = null; setVs(null); setDone(null); setShareNote(undefined); if (params.vs) router.setParams({ vs: undefined }); }} h={56} /></View>
+              <View style={{ flexDirection: 'row' }}><BarBtn title={done.round.rival ? 'Play Clashy Bot' : 'Trade again'} bg={C.ink} fg="#000" onPress={() => { lastDone = null; setVs(null); setDone(null); setShareNote(undefined); if (params.vs) router.setParams({ vs: undefined, at: undefined, mv: undefined }); }} h={56} /></View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <BarBtn title="Share result" bg={C.s2} fg={C.ink} onPress={() => share(done, false)} h={50} />
                 <BarBtn title={done.round.rival ? 'Send yours back' : 'Challenge a friend'} bg={C.s2} fg={C.ink} onPress={() => share(done, true)} h={50} />
@@ -409,7 +438,10 @@ export default function OwnTradeClash() {
                   <Txt v="label" color="#FF9ACB" style={{ flex: 1 }} lines={1}>{challengerName(vs.from)} challenged you</Txt>
                 </Row>
                 <Txt v="body" color={C.ink} style={{ lineHeight: 21 }}>Their trade: {vs.side === 'long' ? 'Long' : 'Short'} {vs.lev}× on {vs.coin}-PERP, score <Txt v="body" color={vs.ros >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{fmtScore(vs.ros)}</Txt> on size. Open your own order on the same market and beat it in 60 s.</Txt>
-                <Pressable onPress={() => { setVs(null); router.setParams({ vs: undefined }); }} accessibilityRole="button" hitSlop={6}>
+                {vs.mv !== undefined && vs.at ? (
+                  <Txt v="small" style={{ lineHeight: 18 }}>Their minute: {vs.coin} <Txt v="small" color={vs.mv >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{moveTxt(vs.mv)}</Txt> ({fmtMinute(vs.at)}). You get your own minute, not a replay of theirs.</Txt>
+                ) : <Txt v="small" style={{ lineHeight: 18 }}>You trade your own minute, not a replay of theirs.</Txt>}
+                <Pressable onPress={() => { setVs(null); router.setParams({ vs: undefined, at: undefined, mv: undefined }); }} accessibilityRole="button" hitSlop={6}>
                   <Txt v="small" color={C.muted}>Play Clashy Bot instead ›</Txt>
                 </Pressable>
               </View>

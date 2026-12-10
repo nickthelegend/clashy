@@ -66,3 +66,21 @@ test('the live board leads with the side the bell would pick, never the bigger r
   }
   assert.ok(disagree > 0, 'margin and size really do disagree, so the board must use size');
 });
+
+test('the link carries the challenger’s minute (start + market move); a bad minute is dropped, not the challenge', () => {
+  const vs = O.encodeChallenge({ side: 'long', lev: 10, ros: -0.138, roi: -1.38 });
+  const m = O.encodeMinute(1_796_907_065_400, O.minuteMove(60, 60.02472));
+  assert.deepEqual(m, { at: '1796907065', mv: '0.0412' });
+  const c = O.decodeChallenge('SOL', vs, 'nick', m.at, m.mv)!;
+  assert.equal(c.at, 1_796_907_065);
+  assert.equal(c.mv, 0.0412);
+  assert.equal(O.fmtMinute(c.at!), '12:51:05–12:52:05 UTC');
+  for (const [at, mv] of [['17969070', '0.04'], ['1796907065', '25'], ['1796907065', 'x'], ['1500000000', '0.01'], [null, '0.01']] as const) {
+    const d = O.decodeChallenge('SOL', vs, 'nick', at, mv)!;
+    assert.ok(d, 'still a challenge');
+    assert.equal(d.at, undefined, `${at} ${mv}`);
+    assert.equal(d.mv, undefined);
+  }
+  // Phoenix taker 0.035% each way: a flat minute scores −0.07% of size
+  assert.ok(Math.abs(O.roundTripPct(0.035) - 0.07) < 1e-12);
+});

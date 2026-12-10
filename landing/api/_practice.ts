@@ -5,14 +5,15 @@
 //   bot-<COIN>-<won|lost|tie>        a practice clash against Clashy Bot (+ -cashout: the player cashed out early)
 //   own-<COIN>-<won|lost|tie>        a perps clash, practice (each side's own simulated Phoenix order)
 //   pvp-<COIN>                       a perps clash challenge: ?vs= the sharer's trade and score (side.lev.score.roi,
-//                                    app/src/chain/own-challenge.ts); the friend trades the same market and tries to beat it
+//                                    app/src/chain/own-challenge.ts), ?at= + ?mv= their minute (start, market move %);
+//                                    the friend trades the same market and tries to beat it
 //   game-<game id>-<won|lost|tie>    one of the practice games (?n= the game's name)
 // ?x= the sharer's return in percent (shown as sent, clamped to a plain number); ?mv= the price move in percent;
 // ?ref= the sharer's referral code.
 export type Practice =
   | { kind: 'challenge' }
   | { kind: 'bot' | 'own'; coin: string; result: Result; pct: string | null; cashout?: boolean; move?: string | null }
-  | { kind: 'pvp'; coin: string; vs: string; side: 'long' | 'short'; lev: number; score: string }
+  | { kind: 'pvp'; coin: string; vs: string; side: 'long' | 'short'; lev: number; score: string; at: string | null; mv: string | null }
   | { kind: 'game'; game: string; name: string; result: Result; pct: string | null };
 type Result = 'won' | 'lost' | 'tie';
 
@@ -30,7 +31,10 @@ export function parsePractice(slug: string, q: URLSearchParams): Practice | null
   const t = /^([ls])\.(\d{1,2})\.(-?\d{1,3}(?:\.\d{1,4})?)\.(-?\d{1,4}(?:\.\d{1,2})?)$/.exec(q.get('vs') ?? '');
   if (v && t && Number(t[2]) >= 1 && Number(t[2]) <= 50) {
     const sc = Number(t[3]);
-    return { kind: 'pvp', coin: v[1], vs: t[0], side: t[1] === 'l' ? 'long' : 'short', lev: Number(t[2]), score: `${sc >= 0 ? '+' : '−'}${Math.abs(sc).toFixed(Math.abs(sc) < 1 ? 3 : 2)}%` };
+    // the challenger's minute rides along to the app as sent (the app checks it again); anything malformed is dropped
+    const at = q.get('at'), mv = q.get('mv');
+    const minute = at && mv && /^\d{10}$/.test(at) && /^-?\d{1,2}(\.\d{1,4})?$/.test(mv);
+    return { kind: 'pvp', coin: v[1], vs: t[0], side: t[1] === 'l' ? 'long' : 'short', lev: Number(t[2]), score: `${sc >= 0 ? '+' : '−'}${Math.abs(sc).toFixed(Math.abs(sc) < 1 ? 3 : 2)}%`, at: minute ? at : null, mv: minute ? mv : null };
   }
   const g = /^game-([a-z0-9-]{1,48})-([a-z]+)$/.exec(slug);
   if (g && RESULT.test(g[2])) {
@@ -46,7 +50,10 @@ export function practiceTarget(p: Practice | null, app: string, ref: string | nu
   // the friend lands on the same coin (and, for a challenge, the trade to beat)
   const q = new URLSearchParams();
   if (p && (p.kind === 'bot' || p.kind === 'own' || p.kind === 'pvp')) q.set('coin', p.coin);
-  if (p?.kind === 'pvp') q.set('vs', p.vs);
+  if (p?.kind === 'pvp') {
+    q.set('vs', p.vs);
+    if (p.at && p.mv) { q.set('at', p.at); q.set('mv', p.mv); }
+  }
   if (ref && REF.test(ref)) q.set('ref', ref);
   const s = q.toString();
   return `${app}${path}${s ? `?${s}` : ''}`;

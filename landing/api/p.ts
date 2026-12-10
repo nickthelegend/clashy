@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   if (p && mv && (p.kind === 'bot' || p.kind === 'own')) q.set('mv', mv);
   const img = `${url.origin}/api/p-card?${q}`;
   const sq = new URLSearchParams();
-  for (const k of ['x', 'mv', 'n', 'vs']) { const v = url.searchParams.get(k); if (p && v) sq.set(k, v); }
+  for (const k of ['x', 'mv', 'n', 'vs', 'at']) { const v = url.searchParams.get(k); if (p && v) sq.set(k, v); }
   if (ref && REF.test(ref)) sq.set('ref', ref);
   const self = `${url.origin}/p/${encodeURIComponent(p ? slug : 'challenge')}${sq.toString() ? `?${sq}` : ''}`;
   const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
