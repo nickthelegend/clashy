@@ -31,11 +31,20 @@ These need your accounts or your keys, so no agent did them. Details are in the
    Exact steps with UptimeRobot (free): sign up at uptimerobot.com, then **+ New monitor** three times: type HTTP(s),
    the URL above, interval 5 minutes, alert contact your email (add the mobile app for push). For the relay, set
    **Advanced → HTTP status** so 503 counts as down (the default already does). Until then the outside checks are the
-   Live checks workflow (`scripts/hosted-health.mjs` and the devnet live check) on every push and on demand; its 6-hour
-   schedule is configured but GitHub had not fired a scheduled run on either mirror as of Dec 10 08:40 UTC. GitHub
-   emails a failed scheduled run to the account that last changed its cron line.
+   Live checks workflow (`scripts/hosted-health.mjs` and the devnet live check) on every push and on demand. Its 6-hour
+   schedule had not fired on either mirror by Dec 10 10:45 UTC (slots 00:17 and 06:17 passed); on Dec 10 the cron moved
+   to `41 */6 * * *` and the workflow was disabled and re-enabled on both mirrors to re-register it. GitHub emails a
+   failed scheduled run to the account that last changed its cron line.
+   **If it still hasn't fired by the next day** (`gh api 'repos/KristenAB/clashy/actions/runs?event=schedule' --jq
+   .total_count` is 0), drive it from outside instead: at github.com → Settings → Developer settings → Fine-grained
+   tokens, make a token for `KristenAB/clashy` only with **Actions: Read and write**, then at cron-job.org (free
+   account) add a job every 6 hours: `POST https://api.github.com/repos/KristenAB/clashy/actions/workflows/live.yml/dispatches`,
+   headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, body `{"ref":"main"}`. A run then
+   shows event `workflow_dispatch` in the Actions tab.
 3. **Back up the keys and the data** (runbook section 9): an encrypted offline copy of the VPS keys and
-   env files (`/opt/hk/clashy/keys` and `/opt/hk/clashy/env`), the Mac's `chain/.keys/` and the Android release keystore, plus the nightly volume snapshot cron. Losing
+   env files (`/opt/hk/clashy/keys` and `/opt/hk/clashy/env`), the Mac's `chain/.keys/` and the Android release keystore (the file
+   `/Volumes/Extreme SSD/Projects/clockin/.keys/clashy-signing.properties` and the keystore its `storeFile` names; it
+   stays where it is, only the encrypted copy goes offline), plus the nightly volume snapshot cron. Losing
    the crank key stops stock prices for 2+ days (the admin timelock); losing the keystore means the APK can never be
    updated.
 4. **DNS names for the VPS services (before the next APK, 2.2.1).** The 2.2.0 APK (versionCode 3) shipped on the
@@ -58,7 +67,7 @@ These need your accounts or your keys, so no agent did them. Details are in the
 
 ## Product judge round 3 (Dec 10, 2026): what only you can do
 
-The product fixes are local commits (nothing pushed or deployed). These need you:
+The product fixes were pushed to both mirrors and deployed (play.clashy.fun and clashy.fun) on Dec 10. These need you:
 
 1. **Deploy the landing and the web app.** Guest share links and game results now point at `clashy.fun/p/<slug>`, which
    unfurls a practice card (`landing/api/p.ts`, `p-card.ts`). Until the landing is deployed those links 404, and the

@@ -17,7 +17,7 @@ the submission and the "18+ / real money" decisions are Nick's.
 | Icon | `store/icon-512.png` (512 × 512, opaque, from `assets/images/icon.png`) |
 | Banner | `store/banner-1200x600.png` (1200 × 600, composed from the landing page's clay art and the wordmark) |
 | Screenshots | `store/screens/`: 7 screens at 1080 × 2400 from the current web build at phone size (Dec 10). See "Screenshots" below |
-| APK | Release-signed, `fun.clashy.app` 2.1.0 (versionCode 2), arm64-v8a. Signer SHA-256 `daff0f2ca86827da6c1c2177f55d42e581226f8c9b4a5bc12d33bfef9cb60226`. Build: `bash scripts/build-android.sh devnet` |
+| APK | Release-signed, `fun.clashy.app` <!-- n:apk-version -->2.2.0<!-- /n --> (versionCode <!-- n:apk-version-code -->3<!-- /n -->), arm64-v8a, sha256 `<!-- n:apk-sha256 -->6cfe3e71<!-- /n -->…` (GitHub release `<!-- n:apk-tag -->android-v2.2.0<!-- /n -->`). Signer SHA-256 `daff0f2ca86827da6c1c2177f55d42e581226f8c9b4a5bc12d33bfef9cb60226`. Build: `bash scripts/build-android.sh devnet` |
 | Network | **Solana devnet beta, test USDC (no value).** Mainnet is not deployed |
 
 ## Long description
@@ -48,10 +48,12 @@ never holds your keys. You hold USDC only: Clashy's relay pays every network fee
 **This version is a devnet beta.** Stakes are test USDC with no value, and nothing you win or lose is real money. Open
 source (MIT): https://github.com/KristenAB/clashy
 
-## What's new (2.1.0)
+## What's new (<!-- n:apk-version -->2.2.0<!-- /n -->)
 
-Sign in with your phone's wallet (Mobile Wallet Adapter: Seed Vault, Phantom, Solflare) instead of a device key. 165
-games. A release-signed, smaller build with no overlay or storage permissions.
+Perps clash: your own order against Phoenix's live order book (a practice fill) and friend challenges. Cash out a
+live game at fair value minus 10%. An 18+ check before a first stake, and every game's board frozen at the bell. Built
+for the devnet program upgraded on Dec 10, 2026 (squad wars stake only members who enlist and vote by ticket). Sign in
+with your phone's wallet (Mobile Wallet Adapter: Seed Vault, Phantom, Solflare); practice needs no sign-in.
 
 ## Testing notes for reviewers
 
@@ -82,7 +84,9 @@ shipping UI, so they are not used.
 
 - The legal pages are drafts (`app/src/data/legal.ts` says a lawyer reviews them, and the contact is a placeholder).
   The privacy page should also mention the landing page's waitlist email.
-- Done Dec 9-10: the release APK is the `v2.1.0-devnet` GitHub release and `clashy.fun/download` links it. Phones with
-  the Nov 27 debug-signed build must uninstall it first: Android refuses an update signed with a different key. The
-  next build needs versionCode 3 (two different binaries already carry versionCode 2).
+- Done Dec 10: the release APK is the `<!-- n:apk-tag -->android-v2.2.0<!-- /n -->` GitHub release (versionCode <!-- n:apk-version-code -->3<!-- /n -->, sha256
+  `<!-- n:apk-sha256 -->6cfe3e71<!-- /n -->…`) and `clashy.fun/download` links it; it updates 2.1.0 in place (same key). Phones with the Nov 27
+  debug-signed build must uninstall it first: Android refuses an update signed with a different key. The next build
+  takes a higher versionCode, and `scripts/build-android.sh` stamps its commit into the manifest. Not yet run on a
+  physical phone against devnet.
 - Decide the age gate and geofence before any real-money build.

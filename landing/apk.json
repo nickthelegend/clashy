@@ -1,5 +1,10 @@
 {
   "url": "https://github.com/nickthelegend/clashy/releases/download/android-v2.2.0/clashy-2.2.0-devnet.apk",
   "size": "117 MB",
-  "version": "2.2.0 devnet beta"
+  "version": "2.2.0 devnet beta",
+  "versionName": "2.2.0",
+  "versionCode": 3,
+  "sha256": "6cfe3e71084cf7e1e697dd8ce0bad90dfe4d76e3a4ac81954cab34b3fe98ca80",
+  "bytes": 116733592,
+  "tag": "android-v2.2.0"
 }

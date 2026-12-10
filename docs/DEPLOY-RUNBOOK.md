@@ -112,8 +112,8 @@ toolchain, the numbers and the local rehearsal (section 6).
 cd chain
 anchor build                                   # IDL + types; the IDL must equal app/src/chain/idl.json
 cmp <(node -p 'JSON.stringify(require("./target/idl/clashy.json"))') <(node -p 'JSON.stringify(require("../app/src/chain/idl.json"))')
-bash scripts/build-v3.sh                       # target/deploy-v3/clashy.so, e_flags 3; b6cc171: 1,706,256 bytes
-solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,813,920 since the round-3 upgrade (Dec 10, slot 531,454,631)
+bash scripts/build-v3.sh                       # target/deploy-v3/clashy.so, e_flags 3 (5a4d50f: 1,832,632 bytes)
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: <!-- n:devnet-data-length -->1,832,632<!-- /n --> since the round-4 upgrade (slot <!-- n:devnet-slot -->531,498,255<!-- /n -->)
 export PATH="/Volumes/Extreme SSD/dev-cache/agave-4.5.0-rc.1/solana-release/bin:$PATH"   # Solana CLI 4.5.0-rc.1
 solana program deploy target/deploy-v3/clashy.so --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS \
   --upgrade-authority .keys/devnet-deployer.json --keypair .keys/devnet-deployer.json -u devnet
@@ -196,12 +196,17 @@ Commit the two IDL copies in the same change as the deploy. The landing also nee
 
 ```bash
 bash scripts/build-android.sh devnet       # release-signed; prints the signer, sha256 and size
-# bump app.json's android.versionCode first (2 today) so the release replaces the installed one
+# bump app.json's android.versionCode first (the released APK has the one in landing/apk.json) so it replaces the
+# installed one; the script refuses uncommitted app/ changes and stamps the commit (meta-data fun.clashy.commit)
 gh release create <tag> app/android/app/build/outputs/apk/release/app-release.apk#clashy-devnet.apk \
   -R <the repo named in landing/apk.json> --title "Clashy devnet <version>" --notes "<what changed>"
 ```
 
-Then point `landing/apk.json` (`url`, `size`, `version`) at the new release asset and redeploy the landing (section 5).
+Then point `landing/apk.json` (`url`, `size`, `version`, and `versionName`, `versionCode`, `sha256`, `bytes`, `tag`,
+which `scripts/doc-numbers.mjs` checks the store kit and README against) at the new release asset and redeploy the
+landing (section 5). After a program upgrade, update `chain/deployed/devnet.json` (slot, data length, executable hash,
+tag) the same way. The release keystore is not in the repo: `CLASHY_SIGNING_PROPERTIES` (default
+`/Volumes/Extreme SSD/Projects/clockin/.keys/clashy-signing.properties`) names it; it is on the backup list in section 9.
 `clashy.fun/download` reads only that file.
 
 ## 7. Checks after a deploy

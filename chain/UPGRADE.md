@@ -6,7 +6,7 @@ build (docs/AUDIT.md, "Dec 9 round 2"). The program, the hosted crank and relay,
 printed. Measured on Dec 9 2026## Round 4 upgrade (Dec 10, program `5a4d50f`)
 
 The round-4 build (docs/AUDIT.md, "Dec 10 round 4") goes on devnet the same way (sections 0–2: `build-v3.sh`, Agave 4.5
-CLI). **Done on Dec 10:** upgraded at slot 531,498,255 (09:30 UTC, [tx](https://explorer.solana.com/tx/5P9hRKoS4XCHtEv38GzVR4fzJ1dFqajxB1iMtE5YNcY6WndTwtxt4wBURJD4b85UPU8vrgt5sBppp4BkzmR2o6Rd?cluster=devnet)), program data now 1,832,632 bytes, no buffer left over, the deployer paid 0.0574 SOL net (the larger program data's rent, 0.0482 SOL, plus fees); `verify-build.sh` reports MATCH (executable hash `2190dfc1…`) and the live check 22/22 PASS. Tag `v2.3.0-devnet` (annotated, on `5a4d50f`) is the security.txt `source_release`; it must be pushed with the commits.
+CLI). **Done on Dec 10:** upgraded at slot <!-- n:devnet-slot -->531,498,255<!-- /n --> (09:30 UTC, [tx](https://explorer.solana.com/tx/5P9hRKoS4XCHtEv38GzVR4fzJ1dFqajxB1iMtE5YNcY6WndTwtxt4wBURJD4b85UPU8vrgt5sBppp4BkzmR2o6Rd?cluster=devnet)), program data now <!-- n:devnet-data-length -->1,832,632<!-- /n --> bytes, no buffer left over, the deployer paid 0.0574 SOL net (the larger program data's rent, 0.0482 SOL, plus fees); `verify-build.sh` reports MATCH (executable hash `<!-- n:devnet-exec-sha256 -->2190dfc1<!-- /n -->…`) and the live check 22/22 PASS. Tag `v2.3.0-devnet` (annotated, on `5a4d50f`) is the security.txt `source_release`; it must be pushed with the commits.
 
 **Before the upgrade:** devnet had no live war and no open squad position; the one declared war (`2hhvFW…`, the e2e war
 `h7afdg`, notice until Dec 11 07:04:30 UTC, 2+2 tickets) runs on unchanged (no layout change: its roster closes at the
@@ -117,7 +117,7 @@ cd chain
 anchor build                                    # IDL + types (and the v0 .so the local stack has always run)
 cmp target/idl/clashy.json ../app/src/chain/idl.json && cmp target/types/clashy.ts ../app/src/chain/idl-types.ts
 bash scripts/build-v3.sh                        # the devnet artifact: target/deploy-v3/clashy.so, checks e_flags = 3
-solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,832,632 since the round-4 upgrade (Dec 10)
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: <!-- n:devnet-data-length -->1,832,632<!-- /n --> since the round-4 upgrade (Dec 10; chain/deployed/devnet.json)
 ```
 
 On `b6cc171`'s program source: **1,706,256 bytes**, `e_flags` 3, sha256
