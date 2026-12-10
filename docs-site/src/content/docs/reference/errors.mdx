@@ -1,6 +1,6 @@
 ---
 title: "Error codes"
-description: "All 118 custom errors of the Clashy program, with their hex codes as wallets and explorers show them."
+description: "All 126 custom errors of the Clashy program, with their hex codes as wallets and explorers show them."
 sidebar:
   order: 4
 ---
@@ -131,3 +131,11 @@ A failed transaction shows `custom program error: 0x…`. Find the hex code belo
 | 6115 | `0x17e3` | `NoQuorum` | A war trade needs yes votes from over half of the tickets enlisted on this squad's side |
 | 6116 | `0x17e4` | `WarTradeOnly` | While the squad is at war only its war trades (voted by tickets) can open positions |
 | 6117 | `0x17e5` | `WarBell` | A war position is closed only at the war's end, by the crank, at a price published right after it |
+| 6118 | `0x17e6` | `WarLastCall` | War trades stop before the war's last minute (a quarter of a short war), so every entry is priced before the bell |
+| 6119 | `0x17e7` | `WarPositionCap` | A squad may hold at most 10 war positions |
+| 6120 | `0x17e8` | `WarExposureCap` | That would take the side's war positions past one full-size trade at the top leverage |
+| 6121 | `0x17e9` | `WarOppositeSide` | A side can't hold a long and a short on the same coin in one war |
+| 6122 | `0x17ea` | `WarPositionsList` | Pass every open war position of the squad (and nothing else) after the ticket and the pool |
+| 6123 | `0x17eb` | `NeedTwoVoters` | With two or more members enlisted on a side, a war trade needs yes votes from at least two of them |
+| 6124 | `0x17ec` | `NoEntryPending` | This war position has no entry price to wait for, or its entry window has passed |
+| 6125 | `0x17ed` | `NotMigratable` | Only an old-layout record can be migrated |

@@ -81,6 +81,7 @@ Discriminator `[219, 119, 0, 254, 4, 113, 209, 53]`
 | `pnl` | `i64` |  |
 | `open` | `bool` |  |
 | `bump` | `u8` |  |
+| `rent_payer` | `pubkey` | Round 5 (R3-9): paid the position's rent; gets it back when it is closed (close_clan_position). |
 
 ## Config
 
@@ -367,6 +368,7 @@ Discriminator `[26, 94, 189, 187, 116, 136, 53, 33]`
 | `deadline` | `i64` |  |
 | `status` | `u8` |  |
 | `bump` | `u8` |  |
+| `rent_payer` | `pubkey` | Round 5 (R3-9): paid the proposal's rent; gets it back when it is closed (close_proposal). Records made before round 5 are 32 bytes shorter until migrate_record adds this field. |
 
 ## Registry
 
@@ -466,6 +468,7 @@ Discriminator `[96, 91, 104, 57, 145, 35, 172, 155]`
 | `yes` | `bool` |  |
 | `weight` | `u64` |  |
 | `bump` | `u8` |  |
+| `rent_payer` | `pubkey` | Round 5 (R3-9): paid the vote's rent; gets it back when it is closed (close_vote). |
 
 ## VoteLock
 
@@ -557,5 +560,7 @@ Discriminator `[70, 66, 37, 151, 109, 209, 10, 109]`
 | `TradeSettled` | `trade`, `player`, `payout`, `fee`, `to_house` |
 | `WarClaimed` | `war`, `wallet`, `side`, `amount` |
 | `WarEnlisted` | `war`, `wallet`, `side`, `amount` |
+| `WarMarked` | `war`, `position`, `bell`, `price`, `published` |
 | `WarSettled` | `war`, `winner`, `return_bps`, `payout` |
+| `WarTradeOpened` | `war`, `clan`, `position`, `opened_at` |
 | `WarVoided` | `war`, `coin`, `feed_updated_at` |

@@ -1,6 +1,6 @@
 ---
 title: "Instructions"
-description: "All 115 instructions of the Clashy program, generated from its IDL."
+description: "All 121 instructions of the Clashy program, generated from its IDL."
 sidebar:
   order: 2
 ---
@@ -31,12 +31,15 @@ Each entry lists its doc comment, arguments and accounts (✍ = signer, ✎ = wr
 | [`check_trade`](#check_trade) | MagicBlock rollup | 0 |
 | [`claim_captain`](#claim_captain) | · | 0 |
 | [`claim_war`](#claim_war) | · | 0 |
+| [`close_clan_position`](#close_clan_position) | · | 0 |
 | [`close_duel`](#close_duel) | · | 0 |
 | [`close_pick`](#close_pick) | Solana | 0 |
 | [`close_position`](#close_position) | · | 0 |
+| [`close_proposal`](#close_proposal) | · | 0 |
 | [`close_squad_term`](#close_squad_term) | · | 0 |
 | [`close_tournament`](#close_tournament) | · | 0 |
 | [`close_trade`](#close_trade) | Solana | 0 |
+| [`close_vote`](#close_vote) | · | 0 |
 | [`close_vote_lock`](#close_vote_lock) | · | 0 |
 | [`close_war`](#close_war) | · | 0 |
 | [`coin_roll_callback`](#coin_roll_callback) | · | 1 |
@@ -70,6 +73,9 @@ Each entry lists its doc comment, arguments and accounts (✍ = signer, ✎ = wr
 | [`like`](#like) | · | 1 |
 | [`lock_pick`](#lock_pick) | MagicBlock TEE rollup | 2 |
 | [`lock_pick_session`](#lock_pick_session) | MagicBlock TEE rollup | 2 |
+| [`mark_war_bell`](#mark_war_bell) | · | 0 |
+| [`mark_war_entries`](#mark_war_entries) | · | 0 |
+| [`migrate_record`](#migrate_record) | · | 0 |
 | [`open_board`](#open_board) | · | 1 |
 | [`open_channel`](#open_channel) | · | 1 |
 | [`open_duel`](#open_duel) | · | 6 |
@@ -349,7 +355,7 @@ Rollup, the backup crank only (round 3: knockouts happen at the scheduled ticks'
 
 ## claim_captain
 
-A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad). Round 2 (N-1): the claim is recorded, and the new captain can't declare or accept a war until their tenure has run, so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw. Round 4 (R4-1): never while the squad is in a war (the judge's PoC-E bought the captaincy mid-war). A captain has no say over war trades anyway; the freeze keeps the squad's leadership what its members saw when they enlisted.
+A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad). Round 2 (N-1): the claim is recorded, and the new captain can't declare or accept a war until their tenure has run, so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw. Round 4 (R4-1): never while the squad is in a war (the judge's PoC-E bought the captaincy mid-war). A captain has no say over war trades anyway; the freeze keeps the squad's leadership what its members saw when they enlisted. Round 5 (R5-4): frozen from the declaration, not only from the acceptance: the judge's PoC-G bought the emptied chest (members' shares had gone into tickets) for 1 USDC during the notice, took the captaincy and cancelled the war.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -377,6 +383,15 @@ Round 3 (R3-1): pays out one ticket. While the war is only declared, its owner t
 | `treasury` | ✎ |  |
 | `pool_rent_payer` | ✎ |  |
 | `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
+
+## close_clan_position
+
+Round 5 (R3-9): anyone closes a squad position closed (or marked at a war's bell) TRADE_KEEP_SECS ago; its rent goes back to whoever paid it. Its address can't be opened again (its proposal is executed for good).
+
+| Account | Flags | Address |
+|---|---|---|
+| `position` | ✎ |  |
+| `rent_payer` | ✎ |  |
 
 ## close_duel
 
@@ -410,6 +425,15 @@ Captain closes a clan position at the oracle price; the P&L feeds the clan's sco
 | `price` | · |  |
 | `war` |  optional |  |
 
+## close_proposal
+
+Round 5 (R3-9): anyone closes a proposal that is over (executed or rejected) TRADE_KEEP_SECS after its deadline; its rent goes back to whoever paid it. Its number is never reused (proposal ids only grow).
+
+| Account | Flags | Address |
+|---|---|---|
+| `proposal` | ✎ |  |
+| `rent_payer` | ✎ |  |
+
 ## close_squad_term
 
 Round 3 (R3-9): anyone closes a squad's captaincy record once it can no longer matter: the captain's tenure, the longest war notice and the accept window have all run since they took the role (a squad with no record counts as served). A later change of captain makes a new one.
@@ -436,6 +460,16 @@ Solana, anyone (the crank sweeps them): closes a settled or cancelled trade TRAD
 | Account | Flags | Address |
 |---|---|---|
 | `trade` | ✎ | PDA ["gtrade", trade.player, trade.nonce] |
+| `rent_payer` | ✎ |  |
+
+## close_vote
+
+Round 5 (R3-9): anyone closes a vote once its proposal is over (executed or rejected) or closed; the rent goes back to whoever paid it. Never while the proposal is open, so nobody can vote twice.
+
+| Account | Flags | Address |
+|---|---|---|
+| `vote` | ✎ |  |
+| `proposal` | · |  |
 | `rent_payer` | ✎ |  |
 
 ## close_vote_lock
@@ -743,7 +777,7 @@ Round 3 (R3-1): a member of either squad puts `shares` of their own chest shares
 
 ## execute_proposal
 
-Captain executes a passed proposal at the oracle price: opens a scored clan position. Passed = more yes than no, and either the window closed or yes holds over half of all shares.  Round 4 (R4-1/R4-2): while the squad is in a live war only its war trades open positions. A war trade is executed by any member enlisted on the squad's side (not the captain as such), before its deadline, and only once yes votes hold over half of all the tickets on that side. Pass your ticket and the war's pool ([WAR_POOL_SEED, war]) after the listed accounts.
+Captain executes a passed proposal at the oracle price: opens a scored clan position. Passed = more yes than no, and either the window closed or yes holds over half of all shares.  Round 4 (R4-1/R4-2): while the squad is in a live war only its war trades open positions. A war trade is executed by any member enlisted on the squad's side (not the captain as such), before its deadline, and only once yes votes hold over half of all the tickets on that side. Pass your ticket and the war's pool ([WAR_POOL_SEED, war]) after the listed accounts. Round 5 (R5-1/R5-2/R5-3): then pass every open position of the squad (it has `positions_open` of them, all opened in this war) and, when two or more members are enlisted on the side, two of the proposal's yes votes from two different members. A war trade opens with no entry price: the crank sets it from a base price published after this execution (mark_war_entries), so nobody enters at a price they have already seen. No war trade in the war's last call (`war_trades_close`), at most WAR_MAX_POSITIONS a side, one direction per coin, and at most one full-size trade at the top leverage in total.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -945,6 +979,40 @@ TEE rollup: lock_pick signed by the player's MagicBlock session key instead of t
 | `permission_program` | · | `ACLseoPoyC3cBqoUtkbjZ4aDrkurZW86v19pXz2XQnp1` |
 | `ephemeral_vault` | ✎ | `MagicVau1t999999999999999999999999999999999` |
 | `magic_program` | · | `Magic11111111111111111111111111111111111111` |
+
+## mark_war_bell
+
+Round 5 (R5-3): the crank marks a slice of a war's open positions at the bell (close_position for many at once): each at a base price published within WAR_BELL_PRICE_SECS after the end, within VOID_GRACE_SECS of it (`war_bell_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed]; a position already marked is skipped, so the crank sends slices until none is open and a retry is harmless. Round 4's crank put every position in one transaction, which stopped fitting at about 19 positions, and the side that was behind could then let the war void (PoC-T). A position whose entry was never priced closes flat.
+
+| Account | Flags | Address |
+|---|---|---|
+| `crank` | ✍ |  |
+| `config` | · | PDA ["config"] |
+| `war` | · | PDA ["war", war.clan_a, war.clan_b, war.nonce] |
+| `clan_a` | ✎ |  |
+| `clan_b` | ✎ |  |
+
+## mark_war_entries
+
+Round 5 (R5-1): the crank prices the entry of war trades still waiting for one, from each coin's base feed: a price published at least ENTRY_DELAY_SECS and at most WAR_ENTRY_PRICE_SECS after the trade's execution, before the war's end (`war_entry_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed] after the listed accounts. A position already priced or closed is skipped, so a retry is harmless. One the crank never prices closes flat at the bell.
+
+| Account | Flags | Address |
+|---|---|---|
+| `crank` | ✍ |  |
+| `config` | · | PDA ["config"] |
+| `war` | · | PDA ["war", war.clan_a, war.clan_b, war.nonce] |
+
+## migrate_record
+
+Round 5 (R3-9): the admin grows a squad record made before round 5 (a Proposal, Vote or ClanPosition without `rent_payer`) to the current layout, naming who paid its rent (the relay's sponsor paid for every record on devnet). The admin pays the extra rent. Records left unmigrated keep working nowhere (the program can't read them) and stay on chain; docs/AUDIT.md lists how many there were.
+
+| Account | Flags | Address |
+|---|---|---|
+| `authority` | ✍✎ |  |
+| `config` | · | PDA ["config"] |
+| `record` | ✎ |  |
+| `rent_payer` | · |  |
+| `system_program` | · | `11111111111111111111111111111111` |
 
 ## open_board
 
@@ -1645,7 +1713,7 @@ Admin, step 1 of 2: names the next admin (for example a Squads multisig vault). 
 
 ## transfer_captain
 
-The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new captain's tenure starts now (round 2, N-1): no war for them until it has run. Round 4 (R4-1): never during a war.
+The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new captain's tenure starts now (round 2, N-1): no war for them until it has run. Round 4 (R4-1): never during a war. Round 5 (R5-4): nor while the squad's own declaration is pending (clan.war is set from declare_war on).
 
 | Account | Flags | Address |
 |---|---|---|

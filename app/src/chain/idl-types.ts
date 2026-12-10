@@ -1673,7 +1673,9 @@ export type Clashy = {
         "Round 2 (N-1): the claim is recorded, and the new captain can't declare or accept a war until their tenure has run,",
         "so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw.",
         "Round 4 (R4-1): never while the squad is in a war (the judge's PoC-E bought the captaincy mid-war). A captain has",
-        "no say over war trades anyway; the freeze keeps the squad's leadership what its members saw when they enlisted."
+        "no say over war trades anyway; the freeze keeps the squad's leadership what its members saw when they enlisted.",
+        "Round 5 (R5-4): frozen from the declaration, not only from the acceptance: the judge's PoC-G bought the emptied",
+        "chest (members' shares had gone into tickets) for 1 USDC during the notice, took the captaincy and cancelled the war."
       ],
       "discriminator": [
         126,
@@ -1927,6 +1929,34 @@ export type Clashy = {
       "args": []
     },
     {
+      "name": "closeClanPosition",
+      "docs": [
+        "Round 5 (R3-9): anyone closes a squad position closed (or marked at a war's bell) TRADE_KEEP_SECS ago; its rent goes",
+        "back to whoever paid it. Its address can't be opened again (its proposal is executed for good)."
+      ],
+      "discriminator": [
+        224,
+        145,
+        76,
+        238,
+        240,
+        110,
+        58,
+        171
+      ],
+      "accounts": [
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "closeDuel",
       "docs": [
         "Closes a settled or cancelled duel once it has been kept DUEL_KEEP_SECS, returning its rent to whoever paid it",
@@ -2103,6 +2133,34 @@ export type Clashy = {
       "args": []
     },
     {
+      "name": "closeProposal",
+      "docs": [
+        "Round 5 (R3-9): anyone closes a proposal that is over (executed or rejected) TRADE_KEEP_SECS after its deadline;",
+        "its rent goes back to whoever paid it. Its number is never reused (proposal ids only grow)."
+      ],
+      "discriminator": [
+        213,
+        178,
+        139,
+        19,
+        50,
+        191,
+        82,
+        245
+      ],
+      "accounts": [
+        {
+          "name": "proposal",
+          "writable": true
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "closeSquadTerm",
       "docs": [
         "Round 3 (R3-9): anyone closes a squad's captaincy record once it can no longer matter: the captain's tenure, the",
@@ -2263,6 +2321,37 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeVote",
+      "docs": [
+        "Round 5 (R3-9): anyone closes a vote once its proposal is over (executed or rejected) or closed; the rent goes back",
+        "to whoever paid it. Never while the proposal is open, so nobody can vote twice."
+      ],
+      "discriminator": [
+        137,
+        152,
+        87,
+        249,
+        170,
+        239,
+        133,
+        59
+      ],
+      "accounts": [
+        {
+          "name": "vote",
+          "writable": true
+        },
+        {
+          "name": "proposal"
         },
         {
           "name": "rentPayer",
@@ -5612,7 +5701,13 @@ export type Clashy = {
         "Round 4 (R4-1/R4-2): while the squad is in a live war only its war trades open positions. A war trade is executed",
         "by any member enlisted on the squad's side (not the captain as such), before its deadline, and only once yes votes",
         "hold over half of all the tickets on that side. Pass your ticket and the war's pool ([WAR_POOL_SEED, war]) after",
-        "the listed accounts."
+        "the listed accounts.",
+        "Round 5 (R5-1/R5-2/R5-3): then pass every open position of the squad (it has `positions_open` of them, all opened",
+        "in this war) and, when two or more members are enlisted on the side, two of the proposal's yes votes from two",
+        "different members. A war trade opens with no entry price: the crank sets it from a base price published after",
+        "this execution (mark_war_entries), so nobody enters at a price they have already seen. No war trade in the war's",
+        "last call (`war_trades_close`), at most WAR_MAX_POSITIONS a side, one direction per coin, and at most one",
+        "full-size trade at the top leverage in total."
       ],
       "discriminator": [
         186,
@@ -7021,6 +7116,224 @@ export type Clashy = {
           "type": "u16"
         }
       ]
+    },
+    {
+      "name": "markWarBell",
+      "docs": [
+        "Round 5 (R5-3): the crank marks a slice of a war's open positions at the bell (close_position for many at once): each",
+        "at a base price published within WAR_BELL_PRICE_SECS after the end, within VOID_GRACE_SECS of it (`war_bell_ok`).",
+        "Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed]; a position already marked is skipped, so the crank",
+        "sends slices until none is open and a retry is harmless. Round 4's crank put every position in one transaction,",
+        "which stopped fitting at about 19 positions, and the side that was behind could then let the war void (PoC-T).",
+        "A position whose entry was never priced closes flat."
+      ],
+      "discriminator": [
+        50,
+        238,
+        73,
+        6,
+        205,
+        110,
+        148,
+        81
+      ],
+      "accounts": [
+        {
+          "name": "crank",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "war",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "clanA",
+          "writable": true
+        },
+        {
+          "name": "clanB",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "markWarEntries",
+      "docs": [
+        "Round 5 (R5-1): the crank prices the entry of war trades still waiting for one, from each coin's base feed: a price",
+        "published at least ENTRY_DELAY_SECS and at most WAR_ENTRY_PRICE_SECS after the trade's execution, before the war's",
+        "end (`war_entry_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed] after the listed accounts.",
+        "A position already priced or closed is skipped, so a retry is harmless. One the crank never prices closes flat at",
+        "the bell."
+      ],
+      "discriminator": [
+        115,
+        163,
+        183,
+        241,
+        89,
+        65,
+        251,
+        229
+      ],
+      "accounts": [
+        {
+          "name": "crank",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "war",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "migrateRecord",
+      "docs": [
+        "Round 5 (R3-9): the admin grows a squad record made before round 5 (a Proposal, Vote or ClanPosition without",
+        "`rent_payer`) to the current layout, naming who paid its rent (the relay's sponsor paid for every record on devnet).",
+        "The admin pays the extra rent. Records left unmigrated keep working nowhere (the program can't read them) and stay",
+        "on chain; docs/AUDIT.md lists how many there were."
+      ],
+      "discriminator": [
+        11,
+        152,
+        11,
+        75,
+        10,
+        158,
+        213,
+        126
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "record",
+          "writable": true
+        },
+        {
+          "name": "rentPayer"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
     },
     {
       "name": "openBoard",
@@ -12343,7 +12656,8 @@ export type Clashy = {
       "name": "transferCaptain",
       "docs": [
         "The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new",
-        "captain's tenure starts now (round 2, N-1): no war for them until it has run. Round 4 (R4-1): never during a war."
+        "captain's tenure starts now (round 2, N-1): no war for them until it has run. Round 4 (R4-1): never during a war.",
+        "Round 5 (R5-4): nor while the squad's own declaration is pending (clan.war is set from declare_war on)."
       ],
       "discriminator": [
         129,
@@ -13806,6 +14120,19 @@ export type Clashy = {
       ]
     },
     {
+      "name": "warMarked",
+      "discriminator": [
+        161,
+        102,
+        92,
+        37,
+        228,
+        245,
+        120,
+        144
+      ]
+    },
+    {
       "name": "warSettled",
       "discriminator": [
         104,
@@ -13816,6 +14143,19 @@ export type Clashy = {
         13,
         71,
         206
+      ]
+    },
+    {
+      "name": "warTradeOpened",
+      "discriminator": [
+        97,
+        189,
+        245,
+        196,
+        5,
+        218,
+        182,
+        190
       ]
     },
     {
@@ -14422,6 +14762,46 @@ export type Clashy = {
       "code": 6117,
       "name": "warBell",
       "msg": "A war position is closed only at the war's end, by the crank, at a price published right after it"
+    },
+    {
+      "code": 6118,
+      "name": "warLastCall",
+      "msg": "War trades stop before the war's last minute (a quarter of a short war), so every entry is priced before the bell"
+    },
+    {
+      "code": 6119,
+      "name": "warPositionCap",
+      "msg": "A squad may hold at most 10 war positions"
+    },
+    {
+      "code": 6120,
+      "name": "warExposureCap",
+      "msg": "That would take the side's war positions past one full-size trade at the top leverage"
+    },
+    {
+      "code": 6121,
+      "name": "warOppositeSide",
+      "msg": "A side can't hold a long and a short on the same coin in one war"
+    },
+    {
+      "code": 6122,
+      "name": "warPositionsList",
+      "msg": "Pass every open war position of the squad (and nothing else) after the ticket and the pool"
+    },
+    {
+      "code": 6123,
+      "name": "needTwoVoters",
+      "msg": "With two or more members enlisted on a side, a war trade needs yes votes from at least two of them"
+    },
+    {
+      "code": 6124,
+      "name": "noEntryPending",
+      "msg": "This war position has no entry price to wait for, or its entry window has passed"
+    },
+    {
+      "code": 6125,
+      "name": "notMigratable",
+      "msg": "Only an old-layout record can be migrated"
     }
   ],
   "types": [
@@ -14880,6 +15260,13 @@ export type Clashy = {
           {
             "name": "bump",
             "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "docs": [
+              "Round 5 (R3-9): paid the position's rent; gets it back when it is closed (close_clan_position)."
+            ],
+            "type": "pubkey"
           }
         ]
       }
@@ -16066,6 +16453,14 @@ export type Clashy = {
           {
             "name": "bump",
             "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "docs": [
+              "Round 5 (R3-9): paid the proposal's rent; gets it back when it is closed (close_proposal). Records made before",
+              "round 5 are 32 bytes shorter until migrate_record adds this field."
+            ],
+            "type": "pubkey"
           }
         ]
       }
@@ -16523,6 +16918,13 @@ export type Clashy = {
           {
             "name": "bump",
             "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "docs": [
+              "Round 5 (R3-9): paid the vote's rent; gets it back when it is closed (close_vote)."
+            ],
+            "type": "pubkey"
           }
         ]
       }
@@ -16705,6 +17107,37 @@ export type Clashy = {
       }
     },
     {
+      "name": "warMarked",
+      "docs": [
+        "Round 5 (R5-1/R5-3): the crank priced a war position: its entry (`bell` false) or its mark at the bell (`bell` true)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "bell",
+            "type": "bool"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "published",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
       "name": "warPool",
       "docs": [
         "A war's money (seeds [WAR_POOL_SEED, war], audit R3-1): only what members of each squad chose to enlist is at stake,",
@@ -16866,6 +17299,33 @@ export type Clashy = {
           {
             "name": "rentPayer",
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "warTradeOpened",
+      "docs": [
+        "Round 5 (R5-1): a war trade was executed; the crank prices its entry from a base price published after `opened_at`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "clan",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "openedAt",
+            "type": "i64"
           }
         ]
       }
