@@ -13,6 +13,8 @@ export type PaperClash = {
   ko?: 'you' | 'bot';
   /** Practice money won (+) or lost (−); the stake itself is returned on top when positive or tie. */
   pnl?: number;
+  /** The player cashed out before the bell (cashOut below): settled early at the price then, at half the result. */
+  cashedOut?: boolean;
 };
 
 /* ---------- Clashy Bot ---------- */
@@ -48,5 +50,18 @@ export function settle(c: Pick<PaperClash, 'entry' | 'lev' | 'call' | 'botCall' 
   const pnl = Math.round(gain * 100) / 100;
   return { pnl, result: pnl > 0 ? 'won' : pnl < 0 ? 'lost' : 'tie' };
 }
+/** The one decision inside a round: cash out early. Allowed from CASH_OUT_FROM s after the start until CASH_OUT_UNTIL s
+ *  before the bell. It settles now, at the live price, for half of whatever the round would pay right now: half a lead
+ *  (the cut for leaving early), or half a deficit (the price of the insurance). A flat price is a dead heat. */
+export const CASH_OUT_SHARE = 0.5;
+export const CASH_OUT_FROM = 10;
+export const CASH_OUT_UNTIL = 10;
+export function cashOut(c: Pick<PaperClash, 'entry' | 'lev' | 'call' | 'botCall' | 'stake'>, price: number): { pnl: number; result: 'won' | 'lost' | 'tie' } {
+  const pnl = Math.round(settle(c, price).pnl * CASH_OUT_SHARE * 100) / 100;
+  return { pnl, result: pnl > 0 ? 'won' : pnl < 0 ? 'lost' : 'tie' };
+}
+/** Whether cashing out is open at this moment of the round. */
+export const canCashOut = (c: Pick<PaperClash, 'startedAt' | 'endsAt'>, now: number) =>
+  now >= c.startedAt + CASH_OUT_FROM * 1000 && now <= c.endsAt - CASH_OUT_UNTIL * 1000;
 /** The price at which a perps side is knocked out. */
 export const koPrice = (entry: number, call: Call, lev: number) => (call === 'up' ? entry * (1 - 1 / lev) : entry * (1 + 1 / lev));

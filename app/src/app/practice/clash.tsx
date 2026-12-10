@@ -10,7 +10,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BOT_NAME, CLASH_SECS, PRACTICE_COINS, PRACTICE_LEVERAGE, PRACTICE_STAKES, botCall, feedFresh, knockout, koPrice, sideReturns, useFeedPrice,
+  BOT_NAME, CASH_OUT_FROM, CASH_OUT_UNTIL, CLASH_SECS, PRACTICE_COINS, PRACTICE_LEVERAGE, PRACTICE_STAKES, botCall, canCashOut, cashOut, feedFresh, knockout, koPrice, sideReturns, useFeedPrice,
   type Call, type PaperClash, type PracticeCoin,
 } from '@/chain/paper-clash';
 import { usePractice } from '@/chain/practice';
@@ -127,6 +127,15 @@ export default function PracticeClash() {
     if (f.at * 1000 >= live.endsAt) end(f.price);
   }, [feed.last, live?.id, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** The round's one decision: cash out now, at the live price, for half of what the round would pay right now. */
+  const cashOutNow = () => {
+    const f = feed.last;
+    if (!live || settling.current === live.id || !f || !feedFresh(f) || !canCashOut(live, Date.now())) return;
+    settling.current = live.id;
+    pr.finishClash(live.id, f.price, undefined, true).then((c) => { setResult(c); trackClashDone(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); })
+      .catch((e) => { settling.current = null; setErr(errText(e)); });
+  };
+
   const start = async (call: Call) => {
     setErr(undefined); setResult(null);
     const f = feed.last;
@@ -198,6 +207,21 @@ export default function PracticeClash() {
                 <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>{live.botWhy}</Txt>
               </View>
             </View>
+            {(() => {
+              // the one decision: from 10 s in until 10 s before the bell, take half of where it stands now
+              const open = price !== null && feed.fresh && canCashOut(live, now);
+              const quote = price !== null ? cashOut(live, price).pnl : 0;
+              const el = (now - live.startedAt) / 1000;
+              return (
+                <View style={{ marginTop: 12 }}>
+                  <View style={{ flexDirection: 'row' }}>
+                    <BarBtn title={open ? `Cash out now · ${signed(quote)}` : el < CASH_OUT_FROM ? `Cash out opens in ${Math.ceil(CASH_OUT_FROM - el)} s` : 'Cash out closed · ride it to the bell'}
+                      bg={open ? (quote >= 0 ? '#FFC94A' : C.s2) : '#15151B'} fg={open && quote >= 0 ? '#1A1206' : C.ink} onPress={cashOutNow} disabled={!open} h={52} />
+                  </View>
+                  <Txt v="small" style={{ textAlign: 'center', marginTop: 6, lineHeight: 17 }}>Cash out early: half of where you stand now, win or lose · closes {CASH_OUT_UNTIL} s before the bell</Txt>
+                </View>
+              );
+            })()}
             <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>{usd2(live.stake)} in play · {live.lev > 1 ? `perps ${live.lev}x` : 'classic'}</Txt>
             {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg="Feed quiet · ends on the next price" /> : null}
             {err ? <ErrorLine msg={err} /> : null}
@@ -209,14 +233,15 @@ export default function PracticeClash() {
               <Text style={{ ...FONT.bold, fontSize: 42, color: result.result === 'won' ? '#04120A' : '#fff' }}>{result.result === 'won' ? '✓' : result.result === 'lost' ? '✕' : '='}</Text>
             </Animated.View>
             <Txt v="title" style={{ marginTop: 16, fontSize: 28 }}>
-              {result.result === 'won' ? (result.ko === 'bot' ? 'Knocked the bot out' : 'You beat the bot') : result.result === 'lost' ? (result.ko === 'you' ? 'Knocked out' : 'The bot won this one') : result.result === 'abandoned' ? 'Clash abandoned' : 'Dead heat'}
+              {result.cashedOut ? (result.result === 'won' ? 'Cashed out ahead' : result.result === 'lost' ? 'Cashed out behind' : 'Cashed out level')
+                : result.result === 'won' ? (result.ko === 'bot' ? 'Knocked the bot out' : 'You beat the bot') : result.result === 'lost' ? (result.ko === 'you' ? 'Knocked out' : 'The bot won this one') : result.result === 'abandoned' ? 'Clash abandoned' : 'Dead heat'}
             </Txt>
             <Txt v="hero" color={(result.pnl ?? 0) > 0 ? C.up : (result.pnl ?? 0) < 0 ? C.down : C.ink} style={{ fontSize: 50, fontVariant: ['tabular-nums'] }}>{signed(result.pnl ?? 0)}</Txt>
             <Txt v="small" style={{ textAlign: 'center', lineHeight: 19, marginTop: 4 }}>
               {result.result === 'abandoned' ? 'Closed through the bell · stake back'
                 : `${coinName(result.coin)} ${fmtUsd(result.entry)} → ${fmtUsd(result.exit ?? result.entry)} (${(((result.exit ?? result.entry) / result.entry - 1) * 100).toFixed(3)}%) · you ${result.call === 'up' ? '▲' : '▼'} bot ${result.botCall === 'up' ? '▲' : '▼'}${result.lev > 1 ? ` · ${result.lev}x` : ''}`}
             </Txt>
-            <Txt v="small" style={{ marginTop: 6 }}>Practice money</Txt>
+            <Txt v="small" style={{ marginTop: 6 }}>{result.cashedOut ? `Cashed out before the bell · half the result · practice money` : 'Practice money'}</Txt>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 24 }}>
               <View style={{ flexDirection: 'row' }}><BarBtn title="Rematch" bg={C.ink} fg="#000" onPress={() => { setShareNote(undefined); setResult(null); }} h={56} /></View>
               <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -311,7 +336,7 @@ export default function PracticeClash() {
                 <Row key={c.id} style={{ gap: 12, minHeight: 58, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: '#18181E' }}>
                   <CoinToken sym={c.coin} size={32} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Txt v="label" lines={1}>{c.result === 'won' ? 'Won' : c.result === 'lost' ? 'Lost' : c.result === 'abandoned' ? 'Abandoned' : 'Dead heat'}{c.ko ? ' · knockout' : ''}</Txt>
+                    <Txt v="label" lines={1}>{c.result === 'won' ? 'Won' : c.result === 'lost' ? 'Lost' : c.result === 'abandoned' ? 'Abandoned' : 'Dead heat'}{c.ko ? ' · knockout' : ''}{c.cashedOut ? ' · cashed out' : ''}</Txt>
                     <Txt v="small" lines={1}>{c.coin} · {c.lev > 1 ? `${c.lev}x` : 'classic'} · you {c.call === 'up' ? '▲' : '▼'} bot {c.botCall === 'up' ? '▲' : '▼'}</Txt>
                   </View>
                   <Txt v="label" color={(c.pnl ?? 0) > 0 ? C.up : (c.pnl ?? 0) < 0 ? C.down : C.muted} style={{ fontVariant: ['tabular-nums'] }}>{signed(c.pnl ?? 0)}</Txt>

@@ -12,7 +12,7 @@ import { STOCKS } from './stocks';
 import {
   VENUES, isBookVenue, loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, readBook, type BookVenue, type Venue, type VenueMarket,
 } from './venues';
-import { settle, type PaperClash } from './clash-rules';
+import { cashOut, settle, type PaperClash } from './clash-rules';
 import { useWallet } from './walletCore';
 
 // Jupiter's public market data, read through the Clashy relay's shared cache (chain/scripts/sponsor.ts /jup/…) so every
@@ -579,15 +579,16 @@ export function usePractice() {
     }).then((b) => b.liveClash!);
   }, [k]);
 
-  /** The bell (or a knockout): settle at this live price; the stake comes back with what it won, or less what it lost. */
-  const finishClash = useCallback((id: string, exit: number, ko?: 'you' | 'bot') => {
+  /** The bell (or a knockout): settle at this live price; the stake comes back with what it won, or less what it lost.
+   *  `early`: the player cashed out before the bell, for half the result at this price (clash-rules.ts cashOut). */
+  const finishClash = useCallback((id: string, exit: number, ko?: 'you' | 'bot', early?: boolean) => {
     if (!k) return Promise.reject(new Error('Still loading your paper balance'));
     let done: PaperClash | undefined;
     return mutate(k, (b) => {
       const c = b.liveClash;
       if (!c || c.id !== id) { done = b.clashes?.find((x) => x.id === id); return b; }
-      const r = settle(c, exit);
-      done = { ...c, exit, endedAt: Date.now(), ...r, ko };
+      const r = early ? cashOut(c, exit) : settle(c, exit);
+      done = { ...c, exit, endedAt: Date.now(), ...r, ko, ...(early ? { cashedOut: true } : {}) };
       return { ...b, balance: round2(b.balance + c.stake + r.pnl), liveClash: null, clashes: [done, ...(b.clashes ?? [])].slice(0, 100) };
     }).then(() => done!);
   }, [k]);
