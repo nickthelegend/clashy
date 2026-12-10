@@ -216,9 +216,6 @@ pub const TRADE_KEEP_SECS: i64 = 86_400;
 /// R3-1: a war's pool and each member's ticket. Wars stake only what members enlist.
 pub const WAR_POOL_SEED: &[u8] = b"wpool";
 pub const WAR_TICKET_SEED: &[u8] = b"wticket";
-/// R3-4: a live war whose open position's base feed hasn't been updated for this long can be voided by anyone (every
-/// ticket refunded), so a paused or dead crank never freezes a war.
-pub const WAR_STALE_SECS: i64 = 30 * 60;
 /// R3-2 / R3-5: a game is scored at its bell only with a price published within this many seconds after the bell, read by
 /// the scheduled tick within BELL_WINDOW_SECS. Whoever triggers the tick can't wait for a better later price.
 pub const BELL_PRICE_SECS: i64 = 2;
@@ -232,3 +229,11 @@ pub const ENTRY_WINDOW_SECS: i64 = 5;
 pub const BAND_SEED: &[u8] = b"band";
 pub const DEFAULT_BAND_BPS_PER_SEC: u64 = 25;
 pub const DEFAULT_BAND_CAP_BPS: u64 = 300;
+
+// ------------------------------------------------------------------ round 4 (Dec 10 contracts judge)
+/// R4-3: a war position still open at the war's end is marked by the crank at a base price published within this many
+/// seconds after the end (the crank pushes base feeds every ~5 s and pushes at once at a war's end), and only within
+/// VOID_GRACE_SECS of the end. A position nobody could mark in that time voids the war: every ticket is refunded.
+pub const WAR_BELL_PRICE_SECS: i64 = 10;
+/// R4-8: a Royale round stops taking calls this long before its bell, so a call never sees the price that scores it.
+pub const ROYALE_CALL_CUTOFF_SECS: i64 = 2;

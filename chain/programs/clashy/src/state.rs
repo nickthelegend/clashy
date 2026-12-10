@@ -182,9 +182,13 @@ pub struct Member {
 }
 
 pub mod proposal_status {
+    /// Open, voted by chest shares (the squad's normal governance).
     pub const OPEN: u8 = 0;
     pub const EXECUTED: u8 = 1;
     pub const REJECTED: u8 = 2;
+    /// Round 4 (R4-1/R4-2): an open war trade, proposed during a live war and voted by war-ticket weight on the squad's
+    /// side. Its deadline is at most the war's end, so it can never be voted or executed outside that war.
+    pub const WAR_OPEN: u8 = 3;
 }
 
 #[account]

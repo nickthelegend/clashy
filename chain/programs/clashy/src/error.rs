@@ -232,4 +232,15 @@ pub enum ClashyError {
     BadBand,
     #[msg("Only the crank (the backup scorer) can do this")]
     NotCrank,
+    // ---- Dec 10 round-4 fixes (appended)
+    #[msg("The captaincy can't change while the squad is in a war")]
+    CaptaincyFrozen,
+    #[msg("War trades are proposed, voted and executed only by members enlisted on this squad's side of the war")]
+    NoTicket,
+    #[msg("A war trade needs yes votes from over half of the tickets enlisted on this squad's side")]
+    NoQuorum,
+    #[msg("While the squad is at war only its war trades (voted by tickets) can open positions")]
+    WarTradeOnly,
+    #[msg("A war position is closed only at the war's end, by the crank, at a price published right after it")]
+    WarBell,
 }
