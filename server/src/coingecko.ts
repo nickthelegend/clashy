@@ -99,7 +99,14 @@ async function get<T>(api: 'rest' | 'onchain', path: string, ttl: (t: PlanConfig
       const hint = response.status !== 401 && response.status !== 403 ? '' : config.plan === 'public' ? ' The keyless public API refused it; set COINGECKO_API_KEY.' : ` Check the server's ${config.plan === 'pro' ? 'Pro' : 'Demo'} key.`;
       throw new HttpError(502, `${label} returned HTTP ${response.status}.${hint}`);
     }
-    const value: T = await response.json().catch(() => { throw new HttpError(502, `${label} returned unreadable data.`); });
+    let value: T;
+    try { value = await response.json(); } catch (e) {
+      // a body cut off by the timeout, or an HTML page in place of JSON: keep the last good answer like a rate limit does
+      const last = kept();
+      if (last !== undefined) return last;
+      const slow = (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
+      throw new HttpError(502, slow ? `${label} took longer than 10 s to answer. Retry in a moment.` : `${label} returned unreadable data.`);
+    }
     for (const [k, entry] of cache) if (Date.now() - entry.until >= KEEP_MS) cache.delete(k);
     cache.set(url, { until: Date.now() + ttl(config.ttl), value });
     return value;
