@@ -87,6 +87,10 @@ const docs = () => ['README.md', 'TESTING.md', 'chain/UPGRADE.md', 'app/store/LI
 const parse = (s) => Number(s.replace(/[,\s]/g, ''));
 
 const mode = process.argv[2] ?? '--check';
+// --only a,b: check or write just these keys (check-live-commits.mjs --write rewrites only the live-commit markers, so
+// another session's uncommitted files never leak into a doc number)
+const onlyArg = process.argv.indexOf('--only');
+const ONLY = onlyArg > 0 ? new Set(process.argv[onlyArg + 1].split(',')) : null;
 const F = await facts();
 if (mode === '--print') {
   for (const [k, f] of Object.entries(F)) console.log(`${k.padEnd(18)} ${String((f.format ?? String)(f.value)).padStart(7)}  ${f.from}`);
@@ -103,6 +107,7 @@ for (const doc of docs()) {
     spans++;
     const line = text.slice(0, offset).split('\n').length;
     const f = F[key];
+    if (ONLY && !ONLY.has(key)) return whole;
     if (!f) { problems.push(`${doc}:${line} unknown number "${key}" (known: ${Object.keys(F).join(', ')})`); return whole; }
     const want = (f.format ?? String)(f.value);
     const ok = f.floor ? parse(shown) <= f.value : shown === String(want);

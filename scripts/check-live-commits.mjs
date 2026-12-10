@@ -45,7 +45,7 @@ const known = (sha) => { try { execFileSync('git', ['cat-file', '-e', `${sha}^{c
 const ancestry = rows.every(([, , live]) => known(live)) ? '' : ' (a live commit is not in this clone: fetch first, or it was deployed from another tree)';
 if (write) {
   writeFileSync(FILE, `${JSON.stringify({ ...recorded, vps, play, checkedAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z') }, null, 2)}\n`);
-  execFileSync('node', [join(root, 'scripts/doc-numbers.mjs'), '--write'], { cwd: root, stdio: 'inherit' });
+  execFileSync('node', [join(root, 'scripts/doc-numbers.mjs'), '--write', '--only', 'vps-commit,play-commit'], { cwd: root, stdio: 'inherit' });
   console.log(`recorded in deploy/live.json and the doc markers${ancestry}; commit them`);
   process.exit(0);
 }
