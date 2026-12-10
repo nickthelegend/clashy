@@ -53,6 +53,8 @@ jobs:
         run: npx tsx --test --test-concurrency=1 tests/relay-rent.test.ts
       - name: Geofence on money-opening instructions (G6; no chain)
         run: npx tsx --test --test-concurrency=1 tests/geo-gate.test.ts
+      - name: Relay limits survive a restart (judge 3 round 4, N-M5; no chain)
+        run: npx tsx --test --test-concurrency=1 tests/relay-state.test.ts
 
   local-stack:
     name: Attack and game suites on a local MagicBlock stack

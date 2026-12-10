@@ -155,6 +155,11 @@ describe("the judge's relay PoC, replayed against the running relay", () => {
     assert.ok(h.status === 200 || h.status === 503);
     assert.equal(j.service, 'clashy-relay');
     assert.equal(typeof j.sponsorSol, 'number');
+    // the commit the image was built from (null outside an image), whether X-Forwarded-For is trusted, and where the
+    // day's counters are saved (in memory on the local stack)
+    assert.equal(j.commit, process.env.CLASHY_GIT_SHA || null);
+    assert.equal(j.trustProxy, process.env.CLASHY_TRUST_PROXY === '1');
+    assert.deepEqual(Object.keys(j.limits).sort(), ['file', 'restored', 'savedAt']);
     assert.equal((await fetch(`${url}/health`, { method: 'HEAD' })).status, h.status);
     assert.equal((await fetch(`${url}/info`, { method: 'HEAD' })).status, 200);
   });

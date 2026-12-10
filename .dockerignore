@@ -6,6 +6,7 @@
 **/.DS_Store
 chain/.keys
 chain/.localnet
+chain/.relay
 chain/.forknet
 chain/test-ledger
 chain/target

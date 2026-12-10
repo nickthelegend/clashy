@@ -12,3 +12,4 @@ test-ledger/
 .phoenix-run/
 .venues-sim.log
 .phoenix-fork/
+.relay/

@@ -6,10 +6,14 @@
 //     domain, chain, Issued At within 24 h (10 min clock skew), unexpired, ed25519 signature by the address in it.
 //   - Daily per-wallet caps on every instruction that makes the sponsor pay lasting rent, per-IP caps on relayed
 //     transactions, rent-making instructions and new wallets, a daily SOL budget with a hard stop, and a reserve floor.
+//   - The day's counters (SOL budget start, rent shares, quotas, new-wallet caps, faucet claims) saved to a small JSON
+//     file on a volume and loaded on start (RelayStateFile), so a restart or a crash loop doesn't reset them.
 //   - Ops alerts to the ClashyBot Telegram ops chat (CLASHY_TELEGRAM_TOKEN + CLASHY_TG_OPS_CHAT), or a loud
 //     "Setup required" log line when those are not set.
 import nacl from 'tweetnacl';
 import { PublicKey } from '@solana/web3.js';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 export class Refusal extends Error {
   constructor(message: string, public status = 400) { super(message); }
@@ -101,7 +105,11 @@ export function netOf(ip: string): string {
 }
 
 const day = (now: number) => Math.floor(now / 86_400_000);
+/** Today's part of a counter, as saved by RelayStateFile. */
+export type QuotasSnapshot = { day: number; who: [string, Record<string, number>][]; ip: [string, { rent: number; wallets: string[] }][]; net: [string, string[]][] };
 export class Quotas {
+  /** Called after every change (RelayStateFile saves then). */
+  onChange: () => void = () => {};
   private byWho = new Map<string, { day: number; n: Record<string, number> }>();
   private byIp = new Map<string, { day: number; rent: number; wallets: Set<string>; minute: number; tx: number }>();
   private byNet = new Map<string, { day: number; wallets: Set<string> }>();
@@ -137,6 +145,26 @@ export class Quotas {
     if (this.byNet.size > 50_000) for (const [k, v] of this.byNet) if (v.day !== d) this.byNet.delete(k);
     if (this.byWho.size > 50_000) for (const [k, v] of this.byWho) if (v.day !== d) this.byWho.delete(k);
     if (this.byIp.size > 50_000) for (const [k, v] of this.byIp) if (v.day !== d) this.byIp.delete(k);
+    this.onChange();
+  }
+  /** Today's counts (the per-minute transaction rate is not kept: it is over in a minute anyway). */
+  snapshot(now = Date.now()): QuotasSnapshot {
+    const d = day(now);
+    return {
+      day: d,
+      who: [...this.byWho].filter(([, v]) => v.day === d).map(([k, v]) => [k, v.n]),
+      ip: [...this.byIp].filter(([, v]) => v.day === d).map(([k, v]) => [k, { rent: v.rent, wallets: [...v.wallets] }]),
+      net: [...this.byNet].filter(([, v]) => v.day === d).map(([k, v]) => [k, [...v.wallets]]),
+    };
+  }
+  /** Takes back a snapshot from the same UTC day; one from an earlier day is dropped (the caps reset at midnight UTC). */
+  restore(s: QuotasSnapshot, now = Date.now()) {
+    const d = day(now);
+    if (s.day !== d) return false;
+    for (const [k, n] of s.who) this.byWho.set(k, { day: d, n: { ...n } });
+    for (const [k, v] of s.ip) this.byIp.set(k, { day: d, rent: v.rent, wallets: new Set(v.wallets), minute: 0, tx: 0 });
+    for (const [k, w] of s.net) this.byNet.set(k, { day: d, wallets: new Set(w) });
+    return true;
   }
 }
 
@@ -154,13 +182,14 @@ export function clientIp(socketIp: string | undefined, forwardedFor: string | st
 /** A daily SOL budget for the sponsor with a hard stop, and a reserve it never goes under. Spending is measured as the
  *  sponsor's balance drop since the UTC day began (rent that comes back counts in its favour). */
 export class SolBudget {
+  onChange: () => void = () => {};
   private dayStart: { day: number; lamports: number } | null = null;
   private last = { at: 0, lamports: 0 };
   constructor(private readonly dailyLamports: number, private readonly reserveLamports: number, private readonly balance: () => Promise<number>, private readonly onStop: (why: string) => void) {}
   async check(now = Date.now()) {
     if (now - this.last.at > 15_000) this.last = { at: now, lamports: await this.balance() };
     const d = day(now);
-    if (!this.dayStart || this.dayStart.day !== d) this.dayStart = { day: d, lamports: this.last.lamports };
+    if (!this.dayStart || this.dayStart.day !== d) { this.dayStart = { day: d, lamports: this.last.lamports }; this.onChange(); }
     const spent = this.dayStart.lamports - this.last.lamports;
     if (this.last.lamports < this.reserveLamports) {
       const why = `sponsor balance ${(this.last.lamports / 1e9).toFixed(3)} SOL is under its ${(this.reserveLamports / 1e9).toFixed(3)} SOL reserve`;
@@ -177,6 +206,14 @@ export class SolBudget {
   /** Forget the cached balance (after a send, so the next check sees it). */
   touch() { this.last.at = 0; }
   state() { return { balance: this.last.lamports, spentToday: this.dayStart ? this.dayStart.lamports - this.last.lamports : 0, dailyBudget: this.dailyLamports, reserve: this.reserveLamports }; }
+  /** The sponsor's balance when the UTC day began: what "spent today" is measured from. */
+  snapshot() { return this.dayStart ? { ...this.dayStart } : null; }
+  /** Takes back the day's starting balance after a restart, so the spend so far still counts (same UTC day only). */
+  restore(s: { day: number; lamports: number } | null, now = Date.now()) {
+    if (!s || s.day !== day(now) || !Number.isFinite(s.lamports)) return false;
+    this.dayStart = { day: s.day, lamports: s.lamports };
+    return true;
+  }
 }
 
 // ---------------------------------------------------------------- rent budget split and warm-up (audit N-4, round 2)
@@ -190,7 +227,9 @@ export const needsWarmup = (names: string[]) => names.some((n) => RENT_QUOTA[n] 
 /** The day's rent budget, split so no single source can spend it: one IP at most `ipShareBps` of it and one network
  *  (/24, /64) at most `netShareBps`. Spending is what the sponsor actually paid for each confirmed transaction
  *  (its balance drop in that transaction: fee plus rent), charged after it lands. */
+export type RentSnapshot = { day: number; total: number; ip: [string, number][]; net: [string, number][] };
 export class RentBudget {
+  onChange: () => void = () => {};
   private d = -1;
   private total = 0;
   private byIp = new Map<string, number>();
@@ -219,11 +258,108 @@ export class RentBudget {
     this.byIp.set(ip, (this.byIp.get(ip) ?? 0) + lamports);
     const net = netOf(ip);
     this.byNet.set(net, (this.byNet.get(net) ?? 0) + lamports);
+    this.onChange();
+  }
+  snapshot(now = Date.now()): RentSnapshot {
+    this.roll(now);
+    return { day: this.d, total: this.total, ip: [...this.byIp], net: [...this.byNet] };
+  }
+  /** Takes back the day's spend and each IP's and network's share of it (same UTC day only). */
+  restore(s: RentSnapshot, now = Date.now()) {
+    this.roll(now);
+    if (s.day !== this.d) return false;
+    this.total = s.total;
+    this.byIp = new Map(s.ip);
+    this.byNet = new Map(s.net);
+    return true;
   }
   state(now = Date.now()) {
     this.roll(now);
     return { dailyLamports: this.dailyLamports, spentLamports: this.total, remainingLamports: Math.max(0, this.dailyLamports - this.total), perIpLamports: this.ipCap(), perNetLamports: this.netCap(), sources: this.byIp.size };
   }
+}
+
+/** The test-USDC faucet's limits: one claim per wallet a day, `perIpHour` claims per IP an hour. Each first claim makes
+ *  the sponsor pay a token account's rent, so an open faucet would let a script drain the sponsor (devnet, Nov 22). */
+export class FaucetLimits {
+  onChange: () => void = () => {};
+  private claims = new Map<string, number>();
+  private ips = new Map<string, { t: number; n: number }>();
+  constructor(readonly perIpHour = 5) {}
+  /** Checks then counts one claim. Throws 429 when the wallet already claimed in the last 24 h or the IP is over. */
+  take(owner: string, ip: string, now = Date.now()) {
+    const last = this.claims.get(owner);
+    if (last && now - last < 86_400_000) throw new Refusal('this wallet already got test USDC today', 429);
+    const h = this.ips.get(ip);
+    if (h && now - h.t < 3_600_000 && h.n >= this.perIpHour) throw new Refusal('too many faucet claims from here; try again in an hour', 429);
+    this.ips.set(ip, !h || now - h.t >= 3_600_000 ? { t: now, n: 1 } : { t: h.t, n: h.n + 1 });
+    this.claims.set(owner, now);
+    if (this.claims.size > 100_000) for (const [k, t] of this.claims) if (now - t >= 86_400_000) this.claims.delete(k);
+    if (this.ips.size > 100_000) for (const [k, v] of this.ips) if (now - v.t >= 3_600_000) this.ips.delete(k);
+    this.onChange();
+  }
+  snapshot(now = Date.now()) {
+    return {
+      claims: [...this.claims].filter(([, t]) => now - t < 86_400_000),
+      ips: [...this.ips].filter(([, v]) => now - v.t < 3_600_000),
+    };
+  }
+  /** Takes back the claims of the last 24 h and the IP counts of the last hour (rolling windows, not the UTC day). */
+  restore(s: { claims: [string, number][]; ips: [string, { t: number; n: number }][] }, now = Date.now()) {
+    for (const [k, t] of s.claims) if (now - t < 86_400_000) this.claims.set(k, t);
+    for (const [k, v] of s.ips) if (now - v.t < 3_600_000) this.ips.set(k, { ...v });
+    return true;
+  }
+}
+
+/** The relay's day counters on disk (judge 3 round 4, N-M5): before this they lived only in memory, so a restart, a
+ *  deploy or a crash loop reset the daily SOL hard stop, each IP's rent share and the new-wallet caps. Every change
+ *  schedules a save (at most one a second; written to a temp file and renamed, so a crash never leaves half a file),
+ *  and `load` takes them back on start. Day-scoped counters from an earlier UTC day are dropped, as at midnight. */
+export type RelayParts = { quotas: Quotas; sol: SolBudget; rent: RentBudget; faucet: FaucetLimits };
+export class RelayStateFile {
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  savedAt: string | null = null;
+  restored: string[] = [];
+  constructor(readonly path: string, private readonly parts: RelayParts, private readonly delayMs = 1_000) {
+    for (const p of Object.values(parts)) p.onChange = () => this.schedule();
+  }
+  /** Reads the file if there is one. A file that can't be parsed stops the relay (starting from zero would silently
+   *  lift every cap); delete it on purpose to reset. Returns the parts it took back. */
+  load(now = Date.now()) {
+    if (!existsSync(this.path)) return (this.restored = []);
+    let s: { v?: number; sol?: { day: number; lamports: number } | null; rent?: RentSnapshot; quotas?: QuotasSnapshot; faucet?: Parameters<FaucetLimits['restore']>[0] };
+    try { s = JSON.parse(readFileSync(this.path, 'utf8')); } catch (e) {
+      throw new Error(`Setup required: the relay state file ${this.path} can't be read (${(e as Error).message}); fix it, or delete it to start today's limits from zero`);
+    }
+    if (s.v !== 1) throw new Error(`Setup required: the relay state file ${this.path} has version ${s.v}, this relay reads version 1`);
+    const out: string[] = [];
+    if (s.sol && this.parts.sol.restore(s.sol, now)) out.push('sol');
+    if (s.rent && this.parts.rent.restore(s.rent, now)) out.push('rent');
+    if (s.quotas && this.parts.quotas.restore(s.quotas, now)) out.push('quotas');
+    if (s.faucet && this.parts.faucet.restore(s.faucet, now)) out.push('faucet');
+    return (this.restored = out);
+  }
+  save(now = Date.now()) {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    const body = { v: 1, savedAt: new Date(now).toISOString(), sol: this.parts.sol.snapshot(), rent: this.parts.rent.snapshot(now), quotas: this.parts.quotas.snapshot(now), faucet: this.parts.faucet.snapshot(now) };
+    mkdirSync(dirname(this.path), { recursive: true });
+    const tmp = `${this.path}.tmp`;
+    writeFileSync(tmp, JSON.stringify(body), { mode: 0o600 });
+    renameSync(tmp, this.path);
+    this.savedAt = body.savedAt;
+  }
+  private schedule() {
+    if (this.timer) return;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      try { this.save(); } catch (e) { console.error(`relay state: save failed (${(e as Error).message}); today's limits are only in memory until it works`); }
+    }, this.delayMs);
+    this.timer.unref?.();
+  }
+  /** Saves now if a save is pending (on shutdown). */
+  flush() { if (this.timer) this.save(); }
+  state() { return { file: this.path, restored: this.restored, savedAt: this.savedAt }; }
 }
 
 /** Remembers which players have passed the warm-up (an account is only ever older later), and asks `firstSeen` (the

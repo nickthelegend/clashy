@@ -20,7 +20,10 @@
 //   - on mainnet, a fresh signed location answer (header x-clashy-geo from play.clashy.fun/api/geo, CLASHY_GEO_SECRET)
 //     for a place where money play is on, before it sponsors an instruction that opens a stake (scripts/geo-gate.ts).
 // Health: GET or HEAD /health (sponsor SOL, today's spend against the budget, the rent budget left and its per-IP and
-// per-network shares; 503 when paused), and HEAD /info.
+// per-network shares, the commit this image was built from, whether it trusts the proxy's X-Forwarded-For, and where
+// the day's counters are saved; 503 when paused), and HEAD /info.
+// The day's counters survive restarts: off the local stack they are saved to CLASHY_RELAY_STATE (default
+// chain/.relay/state.json, a volume in the compose files) and loaded on start (scripts/relay-guard.ts, RelayStateFile).
 // Besides game actions it pays for one plain-money move: sending USDC out of the player's own USDC account
 // (TransferChecked on the USDC mint, signed by the player), so a USDC-only wallet can always withdraw.
 // On the local stack it also runs a test-USDC faucet (the local mint authority is the local admin key).
@@ -36,7 +39,7 @@ import { fileURLToPath } from 'node:url';
 try { process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url))); } catch { /* no chain/.env: Privy checks off */ }
 import { SAMPLE_EVERY_SECS, downsample, readSamples, type Sample } from './price-history.ts';
 import { BASE_URL, ER_URL, IS_LOCAL, IS_MAINNET, TEST_FAUCET, USDC, USDC_MINT, base, er, giveUsdc, programId, sponsor, tokenBalance, usdcAta } from '../tests/common.ts';
-import { Quotas, RentBudget, SolBudget, Warmup, alert, clientIp, needsWarmup, verifySiws } from './relay-guard.ts';
+import { FaucetLimits, Quotas, RelayStateFile, RentBudget, SolBudget, Warmup, alert, clientIp, needsWarmup, verifySiws } from './relay-guard.ts';
 import { geoGate, type GeoGate } from './geo-gate.ts';
 
 const PORT = Number(process.env.CLASHY_SPONSOR_PORT ?? 8790);
@@ -249,6 +252,14 @@ export const rentBudget = new RentBudget(
   bpsEnv('CLASHY_RENT_IP_SHARE_BPS', IS_LOCAL ? 10_000 : 1_000),
   bpsEnv('CLASHY_RENT_NET_SHARE_BPS', IS_LOCAL ? 10_000 : 2_500),
 );
+/** The faucet's per-wallet and per-IP limits (counted with the rest, saved with the rest). */
+export const faucetLimits = new FaucetLimits();
+/** Where the day's counters are saved (judge 3 round 4, N-M5): CLASHY_RELAY_STATE, by default chain/.relay/state.json
+ *  off the local stack; the local stack keeps them in memory unless CLASHY_RELAY_STATE is set. */
+const STATE_PATH = process.env.CLASHY_RELAY_STATE || (IS_LOCAL ? '' : fileURLToPath(new URL('../.relay/state.json', import.meta.url)));
+export const relayState = STATE_PATH ? new RelayStateFile(STATE_PATH, { quotas, sol: budget, rent: rentBudget, faucet: faucetLimits }) : null;
+/** The commit this image was built from (chain/Dockerfile: ARG GIT_SHA → CLASHY_GIT_SHA), or null outside an image. */
+const COMMIT = process.env.CLASHY_GIT_SHA || null;
 /** Lasting-rent instructions (squads, channels, tournaments, stashes, proposals, wars) wait until the player account is
  *  CLASHY_RENT_WARMUP_MIN minutes old (default 10; 0 on the local stack), read from its first transaction on chain. */
 const PLAYER_SEED = Buffer.from('player');
@@ -371,8 +382,6 @@ async function relay(body: { tx?: string; layer?: Layer }, token: string | undef
 
 /** One test-USDC claim per wallet a day, and a few per IP an hour: each first claim makes the sponsor pay a token
  *  account's rent, so an open faucet would let a script drain the sponsor (found on devnet, Nov 22 2026). */
-const claims = new Map<string, number>();
-const faucetIps = new Map<string, { t: number; n: number }>();
 async function faucet(body: { owner?: string }, token: string | undefined, ip: string) {
   if (!TEST_FAUCET) throw new Refused('the test-USDC faucet only runs on the local fork or on devnet with the test mint');
   let owner: PublicKey;
@@ -381,13 +390,7 @@ async function faucet(body: { owner?: string }, token: string | undefined, ip: s
   await authorize(token, [owner.toBase58()]); // off the local stack: a signed-in player claiming for their own wallet
   if (!IS_LOCAL) {
     await budget.check();
-    const now = Date.now();
-    const last = claims.get(owner.toBase58());
-    if (last && now - last < 86_400_000) throw Object.assign(new Refused('this wallet already got test USDC today'), { status: 429 });
-    const h = faucetIps.get(ip);
-    if (h && now - h.t < 3_600_000 && h.n >= 5) throw Object.assign(new Refused('too many faucet claims from here; try again in an hour'), { status: 429 });
-    faucetIps.set(ip, !h || now - h.t >= 3_600_000 ? { t: now, n: 1 } : { t: h.t, n: h.n + 1 });
-    claims.set(owner.toBase58(), now);
+    try { faucetLimits.take(owner.toBase58(), ip); } catch (e) { throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 429 }); }
   }
   if ((await tokenBalance(usdcAta(owner))) >= 500 * USDC) throw new Refused('this wallet already has 500+ test USDC');
   await giveUsdc(owner, 100 * USDC);
@@ -569,7 +572,7 @@ const server = http.createServer(async (req, res) => {
     if ((req.method === 'GET' || req.method === 'HEAD') && path === '/health') {
       // health: the relay is up, Solana answers, and the sponsor can still pay (not paused by its budget or reserve)
       const h = await budget.check().then((b) => ({ ok: true, paused: null as string | null, ...b }), (e: Error) => ({ ok: false, paused: e.message, ...budget.state() }));
-      const body = { service: 'clashy-relay', at: new Date().toISOString(), sponsor: sponsor.publicKey.toBase58(), sponsorSol: h.balance / 1e9, spentTodaySol: h.spentToday / 1e9, ...budget.state(), rent: rentBudget.state(), ok: h.ok, paused: h.paused };
+      const body = { service: 'clashy-relay', at: new Date().toISOString(), commit: COMMIT, trustProxy: TRUST_PROXY, sponsor: sponsor.publicKey.toBase58(), sponsorSol: h.balance / 1e9, spentTodaySol: h.spentToday / 1e9, ...budget.state(), rent: rentBudget.state(), limits: relayState ? relayState.state() : { file: null, restored: [], savedAt: null }, ok: h.ok, paused: h.paused };
       res.writeHead(h.ok ? 200 : 503, { 'content-type': 'application/json' }).end(req.method === 'HEAD' ? undefined : JSON.stringify(body));
       return;
     }
@@ -602,6 +605,12 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()!)) {
+  // today's counters from before a restart (a file that can't be read stops the relay rather than lift every cap)
+  if (relayState) {
+    const back = relayState.load();
+    console.log(`relay limits saved to ${relayState.path}${back.length ? `; restored today's ${back.join(', ')}` : '; nothing from today to restore'}`);
+    for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => { try { relayState.flush(); } finally { process.exit(0); } });
+  } else console.log('relay limits are in memory only (local stack; set CLASHY_RELAY_STATE to keep them across restarts)');
   // loopback only unless a container sets CLASHY_RELAY_BIND=0.0.0.0 (its port is then published by docker-compose)
   server.listen(PORT, process.env.CLASHY_RELAY_BIND ?? '127.0.0.1', () => {
     console.log(`sponsor relay on :${PORT} · sponsor ${sponsor.publicKey.toBase58()} · ${IS_LOCAL ? 'local fork, test-USDC faucet on' : `${BASE_URL}${TEST_FAUCET ? ', test-USDC faucet on' : ''}`} · Privy ${PRIVY ? 'checks on' : 'off'}${AUTH_REQUIRED ? ' (required)' : ''}`);
