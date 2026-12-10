@@ -1,7 +1,7 @@
 // Each engine's clay art (Nov 20): the game cards and the game screen show it. Games of one engine share a picture and
 // differ by name, colour and markets. The game-*.webp icons were made for the games as one ChatGPT sheet in the soft
 // clay style (assets/game-icons-sheet.png, and game-icons-sheet-2.png for the Nov 21 engines); the rest are the existing
-// art kit. assets/art/game-chest.webp is a spare from the second sheet (a jackpot or a prize).
+// art kit. assets/art/game-chest.webp, a spare from the second sheet (a jackpot or a prize), is Pick the Pump's.
 import { ART } from '@/ui/kit';
 
 const icon = {
@@ -16,6 +16,8 @@ const icon = {
   sync: require('../../assets/art/game-sync.webp'), timer: require('../../assets/art/game-timer.webp'),
   // Nov 27: Draw the Line uses the landing's line tile (the clay chart line)
   drawline: require('../../assets/art/game-path.webp'),
+  // Dec 10: Pick the Pump takes the sheet's spare chest (its 3x prize), so it no longer shares Fresh Pool's candle
+  chest: require('../../assets/art/game-chest.webp'),
 } as const;
 import type { EngineId } from './types';
 
@@ -51,7 +53,7 @@ export const ENGINE_ART: Record<EngineId, number> = {
   candle: icon.candle,
   path: icon.path,
   freshpool: icon.candle,
-  pickpump: icon.candle,
+  pickpump: icon.chest,
   drawline: icon.drawline,
   sync: icon.sync,
   timer: icon.timer,
