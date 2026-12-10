@@ -20,6 +20,9 @@ import { GS, GT } from './tokens';
 import { Sprite } from '@/ui/sprite';
 import { CountUp, FX } from '@/ui/fx';
 import { winStreak } from './streak';
+import { useWallet } from '@/chain/walletCore';
+import { countInviteOpen, myRef } from '@/data/growth';
+import { practiceLink, shareUrl } from '@/ui/challenge';
 export { winStreak };
 
 /** Who you play against, as a card says it. */
@@ -128,6 +131,8 @@ export function CategoryChips<K extends string>({ items, value, onChange }: { it
 /* ---------- one game ---------- */
 /** A game's hero: art, name, hook, then chips (length, opponent, category and your record). */
 export function GameHero({ def, record }: { def: GameDef; record?: { wins: number; played: number; net: number } }) {
+  // a friend's game link (?ref=): count the open once per device
+  useEffect(() => { countInviteOpen(); }, []);
   return (
     <Animated.View entering={FadeInDown.duration(320)} style={{ borderRadius: GS.radius.hero, overflow: 'hidden', backgroundColor: GT.hero, borderWidth: 1.5, borderColor: `${def.tint}44`, padding: 16 }}>
       <Row style={{ gap: 14, alignItems: 'center' }}>
@@ -221,6 +226,17 @@ export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.
   const broke = lost && (streak?.ended ?? 0) >= 2;
   // The big number says what happened; the round's numbers open on a tap.
   const [open, setOpen] = useState(false);
+  // Share: a practice card for this game (clashy.fun/p/game-<id>-<result>) with the player's code (wallet start or guest)
+  const w = useWallet();
+  const [shareNote, setShareNote] = useState<string>();
+  const share = async () => {
+    const ref = await myRef(w.signer?.publicKey.toBase58().slice(0, 8));
+    const r = won ? 'won' : lost ? 'lost' : 'tie';
+    const pct = run.stake > 0 ? ((run.pnl ?? 0) / run.stake) * 100 : undefined;
+    const text = won ? `I won ${run.name} on Clashy (${big(amount)} practice money). Your turn, free ⚔️` : `${run.name} on Clashy: think you read it better? Free practice, no sign-in ⚔️`;
+    const how = await shareUrl(practiceLink(ref, { slug: `game-${run.gameId}-${r}`, pct, name: run.name }), text);
+    setShareNote(how === 'copied' ? 'Link copied · send it to a friend' : how === 'shared' ? 'Sent · your friend plays free' : undefined);
+  };
   return (
     <Animated.View entering={ZoomIn.springify().damping(14)} style={{ marginTop: 18, borderRadius: GS.radius.hero, backgroundColor: GT.result, borderWidth: 1.5, borderColor: `${color}66`, padding: 18 }}>
       {won ? <CoinPop /> : null}
@@ -259,6 +275,11 @@ export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.
           <Txt v="label" color={GT.onTint} style={{ ...FONT.bold }}>Play again</Txt>
         </Pressable>
       </Row>
+      {run.result === 'won' || run.result === 'lost' || run.result === 'push' ? (
+        <Pressable onPress={share} accessibilityRole="button" hitSlop={6} style={{ marginTop: 10, alignSelf: 'center', minHeight: 36, justifyContent: 'center', paddingHorizontal: 12 }}>
+          <Txt v="label" color={C.brandSoft}>{shareNote ?? (won ? 'Share this win ›' : 'Challenge a friend ›')}</Txt>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }
