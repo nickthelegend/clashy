@@ -332,8 +332,9 @@ export default function OnchainClan() {
             </Row>
           ) : <View style={{ flex: 1 }} />}
           <TourTarget id="clan-wallet">
-          <Pressable onPress={() => setProof(true)} hitSlop={6} accessibilityLabel="Wallet and transactions" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: pressed ? '#22222A' : CARD, borderRadius: 17, paddingHorizontal: 12, height: 36 })}>
-            <LiveDot color={C.up} /><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{bal === null ? 'Wallet' : fmtUsd(bal)}</Txt>
+          <Pressable onPress={() => (chain.wallet.status === 'out' ? chain.wallet.login?.() : setProof(true))} hitSlop={6} accessibilityLabel={chain.wallet.status === 'out' ? 'Sign in' : 'Wallet and transactions'} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: pressed ? '#22222A' : CARD, borderRadius: 17, paddingHorizontal: 12, height: 36 })}>
+            {chain.wallet.status === 'out' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.dim }} /> : <LiveDot color={C.up} />}
+            <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{chain.wallet.status === 'out' ? 'Sign in' : bal === null ? '…' : fmtUsd(bal)}</Txt>
           </Pressable>
           </TourTarget>
         </Row>

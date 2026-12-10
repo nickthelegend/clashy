@@ -422,8 +422,11 @@ export default function OnChainDuel() {
           <View style={{ flex: 1 }} />
           {!active || !duel || duel.status >= 5 ? <TourChip id="clash" /> : null}
           <TourTarget id="clash-wallet">
-          <Pressable onPress={() => setProof(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#15151B', borderRadius: 14, paddingHorizontal: 12, height: 34 }}>
-            <LiveDot color={C.up} /><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{bal === null ? 'Wallet' : usdcAmt(bal)}</Txt>
+          {/* a guest has no wallet yet: a grey dot and "Sign in", never a green "connected" look (as on the Play tab) */}
+          <Pressable onPress={() => (chain.wallet.status === 'out' ? chain.wallet.login?.() : setProof(true))} accessibilityRole="button" accessibilityLabel={chain.wallet.status === 'out' ? 'Sign in' : 'Wallet and transactions'}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#15151B', borderRadius: 14, paddingHorizontal: 12, height: 34 }}>
+            {chain.wallet.status === 'out' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.dim }} /> : <LiveDot color={C.up} />}
+            <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{chain.wallet.status === 'out' ? 'Sign in' : bal === null ? '…' : usdcAmt(bal)}</Txt>
           </Pressable>
           </TourTarget>
         </Row>
@@ -504,7 +507,7 @@ export default function OnChainDuel() {
                     art={<Row style={{ gap: -14 }}><CoinToken sym="SOL" size={30} /><CoinToken sym="BTC" size={30} /></Row>} />
                   <ModeRow index={1} title="USDC duel" tag="Up to 50×" sub="60 s · devnet showcase" on={mode === 'perps'} onPress={() => setMode('perps')}
                     art={<Row style={{ gap: -14 }}><CoinToken sym="ETH" size={30} /><CoinToken sym="SOL" size={30} /></Row>} />
-                  <ModeRow index={2} title="Stocks" sub="1 hour · 5 stocks" on={mode === 'stocks'} onPress={() => setMode('stocks')}
+                  <ModeRow index={2} title="Stocks" sub="1 hour · stocks move slower" on={mode === 'stocks'} onPress={() => setMode('stocks')}
                     art={<ClayLoop name="stocks" size={60} />} />
                 </TourTarget>
 

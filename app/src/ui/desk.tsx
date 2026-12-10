@@ -35,7 +35,7 @@ function NavItem({ label, icon, collapsed, tour, isFocused, ref: _r, ...props }:
 const NAV: { name: string; label: string; tour: string; icon: (on: boolean) => ReactNode }[] = [
   { name: 'index', label: 'Home', tour: 'tab-home', icon: (on) => <TabIcon name="home" on={on} size={26} /> },
   { name: 'chats', label: 'Chats', tour: 'tab-chats', icon: (on) => <TabIcon name="chats" on={on} size={26} /> },
-  { name: 'arena', label: 'Arena', tour: 'tab-play', icon: (on) => <TabIcon name="play" on={on} size={26} /> },
+  { name: 'arena', label: 'Play', tour: 'tab-play', icon: (on) => <TabIcon name="play" on={on} size={26} /> },
   { name: 'clans', label: 'Squads', tour: 'tab-squads', icon: (on) => <TabIcon name="squads" on={on} size={26} /> },
   { name: 'profile', label: 'Profile', tour: 'tab-you', icon: (on) => <TabIcon name="you" on={on} size={26} /> },
 ];
