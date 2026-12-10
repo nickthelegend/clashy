@@ -4,9 +4,11 @@
 // (each side risks the smaller side's total), anyone settles after the war, and every ticket is claimed to its owner.
 // Round 4 (R4-1/R4-2/R4-3): during the war, trades are proposed, voted and executed by ticket holders (weighted by their
 // tickets), and the crank marks positions still open at the war's end at a price published right after it.
+// Round 5 (R5-1/R5-3): a war trade's entry is a price published after its execution (the crank's mark_war_entries), and
+// the bell is marked in slices (mark_war_bell).
 import type { Program } from '@coral-xyz/anchor';
 import type { Clashy } from '../target/types/clashy.ts';
-import { BN, Keypair, P, PublicKey, USDC_MINT, base, baseProgram, crank, programFor, sponsor, sponsorProgram, usdcAta } from './common.ts';
+import { BN, Keypair, P, PublicKey, USDC_MINT, base, baseProgram, crank, programFor, pushBasePrices, sleep, sponsor, sponsorProgram, usdcAta } from './common.ts';
 
 const pay = { payer: sponsor.publicKey };
 /** A read-only account meta (war context goes in as remaining accounts). */
@@ -87,19 +89,74 @@ export function proposeWarTrade(kp: Keypair, clan: PublicKey, war: PublicKey, id
     .remainingAccounts([ro(war), ro(P.warTicket(war, kp.publicKey))]);
 }
 
-/** `kp` votes on a war trade with their ticket's weight. */
+/** `kp` votes on a war trade with their ticket's weight (round 5: the pool goes along, so the vote that gives the trade
+ *  its majority starts its WAR_EXECUTE_SECS execution clock). */
 export function voteWarTrade(kp: Keypair, clan: PublicKey, war: PublicKey, id: number, yes: boolean) {
   const proposal = P.proposal(clan, id);
   return programFor(kp).methods.vote(yes)
     .accountsPartial({ wallet: kp.publicKey, ...pay, clan, member: P.member(clan, kp.publicKey), proposal, vote: P.vote(proposal, kp.publicKey) })
-    .remainingAccounts([ro(war), ro(P.warTicket(war, kp.publicKey))]);
+    .remainingAccounts([ro(war), ro(P.warTicket(war, kp.publicKey)), ro(P.warPool(war))]);
 }
 
-/** `kp` (enlisted on `clan`'s side) executes a war trade that has its ticket majority. */
-export function executeWarTrade(kp: Keypair, clan: PublicKey, war: PublicKey, id: number, coin: number) {
+/** A squad's open positions (ClanPosition.clan sits right after the discriminator). */
+export async function openPositionsOf(clan: PublicKey) {
+  const rows = await baseProgram.account.clanPosition.all([{ memcmp: { offset: 8, bytes: clan.toBase58() } }]);
+  return rows.filter((r) => r.account.open).map((r) => ({ key: r.publicKey, ...r.account }));
+}
+
+/** A proposal's yes votes (Vote.proposal sits right after the discriminator). */
+export async function yesVotesOf(proposal: PublicKey) {
+  const rows = await baseProgram.account.vote.all([{ memcmp: { offset: 8, bytes: proposal.toBase58() } }]);
+  return rows.filter((r) => r.account.yes).map((r) => r.publicKey);
+}
+
+/** `kp` (enlisted on `clan`'s side) executes a war trade that has its ticket majority. Round 5 (R5-1/R5-2/R5-3): after
+ *  the ticket and the pool go every open position of the squad, then (with two or more members enlisted on the side)
+ *  two yes votes from two members. `over` replaces either list (attack tests). */
+export async function executeWarTrade(kp: Keypair, clan: PublicKey, war: PublicKey, id: number, coin: number, over: { positions?: PublicKey[]; votes?: PublicKey[] } = {}) {
+  const proposal = P.proposal(clan, id);
+  const positions = over.positions ?? (await openPositionsOf(clan)).map((p) => p.key);
+  let votes = over.votes;
+  if (!votes) {
+    const w = await baseProgram.account.war.fetch(war);
+    const pool = await baseProgram.account.warPool.fetch(P.warPool(war));
+    votes = pool.tickets[w.clanA.equals(clan) ? 0 : 1]! >= 2 ? (await yesVotesOf(proposal)).slice(0, 2) : [];
+  }
   return programFor(kp).methods.executeProposal()
-    .accountsPartial({ captain: kp.publicKey, ...pay, clan, proposal: P.proposal(clan, id), position: P.position(clan, id), price: P.baseFeed(coin), war })
-    .remainingAccounts([ro(P.warTicket(war, kp.publicKey)), ro(P.warPool(war))]);
+    .accountsPartial({ captain: kp.publicKey, ...pay, clan, proposal, position: P.position(clan, id), price: P.baseFeed(coin), war })
+    .remainingAccounts([ro(P.warTicket(war, kp.publicKey)), ro(P.warPool(war)), ...positions.map(ro), ...votes.map(ro)]);
+}
+
+/** Round 5 (R5-1): the crank prices war entries (pairs of [position, its coin's base feed]); `signer` defaults to it. */
+export async function markEntries(war: PublicKey, positions: PublicKey[], signer: Keypair = crank) {
+  const rows = await Promise.all(positions.map((k) => baseProgram.account.clanPosition.fetch(k)));
+  return programFor(signer).methods.markWarEntries().accountsPartial({ crank: signer.publicKey, war })
+    .remainingAccounts(positions.flatMap((k, i) => [{ pubkey: k, isSigner: false, isWritable: true }, ro(P.baseFeed(rows[i]!.coin))]));
+}
+
+/** Round 5 (R5-1): what the crank does after a war trade: pushes base prices (`prices`, or the live ones) published at
+ *  least a second after the latest execution and prices the entries with them, trying again the next second if a push
+ *  landed too early. Returns each position's entry. */
+export async function priceEntries(war: PublicKey, positions: PublicKey[], prices?: () => bigint[] | Promise<bigint[]>) {
+  for (let i = 0; i < 9; i++) {
+    await sleep(1_100);
+    await pushBasePrices(prices ? await prices() : undefined).catch(() => undefined);
+    try {
+      await (await markEntries(war, positions)).rpc();
+      break;
+    } catch (e) {
+      if (i === 8) throw e;
+    }
+  }
+  return Promise.all(positions.map(async (k) => BigInt((await baseProgram.account.clanPosition.fetch(k)).entryPrice.toString())));
+}
+
+/** Round 5 (R5-3): the crank marks a slice of a war's positions at the bell. */
+export async function markBell(war: PublicKey, positions: PublicKey[], signer: Keypair = crank) {
+  const w = await baseProgram.account.war.fetch(war);
+  const rows = await Promise.all(positions.map((k) => baseProgram.account.clanPosition.fetch(k)));
+  return programFor(signer).methods.markWarBell().accountsPartial({ crank: signer.publicKey, war, clanA: w.clanA, clanB: w.clanB })
+    .remainingAccounts(positions.flatMap((k, i) => [{ pubkey: k, isSigner: false, isWritable: true }, ro(P.baseFeed(rows[i]!.coin))]));
 }
 
 /** Closes a squad position (`closer` defaults to the crank, the only one who may close a war position, at the bell). */

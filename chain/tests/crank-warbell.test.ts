@@ -1,9 +1,13 @@
 // The crank's war bell (scripts/war-bells.ts; judge 3 round 5, N5-L3): at a squad war's end the crank pushes a fresh
 // base price, marks every war position still open at it (only the crank may, only inside the bell window) and settles
 // the war; the live-war scan asks the RPC only for LIVE wars (a memcmp filter on the status byte).
+// Round 5 (judge 2, R5-1/R5-3): during the war the crank prices each war trade's entry from a push published after its
+// execution, and at the bell it marks positions in slices of 8.
 //   - No chain: the filter's offset is where the IDL puts War.status.
-//   - Local stack (bash scripts/localnet.sh): a real 60 s war with a position on each side (A long SOL, B short SOL),
-//     marked and settled by the routine the crank runs, signed with the crank key, nothing done by hand.
+//   - Local stack (bash scripts/localnet.sh): a real 90 s war with a position on each side (A long SOL, B short SOL),
+//     entries priced, marked and settled by the routine the crank runs, signed with the crank key, nothing by hand;
+//     and the judge's PoC-T: a side tries 20 positions (10 open, the 11th refused), 20 positions in all are marked in
+//     3 transactions and the war settles (round 4's one-transaction mark overflowed at about 19 and the war voided).
 // Run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -14,7 +18,7 @@ import {
   sleep, sponsor, tokenBalance, usdcAta, usdcPlayer,
 } from './common.ts';
 import { chainNow, squadRules, untilChain } from './squad-rules.ts';
-import { acceptWar, claimAll, declareWar, enlist, executeWarTrade, proposeWarTrade, sharesOf, voteWarTrade } from './wars.ts';
+import { acceptWar, claimAll, declareWar, enlist, executeWarTrade, openPositionsOf, proposeWarTrade, sharesOf, voteWarTrade } from './wars.ts';
 import { W_DECLARED, W_LIVE, WAR_STATUS_OFFSET, warBells, warStatusFilter } from '../scripts/war-bells.ts';
 
 /** An all-zero value of an IDL type (enough for the War account's fields). */
@@ -38,7 +42,7 @@ describe('war bell scan: the filter (no chain)', () => {
   });
 });
 
-describe('the crank marks a war at the bell and settles it (local stack)', () => {
+describe('the crank prices war entries, marks the war at the bell and settles it (local stack)', () => {
   async function newPlayer() {
     const kp = await usdcPlayer(100 * USDC);
     await programFor(kp).methods.initPlayer().accountsPartial({ owner: kp.publicKey, ...pay }).rpc();
@@ -47,22 +51,11 @@ describe('the crank marks a war at the bell and settles it (local stack)', () =>
     return kp;
   }
 
-  test('a 60 s war, one position each side: both marked at a price published after the end, then settled, by the crank key', { timeout: 10 * 60_000 }, async (ctx) => {
-    if (!(await base.getAccountInfo(P.config).catch(() => null))) return ctx.skip('needs the local stack (bash scripts/localnet.sh)');
-    const cfg = await ensureSetup(authority.publicKey);
+  /** Two fresh squads at war for `secs`, each with its captain as the only ticket holder (25% of a 20 USDC chest). */
+  async function liveWar(tag: string, secs: number) {
     const { tenure, notice } = await squadRules();
-    // the crank's own program: the crank key signs and pays, as on the VPS (CLASHY_ROLE=crank)
-    const crankProgram = new anchor.Program(baseProgram.idl, new anchor.AnchorProvider(base, new anchor.Wallet(crankKey), { commitment: 'confirmed' })) as unknown as typeof baseProgram;
-    const lines: string[] = [];
-    let pushes = 0;
-    const tick = warBells({
-      program: crankProgram, base, crank: crankKey, treasury: cfg.treasury, P, pushBasePrices: () => pushBasePrices(), voidGraceSecs: 120,
-      onPush: () => { pushes++; }, log: (l) => { lines.push(l); console.log(`  crank: ${l}`); },
-    });
-
     const [capA, capB] = [await newPlayer(), await newPlayer()];
-    const tag = Date.now().toString(36);
-    const [nameA, nameB] = [`bell-a-${tag}`, `bell-b-${tag}`];
+    const [nameA, nameB] = [`${tag}-a-${Date.now().toString(36)}`, `${tag}-b-${Date.now().toString(36)}`];
     const [clanA, clanB] = [P.clan(nameA), P.clan(nameB)];
     await programFor(capA).methods.createClan(nameA, 0).accountsPartial({ founder: capA.publicKey, ...pay, clan: clanA, chest: P.chest(clanA), member: P.member(clanA, capA.publicKey), usdcMint: USDC_MINT }).rpc();
     await programFor(capB).methods.createClan(nameB, 0).accountsPartial({ founder: capB.publicKey, ...pay, clan: clanB, chest: P.chest(clanB), member: P.member(clanB, capB.publicKey), usdcMint: USDC_MINT }).rpc();
@@ -72,45 +65,80 @@ describe('the crank marks a war at the bell and settles it (local stack)', () =>
     }
     // a new captain waits out the tenure before declaring
     await untilChain((await chainNow()) + tenure + 1);
-
     const war = P.war(clanA, clanB, 1);
-    await declareWar(capA, clanA, clanB, 1, 5 * USDC, 60).rpc();
+    await declareWar(capA, clanA, clanB, 1, 5 * USDC, secs).rpc();
     await enlist(capA, clanA, war, (await sharesOf(capA, clanA)).divn(4)).rpc();
     await enlist(capB, clanB, war, (await sharesOf(capB, clanB)).divn(4)).rpc();
     await untilChain((await baseProgram.account.war.fetch(war)).startTs.toNumber() + notice);
     await (await acceptWar(capB, war)).rpc();
+    return { capA, capB, clanA, clanB, war };
+  }
+
+  function crankRoutine() {
+    const crankProgram = new anchor.Program(baseProgram.idl, new anchor.AnchorProvider(base, new anchor.Wallet(crankKey), { commitment: 'confirmed' })) as unknown as typeof baseProgram;
+    const lines: string[] = [];
+    const st = { pushes: 0 };
+    return { crankProgram, lines, st, make: (treasury: PublicKey) => warBells({
+      program: crankProgram, base, crank: crankKey, treasury, P, pushBasePrices: () => pushBasePrices(), voidGraceSecs: 120,
+      onPush: () => { st.pushes++; }, log: (l) => { lines.push(l); console.log(`  crank: ${l}`); },
+    }) };
+  }
+
+  /** Runs the crank's routine every second in the background (as crank.ts does) until stopped. */
+  function runCrank(tick: (now: number) => Promise<number>) {
+    let stop = false;
+    const done = (async () => { while (!stop) { await tick(await chainNow()).catch((e) => console.log(`  crank tick: ${(e as Error).message.split('\n')[0]}`)); await sleep(1_000); } })();
+    return async () => { stop = true; await done; };
+  }
+
+  test('a 90 s war, one position each side: entries priced after execution, both marked at a price published after the end, then settled, by the crank key', { timeout: 10 * 60_000 }, async (ctx) => {
+    if (!(await base.getAccountInfo(P.config).catch(() => null))) return ctx.skip('needs the local stack (bash scripts/localnet.sh)');
+    const cfg = await ensureSetup(authority.publicKey);
+    const { crankProgram, lines, st, make } = crankRoutine();
+    const tick = make(cfg.treasury);
+    const { capA, capB, clanA, clanB, war } = await liveWar('bell', 90);
     const live = await baseProgram.account.war.fetch(war);
     assert.equal(live.status, W_LIVE);
     // the scan sees it through the filter
     assert.ok((await crankProgram.account.war.all([warStatusFilter(W_LIVE)])).some((w) => w.publicKey.equals(war)), 'the LIVE filter lists the war');
+    assert.equal(await tick(await chainNow()), 0, 'nothing to do before a trade');
+    assert.equal(st.pushes, 0);
 
     // a war trade on each side, proposed, voted and executed by the side's only ticket holder: A long SOL 5x, B short
     await pushBasePrices();
+    const stopCrank = runCrank(tick);
     for (const [kp, clan, dir] of [[capA, clanA, 1], [capB, clanB, 2]] as const) {
       await proposeWarTrade(kp, clan, war, 0, 0, dir, 5, 5000, 30).rpc();
       await voteWarTrade(kp, clan, war, 0, true).rpc();
-      await executeWarTrade(kp, clan, war, 0, 0).rpc();
+      await (await executeWarTrade(kp, clan, war, 0, 0)).rpc();
+      const pos = await baseProgram.account.clanPosition.fetch(P.position(clan, 0));
+      assert.ok(pos.open && Number(pos.entryPrice) === 0, 'opened with no entry price yet (R5-1: never the price the executor saw)');
     }
-    assert.ok((await baseProgram.account.clanPosition.fetch(P.position(clanA, 0))).open);
-    assert.ok((await baseProgram.account.clanPosition.fetch(P.position(clanB, 0))).open);
+    // the crank prices each entry from a push published 1-10 s after the execution
+    const until = Date.now() + 30_000;
+    let entries = [0, 0];
+    while (Date.now() < until && entries.some((e) => e === 0)) {
+      await sleep(1_000);
+      entries = await Promise.all([clanA, clanB].map(async (c) => Number((await baseProgram.account.clanPosition.fetch(P.position(c, 0))).entryPrice)));
+    }
+    for (const c of [clanA, clanB]) {
+      const pos = await baseProgram.account.clanPosition.fetch(P.position(c, 0));
+      assert.ok(Number(pos.entryPrice) > 0, `entry priced (crank log: ${lines.join(' | ')})`);
+    }
+    assert.ok(lines.some((l) => /entr(y|ies) priced/.test(l)));
 
-    // before the end the crank leaves the war alone
-    assert.equal(await tick(await chainNow()), 0, 'nothing to do before the end');
-    assert.equal(pushes, 0);
-
-    // from the end, the crank's routine every 2 s until the war is settled (it re-lists every 30 s, sooner after an error)
+    // from the end, the crank's routine until the war is settled (it re-lists every 30 s, sooner after an error)
     await untilChain(live.endTs.toNumber());
     const usdcA0 = await tokenBalance(usdcAta(capA.publicKey));
     const deadline = Date.now() + 150_000;
     let settled = false;
     while (Date.now() < deadline && !settled) {
-      await tick(await chainNow());
       settled = (await baseProgram.account.war.fetch(war)).status === 2;
-      if (!settled) await sleep(2_000);
+      if (!settled) await sleep(1_000);
     }
+    await stopCrank();
     assert.ok(settled, `the war was settled by the crank (log: ${lines.join(' | ') || 'none'})`);
-    assert.ok(pushes >= 1, 'a bell price was pushed');
-    assert.ok(lines.some((l) => l.includes('2 position(s) marked at the bell')), 'both positions marked in one transaction');
+    assert.ok(lines.some((l) => l.includes('2 position(s) marked at the bell in 1 transaction(s)')), 'both positions marked in one slice');
     assert.ok(lines.some((l) => l.includes('settled')));
 
     // both positions closed at a price published after the end, by the crank
@@ -118,7 +146,7 @@ describe('the crank marks a war at the bell and settles it (local stack)', () =>
     for (const clan of [clanA, clanB]) {
       const pos = await baseProgram.account.clanPosition.fetch(P.position(clan, 0));
       assert.equal(pos.open, false);
-      assert.ok(Number(pos.exitPrice) > 0, 'marked at a price');
+      assert.ok(Number(pos.exitPrice) > 0 && pos.closedAt.toNumber() >= w.endTs.toNumber(), 'marked at a price after the end');
     }
     const [a, b] = [await baseProgram.account.clan.fetch(clanA), await baseProgram.account.clan.fetch(clanB)];
     assert.equal(a.positionsOpen, 0);
@@ -132,5 +160,47 @@ describe('the crank marks a war at the bell and settles it (local stack)', () =>
     if (w.winner === 1) assert.ok((await tokenBalance(usdcAta(capA.publicKey))) > usdcA0, 'the winner was paid');
     // a further tick has nothing to do for this war
     assert.ok(!(await crankProgram.account.war.all([warStatusFilter(W_LIVE)])).some((x) => x.publicKey.equals(war)));
+  });
+
+  test("the judge's PoC-T: a side's 11th war position is refused; 20 positions are marked at the bell in slices and the war settles (no void)", { timeout: 15 * 60_000 }, async (ctx) => {
+    if (!(await base.getAccountInfo(P.config).catch(() => null))) return ctx.skip('needs the local stack (bash scripts/localnet.sh)');
+    const cfg = await ensureSetup(authority.publicKey);
+    const { lines, make } = crankRoutine();
+    const tick = make(cfg.treasury);
+    const { capA, capB, clanA, clanB, war } = await liveWar('slice', 240);
+    const live = await baseProgram.account.war.fetch(war);
+    await pushBasePrices();
+    const stopCrank = runCrank(tick);
+    // PoC-T: each side opens tiny positions (1% at 1x), A long SOL, B short SOL, up to the cap
+    for (let id = 0; id < 10; id++) {
+      for (const [kp, clan, dir] of [[capA, clanA, 1], [capB, clanB, 2]] as const) {
+        await proposeWarTrade(kp, clan, war, id, 0, dir, 1, 100, 30).rpc();
+        await voteWarTrade(kp, clan, war, id, true).rpc();
+        await (await executeWarTrade(kp, clan, war, id, 0)).rpc();
+      }
+    }
+    assert.equal((await openPositionsOf(clanB)).length, 10);
+    await proposeWarTrade(capB, clanB, war, 10, 0, 2, 1, 100, 30).rpc();
+    await voteWarTrade(capB, clanB, war, 10, true).rpc();
+    await assert.rejects(async () => (await executeWarTrade(capB, clanB, war, 10, 0)).rpc(), /WarPositionCap/, 'the 11th is refused (R5-3)');
+    // leaving a position out of the list (to dodge the cap or the direction check) is refused too
+    const nine = (await openPositionsOf(clanB)).slice(1).map((p) => p.key);
+    await assert.rejects(async () => (await executeWarTrade(capB, clanB, war, 10, 0, { positions: nine })).rpc(), /WarPositionCap|WarPositionsList/);
+    // the bell: 20 open positions, more than round 4's one transaction could carry
+    await untilChain(live.endTs.toNumber());
+    const deadline = Date.now() + 150_000;
+    let settled = false;
+    while (Date.now() < deadline && !settled) {
+      settled = (await baseProgram.account.war.fetch(war)).status === 2;
+      if (!settled) await sleep(1_000);
+    }
+    await stopCrank();
+    assert.ok(settled, `settled, not voided (log: ${lines.join(' | ')})`);
+    assert.ok(lines.some((l) => l.includes('20 position(s) marked at the bell in 3 transaction(s)')), '20 positions in slices of 8');
+    const pool = await baseProgram.account.warPool.fetch(P.warPool(war));
+    assert.equal(pool.state, 2, 'the pool is settled (PoC-T got a refund: state 3)');
+    const w = await baseProgram.account.war.fetch(war);
+    console.log(`  PoC-T: 20 positions marked in 3 slices; returns ${w.returnBps.map(String)} bps, winner ${w.winner}`);
+    await claimAll(war, cfg.treasury);
   });
 });

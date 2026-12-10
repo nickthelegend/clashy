@@ -9,7 +9,7 @@ import {
   usdcOf, usdcPlayer, waitHome, crank as crankKey, erProgram,
 } from './common.ts';
 import { squadRules, untilChain } from './squad-rules.ts';
-import { acceptWar, claimAll, closePositionAs, declareWar, enlist, executeWarTrade, markAtBell, proposeWarTrade, settleWar, sharesOf, ticketsOf, voteWarTrade } from './wars.ts';
+import { acceptWar, claimAll, closePositionAs, declareWar, enlist, executeWarTrade, markAtBell, priceEntries, proposeWarTrade, settleWar, sharesOf, ticketsOf, voteWarTrade } from './wars.ts';
 
 /** The backup crank's check of a duel or Royale on the rollup (round 3, R3-2: only the crank key may run it). */
 const crankSends = (builder: { transaction(): Promise<import('@solana/web3.js').Transaction> }) => sendEr(builder, crankKey, crankKey);
@@ -260,7 +260,7 @@ describe('clans: group trading by vote, then clan vs clan', () => {
     const war = P.war(clanA, clanB, 1);
     const warStake = 5 * USDC;
     const { notice } = await squadRules();
-    await declareWar(capA, clanA, clanB, 1, warStake, 60).rpc();
+    await declareWar(capA, clanA, clanB, 1, warStake, 90).rpc();
     assert.equal(await tokenBalance(P.vault(war)), 0, 'nothing escrowed while declared');
     await enlist(capA, clanA, war, (await sharesOf(capA, clanA)).divn(4)).rpc();
     await enlist(capB, clanB, war, (await sharesOf(capB, clanB)).divn(4)).rpc();
@@ -277,10 +277,14 @@ describe('clans: group trading by vote, then clan vs clan', () => {
     await assert.rejects(proposeWarTrade(member, clanA, war, 1, 0, 1, 5, 5000, 30).rpc(), /NoTicket/);
     await proposeWarTrade(capA, clanA, war, 1, 0, 1, 5, 5000, 30).rpc();
     await assert.rejects(voteWarTrade(member, clanA, war, 1, false).rpc(), /NoTicket/);
-    await assert.rejects(executeWarTrade(capA, clanA, war, 1, 0).rpc(), /NoQuorum/, 'nobody has voted: no trade');
+    await assert.rejects(async () => (await executeWarTrade(capA, clanA, war, 1, 0)).rpc(), /NoQuorum/, 'nobody has voted: no trade');
     await voteWarTrade(capA, clanA, war, 1, true).rpc();
     await pushBasePrices();
-    await executeWarTrade(capA, clanA, war, 1, 0).rpc();
+    await (await executeWarTrade(capA, clanA, war, 1, 0)).rpc();
+    // round 5 (R5-1): it opens with no entry; the crank prices it from a base price published after the execution
+    assert.equal(Number((await baseProgram.account.clanPosition.fetch(P.position(clanA, 1))).entryPrice), 0);
+    const [entry] = await priceEntries(war, [P.position(clanA, 1)]);
+    assert.ok(entry! > 0n, 'entry priced after the execution');
     // deposits stay open mid-war (round 3: the chest is never at stake, so its shares stay priced right)
     await dep(member, clanA, 1);
     const pos = await baseProgram.account.clanPosition.fetch(P.position(clanA, 1));
