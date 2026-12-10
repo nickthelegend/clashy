@@ -88,7 +88,6 @@ async function readTxs(sigs: { signature: string; blockTime?: number | null; err
   }).sort((x, y) => x.at - y.at);
 }
 
-const num = (v: unknown) => (v === null || v === undefined ? null : Number(v as number));
 
 /** Reads one war. Null when there is no War record at that address. */
 export async function readWar(key: PK): Promise<WarPage | null> {

@@ -37,7 +37,7 @@ export default function WarView() {
   const key = parseKey(id);
   const [s, setS] = useState<Load>({ status: 'loading' });
   const [n, setN] = useState(0);
-  const [now, setNow] = useState(Date.now() / 1000);
+  const [now, setNow] = useState(() => Date.now() / 1000);
   const profiles = useProfiles();
   const names = profiles.status === 'ready' ? profiles.data : null;
   const nameOf = (k: PublicKey) => names?.get(k.toBase58())?.name ?? short(k.toBase58());
