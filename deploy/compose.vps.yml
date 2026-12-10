@@ -25,6 +25,7 @@ services:
     build: { context: .., dockerfile: server/Dockerfile }
     environment:
       CLASHY_ENV: devnet
+      # behind Coolify's Traefik, which replaces any client-sent X-Forwarded-For with the real client address
       CLASHY_TRUST_PROXY: "1"
       CLASHY_APP_ORIGIN: https://play.clashy.fun,https://clashy-play.vercel.app
     env_file: [../.env.devnet]
@@ -47,6 +48,9 @@ services:
     environment:
       <<: *env
       CLASHY_ROLE: relay
+      # per-IP limits (market reads, new wallets, rent share) key on the last X-Forwarded-For hop, the one Traefik
+      # appended; without this every player is Traefik's container address, one shared bucket (judge 3 round 3, H2)
+      CLASHY_TRUST_PROXY: "1"
       CLASHY_RELAY_BIND: 0.0.0.0
       CLASHY_SPONSOR: /keys/sponsor.json
       CLASHY_FAUCET: /keys/faucet.json
