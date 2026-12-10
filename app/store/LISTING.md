@@ -66,9 +66,11 @@ games. A release-signed, smaller build with no overlay or storage permissions.
 
 ## Screenshots
 
-`store/screens/` holds what was captured from the release APK on Dec 9: onboarding, sign-in, and the no-wallet message.
-The dApp Store wants at least 4: [`docs/store/screenshots/`](../../docs/store/screenshots/) adds 7 gameplay screens
-(Dec 9, from the web build in practice mode). Screens of a live on-chain clash after a phone-wallet sign-in still need
+`store/screens/` holds 7 screens at 1080 × 2400. `01-onboarding` and `02-sign-in` are from the release APK (Dec 9).
+`04`–`08` were shot on Dec 10 from the current web build at phone size (360 × 800 at 3×), all in practice mode on live
+prices: the Play tab, a live practice clash, the Own-trade clash on Phoenix's live book, its scored result, and the
+Games tab. The Dec 9 no-wallet message (an error dialog) was dropped. [`docs/store/screenshots/`](../../docs/store/screenshots/)
+keeps 7 more gameplay screens from Dec 9. Screens of a live on-chain clash after a phone-wallet sign-in still need
 a device with a wallet app on devnet. The older shots in `docs/screens/` are from Nov 17-21 and no longer match the
 shipping UI, so they are not used.
 
