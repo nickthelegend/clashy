@@ -21,15 +21,35 @@ permissions:
   contents: read
 
 jobs:
+  # Some GitHub runners can't open a TCP connection to the VPS for minutes at a time while others can: on Dec 10 at
+  # 10:52-10:55 UTC one runner got UND_ERR_CONNECT_TIMEOUT on all four URLs (twice, a minute apart) while the devnet
+  # live check on another runner of the same run read the relay at 10:52:43, and the VPS logged nothing (no firewall
+  # drop, no restart). So the first probe only records; if it fails, a second job on a fresh runner decides.
   hosted-health:
     name: Hosted beta health (relay /health and /info, sponsor >= 1 SOL, social /health, hedger /status)
     runs-on: ubuntu-latest
+    outputs:
+      probe: ${{ steps.probe.outcome }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       # one retry after a minute, so a deploy window's restart doesn't read as an outage (judge 3 round 4, N-L4)
+      - id: probe
+        continue-on-error: true
+        run: node scripts/hosted-health.mjs || { echo "retrying in 60 s"; sleep 60; node scripts/hosted-health.mjs; }
+
+  hosted-health-recheck:
+    name: Hosted beta health again from another runner (only when the first probe failed; this one fails the run)
+    needs: hosted-health
+    if: needs.hosted-health.outputs.probe != 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - run: node scripts/hosted-health.mjs || { echo "retrying in 60 s"; sleep 60; node scripts/hosted-health.mjs; }
 
   devnet-livecheck:
