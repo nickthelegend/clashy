@@ -16,7 +16,7 @@ the submission and the "18+ / real money" decisions are Nick's.
 | Support | https://github.com/KristenAB/clashy/issues (plus the support email Nick enters) |
 | Icon | `store/icon-512.png` (512 × 512, opaque, from `assets/images/icon.png`) |
 | Banner | `store/banner-1200x600.png` (1200 × 600, composed from the landing page's clay art and the wordmark) |
-| Screenshots | `store/screens/`: 7 screens at 1080 × 2400, from the release APK and the current web build at phone size. See "Screenshots" below |
+| Screenshots | `store/screens/`: 7 screens at 1080 × 2400 from the current web build at phone size (Dec 10). See "Screenshots" below |
 | APK | Release-signed, `fun.clashy.app` 2.1.0 (versionCode 2), arm64-v8a. Signer SHA-256 `daff0f2ca86827da6c1c2177f55d42e581226f8c9b4a5bc12d33bfef9cb60226`. Build: `bash scripts/build-android.sh devnet` |
 | Network | **Solana devnet beta, test USDC (no value).** Mainnet is not deployed |
 
@@ -70,10 +70,10 @@ games. A release-signed, smaller build with no overlay or storage permissions.
 
 ## Screenshots
 
-`store/screens/` holds 7 screens at 1080 × 2400. `01-onboarding` and `02-sign-in` are from the release APK (Dec 9).
-`04`–`08` were shot on Dec 10 from the current web build at phone size (360 × 800 at 3×), all in practice mode on live
-prices: the Play tab, a live practice clash, the perps clash (practice) on Phoenix's live book, its scored result, and the
-Games tab. The Dec 9 no-wallet message (an error dialog) was dropped. [`docs/store/screenshots/`](../../docs/store/screenshots/)
+`store/screens/` holds 7 screens at 1080 × 2400, all shot on Dec 10 from the current web build at phone size (360 × 800
+at 3×), in practice mode on live prices: onboarding, sign-in, the Play tab, a live practice clash with its cash-out
+offer, the perps clash (practice) on Phoenix's live book, its result scored on return on size, and the Games tab. The
+Dec 9 APK shots of onboarding and sign-in carried older copy and were replaced. [`docs/store/screenshots/`](../../docs/store/screenshots/)
 keeps 7 more gameplay screens from Dec 9. Screens of a live on-chain clash after a phone-wallet sign-in still need
 a device with a wallet app on devnet. The older shots in `docs/screens/` are from Nov 17-21 and no longer match the
 shipping UI, so they are not used.
