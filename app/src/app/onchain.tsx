@@ -256,11 +256,8 @@ export default function OnChainDuel() {
       if (d.status === 3 && d.onEr && Date.now() / 1000 > bell + 120) {
         await once('void', () => onEr('Refund a stuck duel', progs.er.methods.voidDuel().accountsPartial({ payer: sponsor, duel: active })));
       }
-      const checkNow = mode.cranked ? Date.now() / 1000 > bell + 10 : (me === 0 || backup);
-      if (d.status === 3 && d.onEr && checkNow && Date.now() % 2000 < 1000) {
-        const price = await feedOf(progs.base, d.coin);
-        await onEr('Check duel', progs.er.methods.checkDuel().accountsPartial({ payer: sponsor, duel: active, price })).catch((e) => setErr(`Check failed: ${errText(e)}`));
-      }
+      // (round 3: only the price crank may check a duel, so players never time the entry or the bell; nothing to do here)
+      void backup;
       // FINISHED and home on Solana: either player settles
       // FINISHED and home: the creator settles; the joiner settles only if it is still unsettled 6 s later
       if (d.status === 4 && !d.onEr) homeAt.current ??= Date.now(); else homeAt.current = null;

@@ -96,25 +96,19 @@ export async function openTrade(env: TradeEnv, call: TradeCall, game: number, st
   return trade;
 }
 
-/** At the bell: checks the trade on the rollup until it finishes, waits for it to come home and for the Magic Action's
- *  settlement (settling by hand if the action never lands), and returns the settled trade. */
+/** At the bell: waits for the trade to finish on the rollup and come home, then for the Magic Action's settlement
+ *  (settling by hand if the action never lands), and returns the settled trade. */
 export async function finishTrade(env: TradeEnv, trade: PublicKey): Promise<TradeView> {
   const { progs, sponsor } = env;
   const first = await readTrade(progs.base, trade);
   if (!first) throw new Error('That trade is gone');
-  const price = await priceAccount(progs.base, first.market);
   let homeAt = 0;
   for (let i = 0; ; i++) {
     const t = await readTrade(progs.base, trade);
     if (!t) throw new Error('That trade is gone');
     if (t.status === 3 || t.status === 4) return t;
     const now = Date.now() / 1000;
-    if (t.onEr && t.status === 1 && now >= t.startTs + t.lenSecs) {
-      await env.onEr('Check the trade at the bell', progs.er.methods.checkTrade().accountsPartial({ payer: sponsor, trade, price })).catch((e) => {
-        // the scheduled tick usually settles first and hands the trade back to Solana mid-check (3007 / 0xbbf): that's fine
-        if (!/WrongStatus|not.*delegated|AccountNotFound|AccountOwnedByWrongProgram|owned by a different program|0xbbf|\b3007\b|NotScheduler/i.test(String(e))) throw e;
-      });
-    }
+    // the entry and the bell are priced by the keeper's scheduled tick or the price crank (round 3: never by the player)
     if (t.onEr && ((t.status === 1 && now > t.startTs + t.lenSecs + 120) || (t.status === 0 && now > t.startTs + 120))) {
       await env.onEr('Refund a stuck trade', progs.er.methods.voidTrade().accountsPartial({ payer: sponsor, trade })).catch(() => undefined);
     }

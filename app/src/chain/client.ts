@@ -273,6 +273,11 @@ export const P = {
   proposal: (clan: PublicKey, id: number | bigint) => pda(Buffer.from('proposal'), clan.toBuffer(), le64(id)),
   vote: (proposal: PublicKey, wallet: PublicKey) => pda(Buffer.from('vote'), proposal.toBuffer(), wallet.toBuffer()),
   position: (clan: PublicKey, id: number | bigint) => pda(Buffer.from('position'), clan.toBuffer(), le64(id)),
+  /** Captaincy record (tenure) of a squad. */
+  squadTerm: (clan: PublicKey) => pda(Buffer.from('squad'), clan.toBuffer()),
+  /** A war's pot: only what members enlisted (round 3); one ticket per enlisted member. */
+  warPool: (war: PublicKey) => pda(Buffer.from('wpool'), war.toBuffer()),
+  warTicket: (war: PublicKey, wallet: PublicKey) => pda(Buffer.from('wticket'), war.toBuffer(), wallet.toBuffer()),
   tour: (creator: PublicKey, nonce: number | bigint) => pda(Buffer.from('tour'), creator.toBuffer(), le64(nonce)),
   profile: (owner: PublicKey) => pda(Buffer.from('profile'), owner.toBuffer()),
   handle: (name: string) => pda(Buffer.from('handle'), Buffer.from(name)),

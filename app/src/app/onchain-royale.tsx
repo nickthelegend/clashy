@@ -141,11 +141,7 @@ export default function OnchainRoyale() {
           ? onEr('Start · MagicBlock crank resolves every round', progs.er.methods.startTournamentCranked().accountsPartial({ signer: wallet, game: active, price, magicFeeVault: feeVault() }))
           : onEr('Start on the rollup', progs.er.methods.startTournament().accountsPartial({ signer: wallet, tournament: active, price })));
       }
-      // any player resolves a round whose timer is up (with cranks only as a backup, 8 s after a bell the crank missed)
-      if (t.status === 1 && t.onEr && (me >= 0 || host) && Date.now() / 1000 >= t.roundStartedAt + t.roundSecs + (cranked ? 8 : 0.5)) {
-        const price = await feedOf(progs.base, t.coin);
-        await once(`resolve-${t.round}`, () => onEr('Resolve round', progs.er.methods.resolveRound().accountsPartial({ payer: sponsor, tournament: active, price })));
-      }
+      // rounds resolve at their bell by MagicBlock's scheduled tick, or by the price crank (round 3: never by a player)
       // finished and home on Solana: the settle Magic Action pays out as it lands; by hand only if it is still unsettled
       if (t.status === 2 && !t.onEr) homeAt.current ??= Date.now(); else homeAt.current = null;
       if (t.status === 2 && !t.onEr && (me >= 0 || host) && Date.now() - (homeAt.current ?? Date.now()) > (host ? 8000 : 14000)) {
