@@ -20,14 +20,19 @@ and the game answered at capture time. Nothing was edited.
 | [`05-game-live.jpg`](screenshots/05-game-live.jpg) | Meme Sprint (one of the 165 games) mid-round: four memecoins racing, your pick against Clashy Bot's |
 | [`06-game-result.jpg`](screenshots/06-game-result.jpg) | Meme Sprint's result |
 | [`07-games.jpg`](screenshots/07-games.jpg) | The games catalog |
+| [`08-squad-war.jpg`](screenshots/08-squad-war.jpg) | Dec 10: the public squad-war page (`play.clashy.fun/war/<address>`, no sign-in) on a real settled devnet war, read from chain. It is one of Clashy's own e2e test wars on test USDC, and the page says so |
+| [`09-squad-war-desktop.jpg`](screenshots/09-squad-war-desktop.jpg) | The same war page at 1440 × 900: both sides, stake and pot, and the two war trades rebuilt from their transactions |
 
 Re-capture: build the web app (`cd app && npx expo export -p web --output-dir <dir>`), serve `<dir>` with an SPA
 fallback on `127.0.0.1`, set `localStorage['clashy:onboarded'] = '1'`, and open `/arena`, `/practice/clash`,
 `/games/meme-sprint` and `/games` at 360 × 800, device scale 3. Practice prices come from the hosted relay, which only
 answers `play.clashy.fun`'s origin, so a local capture runs Chrome with web security off (capture only).
 
-**Still missing:** on-chain screens (a devnet clash with test USDC, a squad chest, a war) from a phone signed in with a
-wallet app. Those need the devnet upgrade and the hosted relay's SIWS build first ([DEPLOY-RUNBOOK.md](../DEPLOY-RUNBOOK.md)).
+Screens 08-09 were shot the same way at `/war/FDDo1AUvtuChfxugw3bKiq6YHGT4ZT4NDCogG7NzSyUX` (the page needs no
+sign-in, so they show exactly what any visitor sees).
+
+**Still missing:** on-chain screens (a devnet clash with test USDC, a squad chest, a war seen by a member) from a phone
+signed in with a wallet app. Those need the devnet upgrade and the hosted relay's SIWS build first ([DEPLOY-RUNBOOK.md](../DEPLOY-RUNBOOK.md)).
 
 ## Before submitting
 
