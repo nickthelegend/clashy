@@ -40,7 +40,7 @@ const GUIDE: Record<EngineId, { pick: Two; go: Two }> = {
   path: { pick: { title: 'Draw the path.', body: 'Up or down on every leg, before it starts.' }, go: { title: 'Every leg counts.', body: 'All legs right pays the multiplier.' } },
   sync: { pick: { title: 'Two markets.', body: 'Will they finish the same way, or split?' }, go: { title: 'Make your call.', body: 'Clashy Bot takes the other side.' } },
   pickpump: { pick: { title: 'Three fresh pools.', body: 'Each carries its rug check. Read the candles, then pick one.' }, go: { title: 'Pick the pump.', body: 'Biggest gain over the next full minute wins.' } },
-  freshpool: { pick: { title: 'Read the pool.', body: 'Check when it was created and how its last traded candles closed.' }, go: { title: 'Call the next minute.', body: 'Pick up or down before the next full minute starts.' } },
+  freshpool: { pick: { title: 'Read the pool.', body: 'Tap its rug check, see when it was created, and read how its last candles closed. Next fresh pool swaps it.' }, go: { title: 'Call the next minute.', body: 'Pick up or down before the next full minute starts.' } },
   timer: { pick: { title: 'Set your exit.', body: 'Pick a side and the second you get out.' }, go: { title: 'Beat the bot.', body: 'It exits at a random second. The better P&L wins.' } },
 };
 
