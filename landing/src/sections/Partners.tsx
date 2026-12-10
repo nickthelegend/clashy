@@ -240,6 +240,7 @@ const KIT: [string, string, string][] = [
   ['/art/hero-duo.webp', 'Mascots', 'WebP'],
   ['/shots/clash-live.webp', 'App: live clash', 'WebP · phone'],
   ['/shots/clash-won.webp', 'App: result', 'WebP · phone'],
+  ['/shots/squad-war.webp', 'App: squad war (devnet test war)', 'WebP · phone'],
   ['/art/tile-war.webp', 'Squad war art', 'WebP'],
   ['/clashy-whitepaper.pdf', 'White paper', 'PDF'],
 ]
