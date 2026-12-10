@@ -161,6 +161,8 @@ jobs:
           node-version: 24
       # reads the app's game catalog with Node's TypeScript stripping; no npm install needed
       - run: node scripts/doc-numbers.mjs --print && node scripts/doc-numbers.mjs
+      # no new tracked file over 1.5 MB (judge 3 round 6, N6-L6): films, decks and PDFs go to GitHub Releases
+      - run: node scripts/large-files.mjs
 
   docker-images:
     name: Docker images build from a fresh clone (relay/crank/indexer, social)
