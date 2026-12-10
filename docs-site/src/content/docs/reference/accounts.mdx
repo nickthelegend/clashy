@@ -1,6 +1,6 @@
 ---
 title: "Accounts"
-description: "All 23 account types of the Clashy program and their fields, generated from its IDL."
+description: "All 29 account types of the Clashy program and their fields, generated from its IDL."
 sidebar:
   order: 3
 ---
@@ -159,6 +159,19 @@ Discriminator `[126, 229, 210, 60, 177, 135, 124, 224]`
 | `matched_at` | `i64` | When the joiner matched; after DUEL_SETUP_SECS a duel stuck before the rollup can be aborted. |
 | `rent_payer` | `pubkey` | Paid the rent for the duel and its vault (the sponsor); gets the vault's rent back when it closes. |
 
+## FeedBand
+
+A looser move band for one coin's crank feeds (seeds [BAND_SEED, coin], audit R3-4). Without one, the crank may move a feed at most DEFAULT_BAND_BPS_PER_SEC a second (capped at DEFAULT_BAND_CAP_BPS); a band can only loosen that, up to the program's maximum, and loosening an existing feed waits out the timelock.
+
+Discriminator `[132, 110, 179, 63, 201, 129, 162, 149]`
+
+| Field | Type | Notes |
+|---|---|---|
+| `coin` | `u8` |  |
+| `bps_per_sec` | `u16` |  |
+| `cap_bps` | `u16` |  |
+| `bump` | `u8` |  |
+
 ## GameTrade
 
 One game round's real position (seeds [GTRADE_SEED, player, nonce]); its vault holds the stake plus the house cover.
@@ -196,6 +209,23 @@ Discriminator `[246, 123, 12, 118, 16, 221, 165, 194]`
 | `bump` | `u8` |  |
 | `vault_bump` | `u8` |  |
 | `rent_payer` | `pubkey` |  |
+
+## Guard
+
+The admin guard (seeds [GUARD_SEED]): the timelock queue and the two-step admin handover. A separate account so the live Config keeps its layout.
+
+Discriminator `[54, 187, 84, 137, 192, 15, 74, 248]`
+
+| Field | Type | Notes |
+|---|---|---|
+| `bump` | `u8` |  |
+| `delay` | `i64` | Seconds a queued change waits (at least MIN_TIMELOCK_SECS; raising the rake waits RAKE_TIMELOCK_SECS). |
+| `pending_admin` | `pubkey` | Set by the admin, accepted by that key (for example a Squads multisig vault). |
+| `changes` | `[Change; 8]` |  |
+| `seq` | `u64` |  |
+| `squad_rules_set` | `bool` | Audit N-1 (round 2): squad rules. Until `squad_rules_set` the defaults apply (DEFAULT_CAPTAIN_TENURE_SECS, DEFAULT_WAR_NOTICE_SECS); the admin may set them once, then raise them at once or lower them through the timelock. |
+| `captain_tenure_secs` | `i64` |  |
+| `war_notice_secs` | `i64` |  |
 
 ## Handle
 
@@ -359,6 +389,20 @@ Discriminator `[178, 3, 85, 254, 13, 116, 128, 41]`
 | `fee_payer` | `pubkey` |  |
 | `valid_until` | `i64` |  |
 
+## SquadTerm
+
+A squad's captaincy record (seeds [SQUAD_SEED, clan], audit N-1 round 2): written whenever the captaincy changes hands by claim or transfer. A squad without one is still led by its founder, whose tenure runs from the founding.
+
+Discriminator `[160, 230, 78, 220, 41, 15, 193, 15]`
+
+| Field | Type | Notes |
+|---|---|---|
+| `clan` | `pubkey` |  |
+| `captain` | `pubkey` |  |
+| `since` | `i64` | When `captain` took the role. |
+| `bump` | `u8` |  |
+| `rent_payer` | `pubkey` |  |
+
 ## Stash
 
 The savings jar: USDC in a vault only its owner can take out, with a goal and a record of where the money came from (put in, round-ups on payments, slices of wins).
@@ -423,6 +467,20 @@ Discriminator `[96, 91, 104, 57, 145, 35, 172, 155]`
 | `weight` | `u64` |  |
 | `bump` | `u8` |  |
 
+## VoteLock
+
+A member's vote lock in one squad (seeds [VOTE_LOCK_SEED, clan, wallet]). Until `locked_until` that member's own shares can't be withdrawn (so one deposit can't vote twice); nobody else's are affected (audit H-1).
+
+Discriminator `[83, 95, 46, 43, 238, 13, 207, 97]`
+
+| Field | Type | Notes |
+|---|---|---|
+| `clan` | `pubkey` |  |
+| `wallet` | `pubkey` |  |
+| `locked_until` | `i64` | The latest voting deadline among this member's votes. Votes can't be cast after a deadline, so once it has passed the member's shares can't be counted twice and are free to withdraw. |
+| `bump` | `u8` |  |
+| `rent_payer` | `pubkey` |  |
+
 ## War
 
 Discriminator `[54, 31, 229, 114, 29, 29, 212, 65]`
@@ -447,13 +505,57 @@ Discriminator `[54, 31, 229, 114, 29, 29, 212, 65]`
 | `vault_bump` | `u8` |  |
 | `rent_payer` | `pubkey` | Paid the war vault's rent; gets it back when the vault closes. |
 
+## WarPool
+
+A war's money (seeds [WAR_POOL_SEED, war], audit R3-1): only what members of each squad chose to enlist is at stake, never the rest of either chest. Self-contained so tickets can be claimed after the War record is closed.
+
+Discriminator `[26, 60, 80, 239, 116, 108, 108, 136]`
+
+| Field | Type | Notes |
+|---|---|---|
+| `war` | `pubkey` |  |
+| `state` | `u8` |  |
+| `enlisted` | `[u64; 2]` | USDC enlisted per side (0 = squad A, 1 = squad B). Fixed once the war is live. |
+| `tickets` | `[u32; 2]` | Tickets not yet claimed, per side. |
+| `payout` | `[u64; 2]` | After settlement: what each side's tickets share (the winner's pot minus rake, plus any amount over the stake). |
+| `paid` | `[u64; 2]` | Paid out so far per side (the last ticket of a side takes the rest, so rounding never strands money). |
+| `stake` | `u64` | The stake each side actually put at risk: min of the two sides' enlisted amounts (set at acceptance). |
+| `vault_bump` | `u8` |  |
+| `bump` | `u8` |  |
+| `rent_payer` | `pubkey` | Paid the pool's and the vault's rent; gets both back when the last ticket is claimed. |
+
+## WarTicket
+
+One member's enlistment in a war (seeds [WAR_TICKET_SEED, war, wallet]): USDC they moved out of their squad's chest into the war vault by burning their own chest shares.
+
+Discriminator `[70, 66, 37, 151, 109, 209, 10, 109]`
+
+| Field | Type | Notes |
+|---|---|---|
+| `war` | `pubkey` |  |
+| `wallet` | `pubkey` |  |
+| `side` | `u8` | 0 = squad A, 1 = squad B. |
+| `amount` | `u64` |  |
+| `bump` | `u8` |  |
+| `rent_payer` | `pubkey` |  |
+
 ## Events
 
 | Event | Fields |
 |---|---|
+| `AdminChanged` | `old`, `new` |
+| `ChangeApplied` | `slot`, `kind`, `index`, `key`, `value` |
+| `ChangeCancelled` | `slot`, `kind` |
+| `ChangeQueued` | `slot`, `kind`, `index`, `key`, `value`, `eta` |
+| `ChangeSkipped` | `slot`, `kind` |
 | `DuelFinished` | `duel`, `coin`, `entry_price`, `exit_price`, `pnl_bps`, `ko`, `winner` |
 | `DuelSettled` | `duel`, `winner`, `paid`, `rake` |
 | `RoundResolved` | `tournament`, `round`, `start_price`, `end_price`, `alive` |
+| `RoundVoided` | `tournament`, `round` |
 | `TradeFee` | `owner`, `kind`, `mint`, `notional`, `fee` |
 | `TradeFinished` | `trade`, `player`, `game`, `kind`, `market`, `side`, `entry_price`, `exit_price`, `pnl_bps`, `payout`, `ko`, `voided` |
 | `TradeSettled` | `trade`, `player`, `payout`, `fee`, `to_house` |
+| `WarClaimed` | `war`, `wallet`, `side`, `amount` |
+| `WarEnlisted` | `war`, `wallet`, `side`, `amount` |
+| `WarSettled` | `war`, `winner`, `return_bps`, `payout` |
+| `WarVoided` | `war`, `coin`, `feed_updated_at` |

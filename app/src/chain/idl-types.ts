@@ -333,8 +333,10 @@ export type Clashy = {
       "docs": [
         "Round 3 (R3-1): B's captain accepts after the notice period. Both captains must have served their tenure, A's",
         "captain must be the one who declared, and neither captain may hold shares in the other squad. No money moves here:",
-        "the stake each side puts at risk is the smaller of the two sides' enlisted amounts (each side's excess comes back",
-        "to its tickets at settlement), and both sides need at least MIN_STAKE enlisted. The war goes live now."
+        "the stake each side puts at risk is the smallest of the two sides' enlisted amounts and the declared stake (each",
+        "side's excess comes back to its tickets at settlement), and both sides need at least MIN_STAKE enlisted. The war",
+        "goes live now. Round 4: the roster is closed by then (`roster_closes`), so nobody pulls a ticket out from under",
+        "the acceptance, and from now on neither squad's captaincy can change."
       ],
       "discriminator": [
         135,
@@ -1000,7 +1002,8 @@ export type Clashy = {
     {
       "name": "cancelProposal",
       "docs": [
-        "The proposer or the captain withdraws an open proposal (audit H-1)."
+        "The proposer or the captain withdraws an open proposal (audit H-1). Round 4 (R4-2): a war trade belongs to the",
+        "side's tickets, so only its proposer can withdraw it, never the captain."
       ],
       "discriminator": [
         106,
@@ -1668,7 +1671,9 @@ export type Clashy = {
       "docs": [
         "A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad).",
         "Round 2 (N-1): the claim is recorded, and the new captain can't declare or accept a war until their tenure has run,",
-        "so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw."
+        "so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw.",
+        "Round 4 (R4-1): never while the squad is in a war (the judge's PoC-E bought the captaincy mid-war). A captain has",
+        "no say over war trades anyway; the freeze keeps the squad's leadership what its members saw when they enlisted."
       ],
       "discriminator": [
         126,
@@ -1762,7 +1767,10 @@ export type Clashy = {
         "Round 3 (R3-1): pays out one ticket. While the war is only declared, its owner takes it back in full (they changed",
         "their mind before anything was at stake). After a settlement, each side's tickets share that side's payout pro rata;",
         "after a cancel or a void, every ticket gets its own amount back. Then anyone may claim it (the money goes to the",
-        "ticket owner's own USDC account), so the crank can sweep. The last claim closes the vault and the pool."
+        "ticket owner's own USDC account), so the crank can sweep. The last claim closes the vault and the pool.",
+        "Round 4 (R4-6): taking a ticket back while the war is declared works only until the roster closes (the end of the",
+        "notice), never while or right before the war is accepted; pass the war after the listed accounts. A war never",
+        "accepted is cancelled by anyone once its accept-by time has passed, and then every ticket is refunded."
       ],
       "discriminator": [
         54,
@@ -2027,7 +2035,12 @@ export type Clashy = {
     {
       "name": "closePosition",
       "docs": [
-        "Captain closes a clan position at the oracle price; the P&L feeds the clan's score."
+        "Captain closes a clan position at the oracle price; the P&L feeds the clan's score.",
+        "",
+        "Round 4 (R4-1, R4-3): a position opened in a war runs to the war's end. Nobody (not the captain, not anyone else)",
+        "closes it during the war, so nobody picks the moment that decides the war. At the end the crank marks it at a",
+        "base price published within WAR_BELL_PRICE_SECS after the end (`war_bell_ok`); if that can't happen within",
+        "VOID_GRACE_SECS the war is voided (void_war) and every ticket is refunded."
       ],
       "discriminator": [
         123,
@@ -2043,7 +2056,7 @@ export type Clashy = {
         {
           "name": "closer",
           "docs": [
-            "The captain, or anyone once the clan's war window is over."
+            "The captain; for a position of a squad in a live war, only the crank, at the war's end (round 4, R4-3)."
           ],
           "signer": true
         },
@@ -2082,7 +2095,7 @@ export type Clashy = {
         {
           "name": "war",
           "docs": [
-            "The clan's war, needed when someone other than the captain closes."
+            "The clan's war, needed while the clan is in one."
           ],
           "optional": true
         }
@@ -2982,9 +2995,12 @@ export type Clashy = {
       "name": "declareWar",
       "docs": [
         "Round 3 (R3-1): a war stakes only what members **enlist**. Declaring moves no money and needs no majority: the",
-        "captain (past their tenure) proposes a fight and the most each side may put in (`stake`). Until it is accepted,",
-        "members of both squads enlist (enlist_war: their own chest shares become a ticket) or take their ticket back",
-        "(claim_war). Members who don't enlist risk nothing and keep depositing and withdrawing as usual, through the war."
+        "captain (past their tenure) proposes a fight and the most each side may put at risk (`stake`). Members who don't",
+        "enlist risk nothing and keep depositing and withdrawing as usual, through the war.",
+        "Round 4 (R4-1, R4-6): the notice has two halves. In the first, members of both squads enlist (enlist_war: their",
+        "own chest shares become a ticket) or take their ticket back (claim_war); in the second they can only take it back,",
+        "so everyone sees the final roster before they are committed. At the end of the notice the roster closes for good,",
+        "and the war can be accepted."
       ],
       "discriminator": [
         184,
@@ -5329,7 +5345,10 @@ export type Clashy = {
       "docs": [
         "Round 3 (R3-1): a member of either squad puts `shares` of their own chest shares into a declared war. The shares",
         "are redeemed at the chest's price (exactly as a withdrawal) and the USDC moves into the war vault as the member's",
-        "ticket; nobody else's shares move. A side holds at most the declared stake; a wallet fights on one side only."
+        "ticket; nobody else's shares move. A wallet fights on one side only.",
+        "Round 4 (R4-6): open only in the first half of the notice (`enlist_closes`), and a side may enlist more than the",
+        "declared stake (the stake caps what is at risk, not who may join): nobody can fill a side to lock honest members",
+        "out and then pull out before the war starts. Each ticket risks the same share of itself; the rest comes back."
       ],
       "discriminator": [
         86,
@@ -5588,7 +5607,12 @@ export type Clashy = {
       "name": "executeProposal",
       "docs": [
         "Captain executes a passed proposal at the oracle price: opens a scored clan position.",
-        "Passed = more yes than no, and either the window closed or yes holds over half of all shares."
+        "Passed = more yes than no, and either the window closed or yes holds over half of all shares.",
+        "",
+        "Round 4 (R4-1/R4-2): while the squad is in a live war only its war trades open positions. A war trade is executed",
+        "by any member enlisted on the squad's side (not the captain as such), before its deadline, and only once yes votes",
+        "hold over half of all the tickets on that side. Pass your ticket and the war's pool ([WAR_POOL_SEED, war]) after",
+        "the listed accounts."
       ],
       "discriminator": [
         186,
@@ -5603,6 +5627,9 @@ export type Clashy = {
       "accounts": [
         {
           "name": "captain",
+          "docs": [
+            "The captain; for a war trade (round 4), any member enlisted on the squad's side (checked in the handler)."
+          ],
           "signer": true
         },
         {
@@ -8023,7 +8050,12 @@ export type Clashy = {
     {
       "name": "propose",
       "docs": [
-        "Group trading: a member proposes a trade on the chest."
+        "Group trading: a member proposes a trade on the chest.",
+        "",
+        "Round 4 (R4-1/R4-2): while the squad is in a live war, every trade it opens is a **war trade**: only a member",
+        "enlisted on the squad's side may propose one, it is voted by war-ticket weight (not chest shares), and its voting",
+        "window ends before the war does. Pass the war ([WAR_SEED…], at `clan.war`) and your ticket",
+        "([WAR_TICKET_SEED, war, wallet]) after the listed accounts."
       ],
       "discriminator": [
         93,
@@ -9076,7 +9108,9 @@ export type Clashy = {
       "docs": [
         "Admin (round 3, R3-4): a looser crank band for one coin, between the default (DEFAULT_BAND_BPS_PER_SEC, capped at",
         "DEFAULT_BAND_CAP_BPS) and the program's maximum (MAX_PUSH_MOVE_BPS_PER_SEC, MAX_PUSH_MOVE_BPS). Tightening applies",
-        "now. Loosening waits out the timelock, except while the coin's base feed has never been pushed (setup).",
+        "now. Loosening waits out the timelock, except while neither of the coin's crank feeds (the base feed on Solana and",
+        "the rollup feed duels, Royales and trades read) has ever been pushed (setup). Round 4 (R4-7): it used to look",
+        "at the base feed only, so a coin with a live rollup feed could be loosened at once.",
         "`scripts/set-bands.ts` sets each crypto coin's band from its measured 60-second volatility."
       ],
       "discriminator": [
@@ -9144,6 +9178,9 @@ export type Clashy = {
         {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "feed"
         }
       ],
       "args": [
@@ -12306,7 +12343,7 @@ export type Clashy = {
       "name": "transferCaptain",
       "docs": [
         "The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new",
-        "captain's tenure starts now (round 2, N-1): no war for them until it has run."
+        "captain's tenure starts now (round 2, N-1): no war for them until it has run. Round 4 (R4-1): never during a war."
       ],
       "discriminator": [
         129,
@@ -12724,10 +12761,11 @@ export type Clashy = {
     {
       "name": "voidWar",
       "docs": [
-        "Round 3 (R3-4): anyone may void a live war one of whose open positions can't be priced: its coin's base feed hasn't",
-        "been updated for WAR_STALE_SECS (the crank is paused or dead). Every ticket is refunded in full (claim_war) and both",
-        "squads are free again; the position stays open for its captain to close once prices return. While prices are fresh",
-        "nobody can void a war: its positions can be closed and it can be settled."
+        "Round 4 (R4-5, replacing R3-4's stale-feed void): anyone may void a live war that still has an open position once",
+        "its marking window is over (VOID_GRACE_SECS after the end: the crank never marked it at the bell). Never during the",
+        "war, so the side that is behind can't wait for a crank stall and void a war it is losing; a void favours nobody:",
+        "every ticket gets exactly its own amount back (claim_war), no rake, and both squads are free again. The position",
+        "stays open for its captain to close once prices return; it no longer counts for any war."
       ],
       "discriminator": [
         238,
@@ -12810,7 +12848,8 @@ export type Clashy = {
         {
           "name": "baseFeed",
           "docs": [
-            "The position's coin's base feed (the only price clan positions read)."
+            "The position's coin's base feed. Round 4: no longer read (a void depends only on the clock); kept so the",
+            "instruction's accounts stay as clients know them."
           ]
         }
       ],
@@ -12820,7 +12859,11 @@ export type Clashy = {
       "name": "vote",
       "docs": [
         "Votes are weighted by the member's chest shares; one vote per member per proposal. Voting locks the voter's own",
-        "shares until the proposal's deadline (no vote can be cast after it), so one deposit can't vote twice."
+        "shares until the proposal's deadline (no vote can be cast after it), so one deposit can't vote twice.",
+        "",
+        "Round 4 (R4-1/R4-2): a war trade (WAR_OPEN) is voted by members enlisted on the squad's side, weighted by their",
+        "war ticket (tickets can't move during a live war, so nothing is locked). Pass the war and your ticket after the",
+        "listed accounts, as for `propose`."
       ],
       "discriminator": [
         227,
@@ -14354,6 +14397,31 @@ export type Clashy = {
       "code": 6112,
       "name": "notCrank",
       "msg": "Only the crank (the backup scorer) can do this"
+    },
+    {
+      "code": 6113,
+      "name": "captaincyFrozen",
+      "msg": "The captaincy can't change while the squad is in a war"
+    },
+    {
+      "code": 6114,
+      "name": "noTicket",
+      "msg": "War trades are proposed, voted and executed only by members enlisted on this squad's side of the war"
+    },
+    {
+      "code": 6115,
+      "name": "noQuorum",
+      "msg": "A war trade needs yes votes from over half of the tickets enlisted on this squad's side"
+    },
+    {
+      "code": 6116,
+      "name": "warTradeOnly",
+      "msg": "While the squad is at war only its war trades (voted by tickets) can open positions"
+    },
+    {
+      "code": 6117,
+      "name": "warBell",
+      "msg": "A war position is closed only at the war's end, by the crank, at a price published right after it"
     }
   ],
   "types": [

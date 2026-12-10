@@ -1,6 +1,6 @@
 ---
 title: "Error codes"
-description: "All 79 custom errors of the Clashy program, with their hex codes as wallets and explorers show them."
+description: "All 118 custom errors of the Clashy program, with their hex codes as wallets and explorers show them."
 sidebar:
   order: 4
 ---
@@ -92,3 +92,42 @@ A failed transaction shows `custom program error: 0x…`. Find the hex code belo
 | 6076 | `0x17bc` | `BadOdds` | No fair odds for that call: its win chance must be between 5% and 95% |
 | 6077 | `0x17bd` | `HouseShort` | The house vault can't cover this trade's maximum win right now |
 | 6078 | `0x17be` | `NoVol` | Predictions aren't open on that coin |
+| 6079 | `0x17bf` | `NotUpgradeAuthority` | Only the program's upgrade authority can initialize it |
+| 6080 | `0x17c0` | `Timelocked` | That admin change is still in its timelock |
+| 6081 | `0x17c1` | `QueueFull` | The timelock queue is full; apply or cancel a pending change first |
+| 6082 | `0x17c2` | `NoChange` | No pending change in that slot |
+| 6083 | `0x17c3` | `ChangePending` | An admin change to this game's price feed or rake takes effect before the game could end; start it after the change |
+| 6084 | `0x17c4` | `DelayTooShort` | The timelock must be at least two days |
+| 6085 | `0x17c5` | `BadTreasury` | The treasury must be a USDC token account |
+| 6086 | `0x17c6` | `StaleSource` | The price source time must move forward and be recent |
+| 6087 | `0x17c7` | `PriceJump` | The price moved more than the crank may move it in one update |
+| 6088 | `0x17c8` | `PriceUncertain` | The oracle price is not fully verified or its confidence band is too wide |
+| 6089 | `0x17c9` | `SharesLocked` | Your shares are locked by a vote that is still open; release the vote once its proposal closes |
+| 6090 | `0x17ca` | `StakeTooSmall` | Proposing needs at least 1% of the chest's shares (or the captain) |
+| 6091 | `0x17cb` | `NotProposer` | Only the proposer or the captain can cancel a proposal |
+| 6092 | `0x17cc` | `ProposalOpen` | That proposal is still open |
+| 6093 | `0x17cd` | `VoteReleased` | That vote is already released |
+| 6094 | `0x17ce` | `NotSquadMember` | Only that member can claim the captaincy for themselves |
+| 6095 | `0x17cf` | `NoMajority` | Only a member holding over half of the chest's shares can claim the captaincy |
+| 6096 | `0x17d0` | `NotPendingAdmin` | Only the pending admin can accept the admin role |
+| 6097 | `0x17d1` | `VolTooLow` | A volatility of 0 (off) or at least the floor is required |
+| 6098 | `0x17d2` | `ExposureCap` | This trade's maximum win is too large a share of the house vault |
+| 6099 | `0x17d3` | `NoProfile` | A creator needs a Clashy profile to open a Royale |
+| 6100 | `0x17d4` | `CaptainTenure` | A new captain can't declare or accept a war until their tenure has run |
+| 6101 | `0x17d5` | `WarNotice` | A declared war can only be accepted after its notice period, so members can leave first |
+| 6102 | `0x17d6` | `CaptainChanged` | The declaring squad changed captain after the war was declared |
+| 6103 | `0x17d7` | `SameControl` | One wallet can't control both sides of a war |
+| 6104 | `0x17d8` | `NotScheduler` | Only the crank's scheduled tick (signed by the rollup validator) can score a trade |
+| 6105 | `0x17d9` | `EnlistClosed` | Enlisting (or taking a ticket back) is open only while the war is declared |
+| 6106 | `0x17da` | `WrongSide` | You're enlisted on the other side of this war |
+| 6107 | `0x17db` | `EnlistOverStake` | That would put more on this side than the war's stake |
+| 6108 | `0x17dc` | `NotEnoughEnlisted` | Both sides need at least 1 USDC enlisted before the war can start |
+| 6109 | `0x17dd` | `ClaimNotReady` | This ticket can't be claimed yet |
+| 6110 | `0x17de` | `PriceFresh` | That position's price is still fresh: close it and settle the war instead |
+| 6111 | `0x17df` | `BadBand` | A feed band must be between the default band and the program's maximum |
+| 6112 | `0x17e0` | `NotCrank` | Only the crank (the backup scorer) can do this |
+| 6113 | `0x17e1` | `CaptaincyFrozen` | The captaincy can't change while the squad is in a war |
+| 6114 | `0x17e2` | `NoTicket` | War trades are proposed, voted and executed only by members enlisted on this squad's side of the war |
+| 6115 | `0x17e3` | `NoQuorum` | A war trade needs yes votes from over half of the tickets enlisted on this squad's side |
+| 6116 | `0x17e4` | `WarTradeOnly` | While the squad is at war only its war trades (voted by tickets) can open positions |
+| 6117 | `0x17e5` | `WarBell` | A war position is closed only at the war's end, by the crank, at a price published right after it |

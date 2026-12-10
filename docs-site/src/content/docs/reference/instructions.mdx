@@ -1,6 +1,6 @@
 ---
 title: "Instructions"
-description: "All 95 instructions of the Clashy program, generated from its IDL."
+description: "All 115 instructions of the Clashy program, generated from its IDL."
 sidebar:
   order: 2
 ---
@@ -15,19 +15,30 @@ Each entry lists its doc comment, arguments and accounts (✍ = signer, ✎ = wr
 |---|---|---|
 | [`abandon_private_duel`](#abandon_private_duel) | MagicBlock TEE rollup | 0 |
 | [`abort_duel`](#abort_duel) | · | 0 |
+| [`accept_admin`](#accept_admin) | · | 0 |
 | [`accept_war`](#accept_war) | · | 0 |
 | [`admin_undelegate`](#admin_undelegate) | MagicBlock rollup | 0 |
+| [`apply_change`](#apply_change) | · | 1 |
 | [`call_round`](#call_round) | MagicBlock rollup | 1 |
 | [`call_round_session`](#call_round_session) | MagicBlock rollup | 1 |
+| [`cancel_change`](#cancel_change) | · | 1 |
 | [`cancel_duel`](#cancel_duel) | · | 0 |
+| [`cancel_proposal`](#cancel_proposal) | · | 0 |
 | [`cancel_tournament`](#cancel_tournament) | · | 0 |
 | [`cancel_trade`](#cancel_trade) | Solana | 0 |
 | [`cancel_war`](#cancel_war) | · | 0 |
 | [`check_duel`](#check_duel) | MagicBlock rollup | 0 |
 | [`check_trade`](#check_trade) | MagicBlock rollup | 0 |
+| [`claim_captain`](#claim_captain) | · | 0 |
+| [`claim_war`](#claim_war) | · | 0 |
 | [`close_duel`](#close_duel) | · | 0 |
 | [`close_pick`](#close_pick) | Solana | 0 |
 | [`close_position`](#close_position) | · | 0 |
+| [`close_squad_term`](#close_squad_term) | · | 0 |
+| [`close_tournament`](#close_tournament) | · | 0 |
+| [`close_trade`](#close_trade) | Solana | 0 |
+| [`close_vote_lock`](#close_vote_lock) | · | 0 |
+| [`close_war`](#close_war) | · | 0 |
 | [`coin_roll_callback`](#coin_roll_callback) | · | 1 |
 | [`commit_pick`](#commit_pick) | · | 1 |
 | [`create_clan`](#create_clan) | · | 2 |
@@ -43,10 +54,12 @@ Each entry lists its doc comment, arguments and accounts (✍ = signer, ✎ = wr
 | [`delegate_tournament`](#delegate_tournament) | · | 2 |
 | [`delegate_trade`](#delegate_trade) | Solana | 2 |
 | [`deposit_chest`](#deposit_chest) | · | 1 |
+| [`enlist_war`](#enlist_war) | · | 1 |
 | [`execute_proposal`](#execute_proposal) | · | 0 |
 | [`init_base_feed`](#init_base_feed) | · | 1 |
 | [`init_desk`](#init_desk) | · | 2 |
 | [`init_feed`](#init_feed) | · | 1 |
+| [`init_guard`](#init_guard) | · | 1 |
 | [`init_keeper`](#init_keeper) | Solana | 1 |
 | [`init_player`](#init_player) | · | 0 |
 | [`initialize`](#initialize) | · | 4 |
@@ -67,8 +80,8 @@ Each entry lists its doc comment, arguments and accounts (✍ = signer, ✎ = wr
 | [`post_message`](#post_message) | · | 3 |
 | [`process_undelegation`](#process_undelegation) | · | 1 |
 | [`propose`](#propose) | · | 5 |
-| [`push_base_price`](#push_base_price) | · | 1 |
-| [`push_price`](#push_price) | · | 1 |
+| [`push_base_price`](#push_base_price) | · | 2 |
+| [`push_price`](#push_price) | · | 2 |
 | [`reject_proposal`](#reject_proposal) | · | 0 |
 | [`request_coin_roll`](#request_coin_roll) | · | 1 |
 | [`request_tournament_coin`](#request_tournament_coin) | · | 1 |
@@ -79,9 +92,12 @@ Each entry lists its doc comment, arguments and accounts (✍ = signer, ✎ = wr
 | [`set_coin`](#set_coin) | · | 3 |
 | [`set_desk`](#set_desk) | · | 2 |
 | [`set_er_validator`](#set_er_validator) | · | 1 |
+| [`set_feed_band`](#set_feed_band) | · | 3 |
 | [`set_goal`](#set_goal) | · | 2 |
 | [`set_limits`](#set_limits) | · | 3 |
 | [`set_market`](#set_market) | · | 3 |
+| [`set_squad_rules`](#set_squad_rules) | · | 2 |
+| [`set_timelock`](#set_timelock) | · | 1 |
 | [`set_vrf_queue`](#set_vrf_queue) | · | 0 |
 | [`settle_duel`](#settle_duel) | Solana | 0 |
 | [`settle_tournament`](#settle_tournament) | · | 0 |
@@ -100,11 +116,15 @@ Each entry lists its doc comment, arguments and accounts (✍ = signer, ✎ = wr
 | [`take_break`](#take_break) | · | 1 |
 | [`tick_duel`](#tick_duel) | MagicBlock rollup | 0 |
 | [`tick_round`](#tick_round) | MagicBlock rollup | 0 |
+| [`tick_trade`](#tick_trade) | MagicBlock rollup | 0 |
 | [`tournament_coin_callback`](#tournament_coin_callback) | · | 1 |
+| [`transfer_admin`](#transfer_admin) | · | 1 |
+| [`transfer_captain`](#transfer_captain) | · | 0 |
 | [`update_config`](#update_config) | · | 4 |
 | [`void_duel`](#void_duel) | MagicBlock rollup | 0 |
 | [`void_tournament`](#void_tournament) | Solana | 0 |
 | [`void_trade`](#void_trade) | MagicBlock rollup | 0 |
+| [`void_war`](#void_war) | · | 0 |
 | [`vote`](#vote) | · | 1 |
 | [`withdraw_chest`](#withdraw_chest) | · | 1 |
 | [`withdraw_house`](#withdraw_house) | Solana | 1 |
@@ -139,20 +159,33 @@ Anyone can end a duel that matched but never reached the rollup within DUEL_SETU
 | `rent_payer` | ✎ |  |
 | `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
 
+## accept_admin
+
+Step 2 of 2: the named key signs to take the admin role.
+
+| Account | Flags | Address |
+|---|---|---|
+| `new_admin` | ✍ |  |
+| `config` | ✎ | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
+
 ## accept_war
+
+Round 3 (R3-1): B's captain accepts after the notice period. Both captains must have served their tenure, A's captain must be the one who declared, and neither captain may hold shares in the other squad. No money moves here: the stake each side puts at risk is the smallest of the two sides' enlisted amounts and the declared stake (each side's excess comes back to its tickets at settlement), and both sides need at least MIN_STAKE enlisted. The war goes live now. Round 4: the roster is closed by then (`roster_closes`), so nobody pulls a ticket out from under the acceptance, and from now on neither squad's captaincy can change.
 
 | Account | Flags | Address |
 |---|---|---|
 | `captain` | ✍ |  |
-| `config` | · | PDA ["config"] |
-| `clan_a` | · |  |
+| `config` | ✎ | PDA ["config"] |
+| `clan_a` | ✎ |  |
 | `clan_b` | ✎ |  |
-| `captain_member` | · | PDA ["member", clan_b, captain] |
-| `chest_b` | ✎ | PDA ["chest", clan_b] |
+| `guard` | ✎ | PDA ["guard"] |
 | `war` | ✎ | PDA ["war", war.clan_a, war.clan_b, war.nonce] |
-| `vault` | ✎ | PDA ["vault", war] |
-| `auth` | · | PDA ["auth"] |
-| `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
+| `pool` | ✎ | PDA ["wpool", war] |
+| `term_a` | · | PDA ["squad", clan_a] |
+| `term_b` | · | PDA ["squad", clan_b] |
+| `a_captain_in_b` | · | PDA ["member", clan_b, clan_a.captain] |
+| `b_captain_in_a` | · | PDA ["member", clan_a, captain] |
 
 ## admin_undelegate
 
@@ -165,6 +198,19 @@ Rollup, admin: brings a delegated price feed, calls board or squad channel home 
 | `target` | ✎ |  |
 | `magic_program` | · | `Magic11111111111111111111111111111111111111` |
 | `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
+
+## apply_change
+
+Anyone, once a queued change's timelock is over: applies it. `desk` is needed for desk changes and `treasury` (the new treasury's USDC account) for a treasury change. The crank and the watchdog call this for every due change (round 2, N-6), and accept_war applies a due rake change itself, so nothing waits on a person.
+
+**Args:** `slot: u8`
+
+| Account | Flags | Address |
+|---|---|---|
+| `config` | ✎ | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
+| `desk` | ✎ optional | PDA ["desk"] |
+| `treasury` |  optional |  |
 
 ## call_round
 
@@ -190,6 +236,18 @@ Rollup: call_round signed by the player's MagicBlock session key.
 | `session_token` | · |  |
 | `tournament` | ✎ | PDA ["tour", tournament.creator, tournament.nonce] |
 
+## cancel_change
+
+Admin: drops a queued change before it applies.
+
+**Args:** `slot: u8`
+
+| Account | Flags | Address |
+|---|---|---|
+| `authority` | ✍ |  |
+| `config` | ✎ | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
+
 ## cancel_duel
 
 Refunds an unmatched duel: the creator any time, anyone after expiry. No rake.
@@ -204,6 +262,16 @@ Refunds an unmatched duel: the creator any time, anyone after expiry. No rake.
 | `creator_usdc` | ✎ |  |
 | `rent_payer` | ✎ |  |
 | `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
+
+## cancel_proposal
+
+The proposer or the captain withdraws an open proposal (audit H-1). Round 4 (R4-2): a war trade belongs to the side's tickets, so only its proposer can withdraw it, never the captain.
+
+| Account | Flags | Address |
+|---|---|---|
+| `signer` | ✍ |  |
+| `clan` | ✎ |  |
+| `proposal` | ✎ |  |
 
 ## cancel_tournament
 
@@ -237,7 +305,7 @@ Solana, anyone: a trade that was opened but never delegated is cancelled after T
 
 ## cancel_war
 
-The declaring captain withdraws an unaccepted war; the stake goes back to the chest.
+The declaring captain withdraws an unaccepted war, or anyone once its accept-by time has passed (audit M-3). A war declared before the round-2 upgrade holds A's stake: it goes back to the chest. Round 3 (R3-1): every ticket is then refunded in full (claim_war); with no tickets the vault and pool close now.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -250,10 +318,11 @@ The declaring captain withdraws an unaccepted war; the stake goes back to the ch
 | `auth` | · | PDA ["auth"] |
 | `rent_payer` | ✎ |  |
 | `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
+| `pool` | ✎ | PDA ["wpool", war] |
 
 ## check_duel
 
-ER, permissionless (a crank or either player): scores both sides at the live price. When someone is knocked out or the clock runs out, the duel finishes, is committed and goes home.
+ER, the backup crank only (round 3, R3-2: a player can no longer pick the moment a duel is scored). It applies the same rule as the scheduled tick: before the bell a knockout ends the duel; at the bell only a price published right after the bell scores it; past the bell window it is voided. Its first checks set the entry (R3-6).
 
 | Account | Flags | Address |
 |---|---|---|
@@ -266,7 +335,7 @@ ER, permissionless (a crank or either player): scores both sides at the live pri
 
 ## check_trade
 
-Rollup, anyone (the player's app at the bell, or the crank): scores the trade at the live price. At the bell, or when a perp is knocked out, the trade is committed, goes home and is settled by a Magic Action.
+Rollup, the backup crank only (round 3: knockouts happen at the scheduled ticks' prices, never at a moment a third party picks): knocks out a perp whose live price is at -100%. It never scores a trade at the bell: that is the crank's tick, at the bell (audit C-1). Otherwise, or while the trade waits for its entry, it does nothing.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -277,6 +346,37 @@ Rollup, anyone (the player's app at the bell, or the crank): scores the trade at
 | `price` | · |  |
 | `magic_program` | · | `Magic11111111111111111111111111111111111111` |
 | `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
+
+## claim_captain
+
+A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad). Round 2 (N-1): the claim is recorded, and the new captain can't declare or accept a war until their tenure has run, so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw. Round 4 (R4-1): never while the squad is in a war (the judge's PoC-E bought the captaincy mid-war). A captain has no say over war trades anyway; the freeze keeps the squad's leadership what its members saw when they enlisted.
+
+| Account | Flags | Address |
+|---|---|---|
+| `signer` | ✍ |  |
+| `clan` | ✎ |  |
+| `new_captain` | · | PDA ["member", clan, new_captain.wallet] |
+| `payer` | ✍✎ |  |
+| `term` | ✎ | PDA ["squad", clan] |
+| `system_program` | · | `11111111111111111111111111111111` |
+
+## claim_war
+
+Round 3 (R3-1): pays out one ticket. While the war is only declared, its owner takes it back in full (they changed their mind before anything was at stake). After a settlement, each side's tickets share that side's payout pro rata; after a cancel or a void, every ticket gets its own amount back. Then anyone may claim it (the money goes to the ticket owner's own USDC account), so the crank can sweep. The last claim closes the vault and the pool. Round 4 (R4-6): taking a ticket back while the war is declared works only until the roster closes (the end of the notice), never while or right before the war is accepted; pass the war after the listed accounts. A war never accepted is cancelled by anyone once its accept-by time has passed, and then every ticket is refunded.
+
+| Account | Flags | Address |
+|---|---|---|
+| `signer` | ✍ |  |
+| `config` | · | PDA ["config"] |
+| `pool` | ✎ | PDA ["wpool", pool.war] |
+| `ticket` | ✎ | PDA ["wticket", pool.war, ticket.wallet] |
+| `ticket_rent_payer` | ✎ |  |
+| `vault` | ✎ | PDA ["vault", pool.war] |
+| `auth` | · | PDA ["auth"] |
+| `wallet_usdc` | ✎ |  |
+| `treasury` | ✎ |  |
+| `pool_rent_payer` | ✎ |  |
+| `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
 
 ## close_duel
 
@@ -299,7 +399,7 @@ Solana, anyone: closes a Pick once its duel is settled or cancelled; the rent go
 
 ## close_position
 
-Captain closes a clan position at the oracle price; the P&L feeds the clan's score.
+Captain closes a clan position at the oracle price; the P&L feeds the clan's score.  Round 4 (R4-1, R4-3): a position opened in a war runs to the war's end. Nobody (not the captain, not anyone else) closes it during the war, so nobody picks the moment that decides the war. At the end the crank marks it at a base price published within WAR_BELL_PRICE_SECS after the end (`war_bell_ok`); if that can't happen within VOID_GRACE_SECS the war is voided (void_war) and every ticket is refunded.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -309,6 +409,52 @@ Captain closes a clan position at the oracle price; the P&L feeds the clan's sco
 | `position` | ✎ |  |
 | `price` | · |  |
 | `war` |  optional |  |
+
+## close_squad_term
+
+Round 3 (R3-9): anyone closes a squad's captaincy record once it can no longer matter: the captain's tenure, the longest war notice and the accept window have all run since they took the role (a squad with no record counts as served). A later change of captain makes a new one.
+
+| Account | Flags | Address |
+|---|---|---|
+| `term` | ✎ | PDA ["squad", term.clan] |
+| `rent_payer` | ✎ |  |
+| `guard` | · | PDA ["guard"] |
+
+## close_tournament
+
+Anyone (the crank sweeps them): closes a settled or cancelled Royale DUEL_KEEP_SECS after it was created or last played; its rent goes back to whoever paid it (audit H-2 / L-4).
+
+| Account | Flags | Address |
+|---|---|---|
+| `tournament` | ✎ | PDA ["tour", tournament.creator, tournament.nonce] |
+| `rent_payer` | ✎ |  |
+
+## close_trade
+
+Solana, anyone (the crank sweeps them): closes a settled or cancelled trade TRADE_KEEP_SECS after it ended; its rent goes back to whoever paid it (audit H-2 / L-4).
+
+| Account | Flags | Address |
+|---|---|---|
+| `trade` | ✎ | PDA ["gtrade", trade.player, trade.nonce] |
+| `rent_payer` | ✎ |  |
+
+## close_vote_lock
+
+Round 3 (R3-9): anyone closes a member's vote lock once its last vote has closed; the rent goes back to whoever paid it (the sponsor). A later vote makes a new one.
+
+| Account | Flags | Address |
+|---|---|---|
+| `vote_lock` | ✎ | PDA ["vlock", vote_lock.clan, vote_lock.wallet] |
+| `rent_payer` | ✎ |  |
+
+## close_war
+
+Anyone (the crank sweeps them): closes a settled or cancelled war DUEL_KEEP_SECS after it ended; its rent goes back to whoever paid it (audit H-2 / L-4).
+
+| Account | Flags | Address |
+|---|---|---|
+| `war` | ✎ | PDA ["war", war.clan_a, war.clan_b, war.nonce] |
+| `rent_payer` | ✎ |  |
 
 ## coin_roll_callback
 
@@ -376,6 +522,7 @@ A player's handle and avatar. The handle account makes names unique.
 | `creator` | ✍ |  |
 | `payer` | ✍✎ |  |
 | `config` | · | PDA ["config"] |
+| `profile` | · | PDA ["profile", creator] |
 | `tournament` | ✎ | PDA ["tour", creator, arg nonce] |
 | `usdc_mint` | · |  |
 | `auth` | · | PDA ["auth"] |
@@ -384,6 +531,8 @@ A player's handle and avatar. The handle account makes names unique.
 | `system_program` | · | `11111111111111111111111111111111` |
 
 ## declare_war
+
+Round 3 (R3-1): a war stakes only what members **enlist**. Declaring moves no money and needs no majority: the captain (past their tenure) proposes a fight and the most each side may put at risk (`stake`). Members who don't enlist risk nothing and keep depositing and withdrawing as usual, through the war. Round 4 (R4-1, R4-6): the notice has two halves. In the first, members of both squads enlist (enlist_war: their own chest shares become a ticket) or take their ticket back (claim_war); in the second they can only take it back, so everyone sees the final roster before they are committed. At the end of the notice the roster closes for good, and the war can be accepted.
 
 **Args:** `nonce: u64`, `stake: u64`, `duration: i64`
 
@@ -394,14 +543,15 @@ A player's handle and avatar. The handle account makes names unique.
 | `config` | · | PDA ["config"] |
 | `clan_a` | ✎ |  |
 | `clan_b` | · |  |
-| `captain_member` | · | PDA ["member", clan_a, captain] |
-| `chest_a` | ✎ | PDA ["chest", clan_a] |
 | `war` | ✎ | PDA ["war", clan_a, clan_b, arg nonce] |
+| `pool` | ✎ | PDA ["wpool", war] |
 | `usdc_mint` | · |  |
 | `auth` | · | PDA ["auth"] |
 | `vault` | ✎ | PDA ["vault", war] |
 | `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
 | `system_program` | · | `11111111111111111111111111111111` |
+| `guard` | · | PDA ["guard"] |
+| `term_a` | · | PDA ["squad", clan_a] |
 
 ## delegate_board
 
@@ -566,10 +716,34 @@ Solana, anyone: hands an open trade to the rollup validator.
 | `auth` | · | PDA ["auth"] |
 | `wallet_usdc` | ✎ |  |
 | `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
+| `vote_lock` | · | PDA ["vlock", clan, wallet] |
+
+## enlist_war
+
+Round 3 (R3-1): a member of either squad puts `shares` of their own chest shares into a declared war. The shares are redeemed at the chest's price (exactly as a withdrawal) and the USDC moves into the war vault as the member's ticket; nobody else's shares move. A wallet fights on one side only. Round 4 (R4-6): open only in the first half of the notice (`enlist_closes`), and a side may enlist more than the declared stake (the stake caps what is at risk, not who may join): nobody can fill a side to lock honest members out and then pull out before the war starts. Each ticket risks the same share of itself; the rest comes back.
+
+**Args:** `shares: u64`
+
+| Account | Flags | Address |
+|---|---|---|
+| `wallet` | ✍ |  |
+| `payer` | ✍✎ |  |
+| `config` | · | PDA ["config"] |
+| `clan` | ✎ |  |
+| `member` | ✎ | PDA ["member", clan, wallet] |
+| `chest` | ✎ | PDA ["chest", clan] |
+| `war` | · | PDA ["war", war.clan_a, war.clan_b, war.nonce] |
+| `pool` | ✎ | PDA ["wpool", war] |
+| `vault` | ✎ | PDA ["vault", war] |
+| `ticket` | ✎ | PDA ["wticket", war, wallet] |
+| `auth` | · | PDA ["auth"] |
+| `vote_lock` | · | PDA ["vlock", clan, wallet] |
+| `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
+| `system_program` | · | `11111111111111111111111111111111` |
 
 ## execute_proposal
 
-Captain executes a passed proposal at the oracle price: opens a scored clan position. Passed = more yes than no, and either the window closed or yes holds over half of all shares.
+Captain executes a passed proposal at the oracle price: opens a scored clan position. Passed = more yes than no, and either the window closed or yes holds over half of all shares.  Round 4 (R4-1/R4-2): while the squad is in a live war only its war trades open positions. A war trade is executed by any member enlisted on the squad's side (not the captain as such), before its deadline, and only once yes votes hold over half of all the tickets on that side. Pass your ticket and the war's pool ([WAR_POOL_SEED, war]) after the listed accounts.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -624,6 +798,19 @@ Admin: creates the desk and its house vault.
 | `feed` | ✎ |  |
 | `system_program` | · | `11111111111111111111111111111111` |
 
+## init_guard
+
+Admin: creates the guard (the timelock queue). `delay` is at least MIN_TIMELOCK_SECS.
+
+**Args:** `delay: i64`
+
+| Account | Flags | Address |
+|---|---|---|
+| `authority` | ✍✎ |  |
+| `config` | · | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
+| `system_program` | · | `11111111111111111111111111111111` |
+
 ## init_keeper
 
 Solana, admin: creates the keeper and funds it with `lamports` for Magic Action fees on the rollup.
@@ -648,6 +835,8 @@ Solana, admin: creates the keeper and funds it with `lamports` for Magic Action 
 
 ## initialize
 
+Only the program's upgrade authority can initialize (audit H-3: a watcher can't front-run the deploy and own the config). It may name a different admin later with transfer_admin. The treasury must be a USDC account (audit L-5).
+
 **Args:** `rake_bps: u16`, `vrf_required: bool`, `crank: pubkey`, `treasury: pubkey`
 
 | Account | Flags | Address |
@@ -656,6 +845,9 @@ Solana, admin: creates the keeper and funds it with `lamports` for Magic Action 
 | `config` | ✎ | PDA ["config"] |
 | `usdc_mint` | · |  |
 | `auth` | · | PDA ["auth"] |
+| `treasury_account` | · |  |
+| `program` | · | `FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` |
+| `program_data` | · | PDA [0xd5fd6c2b0f3fe28908254909e1a00d66cbc9f7e6e4f43d76659a59a9a62e2fe9] |
 | `system_program` | · | `11111111111111111111111111111111` |
 
 ## join_clan
@@ -886,7 +1078,7 @@ Posts to a clan channel (members only). Runs inside the rollup.
 
 ## propose
 
-Group trading: a member proposes a trade on the chest.
+Group trading: a member proposes a trade on the chest.  Round 4 (R4-1/R4-2): while the squad is in a live war, every trade it opens is a **war trade**: only a member enlisted on the squad's side may propose one, it is voted by war-ticket weight (not chest shares), and its voting window ends before the war does. Pass the war ([WAR_SEED…], at `clan.war`) and your ticket ([WAR_TICKET_SEED, war, wallet]) after the listed accounts.
 
 **Args:** `coin: u8`, `dir: u8`, `lev: u16`, `size_bps: u16`, `vote_secs: i64`
 
@@ -902,9 +1094,9 @@ Group trading: a member proposes a trade on the chest.
 
 ## push_base_price
 
-Crank-only, on Solana.
+Crank-only, on Solana. Bounded like push_price.
 
-**Args:** `price: u64`
+**Args:** `price: u64`, `source_ts: i64`
 
 | Account | Flags | Address |
 |---|---|---|
@@ -914,9 +1106,9 @@ Crank-only, on Solana.
 
 ## push_price
 
-Crank-only. Works on Solana and inside the ER (where the feed is delegated).
+Crank-only. Works on Solana and inside the ER (where the feed is delegated). `source_ts` is when the crank read the price from its sources (in chain time); it must move forward and be recent, and the price may move at most MAX_PUSH_MOVE_BPS_PER_SEC a second (audit H-4). `updated_at` is that source time, so staleness is the source's. Round 3 (R3-4): the move band is the coin's (see `feed_band`; the FeedBand goes in as the first remaining account).
 
-**Args:** `price: u64`
+**Args:** `price: u64`, `source_ts: i64`
 
 | Account | Flags | Address |
 |---|---|---|
@@ -971,7 +1163,7 @@ Asks MagicBlock VRF to roll the tournament's coin (required on devnet / mainnet)
 
 ## resolve_round
 
-ER, permissionless after the bell: wrong or missing calls lose a life. When one player (or none) is left, or the last round ends, the tournament finishes and goes back to Solana.
+ER, the backup crank only (round 3, R3-2), after the bell: the same rule as the scheduled tick (royale_tick). Wrong or missing calls lose a life. When one player (or none) is left, or the last round ends, the tournament finishes and goes back to Solana.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -1015,7 +1207,7 @@ Local fallback when no VRF oracle runs: both players reveal the seeds they commi
 
 ## set_coin
 
-Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account).
+Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account). A new coin (or a new symbol on the same feed) applies now; pointing an existing coin at another feed waits out the timelock, so a feed can't be swapped under a live game (audit H-3).
 
 **Args:** `index: u8`, `feed: pubkey`, `symbol: [u8; 8]`
 
@@ -1023,10 +1215,11 @@ Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle
 |---|---|---|
 | `authority` | ✍ |  |
 | `config` | ✎ | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
 
 ## set_desk
 
-Admin: the edge and the payout cap.
+Admin: the edge and the payout cap. The cap only prices new predictions and a lower edge only helps players, so both apply now; a higher edge (taken from live perps at the bell) waits out the timelock (audit H-3).
 
 **Args:** `edge_bps: u16`, `max_mult_bps: u32`
 
@@ -1035,10 +1228,11 @@ Admin: the edge and the payout cap.
 | `authority` | ✍ |  |
 | `config` | · | PDA ["config"] |
 | `desk` | ✎ | PDA ["desk"] |
+| `guard` | ✎ | PDA ["guard"] |
 
 ## set_er_validator
 
-Pins the rollup validator duels and tournaments are delegated to.
+Pins the rollup validator new delegations go to. The first one applies now; changing it waits out the timelock (a rogue validator could commit any state for the games delegated to it, audit H-3).
 
 **Args:** `validator: pubkey`
 
@@ -1046,6 +1240,23 @@ Pins the rollup validator duels and tournaments are delegated to.
 |---|---|---|
 | `authority` | ✍ |  |
 | `config` | ✎ | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
+
+## set_feed_band
+
+Admin (round 3, R3-4): a looser crank band for one coin, between the default (DEFAULT_BAND_BPS_PER_SEC, capped at DEFAULT_BAND_CAP_BPS) and the program's maximum (MAX_PUSH_MOVE_BPS_PER_SEC, MAX_PUSH_MOVE_BPS). Tightening applies now. Loosening waits out the timelock, except while neither of the coin's crank feeds (the base feed on Solana and the rollup feed duels, Royales and trades read) has ever been pushed (setup). Round 4 (R4-7): it used to look at the base feed only, so a coin with a live rollup feed could be loosened at once. `scripts/set-bands.ts` sets each crypto coin's band from its measured 60-second volatility.
+
+**Args:** `coin: u8`, `bps_per_sec: u16`, `cap_bps: u16`
+
+| Account | Flags | Address |
+|---|---|---|
+| `authority` | ✍✎ |  |
+| `config` | · | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
+| `band` | ✎ |  |
+| `base_feed` | · |  |
+| `system_program` | · | `11111111111111111111111111111111` |
+| `feed` | · |  |
 
 ## set_goal
 
@@ -1069,7 +1280,7 @@ The player's own controls. A lower daily limit applies at once; a higher one wai
 
 ## set_market
 
-Admin: sets market `index` (an existing one, or the next new one): its price account and its 60-second volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on).
+Admin: sets market `index` (an existing one, or the next new one): its price account and its 60-second volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on; otherwise at least MIN_VOL_BPS). A new market or a new volatility applies now (a trade's odds are fixed when it opens); pointing an existing market at another price account waits out the timelock, so no live trade's feed can be swapped.
 
 **Args:** `index: u8`, `feed: pubkey`, `vol_bps: u32`
 
@@ -1078,6 +1289,31 @@ Admin: sets market `index` (an existing one, or the next new one): its price acc
 | `authority` | ✍ |  |
 | `config` | · | PDA ["config"] |
 | `desk` | ✎ | PDA ["desk"] |
+| `guard` | ✎ | PDA ["guard"] |
+
+## set_squad_rules
+
+Admin: the squad rules (audit N-1, round 2): how long a new captain waits before they can declare or accept a war, and how long a declared war waits before it can be accepted. The first call sets them (setup); after that raising applies now and lowering waits out the timelock.
+
+**Args:** `captain_tenure_secs: i64`, `war_notice_secs: i64`
+
+| Account | Flags | Address |
+|---|---|---|
+| `authority` | ✍ |  |
+| `config` | ✎ | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
+
+## set_timelock
+
+Admin: a longer timelock takes effect now; a shorter one waits out the current timelock.
+
+**Args:** `delay: i64`
+
+| Account | Flags | Address |
+|---|---|---|
+| `authority` | ✍ |  |
+| `config` | ✎ | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
 
 ## set_vrf_queue
 
@@ -1153,10 +1389,11 @@ After the window: the clan with the better return (score change over starting ch
 | `treasury` | ✎ |  |
 | `rent_payer` | ✎ |  |
 | `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
+| `pool` | ✎ | PDA ["wpool", war] |
 
 ## start_duel
 
-ER: sets the entry price from the live feed and starts the clock.
+ER, anyone: starts a duel with no MagicBlock crank (the backup crank's check_duel runs it). Round 3 (R3-6): it no longer reads a price; the entry is the first price the crank's check reads that was published at least ENTRY_DELAY_SECS after this request (none within ENTRY_WINDOW_SECS: the duel is a refunded draw).
 
 | Account | Flags | Address |
 |---|---|---|
@@ -1164,6 +1401,7 @@ ER: sets the entry price from the live feed and starts the clock.
 | `config` | · | PDA ["config"] |
 | `duel` | ✎ | PDA ["duel", duel.creator, duel.nonce] |
 | `price` | · |  |
+| `guard` | · | PDA ["guard"] |
 
 ## start_duel_cranked
 
@@ -1177,8 +1415,10 @@ Rollup: start_duel, plus a MagicBlock crank that runs tick_duel every second unt
 | `price` | · |  |
 | `magic_fee_vault` | ✎ |  |
 | `keeper` | ✎ | PDA ["keeper"] |
+| `guard` | · | PDA ["guard"] |
 | `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
 | `magic_program` | · | `Magic11111111111111111111111111111111111111` |
+| `instructions` | · | `Sysvar1nstructions1111111111111111111111111` |
 
 ## start_private_duel
 
@@ -1191,6 +1431,7 @@ TEE rollup, either player (or the sponsor): once both picks are locked, copies t
 | `duel` | ✎ | PDA ["duel", duel.creator, duel.nonce] |
 | `pick_a` | ✎ | PDA ["pick", duel, duel.creator] |
 | `pick_b` | ✎ | PDA ["pick", duel, duel.joiner] |
+| `guard` | · | PDA ["guard"] |
 | `permission_a` | ✎ |  |
 | `permission_b` | ✎ |  |
 | `price` | · |  |
@@ -1200,10 +1441,11 @@ TEE rollup, either player (or the sponsor): once both picks are locked, copies t
 | `ephemeral_vault` | ✎ | `MagicVau1t999999999999999999999999999999999` |
 | `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
 | `magic_program` | · | `Magic11111111111111111111111111111111111111` |
+| `instructions` | · | `Sysvar1nstructions1111111111111111111111111` |
 
 ## start_tournament
 
-ER, creator: starts round 1 at the live price.
+ER, creator (or anyone after the lobby time): starts a Royale with no MagicBlock crank. Round 3 (R3-6): round 1's opening price is the first one the crank's resolve_round reads that was published after this request.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -1211,6 +1453,7 @@ ER, creator: starts round 1 at the live price.
 | `config` | · | PDA ["config"] |
 | `tournament` | ✎ | PDA ["tour", tournament.creator, tournament.nonce] |
 | `price` | · |  |
+| `guard` | · | PDA ["guard"] |
 
 ## start_tournament_cranked
 
@@ -1224,12 +1467,14 @@ Rollup: start_tournament, plus a MagicBlock crank that runs tick_round every sec
 | `price` | · |  |
 | `magic_fee_vault` | ✎ |  |
 | `keeper` | ✎ | PDA ["keeper"] |
+| `guard` | · | PDA ["guard"] |
 | `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
 | `magic_program` | · | `Magic11111111111111111111111111111111111111` |
+| `instructions` | · | `Sysvar1nstructions1111111111111111111111111` |
 
 ## start_trade
 
-Rollup, anyone: sets the entry price from MagicBlock's live oracle and starts the clock. A prediction's strikes are fixed here, relative to that entry.
+Rollup, anyone: starts the trade and schedules a MagicBlock crank that runs tick_trade every second (audit C-1): ticks enforce knockouts on time and score the trade at the bell, so nobody chooses the exit moment. Round 3 (R3-6): the start no longer reads a price. The entry is the first price a scheduled tick reads that was published at least ENTRY_DELAY_SECS after this request (a prediction's strikes are fixed then, relative to it), so starting at a moment of your choosing buys nothing; with no such price within ENTRY_WINDOW_SECS the trade is voided in full.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -1238,6 +1483,12 @@ Rollup, anyone: sets the entry price from MagicBlock's live oracle and starts th
 | `desk` | · | PDA ["desk"] |
 | `trade` | ✎ | PDA ["gtrade", trade.player, trade.nonce] |
 | `price` | · |  |
+| `guard` | · | PDA ["guard"] |
+| `keeper` | ✎ | PDA ["keeper"] |
+| `magic_fee_vault` | ✎ | PDA ["magic-fee-vault", config.er_validator] |
+| `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
+| `magic_program` | · | `Magic11111111111111111111111111111111111111` |
+| `instructions` | · | `Sysvar1nstructions1111111111111111111111111` |
 
 ## stash_invest
 
@@ -1326,7 +1577,7 @@ A break from staking that the player sets on themselves. It can be extended, nev
 
 ## tick_duel
 
-Rollup, run by the MagicBlock crank (anyone may call it; it only acts when a duel is due). Scores the live duel; on a knockout or the bell it commits and undelegates it, signed by the keeper, with the settle Magic Action. A duel whose price stayed unreadable past the void grace ends as a draw and is refunded.
+Rollup, run every second by the MagicBlock crank the start scheduled, and only by it (round 3, R3-2: the same instructions-sysvar check as tick_trade; a player's own tick is refused). The first ticks set the entry (R3-6); then each tick scores the duel at its price: a knockout ends it before the bell, and at the bell only a price published right after the bell finishes it. With no such price in the bell window, or no entry price in the entry window, it ends as a draw and is refunded. A finished duel goes home signed by the keeper, with the settle Magic Action.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -1335,12 +1586,13 @@ Rollup, run by the MagicBlock crank (anyone may call it; it only acts when a due
 | `duel` | ✎ | PDA ["duel", duel.creator, duel.nonce] |
 | `price` | · |  |
 | `magic_fee_vault` | ✎ |  |
+| `instructions` | · | `Sysvar1nstructions1111111111111111111111111` |
 | `magic_program` | · | `Magic11111111111111111111111111111111111111` |
 | `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
 
 ## tick_round
 
-Rollup, run by the MagicBlock crank: resolves the current Royale round once its bell has rung. When the Royale ends it goes home signed by the keeper, with the settle Magic Action. A round nobody could price past the void grace ends the Royale with the players on the most lives sharing the pot.
+Rollup, run every second by the MagicBlock crank the start scheduled, and only by it (round 3, R3-2): sets the opening price, then resolves each round at a price published right after its bell (see royale_tick). When the Royale ends it goes home signed by the keeper, with the settle Magic Action.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -1349,6 +1601,23 @@ Rollup, run by the MagicBlock crank: resolves the current Royale round once its 
 | `tournament` | ✎ | PDA ["tour", tournament.creator, tournament.nonce] |
 | `price` | · |  |
 | `magic_fee_vault` | ✎ |  |
+| `instructions` | · | `Sysvar1nstructions1111111111111111111111111` |
+| `magic_program` | · | `Magic11111111111111111111111111111111111111` |
+| `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
+
+## tick_trade
+
+Rollup, run every second by the MagicBlock crank start_trade scheduled, and only by it (round 2, N-3): the rollup instructions sysvar must show this instruction running as the keeper's scheduled task for this trade (see scheduled_by_keeper); a player's own tick_trade at a moment they chose is refused. It acts only as trade_tick_outcome says: a knockout, the bell (at a price published at or after the bell), or a void when no tick could price the bell within BELL_WINDOW_SECS. A finished trade goes home signed by the keeper with the settle Magic Action.
+
+| Account | Flags | Address |
+|---|---|---|
+| `keeper` | ✎ | PDA ["keeper"] |
+| `config` | · | PDA ["config"] |
+| `desk` | · | PDA ["desk"] |
+| `trade` | ✎ | PDA ["gtrade", trade.player, trade.nonce] |
+| `price` | · |  |
+| `magic_fee_vault` | ✎ |  |
+| `instructions` | · | `Sysvar1nstructions1111111111111111111111111` |
 | `magic_program` | · | `Magic11111111111111111111111111111111111111` |
 | `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
 
@@ -1362,7 +1631,34 @@ Rollup, run by the MagicBlock crank: resolves the current Royale round once its 
 | `config` | · | PDA ["config"] |
 | `tournament` | ✎ | PDA ["tour", tournament.creator, tournament.nonce] |
 
+## transfer_admin
+
+Admin, step 1 of 2: names the next admin (for example a Squads multisig vault). Default clears it.
+
+**Args:** `new_admin: pubkey`
+
+| Account | Flags | Address |
+|---|---|---|
+| `authority` | ✍ |  |
+| `config` | ✎ | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
+
+## transfer_captain
+
+The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new captain's tenure starts now (round 2, N-1): no war for them until it has run. Round 4 (R4-1): never during a war.
+
+| Account | Flags | Address |
+|---|---|---|
+| `signer` | ✍ |  |
+| `clan` | ✎ |  |
+| `new_captain` | · | PDA ["member", clan, new_captain.wallet] |
+| `payer` | ✍✎ |  |
+| `term` | ✎ | PDA ["squad", clan] |
+| `system_program` | · | `11111111111111111111111111111111` |
+
 ## update_config
+
+Round 2 (N-2/N-5): a new crank key waits out the timelock like any other change that can touch a live game (the crank moves prices within the per-second band, and a key the admin swapped in would carry on from the feed's last price and source time, never from scratch). Pausing the crank (crank = the default key, which nobody can sign for) applies at once: a leaked crank key is stopped immediately, the feeds go stale and live games are refunded. Lowering the rake and turning VRF on apply now; raising the rake (RAKE_TIMELOCK_SECS), a new treasury and turning VRF off wait out the timelock.
 
 **Args:** `rake_bps: u16`, `vrf_required: bool`, `crank: pubkey`, `treasury: pubkey`
 
@@ -1370,6 +1666,7 @@ Rollup, run by the MagicBlock crank: resolves the current Royale round once its 
 |---|---|---|
 | `authority` | ✍ |  |
 | `config` | ✎ | PDA ["config"] |
+| `guard` | ✎ | PDA ["guard"] |
 
 ## void_duel
 
@@ -1407,9 +1704,22 @@ Rollup, anyone: a trade nobody finished (VOID_GRACE_SECS past its bell), or one 
 | `magic_program` | · | `Magic11111111111111111111111111111111111111` |
 | `magic_context` | ✎ | `MagicContext1111111111111111111111111111111` |
 
+## void_war
+
+Round 4 (R4-5, replacing R3-4's stale-feed void): anyone may void a live war that still has an open position once its marking window is over (VOID_GRACE_SECS after the end: the crank never marked it at the bell). Never during the war, so the side that is behind can't wait for a crank stall and void a war it is losing; a void favours nobody: every ticket gets exactly its own amount back (claim_war), no rake, and both squads are free again. The position stays open for its captain to close once prices return; it no longer counts for any war.
+
+| Account | Flags | Address |
+|---|---|---|
+| `clan_a` | ✎ |  |
+| `clan_b` | ✎ |  |
+| `war` | ✎ | PDA ["war", war.clan_a, war.clan_b, war.nonce] |
+| `pool` | ✎ | PDA ["wpool", war] |
+| `position` | · |  |
+| `base_feed` | · |  |
+
 ## vote
 
-Votes are weighted by the member's chest shares; one vote per member per proposal.
+Votes are weighted by the member's chest shares; one vote per member per proposal. Voting locks the voter's own shares until the proposal's deadline (no vote can be cast after it), so one deposit can't vote twice.  Round 4 (R4-1/R4-2): a war trade (WAR_OPEN) is voted by members enlisted on the squad's side, weighted by their war ticket (tickets can't move during a live war, so nothing is locked). Pass the war and your ticket after the listed accounts, as for `propose`.
 
 **Args:** `yes: bool`
 
@@ -1421,11 +1731,12 @@ Votes are weighted by the member's chest shares; one vote per member per proposa
 | `member` | · | PDA ["member", clan, wallet] |
 | `proposal` | ✎ |  |
 | `vote` | ✎ | PDA ["vote", proposal, wallet] |
+| `vote_lock` | ✎ | PDA ["vlock", clan, wallet] |
 | `system_program` | · | `11111111111111111111111111111111` |
 
 ## withdraw_chest
 
-Redeems `shares` of your chest shares for their pro-rata part of the chest, so war wins and losses are shared by every member whatever order they leave in. Blocked while at war.
+Redeems `shares` of your chest shares for their pro-rata part of the chest. Blocked only for a member whose own vote is still open (audit H-1: an open proposal no longer freezes anyone else's withdrawals). Round 3 (R3-1): a war never locks the chest; only members' enlisted tickets are at stake.
 
 **Args:** `shares: u64`
 
@@ -1439,6 +1750,7 @@ Redeems `shares` of your chest shares for their pro-rata part of the chest, so w
 | `auth` | · | PDA ["auth"] |
 | `wallet_usdc` | ✎ |  |
 | `token_program` | · | `TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA` |
+| `vote_lock` | · | PDA ["vlock", clan, wallet] |
 
 ## withdraw_house
 
