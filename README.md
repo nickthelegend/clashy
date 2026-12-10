@@ -88,6 +88,9 @@ Clashy already had the clay UI, 150+ practice games, paper ledger, wallets, the 
 | `980cb10` | Dec 09 22:38 | Hide the venue trade card on the three CoinGecko games |
 | `52def34` | Dec 09 22:38 | Open Fresh Pool on the busiest new pool, and point to Next fresh pool when one stops trading |
 | `f339af8` | Dec 10 05:05 | Tell a signed-out player to sign in, with a button, instead of naming a developer env var |
+| `6f77f9f` | Dec 10 05:25 | Give Pick the Pump its own clay art (the chest) instead of Fresh Pool's candle |
+| `c5db1be` | Dec 10 05:27 | Keep the last good CoinGecko answer when a body arrives unreadable, and say when the upstream timed out |
+| `3bd1135` | Dec 10 05:27 | Fresh Pool tour: point to the rug check and the Next fresh pool button |
 
 Between `01be32e` and `621430a` (Dec 07 14:57–15:00) the same bell-window rule went into 26 of the shared game engines; that's a fix to the existing app made during the edition, not part of the edition itself.
 
