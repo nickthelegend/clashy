@@ -15,3 +15,8 @@ app/dist-*/
 
 # filled-in deploy settings hold secrets; only the .example files are tracked
 deploy/*.env
+
+# the VPS layout's per-service env files and keys, if a checkout ever sits at /opt/hk/clashy
+/env/
+/keys/
+/backups/

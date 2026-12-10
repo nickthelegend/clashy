@@ -1,5 +1,14 @@
 # Clashy devnet backend on the hackathon VPS, behind Coolify's Traefik (HTTPS via Let's Encrypt).
-# Keys are generated on this server into ./keys (mode 600) and never leave it. Secrets live in .env.devnet (mode 600).
+# Keys are generated on this server into ./keys (mode 600) and never leave it. Secrets live in per-service env files in
+# ./env (mode 600, judge 3 round 5, N5-M1): each container loads only the variables its code reads.
+#   env/social.env   CLASHY_SOCIAL_SECRET, CLASHY_INDEXER_SECRET, CLASHY_OPS_TOKEN            -> social
+#   env/relay.env    CLASHY_PRIVY_APP_ID, CLASHY_PRIVY_APP_SECRET (+ optional CLASHY_SPONSOR_DAILY_SOL,
+#                    CLASHY_SPONSOR_RESERVE_SOL)                                              -> relay
+#   env/indexer.env  CLASHY_INDEXER_SECRET                                                    -> indexer
+#   env/hedger.env   CLASHY_PHOENIX_RPC (a mainnet RPC that may carry a provider key)         -> phoenix, real
+#   env/telegram.env CLASHY_TELEGRAM_TOKEN, CLASHY_TG_OPS_CHAT (+ CLASHY_TG_FEED_CHAT, CLASHY_SPONSOR_ALERT_SOL; may be
+#                    empty: alerts then go to the log only)                                   -> relay, watch, watchdog, bot
+# The crank loads none.
 # This is the file the VPS runs (since Dec 10; before that a hand-kept /opt/hk/clashy/compose.vps.yml). Runbook:
 # docs/DEPLOY-RUNBOOK.md section 4. Run from /opt/hk/clashy with the commit stamped into the images:
 #   CLASHY_GIT_SHA=$(cat REVISION) docker compose -f deploy/compose.vps.yml build relay
@@ -34,7 +43,7 @@ services:
       CLASHY_TRUST_PROXY: "1"
       CLASHY_RPC: https://rpc.magicblock.app/devnet
       CLASHY_APP_ORIGIN: https://play.clashy.fun,https://clashy-play.vercel.app,https://www.clashy.fun,https://clashy.fun
-    env_file: [../.env.devnet]
+    env_file: [../env/social.env]
     volumes: [social-data:/data]
     networks: [default, coolify]
     restart: unless-stopped
@@ -62,7 +71,8 @@ services:
       CLASHY_FAUCET: /keys/faucet.json
       # the day's counters (SOL budget start, rent shares, quotas, new-wallet caps, faucet claims) survive restarts
       CLASHY_RELAY_STATE: /app/chain/.relay/state.json
-    env_file: [../.env.devnet]
+    # Privy (the email-wallet check) and the sponsor's optional budget settings; the Telegram pair for its ops alerts
+    env_file: [../env/relay.env, ../env/telegram.env]
     # the sponsor and the test-USDC faucet only (CLASHY_ROLE=relay loads no other key); price-history is the crank's
     # recorded prices, served at /history
     volumes:
@@ -113,16 +123,17 @@ services:
       <<: *env
       CLASHY_SOCIAL: http://social:8791
       CLASHY_INDEXER_HEALTH_HOST: 0.0.0.0
-    env_file: [../.env.devnet]
+    # the secret it signs archive writes to the social server with
+    env_file: [../env/indexer.env]
     restart: unless-stopped
     mem_limit: 256m
     healthcheck:
       <<: *health
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8793/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
   # checks relay, crank, indexer, social and the chain every minute and alerts the ClashyBot ops chat
-  # (CLASHY_TELEGRAM_TOKEN, CLASHY_TG_OPS_CHAT in .env.devnet; read-only, no keys). It shares this VPS, so pair it with
-  # an external uptime check on the relay's and the social server's /health. Off by default (`watch` below runs the
-  # minute checks today); start it with --profile watchdog once the Telegram settings are in .env.devnet.
+  # (CLASHY_TELEGRAM_TOKEN, CLASHY_TG_OPS_CHAT in env/telegram.env; read-only, no keys). It shares this VPS, so pair it
+  # with an external uptime check on the relay's and the social server's /health. Off by default (`watch` below runs the
+  # minute checks today); start it with --profile watchdog once the Telegram settings are in env/telegram.env.
   watchdog:
     profiles: [watchdog]
     image: clashy-chain-services
@@ -134,11 +145,11 @@ services:
       CLASHY_CRANK_HEALTH_URL: http://crank:8789
       CLASHY_INDEXER_HEALTH_URL: http://indexer:8793
       CLASHY_SOCIAL_URL: http://social:8791
-    env_file: [../.env.devnet]
+    env_file: [../env/telegram.env]
     restart: unless-stopped
     mem_limit: 160m
   # the house hedge in simulate mode: each eligible game round is sized and simulated as a Phoenix order on mainnet,
-  # nothing is sent (CLASHY_PHOENIX_RPC, a mainnet RPC, comes from .env.devnet)
+  # nothing is sent (CLASHY_PHOENIX_RPC, a mainnet RPC, comes from env/hedger.env)
   phoenix:
     image: clashy-chain-services
     depends_on: [relay]
@@ -151,7 +162,7 @@ services:
       CLASHY_PHOENIX_BIND: 0.0.0.0
       CLASHY_PHOENIX_MAX_USD: "250"
       CLASHY_PHOENIX_SIM_AS: BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
-    env_file: [../.env.devnet]
+    env_file: [../env/hedger.env]
     volumes: [phoenix-data:/app/chain/.phoenix]
     networks: [default, coolify]
     restart: unless-stopped
@@ -175,7 +186,8 @@ services:
       CLASHY_REAL_BIND: 0.0.0.0
       CLASHY_REAL_MAX_USD: "250"
       CLASHY_REAL_MAX_LEV: "10"
-    env_file: [../.env.devnet]
+    # CLASHY_PHOENIX_RPC only (the venues' market reads)
+    env_file: [../env/hedger.env]
     networks: [default, coolify]
     restart: unless-stopped
     mem_limit: 192m
@@ -199,8 +211,8 @@ services:
     environment:
       CLASHY_BASE: https://rpc.magicblock.app/devnet
       CLASHY_WATCH_WALLETS: crank=GJQkg2jqPj5wiwrXmusbA2uHfKhA8riV1Go9Y6qsfEty,sponsor=6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M
-    # CLASHY_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT come from .env.devnet (not set here, so the env file's values win)
-    env_file: [../.env.devnet]
+    # CLASHY_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT come from env/telegram.env (not set here, so the env file's values win)
+    env_file: [../env/telegram.env]
     volumes: ["bot-data:/data"]
     restart: unless-stopped
     mem_limit: 128m
@@ -216,7 +228,7 @@ services:
       CLASHY_BASE: https://rpc.magicblock.app/devnet
       CLASHY_RELAY: http://relay:8790
       CLASHY_PHOENIX: http://phoenix:8792
-    env_file: [../.env.devnet]
+    env_file: [../env/telegram.env]
     volumes: ["bot-data:/data"]
     restart: unless-stopped
     mem_limit: 160m

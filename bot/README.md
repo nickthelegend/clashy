@@ -39,7 +39,7 @@ cd bot && npm install && CLASHY_TELEGRAM_TOKEN=… npm start
 
 Docker: `docker build -f bot/Dockerfile -t clashy-bot .` from the repo root. On the hosted stack it is the `bot` service
 (compose profile `bot`), started with
-`docker compose -f compose.vps.yml --profile bot up -d bot` once the token is in `.env.devnet`.
+`docker compose -f deploy/compose.vps.yml --profile bot up -d bot` once the token is in `/opt/hk/clashy/env/telegram.env`.
 
 ## Tests
 `npm test` runs against the real program on Solana devnet:

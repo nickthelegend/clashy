@@ -3,6 +3,10 @@
 **/node_modules
 **/.env
 **/.env.*
+# the VPS's per-service env files, keys and backups sit next to the build context root (/opt/hk/clashy)
+env
+keys
+backups
 **/.DS_Store
 chain/.keys
 chain/.localnet

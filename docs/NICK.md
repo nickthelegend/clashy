@@ -15,8 +15,9 @@ These need your accounts or your keys, so no agent did them. Details are in the
    2. Add the bot to your ops group (or open a chat with it) and send any message there. Then open
       `https://api.telegram.org/bot<token>/getUpdates` in a browser: the chat id is `"chat":{"id":…}` (a group's id
       starts with `-`).
-   3. On the VPS: `ssh -i ~/.ssh/hackathon_vps root@201.18.198.162`, then `nano /opt/hk/clashy/.env.devnet` and add two
-      lines, `CLASHY_TELEGRAM_TOKEN=<token>` and `CLASHY_TG_OPS_CHAT=<chat id>` (the file stays mode 600).
+   3. On the VPS: `ssh -i ~/.ssh/hackathon_vps root@201.18.198.162`, then `nano /opt/hk/clashy/env/telegram.env` (empty
+      today) and add two lines, `CLASHY_TELEGRAM_TOKEN=<token>` and `CLASHY_TG_OPS_CHAT=<chat id>` (the file stays mode
+      600; since Dec 10 each service has its own env file and only relay, watch, watchdog and bot load this one).
    4. `cd /opt/hk/clashy && docker compose -f deploy/compose.vps.yml up -d --no-build --no-deps watch relay`
       (since Dec 10 the VPS runs the repo's compose file, which no longer blanks the chat in the `watch` service).
    5. `docker logs clashy-watch-1 | head -3` should say "alerts to Telegram". To get one real alert as evidence, stop
@@ -34,7 +35,7 @@ These need your accounts or your keys, so no agent did them. Details are in the
    schedule is configured but GitHub had not fired a scheduled run on either mirror as of Dec 10 08:40 UTC. GitHub
    emails a failed scheduled run to the account that last changed its cron line.
 3. **Back up the keys and the data** (runbook section 9): an encrypted offline copy of the VPS keys and
-   `.env.devnet`, the Mac's `chain/.keys/` and the Android release keystore, plus the nightly volume snapshot cron. Losing
+   env files (`/opt/hk/clashy/keys` and `/opt/hk/clashy/env`), the Mac's `chain/.keys/` and the Android release keystore, plus the nightly volume snapshot cron. Losing
    the crank key stops stock prices for 2+ days (the admin timelock); losing the keystore means the APK can never be
    updated.
 4. **A real name for the relay before the next APK** (versionCode 3): `relay.clashy.fun` pointing at the VPS, so a
