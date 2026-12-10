@@ -329,7 +329,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
             <Txt v="title" color="#04120A" style={{ fontSize: 38 }}>✓</Txt>
           </Animated.View>
           <Animated.View entering={FadeIn.delay(150)} style={{ alignItems: 'center' }}>
-            <Txt v="h2" style={{ marginTop: 16 }}>Paper trade opened</Txt>
+            <Txt v="h2" style={{ marginTop: 16 }}>Practice trade opened</Txt>
             <Txt v="hero" style={{ fontSize: 50, marginTop: 2, fontVariant: ['tabular-nums'] }}>{usd2(done.margin)}</Txt>
             <Row style={{ gap: 6, marginTop: 2 }}><SideTag p={done} /><Txt v="small">{done.symbol} at {fmtPrice(done.entry)}</Txt></Row>
             {liqPrice(done) !== null ? <Txt v="small" style={{ marginTop: 6 }}>Liquidation at <Txt v="small" color={C.down}>{fmtPrice(liqPrice(done)!)}</Txt></Txt> : null}

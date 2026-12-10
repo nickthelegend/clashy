@@ -168,7 +168,7 @@ export default function PracticeHome() {
         <Animated.View entering={FadeIn.duration(260)} style={{ backgroundColor: CARD, borderRadius: 24, padding: 16 }}>
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
             <View style={{ flexShrink: 1, minWidth: 0 }}>
-              <Txt v="small">Paper balance</Txt>
+              <Txt v="small">Practice balance</Txt>
               {s ? <Money value={s.value} size={40} /> : <Bone w={180} h={40} r={10} style={{ marginTop: 4 }} />}
               {s ? (
                 <Txt v="small" style={{ marginTop: 2 }} lines={1}>

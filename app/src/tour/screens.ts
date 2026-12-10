@@ -41,7 +41,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
       alts: [{ target: 'port-nostocks', title: 'Start from $1.', body: 'Buy real tokenized shares out of your Stash.' }] },
   ],
   practice: [
-    { target: 'prac-balance', radius: 24, title: 'Ten grand. Zero risk.', body: 'A $10,000 paper balance on live prices. Reset it any time.' },
+    { target: 'prac-balance', radius: 24, title: 'Ten grand. Zero risk.', body: 'A $10,000 practice balance on live prices. Reset it any time.' },
     { target: 'prac-bot', radius: 22, title: 'Spar with the bot.', body: '60-second rounds against Clashy Bot. Practice money, live prices.' },
     { target: 'prac-markets', radius: 14, title: 'Pick any market.', body: 'Perps, crypto, memecoins and stocks. Search them all.' },
   ],
@@ -96,7 +96,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'mk-trades', radius: 22, title: 'Your trades here.', body: 'Live P&L on each. Tap one for details, or close it.',
       alts: [{ target: 'mk-first', title: 'Your first trade.', body: 'Tap here to open one with paper money.' }] },
     { target: 'mk-longshort', radius: 27, title: 'Pick a side.', body: 'Long if it climbs, short if it drops. Practice money only.',
-      alts: [{ target: 'mk-buy', title: 'Buy in, risk-free.', body: 'Paper cash at the live price. No fees in practice.' }] },
+      alts: [{ target: 'mk-buy', title: 'Buy in, risk-free.', body: 'Practice money at the live price. No fees in practice.' }] },
   ],
   match: [
     { target: 'match-result', radius: 20, title: 'The verdict.', body: 'Who won, and what they took home.',

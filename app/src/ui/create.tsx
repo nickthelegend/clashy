@@ -80,7 +80,7 @@ function ArenaDrawer({ open, onClose }: { open: boolean; onClose: () => void }) 
       <SheetLabel index={5}>Free practice</SheetLabel>
       <SheetTile index={6} art={<View style={{ flexDirection: 'row' }}><Image source={ART.logoSOL} style={{ width: 28, height: 28 }} /><Image source={ART.logoETH} style={{ width: 28, height: 28, marginLeft: -9 }} /></View>} title="Own-trade clash" line="Your own perps order · live Phoenix book" accent="#FF9ACB" onPress={go('/practice/own')} />
       <SheetTile index={7} art={<BotPic size={44} />} title="Practice clash" line="vs Clashy Bot · live prices" accent={C.brandSoft} onPress={go('/practice/clash')} />
-      <SheetTile index={8} art={art(ART.tileLine)} title="Paper trading" line="$10,000 · 190 perps, stocks" accent={C.up} onPress={go('/practice')} />
+      <SheetTile index={8} art={art(ART.tileLine)} title="Practice trading" line="$10,000 · perps, crypto, stocks" accent={C.up} onPress={go('/practice')} />
       <Pressable onPress={go('/arena')} style={{ alignItems: 'center', paddingVertical: 16 }}>
         <Txt v="label" color={C.brandSoft}>Go to Play ›</Txt>
       </Pressable>

@@ -481,7 +481,7 @@ export function usePractice() {
   }, [k]);
 
   const open = useCallback((m: Market, a: OpenArgs) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       if (!isFresh(a.price)) throw new Error('Waiting for a fresh live price. Try again in a few seconds.');
       if (a.side === 'short' && m.kind !== 'perp') throw new Error('Only perps can go short');
@@ -505,7 +505,7 @@ export function usePractice() {
   /** Close at the live price (Jupiter), or at `fillPrice`: the average the size fills at on the order book. A
    *  liquidation settles at the mark price and hands nothing back. */
   const close = useCallback((id: string, price: Px, reason: Closed['reason'] = 'closed', fillPrice?: number) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     let done: Closed | undefined;
     return mutate(k, (b) => {
       const p = b.open.find((x) => x.id === id);
@@ -524,7 +524,7 @@ export function usePractice() {
 
   /** Rest a post-only limit order on an order-book perp: margin and maker fee are set aside now. */
   const place = useCallback((m: Market, a: PlaceArgs) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       if (!isBookVenue(m.venue) || m.takerPct === undefined || m.makerPct === undefined) throw new Error('Limit orders are for order-book markets');
       const venue = VENUES[m.venue].name;
@@ -547,7 +547,7 @@ export function usePractice() {
   }, [k]);
 
   const cancel = useCallback((id: string) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       const o = (b.orders ?? []).find((x) => x.id === id);
       if (!o) throw new Error('This order already filled or was cancelled');
@@ -557,7 +557,7 @@ export function usePractice() {
 
   /** The book traded through a resting order: it becomes a position at its limit price (a maker fill). */
   const fillOrder = useCallback((id: string) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     let made: Position | undefined;
     return mutate(k, (b) => {
       const o = (b.orders ?? []).find((x) => x.id === id);
@@ -573,7 +573,7 @@ export function usePractice() {
 
   /** Start a practice clash: the stake leaves the paper balance until the bell. */
   const startClash = useCallback((c: Omit<PaperClash, 'id'>) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       if (b.liveClash) throw new Error('Finish the clash in play first');
       if (!(c.stake >= 1)) throw new Error('At least $1');
@@ -585,7 +585,7 @@ export function usePractice() {
   /** The bell (or a knockout): settle at this live price; the stake comes back with what it won, or less what it lost.
    *  `early`: the player cashed out before the bell, for half the result at this price (clash-rules.ts cashOut). */
   const finishClash = useCallback((id: string, exit: number, ko?: 'you' | 'bot', early?: boolean) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     let done: PaperClash | undefined;
     return mutate(k, (b) => {
       const c = b.liveClash;
@@ -598,7 +598,7 @@ export function usePractice() {
 
   /** The app was closed through the bell, so there is no price at the bell to settle on: the stake comes back. */
   const abandonClash = useCallback((id: string) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       const c = b.liveClash;
       if (!c || c.id !== id) return b;
@@ -646,7 +646,7 @@ export function usePractice() {
     });
   }, [k]);
 
-  const reset = useCallback(() => (k ? mutate(k, () => fresh()) : Promise.reject(new Error('Still loading your paper balance'))), [k]);
+  const reset = useCallback(() => (k ? mutate(k, () => fresh()) : Promise.reject(new Error('Still loading your practice balance'))), [k]);
 
   return { book, ready: !!book, signedIn: !!owner, open, close, place, cancel, fillOrder, startClash, finishClash, abandonClash, startGame, finishGame, abandonGame, reset };
 }
