@@ -304,6 +304,7 @@ export default function Help() {
           { q: 'What is the daily limit?', a: <A>The most you can stake per UTC day, from <B>$50</B>. The program checks every stake, so no app can pass it.</A> },
           { q: 'Why does raising take 24 h?', a: <A>So a bad moment can't become a bad day. Lowering is instant.</A> },
           { q: 'What is a break?', a: <A>1, 7 or 30 days with no games. It <B>can't be shortened</B>; the Stash stays open.</A> },
+          { q: 'Why do some games say 500× or 2,000×?', a: <A>Those are <B>game multipliers</B> on a price move, practice only. Leverage in Clashy stops at 50×, and real perps clashes will follow the venue's and your region's caps.</A> },
           { q: 'How much should I play with?', a: <A>Only what you can afford to lose. If it stops being fun, take a break and talk to someone you trust.</A> },
         ]} />
 

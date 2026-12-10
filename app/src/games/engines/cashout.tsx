@@ -12,6 +12,7 @@ import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
 import { BigNumber, BotSays, Choice, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, mktLine, pBool, pNum, pNums, pStr, roundPath, secsIn, usd, useClock, useRolled, perp, type Dot, type GameApi, type Line } from '../kit';
 import { fmtX } from '../odds';
+import { LevWord } from '../lev-word';
 
 type Dir = 'long' | 'short';
 /** A cash-out: when, at what price and multiplier; `tt` is the time of the tick it priced from (for the chart). */
@@ -152,7 +153,7 @@ export default function Cashout({ g }: { g: GameApi }) {
         </TourTarget>
         {sym ? <PxChart g={g} sym={sym} h={150} color={def.tint} /> : null}
         <Row style={{ gap: 8 }}>
-          <StatTile k="Leverage" v={`${lev}×`} />
+          <StatTile k={LevWord(lev)} v={`${lev}×`} />
           <StatTile k="Liquidated after" v={`${absPct(1 / lev)} against`} />
         </Row>
         {rungs.length ? (

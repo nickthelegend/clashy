@@ -5,6 +5,7 @@
 // seconds (a real 100× position on BTC barely moves in a minute); the real-money Perps clash stays at real venue caps.
 import type { PoolKey } from './pools';
 import type { Category, EngineId, GameDef } from './types';
+import { MAX_LEVERAGE_WORD, levWord } from './lev-word';
 
 const T = {
   gold: '#FFC94A', pink: '#F0468C', green: '#30D158', sky: '#5AC8FA', lav: '#AB9FF2', orange: '#FF9F0A', coral: '#FF6B6B',
@@ -31,6 +32,7 @@ const EVERYTHING: PoolKey[] = ['majors', 'alts', 'memes', 'stocks', 'commodities
 type P = NonNullable<GameDef['p']>;
 const len = (s: number) => (s < 60 ? `${s} seconds` : s % 60 === 0 ? `${s / 60} minute${s === 60 ? '' : 's'}` : `${Math.round(s / 6) / 10} minutes`);
 const num = (p: P, k: string, d: number) => (typeof p[k] === 'number' ? (p[k] as number) : d);
+const pos = (x: number) => (x > MAX_LEVERAGE_WORD ? `${x}× multiplier` : `${x}× position`);
 
 /** How to play, written from the engine and its settings. */
 function rules(e: EngineId, secs: number, p: P, vs: GameDef['vs']): [string, string, string] {
@@ -50,10 +52,10 @@ function rules(e: EngineId, secs: number, p: P, vs: GameDef['vs']): [string, str
     }
     case 'touch': return ['Targets above and below, each with a payout.', 'Pick one. Further away pays more.', `Touch it within ${len(secs)} and you're paid on the spot.`];
     case 'cashout':
-      if (p.vsBot) return [`You and ${bot} open the same ${num(p, 'lev', 5)}× position.`, `Cash out any time. ${bot} picks a secret moment.`, 'The higher cash-out wins 2×. Liquidated: you lose.'];
-      if (p.rungs) return [`Open a ${num(p, 'lev', 10)}× position. Your multiplier moves with the price.`, 'Cash out on any rung you have reached.', `Busts at 0. The bell after ${len(secs)} cashes you out.`];
-      return [`Open a ${num(p, 'lev', 10)}× position. Your multiplier moves with the price.`, 'Cash out any time and take the multiplier.', `Liquidated at 0. The bell after ${len(secs)} cashes you out.`];
-    case 'survive': return [p.side === 'both' ? 'Pick a leverage. Liquidation sits on both sides.' : 'Pick a side and a leverage.', 'Higher leverage pays more, locked at the start.', `Not liquidated after ${len(secs)}? You're paid.`];
+      if (p.vsBot) return [`You and ${bot} open the same ${pos(num(p, 'lev', 5))}.`, `Cash out any time. ${bot} picks a secret moment.`, 'The higher cash-out wins 2×. Liquidated: you lose.'];
+      if (p.rungs) return [`Open a ${pos(num(p, 'lev', 10))}. Your payout moves with the price.`, 'Cash out on any rung you have reached.', `Busts at 0. The bell after ${len(secs)} cashes you out.`];
+      return [`Open a ${pos(num(p, 'lev', 10))}. Your payout moves with the price.`, 'Cash out any time and take the payout.', `Liquidated at 0. The bell after ${len(secs)} cashes you out.`];
+    case 'survive': return [p.side === 'both' ? 'Pick a multiplier. Liquidation sits on both sides.' : 'Pick a side and a multiplier.', 'A higher multiplier pays more, locked at the start.', `Not liquidated after ${len(secs)}? You're paid.`];
     case 'guess': {
       const m = p.mode as string;
       if (m === 'peak') return [`Guess the highest move the price makes in ${len(secs)}.`, `${bot} guesses too. Over loses to under.`, 'Closest wins 2×.'];
@@ -76,10 +78,10 @@ function rules(e: EngineId, secs: number, p: P, vs: GameDef['vs']): [string, str
       return ['Two markets, side by side.', `Tap the one that ${q}.`, `Right grows the pot ${num(p, 'step', 1.8)}×. Cash out any time. Wrong loses it.`];
     }
     case 'capguess': return ['A pump.fun coin and a number.', `Is its real ${p.metric === 'holders' ? 'holder count' : 'market cap'} higher or lower?`, `Right grows the pot ${num(p, 'step', 1.8)}×. Cash out any time. Wrong loses it.`];
-    case 'ko': return ['Pick long or short and your leverage.', `${bot} takes the other side at the same leverage.`, `First liquidated loses. Else profit after ${len(secs)} wins 2×.`];
+    case 'ko': return ['Pick long or short and your multiplier.', `${bot} takes the other side at the same multiplier.`, `First liquidated loses. Else profit after ${len(secs)} wins 2×.`];
     case 'royale': return [`You and ${num(p, 'bots', 7)} bots, ${num(p, 'hearts', 3)} hearts each, one market.`, `Call up or down every ${num(p, 'callSecs', 10)} s. Wrong costs a heart.`, `Last one standing wins ${((num(p, 'bots', 7) + 1) * 0.97).toFixed(2)}×.`];
-    case 'flip': return [`Open long or short at ${num(p, 'lev', 10)}×. ${bot} opens the other side.`, 'You can flip your side once, any time.', `Better P&L after ${len(secs)} wins 2×.`];
-    case 'addonce': return [`Open a ${num(p, 'lev', 10)}× position with half your stake.`, 'One tap adds the other half at the live price.', `You get its value after ${len(secs)}. Liquidated: 0.`];
+    case 'flip': return [`Open long or short at ${num(p, 'lev', 10)}× ${levWord(num(p, 'lev', 10))}. ${bot} opens the other side.`, 'You can flip your side once, any time.', `Better P&L after ${len(secs)} wins 2×.`];
+    case 'addonce': return [`Open a ${pos(num(p, 'lev', 10))} with half your stake.`, 'One tap adds the other half at the live price.', `You get its value after ${len(secs)}. Liquidated: 0.`];
     case 'bingo': return ['Pick a card of nine price events.', 'Squares light up as the prices touch them.', `A line within ${len(secs)} pays the card's multiplier.`];
     case 'bracket': return ['Eight markets, a knockout bracket.', `Call every match. ${bot} fills a random bracket.`, `Decided by the moves after ${len(secs)}. More right calls wins 2×.`];
     case 'elim': return [`${num(p, 'n', 8)} markets. Back one. ${bot} backs another.`, `Every ${num(p, 'every', 10)} seconds the worst one so far is knocked out.`, 'Whose market lasts longer wins 2×.'];
@@ -152,8 +154,8 @@ const SPECS: Spec[] = [
   ['knockout', 'Knockout', 'First one liquidated loses.', 'ko', 'perps', 'majors', 120, T.pink, { levs: [500, 1000, 2000] }],
   ['pyramid', 'Pyramid', 'Add once. Make it count.', 'addonce', 'perps', 'majors', 120, T.gold, { lev: 200 }],
   ['flip', 'Flip', 'One flip. Use it well.', 'flip', 'perps', 'majors', 90, T.cyan, { lev: 100 }],
-  ['leverage-ladder', 'Leverage Ladder', 'Climb the rungs. Don’t fall.', 'cashout', 'perps', 'majors', 240, T.orange, { lev: 200, side: 'choose', rungs: [1.2, 1.5, 2, 3, 5] }],
-  ['safe-zone', 'Safe Zone', 'Pick the leverage that survives.', 'survive', 'perps', 'majors', 45, T.green, { levs: [1000, 1600, 2500], side: 'both' }],
+  ['leverage-ladder', 'Multiplier Ladder', 'Climb the rungs. Don’t fall.', 'cashout', 'perps', 'majors', 240, T.orange, { lev: 200, side: 'choose', rungs: [1.2, 1.5, 2, 3, 5] }],
+  ['safe-zone', 'Safe Zone', 'Pick the multiplier that survives.', 'survive', 'perps', 'majors', 45, T.green, { levs: [1000, 1600, 2500], side: 'both' }],
   ['target-tap', 'Target Tap', 'Name a target. Touch it.', 'touch', 'perps', 'majors', 60, T.lav, { dir: 'both', rings: 3 }],
   ['range-break', 'Range Break', 'Which way does it break?', 'range', 'perps', 'majors', 90, T.sky, { mode: 'side' }],
   ['double-down', 'Double Down', 'One chance to double up.', 'addonce', 'perps', 'alts', 75, T.purple, { lev: 200 }],

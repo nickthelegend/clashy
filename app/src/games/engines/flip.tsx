@@ -13,6 +13,7 @@ import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
 import { BotSays, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, Tag, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useRoll, perp, type GameApi, type Line, type Side } from '../kit';
 import { pick, signedPct } from '../odds';
+import { LevWord } from '../lev-word';
 
 /** The tick a side flipped on. */
 type FlipAt = { t: number; p: number };
@@ -91,7 +92,7 @@ export default function FlipGame({ g }: { g: GameApi }) {
       const pct = (r: Result) => (r.liq ? 'liquidated' : signedPct(r.pnl, 1));
       const lines: Line[] = [
         ['Market', `${nameOf(g.info, sym)} (${tk})`],
-        ['Leverage', `${lev}×`],
+        [LevWord(lev), `${lev}×`],
         ['Entry', fmtPx(entry.p)],
         ['You', mine ? `${sideWord(side)}, flipped at ${fmtPx(mine.p)}` : `${sideWord(side)}, no flip`],
         ['Clashy Bot', botFlip ? `${sideWord(otherSide(side))}, flipped at ${fmtPx(botFlip.p)}` : `${sideWord(otherSide(side))}, no flip`],

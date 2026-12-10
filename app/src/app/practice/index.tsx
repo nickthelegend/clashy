@@ -1,4 +1,4 @@
-// Practice: /practice. Paper trading on real, live markets: Jupiter Perps up to 100x first, then crypto, pump.fun
+// Practice: /practice. Paper trading on real, live markets: Jupiter Perps (practice caps leverage at 50x) first, then crypto, pump.fun
 // memecoins and tokenized stocks. A $10,000 paper balance on this device (per wallet when signed in), open trades with live P&L
 // and liquidation prices, every market with its live Jupiter price, and the history of closed trades. No real USDC
 // moves anywhere on this screen.

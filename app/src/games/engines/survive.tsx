@@ -11,6 +11,7 @@ import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
 import { BigNumber, Choice, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, absPct, bellPrice, fmtPx, mktLine, pNums, pStr, roundPath, secsIn, usd, useClock, useRolled, above, inside, type Dot, type GameApi, type Level, type Line } from '../kit';
 import { fmtX, pStay, pTouch, payoutFor, sigmaOf } from '../odds';
+import { LevWord, levWord } from '../lev-word';
 
 type Dir = 'long' | 'short' | 'both';
 type Final = { at: Tick; dead: boolean };
@@ -68,7 +69,7 @@ export default function Survive({ g }: { g: GameApi }) {
     const worst = dir === 'long' ? Math.max(0, -Math.min(...moves)) : dir === 'short' ? Math.max(0, Math.max(...moves)) : Math.max(...moves.map(Math.abs));
     const lines: Line[] = [
       ['Market', mktLine(g, sym)],
-      ['Leverage', `${locked.lev}× ${dir === 'both' ? 'both ways' : dir}`],
+      [LevWord(locked.lev), `${locked.lev}× ${dir === 'both' ? 'both ways' : dir}`],
       ['Locked payout', fmtX(locked.mult)],
       ['Entry', fmtPx(entry.p)],
       ['Liquidation', [lo, hi].filter((x): x is number => x !== null).map(fmtPx).join(' / ')],
@@ -94,7 +95,7 @@ export default function Survive({ g }: { g: GameApi }) {
         <TourTarget id="g-pick">
           <View style={{ gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Txt v="small" style={{ ...FONT.semi }}>Leverage</Txt>
+              <Txt v="small" style={{ ...FONT.semi }}>Multiplier</Txt>
               <Txt v="small" style={{ fontSize: 12 }}>pays · liquidation</Txt>
             </Row>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -159,7 +160,7 @@ function LevTile({ lev, pay, both, on, tint, onPress }: { lev: number; pay: numb
   const ink = on ? '#0A0A0D' : C.ink;
   return (
     <Pressable onPress={() => { Haptics.selectionAsync(); onPress(); }} accessibilityRole="button" accessibilityState={{ selected: on }}
-      accessibilityLabel={`${lev}× leverage${pay ? `, pays ${fmtX(pay)}` : ''}`}
+      accessibilityLabel={`${lev}× ${levWord(lev)}${pay ? `, pays ${fmtX(pay)}` : ''}`}
       style={({ pressed }) => ({ flexGrow: 1, flexBasis: '22%', minWidth: 72, minHeight: 96, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? tint : '#15151B', borderWidth: 2, borderColor: on ? '#fff' : 'transparent', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       <Text numberOfLines={1} style={{ ...FONT.displayB, fontSize: 24, letterSpacing: -0.6, color: ink }}>{lev}×</Text>
       <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 15, color: on ? ink : tint, fontVariant: ['tabular-nums'] }}>{pay ? fmtX(pay) : '–'}</Text>

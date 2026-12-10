@@ -15,6 +15,7 @@ import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool } from '../feed';
 import { BotSays, Clock, Logo, MarketChart, MarketHead, Note, Panel, Tag, fmtPx, rollable, useClock, useRoll, above, perp, type GameApi, type Line } from '../kit';
 import { pick, signedPct } from '../odds';
+import { LevWord, levWord } from '../lev-word';
 
 type Side = 'long' | 'short';
 type Ko = { side: Side; p: number; t: number };
@@ -126,14 +127,14 @@ export default function Knockout({ g }: { g: GameApi }) {
             </Row>
             <View style={{ gap: 8 }}>
               <Row style={{ justifyContent: 'space-between' }}>
-                <Txt v="small" style={{ ...FONT.semi }}>Leverage</Txt>
+                <Txt v="small" style={{ ...FONT.semi }}>{LevWord(Math.max(...levs))}</Txt>
                 <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>KO at ±{(dist * 100).toFixed(dist >= 0.1 ? 0 : 1)}%</Txt>
               </Row>
               <Row style={{ gap: 8 }}>
                 {levs.map((l) => {
                   const on = l === lev;
                   return (
-                    <Pressable key={l} onPress={() => setLev(l)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${l} times leverage`}
+                    <Pressable key={l} onPress={() => setLev(l)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${l} times ${levWord(l)}`}
                       style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 24, backgroundColor: on ? def.tint : '#1A1A20', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                       <Text style={{ ...FONT.bold, fontSize: 16, color: on ? '#0A0A0D' : C.ink }}>{l}×</Text>
                     </Pressable>

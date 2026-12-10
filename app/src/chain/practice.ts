@@ -79,16 +79,19 @@ const CRYPTO: { symbol: string; name: string; mint: string; art?: Market['art'] 
   { symbol: 'WIF', name: 'dogwifhat', mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
 ];
 
+/** Practice never offers more than 50x leverage, whatever the venue allows (real clashes follow venue and regional caps). */
+export const MAX_PRACTICE_LEV = 50;
 /** Jupiter Perps markets. The price is Jupiter's price of the pool's custody token. */
 export const PERPS: Market[] = [
-  { id: 'SOL-PERP', kind: 'perp', symbol: 'SOL-PERP', name: 'Solana', mint: MINT.SOL, art: 'SOL', maxLev: 100, venue: 'jupiter' },
-  { id: 'ETH-PERP', kind: 'perp', symbol: 'ETH-PERP', name: 'Ethereum', mint: MINT.ETH, art: 'ETH', maxLev: 100, venue: 'jupiter' },
-  { id: 'BTC-PERP', kind: 'perp', symbol: 'BTC-PERP', name: 'Bitcoin', mint: MINT.WBTC, art: 'BTC', maxLev: 100, venue: 'jupiter' },
+  { id: 'SOL-PERP', kind: 'perp', symbol: 'SOL-PERP', name: 'Solana', mint: MINT.SOL, art: 'SOL', maxLev: MAX_PRACTICE_LEV, venue: 'jupiter' },
+  { id: 'ETH-PERP', kind: 'perp', symbol: 'ETH-PERP', name: 'Ethereum', mint: MINT.ETH, art: 'ETH', maxLev: MAX_PRACTICE_LEV, venue: 'jupiter' },
+  { id: 'BTC-PERP', kind: 'perp', symbol: 'BTC-PERP', name: 'Bitcoin', mint: MINT.WBTC, art: 'BTC', maxLev: MAX_PRACTICE_LEV, venue: 'jupiter' },
 ];
-export const LEVERAGE = [2, 5, 10, 25, 50, 100] as const;
-/** The leverage chips for a market: the usual steps up to its cap, and the cap itself. */
-export function levSteps(max: number): number[] {
-  const s: number[] = [2, 3, 5, 10, 20, 25, 50, 100].filter((x) => x < max);
+export const LEVERAGE = [2, 5, 10, 25, 50] as const;
+/** The leverage chips for a market: the usual steps up to its cap (at most 50x), and the cap itself. */
+export function levSteps(max0: number): number[] {
+  const max = Math.min(max0, MAX_PRACTICE_LEV);
+  const s: number[] = [2, 3, 5, 10, 20, 25, 50].filter((x) => x < max);
   const out = [...s.slice(-5), max];
   return [...new Set(out)].filter((x) => x >= 1);
 }
@@ -112,7 +115,7 @@ function venueMarket(v: VenueMarket, phxBySym: Map<string, VenueMarket>): Market
   return {
     id: `${v.venue}-${v.sym}`, kind: 'perp', symbol: `${v.sym}-PERP`, name, mint: venueKey(v.venue, v.sym),
     icon: v.icon ?? twin?.icon, art: ART_OF[v.sym], stockSym: STOCK_SYMS.has(v.sym) ? v.sym : undefined, assetClass: v.assetClass ?? twin?.assetClass,
-    maxLev: v.maxLev, venue: v.venue, venueSym: v.sym, takerPct: v.takerPct, makerPct: v.makerPct, minUsd: v.minUsd,
+    maxLev: Math.min(v.maxLev, MAX_PRACTICE_LEV), venue: v.venue, venueSym: v.sym, takerPct: v.takerPct, makerPct: v.makerPct, minUsd: v.minUsd,
   };
 }
 
