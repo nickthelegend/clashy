@@ -173,7 +173,7 @@ function PerpsSide({ pnl, call, lev, ko, entry, who, right }: { pnl: number; cal
     <View style={{ flex: 1, alignItems: right ? 'flex-end' : 'flex-start' }}>
       <Txt v="title" color={out ? C.down : pnl >= 0 ? C.up : C.down} style={{ ...FONT.bold }}>{out ? 'Liquidated' : `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}%`}</Txt>
       <Txt v="small" color={C.ink} style={{ textAlign: right ? 'right' : 'left' }}>{who} · {call === 2 ? 'Short' : 'Long'} {lev}×</Txt>
-      <Txt v="small" style={{ textAlign: right ? 'right' : 'left' }}>{out ? 'Lost the whole stake' : `Liquidated at ${entry ? fmtUsd(liqPrice(entry, call, lev)) : '…'}`}</Txt>
+      <Txt v="small" style={{ textAlign: right ? 'right' : 'left' }}>{out ? 'Lost the whole stake' : `Liquidation at ${entry ? fmtUsd(liqPrice(entry, call, lev)) : '…'}`}</Txt>
     </View>
   );
 }

@@ -98,9 +98,10 @@ function OrderCard({ who, pic, leg, exit, s, live }: { who: string; pic: ReactNo
         {pic}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={1} style={{ fontSize: 14 }}>{who}</Txt>
-          <Txt v="small" color={long ? C.up : C.down} style={{ ...FONT.semi, fontSize: 12.5 }} lines={1}>{long ? 'Long' : 'Short'} {p.lev}× · {usd2(p.margin)}</Txt>
+          <Txt v="small" color={long ? C.up : C.down} style={{ ...FONT.semi, fontSize: 12.5 }} lines={1}>{long ? 'Long' : 'Short'} {p.lev}×</Txt>
         </View>
       </Row>
+      {line('Margin', usd2(p.margin))}
       {line('Size', usd2(notional(p)))}
       {line(long ? 'In at the ask' : 'In at the bid', px(p.entry))}
       {exit !== undefined ? line(s ? (long ? 'Out at the bid' : 'Out at the ask') : 'Out now', px(exit)) : null}
