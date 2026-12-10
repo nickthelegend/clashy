@@ -15,6 +15,8 @@ on:
     - cron: '41 */6 * * *'
   push:
     branches: [main]
+  # also the external-cron path while GitHub's schedule doesn't fire: POST .../actions/workflows/live.yml/dispatches
+  # {"ref":"main"} with a token limited to Actions: read and write (docs/NICK.md, ops step 2)
   workflow_dispatch:
 
 permissions:
@@ -39,6 +41,21 @@ jobs:
       - id: probe
         continue-on-error: true
         run: node scripts/hosted-health.mjs || { echo "retrying in 60 s"; sleep 60; node scripts/hosted-health.mjs; }
+      # round 6 (N6-L4): a first-probe failure leaves a mark even when the recheck passes, so the blips can be counted
+      # (run annotations and the job summary; `gh run view <id>` lists the annotation)
+      - name: Mark a failed first probe
+        if: ${{ steps.probe.outcome != 'success' }}
+        run: |
+          echo "::warning title=Hosted probe failed on the first runner::scripts/hosted-health.mjs failed twice on this runner (60 s apart); the hosted-health-recheck job decides the run"
+          printf '### Hosted probe\n\nThe first runner'"'"'s probe **failed** (twice, 60 s apart) at %s UTC; the recheck job on a fresh runner decides.\n' "$(date -u +%H:%M:%S)" >> "$GITHUB_STEP_SUMMARY"
+      # round 6 (N6-L1): the commits the docs say the VPS and play.clashy.fun run (deploy/live.json) against the live
+      # relay /health and play /version.json; a mismatch is a warning, not a failure (a deploy lands before its doc commit)
+      - name: Docs vs live commits
+        run: |
+          if node scripts/check-live-commits.mjs > live-commits.txt 2>&1; then cat live-commits.txt; else
+            cat live-commits.txt
+            echo "::warning title=Docs lag the live deploy::$(grep -E 'STALE|Error|http' live-commits.txt | head -3 | tr '\n' ' ')- run node scripts/check-live-commits.mjs --write and commit"
+          fi
 
   hosted-health-recheck:
     name: Hosted beta health again from another runner (only when the first probe failed; this one fails the run)

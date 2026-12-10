@@ -4,7 +4,8 @@
 //   <!-- n:rust-tests -->25<!-- /n -->
 //
 // Not only counts: the released APK's version, versionCode and sha256 (landing/apk.json) and the deployed devnet
-// program's slot, data length and executable hash (chain/deployed/devnet.json) are marked the same way.
+// program's slot, data length and executable hash (chain/deployed/devnet.json) are marked the same way, and so are the
+// commits the hosted VPS and play.clashy.fun run (deploy/live.json, kept current by scripts/check-live-commits.mjs).
 //
 // and this script checks every span (default; CI fails on drift) or rewrites them (--write).
 //
@@ -42,6 +43,7 @@ async function facts() {
   const idl = JSON.parse(read('app/src/chain/idl.json'));
   const apk = JSON.parse(read('landing/apk.json'));
   const deployed = JSON.parse(read('chain/deployed/devnet.json'));
+  const live = JSON.parse(read('deploy/live.json'));
   return {
     // Anchor's declare_id! also generates one #[test] (test_id), which cargo counts
     'rust-tests': { value: count(rustFiles, /#\[test\]|\bdeclare_id!\(/g), from: `#[test] + declare_id! in ${RUST_SRC}/*.rs (cargo test -p clashy --lib)` },
@@ -67,6 +69,10 @@ async function facts() {
     'devnet-data-length': { value: deployed.dataLength, format: fmt, from: 'chain/deployed/devnet.json dataLength (solana program show)' },
     'devnet-exec-sha256': { value: deployed.executableSha256, format: (v) => v.slice(0, 8), from: 'chain/deployed/devnet.json executableSha256 (first 8 hex)' },
     'devnet-tag': { value: deployed.tag, from: 'chain/deployed/devnet.json tag' },
+    // what the hosted beta runs (judge 3 round 6, N6-L1): recorded by scripts/check-live-commits.mjs, which compares it
+    // with the live relay /health and play.clashy.fun/version.json after every deploy
+    'vps-commit': { value: live.vps, format: (v) => v.slice(0, 7), from: 'deploy/live.json vps (the relay /health commit)' },
+    'play-commit': { value: live.play, format: (v) => v.slice(0, 7), from: 'deploy/live.json play (play.clashy.fun/version.json)' },
     commits: {
       value: Number(execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()),
       floor: true,
