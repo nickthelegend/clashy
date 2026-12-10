@@ -34,10 +34,10 @@ wallet app. Those need the devnet upgrade and the hosted relay's SIWS build firs
 | Item | Owner | Status |
 |---|---|---|
 | A lawyer's pass on the terms and privacy pages (`app/src/data/legal.ts` is a draft with a placeholder contact); the privacy page must cover Mobile Wallet Adapter sign-in, the waitlist email and the sponsor/creator/press interest form | Nick | not started |
-| Static, crawlable privacy and terms URLs (today they are app routes at `play.clashy.fun/legal/*`) | landing | not started |
-| `/.well-known/assetlinks.json` with the release key's SHA-256 (`daff0f2c…9cb60226`), so wallets can verify the app | lead (landing) | in progress |
-| A real support inbox and security contact (and GitHub private vulnerability reporting turned on) | Nick | not started |
-| The new release APK on a GitHub release, `landing/apk.json` pointed at it (`clashy.fun/download` still serves the Nov 27 debug build) | lead | pending the deploy |
-| An offline backup of the release keystore (losing it means the listing can never be updated) | Nick | not confirmed |
+| Static, crawlable privacy and terms URLs | landing | done: `www.clashy.fun/privacy`, `/terms` and `/responsible` are static pages (200, checked Dec 10), still marked draft |
+| `/.well-known/assetlinks.json` with the release key's SHA-256 (`daff0f2c…9cb60226`), so wallets can verify the app | lead (landing) | done: served at `play.clashy.fun/.well-known/assetlinks.json` (checked Dec 10) |
+| A real support inbox and security contact (and GitHub private vulnerability reporting turned on) | Nick | done: `hello@clashy.fun` (MX at Hostinger) on the legal pages; private vulnerability reporting is on for `KristenAB/clashy` (checked Dec 10) |
+| The new release APK on a GitHub release, `landing/apk.json` pointed at it | lead | done: `v2.1.0-devnet`, sha256 `bb92876a…`; `clashy.fun/download` links it |
+| An offline backup of the release keystore (losing it means the listing can never be updated) | Nick | not done: procedure in [DEPLOY-RUNBOOK.md](../DEPLOY-RUNBOOK.md) section 9 |
 | Publisher account, the submission itself, the age gate and geofence decisions | Nick | not started |
 | `app/store/LISTING.md` "Screenshots" section to point here, and its rake line ("minus a 3% fee") to match the devnet rake after the upgrade (0) | app | not started |

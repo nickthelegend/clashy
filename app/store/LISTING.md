@@ -60,21 +60,23 @@ games. A release-signed, smaller build with no overlay or storage permissions.
   day).
 - Open a clash on the Clash tab; a second device (or play.clashy.fun in a browser) can take the other side. When the
   clash settles, the result screen links the settle transaction on Solana Explorer (devnet).
-- Known limit (Dec 9): the hosted relay checks Privy sign-ins today; its check for a phone wallet's Sign In With
-  Solana proof ships with the relay update. Until then a phone wallet can connect and play the practice games, and a
-  sponsored transaction answers "sign in first".
+- Phone wallets: since Dec 10 the hosted relay accepts a phone wallet's Sign In With Solana proof (its `/info` names
+  the SIWS domain `play.clashy.fun`) as well as Privy sign-ins. No session from a real phone wallet against it is
+  recorded yet, so test one on a device before submitting.
 
 ## Screenshots
 
 `store/screens/` holds what was captured from the release APK on Dec 9: onboarding, sign-in, and the no-wallet message.
-The dApp Store wants at least 4; screens of a live clash, a squad and the Play tab after a wallet sign-in still need a
-device with a wallet app on devnet. The older shots in `docs/screens/` are from Nov 17-21 and no longer match the
+The dApp Store wants at least 4: [`docs/store/screenshots/`](../../docs/store/screenshots/) adds 7 gameplay screens
+(Dec 9, from the web build in practice mode). Screens of a live on-chain clash after a phone-wallet sign-in still need
+a device with a wallet app on devnet. The older shots in `docs/screens/` are from Nov 17-21 and no longer match the
 shipping UI, so they are not used.
 
 ## Before submitting (Nick)
 
 - The legal pages are drafts (`app/src/data/legal.ts` says a lawyer reviews them, and the contact is a placeholder).
   The privacy page should also mention the landing page's waitlist email.
-- Upload the new APK as a GitHub release and point `clashy.fun/download` at it. Phones with the Nov 27 debug-signed
-  build must uninstall it first: Android refuses an update signed with a different key.
+- Done Dec 9-10: the release APK is the `v2.1.0-devnet` GitHub release and `clashy.fun/download` links it. Phones with
+  the Nov 27 debug-signed build must uninstall it first: Android refuses an update signed with a different key. The
+  next build needs versionCode 3 (two different binaries already carry versionCode 2).
 - Decide the age gate and geofence before any real-money build.
