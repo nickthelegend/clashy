@@ -11,7 +11,7 @@ type Card = { n: string; label: string; title: string; body: string; bg: string;
 // tiles that have a clay animation loop in /video
 const LOOPS = new Set(['duel', 'royale', 'line'])
 
-const RANKS = ['Rookie', 'Saver', 'Starter', 'Steady', 'Investor', 'Analyst', 'Long-Term', 'Strategist', 'Expert', 'Legend']
+const RANKS = ['Rookie', 'Brawler', 'Scrapper', 'Contender', 'Striker', 'Challenger', 'Veteran', 'Champion', 'Elite', 'Legend']
 
 const CARDS: Card[] = [
   {
