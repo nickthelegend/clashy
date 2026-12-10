@@ -32,6 +32,13 @@ export async function myRef(handle?: string | null): Promise<string> {
   return `g-${(await anonId()).slice(0, 10)}`;
 }
 
+let inviteCounted = false;
+/** A friend's practice link (?ref=): count the open once per device, once per page load (dev mounts screens twice). */
+export function countInviteOpen() {
+  const r = refFromUrl();
+  if (r && !inviteCounted) { inviteCounted = true; void track('invite_open', { once: true, ref: r }); }
+}
+
 /** The first invite that brought this device here (first touch wins), or null. */
 export async function savedRef(): Promise<string | null> {
   const v = await AsyncStorage.getItem(REF_KEY).catch(() => null);

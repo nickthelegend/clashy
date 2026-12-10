@@ -1,5 +1,6 @@
-// Play: the real-USDC PvP modes first, practice last. The 1v1 Clash is the hero, the squad war (squad chest vs squad chest,
-// calls voted by the members) is second, then Royale, the perps clash and the Weekly Cup, then what is happening on chain
+// Play: the PvP modes first, practice last. The 1v1 Clash is the hero, then the own-trade clash (each side's own perps
+// order on Phoenix's live book, practice today), the squad war (squad chest vs squad chest, calls voted by the members),
+// then Royale, the USDC duel showcase and the Weekly Cup, then what is happening on chain
 // right now (clashes live on the rollup, top players, results). Practice (vs the bot, and every practice game) closes it.
 import type React from 'react';
 import { router, type Href } from 'expo-router';
@@ -126,6 +127,21 @@ export default function Play() {
         </TourTarget>
       </Animated.View>
 
+      {/* the own-trade clash: the pitched model (each side trades its own perps order), playable in practice today */}
+      <Animated.View entering={FadeInDown.delay(30).duration(380)}>
+        <TourTarget id="arena-own">
+        <Pressable onPress={go('/practice/own')} accessibilityRole="button" accessibilityLabel="Own-trade clash, practice. You and Clashy Bot each open your own perps order on Phoenix's live order book; best return in 60 seconds wins."
+          style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, padding: 12, backgroundColor: '#160F1C', borderWidth: 1, borderColor: '#3A2340', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <Row style={{ width: 64, justifyContent: 'center' }}><Image source={ART.logoSOL} style={{ width: 36, height: 36 }} /><Image source={ART.logoBTC} style={{ width: 36, height: 36, marginLeft: -12 }} /></Row>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 21, color: '#FF9ACB' }}>Own-trade clash</Text>
+            <Txt v="small" color="#D6C3CE" lines={2}>Your own perps order vs theirs · practice, live Phoenix book</Txt>
+          </View>
+          <Txt v="label" color="#FF9ACB">›</Txt>
+        </Pressable>
+        </TourTarget>
+      </Animated.View>
+
       {/* the squad war: squad vs squad, chest vs chest */}
       <Animated.View entering={FadeInDown.delay(60).duration(380)}>
         <TourTarget id="arena-war">
@@ -144,14 +160,14 @@ export default function Play() {
         </TourTarget>
       </Animated.View>
 
-      {/* Royale and the perps clash */}
+      {/* Royale and the USDC duel showcase (stake vs stake with leverage, devnet only) */}
       <TourTarget id="arena-games">
       <Row style={{ gap: 10, marginTop: 10, alignItems: 'stretch' }}>
         <TourTarget id="arena-royale" style={{ flex: 1 }}>
         <GameTile title="Royale" sub={`${stakeAmt(2)} in`} line="Up to 16 players" loop="royale" tint="#FFC94A" onPress={go('/onchain-royale')} />
         </TourTarget>
         <TourTarget id="arena-perps" style={{ flex: 1 }}>
-        <GameTile title="Perps clash" sub="50× · 60 s" art={<Row><Image source={ART.logoSOL} style={{ width: 52, height: 52 }} /><Image source={ART.logoBTC} style={{ width: 52, height: 52, marginLeft: -16 }} /><Image source={ART.logoETH} style={{ width: 52, height: 52, marginLeft: -16 }} /></Row>} tint="#B79BFF" onPress={go('/clash?mode=perps')} />
+        <GameTile title="USDC duel" sub="Up to 50× · 60 s" line="Devnet showcase" art={<Row><Image source={ART.logoSOL} style={{ width: 52, height: 52 }} /><Image source={ART.logoBTC} style={{ width: 52, height: 52, marginLeft: -16 }} /><Image source={ART.logoETH} style={{ width: 52, height: 52, marginLeft: -16 }} /></Row>} tint="#B79BFF" onPress={go('/clash?mode=perps')} />
         </TourTarget>
       </Row>
       </TourTarget>
@@ -162,7 +178,7 @@ export default function Play() {
         <Image source={ART.cupBig} style={{ width: 64, height: 64 }} contentFit="contain" />
         <View style={{ flex: 1 }}>
           <Text style={{ ...FONT.semi, fontSize: 21, color: '#FFD66B' }}>Weekly Cup</Text>
-          <Txt v="small" color="#CDBB8A">Top profit · ends in {cupLeft()}</Txt>
+          <Txt v="small" color="#CDBB8A">Clash points · ends in {cupLeft()}</Txt>
         </View>
         <Txt v="label" color="#FFD66B">›</Txt>
       </Pressable>
