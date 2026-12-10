@@ -6,5 +6,6 @@
   "versionCode": 3,
   "sha256": "6cfe3e71084cf7e1e697dd8ce0bad90dfe4d76e3a4ac81954cab34b3fe98ca80",
   "bytes": 116733592,
-  "tag": "android-v2.2.0"
+  "tag": "android-v2.2.0",
+  "note": "2.2.0 predates the Dec 10 round-5 program: squad-war votes and war trades are refused (play them at play.clashy.fun); clashes, Royales, game and chest trades work. 2.3.0 fixes this."
 }
