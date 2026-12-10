@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const IDL_PATH = process.env.CLASHY_IDL ?? fileURLToPath(new URL('../../app/src/chain/idl.json', import.meta.url));
 const idl = JSON.parse(readFileSync(IDL_PATH, 'utf8'));
+/** How many instructions the loaded IDL has (the watch logs it, so an image built from an old IDL is visible). */
+export const IDL_INSTRUCTIONS: number = idl.instructions.length;
 export const RPC = process.env.CLASHY_BASE ?? 'https://rpc.magicblock.app/devnet';
 export const connection = new Connection(RPC, 'confirmed');
 export const program = new anchor.Program(idl, { connection } as unknown as anchor.Provider);

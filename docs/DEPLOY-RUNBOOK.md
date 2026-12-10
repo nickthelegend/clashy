@@ -126,15 +126,15 @@ CLASHY_BASE=https://rpc.magicblock.app/devnet npx tsx ../scripts/devnet-post-upg
 
 ## 4. Backend (VPS)
 
-From the Mac, copy one **committed** tree's `chain/`, `server/`, `deploy/`, the committed IDL and the Dockerfiles to the
-server (no keys, no `.env*`, no `node_modules`, no `target/`), and stamp the commit into the images:
+From the Mac, copy one **committed** tree's `chain/`, `server/`, `bot/`, `deploy/`, the committed IDL and the
+Dockerfiles to the server (no keys, no `.env*`, no `node_modules`, no `target/`), and stamp the commit into the images:
 
 ```bash
 # refuse uncommitted changes in anything the images are built from
-[ -z "$(git status --porcelain -- chain server deploy app/src/chain/idl.json app/src/data/geo.ts app/api/geo-token.ts .dockerignore)" ] \
+[ -z "$(git status --porcelain -- chain server bot deploy app/src/chain/idl.json app/src/data/geo.ts app/api/geo-token.ts .dockerignore)" ] \
   || { echo "commit first: the deploy must be one commit"; exit 1; }
 SHA=$(git rev-parse HEAD)
-git archive HEAD chain server deploy app/src/chain/idl.json app/src/data/geo.ts app/api/geo-token.ts .dockerignore \
+git archive HEAD chain server bot deploy app/src/chain/idl.json app/src/data/geo.ts app/api/geo-token.ts .dockerignore \
   | ssh <vps> 'tar -x -C /opt/hk/clashy'
 ssh <vps> "cd /opt/hk/clashy && echo $SHA > REVISION"
 ssh <vps>
@@ -143,6 +143,7 @@ export CLASHY_GIT_SHA=$(cat REVISION)
 C="docker compose -f deploy/compose.vps.yml"
 $C build relay                      # the chain image (relay, crank, indexer, hedger, router); 2 vCPU, ~2 GB free
 $C build social                     # only when server/ changed
+$C build watch                      # ClashyBot's image (bot/ + the committed IDL): when bot/ or the IDL changed
 # recreate one service at a time and wait for "(healthy)" before the next
 for s in relay crank indexer phoenix real watch social; do $C up -d --no-build --no-deps $s; done
 $C ps                               # every service "(healthy)"
@@ -153,7 +154,9 @@ curl -fsS https://clashy-social.201-18-198-162.sslip.io/health   # "commit" = th
 The paths in `deploy/compose.vps.yml` are relative to `deploy/`, so `../` is `/opt/hk/clashy`. The images take the
 commit as a build argument (`args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" }`); without `CLASHY_GIT_SHA` the stamp is empty and
 `/health` says `"commit": null`. The hash is the KristenAB one; the nickthelegend mirror has the same tree under another
-hash. `watch` builds from `bot/`, which this archive doesn't copy: `--no-build` keeps its image.
+hash. `watch` builds from `bot/` and the committed IDL (since Dec 10; before that the archive skipped `bot/` and `watch`
+ran a Nov 29 image with a 95-instruction IDL). Its log's first line and `/data/watch.json` name the commit and the IDL's
+instruction count: `docker logs clashy-watch-1 2>&1 | grep commit | tail -1`.
 
 The compose file reads each service's env file from `/opt/hk/clashy/env/` (`env_file`, section 1) and mounts single
 key files read-only. The images copy `app/src/chain/idl.json` as the program's IDL, so no `anchor build` output is needed on the

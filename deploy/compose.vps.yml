@@ -205,7 +205,7 @@ services:
   # ClashyBot's minute checks (crank price age, stuck rounds, the sites, relay, social, hedger, crank and sponsor SOL):
   # logs "all 9 ok" or what fails, and alerts the ops chat once CLASHY_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT are set
   watch:
-    build: { context: .., dockerfile: bot/Dockerfile }
+    build: { context: .., dockerfile: bot/Dockerfile, args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" } }
     image: clashy-bot
     command: ["node", "src/watch.ts"]
     environment:

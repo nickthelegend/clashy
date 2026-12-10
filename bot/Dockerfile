@@ -9,4 +9,8 @@ COPY bot/src ./src
 COPY app/src/chain/idl.json /app/idl/clashy.json
 RUN mkdir -p /data && chown node:node /data
 USER node
+# The commit this image was built from (compose passes CLASHY_GIT_SHA); last, so a new commit keeps the npm layers.
+ARG GIT_SHA=
+ENV CLASHY_GIT_SHA=$GIT_SHA
+LABEL org.opencontainers.image.revision=$GIT_SHA
 CMD ["node", "src/main.ts"]
