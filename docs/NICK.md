@@ -33,7 +33,9 @@ These need your accounts or your keys, so no agent did them. Details are in the
    **Advanced → HTTP status** so 503 counts as down (the default already does). Until then the outside checks are the
    Live checks workflow (`scripts/hosted-health.mjs` and the devnet live check) on every push and on demand. Its 6-hour
    schedule had not fired on either mirror by Dec 10 10:45 UTC (slots 00:17 and 06:17 passed); on Dec 10 the cron moved
-   to `41 */6 * * *` and the workflow was disabled and re-enabled on both mirrors to re-register it. GitHub emails a
+   to `41 */6 * * *` and the workflow was disabled and re-enabled on both mirrors to re-register it. As of 12:08 UTC
+   `actions/runs?event=schedule` was still 0 on both mirrors (every Live checks run so far is `push` or
+   `workflow_dispatch`, all green since `77f43dd`); 12:41 is the first slot after the change and nobody waited for it. GitHub emails a
    failed scheduled run to the account that last changed its cron line.
    **If it still hasn't fired by the next day** (`gh api 'repos/KristenAB/clashy/actions/runs?event=schedule' --jq
    .total_count` is 0), drive it from outside instead: at github.com → Settings → Developer settings → Fine-grained
