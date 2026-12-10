@@ -13,8 +13,8 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   ],
   cup: [
     { target: 'cup-clock', radius: 14, title: 'The clock is ticking.', body: 'The Cup resets Monday 00:00 UTC. Climb before it hits zero.' },
-    { target: 'cup-podium', radius: 12, title: 'Top three take the podium.', body: 'Ranked by stock profit plus clash winnings this week.' },
-    { target: 'cup-me', radius: 18, title: 'Your spot in the race.', body: 'Your rank and profit this week. Tap Play to climb.' },
+    { target: 'cup-podium', radius: 12, title: 'Top three take the podium.', body: 'Ranked by clash points this week: +25 a win, −15 a loss.' },
+    { target: 'cup-me', radius: 18, title: 'Your spot in the race.', body: 'Your rank and record this week. Tap Play to climb.' },
   ],
   leaderboard: [
     { target: 'lb-podium', radius: 14, title: 'The best of all time.', body: '+25 a win, −15 a loss. Tap anyone for their profile.',

@@ -262,9 +262,9 @@ export default function Help() {
         lead="This week's best callers. Fresh every Monday."
         facts={[{ text: 'Resets Monday 00:00 UTC' }, { text: 'No entry fee', color: C.up }]}
         faqs={[
-          { q: 'How is it scored?', a: <A>Stash stock profit plus this week's clash winnings. All read from the chain.</A> },
-          { q: 'When does it reset?', a: <A>Monday 00:00 UTC. Clash winnings restart; stock profit carries on.</A> },
-          { q: 'Do I sign up?', a: <A>No. Play a clash or own a stock and you're on the board.</A> },
+          { q: 'How is it scored?', a: <A>Clash points from this week's settled 1v1 clashes: <B>+25 a win, −15 a loss</B>, wins break ties. Stakes and stocks don't count. All read from the chain.</A> },
+          { q: 'When does it reset?', a: <A>Monday 00:00 UTC. Everyone starts the week at zero.</A> },
+          { q: 'Do I sign up?', a: <A>No. Finish a clash and you're on the board.</A> },
         ]} />
 
       <Section id="fees" focus={focus === 'fees'} onLayout={onLayout} title="Fees" tint={C.ink} loop="spend" still={ART.spend}
