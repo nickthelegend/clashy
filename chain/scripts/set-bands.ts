@@ -35,7 +35,7 @@ for (const [coin, c] of COINS.entries()) {
   const now = cur ? `${cur.bpsPerSec} bps/s, cap ${cur.capBps}` : 'default';
   console.log(`${c.symbol}: 60 s volatility ${vol.toFixed(1)} bps → band ${per} bps/s, cap ${cap} (now ${now})`);
   if (dry || (cur && cur.bpsPerSec === per && cur.capBps === cap)) continue;
-  const sig = await baseProgram.methods.setFeedBand(coin, per, cap).accountsPartial({ authority: authority.publicKey, band: P.band(coin), baseFeed: P.baseFeed(coin) }).rpc();
+  const sig = await baseProgram.methods.setFeedBand(coin, per, cap).accountsPartial({ authority: authority.publicKey, band: P.band(coin), baseFeed: P.baseFeed(coin), feed: P.feed(coin) }).rpc();
   const after = baseProgram.coder.accounts.decode('feedBand', (await base.getAccountInfo(P.band(coin)))!.data);
   console.log(`  ${after.bpsPerSec === per && after.capBps === cap ? 'applied' : 'queued behind the timelock'} (${sig})`);
 }

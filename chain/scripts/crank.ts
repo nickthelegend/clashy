@@ -11,6 +11,7 @@
 //   npx tsx scripts/crank.ts          (Ctrl-C to stop)
 import { BASE_URL, COINS, IS_LOCAL, P, PRICE_SCALE, PublicKey, Transaction, authority, base, baseProgram, crank, ensureSetup, erProgram, pushBasePrices, pushPrices, sendEr, sleep, sourceStats } from '../tests/common.ts';
 import { sendAndConfirmTransaction } from '@solana/web3.js';
+import bs58 from 'bs58';
 import { createServer } from 'node:http';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -76,6 +77,7 @@ async function keep() {
     } catch (e) { console.error(`keeper: royale ${tournament.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
   }
   acted += await keepTrades(now);
+  acted += await warBells(now);
   return acted;
 }
 
@@ -124,6 +126,64 @@ async function keepTrades(now: number) {
         }
       }
     } catch (e) { console.error(`keeper: trade ${trade.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
+  }
+  return acted;
+}
+
+/** Round 4 (R4-3): a squad war's positions still open at its end are marked by this crank, and only this crank, at a base
+ *  price published within WAR_BELL_PRICE_SECS (10 s) after the end; nobody closes a war position during the war. Live
+ *  wars are listed every 30 s (a memcmp on War.status); from a war's end this pushes fresh base prices once, marks its
+ *  open positions and settles it. A war whose position couldn't be marked within VOID_GRACE_SECS of the end is voided
+ *  (every ticket refunded), which anyone may do; the crank does it so no war waits on a player. */
+const WAR_STATUS_OFFSET = 8 + 32 + 32 + 8 * 9 + 16; // discriminator, clan_a, clan_b, nonce…chest_b, return_bps
+const W_LIVE = 1;
+let liveWars: Awaited<ReturnType<typeof baseProgram.account.war.all>> = [];
+let liveWarsAt = 0;
+const bellPushed = new Set<string>();
+const warErr = new Map<string, string>();
+async function warBells(now: number) {
+  if (now - liveWarsAt > 30) {
+    liveWars = await baseProgram.account.war.all([{ memcmp: { offset: WAR_STATUS_OFFSET, bytes: bs58.encode([W_LIVE]) } }]);
+    liveWarsAt = now;
+  }
+  let acted = 0;
+  for (const { publicKey: war, account: w } of liveWars) {
+    const end = Number(w.endTs);
+    if (now < end) continue;
+    const key = war.toBase58();
+    try {
+      const open = (await Promise.all([w.clanA, w.clanB].map((clan) => baseProgram.account.clanPosition.all([{ memcmp: { offset: 8, bytes: clan.toBase58() } }]))))
+        .flat().filter(({ account: p }) => p.open);
+      if (open.length && now <= end + VOID_GRACE_SECS) {
+        // the bell price: one base push published after the end, then every open position is marked at it
+        if (!bellPushed.has(key)) { await pushBasePrices(); health.lastBasePushAt = Date.now(); bellPushed.add(key); }
+        const ixs = await Promise.all(open.map(({ publicKey: position, account: p }) => baseProgram.methods.closePosition()
+          .accountsPartial({ closer: crank.publicKey, clan: p.clan, position, price: P.baseFeed(p.coin), war }).instruction()));
+        await sendAndConfirmTransaction(base, new Transaction().add(...ixs), [crank], { commitment: 'confirmed' });
+        console.log(`${new Date().toISOString()} war ${key.slice(0, 6)}… ${open.length} position(s) marked at the bell`);
+        acted += open.length;
+      } else if (open.length) {
+        const { publicKey: position, account: p } = open[0]!;
+        await baseProgram.methods.voidWar().accountsPartial({ clanA: w.clanA, clanB: w.clanB, war, pool: P.warPool(war), position, baseFeed: P.baseFeed(p.coin) }).rpc();
+        console.log(`${new Date().toISOString()} war ${key.slice(0, 6)}… voided: a position could not be marked at the bell; every ticket is refunded`);
+        liveWarsAt = 0;
+        acted++;
+      } else {
+        await baseProgram.methods.settleWar().accountsPartial({
+          clanA: w.clanA, clanB: w.clanB, chestA: P.chest(w.clanA), chestB: P.chest(w.clanB), war, vault: P.vault(war), treasury: cfg.treasury, rentPayer: w.rentPayer, pool: P.warPool(war),
+        }).rpc(); // the crank role pays: baseProgram signs with the crank key
+        console.log(`${new Date().toISOString()} war ${key.slice(0, 6)}… settled`);
+        liveWarsAt = 0;
+        bellPushed.delete(key);
+        acted++;
+      }
+    } catch (e) {
+      // someone else settled it, or a mark missed its window (the void follows): look again at the next listing
+      const msg = (e as Error).message.split('\n')[0]!;
+      if (warErr.get(key) !== msg) console.error(`keeper: war ${key.slice(0, 6)}… ${msg}`);
+      warErr.set(key, msg);
+      liveWarsAt = Math.min(liveWarsAt, now - 25);
+    }
   }
   return acted;
 }
