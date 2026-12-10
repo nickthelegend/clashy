@@ -1,4 +1,4 @@
-// Pieces shared by the two Practice screens: real market logos, the "Paper money" badge, stat tiles, an open paper
+// Pieces shared by the two Practice screens: real market logos, the "Practice money" badge, stat tiles, an open paper
 // trade with live P&L, and the drawer that closes one at the live price.
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
@@ -77,7 +77,7 @@ export function BotTag() {
 export function PaperBadge() {
   return (
     <View style={{ backgroundColor: 'rgba(171,159,242,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-      <Txt v="small" color={C.brandSoft} style={{ fontSize: 11.5 }}>Paper money</Txt>
+      <Txt v="small" color={C.brandSoft} style={{ fontSize: 11.5 }}>Practice money</Txt>
     </View>
   );
 }
@@ -382,7 +382,7 @@ export function CloseSheet({ p, px, pr, onClose, feed: given }: { p: Position | 
             <BarBtn title={busy ? 'Closing…' : price !== undefined ? `Close at ${fmtPrice(price)}${onBook ? ' avg' : ''}` : 'Waiting for price'} bg={C.ink} fg="#000" h={56}
               onPress={go} disabled={busy || !ready} />
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Paper money</Txt>
+          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice money</Txt>
         </View>
       )}
     </Sheet>

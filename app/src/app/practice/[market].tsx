@@ -223,7 +223,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         ) : null}
 
         <Txt v="small" style={{ marginTop: 22, lineHeight: 18, textAlign: 'center' }}>
-          {lv.live ? 'Real orders · you sign each one · Clashy never holds your funds' : 'Paper money · live Jupiter price'}
+          {lv.live ? 'Real orders · you sign each one · Clashy never holds your funds' : 'Practice money · live Jupiter price'}
         </Txt>
         </TourScroll>
       </ScrollView>
@@ -333,7 +333,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
             <Txt v="hero" style={{ fontSize: 50, marginTop: 2, fontVariant: ['tabular-nums'] }}>{usd2(done.margin)}</Txt>
             <Row style={{ gap: 6, marginTop: 2 }}><SideTag p={done} /><Txt v="small">{done.symbol} at {fmtPrice(done.entry)}</Txt></Row>
             {liqPrice(done) !== null ? <Txt v="small" style={{ marginTop: 6 }}>Liquidation at <Txt v="small" color={C.down}>{fmtPrice(liqPrice(done)!)}</Txt></Txt> : null}
-            <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>Paper money</Txt>
+            <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>Practice money</Txt>
           </Animated.View>
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginTop: 22 }}>
             <BarBtn title="Done" bg={C.up} fg="#04120A" onPress={onClose} h={56} />
@@ -423,7 +423,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
           <View style={{ flexDirection: 'row', marginTop: 12 }}>
             <BarBtn title={label} bg={v ? (perp ? actColor : C.up) : '#2A2A31'} fg={v ? (perp && side === 'short' ? '#fff' : '#04120A') : C.muted} onPress={go} disabled={busy || !v} h={56} />
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Paper money · live price</Txt>
+          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice money · live price</Txt>
         </View>
       )}
     </Sheet>

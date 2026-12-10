@@ -239,7 +239,7 @@ export default function PracticeClash() {
             <Txt v="hero" color={(result.pnl ?? 0) > 0 ? C.up : (result.pnl ?? 0) < 0 ? C.down : C.ink} style={{ fontSize: 50, fontVariant: ['tabular-nums'] }}>{signed(result.pnl ?? 0)}</Txt>
             <Txt v="small" style={{ textAlign: 'center', lineHeight: 19, marginTop: 4 }}>
               {result.result === 'abandoned' ? 'Closed through the bell · stake back'
-                : `${coinName(result.coin)} ${fmtUsd(result.entry)} → ${fmtUsd(result.exit ?? result.entry)} (${(((result.exit ?? result.entry) / result.entry - 1) * 100).toFixed(3)}%) · you ${result.call === 'up' ? '▲' : '▼'} bot ${result.botCall === 'up' ? '▲' : '▼'}${result.lev > 1 ? ` · ${result.lev}x` : ''}`}
+                : `${coinName(result.coin)} ${fmtUsd(result.entry)} → ${fmtUsd(result.exit ?? result.entry)} (${(((result.exit ?? result.entry) / result.entry - 1) * 100).toFixed(3)}%)\nyou\u00A0${result.call === 'up' ? '▲' : '▼'} · bot\u00A0${result.botCall === 'up' ? '▲' : '▼'}${result.lev > 1 ? ` · ${result.lev}x` : ''}`}
             </Txt>
             <Txt v="small" style={{ marginTop: 6 }}>{result.cashedOut ? `Cashed out before the bell · half the result · practice money` : 'Practice money'}</Txt>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 24 }}>
@@ -311,7 +311,7 @@ export default function PracticeClash() {
               {lev === 1 ? 'Right call in 60 s wins' : `KO at a ${(100 / lev).toFixed(lev > 25 ? 1 : 0)}% move against you`}
             </Txt>
             <TourTarget id="pc-stake" style={{ marginTop: gap(16, 12, 8) }}>
-              <Txt v="small" style={{ marginBottom: gap(8, 6, 4) }}>Stake · {usd2(cash)} practice</Txt>
+              <Txt v="small" style={{ marginBottom: gap(8, 6, 4) }}>Stake · balance {usd2(cash)} practice money</Txt>
               <Chips items={PRACTICE_STAKES} value={stake as (typeof PRACTICE_STAKES)[number]} onChange={setStake} label={(x) => `$${x}`} h={gap(42, 40, 36)} />
             </TourTarget>
 

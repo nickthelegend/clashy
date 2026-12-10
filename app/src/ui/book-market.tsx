@@ -550,7 +550,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
             </Row>
             {done.p && liqPrice(done.p) !== null ? <Txt v="small" style={{ marginTop: 6 }}>Liquidation near <Txt v="small" color={C.down}>{fmtPrice(liqPrice(done.p)!)}</Txt></Txt> : null}
             <Txt v="small" style={{ marginTop: 6, textAlign: 'center', lineHeight: 18 }}>
-              {done.p ? 'Paper money · not sent' : 'Fills while Practice is open'}
+              {done.p ? 'Practice money · not sent' : 'Fills while Practice is open'}
             </Txt>
           </Animated.View>
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginTop: 22 }}>

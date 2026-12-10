@@ -31,7 +31,7 @@ export function ModeSwitch({ live, onChange }: { live: boolean; onChange: (live:
         const sel = live === on;
         return (
           <Pressable key={String(on)} onPress={() => { Haptics.selectionAsync(); onChange(on); }} accessibilityRole="tab" accessibilityState={{ selected: sel }}
-            accessibilityLabel={on ? 'Live: real orders on Solana mainnet' : 'Paper money'}
+            accessibilityLabel={on ? 'Live: real orders on Solana mainnet' : 'Practice money'}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 9, borderRadius: 8, backgroundColor: sel ? (on ? 'rgba(48,209,88,0.16)' : 'rgba(171,159,242,0.18)') : 'transparent' }}>
             {on ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: sel ? C.up : C.dim }} /> : null}
             <Txt v="small" color={sel ? (on ? C.up : C.brandSoft) : C.dim} style={{ fontSize: 12 }}>{on ? 'Live' : 'Paper'}</Txt>
