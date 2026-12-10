@@ -42,7 +42,8 @@ const rows = [['VPS (relay /health)', recorded.vps, vps], ['play.clashy.fun (/ve
 for (const [what, doc, live] of rows) console.log(`${doc === live ? 'PASS' : 'STALE'}  ${what}: docs ${doc.slice(0, 7)}, live ${live.slice(0, 7)}`);
 const stale = rows.filter(([, doc, live]) => doc !== live);
 const known = (sha) => { try { execFileSync('git', ['cat-file', '-e', `${sha}^{commit}`], { cwd: root, stdio: 'ignore' }); return true; } catch { return false; } };
-const ancestry = rows.every(([, , live]) => known(live)) ? '' : ' (a live commit is not in this clone: fetch first, or it was deployed from another tree)';
+const shallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: root, encoding: 'utf8' }).trim() === 'true';
+const ancestry = shallow || rows.every(([, , live]) => known(live)) ? '' : ' (a live commit is not in this clone: fetch first, or it was deployed from another tree)';
 if (write) {
   writeFileSync(FILE, `${JSON.stringify({ ...recorded, vps, play, checkedAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z') }, null, 2)}\n`);
   execFileSync('node', [join(root, 'scripts/doc-numbers.mjs'), '--write', '--only', 'vps-commit,play-commit'], { cwd: root, stdio: 'inherit' });
