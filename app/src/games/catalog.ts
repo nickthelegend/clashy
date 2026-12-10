@@ -5,7 +5,6 @@
 // seconds (a real 100× position on BTC barely moves in a minute); the real-money Perps clash stays at real venue caps.
 import type { PoolKey } from './pools';
 import type { Category, EngineId, GameDef } from './types';
-import { MAX_LEVERAGE_WORD, levWord } from './lev-word';
 
 const T = {
   gold: '#FFC94A', pink: '#F0468C', green: '#30D158', sky: '#5AC8FA', lav: '#AB9FF2', orange: '#FF9F0A', coral: '#FF6B6B',
@@ -32,6 +31,10 @@ const EVERYTHING: PoolKey[] = ['majors', 'alts', 'memes', 'stocks', 'commodities
 type P = NonNullable<GameDef['p']>;
 const len = (s: number) => (s < 60 ? `${s} seconds` : s % 60 === 0 ? `${s / 60} minute${s === 60 ? '' : 's'}` : `${Math.round(s / 6) / 10} minutes`);
 const num = (p: P, k: string, d: number) => (typeof p[k] === 'number' ? (p[k] as number) : d);
+// above 50× it is a game multiplier, never leverage (the engines use ./lev-word.ts; this file stays import-free so the
+// Node tests can load it without a bundler)
+const MAX_LEVERAGE_WORD = 50;
+const levWord = (x: number) => (x > MAX_LEVERAGE_WORD ? 'multiplier' : 'leverage');
 const pos = (x: number) => (x > MAX_LEVERAGE_WORD ? `${x}× multiplier` : `${x}× position`);
 
 /** How to play, written from the engine and its settings. */
