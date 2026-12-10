@@ -288,6 +288,16 @@ function EmptySquads({ signedOut, onLogin, onCreate }: { signedOut: boolean; onL
       <Pressable onPress={() => router.push('/season' as Href)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, marginTop: 6 }}>
         <Txt v="label" color={C.brandSoft}>Season 0: the squad league, opens January 2027 ›</Txt>
       </Pressable>
+      {/* a squad war anyone can open, read from chain (no sign-in): /war lists them, /war/<address> shows one */}
+      <Pressable onPress={() => router.push('/war' as Href)} accessibilityRole="button" testID="squads-watch-war"
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6, padding: 12, borderRadius: 20, backgroundColor: pressed ? '#1A1A21' : CARD })}>
+        <Image source={ART.tileWar} style={{ width: 44, height: 44 }} contentFit="contain" />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Txt v="label" lines={1}>See a squad war</Txt>
+          <Txt v="small" lines={2} style={{ lineHeight: 17 }}>Real wars on devnet: who staked, every trade, the result</Txt>
+        </View>
+        <Txt v="label" color={C.muted}>›</Txt>
+      </Pressable>
       {top.length ? (
         <>
           <Group title={signedOut ? `PUBLIC SQUADS · ${top.length}` : 'POPULAR'} />

@@ -63,7 +63,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, text: C.ink, border: C.line, primary: C.brand } };
 const ONBOARDED_KEY = 'clashy:onboarded';
 /** First-visit paths that open as themselves, without the welcome slides first. */
-const DEEP_LINK = /^\/(legal|c\/|clash|practice|games|season)/;
+const DEEP_LINK = /^\/(legal|c\/|clash|practice|games|season|war)/;
 
 function RestoreVenueOrders() {
   const { signer } = useWallet();

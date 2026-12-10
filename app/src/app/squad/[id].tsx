@@ -225,17 +225,17 @@ export default function SquadPublic() {
             <Head title="Wars" right={s.wins + s.losses ? `${s.wins + s.losses} fought` : undefined} />
             <TourTarget id="squad-wars">
             {liveWar ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 14, backgroundColor: 'rgba(240,70,140,0.10)', borderWidth: 1, borderColor: 'rgba(240,70,140,0.4)', marginBottom: 8 }}>
+              <Pressable onPress={() => router.push(`/war/${liveWar.key.toBase58()}` as Href)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 14, backgroundColor: 'rgba(240,70,140,0.10)', borderWidth: 1, borderColor: 'rgba(240,70,140,0.4)', marginBottom: 8 }}>
                 <ClayLoop name="war" size={52} style={{ borderRadius: 14 }} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Txt v="label" lines={1}>At war with {liveWar.oppName}</Txt>
                   <Txt v="small" lines={1}>${liveWar.pot.toFixed(2)} pot · {liveWar.endTs > Date.now() / 1000 ? `ends in ${left(liveWar.endTs)}` : 'settling'}</Txt>
                 </View>
                 <Badge text="Live" color={C.opp} />
-              </View>
+              </Pressable>
             ) : null}
             {pastWars.length ? pastWars.map((w) => (
-              <View key={w.key.toBase58()} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, paddingHorizontal: 14, minHeight: 60, paddingVertical: 10, backgroundColor: CARD, marginBottom: 8 }}>
+              <Pressable key={w.key.toBase58()} onPress={() => router.push(`/war/${w.key.toBase58()}` as Href)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, paddingHorizontal: 14, minHeight: 60, paddingVertical: 10, backgroundColor: pressed ? '#1B1B22' : CARD, marginBottom: 8 })}>
                 <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: w.result === 'won' ? C.upBg : w.result === 'lost' ? C.downBg : C.s2, alignItems: 'center', justifyContent: 'center' }}>
                   <Swords size={16} color={w.result === 'won' ? C.up : w.result === 'lost' ? C.down : C.muted} />
                 </View>
@@ -244,7 +244,7 @@ export default function SquadPublic() {
                   <Txt v="small" lines={1}>{w.mine >= 0 ? '+' : ''}{w.mine.toFixed(2)}% vs {w.theirs >= 0 ? '+' : ''}{w.theirs.toFixed(2)}% · {w.endTs ? `${ago(w.endTs)} ago` : ''}</Txt>
                 </View>
                 <Txt v="label" color={w.result === 'won' ? C.up : w.result === 'lost' ? C.down : C.muted}>{w.result === 'won' ? 'Won' : w.result === 'lost' ? 'Lost' : 'Tie'}</Txt>
-              </View>
+              </Pressable>
             )) : !liveWar ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 14, backgroundColor: '#0E0E12' }}>
                 <Image source={ART.tileWar} style={{ width: 44, height: 44 }} contentFit="contain" />

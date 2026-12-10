@@ -352,8 +352,9 @@ export default function OnchainClan() {
         ) : status === 'out' ? (
           <><View style={{ padding: 16, gap: 8, backgroundColor: CARD, borderRadius: 20, marginBottom: 12 }}>
             <Txt v="h2">Live wars</Txt>
-            {publicWars.map(w => <Txt key={w.id}>{w.names} · {w.pot.toFixed(2)} USDC</Txt>)}
+            {publicWars.map(w => <Pressable key={w.id} onPress={() => router.push(`/war/${w.id}` as Href)} accessibilityRole="button"><Txt>{w.names} · {w.pot.toFixed(2)} USDC ›</Txt></Pressable>)}
             {!publicWars.length && !loadErr && <Txt v="small">No live wars</Txt>}
+            <Pressable onPress={() => router.push('/war' as Href)} accessibilityRole="button" style={{ minHeight: 36, justifyContent: 'center' }}><Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Every war, live and past ›</Txt></Pressable>
           </View><ArtCard art={<ClayLoop name="clubhouse" size={150} style={{ borderRadius: 28 }} />} title="Sign in to see your squad" body="">
             <Btn title="Sign in" kind="white" h={52} onPress={() => chain.wallet.login?.()} />
           </ArtCard></>
