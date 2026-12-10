@@ -1,6 +1,7 @@
 // The social layer, read straight from the Clashy program: player profiles (names, avatars), the public calls
 // feed on the MagicBlock rollup, each author's on-chain stock positions (shares + cost basis), the Stash, and
 // live prices from the crank's on-chain feeds. Nothing here is invented: when a read fails the hook says so.
+import { isTestName, isTestSquadName } from '@/data/hidden';
 import * as anchor from '@coral-xyz/anchor';
 import { Program } from '@coral-xyz/anchor';
 import { useEffect, useState } from 'react';
@@ -60,20 +61,9 @@ export const winnerTakes = (stakeUsdc: number, bps: number) => {
   const pot = Math.round(stakeUsdc * 2 * 1e6);
   return (pot - Math.floor((pot * bps) / 10_000)) / 1e6;
 };
-/** Accounts made by scripts, kept off public boards: t_..., b_... and p_... on the local chain, the MagicBlock devnet
- *  suite's m_<first 10 chars of the wallet> (chain/tests/magicblock.test.ts), and the scripted devnet runs seen on
- *  Dec 9: v_<10>, the demo cast with a run suffix (ana_c7, ben_oardh, cy_4d5oe, bo_45e9b, nova_1kqr…), dvar…/dvbw…
- *  wallets, clashqa1 and closer_…. A real player who picked one of these shapes is hidden too; none had on Dec 9. */
-const TEST_NAMES = [
-  /^(t|b|p)_/, /_tester$/, /^(m|v)_[a-z0-9_]{10}$/,
-  /^(ana|ben|cy|dee|bo|nova|kit|kofi|mira)_[a-z0-9]{2,6}$/,
-  /^dv[ab][rw][a-z0-9]{5}$/, /^clashqa\d*$/, /^closer_[a-z0-9]+$/,
-];
-export const isTestAccount = (p?: Profile) => !!p && TEST_NAMES.some((r) => r.test(p.name));
-/** Squads made by the same scripts (moon-pack-c7, night-owls-4d5oe, flame-mwr8e6a1, sq1izal, chat870719, probe-46ghm…),
- *  hidden from public squad lists even when their captain is a real account. */
-const TEST_SQUADS = [/^(moon-pack|night-owls)-[a-z0-9]+$/, /^(moon|flame|probe)-(?=[a-z]*\d)[a-z0-9]{4,}$/, /^sq\d[a-z0-9]+$/, /^chat\d{3,}$/];
-export const isTestSquad = (name?: string) => !!name && TEST_SQUADS.some((r) => r.test(name));
+/** Accounts and squads made by scripts are kept off public boards; the rules live in one file, data/hidden.ts. */
+export const isTestAccount = (p?: Profile) => !!p && isTestName(p.name);
+export const isTestSquad = (name?: string) => isTestSquadName(name);
 export async function readProfile(owner: PublicKey): Promise<Profile | null> {
   const p = await reader.account.profile.fetchNullable(P.profile(owner));
   return p ? toProfile(p) : null;

@@ -8,6 +8,7 @@ import type { PublicKey } from '@solana/web3.js';
 import idl from './idl.json';
 import type { Clashy } from './idl-types';
 import { NET, P, base, clanName } from './client';
+import { isTestName, isTestSquadName } from '@/data/hidden';
 
 export const reader = new Program<Clashy>(idl as Clashy, { connection: base } as unknown as anchor.Provider);
 
@@ -72,12 +73,26 @@ export async function readLiveCounts(): Promise<LiveCounts> {
     reader.account.tournament.all(),
     reader.account.clan.all(),
   ]);
+  const openDuels = duels.filter((d) => d.account.status === 0 && Number(d.account.expiresAt) > now);
+  const openRoyales = tours.filter((t) => t.account.status === 0);
+  // lobbies and challenges opened by script accounts (data/hidden.ts) are not counted
+  const test = await testOwners([...openDuels.map((d) => d.account.creator), ...openRoyales.map((t) => t.account.creator)]);
   return {
-    openDuels: duels.filter((d) => d.account.status === 0 && Number(d.account.expiresAt) > now).length,
-    openRoyales: tours.filter((t) => t.account.status === 0).length,
-    clans: clans.length,
+    openDuels: openDuels.filter((d) => !test.has(d.account.creator.toBase58())).length,
+    openRoyales: openRoyales.filter((t) => !test.has(t.account.creator.toBase58())).length,
+    clans: clans.filter((c) => !isTestSquadName(clanName(c.account.name))).length,
   };
 }
+/** Which of these wallets have a profile named like a script account (data/hidden.ts). */
+export async function testOwners(owners: PublicKey[]): Promise<Set<string>> {
+  const uniq = [...new Map(owners.map((o) => [o.toBase58(), o])).values()];
+  if (!uniq.length) return new Set();
+  const profs = await reader.account.profile.fetchMultiple(uniq.map((o) => P.profile(o)));
+  const out = new Set<string>();
+  profs.forEach((p, i) => { if (p && isTestName(profileName(p.name as number[]))) out.add(uniq[i]!.toBase58()); });
+  return out;
+}
+const profileName = (b: number[]) => String.fromCharCode(...b.filter((x) => x !== 0));
 export const useLiveCounts = () => usePoll(readLiveCounts, 6000);
 
 export type FeedDuel = { key: PublicKey; creator: PublicKey; joiner: PublicKey; status: number; coin: number; stake: number; pnlBps: number[]; winner: number; ko: number; ts: number; entry: number; exit: number };
@@ -96,7 +111,7 @@ export async function readFeed(): Promise<Feed> {
     // a duel on the rollup reads as status 2 (rolled) on Solana until it commits back; picks revealed means it is playing
     live: duels.filter((d) => d.account.status === 3 || (d.account.status === 2 && d.account.picksRevealed === 3)).map(row),
     settled: duels.filter((d) => d.account.status === 5).map(row).sort((a, b) => b.ts - a.ts).slice(0, 12),
-    wars: wars.filter((w) => w.account.status === 2).map((w) => ({
+    wars: wars.filter((w) => w.account.status === 2 && !isTestSquadName(name.get(w.account.clanA.toBase58())) && !isTestSquadName(name.get(w.account.clanB.toBase58()))).map((w) => ({
       a: name.get(w.account.clanA.toBase58()) ?? '?', b: name.get(w.account.clanB.toBase58()) ?? '?', winner: w.account.winner,
       returns: w.account.returnBps.map((x) => Number(x)), pot: (Number(w.account.stake) * 2) / 1e6, ts: Number(w.account.endTs),
     })).sort((x, y) => y.ts - x.ts).slice(0, 8),

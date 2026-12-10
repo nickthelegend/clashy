@@ -13,7 +13,7 @@ import {
   BN, COIN_SYMBOLS, NET, P, PublicKey, USDC, USDC_MINT, priceOf, random32, readTour, usdcAta, type TourView, ensureSession, feedOf, feeVault, hasKeeper,
 } from '@/chain/client';
 import { reader } from '@/chain/reads';
-import { useProfiles, useRakeBps, type Profile } from '@/chain/social';
+import { isTestAccount, useProfiles, useRakeBps, type Profile } from '@/chain/social';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
 import { CallButtons, coinName } from '@/ui/clash';
 import { ClayLoop } from '@/ui/clay';
@@ -227,8 +227,10 @@ export default function OnchainRoyale() {
     called: t.calls[i] !== 0, winner: winnersOnly && top > 0 && t.lives[i] === top,
   }));
 
-  const fresh = lobby.filter((t) => Date.now() - t.nonce < STALE_MIN * 60_000);
-  const older = lobby.filter((t) => Date.now() - t.nonce >= STALE_MIN * 60_000);
+  // lobbies a script opened (data/hidden.ts) stay off the public list; your own table always shows
+  const shown = lobby.filter((t) => (!!wallet && t.players.some((p) => p.equals(wallet))) || !isTestAccount(names.get(t.creator.toBase58())));
+  const fresh = shown.filter((t) => Date.now() - t.nonce < STALE_MIN * 60_000);
+  const older = shown.filter((t) => Date.now() - t.nonce >= STALE_MIN * 60_000);
   const lobbyCard = (t: TourView, stale: boolean) => {
     const mine = !!wallet && t.players.some((p) => p.equals(wallet));
     return (

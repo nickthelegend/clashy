@@ -59,7 +59,8 @@ const notice = rules.squadRulesSet ? rules.warNoticeSecs.toNumber() : 86_400;
 
 if (phase === 'declare') {
   const id = Date.now().toString(36).slice(-6);
-  const nameA = `w3a${id}`, nameB = `w3b${id}`;
+  // e2e- squads are kept off the app's public lists (app/src/data/hidden.ts); older runs were w3a…/w3b…, also hidden
+  const nameA = `e2e-war-a-${id}`, nameB = `e2e-war-b-${id}`;
   const clanA = P.clan(nameA), clanB = P.clan(nameB);
   log(`== declare · relay ${RELAY} (sponsor ${relaySponsor.toBase58()}) · squad rules: tenure ${rules.captainTenureSecs} s, notice ${notice} s`);
   // A3 never enlists; it shows a member outside the war keeps full use of the chest
