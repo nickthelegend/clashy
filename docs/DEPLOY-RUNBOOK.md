@@ -14,7 +14,7 @@ watch images stamped with it; the social image `8c423a5`, the last `server/` cha
 (section 1). First redeployed Dec 10 12:37–12:38 UTC after the round-5 upgrade (`4a5d05c`), then at 13:02 UTC for the
 alert-only bot (`env/alerts.env`, an empty file today; the relay and watch no longer load `env/telegram.env`): the crank prices war entries
 (`mark_war_entries`) and marks the bell in slices (`mark_war_bell`), and `watch` reads the 121-instruction IDL.
-play.clashy.fun serves `<!-- n:play-commit -->4a5d05c<!-- /n -->` (its `/version.json`), with the round-5 war flow. The APK on
+play.clashy.fun serves `<!-- n:play-commit -->1a6854a<!-- /n -->` (its `/version.json`, deployed 13:41 UTC), with the round-5 war flow and the public war page `/war`. The APK on
 `clashy.fun/download` is <!-- n:apk-version -->2.3.0<!-- /n --> (`<!-- n:apk-tag -->android-v2.3.0<!-- /n -->`).
 
 ## 1. Where everything runs
