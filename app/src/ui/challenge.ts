@@ -12,11 +12,14 @@ export const challengeLink = (duel: PublicKey | string, ref?: string | null) =>
 
 /** A practice share link: clashy.fun/p/<slug> (landing/api/p.ts). It unfurls as a practice card for what was played
  *  and opens the same practice mode in the app. `ref`: the sharer's code (src/data/growth.ts myRef: handle or guest code).
- *  Slugs: "challenge", "bot-SOL-won", "own-ETH-lost", "game-<id>-won" (with `name`); `pct` is the sharer's return. */
-export function practiceLink(ref?: string | null, card?: { slug: string; pct?: number; name?: string }) {
+ *  Slugs: "challenge", "bot-SOL-won" (+ "-cashout"), "own-ETH-lost", "pvp-SOL" (a perps clash challenge, with q.vs:
+ *  chain/own-challenge.ts), "game-<id>-won" (with `name`); `pct` is the sharer's return; `q` adds more fields (mv:
+ *  the price move in percent). */
+export function practiceLink(ref?: string | null, card?: { slug: string; pct?: number; name?: string; q?: Record<string, string> }) {
   const q = new URLSearchParams();
-  if (card?.pct !== undefined && Number.isFinite(card.pct)) q.set('x', card.pct.toFixed(Math.abs(card.pct) < 10 ? 2 : 1));
+  if (card?.pct !== undefined && Number.isFinite(card.pct)) q.set('x', card.pct.toFixed(Math.abs(card.pct) < 1 ? 3 : Math.abs(card.pct) < 10 ? 2 : 1));
   if (card?.name) q.set('n', card.name);
+  for (const [k, v] of Object.entries(card?.q ?? {})) q.set(k, v);
   if (ref && isRef(ref)) q.set('ref', ref);
   const s = q.toString();
   return `https://www.clashy.fun/p/${encodeURIComponent(card?.slug ?? 'challenge')}${s ? `?${s}` : ''}`;
