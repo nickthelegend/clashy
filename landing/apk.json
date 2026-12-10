@@ -1,5 +1,6 @@
 {
   "url": "https://github.com/nickthelegend/clashy/releases/download/v2.1.0-devnet/clashy-2.1.0-devnet.apk",
   "size": "117 MB",
-  "version": "2.1.0 devnet beta"
+  "version": "2.1.0 devnet beta",
+  "note": "The 2.1.0 beta predates the Dec 10 program upgrade: on it, 1v1 clashes, Royales and squad wars can't start on devnet; they need 2.2 (coming). Game trades and Practice work. The web app at play.clashy.fun runs the current build."
 }

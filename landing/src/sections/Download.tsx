@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion'
-import { APK_SIZE, APK_URL, APK_VERSION, QR } from 'virtual:apk'
+import { APK_NOTE, APK_SIZE, APK_URL, APK_VERSION, QR } from 'virtual:apk'
 import { ClayLoop } from '../components/ClayLoop'
 import { GAME_COUNT } from '../facts'
 import { StoreBadge } from '../components/StoreBadges'
@@ -73,6 +73,11 @@ export function DownloadPage() {
                 <span className="dl-dot" aria-hidden="true" />
                 <span>Android arm64</span>
               </motion.div>
+              {APK_NOTE && (
+                <motion.p className="dl-compat" role="note" {...up(0.4)}>
+                  {APK_NOTE}
+                </motion.p>
+              )}
               <motion.div className="dl-qr" {...up(0.44)}>
                 <svg className="dl-qr-code" viewBox={`-2 -2 ${QR.n + 4} ${QR.n + 4}`} shapeRendering="crispEdges" role="img" aria-label="QR code for the Clashy APK download">
                   <rect x="-2" y="-2" width={QR.n + 4} height={QR.n + 4} fill="#fff" />

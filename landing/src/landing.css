@@ -1458,6 +1458,17 @@ a.store-live:hover {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+.dl-compat {
+  margin-top: 14px;
+  max-width: 34em;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 201, 74, 0.08);
+  border: 1px solid rgba(255, 201, 74, 0.22);
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
 .dl-dot {
   width: 3px;
   height: 3px;

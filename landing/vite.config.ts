@@ -3,7 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import QRCode from 'qrcode'
 
-// The Android APK: apk.json holds the published GitHub release; VITE_CLASHY_APK_URL / _SIZE override it at build time.
+// The Android APK: apk.json holds the published GitHub release (and an optional note on what that build can't do); VITE_CLASHY_APK_URL / _SIZE override it at build time.
 // virtual:apk serves the link plus a QR code of it, drawn here at build time as one SVG path (no QR service, no runtime lib).
 function apk(env: Record<string, string>): Plugin {
   const id = 'virtual:apk'
@@ -12,7 +12,7 @@ function apk(env: Record<string, string>): Plugin {
     resolveId: (s) => (s === id ? '\0' + id : null),
     load(s) {
       if (s !== '\0' + id) return null
-      const file = JSON.parse(readFileSync(new URL('./apk.json', import.meta.url), 'utf8')) as { url: string; size: string; version: string }
+      const file = JSON.parse(readFileSync(new URL('./apk.json', import.meta.url), 'utf8')) as { url: string; size: string; version: string; note?: string }
       const url = env.VITE_CLASHY_APK_URL || file.url
       const size = env.VITE_CLASHY_APK_SIZE || file.size
       const m = QRCode.create(url, { errorCorrectionLevel: 'M' }).modules
@@ -21,6 +21,7 @@ function apk(env: Record<string, string>): Plugin {
       return `export const APK_URL = ${JSON.stringify(url)}
 export const APK_SIZE = ${JSON.stringify(size)}
 export const APK_VERSION = ${JSON.stringify(file.version)}
+export const APK_NOTE = ${JSON.stringify(file.note ?? '')}
 export const QR = { n: ${m.size}, d: ${JSON.stringify(d)} }`
     },
   }
