@@ -204,10 +204,14 @@ export default function PracticeClash() {
               const open = price !== null && feed.fresh && canCashOut(live, now);
               const quote = price !== null ? cashOut(live, price, (live.endsAt - now) / 1000, sigma).pnl : 0;
               const el = (now - live.startedAt) / 1000;
+              // inside the window but no fresh price: the offer is only paused, not closed
+              const inWindow = canCashOut(live, now);
+              const title = open ? `Cash out now · ${signed(quote)}` : el < CASH_OUT_FROM ? `Cash out opens in ${Math.ceil(CASH_OUT_FROM - el)} s`
+                : inWindow ? 'Cash out · waiting for a fresh price…' : 'Cash out closed · ride it to the bell';
               return (
                 <View style={{ marginTop: 12 }} testID="pc-cashout">
                   <View style={{ flexDirection: 'row' }}>
-                    <BarBtn title={open ? `Cash out now · ${signed(quote)}` : el < CASH_OUT_FROM ? `Cash out opens in ${Math.ceil(CASH_OUT_FROM - el)} s` : 'Cash out closed · ride it to the bell'}
+                    <BarBtn title={title}
                       bg={open ? (quote >= 0 ? '#FFC94A' : C.s2) : '#15151B'} fg={open && quote >= 0 ? '#1A1206' : C.ink} onPress={cashOutNow} disabled={!open} h={52} />
                   </View>
                   <Txt v="small" style={{ textAlign: 'center', marginTop: 6, lineHeight: 17 }}>Offer = what your position is worth now, less a {Math.round(CASH_OUT_CUT * 100)}% cut · closes {CASH_OUT_UNTIL} s before the bell</Txt>

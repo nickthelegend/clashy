@@ -29,11 +29,11 @@ test('classic: a thin lead with most of the round left is worth little, a big le
   assert.deepEqual(R.cashOut({ ...c, lev: 1 }, 100, 30, SIG), { pnl: 0, fair: 0, result: 'tie' });
 });
 
-test('the cut is always taken from the player: 90% of a lead, 110% of a deficit', () => {
+test('the cut is always taken from the player: 90% of a lead, 110% of a deficit (down to the stake)', () => {
   for (const [px, left] of [[100.03, 40], [99.97, 40], [100.1, 15], [99.9, 15]] as const) {
     const q = R.cashOut({ ...c, lev: 1 }, px, left, SIG);
-    assert.ok(Math.abs(q.pnl - (q.fair - 0.1 * Math.abs(q.fair))) <= 0.005, `${px}/${left}: ${q.pnl} vs fair ${q.fair}`);
-    assert.ok(q.pnl < q.fair, 'cashing out never beats holding in expectation');
+    assert.ok(Math.abs(q.pnl - Math.max(-c.stake, q.fair - 0.1 * Math.abs(q.fair))) <= 0.005, `${px}/${left}: ${q.pnl} vs fair ${q.fair}`);
+    assert.ok(q.pnl < q.fair || q.pnl === -c.stake, 'cashing out never beats holding in expectation');
   }
   // symmetric: behind by the same amount costs the mirror of the lead's fair value
   const up = R.fairValue({ ...c, lev: 1 }, 100.03, 40, SIG), down = R.fairValue({ ...c, lev: 1 }, 100 / 1.0003, 40, SIG);
@@ -46,6 +46,22 @@ test('perps: fair value is the mark-to-market P&L (leverage × move, capped at t
   assert.deepEqual(R.cashOut({ ...c, lev: 10 }, 99.5, 30, SIG), { pnl: -0.55, fair: -0.5, result: 'lost' });
   // capped at the stake
   assert.equal(R.cashOut({ ...c, lev: 50 }, 103, 30, SIG).fair, 10);
+});
+
+test('cashing out behind never costs more than the stake (riding to the bell costs at most the stake)', () => {
+  // classic, far behind near the bell: z = -2 gives fair about -9.55; 110% of that would be -10.50 on a 10 stake
+  const deep = R.cashOut({ ...c, lev: 1 }, 100 * Math.exp(-2 * SIG * Math.sqrt(11)), 11, SIG);
+  assert.ok(deep.fair < -9.5 && deep.fair > -10, `fair ${deep.fair}`);
+  assert.equal(deep.pnl, -10, 'clamped at the stake');
+  assert.equal(deep.result, 'lost');
+  // perps, knocked out (fair at the cap): the offer is the stake, not 110% of it
+  assert.equal(R.cashOut({ ...c, lev: 50 }, 97, 30, SIG).pnl, -10);
+  // sweep: no price or time left gives an offer below -stake, or above the fair value
+  for (let z = -6; z <= 6; z += 0.25) for (const left of [11, 20, 35, 50]) for (const lev of [1, 2, 10, 50]) {
+    const q = R.cashOut({ ...c, lev }, 100 * Math.exp(z * SIG * Math.sqrt(left)), left, SIG);
+    assert.ok(q.pnl >= -c.stake, `z ${z} left ${left} lev ${lev}: ${q.pnl}`);
+    assert.ok(q.pnl <= q.fair + 1e-9);
+  }
 });
 
 test('first-green-tick strategy has no edge any more (Monte Carlo on a random walk)', () => {

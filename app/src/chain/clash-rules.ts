@@ -60,7 +60,8 @@ export function settle(c: Pick<PaperClash, 'entry' | 'lev' | 'call' | 'botCall' 
  *    both sides knocked out at the cap, that payoff is a fair bet on the price from here, so its value is where it
  *    stands now.
  *  The cut is CASH_OUT_CUT of the fair value's size, always taken from you: ahead you get 90% of the lead's worth,
- *  behind you pay 110% of the deficit's. Cashing out is insurance, never an edge. */
+ *  behind you pay 110% of the deficit's, but never more than the stake: riding to the bell can cost at most the stake,
+ *  so cashing out never can either (the cut shrinks to whatever is left below the stake). Insurance, never an edge. */
 export const CASH_OUT_CUT = 0.1;
 export const CASH_OUT_FROM = 10;
 export const CASH_OUT_UNTIL = 10;
@@ -104,7 +105,7 @@ export function fairValue(c: Pick<PaperClash, 'entry' | 'lev' | 'call' | 'botCal
 /** The cash-out offer: fair value less the cut, rounded to the cent. */
 export function cashOut(c: Pick<PaperClash, 'entry' | 'lev' | 'call' | 'botCall' | 'stake'>, price: number, secsLeft: number, sigma: number): { pnl: number; fair: number; result: 'won' | 'lost' | 'tie' } {
   const fair = fairValue(c, price, secsLeft, sigma);
-  const pnl = Math.round((fair - CASH_OUT_CUT * Math.abs(fair)) * 100) / 100;
+  const pnl = Math.round(Math.max(-c.stake, fair - CASH_OUT_CUT * Math.abs(fair)) * 100) / 100;
   return { pnl: pnl === 0 ? 0 : pnl, fair, result: pnl > 0 ? 'won' : pnl < 0 ? 'lost' : 'tie' };
 }
 /** Whether cashing out is open at this moment of the round. */
