@@ -74,7 +74,9 @@ with your phone's wallet (Mobile Wallet Adapter: Seed Vault, Phantom, Solflare);
 
 `store/screens/` holds 7 screens at 1080 × 2400, all shot on Dec 10 from the current web build at phone size (360 × 800
 at 3×), in practice mode on live prices: onboarding, sign-in, the Play tab, a live practice clash with its cash-out
-offer, the perps clash (practice) on Phoenix's live book, its result scored on return on size, and the Games tab. The
+offer, the perps clash (practice) on Phoenix's live book, its result scored on return on size, and the Games tab.
+Screen 02 shows the Android app's sign-in: the same screen with the phone-wallet line the APK shows ("Seed Vault, Phantom
+or Solflare", from `src/chain/wallet.tsx`), rendered from the web build because no device capture exists yet. The
 Dec 9 APK shots of onboarding and sign-in carried older copy and were replaced. [`docs/store/screenshots/`](../../docs/store/screenshots/)
 keeps 7 more gameplay screens from Dec 9. Screens of a live on-chain clash after a phone-wallet sign-in still need
 a device with a wallet app on devnet. The older shots in `docs/screens/` are from Nov 17-21 and no longer match the
