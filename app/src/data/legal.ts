@@ -74,7 +74,9 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
       {
         h: 'Your wallet',
         body: [
-          "Signing in gives you your own Solana wallet, made by Privy. The key stays with Privy and you. Clashy never sees it, so we can't move, freeze or recover anything in that wallet.",
+          "On the web, signing in with email or Google gives you your own Solana wallet, made by Privy. The key stays with Privy and you.",
+          "In the Android app, you sign in with the wallet already on your phone (Seed Vault, Phantom or Solflare) through Mobile Wallet Adapter. Your wallet signs a one-time sign-in message and approves each transaction; the keys never leave it.",
+          "Either way, Clashy never sees your key, so we can't move, freeze or recover anything in your wallet.",
           "The beta doesn't use real funds, so there's no reason to send real money to it.",
         ],
       },
