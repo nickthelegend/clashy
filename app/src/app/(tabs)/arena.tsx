@@ -161,6 +161,11 @@ export default function Play() {
             </View>
           </Pressable>
         </TourTarget>
+        {/* anyone can watch one: the public war page reads a devnet war from chain, no sign-in */}
+        <Pressable onPress={go('/war')} accessibilityRole="link" testID="arena-watch-war" hitSlop={6}
+          style={({ pressed }) => ({ alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}>
+          <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Watch a real squad war ›</Txt>
+        </Pressable>
       </Animated.View>
 
       {/* Royale and the USDC duel showcase (stake vs stake with leverage, devnet only) */}
