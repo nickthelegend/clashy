@@ -9,9 +9,12 @@ import { devnetTxUrl, encodeCall, encodeReceipt, receiptInstruction, type CallCo
 export const RECEIPTS_ON = !IS_MAINNET && (process.env.EXPO_PUBLIC_CLASHY_NET ?? '').toLowerCase() === 'devnet';
 
 /** Why this build can't write a receipt right now, or null when it can. */
-export function receiptBlocker(signer: WalletSigner | null | undefined): string | null {
+export const SIGN_IN_WHY = 'Sign in to sign this round on Solana devnet and rank on today’s leaderboard.';
+export function receiptBlocker(signer: WalletSigner | null | undefined, wallet?: { status: string; error?: string }): string | null {
   if (!RECEIPTS_ON) return 'Setup required: round receipts are written on Solana devnet (EXPO_PUBLIC_CLASHY_NET=devnet).';
-  if (!signer) return 'Setup required: sign in (or EXPO_PUBLIC_CLASHY_DEV_WALLET=1) so your wallet can sign the round receipt.';
+  // a build without a sign-in provider can't be fixed by the player: name what the build is missing instead
+  if (!signer && wallet?.status === 'setup') return wallet.error ?? 'Setup required: sign-in is not configured in this build.';
+  if (!signer) return SIGN_IN_WHY;
   return null;
 }
 

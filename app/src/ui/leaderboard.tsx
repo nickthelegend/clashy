@@ -14,13 +14,13 @@ export type CallState =
 export type BoardState = { kind: 'checking' } | { kind: 'counted'; outcome: string } | { kind: 'void' } | { kind: 'refused'; why: string };
 
 /** Under the result: the committed call and whether today's leaderboard counted it. */
-export function CallLine({ call, board }: { call: CallState; board: BoardState | null }) {
+export function CallLine({ call, board, shownWhy }: { call: CallState; board: BoardState | null; shownWhy?: string }) {
   return <View style={{ marginTop: 8, gap: 4 }}>
     {call.kind === 'sending' ? <Txt v="small">Committing your call on Solana devnet…</Txt> : null}
     {call.kind === 'sent' ? <Pressable accessibilityRole="link" hitSlop={6} onPress={() => void Linking.openURL(devnetTxUrl(call.signature))}>
       <Txt v="small" color={C.brandSoft}>Call committed before the minute · {call.signature.slice(0, 8)}… · View on Solana Explorer</Txt>
     </Pressable> : null}
-    {call.kind === 'blocked' ? <Txt v="small">Not on the leaderboard. {call.why}</Txt> : null}
+    {call.kind === 'blocked' && call.why !== shownWhy ? <Txt v="small">Not on the leaderboard. {call.why}</Txt> : null}
     {call.kind === 'failed' ? <Txt v="small" color={C.down}>Call not committed, so this round can't rank: {call.why}</Txt> : null}
     {board?.kind === 'checking' ? <Txt v="small">Clashy is scoring your call on CoinGecko candles…</Txt> : null}
     {board?.kind === 'counted' ? <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>On today’s leaderboard: scored {board.outcome} by Clashy on CoinGecko candles.</Txt> : null}

@@ -26,7 +26,7 @@ import { GeckoCredit } from '@/ui/gecko-credit';
 import { RoundReceiptLine, type ReceiptState } from '@/ui/round-receipt-line';
 import { ShareRoundButton } from '@/ui/share-round';
 import { geckoStreak } from '@/games/streak';
-import { receiptBlocker, sendCallCommit, sendRoundReceipt } from '@/chain/receipt-send';
+import { SIGN_IN_WHY, receiptBlocker, sendCallCommit, sendRoundReceipt } from '@/chain/receipt-send';
 import { submitRound } from '@/data/coingecko';
 import { CallLine, type BoardState, type CallState } from '@/ui/leaderboard';
 import type { CallCommit, RoundReceipt } from '@/chain/round-receipt';
@@ -85,30 +85,31 @@ export default function GameScreen() {
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const balance = pr.book?.balance ?? 0;
   const gt = useGameTrade();
-  const { signer } = useWallet();
+  const wallet = useWallet();
+  const { signer } = wallet;
   const [receipt, setReceipt] = useState<{ state: ReceiptState; source: 'CoinGecko' | 'GeckoTerminal by CoinGecko'; memo: RoundReceipt } | null>(null);
   const writeReceipt = useCallback((memo: RoundReceipt) => {
     // the round receipt on Solana devnet: signed by the player's wallet, fee paid by the sponsor relay
     const source = memo.mode !== 'trending-war' && memo.source === 'geckoterminal' ? 'GeckoTerminal by CoinGecko' as const : 'CoinGecko' as const;
-    const why = receiptBlocker(signer);
+    const why = receiptBlocker(signer, wallet);
     if (why || !signer) { setReceipt({ state: { kind: 'blocked', why: why ?? 'No wallet.' }, source, memo }); return; }
     setReceipt({ state: { kind: 'sending' }, source, memo });
     sendRoundReceipt(signer, memo)
       .then((r) => setReceipt({ state: { kind: 'sent', signature: r.signature, memo: r.memo }, source, memo }))
       .catch((e) => setReceipt({ state: { kind: 'failed', why: errText(e) }, source, memo }));
-  }, [signer]);
+  }, [signer, wallet]);
   // the leaderboard: the call committed on devnet before its minute, then scored by the server after the round
   const [called, setCalled] = useState<CallState | null>(null);
   const [board, setBoard] = useState<BoardState | null>(null);
   const callSig = useRef<Promise<string | null> | null>(null);
   const commit = useCallback((c: CallCommit) => {
-    const why = receiptBlocker(signer);
+    const why = receiptBlocker(signer, wallet);
     if (why || !signer) { setCalled({ kind: 'blocked', why: why ?? 'No wallet.' }); callSig.current = null; return; }
     setCalled({ kind: 'sending' });
     callSig.current = sendCallCommit(signer, c)
       .then((r) => { setCalled({ kind: 'sent', signature: r.signature }); return r.signature; })
       .catch((e) => { setCalled({ kind: 'failed', why: errText(e) }); return null; });
-  }, [signer]);
+  }, [signer, wallet]);
   const score = useCallback(async () => {
     const signature = await callSig.current;
     if (!signature) return;
@@ -270,8 +271,8 @@ export default function GameScreen() {
         {GECKO_GAMES.has(def.id) ? null : venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
         {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
-        {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} onRetry={() => writeReceipt(receipt.memo)} /> : null}
-        {called ? <CallLine call={called} board={board} /> : null}
+        {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} onRetry={() => writeReceipt(receipt.memo)} onSignIn={receipt.state.kind === 'blocked' && receipt.state.why === SIGN_IN_WHY ? wallet.login : undefined} /> : null}
+        {called ? <CallLine call={called} board={board} shownWhy={receipt?.state.kind === 'blocked' ? receipt.state.why : undefined} /> : null}
         {result && receipt && receipt.state.kind !== 'sending' ? <ShareRoundButton memo={receipt.memo} run={result.run} verdict={result.verdict} source={receipt.source}
           signature={receipt.state.kind === 'sent' ? receipt.state.signature : undefined} streak={geckoStreak(pr.book?.games ?? []).streak} /> : null}
       </TourScroll>
