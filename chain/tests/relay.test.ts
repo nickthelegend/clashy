@@ -8,9 +8,9 @@ import type { AddressInfo } from 'node:net';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import nacl from 'tweetnacl';
-import { Keypair, Transaction } from '@solana/web3.js';
-import { RENT_QUOTA, Quotas, SolBudget, clientIp, verifySiws, IP_NEW_WALLETS_PER_DAY } from '../scripts/relay-guard.ts';
-import { BN, P, USDC_MINT, base, baseProgram, sponsor } from './common.ts';
+import { ComputeBudgetProgram, Keypair, Transaction } from '@solana/web3.js';
+import { MAX_CU_PRICE, RENT_QUOTA, Quotas, SPONSOR_ONLY, SolBudget, clientIp, quotaWallets, verifySiws, IP_NEW_WALLETS_PER_DAY } from '../scripts/relay-guard.ts';
+import { BN, P, USDC, USDC_MINT, base, baseProgram, programFor, sponsor, usdcAta, usdcPlayer } from './common.ts';
 import { authorize, server, vet } from '../scripts/sponsor.ts';
 
 const b64url = (b: Uint8Array) => Buffer.from(b).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -57,9 +57,51 @@ describe('relay sign-in: Sign In With Solana tokens', () => {
     // the relay on the local stack runs as devnet-like (not mainnet), so its chain is solana:devnet
     assert.equal(await authorize(siws(kp), [kp.publicKey.toBase58()]), `siws:${kp.publicKey.toBase58()}`);
     await assert.rejects(authorize(siws(kp), [kp.publicKey.toBase58(), other]), /not the one that signed in/);
-    // sponsor-only follow-ups (delegate_trade, open_private_picks) count against the signed-in wallet, as with Privy
+    // sponsor-only follow-ups (delegate_trade, open_private_picks) count against the signed-in wallet, as with Privy;
+    // that they are on the wallet's own games is checked by bindSponsorOnly (the R4-4 tests below)
     assert.equal(await authorize(siws(kp), []), `siws:${kp.publicKey.toBase58()}`);
     await assert.rejects(authorize(siws(kp, { domain: 'clashy.fun.evil.example' }), [kp.publicKey.toBase58()]), (e: Error & { status?: number }) => e.status === 401);
+  });
+});
+
+describe('relay round 4 (R4-4): sponsor-only steps, priority fee, new-wallet caps', () => {
+  test('every sponsored instruction no player signs is bound to a game account of the signed-in player', () => {
+    const idl = JSON.parse(readFileSync(new URL('../target/idl/clashy.json', import.meta.url), 'utf8')) as { instructions: { name: string; accounts: { name: string; signer?: boolean; accounts?: unknown[] }[] }[] };
+    const relaySrc = readFileSync(new URL('../scripts/sponsor.ts', import.meta.url), 'utf8');
+    const sponsored = new Set([...relaySrc.match(/const PLAYER_IXS = new Set\(\[([\s\S]*?)\]\);/)![1].matchAll(/'(\w+)'/g)].map((m) => m[1]));
+    const slots = new Set(['payer', 'rent_payer', 'ticket_rent_payer', 'pool_rent_payer']);
+    type A = { name: string; signer?: boolean; accounts?: A[] };
+    const flat = (a: A[]): A[] => a.flatMap((x) => (x.accounts ? flat(x.accounts) : [x]));
+    const unsigned = idl.instructions.filter((ix) => sponsored.has(ix.name) && !flat(ix.accounts as A[]).some((a) => a.signer && !slots.has(a.name))).map((ix) => ix.name);
+    assert.ok(unsigned.length >= 15, `found ${unsigned.length}`);
+    assert.deepEqual(unsigned.filter((n) => !SPONSOR_ONLY[n]), [], 'sponsor-only instructions with no owner binding');
+    for (const n of unsigned) assert.ok(flat(idl.instructions.find((i) => i.name === n)!.accounts as A[]).some((a) => a.name === SPONSOR_ONLY[n]!.account), `${n} names its ${SPONSOR_ONLY[n]!.account}`);
+  });
+
+  test('the relay pays at most a small fixed priority fee: a client asking for more is refused', async () => {
+    const p = Keypair.generate();
+    const init = await baseProgram.methods.initPlayer().accountsPartial({ owner: p.publicKey, payer: sponsor.publicKey }).instruction();
+    const tx = (price: bigint) => {
+      const t = new Transaction().add(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: price }), init);
+      t.feePayer = sponsor.publicKey;
+      return t;
+    };
+    assert.ok(MAX_CU_PRICE <= 1_000n, 'at most 1,000 micro-lamports a unit (round 3 allowed 100,000: 145,000 lamports in PoC-R)');
+    assert.deepEqual(vet(tx(MAX_CU_PRICE), 'base'), [p.publicKey.toBase58()]);
+    assert.throws(() => vet(tx(MAX_CU_PRICE + 1n), 'base'), /compute budget/);
+    assert.throws(() => vet(tx(100_000n), 'base'), /compute budget/, "PoC-R's price");
+  });
+
+  test('a sponsor-only step counts the signed-in wallet against the per-IP new-wallet cap', () => {
+    const q = new Quotas();
+    const now = Date.UTC(2026, 11, 10, 12);
+    // PoC-R rotated throwaway SIWS keys: each one is now a new wallet from that IP
+    for (let i = 0; i < IP_NEW_WALLETS_PER_DAY; i++) q.take(`siws:k${i}`, '198.51.100.7', ['close_vote_lock'], quotaWallets(`siws:k${i}`, []), now);
+    assert.throws(() => q.take('siws:one-more', '198.51.100.7', ['close_vote_lock'], quotaWallets('siws:one-more', []), now), /too many new wallets/);
+    assert.deepEqual(quotaWallets('siws:abc', []), ['abc']);
+    assert.deepEqual(quotaWallets('did:privy:x', []), ['did:privy:x']);
+    assert.deepEqual(quotaWallets('siws:abc', ['abc']), ['abc']);
+    assert.deepEqual(quotaWallets(null, []), []);
   });
 });
 
@@ -147,6 +189,49 @@ describe("the judge's relay PoC, replayed against the running relay", () => {
     assert.deepEqual(statuses.slice(RENT_QUOTA.create_tournament), [429, 429, 429]);
     assert.ok(statuses.slice(0, RENT_QUOTA.create_tournament).every((s) => s === 422), `the chain refused the first ones: ${statuses}`);
     console.log(`  relay PoC: statuses ${statuses.join(' ')} (422 = refused on chain: no profile; 429 = refused by the relay's daily cap)`);
+  });
+
+  test("the judge's PoC-R: a throwaway SIWS key can't make the sponsor close a stranger's vote lock (403); its owner's sign-in can", async (ctx) => {
+    if (!(await base.getAccountInfo(P.config).catch(() => null))) return ctx.skip('needs the local stack (bash scripts/localnet.sh)');
+    // a real vote lock: V founds a squad, deposits, proposes and votes (the lock runs until the vote is over)
+    const v = await usdcPlayer(5 * USDC);
+    const pay = { payer: sponsor.publicKey };
+    await programFor(v).methods.initPlayer().accountsPartial({ owner: v.publicKey, ...pay }).rpc();
+    const name = `r44_${v.publicKey.toBase58().slice(0, 10).toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+    await programFor(v).methods.createProfile(name, 0).accountsPartial({ owner: v.publicKey, ...pay, handle: P.handle(name) }).rpc();
+    const clan = P.clan(name);
+    await programFor(v).methods.createClan(name, 0).accountsPartial({ founder: v.publicKey, ...pay, clan, chest: P.chest(clan), member: P.member(clan, v.publicKey), usdcMint: USDC_MINT }).rpc();
+    await programFor(v).methods.depositChest(new BN(USDC)).accountsPartial({ wallet: v.publicKey, clan, member: P.member(clan, v.publicKey), chest: P.chest(clan), walletUsdc: usdcAta(v.publicKey) }).rpc();
+    const prop = P.proposal(clan, 0);
+    await programFor(v).methods.propose(0, 1, 2, 1_000, new BN(30)).accountsPartial({ wallet: v.publicKey, ...pay, clan, member: P.member(clan, v.publicKey), proposal: prop }).rpc();
+    await programFor(v).methods.vote(true).accountsPartial({ wallet: v.publicKey, ...pay, clan, member: P.member(clan, v.publicKey), proposal: prop, vote: P.vote(prop, v.publicKey) }).rpc();
+    const lock = P.voteLock(clan, v.publicKey);
+    assert.ok(await baseProgram.account.voteLock.fetch(lock));
+    const closeTx = async (price?: bigint) => {
+      const t = new Transaction();
+      if (price !== undefined) t.add(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: price }));
+      t.add(await baseProgram.methods.closeVoteLock().accountsPartial({ voteLock: lock, rentPayer: sponsor.publicKey }).instruction());
+      t.feePayer = sponsor.publicKey;
+      t.recentBlockhash = (await base.getLatestBlockhash()).blockhash;
+      return t.serialize({ requireAllSignatures: false }).toString('base64');
+    };
+    const send = async (tx: string, token: string) => fetch(`${url}/relay`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ tx }) });
+    // PoC-R exactly: a key that never touched Clashy, its fresh SIWS token, a stranger's close_vote_lock at 100,000 µlamports/CU
+    const stranger = Keypair.generate();
+    const poc = await send(await closeTx(100_000n), siws(stranger));
+    assert.equal(poc.status, 400);
+    assert.match((await poc.json()).error, /compute budget/);
+    // at the default price it is still not theirs
+    const r = await send(await closeTx(), siws(stranger));
+    assert.equal(r.status, 403);
+    assert.match((await r.json()).error, /close_vote_lock: this vote lock is not yours/);
+    assert.ok(await base.getAccountInfo(lock), 'the lock is still there');
+    // V's own sign-in passes the relay (the program then decides: the lock runs until the vote is over)
+    const own = await send(await closeTx(), siws(v));
+    const body = await own.json();
+    assert.notEqual(own.status, 403, JSON.stringify(body));
+    assert.doesNotMatch(String(body.error ?? ''), /not yours/);
+    console.log(`  PoC-R: stranger at 100,000 µlamports → 400 (compute budget), stranger at the default → 403, owner → ${own.status}${body.error ? ` (${String(body.error).slice(0, 60)})` : ''}`);
   });
 
   test('health: GET and HEAD /health and HEAD /info answer', async () => {

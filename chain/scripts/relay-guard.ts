@@ -8,6 +8,8 @@
 //     transactions, rent-making instructions and new wallets, a daily SOL budget with a hard stop, and a reserve floor.
 //   - The day's counters (SOL budget start, rent shares, quotas, new-wallet caps, faucet claims) saved to a small JSON
 //     file on a volume and loaded on start (RelayStateFile), so a restart or a crash loop doesn't reset them.
+//   - Sponsor-only steps (no player signs them) bound to the signed-in player's own game accounts, and a capped
+//     compute-unit price (round 4, R4-4).
 //   - Ops alerts to the ClashyBot Telegram ops chat (CLASHY_TELEGRAM_TOKEN + CLASHY_TG_OPS_CHAT), or a loud
 //     "Setup required" log line when those are not set.
 import nacl from 'tweetnacl';
@@ -165,6 +167,82 @@ export class Quotas {
     for (const [k, v] of s.ip) this.byIp.set(k, { day: d, rent: v.rent, wallets: new Set(v.wallets), minute: 0, tx: 0 });
     for (const [k, w] of s.net) this.byNet.set(k, { day: d, wallets: new Set(w) });
     return true;
+  }
+}
+
+// ---------------------------------------------------------------- sponsor-only steps (round 4, R4-4)
+/** Instructions no player signs (the follow-up steps of a round: hand a trade to the rollup, open private picks, void
+ *  or settle a finished game, close a spent lock…). With a sign-in, the relay sponsors one only when the game account
+ *  it names belongs to the signed-in player: `account` is the instruction's account to read, `fields` the ones that
+ *  must name one of the player's wallets (any of them). War steps also accept a ticket holder of the war, and a
+ *  proposal also its squad's captain. tests/relay.test.ts fails if a sponsored instruction with no player signer is
+ *  missing here. */
+export const SPONSOR_ONLY: Record<string, { account: string; type: string; fields: string[] }> = {
+  abort_duel: { account: 'duel', type: 'duel', fields: ['creator', 'joiner'] },
+  void_duel: { account: 'duel', type: 'duel', fields: ['creator', 'joiner'] },
+  settle_duel: { account: 'duel', type: 'duel', fields: ['creator', 'joiner'] },
+  open_private_picks: { account: 'duel', type: 'duel', fields: ['creator', 'joiner'] },
+  abandon_private_duel: { account: 'duel', type: 'duel', fields: ['creator', 'joiner'] },
+  close_pick: { account: 'duel', type: 'duel', fields: ['creator', 'joiner'] },
+  void_tournament: { account: 'tournament', type: 'tournament', fields: ['players'] },
+  settle_tournament: { account: 'tournament', type: 'tournament', fields: ['players'] },
+  delegate_trade: { account: 'trade', type: 'gameTrade', fields: ['player'] },
+  void_trade: { account: 'trade', type: 'gameTrade', fields: ['player'] },
+  settle_trade: { account: 'trade', type: 'gameTrade', fields: ['player'] },
+  cancel_trade: { account: 'trade', type: 'gameTrade', fields: ['player'] },
+  reject_proposal: { account: 'proposal', type: 'proposal', fields: ['proposer'] },
+  close_vote_lock: { account: 'vote_lock', type: 'voteLock', fields: ['wallet'] },
+  close_squad_term: { account: 'term', type: 'squadTerm', fields: ['captain'] },
+  settle_war: { account: 'war', type: 'war', fields: [] },
+  void_war: { account: 'war', type: 'war', fields: [] },
+};
+/** The compute-unit price the relay pays at most (micro-lamports a unit). The app sets none; a client that asks for
+ *  more is refused rather than trimmed (the price is inside the signed message, so the relay can't change it).
+ *  CLASHY_RELAY_MAX_CU_PRICE to change; 1,000 at 1.4 M units is 1,400 lamports, under a third of a signature's fee. */
+export const MAX_CU_PRICE = BigInt(process.env.CLASHY_RELAY_MAX_CU_PRICE ?? 1_000);
+
+export type SponsorOnlyIx = { name: string; accounts: { name: string; pubkey: PublicKey }[] };
+/** Reads a Clashy account by IDL type name (null when it does not exist or is not a Clashy account). */
+export type ReadAccount = (type: string, key: PublicKey) => Promise<Record<string, unknown> | null>;
+/** Whom a relayed transaction counts as for the per-IP and per-network new-wallet caps: its player signers, or with
+ *  none (a sponsor-only step) the signed-in wallet (`siws:<address>`) or Privy user. */
+export const quotaWallets = (user: string | null, signers: string[]) => (signers.length ? signers : user ? [user.startsWith('siws:') ? user.slice(5) : user] : []);
+const keyStrings = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap(keyStrings) : v instanceof PublicKey ? [v.toBase58()] : []);
+const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+const TICKET_SEED = Buffer.from('wticket');
+
+/** Refuses (403) any sponsor-only instruction whose game account isn't the signed-in player's (`owners`: the SIWS
+ *  address, or the Privy user's wallets). An account that doesn't exist yet is allowed only when a player signs the
+ *  same transaction (it is being made by that signed instruction, which the program binds to the signer). */
+export async function bindSponsorOnly(ixs: SponsorOnlyIx[], owners: Set<string>, playerSigned: boolean, read: ReadAccount, programId: PublicKey) {
+  for (const ix of ixs) {
+    const rule = SPONSOR_ONLY[ix.name];
+    if (!rule) continue;
+    const key = ix.accounts.find((a) => a.name === rule.account)?.pubkey;
+    if (!key) throw new Refusal(`${ix.name}: no ${rule.account} account`, 400);
+    const acc = await read(rule.type, key);
+    if (!acc) {
+      if (playerSigned) continue;
+      throw new Refusal(`${ix.name}: no such ${rule.account.replace(/_/g, ' ')}`, 403);
+    }
+    let mine = rule.fields.some((f) => keyStrings(acc[camel(f)]).some((k) => owners.has(k)));
+    if (!mine && rule.type === 'proposal') {
+      const clan = await read('clan', acc.clan as PublicKey);
+      mine = !!clan && keyStrings(clan.captain).some((k) => owners.has(k));
+    }
+    if (!mine && rule.type === 'war') {
+      // either squad's captain, or a member holding a ticket in this war
+      for (const side of ['clanA', 'clanB']) {
+        const clan = await read('clan', acc[side] as PublicKey);
+        if (clan && keyStrings(clan.captain).some((k) => owners.has(k))) { mine = true; break; }
+      }
+      for (const w of owners) {
+        if (mine) break;
+        const ticket = PublicKey.findProgramAddressSync([TICKET_SEED, key.toBuffer(), new PublicKey(w).toBuffer()], programId)[0];
+        mine = !!(await read('warTicket', ticket));
+      }
+    }
+    if (!mine) throw new Refusal(`${ix.name}: this ${rule.account.replace(/_/g, ' ')} is not yours`, 403);
   }
 }
 

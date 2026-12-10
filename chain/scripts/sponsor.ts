@@ -38,8 +38,11 @@ import { PrivyClient } from '@privy-io/server-auth';
 import { fileURLToPath } from 'node:url';
 try { process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url))); } catch { /* no chain/.env: Privy checks off */ }
 import { SAMPLE_EVERY_SECS, downsample, readSamples, type Sample } from './price-history.ts';
-import { BASE_URL, ER_URL, IS_LOCAL, IS_MAINNET, TEST_FAUCET, USDC, USDC_MINT, base, er, giveUsdc, programId, sponsor, tokenBalance, usdcAta } from '../tests/common.ts';
-import { FaucetLimits, Quotas, RelayStateFile, RentBudget, SolBudget, Warmup, alert, clientIp, needsWarmup, verifySiws } from './relay-guard.ts';
+import { BASE_URL, ER_URL, IS_LOCAL, IS_MAINNET, TEST_FAUCET, USDC, USDC_MINT, base, baseProgram, er, giveUsdc, programId, sponsor, tokenBalance, usdcAta } from '../tests/common.ts';
+import {
+  FaucetLimits, MAX_CU_PRICE, Quotas, RelayStateFile, RentBudget, SolBudget, Warmup, alert, bindSponsorOnly, clientIp, needsWarmup, quotaWallets, verifySiws,
+  type SponsorOnlyIx,
+} from './relay-guard.ts';
 import { geoGate, type GeoGate } from './geo-gate.ts';
 
 const PORT = Number(process.env.CLASHY_SPONSOR_PORT ?? 8790);
@@ -110,12 +113,15 @@ class Refused extends Error { status = 400; }
 /** Checks a transaction the sponsor is asked to pay for. Returns the wallets that signed it (for rate limiting). */
 /** Caps on what one transaction may ask the sponsor to pay (audit C1). */
 const MAX_CU = 1_400_000;
-const MAX_CU_PRICE = 100_000n; // micro-lamports per unit: at most 0.00014 SOL of priority fee
+// round 4 (R4-4): the compute-unit price cap is relay-guard's MAX_CU_PRICE (1,000 micro-lamports a unit by default)
 const MAX_FEE = 250_000; // lamports, checked against the network's own quote before signing
 /** Instructions in the last vetted transaction (account-creation quotas read it). */
 let creates: string[] = [];
+/** Its Clashy instructions with named accounts (sponsor-only steps are bound to the signed-in player, R4-4). */
+let programIxs: SponsorOnlyIx[] = [];
 export function vet(tx: Transaction, layer: Layer): string[] {
   creates = [];
+  programIxs = [];
   sessionChecks.length = 0;
   const sessionKeys = new Set<string>(); // fresh session keys sign too, but they are not player wallets
   const actingFor = new Set<string>(); // players a session-signed move acts for (authorized as them)
@@ -195,6 +201,7 @@ export function vet(tx: Transaction, layer: Layer): string[] {
       sessionChecks.push({ token: token.pubkey, signer: sessionSigner.pubkey, player: player.pubkey });
     }
     creates.push(def.name);
+    programIxs.push({ name: def.name, accounts: ix.keys.map((k, i) => ({ name: def.accounts[i]?.name ?? '', pubkey: k.pubkey })) });
   }
   if (budget === tx.instructions.length) throw new Refused('nothing to sponsor');
   // audit C2: the sponsor pays rent for a token account only when its owner signs this transaction (so it is bound to the
@@ -206,6 +213,16 @@ export function vet(tx: Transaction, layer: Layer): string[] {
   for (const p of actingFor) signers.add(p);
   return [...signers];
 }
+
+const DELEGATION_PROGRAM = new PublicKey('DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh');
+/** Decodes a Clashy account on the layer the transaction goes to (wars and squads always on Solana). A delegated
+ *  account on Solana still carries its last committed data, owned by the delegation program. */
+const readAccount = (layer: Layer) => async (type: string, key: PublicKey) => {
+  const conn = layer === 'er' && !['clan', 'war', 'warTicket'].includes(type) ? er : base;
+  const info = await conn.getAccountInfo(key, 'confirmed');
+  if (!info || !(info.owner.equals(programId) || info.owner.equals(DELEGATION_PROGRAM))) return null;
+  try { return baseProgram.coder.accounts.decode(type, info.data) as Record<string, unknown>; } catch { return null; }
+};
 
 /** A session-signed move: the token on Solana must belong to that player and that session key, for Clashy, unexpired. */
 async function checkSessions() {
@@ -347,6 +364,14 @@ async function relay(body: { tx?: string; layer?: Layer }, token: string | undef
   const missing = tx.signatures.some((s) => !s.publicKey.equals(sponsor.publicKey) && !s.signature);
   if (missing || !tx.verifySignatures(false)) throw new Refused('a required signature is missing or invalid');
   const user = await authorize(token, signers);
+  // round 4 (R4-4): a step no player signs must be on the signed-in player's own game; it counts as that wallet for
+  // the per-IP and per-network new-wallet caps
+  const owners = user?.startsWith('siws:') ? new Set([user.slice(5)]) : user && PRIVY ? await walletsOf(user) : null;
+  if (owners) {
+    try {
+      await bindSponsorOnly(programIxs, owners, signers.length > 0, readAccount(layer), programId);
+    } catch (e) { throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 403 }); }
+  }
   geoGate(GEO, creates, geo);
   await checkSessions();
   limit(user ? [user, ...signers] : signers);
@@ -356,7 +381,7 @@ async function relay(body: { tx?: string; layer?: Layer }, token: string | undef
   try {
     if (makesRent) rentBudget.check(ip);
     if (makesRent && needsWarmup(creates)) await warmup.require(signers);
-    quotas.take(user ?? signers[0] ?? '(none)', ip, creates, signers);
+    quotas.take(user ?? signers[0] ?? '(none)', ip, creates, quotaWallets(user, signers));
   } catch (e) {
     throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 429 });
   }
