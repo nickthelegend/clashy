@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import type { PublicKey } from '@solana/web3.js';
 import { COIN_SYMBOLS } from '@/chain/client';
 import { useFeed, useLiveCounts, type FeedDuel } from '@/chain/reads';
-import { ago, isTestAccount, useProfiles, type Profile } from '@/chain/social';
+import { ago, isTestAccount, useProfiles, useRakeBps, winnerTakes, type Profile } from '@/chain/social';
 import { Collapse, Swords } from './icons';
 import { TabIcon } from './tab-icons';
 import { TourTarget } from '@/tour';
@@ -83,6 +83,7 @@ export function Sidebar({ collapsed, onToggle, standalone }: { standalone?: bool
 export function RightRail() {
   const counts = useLiveCounts();
   const feed = useFeed();
+  const rake = useRakeBps();
   const live = feed.status === 'ready' ? feed.data.live : [];
   // Live clashes first, then challenges waiting for a rival, then the latest results, so the rail is never blank.
   const profiles = useProfiles();
@@ -122,7 +123,7 @@ export function RightRail() {
                   </View>
                   {tag === 'live' ? <Row style={{ gap: 5 }}><LiveDot color={C.down} /><Txt v="small">live</Txt></Row>
                     : tag === 'open' ? <Txt v="small" color={C.brandSoft}>join</Txt>
-                    : tie ? <Txt v="small">refund</Txt> : <Txt v="small" color={C.up} style={{ ...FONT.semi }}>+{(d.stake * 2 * 0.97).toFixed(2)}</Txt>}
+                    : tie ? <Txt v="small">refund</Txt> : <Txt v="small" color={C.up} style={{ ...FONT.semi }}>+{rake.status === 'ready' ? winnerTakes(d.stake, rake.data).toFixed(2) : '…'}</Txt>}
                 </>
               );
             })()}

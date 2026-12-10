@@ -37,8 +37,6 @@ const rolled = (coin: number) => coin !== NO_COIN && coin < COIN_SYMBOLS.length;
 const ENTRY_USDC = 2;
 const ROUND_SECS = 10;
 const MAX_ROUNDS = 10;
-/** The program's rake, in basis points. */
-const RAKE_BPS = 300;
 /** Lobbies older than this go under "Older": they are real and still open, but most likely abandoned. */
 const STALE_MIN = 30;
 /** The Royale coin is rolled from the three cryptos. */
@@ -50,8 +48,9 @@ const ago = (ms: number) => {
   const h = Math.round(m / 60);
   return h < 48 ? `opened ${h} h ago` : `opened ${Math.round(h / 24)} days ago`;
 };
-/** What the survivors share once a table is full: every entry minus the rake, as the program computes it. */
-const potAfterRake = (entryBase: number, n: number) => (entryBase * n - Math.floor((entryBase * n * RAKE_BPS) / 10_000)) / USDC;
+/** What the survivors share once a table is full: every entry minus the program's live rake (config.rakeBps), as the
+ *  program computes it. */
+const potAfterRake = (entryBase: number, n: number, bps: number) => (entryBase * n - Math.floor((entryBase * n * bps) / 10_000)) / USDC;
 
 export default function OnchainRoyale() {
   const insets = useSafeAreaInsets();
@@ -62,6 +61,7 @@ export default function OnchainRoyale() {
   const rake = useRakeBps();
   const feeTxt = rake.status === 'ready' ? `${(rake.data / 100).toFixed(rake.data % 100 ? 1 : 0)}% fee` : 'fee …';
   const names: Map<string, Profile> = profiles.status === 'ready' ? profiles.data : new Map();
+  const bps = rake.status === 'ready' ? rake.data : 0;
 
   const [active, setActive] = useState<PublicKey | null>(null);
   const [tour, setTour] = useState<TourView | null>(null);
@@ -206,9 +206,9 @@ export default function OnchainRoyale() {
   /** The pot in USDC. */
   const pot = tour ? (tour.entry * tour.count) / USDC : 0;
   const top = tour ? Math.max(0, ...tour.lives) : 0;
-  // payout exactly as the program does it: rake = floor(pot * 300 bps), survivors split the rest
+  // payout exactly as the program does it: rake = floor(pot × config.rakeBps), survivors split the rest
   const survivors = tour && top > 0 ? tour.lives.filter((l) => l === top).length : 0;
-  const payout = tour ? potAfterRake(tour.entry, tour.count) : 0;
+  const payout = tour ? potAfterRake(tour.entry, tour.count, bps) : 0;
   const survived = !!tour && top > 0 && me >= 0 && tour.lives[me] === top;
   const share = survivors ? payout / survivors : 0;
   const aliveNow = tour ? tour.lives.filter((l) => l > 0).length : 0;
@@ -408,7 +408,7 @@ export default function OnchainRoyale() {
             }))} />
             <TourTarget id="royale-host" style={{ marginTop: 12 }}>
             <Txt v="small" style={{ textAlign: 'center' }}>
-              Full table pays <Text style={{ ...FONT.bold, color: GOLD }}>{usdcAmt(potAfterRake(ENTRY_USDC * USDC, +seats))}</Text>
+              Full table pays <Text style={{ ...FONT.bold, color: GOLD }}>{usdcAmt(potAfterRake(ENTRY_USDC * USDC, +seats, bps))}</Text>
             </Txt>
             <BigCta title={busy === 'host' ? 'Hosting…' : ready ? `Host · ${usdcAmt(ENTRY_USDC, 0)}` : 'Set up wallet'} disabled={!!busy} onPress={ready ? host : () => setProof(true)} />
             </TourTarget>

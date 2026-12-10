@@ -10,7 +10,7 @@ import { PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, P, FEED_BOARD, faucetUsdc, readPlayer } from '@/chain/client';
 import { useFeed, type FeedDuel } from '@/chain/reads';
 import { errText, useChain } from '@/chain/useChain';
-import { isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Post } from '@/chain/social';
+import { isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, useRakeBps, winnerTakes, type Post } from '@/chain/social';
 import { STOCKS } from '@/chain/stocks';
 import { GAMES } from '@/games/catalog';
 import { GameCard } from '@/games/kit';
@@ -26,6 +26,7 @@ import { ClayLoop } from '@/ui/clay';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { usdcAmt } from '@/ui/money-copy';
 
 type Tab = 'calls' | 'duels';
 const short = (s: string) => `${s.slice(0, 4)}…${s.slice(-4)}`;
@@ -43,6 +44,7 @@ const Story = ({ d }: { d: FeedDuel }) => (
 );
 
 function DuelResult({ d, name }: { d: FeedDuel; name: (k: PublicKey) => string }) {
+  const rake = useRakeBps();
   const tie = d.winner === 3;
   const [w, l] = d.winner === 1 ? [d.creator, d.joiner] : [d.joiner, d.creator];
   const wi = d.winner === 1 ? 0 : 1;
@@ -53,7 +55,7 @@ function DuelResult({ d, name }: { d: FeedDuel; name: (k: PublicKey) => string }
         <Avatar name={(tie ? d.creator : w).toBase58()} size={38} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={2}>{tie ? `${name(d.creator)} and ${name(d.joiner)} drew` : `${name(w)} ${koed ? 'knocked out' : 'beat'} ${name(l)}`} on {COIN_SYMBOLS[d.coin] ?? '?'}</Txt>
-          <Txt v="small" style={{ marginTop: 2 }}>{fmtUsd(d.entry)} → {fmtUsd(d.exit)} · {tie ? 'both refunded' : `won ${(d.stake * 2 * 0.97).toFixed(2)} USDC`}</Txt>
+          <Txt v="small" style={{ marginTop: 2 }}>{fmtUsd(d.entry)} → {fmtUsd(d.exit)} · {tie ? 'both refunded' : `won ${rake.status === 'ready' ? usdcAmt(winnerTakes(d.stake, rake.data)) : '…'}`}</Txt>
         </View>
         {!tie ? <Txt v="label" color={C.up}>{(d.pnlBps[wi] / 100 >= 0 ? '+' : '') + (d.pnlBps[wi] / 100).toFixed(2)}%</Txt> : null}
       </Row>

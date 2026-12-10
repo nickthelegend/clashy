@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, FEED_BOARD, P, USDC, readDuel } from '@/chain/client';
 import { errText, useChain } from '@/chain/useChain';
-import { holdingKey, likedBy, reader, readHoldings, useBoard, usePoll, usePrices, useProfiles, type Holding, type Post, type Profile } from '@/chain/social';
+import { holdingKey, likedBy, reader, readHoldings, useBoard, usePoll, usePrices, useProfiles, useRakeBps, winnerTakes, type Holding, type Post, type Profile } from '@/chain/social';
 import { stockByMint } from '@/chain/stocks';
 import { CoinToken, coinName } from '@/ui/clash';
 import { useCreate } from '@/ui/create';
@@ -51,6 +51,7 @@ function Bar({ title, onShare }: { title: string; onShare?: () => void }) {
 /** A shared clash result on a call: coin, the move and how the author did. Tap for the full replay. */
 function ClashLink({ duel, author }: { duel: PublicKey; author: PublicKey }) {
   const d = usePoll(() => readDuel(reader, duel), 30_000, [duel.toBase58()]);
+  const rake = useRakeBps();
   if (d.status === 'loading') return <Bone w="100%" h={74} r={18} style={{ marginTop: 12 }} />;
   if (d.status === 'error') return <ErrorLine msg="Can't load this clash." onRetry={d.reload} />;
   const v = d.data;
@@ -61,7 +62,7 @@ function ClashLink({ duel, author }: { duel: PublicKey; author: PublicKey }) {
   const won = settled && v.winner === i + 1;
   const tie = settled && v.winner === 3;
   const pot = v.stake * 2;
-  const payout = (pot - Math.floor((pot * 300) / 10_000)) / USDC;
+  const payout = rake.status === 'ready' ? winnerTakes(v.stake / USDC, rake.data) : null;
   return (
     <Pressable onPress={() => go(`/match/${duel.toBase58()}`)} style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#0D0D10', borderRadius: 18, padding: 12, minHeight: 74, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <CoinToken sym={sym} size={46} />
@@ -72,7 +73,7 @@ function ClashLink({ duel, author }: { duel: PublicKey; author: PublicKey }) {
       {settled ? (
         <View style={{ alignItems: 'flex-end' }}>
           <Txt v="small" style={{ fontSize: 11 }}>{won ? 'Won' : tie ? 'Tie' : 'Lost'}</Txt>
-          <Text style={{ ...FONT.bold, fontSize: 16, color: won ? C.up : tie ? C.ink : C.down, fontVariant: ['tabular-nums'] }}>{won ? `+${fmtUsd(payout - v.stake / USDC)}` : tie ? '±0' : `−${fmtUsd(v.stake / USDC)}`}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 16, color: won ? C.up : tie ? C.ink : C.down, fontVariant: ['tabular-nums'] }}>{won ? (payout === null ? '…' : `+${fmtUsd(payout - v.stake / USDC)}`) : tie ? '±0' : `−${fmtUsd(v.stake / USDC)}`}</Text>
         </View>
       ) : null}
     </Pressable>

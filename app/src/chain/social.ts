@@ -46,9 +46,13 @@ export async function readProfiles(): Promise<Map<string, Profile>> {
 }
 export const useProfiles = () => usePoll(readProfiles, 10_000);
 /** The program's fee in basis points, from its config account (set once at launch, readable by anyone). */
-export async function readRakeBps(): Promise<number> {
-  const c = await reader.account.config.fetch(P.config);
-  return c.rakeBps;
+let rakeCache: { at: number; p: Promise<number> } | null = null;
+export function readRakeBps(): Promise<number> {
+  if (rakeCache && Date.now() - rakeCache.at < 60_000) return rakeCache.p;
+  const p = reader.account.config.fetch(P.config).then((c) => c.rakeBps);
+  rakeCache = { at: Date.now(), p };
+  p.catch(() => { if (rakeCache?.p === p) rakeCache = null; });
+  return p;
 }
 export const useRakeBps = () => usePoll(readRakeBps, 60_000);
 /** What the winner of a 2-player pot takes, exactly as the program splits it: fee = floor(pot × bps / 10 000) base units. */

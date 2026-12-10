@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COIN_SYMBOLS } from '@/chain/client';
 import { useChain } from '@/chain/useChain';
 import { useFeed, useLeaderboardOnchain, useLiveCounts, type FeedDuel } from '@/chain/reads';
-import { ago, isTestAccount, useProfiles, type Profile } from '@/chain/social';
+import { ago, isTestAccount, useProfiles, useRakeBps, winnerTakes, type Profile } from '@/chain/social';
 import { Stagger } from '@/ui/motion';
 import { ClayLoop } from '@/ui/clay';
 import { WarScene } from '@/ui/lottie';
@@ -52,7 +52,8 @@ function VersusRow({ d, names, live }: { d: FeedDuel; names: Map<string, Profile
   const a = names.get(d.creator.toBase58()), b = names.get(d.joiner.toBase58());
   const sym = COIN_SYMBOLS[d.coin] ?? 'SOL';
   const won = d.winner === 1 ? a : d.winner === 2 ? b : null;
-  const pot = d.stake * 2 * 0.97;
+  const rake = useRakeBps();
+  const pot = rake.status === 'ready' ? winnerTakes(d.stake, rake.data) : null;
   return (
     <Pressable onPress={() => router.push(`/match/${d.key.toBase58()}` as Href)}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#111116', borderRadius: 20, padding: 12, marginBottom: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
@@ -69,7 +70,7 @@ function VersusRow({ d, names, live }: { d: FeedDuel; names: Map<string, Profile
       </View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
         <CoinToken sym={sym} size={30} />
-        {live ? null : won ? <Txt v="small" color={C.up} style={{ ...FONT.bold }}>+{usdcAmt(pot - d.stake)}</Txt> : <Txt v="small">Tie</Txt>}
+        {live ? null : won ? <Txt v="small" color={C.up} style={{ ...FONT.bold }}>{pot === null ? '…' : `+${usdcAmt(pot - d.stake)}`}</Txt> : <Txt v="small">Tie</Txt>}
       </View>
     </Pressable>
   );

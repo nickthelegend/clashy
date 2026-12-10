@@ -8,7 +8,7 @@ import { Pressable, Share as RNShare, TextInput, View } from 'react-native';
 import { ComputeBudgetProgram, PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, NO_REPLY, P, STASH_FEE_BPS, USDC, readDuel, treasuryOf, usdcAta, FEED_BOARD } from '@/chain/client';
 import { errText, type useChain } from '@/chain/useChain';
-import { ago, holdingKey, likedBy, reader, usePoll, type Holding, type Post, type Profile } from '@/chain/social';
+import { ago, holdingKey, likedBy, reader, usePoll, useRakeBps, winnerTakes, type Holding, type Post, type Profile } from '@/chain/social';
 import { STOCKS, createStockAtaIx, minSharesFor, stockByMint, swapAccounts, type Stock } from '@/chain/stocks';
 import { CALL_PERP, CALL_TOKEN, callTarget, perpRefkey, tradeTag, type TradeTag } from '@/chain/calls';
 import { usePfp } from '@/chain/pfp';
@@ -68,11 +68,12 @@ export function PositionCard({ stock, holding, price }: { stock: Stock; holding?
 /** A shared duel result: coin, both calls and the payout, read from the settled duel account. */
 function DuelCard({ duel, author }: { duel: PublicKey; author: PublicKey }) {
   const d = usePoll(() => readDuel(reader, duel), 30000, [duel.toBase58()]);
+  const rake = useRakeBps();
   const v = d.status === 'ready' ? d.data : null;
-  if (!v || v.status !== 5) return null;
+  if (!v || v.status !== 5 || rake.status !== 'ready') return null;
   const i = v.creator.equals(author) ? 0 : 1;
   const won = v.winner === i + 1;
-  const pot = (v.stake * 2 - Math.floor((v.stake * 2 * 300) / 10_000)) / USDC;
+  const pot = winnerTakes(v.stake / USDC, rake.data);
   const sym = COIN_SYMBOLS[v.coin] ?? '?';
   return (
     <Pressable onPress={() => router.push(`/match/${duel.toBase58()}` as Href)} style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? '#141419' : '#0D0D10', borderRadius: 14, padding: 12 })}>

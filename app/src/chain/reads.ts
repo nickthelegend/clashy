@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import type { PublicKey } from '@solana/web3.js';
 import idl from './idl.json';
 import type { Clashy } from './idl-types';
-import { NET, base, clanName } from './client';
+import { NET, P, base, clanName } from './client';
 
 export const reader = new Program<Clashy>(idl as Clashy, { connection: base } as unknown as anchor.Provider);
 
@@ -107,7 +107,8 @@ export const useFeed = () => usePoll(readFeed, 5000);
 export type CoinDuelist = { owner: PublicKey; wins: number; losses: number; won: number };
 /** Winners of settled on-chain duels on one coin (index into the program's coins), most wins first. */
 export async function readCoinDuelists(coin: number): Promise<CoinDuelist[]> {
-  const duels = (await reader.account.duel.all()).filter((d) => d.account.status === 5 && d.account.coin === coin);
+  const [all, cfg] = await Promise.all([reader.account.duel.all(), reader.account.config.fetch(P.config)]);
+  const duels = all.filter((d) => d.account.status === 5 && d.account.coin === coin);
   const t = new Map<string, CoinDuelist>();
   const get = (pk: PublicKey) => t.get(pk.toBase58()) ?? t.set(pk.toBase58(), { owner: pk, wins: 0, losses: 0, won: 0 }).get(pk.toBase58())!;
   for (const { account: d } of duels) {
@@ -115,7 +116,8 @@ export async function readCoinDuelists(coin: number): Promise<CoinDuelist[]> {
     const [w, l] = d.winner === 1 ? [d.creator, d.joiner] : [d.joiner, d.creator];
     const pot = (Number(d.stake) * 2) / 1e6;
     get(w).wins += 1;
-    get(w).won += pot - Math.floor(pot * 1e6 * 300 / 10_000) / 1e6 - Number(d.stake) / 1e6;
+    // the winner's take after the program's live fee (config.rakeBps)
+    get(w).won += pot - Math.floor((pot * 1e6 * cfg.rakeBps) / 10_000) / 1e6 - Number(d.stake) / 1e6;
     get(l).losses += 1;
   }
   return [...t.values()].filter((p) => p.wins > 0).sort((a, b) => b.wins - a.wins || b.won - a.won).slice(0, 5);
