@@ -201,12 +201,20 @@ export const findIn = (c: Catalog, id: string) => [...c.perps, ...c.stocks, ...c
 export async function resolveMarket(id: string): Promise<Market | null> {
   const vm = /^(phoenix|pacifica)-(.+)$/.exec(id);
   if (vm) {
-    const c = await loadCatalog();
-    const hit = findIn(c, id);
-    if (hit) return hit;
-    const err = c.venueErrors[vm[1] as BookVenue];
-    if (err) throw new Error(`${err} ${VENUES[vm[1] as BookVenue].name}'s markets couldn't load.`);
-    return null;
+    const venue = vm[1] as BookVenue;
+    const c = await loadCatalog().catch(() => null);
+    if (c) {
+      const hit = findIn(c, id);
+      if (hit) return hit;
+      const err = c.venueErrors[venue];
+      if (err) throw new Error(`${err} ${VENUES[venue].name}'s markets couldn't load.`);
+      return null;
+    }
+    // the full catalog also needs Jupiter; a venue market needs only its own venue (its errors still surface)
+    const list = await (venue === 'phoenix' ? loadPhoenix() : loadPacifica());
+    const phx = venue === 'phoenix' ? list : await loadPhoenix().catch(() => [] as VenueMarket[]);
+    const v = list.find((x) => `${x.venue}-${x.sym}` === id);
+    return v ? venueMarket(v, new Map(phx.map((x) => [x.sym, x]))) : null;
   }
   const perp = PERPS.find((m) => m.id === id.toUpperCase());
   if (perp) {
