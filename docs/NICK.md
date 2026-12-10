@@ -3,6 +3,29 @@
 Only these steps need you. Run each command from `projects/clashy/chain` unless it says otherwise. Earlier notes
 (Blitz v10) start further down.
 
+## Ops steps only you can do (Dec 10, 2026)
+
+These need your accounts or your keys, so no agent did them. Details are in the
+[deploy runbook](DEPLOY-RUNBOOK.md).
+
+1. **Turn the VPS alerts on.** The `watch` service on the VPS checks 9 things every minute but only logs: there is no
+   Telegram token. Make a bot with @BotFather, add it to the ops chat, then put `CLASHY_TELEGRAM_TOKEN` and
+   `CLASHY_TG_OPS_CHAT` in `/opt/hk/clashy/.env.devnet`. In `/opt/hk/clashy/compose.vps.yml`, delete the `watch`
+   service's line `CLASHY_TG_OPS_CHAT: ${CLASHY_TG_OPS_CHAT:-}`: it sets the chat to empty and overrides the env file.
+   Then `docker compose -f compose.vps.yml up -d --no-deps watch`. Its first log line should say "alerts to Telegram".
+2. **An external uptime check** (the VPS can't report its own death). Any free pinger with an account
+   (UptimeRobot, Better Stack, healthchecks.io): HTTP checks every 5 minutes on
+   `https://clashy-relay.201-18-198-162.sslip.io/health` (200; 503 means the sponsor is paused),
+   `https://clashy-social.201-18-198-162.sslip.io/health` and `https://play.clashy.fun`, alerting your email or phone.
+   Until then the only outside check is the Live checks workflow every 6 hours (`scripts/hosted-health.mjs` and the
+   devnet live check); GitHub emails a failed scheduled run to the account that last changed its cron line.
+3. **Back up the keys and the data** (runbook section 9): an encrypted offline copy of the VPS keys and
+   `.env.devnet`, the Mac's `chain/.keys/` and the Android release keystore, plus the nightly volume snapshot cron. Losing
+   the crank key stops stock prices for 2+ days (the admin timelock); losing the keystore means the APK can never be
+   updated.
+4. **A real name for the relay before the next APK** (versionCode 3): `relay.clashy.fun` pointing at the VPS, so a
+   server move doesn't need a new APK.
+
 1. ~~Prior code~~ **Allowed** (you confirmed with the organizers, Nov 29). Still open: is the deadline one week or 14
    days after launch ([HACKATHON_SUBMISSION_FORM-perps-pm.md](../HACKATHON_SUBMISSION_FORM-perps-pm.md))?
 2. ~~Send devnet SOL~~ **Done Nov 29** (you sent 5): the program is upgraded on devnet, the desk is open with a 2,000
