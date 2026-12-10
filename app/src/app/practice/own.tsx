@@ -157,7 +157,7 @@ function RivalCard({ c }: { c: OwnChallenge }) {
         </View>
       </Row>
       {line('Market', `${c.coin}-PERP`)}
-      {line('Their minute', c.mv !== undefined ? `${c.coin} ${moveTxt(c.mv)}` : 'own 60 s', c.mv === undefined ? undefined : c.mv >= 0 ? C.up : C.down)}
+      {line(c.mv !== undefined ? 'Their move' : 'Played', c.mv !== undefined ? moveTxt(c.mv) : 'own 60 s', c.mv === undefined ? undefined : c.mv >= 0 ? C.up : C.down)}
       {line('On margin', pctS(c.roi), c.roi >= 0 ? C.up : C.down)}
       {line('Score', fmtScore(c.ros), c.ros >= 0 ? C.up : C.down, true)}
     </View>
@@ -337,7 +337,7 @@ export default function OwnTradeClash() {
           <PaperBadge />
         </Row>
         <View style={{ alignSelf: 'flex-start', marginTop: 10, backgroundColor: 'rgba(255,122,69,0.14)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-          <Txt v="small" color="#FF9A6B" style={{ fontSize: 11.5, ...FONT.semi }}>Practice · simulated fill on Phoenix’s live book · no order sent</Txt>
+          <Txt v="small" color="#FF9A6B" style={{ fontSize: 11.5, ...FONT.semi }}>Practice · simulated fill on Phoenix’s book · no order sent</Txt>
         </View>
 
         {r ? (
@@ -400,17 +400,18 @@ export default function OwnTradeClash() {
             <View style={{ backgroundColor: '#0E0E13', borderRadius: 18, padding: 12, marginTop: 10, gap: 4 }}>
               <Txt v="small" color={C.ink} style={{ lineHeight: 18, ...FONT.semi }}>How it’s scored: net P&L ÷ position size. Two traders on the same side of the same move score the same at 2× or 50×, so leverage can’t buy the win; it only changes how much each makes or loses.</Txt>
               <Txt v="small" style={{ lineHeight: 18 }}>Price move = size ÷ entry × (exit − entry), short the other way. A liquidation scores the whole margin lost.</Txt>
-              <Txt v="small" color={C.ink} style={{ lineHeight: 18 }}>Fees: Phoenix taker {done.round.takerPct.toFixed(3)}% in + {done.round.takerPct.toFixed(3)}% out = {roundTripPct(done.round.takerPct).toFixed(3)}% of size round trip, so a trade on a flat minute scores −{roundTripPct(done.round.takerPct).toFixed(3)}%. In a quiet minute both sides can end down; the smaller loss for its size still wins.</Txt>
+              <Txt v="small" color={C.ink} style={{ lineHeight: 18 }}>Fees: Phoenix taker {done.round.takerPct.toFixed(3)}% in + {done.round.takerPct.toFixed(3)}% out = {roundTripPct(done.round.takerPct).toFixed(3)}% of size round trip: on a flat minute a trade scores −{roundTripPct(done.round.takerPct).toFixed(3)}% before the spread. In a quiet minute both sides can end down; the smaller loss for its size still wins.</Txt>
               {done.round.rival ? (
-                <View style={{ backgroundColor: '#15151B', borderRadius: 12, padding: 10, gap: 2, marginVertical: 2 }}>
-                  <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-                    <Txt v="small" lines={1} style={{ flexShrink: 1 }}>Your minute{` · ${fmtMinute(Math.floor(done.round.startedAt / 1000))}`}</Txt>
-                    <Txt v="small" color={done.move === undefined ? C.muted : done.move >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'], ...FONT.semi }}>{done.move === undefined ? '…' : `${done.round.coin} ${moveTxt(done.move)}`}</Txt>
-                  </Row>
-                  <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-                    <Txt v="small" lines={1} style={{ flexShrink: 1 }}>Their minute{done.round.rival.at ? ` · ${fmtMinute(done.round.rival.at)}` : ''}</Txt>
-                    <Txt v="small" color={done.round.rival.mv === undefined ? C.muted : done.round.rival.mv >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'], ...FONT.semi }}>{done.round.rival.mv === undefined ? 'not in this link' : `${done.round.coin} ${moveTxt(done.round.rival.mv)}`}</Txt>
-                  </Row>
+                <View style={{ backgroundColor: '#15151B', borderRadius: 12, padding: 10, gap: 8, marginVertical: 2 }}>
+                  {([['Your minute', Math.floor(done.round.startedAt / 1000), done.move], ['Their minute', done.round.rival.at, done.round.rival.mv]] as const).map(([k, t, mv]) => (
+                    <Row key={k} style={{ justifyContent: 'space-between', gap: 8 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{k} · {done.round.coin} on Phoenix</Txt>
+                        <Txt v="small" lines={1} style={{ fontSize: 11.5, fontVariant: ['tabular-nums'] }}>{t ? fmtMinute(t) : 'time not in this link'}</Txt>
+                      </View>
+                      <Txt v="label" color={mv === undefined ? C.muted : mv >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{mv === undefined ? '—' : moveTxt(mv)}</Txt>
+                    </Row>
+                  ))}
                 </View>
               ) : done.move !== undefined ? (
                 <Txt v="small" style={{ lineHeight: 18 }}>This minute {done.round.coin} moved {moveTxt(done.move)} on Phoenix (mid to mid).</Txt>
