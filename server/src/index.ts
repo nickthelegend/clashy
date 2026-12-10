@@ -3,7 +3,7 @@
 // holds money or keys, and nothing it stores decides a game: duels, squads, calls and payouts stay on Solana and the
 // MagicBlock rollup.
 //
-//   GET  /health                         liveness, backend and counts
+//   GET  /health                         liveness, backend, counts and the commit it was built from
 //   POST /v1/auth/challenge {wallet}       → {nonce, message}
 //   POST /v1/auth/verify {nonce, tx}       → {token, expires}       tx: the signed sign-in transaction, base64
 //   GET  /v1/profile/:owner                bio, link, private, followers, following (+ how you relate, when signed in)
@@ -28,7 +28,8 @@
 // Env: PORT (8791), CLASHY_DATA (./data, SQLite), CLASHY_DATABASE_URL (Postgres / Supabase instead of SQLite),
 // CLASHY_SOCIAL_SECRET (required off the local stack), CLASHY_INDEXER_SECRET, CLASHY_OPS_TOKEN, CLASHY_APP_ORIGIN (CORS; * only on the
 // local stack), CLASHY_TRUST_PROXY=1 behind Caddy, CLASHY_ENV=local|devnet|mainnet, CLASHY_RPC (a Solana RPC for this
-// network: NFT pictures are checked there; a DAS RPC also covers compressed NFTs), CLASHY_IPFS_GATEWAY.
+// network: NFT pictures are checked there; a DAS RPC also covers compressed NFTs), CLASHY_IPFS_GATEWAY, CLASHY_GIT_SHA
+// (set by the Dockerfile from the GIT_SHA build arg).
 import { timingSafeEqual } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import http from 'node:http';
@@ -47,6 +48,8 @@ if (PROD && (!ORIGIN || ORIGIN === '*')) throw new Error('Setup required: CLASHY
 const INDEXER = process.env.CLASHY_INDEXER_SECRET ?? '';
 if (INDEXER && INDEXER.length < 32) throw new Error('Setup required: CLASHY_INDEXER_SECRET must be at least 32 characters');
 const TRUST_PROXY = process.env.CLASHY_TRUST_PROXY === '1';
+/** The commit this build came from (the image's GIT_SHA build arg); null for a build that wasn't stamped. */
+const COMMIT = process.env.CLASHY_GIT_SHA || null;
 /** The founders' read access to the growth scorecard and the sponsor/creator/press inbox (GET /v1/ops/*). */
 const OPS = process.env.CLASHY_OPS_TOKEN ?? '';
 if (OPS && OPS.length < 32) throw new Error('Setup required: CLASHY_OPS_TOKEN must be at least 32 characters');
@@ -147,7 +150,7 @@ async function route(c: Ctx): Promise<unknown> {
   const { req, parts } = c;
   const m = req.method;
   const [v, a, b, d] = parts;
-  if (m === 'GET' && v === 'health') return { ok: true, env: ENV, db: store.kind, rpc: !!rpc.url, ...(await store.counts()) };
+  if (m === 'GET' && v === 'health') return { ok: true, env: ENV, commit: COMMIT, db: store.kind, rpc: !!rpc.url, ...(await store.counts()) };
   if (v === 'internal' && a === 'archive' && m === 'POST') {
     indexerOk(req.headers['x-clashy-indexer']);
     const x = archiveBatch(await body(req, 4_000_000));

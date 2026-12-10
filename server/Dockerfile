@@ -10,5 +10,10 @@ RUN mkdir -p /data && chown node:node /data
 USER node
 EXPOSE 8791
 VOLUME ["/data"]
+# The commit this image was built from (docker build --build-arg GIT_SHA=$(git rev-parse HEAD)); last, so a new commit
+# doesn't invalidate the npm layers. Readable with docker inspect, and as CLASHY_GIT_SHA inside the container.
+ARG GIT_SHA=
+ENV CLASHY_GIT_SHA=$GIT_SHA
+LABEL org.opencontainers.image.revision=$GIT_SHA
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8791/health || exit 1
 CMD ["node", "src/index.ts"]

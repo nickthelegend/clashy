@@ -6,6 +6,10 @@
 set -euo pipefail
 NET="${1:-devnet}"
 cd "$(dirname "$0")/../app"
+# Only a committed tree is deployed, so the live site can always be traced to one commit (play.clashy.fun/version.json).
+DIRTY="$(git status --porcelain -- . ../scripts/deploy-web.sh ../chain/package-lock.json)"
+[ -z "$DIRTY" ] || { printf 'refusing to deploy uncommitted changes in app/:\n%s\n' "$DIRTY" >&2; exit 1; }
+COMMIT="$(git rev-parse HEAD)"
 [ -f "env/$NET.env" ] || { echo "no app/env/$NET.env" >&2; exit 1; }
 [ "$NET" != mainnet ] || [ "${CLASHY_MAINNET_GO:-}" = yes ] || { echo "refusing mainnet without CLASHY_MAINNET_GO=yes" >&2; exit 1; }
 OUT="$(mktemp -d)/clashy-web"
@@ -16,13 +20,14 @@ ESBUILD=../chain/node_modules/.bin/esbuild
 [ -x "$ESBUILD" ] || { echo "no $ESBUILD: run npm ci in chain/ first" >&2; exit 1; }
 "$ESBUILD" api/geo.ts --bundle --platform=node --format=esm --target=node20 --log-level=warning --outfile="$OUT/api/geo.mjs"
 cd "$OUT"
+printf '{"commit":"%s","net":"%s","builtAt":"%s"}\n' "$COMMIT" "$NET" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > version.json
 if [ -d assets/node_modules ]; then
   mv assets/node_modules assets/nm
   grep -rl "assets/node_modules/" _expo index.html | while read -r f; do sed -i.bak 's#assets/node_modules/#assets/nm/#g' "$f" && rm "$f.bak"; done
 fi
 mkdir -p .vercel
 echo '{"projectId":"prj_PmjjdKFgBtM6WC2sD1U3X9gtHaJE","orgId":"team_gwapD8j8P5T3NxIU746NjNxe","projectName":"clashy-play"}' > .vercel/project.json
-echo '{"cleanUrls":false,"rewrites":[{"source":"/((?!_expo/|assets/|api/|favicon|manifest|apple-touch|\\.well-known/).*)","destination":"/index.html"}],"headers":[{"source":"/(.*)","headers":[{"key":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Frame-Options","value":"DENY"},{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},{"key":"Permissions-Policy","value":"camera=(), microphone=(), geolocation=(), payment=()"}]},{"source":"/.well-known/assetlinks.json","headers":[{"key":"Content-Type","value":"application/json"}]}]}' > vercel.json
+echo '{"cleanUrls":false,"rewrites":[{"source":"/((?!_expo/|assets/|api/|favicon|manifest|apple-touch|version\\.json|\\.well-known/).*)","destination":"/index.html"}],"headers":[{"source":"/(.*)","headers":[{"key":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Frame-Options","value":"DENY"},{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},{"key":"Permissions-Policy","value":"camera=(), microphone=(), geolocation=(), payment=()"}]},{"source":"/.well-known/assetlinks.json","headers":[{"key":"Content-Type","value":"application/json"}]}]}' > vercel.json
 [ -f .well-known/assetlinks.json ] || { echo "assetlinks.json missing from the export" >&2; exit 1; }
 vercel deploy --prod --yes --scope team_gwapD8j8P5T3NxIU746NjNxe
-echo "deployed $NET build from $OUT"
+echo "deployed $NET build of $COMMIT from $OUT (play.clashy.fun/version.json)"

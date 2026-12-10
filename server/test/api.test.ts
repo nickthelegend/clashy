@@ -53,7 +53,7 @@ async function signIn(w: W, tamper?: 'other' | 'sendable' | 'text') {
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'clashy-social-'));
-  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_DATA: dir, CLASHY_ENV: 'local', CLASHY_INDEXER_SECRET: INDEXER, CLASHY_OPS_TOKEN: OPS, CLASHY_RPC: RPC, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
+  proc = spawn(process.execPath, ['src/index.ts'], { env: { ...process.env, PORT: String(PORT), CLASHY_GIT_SHA: 'abc1234', CLASHY_DATA: dir, CLASHY_ENV: 'local', CLASHY_INDEXER_SECRET: INDEXER, CLASHY_OPS_TOKEN: OPS, CLASHY_RPC: RPC, ...(process.env.TEST_DATABASE_URL ? { CLASHY_DATABASE_URL: process.env.TEST_DATABASE_URL } : {}) }, stdio: 'pipe' });
   for (let i = 0; i < 50; i++) {
     try { if ((await fetch(URL_ + '/health')).ok) return; } catch { /* starting */ }
     await new Promise((r) => setTimeout(r, 100));
@@ -66,6 +66,8 @@ after(() => { proc.kill(); rmSync(dir, { recursive: true, force: true }); });
 const ann = wallet(), bo = wallet(), cy = wallet();
 
 test('sign-in accepts the wallet’s own signature and refuses forgeries', async () => {
+  // /health names the commit the build came from
+  assert.equal((await call('GET', '/health')).json.commit, 'abc1234');
   for (const [tamper, status] of [['other', 401], ['sendable', 400], ['text', 400]] as const) {
     const r = await signIn(ann, tamper);
     assert.equal(r.status, status, `${tamper}: ${JSON.stringify(r.json)}`);

@@ -19,4 +19,9 @@ COPY app/api/geo-token.ts /app/app/api/geo-token.ts
 RUN mkdir -p .localnet .keys .phoenix && chown -R node:node /app/chain
 USER node
 EXPOSE 8790
+# The commit this image was built from (docker build --build-arg GIT_SHA=$(git rev-parse HEAD)); last, so a new commit
+# doesn't invalidate the npm layers. Readable with docker inspect, and as CLASHY_GIT_SHA inside the container.
+ARG GIT_SHA=
+ENV CLASHY_GIT_SHA=$GIT_SHA
+LABEL org.opencontainers.image.revision=$GIT_SHA
 CMD ["npx", "tsx", "scripts/sponsor.ts"]
