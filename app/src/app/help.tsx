@@ -1,5 +1,5 @@
-// How Clashy works: a plain-words help center. One section per part of the game (Clash, Royale, Squads, the Stash,
-// the Weekly Cup, fees, playing safe, your money), each with its clay art, the key facts and tap-to-open questions.
+// How Clashy works: a plain-words help center. One section per part of the game (Clash, Royale, Squads, the Weekly
+// Cup, fees, playing safe, your money), each with its clay art, the key facts and tap-to-open questions.
 // The fee rate is read live from the program's config account (the rake on clashes, Royales and squad wars) and from
 // the house desk (the edge priced into game-trade payouts, a separate number), and the play-safe section shows your own
 // limit and break when you are signed in. Open a section directly with /help?topic=fees (or /help#fees on web).
@@ -24,13 +24,13 @@ import { MONEY, usdcAmt } from '@/ui/money-copy';
 const CARD = '#111116';
 const HAIR = '#1F1F27';
 
-type TopicKey = 'clash' | 'royale' | 'squads' | 'stash' | 'cup' | 'fees' | 'safe' | 'money';
+type TopicKey = 'clash' | 'royale' | 'squads' | 'cup' | 'fees' | 'safe' | 'money';
 const TOPICS: { key: TopicKey; label: string }[] = [
   { key: 'clash', label: 'Clash' }, { key: 'royale', label: 'Royale' }, { key: 'squads', label: 'Squads' },
-  { key: 'cup', label: 'Weekly Cup' }, { key: 'fees', label: 'Fees' }, { key: 'safe', label: 'Play safe' }, { key: 'money', label: 'Your money' }, { key: 'stash', label: 'Stash' },
+  { key: 'cup', label: 'Weekly Cup' }, { key: 'fees', label: 'Fees' }, { key: 'safe', label: 'Play safe' }, { key: 'money', label: 'Your money' },
 ];
 const ALIAS: Record<string, TopicKey> = {
-  clash: 'clash', duel: 'clash', royale: 'royale', squads: 'squads', squad: 'squads', stash: 'stash', savings: 'stash', cup: 'cup',
+  clash: 'clash', duel: 'clash', royale: 'royale', squads: 'squads', squad: 'squads', stash: 'safe', savings: 'safe', cup: 'cup',
   fees: 'fees', fee: 'fees', safe: 'safe', limits: 'safe', limit: 'safe', responsible: 'safe', break: 'safe', money: 'money', wallet: 'money',
 };
 const toTopic = (s?: string | string[]) => {
@@ -205,7 +205,7 @@ export default function Help() {
 
       {/* hero */}
       <View style={{ marginTop: 12, borderRadius: 28, overflow: 'hidden', backgroundColor: CARD }}>
-        <ClayLoop name="journey" width="100%" height={180} cover />
+        <ClayLoop name="hero" width="100%" height={180} cover />
         <View style={{ padding: 18, paddingTop: 14 }}>
           <Txt v="title" style={{ fontSize: 30, lineHeight: 35, letterSpacing: -1 }}>How Clashy works</Txt>
           <Txt v="body" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 20 }}>Call the price. Settle it in 60 seconds. {REAL_MONEY ? 'Real USDC.' : 'Beta: practice money and test USDC.'}</Txt>
@@ -229,9 +229,9 @@ export default function Help() {
 
       <Section id="clash" focus={focus === 'clash'} onLayout={onLayout} title="Clash" tint={C.opp} loop="duel" still={ART.tileDuel}
         lead="1 v 1 sealed calls. Best call takes the pot."
-        facts={[{ text: REAL_MONEY ? '$5 · $10 · $25' : `5 · 10 · 25 ${MONEY.usdc}` }, { text: 'Stocks · 1 hour', color: '#FFC94A' }, { text: 'Crypto · 60 s', color: C.brandSoft }, { text: bps === 0 ? 'Ties refund' : 'Ties split the pot', color: C.up }]}
+        facts={[{ text: REAL_MONEY ? '$5 · $10 · $25' : `5 · 10 · 25 ${MONEY.usdc}` }, { text: 'Crypto · 60 s', color: C.brandSoft }, { text: 'Perps clash · free practice', color: '#FFC94A' }, { text: bps === 0 ? 'Ties refund' : 'Ties split the pot', color: C.up }]}
         faqs={[
-          { q: 'How does it work?', a: <A>Stake <B>5, 10 or 25 {MONEY.usdc}</B> on a stock (<B>1 hour</B>) or crypto (<B>60 s</B>). You each call up or down; the best call wins.</A> },
+          { q: 'How does it work?', a: <A>Stake <B>5, 10 or 25 {MONEY.usdc}</B> on SOL, BTC or ETH for <B>60 seconds</B>. You each call up or down; the best call at the bell wins.</A> },
           { q: 'Can my rival see my call?', a: <A>No. Calls stay sealed until you both lock in.</A> },
           { q: 'What does the winner get?', a: <A>Both stakes minus the {rate} fee. A 10 {MONEY.usdc} clash pays <B color={C.up}>{usdcAmt(ten.rest)}</B>.</A> },
           // a played tie pays the same fee as a win (program audit M-4); only a clash that couldn't finish is refunded in full
@@ -258,7 +258,7 @@ export default function Help() {
         faqs={[
           { q: 'What is a squad?', a: <A>Players with a chat, a shared USDC chest and a level. Join <B>as many as you like</B>; starting one is free.</A> },
           { q: 'How does the chest work?', a: <A>Deposit USDC for shares; trades go by share-weighted vote. Cash out any time, and before you leave.</A> },
-          { q: 'What is a squad war?', a: <A>Two chests stake and trade for a set window. Best return wins both stakes minus the {rate} fee; a tie refunds.</A> },
+          { q: 'What is a squad war?', a: <A>Two chests stake and trade for a set window. Best return wins both stakes minus the {rate} fee; a tie refunds. In a war, <B>only members who enlisted vote</B> on its trades, weighted by their ticket.</A> },
           { q: 'Who runs it?', a: <A>The captain, who started it, declares wars. Members chat, deposit, vote and clash.</A> },
         ]} />
 
@@ -293,7 +293,7 @@ export default function Help() {
             : <A>Game trades don't pay the clash fee: you trade against the house desk, which prices a <B>{edge}</B> edge into each payout. A prediction pays fair odds minus {edge} (a 5 {MONEY.usdc} even-odds call that wins pays <B color={C.up}>{usdcAmt(evenOddsPayout(edgeBps))}</B>, not 10), and a perp keeps {edge} of its profit. The multiplier on the trade screen already includes it.</A> }]),
           { q: 'How will Clashy make money?', a: <A>Not from the beta. The plan: a builder fee on perps clashes, where each player trades their own order from their own wallet and Clashy only scores, and sponsored squad seasons that are free to enter. Stake-against-stake duels and Royales stay a devnet showcase with test USDC.</A> },
           { q: 'Network fees?', a: <A>Never. Clashy pays them; you only need USDC.</A> },
-          { q: 'Deposit or withdraw fees?', a: <A>None. Stock trades pay only Orca's own pool fee.</A> },
+          { q: 'Deposit or withdraw fees?', a: <A>None.</A> },
         ]} />
 
       <Section id="safe" focus={focus === 'safe'} onLayout={onLayout} title="Play safe" tint={C.brand} loop="limits" still={ART.limits}
@@ -325,7 +325,7 @@ export default function Help() {
         faqs={[
           { q: 'What is the daily limit?', a: <A>The most you can stake per UTC day, from <B>$50</B>. The program checks every stake, so no app can pass it.</A> },
           { q: 'Why does raising take 24 h?', a: <A>So a bad moment can't become a bad day. Lowering is instant.</A> },
-          { q: 'What is a break?', a: <A>1, 7 or 30 days with no games. It <B>can't be shortened</B>; the Stash stays open.</A> },
+          { q: 'What is a break?', a: <A>1, 7 or 30 days with no games. It <B>can't be shortened</B>; your wallet stays yours to withdraw from.</A> },
           { q: 'Why do some games say 500× or 2,000×?', a: <A>Those are <B>game multipliers</B> on a price move, practice only. Leverage in Clashy stops at 50×, and real perps clashes will follow the venue's and your region's caps.</A> },
           { q: 'How much should I play with?', a: <A>Only what you can afford to lose. If it stops being fun, take a break and talk to someone you trust.</A> },
         ]} />
@@ -341,18 +341,6 @@ export default function Help() {
           { q: 'Where is my stake mid-game?', a: <A>In the program's escrow until the game settles. Beta caveat: one admin key can still upgrade the program; a multisig comes before mainnet.</A> },
           { q: 'Can Clashy use my key?', a: <A>No. It lives with Privy, and you can export it from Settings.</A> },
           { q: 'Can I check all this?', a: <A>Yes. Every stake, payout and fee is a public Solana transaction.</A> },
-        ]} />
-
-      <Section id="stash" focus={focus === 'stash'} onLayout={onLayout} title="Stash" tint={C.up} loop="stash" still={ART.stash}
-        lead="Savings only you can open."
-        facts={[{ text: 'Only you can open it' }, { text: 'No lockups', color: C.up }, { text: REAL_MONEY ? 'Real stocks via Orca' : 'Stocks: mainnet only', color: '#FFC94A' }]}
-        faqs={[
-          { q: 'What is the Stash?', a: <A>A savings jar apart from your play money. Nobody else can take from it, Clashy included.</A> },
-          { q: 'Round-ups?', a: <A>Pay someone and the change up to your step (say $1) is saved in the same payment.</A> },
-          { q: 'Save part of my wins?', a: <A>Yes. Pick a share and it moves to your Stash when you win.</A> },
-          { q: 'Are the stocks real?', a: REAL_MONEY ? <A>Yes: tokenized shares bought through Orca, in your own wallet. Prices move, so they can lose value.</A>
-            : <A>On mainnet they are tokenized shares bought through Orca. Devnet has no stock pool, so the beta can't buy them.</A> },
-          { q: 'Is my money locked?', a: <A>Your Stash never is: take it out any time, no fees. Squad chest shares you vote with stay locked until that vote closes.</A> },
         ]} />
 
       <TourTarget id="help-chain" style={{ marginTop: 18 }}>
