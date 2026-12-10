@@ -4,18 +4,17 @@ How Clashy's public devnet beta is hosted today (checked Dec 10, 2026), and the 
 backend, web app, landing, APK. Environment variables are named, never given values; secrets live only in gitignored
 files on the machine that uses them. Mainnet is a separate, unrun procedure: [MAINNET.md](MAINNET.md).
 
-**Current state (Dec 10, 12:40 UTC):** devnet runs the SBPF v3 build of `11e83ec` (round 5, tag
+**Current state** (the commits under markers are checked against the live services by
+`node scripts/check-live-commits.mjs`, section 4): devnet runs the SBPF v3 build of `11e83ec` (round 5, tag
 `<!-- n:devnet-tag -->v2.4.0-devnet<!-- /n -->`), upgraded at slot <!-- n:devnet-slot -->531,542,835<!-- /n --> (Dec 10 12:29 UTC,
 [upgrade tx](https://explorer.solana.com/tx/5WXJJ6dnYbWaHsd3QvS7yKfpi7iyzRVYSr2i4NEKtpz6jRuSeptpVBgg6nDkdXQcbwmyEPLmc3hocVTTnQNgSZX3?cluster=devnet)),
 program data <!-- n:devnet-data-length -->1,886,936<!-- /n --> bytes ([`chain/deployed/devnet.json`](../chain/deployed/devnet.json)). The
-VPS runs commit `c14a3ad`'s `chain/`, `bot/` and `deploy/` (relay, crank, indexer, hedger, router and watch images
-stamped `c14a3ad`; the social image `8c423a5`, the last `server/` change), with per-service env files (section 1).
-Every service was `(healthy)`, relay and social `/health` name their commits, and `watch` logged `all 9 ok` with the
-115-instruction IDL. **Pending since the round-5 upgrade:** the VPS crank (and the images built with it) and
-play.clashy.fun still carry the round-4 IDL and war flow; redeploy them from the round-5 commits (chain/UPGRADE.md,
-"Round 5 upgrade"). Until then the crank marks war positions at the bell but never prices a war trade's entry, so war
-trades close flat. play.clashy.fun names its own commit at `/version.json`. The APK on `clashy.fun/download` is
-<!-- n:apk-version -->2.2.0<!-- /n --> (`<!-- n:apk-tag -->android-v2.2.0<!-- /n -->`).
+VPS runs commit `<!-- n:vps-commit -->4a5d05c<!-- /n -->`'s `chain/`, `bot/` and `deploy/` (relay, crank, indexer, hedger, router and
+watch images stamped with it; the social image `8c423a5`, the last `server/` change), with per-service env files
+(section 1), redeployed Dec 10 12:37–12:38 UTC after the round-5 upgrade: the crank prices war entries
+(`mark_war_entries`) and marks the bell in slices (`mark_war_bell`), and `watch` reads the 121-instruction IDL.
+play.clashy.fun serves `<!-- n:play-commit -->4a5d05c<!-- /n -->` (its `/version.json`), with the round-5 war flow. The APK on
+`clashy.fun/download` is <!-- n:apk-version -->2.2.0<!-- /n --> (`<!-- n:apk-tag -->android-v2.2.0<!-- /n -->`).
 
 ## 1. Where everything runs
 
@@ -28,7 +27,7 @@ trades close flat. play.clashy.fun names its own commit at `/version.json`. The 
 | Indexer (`chain/scripts/indexer.ts`) | same VPS, no public port | same compose file | `http://indexer:8793/health` |
 | Social server (`server/`) | same VPS | same compose file | `https://clashy-social.201-18-198-162.sslip.io/health` |
 | Phoenix hedger (`chain/scripts/phoenix-hedger.ts`, simulate mode) | same VPS | same compose file | `https://clashy-phoenix.201-18-198-162.sslip.io/status` |
-| Watch (`bot/src/watch.ts`, service `watch`) | same VPS | same compose file | runs 9 checks every minute (crank price age, stuck rounds, play.clashy.fun, clashy.fun, relay `/info`, social `/health`, hedger `/status`, the crank and sponsor balances) and logs `all 9 ok` or what fails (it logged the Dec 2-7 stale crank feed and the Dec 9 relay and crank outages: [log](../chain/evidence/vps-watch-failures-dec10.log)). **Its Telegram alerts are off:** `env/telegram.env` has no `CLASHY_TELEGRAM_TOKEN` and no ops chat (Nick step in [NICK.md](NICK.md)). The repo's `watchdog` service (`chain/scripts/watchdog.ts`) is behind the `watchdog` profile and not running |
+| Watch (`bot/src/watch.ts`, service `watch`) | same VPS | same compose file | runs 9 checks every minute (crank price age, stuck rounds, play.clashy.fun, clashy.fun, relay `/info`, social `/health`, hedger `/status`, the crank and sponsor balances) and logs `all 9 ok` or what fails (it logged the Dec 2-7 stale crank feed and the Dec 9 relay and crank outages: [log](../chain/evidence/vps-watch-failures-dec10.log)). **Its Telegram alerts are off:** `env/alerts.env` has no `CLASHY_ALERT_TELEGRAM_TOKEN` and no ops chat (Nick step in [NICK.md](NICK.md)); the alert bot is its own @BotFather bot, not ClashyBot. The repo's `watchdog` service (`chain/scripts/watchdog.ts`) is behind the `watchdog` profile and not running |
 | Web app (Expo web) | Vercel project `clashy-play` → **play.clashy.fun** (alias `clashy-play.vercel.app`) | `bash scripts/deploy-web.sh devnet` from the Mac | open the site |
 | Landing, `/download`, share cards (`/c/…`, `/ko/…`), `/api/*` | Vercel project `clashy` → **clashy.fun** / www | `cd landing && npm ci && vercel deploy --prod` | open the site |
 | Android APK | a GitHub release; `clashy.fun/download` links to the URL in `landing/apk.json` | `bash scripts/build-android.sh devnet`, `gh release create`, then redeploy the landing (section 6) | `apksigner verify --print-certs` |
@@ -73,7 +72,8 @@ key), the indexer, the router, `watch` or the social server. Check with
   | `env/relay.env` | `CLASHY_PRIVY_APP_ID`, `CLASHY_PRIVY_APP_SECRET`; optional `CLASHY_SPONSOR_DAILY_SOL`, `CLASHY_SPONSOR_RESERVE_SOL` | relay |
   | `env/indexer.env` | `CLASHY_INDEXER_SECRET` | indexer |
   | `env/hedger.env` | `CLASHY_PHOENIX_RPC` (a mainnet RPC for the hedger's simulations and the router's market reads) | phoenix, real |
-  | `env/telegram.env` | `CLASHY_TELEGRAM_TOKEN`, `CLASHY_TG_OPS_CHAT` (and `CLASHY_TG_FEED_CHAT`, `CLASHY_SPONSOR_ALERT_SOL` if used). **Empty today**, so no alert reaches anyone | relay (ops alerts), watch, watchdog, bot |
+  | `env/alerts.env` | `CLASHY_ALERT_TELEGRAM_TOKEN` (an alert-only bot), `CLASHY_TG_OPS_CHAT` (and `CLASHY_SPONSOR_ALERT_SOL` if used). **Empty today**, so no alert reaches anyone | relay (ops alerts), watch, watchdog |
+  | `env/telegram.env` | `CLASHY_TELEGRAM_TOKEN` (ClashyBot, the public bot) and `CLASHY_TG_FEED_CHAT`. Empty today | bot only (judge 3 round 6, N6-L2: the internet-facing relay never holds the public bot's token) |
   | none | | crank |
 
   Check it without printing values (names only):
@@ -170,6 +170,18 @@ curl -fsS https://clashy-relay.201-18-198-162.sslip.io/health    # "commit" = $S
 curl -fsS https://clashy-social.201-18-198-162.sslip.io/health   # "commit" = the last server/ change
 ```
 
+Then record what is live, so the "Current state" lines can't lag the deploy (judge 3 round 6, N6-L1):
+
+```bash
+node scripts/check-live-commits.mjs           # PASS/STALE per service: relay /health and play /version.json vs deploy/live.json
+node scripts/check-live-commits.mjs --write   # after a deploy: records the live commits in deploy/live.json and rewrites
+                                              # the <!-- n:vps-commit --> / <!-- n:play-commit --> markers; reread the
+                                              # prose around them, then commit
+```
+
+`scripts/deploy-web.sh` runs the check at its end (play changes there); the Live checks workflow runs it too and leaves a
+warning annotation when the docs and the live services disagree.
+
 The paths in `deploy/compose.vps.yml` are relative to `deploy/`, so `../` is `/opt/hk/clashy`. The images take the
 commit as a build argument (`args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" }`); without `CLASHY_GIT_SHA` the stamp is empty and
 `/health` says `"commit": null`. The hash is the KristenAB one; the nickthelegend mirror has the same tree under another
@@ -181,8 +193,9 @@ The compose file reads each service's env file from `/opt/hk/clashy/env/` (`env_
 key files read-only. The images copy `app/src/chain/idl.json` as the program's IDL, so no `anchor build` output is needed on the
 server. The relay keeps its day counters (SOL budget start, rent shares, quotas, new-wallet caps, faucet claims) in the
 `relay-state` volume (`/app/chain/.relay/state.json`) and reloads them on start, so a restart doesn't reset them; delete
-that file on purpose to start the day's limits from zero. Set `CLASHY_TELEGRAM_TOKEN` and `CLASHY_TG_OPS_CHAT` in
-`env/telegram.env` for alerts ([NICK.md](NICK.md) step 1), then recreate relay and watch.
+that file on purpose to start the day's limits from zero. Set `CLASHY_ALERT_TELEGRAM_TOKEN` (an alert-only bot) and
+`CLASHY_TG_OPS_CHAT` in `env/alerts.env` for alerts ([NICK.md](NICK.md) step 1), then recreate relay and watch. ClashyBot's
+public token (`CLASHY_TELEGRAM_TOKEN`) goes only in `env/telegram.env`, which only the `bot` service loads.
 
 Because the watchdog runs on the same VPS, also register one **external** uptime check (any free pinger) on the relay's
 `/health` and the social server's `/health`: a dead VPS or Docker daemon can't alert about itself.
@@ -256,7 +269,7 @@ might echo it.
 | What | Where | If it's lost |
 |---|---|---|
 | Sponsor, crank and test-USDC faucet keys | VPS `/opt/hk/clashy/keys/` (`sponsor.json`, `crank.json`, `faucet.json`) | New keys must be funded; a new **crank** key goes through `set_crank`, which waits out the **2-day admin timelock** (`init_guard`), so stock prices stop for 2+ days |
-| Server secrets | VPS `/opt/hk/clashy/env/*.env` (one per service, section 1) | A new `CLASHY_SOCIAL_SECRET` signs everyone out; the Privy secret can be re-issued in Privy's dashboard |
+| Server secrets | VPS `/opt/hk/clashy/env/*.env` (one per service, section 1), and the pre-split copy `backups/env.devnet.pre-split-dec10` (root, 600; not mounted, not in any image) until Nick archives and deletes it | A new `CLASHY_SOCIAL_SECRET` signs everyone out; the Privy secret can be re-issued in Privy's dashboard |
 | Social data (profiles, follows, chat archive, the interest inbox, 18+ attestations) | Docker volume `clashy_social-data` (`social.db`, SQLite in WAL mode) | Gone for good |
 | Hedge log, price history, ClashyBot state | volumes `clashy_phoenix-data`, `clashy_price-history`, `clashy_bot-data` | The hedger's record and the history charts restart empty |
 | Program upgrade authority and admin (devnet) | Mac, `chain/.keys/devnet-deployer.json` | The devnet program can never be upgraded or reconfigured again |
@@ -267,8 +280,10 @@ might echo it.
 [age](https://github.com/FiloSottile/age) (`brew install age`) or `gpg --symmetric`:
 
 ```bash
-# streams the VPS keys and env file straight into an encrypted archive; nothing is written in clear on the Mac
-ssh <vps> 'tar -C /opt/hk/clashy -cz keys env' | age -p > clashy-vps-keys-$(date +%F).tar.gz.age
+# streams the VPS keys and env files straight into an encrypted archive; nothing is written in clear on the Mac.
+# backups/env.devnet.pre-split-dec10 is the old all-secrets env file from before the Dec 10 per-service split
+# (judge 3 round 6, N6-L5): it goes into the same archive; Nick deletes it from the VPS once the archive is checked
+ssh <vps> 'tar -C /opt/hk/clashy -cz keys env backups/env.devnet.pre-split-dec10' | age -p > clashy-vps-keys-$(date +%F).tar.gz.age
 # the Mac-side keys and the Android keystore (the properties file names the keystore's path)
 tar -cz -C chain .keys | age -p > clashy-mac-keys-$(date +%F).tar.gz.age
 P="${CLASHY_SIGNING_PROPERTIES:-/Volumes/Extreme SSD/Projects/clockin/.keys/clashy-signing.properties}"

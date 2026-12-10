@@ -9,15 +9,17 @@ These need your accounts or your keys, so no agent did them. Details are in the
 [deploy runbook](DEPLOY-RUNBOOK.md).
 
 1. **Turn the VPS alerts on.** The `watch` service on the VPS checks 9 things every minute but only logs: there is no
-   Telegram token. Exact steps:
-   1. In Telegram, message @BotFather, send `/newbot`, pick a name and a username ending in `bot`; it answers with the
-      bot token.
+   Telegram token. The alerts use their **own alert-only bot**, not ClashyBot: the relay faces the internet, so it never
+   holds the public bot's token (judge 3 round 6, N6-L2). Exact steps:
+   1. In Telegram, message @BotFather, send `/newbot`, pick a name (e.g. "Clashy Ops Alerts") and a username ending in
+      `bot`; it answers with the bot token. Use a new bot even if ClashyBot already exists.
    2. Add the bot to your ops group (or open a chat with it) and send any message there. Then open
       `https://api.telegram.org/bot<token>/getUpdates` in a browser: the chat id is `"chat":{"id":…}` (a group's id
       starts with `-`).
-   3. On the VPS: `ssh -i ~/.ssh/hackathon_vps root@201.18.198.162`, then `nano /opt/hk/clashy/env/telegram.env` (empty
-      today) and add two lines, `CLASHY_TELEGRAM_TOKEN=<token>` and `CLASHY_TG_OPS_CHAT=<chat id>` (the file stays mode
-      600; since Dec 10 each service has its own env file and only relay, watch, watchdog and bot load this one).
+   3. On the VPS: `ssh -i ~/.ssh/hackathon_vps root@201.18.198.162`, then `nano /opt/hk/clashy/env/alerts.env` (empty
+      today) and add two lines, `CLASHY_ALERT_TELEGRAM_TOKEN=<alert bot token>` and `CLASHY_TG_OPS_CHAT=<chat id>` (the
+      file stays mode 600; only relay, watch and watchdog load it). ClashyBot's own token, when it goes live, goes in
+      `env/telegram.env` as `CLASHY_TELEGRAM_TOKEN`, which only the `bot` service loads.
    4. `cd /opt/hk/clashy && docker compose -f deploy/compose.vps.yml up -d --no-build --no-deps watch relay`
       (since Dec 10 the VPS runs the repo's compose file, which no longer blanks the chat in the `watch` service).
    5. `docker logs clashy-watch-1 | head -3` should say "alerts to Telegram". To get one real alert as evidence, stop
@@ -33,9 +35,10 @@ These need your accounts or your keys, so no agent did them. Details are in the
    **Advanced → HTTP status** so 503 counts as down (the default already does). Until then the outside checks are the
    Live checks workflow (`scripts/hosted-health.mjs` and the devnet live check) on every push and on demand. Its 6-hour
    schedule had not fired on either mirror by Dec 10 10:45 UTC (slots 00:17 and 06:17 passed); on Dec 10 the cron moved
-   to `41 */6 * * *` and the workflow was disabled and re-enabled on both mirrors to re-register it. As of 12:08 UTC
-   `actions/runs?event=schedule` was still 0 on both mirrors (every Live checks run so far is `push` or
-   `workflow_dispatch`, all green since `77f43dd`); 12:41 is the first slot after the change and nobody waited for it. GitHub emails a
+   to `41 */6 * * *` and the workflow was disabled and re-enabled on both mirrors to re-register it. The 12:41 UTC slot, the first after the change, **did not fire either**:
+   `actions/runs?event=schedule` was still 0 on both mirrors at 12:57 UTC (every Live checks run so far is `push` or
+   `workflow_dispatch`). Live checks now also warns (an annotation and a job-summary line) when the first hosted probe
+   fails even though the recheck passes, and when the docs' VPS/play commits lag what is live. GitHub emails a
    failed scheduled run to the account that last changed its cron line.
    **If it still hasn't fired by the next day** (`gh api 'repos/KristenAB/clashy/actions/runs?event=schedule' --jq
    .total_count` is 0), drive it from outside instead: at github.com → Settings → Developer settings → Fine-grained
@@ -44,7 +47,10 @@ These need your accounts or your keys, so no agent did them. Details are in the
    headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, body `{"ref":"main"}`. A run then
    shows event `workflow_dispatch` in the Actions tab.
 3. **Back up the keys and the data** (runbook section 9): an encrypted offline copy of the VPS keys and
-   env files (`/opt/hk/clashy/keys` and `/opt/hk/clashy/env`), the Mac's `chain/.keys/` and the Android release keystore (the file
+   env files (`/opt/hk/clashy/keys` and `/opt/hk/clashy/env`, plus `/opt/hk/clashy/backups/env.devnet.pre-split-dec10`,
+   the old all-secrets env file from before the Dec 10 per-service split; put it in the same encrypted archive, then
+   delete it from the VPS yourself once the archive is checked: no agent deletes anything on the VPS), the Mac's
+   `chain/.keys/` and the Android release keystore (the file
    `/Volumes/Extreme SSD/Projects/clockin/.keys/clashy-signing.properties` and the keystore its `storeFile` names; it
    stays where it is, only the encrypted copy goes offline), plus the nightly volume snapshot cron. Losing
    the crank key stops stock prices for 2+ days (the admin timelock); losing the keystore means the APK can never be
