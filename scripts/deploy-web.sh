@@ -13,7 +13,7 @@ COMMIT="$(git rev-parse HEAD)"
 [ -f "env/$NET.env" ] || { echo "no app/env/$NET.env" >&2; exit 1; }
 [ "$NET" != mainnet ] || [ "${CLASHY_MAINNET_GO:-}" = yes ] || { echo "refusing mainnet without CLASHY_MAINNET_GO=yes" >&2; exit 1; }
 OUT="$(mktemp -d)/clashy-web"
-(set -a; . "env/$NET.env"; set +a; npx expo export -p web --output-dir "$OUT")
+(set -a; . "env/$NET.env"; set +a; EXPO_PUBLIC_CLASHY_COMMIT="$COMMIT" npx expo export -p web --output-dir "$OUT")
 # The geofence's location check (GET /api/geo, app/api/geo.ts) as one self-contained Vercel function. It signs answers
 # with CLASHY_GEO_SECRET from the Vercel project's env; without it the answer says "Setup required" and money stays off.
 ESBUILD=../chain/node_modules/.bin/esbuild

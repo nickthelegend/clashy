@@ -52,7 +52,8 @@
       "expo-video",
       "expo-secure-store",
       "./plugins/with-mwa-queries",
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      "./plugins/with-build-stamp"
     ],
     "experiments": {
       "typedRoutes": true,

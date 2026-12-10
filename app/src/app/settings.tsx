@@ -28,6 +28,8 @@ const CARD = '#111116';
 const HAIR = '#1F1F27';
 // app.json is the fallback when the native manifest has no version (some web builds)
 const VERSION: string = Constants.expoConfig?.version ?? (require('../../app.json') as { expo: { version: string } }).expo.version;
+/** The commit this build was made from (scripts/build-android.sh and deploy-web.sh refuse a dirty tree and set it). */
+const COMMIT = process.env.EXPO_PUBLIC_CLASHY_COMMIT?.slice(0, 7);
 
 const fmtWhen = (ts: number) => new Date(ts * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -211,7 +213,7 @@ export default function Settings() {
       </Group>
 
       <View style={{ alignItems: 'center', marginTop: 30, gap: 4 }}>
-        <Txt v="label" color={C.dim} style={{ ...FONT.semi, fontSize: 13 }}>Clashy {VERSION}</Txt>
+        <Txt v="label" color={C.dim} style={{ ...FONT.semi, fontSize: 13 }}>Clashy {VERSION}{COMMIT ? ` · ${COMMIT}` : ''}</Txt>
         <Txt v="small" color={C.dim} style={{ fontSize: 11.5 }}>{IS_LOCAL_NET ? 'Test network' : 'Solana · USDC'}</Txt>
       </View>
       </TourScroll>
