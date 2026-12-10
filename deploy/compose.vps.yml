@@ -135,6 +135,9 @@ services:
     networks: [default, coolify]
     restart: unless-stopped
     mem_limit: 256m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8792/status').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
     labels:
       - traefik.enable=true
       - traefik.docker.network=coolify
