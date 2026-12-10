@@ -237,3 +237,21 @@ pub const DEFAULT_BAND_CAP_BPS: u64 = 300;
 pub const WAR_BELL_PRICE_SECS: i64 = 10;
 /// R4-8: a Royale round stops taking calls this long before its bell, so a call never sees the price that scores it.
 pub const ROYALE_CALL_CUTOFF_SECS: i64 = 2;
+
+// ------------------------------------------------------------------ round 5 (Dec 10 contracts judge)
+/// R5-1: a war trade enters at a base price published after its execution: at least ENTRY_DELAY_SECS and at most this
+/// long after it, marked by the crank (mark_war_entries). A position with no entry by the war's end is closed flat.
+pub const WAR_ENTRY_PRICE_SECS: i64 = 10;
+/// R5-1: war trades stop this long before the bell (a quarter of the war, for wars under four minutes), so an entry is
+/// never published inside the mark window and every trade has time to run.
+pub const WAR_LAST_CALL_SECS: i64 = 60;
+/// R5-1: once a war trade has its ticket majority it must be executed within this long, or it lapses: a side can't hold
+/// an approved long and an approved short as an option and pick one later.
+pub const WAR_EXECUTE_SECS: i64 = 120;
+/// R5-1 / R5-3: at most this many war positions per side, so the crank's bell mark always fits a few transactions.
+pub const WAR_MAX_POSITIONS: u16 = 10;
+/// R5-1: a side's war positions together may carry at most this much exposure (notional x leverage) per unit of its
+/// war capital: one full-size trade at the top leverage, never a stack of them.
+pub const WAR_MAX_EXPOSURE_X: u64 = MAX_CLAN_LEV as u64;
+/// R5-3: the most positions one mark_war_entries / mark_war_bell call takes (each is a position and its coin's feed).
+pub const WAR_MARK_BATCH: usize = 8;

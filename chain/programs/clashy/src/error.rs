@@ -243,4 +243,21 @@ pub enum ClashyError {
     WarTradeOnly,
     #[msg("A war position is closed only at the war's end, by the crank, at a price published right after it")]
     WarBell,
+    // ---- Dec 10 round-5 fixes (appended)
+    #[msg("War trades stop before the war's last minute (a quarter of a short war), so every entry is priced before the bell")]
+    WarLastCall,
+    #[msg("A squad may hold at most 10 war positions")]
+    WarPositionCap,
+    #[msg("That would take the side's war positions past one full-size trade at the top leverage")]
+    WarExposureCap,
+    #[msg("A side can't hold a long and a short on the same coin in one war")]
+    WarOppositeSide,
+    #[msg("Pass every open war position of the squad (and nothing else) after the ticket and the pool")]
+    WarPositionsList,
+    #[msg("With two or more members enlisted on a side, a war trade needs yes votes from at least two of them")]
+    NeedTwoVoters,
+    #[msg("This war position has no entry price to wait for, or its entry window has passed")]
+    NoEntryPending,
+    #[msg("Only an old-layout record can be migrated")]
+    NotMigratable,
 }

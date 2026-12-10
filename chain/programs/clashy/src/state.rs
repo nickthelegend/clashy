@@ -206,6 +206,9 @@ pub struct Proposal {
     pub deadline: i64,
     pub status: u8,
     pub bump: u8,
+    /// Round 5 (R3-9): paid the proposal's rent; gets it back when it is closed (close_proposal). Records made before
+    /// round 5 are 32 bytes shorter until migrate_record adds this field.
+    pub rent_payer: Pubkey,
 }
 
 #[account]
@@ -216,6 +219,8 @@ pub struct Vote {
     pub yes: bool,
     pub weight: u64,
     pub bump: u8,
+    /// Round 5 (R3-9): paid the vote's rent; gets it back when it is closed (close_vote).
+    pub rent_payer: Pubkey,
 }
 
 #[account]
@@ -234,7 +239,15 @@ pub struct ClanPosition {
     pub pnl: i64,
     pub open: bool,
     pub bump: u8,
+    /// Round 5 (R3-9): paid the position's rent; gets it back when it is closed (close_clan_position).
+    pub rent_payer: Pubkey,
 }
+
+/// Round 5 (R3-9): the account sizes of the three squad records before `rent_payer` was appended. migrate_record grows a
+/// record of this size to the current one.
+pub const OLD_PROPOSAL_LEN: usize = 8 + Proposal::INIT_SPACE - 32;
+pub const OLD_VOTE_LEN: usize = 8 + Vote::INIT_SPACE - 32;
+pub const OLD_POSITION_LEN: usize = 8 + ClanPosition::INIT_SPACE - 32;
 
 pub mod war_status {
     pub const DECLARED: u8 = 0;
@@ -705,3 +718,7 @@ pub struct FeedBand {
     pub cap_bps: u16,
     pub bump: u8,
 }
+
+/// Round 5 (R3-9): where `Proposal.status` sits (discriminator, clan, id, proposer, coin, side, lev, size_bps, yes, no,
+/// deadline), the same in the old and the current layout.
+pub const PROPOSAL_STATUS_OFFSET: usize = 8 + 32 + 8 + 32 + 1 + 1 + 2 + 2 + 8 + 8 + 8;

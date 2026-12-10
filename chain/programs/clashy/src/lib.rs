@@ -61,7 +61,7 @@ solana_security_txt::security_txt! {
     policy: "https://github.com/KristenAB/clashy/blob/main/SECURITY.md",
     preferred_languages: "en",
     source_code: "https://github.com/KristenAB/clashy",
-    source_release: "v2.3.0-devnet",
+    source_release: "v2.4.0-devnet",
     auditors: "None (internal review, see docs/AUDIT.md)",
     expiry: "2027-12-31"
 }
@@ -73,6 +73,25 @@ solana_security_txt::security_txt! {
 pub const VRF_IDENTITY: Pubkey = Pubkey::new_from_array(ephemeral_rollups_sdk::vrf::consts::scoped_vrf_identity_const(&crate::ID).0);
 /// This program's identity PDA for VRF requests, computed at compile time (no find_program_address per request).
 pub const PROGRAM_IDENTITY: Pubkey = ephemeral_rollups_sdk::vrf::consts::program_identity_pubkey(&crate::ID);
+
+/// Round 5 (R5-1): a war trade was executed; the crank prices its entry from a base price published after `opened_at`.
+#[event]
+pub struct WarTradeOpened {
+    pub war: Pubkey,
+    pub clan: Pubkey,
+    pub position: Pubkey,
+    pub opened_at: i64,
+}
+
+/// Round 5 (R5-1/R5-3): the crank priced a war position: its entry (`bell` false) or its mark at the bell (`bell` true).
+#[event]
+pub struct WarMarked {
+    pub war: Pubkey,
+    pub position: Pubkey,
+    pub bell: bool,
+    pub price: u64,
+    pub published: i64,
+}
 
 #[event]
 pub struct DuelFinished {
@@ -821,6 +840,69 @@ fn war_quorum(yes: u64, side_enlisted: u64) -> bool {
 /// suits them: a later price never scores the war (R3-2's rule for duels and trades, applied to wars).
 fn war_bell_ok(end_ts: i64, published: i64, now: i64) -> bool {
     now >= end_ts && now <= end_ts + VOID_GRACE_SECS && published >= end_ts && published <= end_ts + WAR_BELL_PRICE_SECS
+}
+
+/// Round 5 (R5-1): when a war stops taking trades: WAR_LAST_CALL_SECS before its end (a quarter of the war for wars under
+/// four minutes). An entry is published at most WAR_ENTRY_PRICE_SECS after execution, so it always lands before the bell
+/// and never inside the mark window, and every war trade runs for a while at prices nobody chose.
+fn war_trades_close(w: &War) -> i64 {
+    w.end_ts - WAR_LAST_CALL_SECS.min(w.duration / 4)
+}
+
+/// Round 5 (R5-1): a war trade enters at a base price published at least ENTRY_DELAY_SECS and at most
+/// WAR_ENTRY_PRICE_SECS after its execution (never one the executor saw), read before the war's end. Round 4 entered at
+/// the base price current at execution, up to 15 s old, so a bot could compare it with the live market and open only the
+/// side the next push would favour (the judge's PoC-S1).
+fn war_entry_ok(opened_at: i64, published: i64, end_ts: i64, now: i64) -> bool {
+    now < end_ts && published >= opened_at + ENTRY_DELAY_SECS && published <= opened_at + WAR_ENTRY_PRICE_SECS && published < end_ts
+}
+
+/// Round 5 (R5-1/R5-3): the side's open war positions, passed after the executor's ticket and the war's pool. They must
+/// be exactly the squad's `open` positions (distinct, open, of this squad: the squad holds no others in a war, since it
+/// starts the war flat). A new trade adding `exposure` (notional x leverage) must keep the side under
+/// WAR_MAX_POSITIONS, under WAR_MAX_EXPOSURE_X times its war capital in total, and on one direction per coin: a side
+/// can't hedge a long with a short, or stack trades past one full-size trade at the top leverage.
+fn war_book_ok(listed: &[AccountInfo], clan: &Pubkey, open: u16, coin: u8, dir: u8, exposure: u128, capital: u64) -> Result<()> {
+    require!(open < WAR_MAX_POSITIONS, ClashyError::WarPositionCap);
+    require!(listed.len() == open as usize, ClashyError::WarPositionsList);
+    let mut total = exposure;
+    for (i, info) in listed.iter().enumerate() {
+        require!(listed[..i].iter().all(|o| o.key != info.key), ClashyError::WarPositionsList);
+        require_keys_eq!(*info.owner, crate::ID, ClashyError::WarPositionsList);
+        let p = ClanPosition::try_deserialize(&mut &info.try_borrow_data()?[..]).map_err(|_| error!(ClashyError::WarPositionsList))?;
+        require!(p.clan == *clan && p.open, ClashyError::WarPositionsList);
+        require!(p.coin != coin || p.side == dir, ClashyError::WarOppositeSide);
+        total += p.notional as u128 * p.lev as u128;
+    }
+    require!(total <= capital as u128 * WAR_MAX_EXPOSURE_X as u128, ClashyError::WarExposureCap);
+    Ok(())
+}
+
+/// Round 5 (R5-2): with two or more members enlisted on a side, a war trade needs yes votes from at least two of them, as
+/// well as yes from over half of the side's tickets: one wallet holding a side's majority can't trade it (or throw it)
+/// alone. `votes` are two of the proposal's Vote records (only ticket holders of the side can cast one on a war trade).
+fn two_yes_voters(votes: &[AccountInfo], proposal: &Pubkey) -> Result<()> {
+    require!(votes.len() >= 2, ClashyError::NeedTwoVoters);
+    let mut voters = [Pubkey::default(); 2];
+    for (i, info) in votes[..2].iter().enumerate() {
+        require_keys_eq!(*info.owner, crate::ID, ClashyError::NeedTwoVoters);
+        let v = Vote::try_deserialize(&mut &info.try_borrow_data()?[..]).map_err(|_| error!(ClashyError::NeedTwoVoters))?;
+        require!(v.proposal == *proposal && v.yes, ClashyError::NeedTwoVoters);
+        voters[i] = v.voter;
+    }
+    require!(voters[0] != voters[1], ClashyError::NeedTwoVoters);
+    Ok(())
+}
+
+/// Round 5 (R5-4): the squad's war, if it is live. A captain's declaration now sets `clan.war` (so the captaincy is
+/// frozen from the declaration on), but until the war is accepted the squad trades and governs its chest as usual.
+fn live_war<'a>(clan_war: &Pubkey, war: Option<&'a War>, key: Option<Pubkey>) -> Result<Option<&'a War>> {
+    if *clan_war == Pubkey::default() {
+        return Ok(None);
+    }
+    let w = war.ok_or(ClashyError::WarLocked)?;
+    require_keys_eq!(key.unwrap_or_default(), *clan_war, ClashyError::WarLocked);
+    Ok(if w.status == war_status::LIVE { Some(w) } else { None })
 }
 
 /// Round 4 (R4-5): a live war can be voided only once its marking window is over with a position still open (the crank
@@ -2612,11 +2694,12 @@ pub mod clashy {
         require!((MIN_VOTE_SECS..=MAX_VOTE_SECS).contains(&vote_secs), ClashyError::BadVoteWindow);
         let now = Clock::get()?.unix_timestamp;
         let (clan_key, clan_war, wallet) = (ctx.accounts.clan.key(), ctx.accounts.clan.war, ctx.accounts.wallet.key());
-        let status = if clan_war != Pubkey::default() {
-            let w: War = read_listed(ctx.remaining_accounts, 0, &clan_war, ClashyError::WarLocked)?;
-            war_seat(&w, &clan_war, ctx.remaining_accounts, 1, &clan_key, &wallet, now)?;
-            // its vote (and so its execution) ends before the war does
-            require!(now + vote_secs <= w.end_ts, ClashyError::BadVoteWindow);
+        // round 5 (R5-4): a declared war sets clan.war too; until it is accepted the squad's proposals are chest votes
+        let war: Option<War> = if clan_war != Pubkey::default() { Some(read_listed(ctx.remaining_accounts, 0, &clan_war, ClashyError::WarLocked)?) } else { None };
+        let status = if let Some(w) = war.as_ref().filter(|w| w.status == war_status::LIVE) {
+            war_seat(w, &clan_war, ctx.remaining_accounts, 1, &clan_key, &wallet, now)?;
+            // its vote (and so its execution) ends before war trades stop (round 5, R5-1: the war's last call)
+            require!(now + vote_secs <= war_trades_close(w), ClashyError::WarLastCall);
             proposal_status::WAR_OPEN
         } else {
             // audit (medium): a member with nothing in the chest can't keep it locked with an endless proposal
@@ -2645,6 +2728,7 @@ pub mod clashy {
         p.deadline = now + vote_secs;
         p.status = status;
         p.bump = ctx.bumps.proposal;
+        p.rent_payer = ctx.accounts.payer.key();
         ctx.accounts.clan.open_votes += 1;
         Ok(())
     }
@@ -2660,10 +2744,17 @@ pub mod clashy {
         let (clan_key, clan_war, wallet, payer) = (ctx.accounts.clan.key(), ctx.accounts.clan.war, ctx.accounts.wallet.key(), ctx.accounts.payer.key());
         let (status, deadline) = (ctx.accounts.proposal.status, ctx.accounts.proposal.deadline);
         let war_vote = status == proposal_status::WAR_OPEN;
+        // round 5 (R5-1): a war vote also passes the war's pool, so the vote that gives the trade its ticket majority
+        // starts its execution clock (WAR_EXECUTE_SECS)
+        let mut side_enlisted = 0;
         let weight = if war_vote {
             require!(clan_war != Pubkey::default(), ClashyError::WarLocked);
             let w: War = read_listed(ctx.remaining_accounts, 0, &clan_war, ClashyError::WarLocked)?;
-            war_seat(&w, &clan_war, ctx.remaining_accounts, 1, &clan_key, &wallet, now)?.1
+            let (side, weight) = war_seat(&w, &clan_war, ctx.remaining_accounts, 1, &clan_key, &wallet, now)?;
+            let pool_key = Pubkey::find_program_address(&[WAR_POOL_SEED, clan_war.as_ref()], &crate::ID).0;
+            let pool: WarPool = read_listed(ctx.remaining_accounts, 2, &pool_key, ClashyError::NoQuorum)?;
+            side_enlisted = pool.enlisted[side];
+            weight
         } else {
             require!(status == proposal_status::OPEN, ClashyError::WrongStatus);
             ctx.accounts.member.shares
@@ -2684,7 +2775,13 @@ pub mod clashy {
         let p = &mut ctx.accounts.proposal;
         require!(now <= p.deadline, ClashyError::VotingClosed);
         if yes {
+            let had = war_quorum(p.yes, side_enlisted);
             p.yes += weight;
+            // round 5 (R5-1): a war trade that has just reached its majority must be executed promptly or it lapses, so
+            // a side can't keep an approved long and an approved short and fire whichever suits it later
+            if war_vote && !had && war_quorum(p.yes, side_enlisted) {
+                p.deadline = p.deadline.min(now + WAR_EXECUTE_SECS);
+            }
         } else {
             p.no += weight;
         }
@@ -2694,6 +2791,7 @@ pub mod clashy {
         v.yes = yes;
         v.weight = weight;
         v.bump = ctx.bumps.vote;
+        v.rent_payer = payer;
         Ok(())
     }
 
@@ -2704,33 +2802,49 @@ pub mod clashy {
     /// by any member enlisted on the squad's side (not the captain as such), before its deadline, and only once yes votes
     /// hold over half of all the tickets on that side. Pass your ticket and the war's pool ([WAR_POOL_SEED, war]) after
     /// the listed accounts.
+    /// Round 5 (R5-1/R5-2/R5-3): then pass every open position of the squad (it has `positions_open` of them, all opened
+    /// in this war) and, when two or more members are enlisted on the side, two of the proposal's yes votes from two
+    /// different members. A war trade opens with no entry price: the crank sets it from a base price published after
+    /// this execution (mark_war_entries), so nobody enters at a price they have already seen. No war trade in the war's
+    /// last call (`war_trades_close`), at most WAR_MAX_POSITIONS a side, one direction per coin, and at most one
+    /// full-size trade at the top leverage in total.
     pub fn execute_proposal(ctx: Context<ExecuteProposal>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
-        let (clan_key, clan_war, captain, chest, shares) = (ctx.accounts.clan.key(), ctx.accounts.clan.war, ctx.accounts.clan.captain, ctx.accounts.clan.chest, ctx.accounts.clan.shares);
+        let (clan_key, clan_war, captain, chest, shares, open) =
+            (ctx.accounts.clan.key(), ctx.accounts.clan.war, ctx.accounts.clan.captain, ctx.accounts.clan.chest, ctx.accounts.clan.shares, ctx.accounts.clan.positions_open);
         let signer = ctx.accounts.captain.key();
+        let war_ref = ctx.accounts.war.as_ref();
+        let live = live_war(&clan_war, war_ref.map(|a| &**a), war_ref.map(|a| a.key()))?;
         let p = &ctx.accounts.proposal;
-        let base = if clan_war != Pubkey::default() {
-            let w = ctx.accounts.war.as_ref().ok_or(ClashyError::WarLocked)?;
-            require_keys_eq!(w.key(), clan_war, ClashyError::WarLocked);
+        let (base, war_trade) = if let Some(w) = live {
             // a proposal voted by chest shares never opens a position in a war
             require!(p.status == proposal_status::WAR_OPEN, ClashyError::WarTradeOnly);
             require!(now <= p.deadline, ClashyError::VotingClosed);
             let (side, _) = war_seat(w, &clan_war, ctx.remaining_accounts, 0, &clan_key, &signer, now)?;
+            require!(now < war_trades_close(w), ClashyError::WarLastCall);
             let pool_key = Pubkey::find_program_address(&[WAR_POOL_SEED, clan_war.as_ref()], &crate::ID).0;
             let pool: WarPool = read_listed(ctx.remaining_accounts, 1, &pool_key, ClashyError::NoQuorum)?;
             require!(war_quorum(p.yes, pool.enlisted[side]), ClashyError::NoQuorum);
             // round 3 (R3-1): war trades are sized on the squad's capital at the start of the war, so deposits or
             // withdrawals during it can't change the war's leverage
-            if side == 0 { w.chest_a } else { w.chest_b }
+            let capital = if side == 0 { w.chest_a } else { w.chest_b };
+            let notional = (capital as u128 * p.size_bps as u128 / BPS as u128) as u64;
+            let listed = ctx.remaining_accounts.get(2..2 + open as usize).ok_or(ClashyError::WarPositionsList)?;
+            war_book_ok(listed, &clan_key, open, p.coin, p.side, notional as u128 * p.lev as u128, capital)?;
+            if pool.tickets[side] >= 2 {
+                two_yes_voters(&ctx.remaining_accounts[2 + open as usize..], &p.key())?;
+            }
+            (capital, true)
         } else {
             require_keys_eq!(signer, captain, ClashyError::NotCaptain);
             require!(p.status == proposal_status::OPEN, ClashyError::WrongStatus);
             require!(p.yes > p.no, ClashyError::NotPassed);
             // votes are in shares: early execution needs yes from over half of all shares
             require!(now > p.deadline || (p.yes as u128) * 2 > shares as u128, ClashyError::VotingOpen);
-            chest
+            (chest, false)
         };
-        let price = solana_price(&ctx.accounts.config, p.coin, &ctx.accounts.price.to_account_info(), now)?;
+        // a war trade's entry comes later, from a price published after now (round 5, R5-1); a chest trade enters now
+        let price = if war_trade { 0 } else { solana_price(&ctx.accounts.config, p.coin, &ctx.accounts.price.to_account_info(), now)? };
         let notional = (base as u128 * p.size_bps as u128 / BPS as u128) as u64;
         require!(notional > 0, ClashyError::ChestTooLow);
         let pos = &mut ctx.accounts.position;
@@ -2744,9 +2858,13 @@ pub mod clashy {
         pos.opened_at = now;
         pos.open = true;
         pos.bump = ctx.bumps.position;
+        pos.rent_payer = ctx.accounts.payer.key();
         ctx.accounts.proposal.status = proposal_status::EXECUTED;
         ctx.accounts.clan.positions_open += 1;
         ctx.accounts.clan.open_votes = ctx.accounts.clan.open_votes.saturating_sub(1);
+        if war_trade {
+            emit!(WarTradeOpened { war: clan_war, clan: clan_key, position: ctx.accounts.position.key(), opened_at: now });
+        }
         Ok(())
     }
 
@@ -2781,6 +2899,7 @@ pub mod clashy {
 
     /// The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new
     /// captain's tenure starts now (round 2, N-1): no war for them until it has run. Round 4 (R4-1): never during a war.
+    /// Round 5 (R5-4): nor while the squad's own declaration is pending (clan.war is set from declare_war on).
     pub fn transfer_captain(ctx: Context<SetCaptain>) -> Result<()> {
         require_keys_eq!(ctx.accounts.signer.key(), ctx.accounts.clan.captain, ClashyError::NotCaptain);
         require!(ctx.accounts.clan.war == Pubkey::default(), ClashyError::CaptaincyFrozen);
@@ -2795,6 +2914,8 @@ pub mod clashy {
     /// so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw.
     /// Round 4 (R4-1): never while the squad is in a war (the judge's PoC-E bought the captaincy mid-war). A captain has
     /// no say over war trades anyway; the freeze keeps the squad's leadership what its members saw when they enlisted.
+    /// Round 5 (R5-4): frozen from the declaration, not only from the acceptance: the judge's PoC-G bought the emptied
+    /// chest (members' shares had gone into tickets) for 1 USDC during the notice, took the captaincy and cancelled the war.
     pub fn claim_captain(ctx: Context<SetCaptain>) -> Result<()> {
         require_keys_eq!(ctx.accounts.signer.key(), ctx.accounts.new_captain.wallet, ClashyError::NotSquadMember);
         require!(ctx.accounts.clan.war == Pubkey::default(), ClashyError::CaptaincyFrozen);
@@ -2816,7 +2937,9 @@ pub mod clashy {
         let pos = &ctx.accounts.position;
         require!(pos.open, ClashyError::WrongStatus);
         let clan_war = ctx.accounts.clan.war;
-        let price = if clan_war != Pubkey::default() {
+        // round 5 (R5-4): a squad with a declared (not yet accepted) war closes its chest positions as usual
+        let declared = clan_war != Pubkey::default() && ctx.accounts.war.as_ref().is_some_and(|w| w.key() == clan_war && w.status == war_status::DECLARED);
+        let price = if clan_war != Pubkey::default() && !declared {
             let w = ctx.accounts.war.as_ref().ok_or(ClashyError::WarBell)?;
             require_keys_eq!(w.key(), clan_war, ClashyError::WarBell);
             require!(w.status == war_status::LIVE && now >= w.end_ts, ClashyError::WarBell);
@@ -2830,7 +2953,8 @@ pub mod clashy {
             require_keys_eq!(ctx.accounts.closer.key(), ctx.accounts.clan.captain, ClashyError::NotCaptain);
             solana_price(&ctx.accounts.config, pos.coin, &ctx.accounts.price.to_account_info(), now)?
         };
-        let pnl = math::position_pnl(pos.notional, pos.entry_price, price, pos.side, pos.lev);
+        // round 5 (R5-1): a war trade whose entry was never priced closes flat
+        let pnl = if pos.entry_price == 0 { 0 } else { math::position_pnl(pos.notional, pos.entry_price, price, pos.side, pos.lev) };
         let pos = &mut ctx.accounts.position;
         pos.exit_price = price;
         pos.closed_at = now;
@@ -2839,6 +2963,145 @@ pub mod clashy {
         let c = &mut ctx.accounts.clan;
         c.score_pnl = c.score_pnl.checked_add(pnl).ok_or(ClashyError::Overflow)?;
         c.positions_open -= 1;
+        Ok(())
+    }
+
+    /// Round 5 (R5-1): the crank prices the entry of war trades still waiting for one, from each coin's base feed: a price
+    /// published at least ENTRY_DELAY_SECS and at most WAR_ENTRY_PRICE_SECS after the trade's execution, before the war's
+    /// end (`war_entry_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed] after the listed accounts.
+    /// A position already priced or closed is skipped, so a retry is harmless. One the crank never prices closes flat at
+    /// the bell.
+    pub fn mark_war_entries(ctx: Context<MarkWarEntries>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let w = &ctx.accounts.war;
+        require!(w.status == war_status::LIVE && now < w.end_ts, ClashyError::NoEntryPending);
+        let pairs = ctx.remaining_accounts;
+        require!(!pairs.is_empty() && pairs.len() % 2 == 0 && pairs.len() / 2 <= WAR_MARK_BATCH, ClashyError::WarPositionsList);
+        for pair in pairs.chunks(2) {
+            let (info, feed) = (&pair[0], &pair[1]);
+            require_keys_eq!(*info.owner, crate::ID, ClashyError::WarPositionsList);
+            let mut p = ClanPosition::try_deserialize(&mut &info.try_borrow_data()?[..]).map_err(|_| error!(ClashyError::WarPositionsList))?;
+            require!((p.clan == w.clan_a || p.clan == w.clan_b) && p.opened_at >= w.start_ts, ClashyError::WarPositionsList);
+            if !p.open || p.entry_price != 0 {
+                continue;
+            }
+            coin_feed(&ctx.accounts.config, p.coin)?;
+            let expected = Pubkey::find_program_address(&[BASE_FEED_SEED, &[p.coin]], &crate::ID).0;
+            let (price, published) = price::read_price_at(feed, &expected, now, WAR_ENTRY_PRICE_SECS)?;
+            require!(war_entry_ok(p.opened_at, published, w.end_ts, now), ClashyError::NoEntryPending);
+            p.entry_price = price;
+            p.try_serialize(&mut &mut info.try_borrow_mut_data()?[..])?;
+            emit!(WarMarked { war: w.key(), position: info.key(), bell: false, price, published });
+        }
+        Ok(())
+    }
+
+    /// Round 5 (R5-3): the crank marks a slice of a war's open positions at the bell (close_position for many at once): each
+    /// at a base price published within WAR_BELL_PRICE_SECS after the end, within VOID_GRACE_SECS of it (`war_bell_ok`).
+    /// Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed]; a position already marked is skipped, so the crank
+    /// sends slices until none is open and a retry is harmless. Round 4's crank put every position in one transaction,
+    /// which stopped fitting at about 19 positions, and the side that was behind could then let the war void (PoC-T).
+    /// A position whose entry was never priced closes flat.
+    pub fn mark_war_bell(ctx: Context<MarkWarBell>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let w = &ctx.accounts.war;
+        require!(w.status == war_status::LIVE && now >= w.end_ts, ClashyError::WarBell);
+        let (war_key, end) = (w.key(), w.end_ts);
+        let pairs = ctx.remaining_accounts;
+        require!(!pairs.is_empty() && pairs.len() % 2 == 0 && pairs.len() / 2 <= WAR_MARK_BATCH, ClashyError::WarPositionsList);
+        for pair in pairs.chunks(2) {
+            let (info, feed) = (&pair[0], &pair[1]);
+            require_keys_eq!(*info.owner, crate::ID, ClashyError::WarPositionsList);
+            let mut p = ClanPosition::try_deserialize(&mut &info.try_borrow_data()?[..]).map_err(|_| error!(ClashyError::WarPositionsList))?;
+            let clan = if p.clan == ctx.accounts.clan_a.key() {
+                &mut ctx.accounts.clan_a
+            } else if p.clan == ctx.accounts.clan_b.key() {
+                &mut ctx.accounts.clan_b
+            } else {
+                return err!(ClashyError::WarPositionsList);
+            };
+            require!(clan.war == war_key && p.opened_at >= ctx.accounts.war.start_ts, ClashyError::WarPositionsList);
+            if !p.open {
+                continue;
+            }
+            coin_feed(&ctx.accounts.config, p.coin)?;
+            let expected = Pubkey::find_program_address(&[BASE_FEED_SEED, &[p.coin]], &crate::ID).0;
+            let (price, published) = price::read_price_at(feed, &expected, now, VOID_GRACE_SECS)?;
+            require!(war_bell_ok(end, published, now), ClashyError::WarBell);
+            let pnl = if p.entry_price == 0 { 0 } else { math::position_pnl(p.notional, p.entry_price, price, p.side, p.lev) };
+            p.exit_price = price;
+            p.closed_at = now;
+            p.pnl = pnl;
+            p.open = false;
+            p.try_serialize(&mut &mut info.try_borrow_mut_data()?[..])?;
+            clan.score_pnl = clan.score_pnl.checked_add(pnl).ok_or(ClashyError::Overflow)?;
+            clan.positions_open -= 1;
+            emit!(WarMarked { war: war_key, position: info.key(), bell: true, price, published });
+        }
+        Ok(())
+    }
+
+    /// Round 5 (R3-9): the admin grows a squad record made before round 5 (a Proposal, Vote or ClanPosition without
+    /// `rent_payer`) to the current layout, naming who paid its rent (the relay's sponsor paid for every record on devnet).
+    /// The admin pays the extra rent. Records left unmigrated keep working nowhere (the program can't read them) and stay
+    /// on chain; docs/AUDIT.md lists how many there were.
+    pub fn migrate_record(ctx: Context<MigrateRecord>) -> Result<()> {
+        let info = ctx.accounts.record.to_account_info();
+        let len = info.data_len();
+        let disc: [u8; 8] = info.try_borrow_data()?.get(..8).ok_or(ClashyError::NotMigratable)?.try_into().unwrap();
+        let old = if disc == Proposal::DISCRIMINATOR[..] {
+            OLD_PROPOSAL_LEN
+        } else if disc == Vote::DISCRIMINATOR[..] {
+            OLD_VOTE_LEN
+        } else if disc == ClanPosition::DISCRIMINATOR[..] {
+            OLD_POSITION_LEN
+        } else {
+            return err!(ClashyError::NotMigratable);
+        };
+        require!(len == old, ClashyError::NotMigratable);
+        let new_len = old + 32;
+        let need = Rent::get()?.minimum_balance(new_len).saturating_sub(info.lamports());
+        if need > 0 {
+            anchor_lang::system_program::transfer(
+                CpiContext::new(ctx.accounts.system_program.to_account_info(), anchor_lang::system_program::Transfer { from: ctx.accounts.authority.to_account_info(), to: info.clone() }),
+                need,
+            )?;
+        }
+        info.resize(new_len)?;
+        info.try_borrow_mut_data()?[old..new_len].copy_from_slice(ctx.accounts.rent_payer.key().as_ref());
+        Ok(())
+    }
+
+    /// Round 5 (R3-9): anyone closes a proposal that is over (executed or rejected) TRADE_KEEP_SECS after its deadline;
+    /// its rent goes back to whoever paid it. Its number is never reused (proposal ids only grow).
+    pub fn close_proposal(ctx: Context<CloseProposal>) -> Result<()> {
+        let p = &ctx.accounts.proposal;
+        require!(p.status == proposal_status::EXECUTED || p.status == proposal_status::REJECTED, ClashyError::WrongStatus);
+        require!(Clock::get()?.unix_timestamp > p.deadline + TRADE_KEEP_SECS, ClashyError::NotExpired);
+        Ok(())
+    }
+
+    /// Round 5 (R3-9): anyone closes a vote once its proposal is over (executed or rejected) or closed; the rent goes back
+    /// to whoever paid it. Never while the proposal is open, so nobody can vote twice.
+    pub fn close_vote(ctx: Context<CloseVote>) -> Result<()> {
+        let info = ctx.accounts.proposal.to_account_info();
+        if !info.data_is_empty() {
+            require_keys_eq!(*info.owner, crate::ID, ClashyError::WrongStatus);
+            let data = info.try_borrow_data()?;
+            require!(data.len() >= OLD_PROPOSAL_LEN && data[..8] == Proposal::DISCRIMINATOR[..], ClashyError::WrongStatus);
+            // the status byte sits at the same offset in both layouts (rent_payer was appended after it)
+            let status = data[PROPOSAL_STATUS_OFFSET];
+            require!(status == proposal_status::EXECUTED || status == proposal_status::REJECTED, ClashyError::VotingOpen);
+        }
+        Ok(())
+    }
+
+    /// Round 5 (R3-9): anyone closes a squad position closed (or marked at a war's bell) TRADE_KEEP_SECS ago; its rent goes
+    /// back to whoever paid it. Its address can't be opened again (its proposal is executed for good).
+    pub fn close_clan_position(ctx: Context<CloseClanPosition>) -> Result<()> {
+        let p = &ctx.accounts.position;
+        require!(!p.open, ClashyError::PositionsOpen);
+        require!(Clock::get()?.unix_timestamp > p.closed_at + TRADE_KEEP_SECS, ClashyError::NotExpired);
         Ok(())
     }
 
@@ -2881,6 +3144,10 @@ pub mod clashy {
         pool.vault_bump = ctx.bumps.vault;
         pool.bump = ctx.bumps.pool;
         pool.rent_payer = ctx.accounts.payer.key();
+        // round 5 (R5-4): from the declaration on, squad A's captaincy is frozen (claim_captain and transfer_captain refuse
+        // while clan.war is set), so nobody can buy the emptied chest during the notice, take the captaincy and cancel
+        // the war. cancel_war, an expired accept-by time, settle_war and void_war clear it.
+        ctx.accounts.clan_a.war = war_key;
         Ok(())
     }
 
@@ -3015,7 +3282,8 @@ pub mod clashy {
         let since_a = captain_since(&ctx.accounts.term_a, a)?;
         require!(since_a <= w.start_ts, ClashyError::CaptainChanged);
         require!(now >= since_a + tenure && now >= captain_since(&ctx.accounts.term_b, b)? + tenure, ClashyError::CaptainTenure);
-        require!(a.war == Pubkey::default() && b.war == Pubkey::default(), ClashyError::WarLocked);
+        // round 5 (R5-4): A's declaration set a.war to this war (a war declared before round 5 left it unset)
+        require!((a.war == Pubkey::default() || a.war == war_key) && b.war == Pubkey::default(), ClashyError::WarLocked);
         // only trades opened during the war count, so both clans start flat
         require!(b.positions_open == 0 && a.positions_open == 0, ClashyError::PositionsOpen);
         let enlisted = ctx.accounts.pool.enlisted;
@@ -4751,6 +5019,77 @@ pub struct ClosePosition<'info> {
     pub war: Option<Account<'info, War>>,
 }
 
+/// Round 5 (R5-1): the crank prices war trades' entries.
+#[derive(Accounts)]
+pub struct MarkWarEntries<'info> {
+    #[account(address = config.crank @ ClashyError::NotCrank)]
+    pub crank: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(seeds = [WAR_SEED, war.clan_a.as_ref(), war.clan_b.as_ref(), &war.nonce.to_le_bytes()], bump = war.bump)]
+    pub war: Box<Account<'info, War>>,
+}
+
+/// Round 5 (R5-3): the crank marks a slice of a war's positions at the bell.
+#[derive(Accounts)]
+pub struct MarkWarBell<'info> {
+    #[account(address = config.crank @ ClashyError::NotCrank)]
+    pub crank: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(seeds = [WAR_SEED, war.clan_a.as_ref(), war.clan_b.as_ref(), &war.nonce.to_le_bytes()], bump = war.bump)]
+    pub war: Box<Account<'info, War>>,
+    #[account(mut, address = war.clan_a)]
+    pub clan_a: Box<Account<'info, Clan>>,
+    #[account(mut, address = war.clan_b)]
+    pub clan_b: Box<Account<'info, Clan>>,
+}
+
+/// Round 5 (R3-9): the admin grows a pre-round-5 squad record to the current layout.
+#[derive(Accounts)]
+pub struct MigrateRecord<'info> {
+    #[account(mut)]
+    pub authority: Signer<'info>,
+    #[account(seeds = [CONFIG_SEED], bump = config.bump, has_one = authority @ ClashyError::Unauthorized)]
+    pub config: Box<Account<'info, Config>>,
+    /// CHECK: a Clashy Proposal, Vote or ClanPosition of the old size (checked in the handler).
+    #[account(mut, owner = crate::ID @ ClashyError::NotMigratable)]
+    pub record: UncheckedAccount<'info>,
+    /// CHECK: who paid the record's rent; written into it and paid back when it is closed.
+    pub rent_payer: UncheckedAccount<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct CloseProposal<'info> {
+    #[account(mut, close = rent_payer)]
+    pub proposal: Box<Account<'info, Proposal>>,
+    /// CHECK: gets the proposal's rent back; must be who paid it.
+    #[account(mut, address = proposal.rent_payer @ ClashyError::PayoutMismatch)]
+    pub rent_payer: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct CloseVote<'info> {
+    #[account(mut, close = rent_payer)]
+    pub vote: Box<Account<'info, Vote>>,
+    /// CHECK: the vote's proposal (it may be closed already); its status is read in the handler.
+    #[account(address = vote.proposal)]
+    pub proposal: UncheckedAccount<'info>,
+    /// CHECK: gets the vote's rent back; must be who paid it.
+    #[account(mut, address = vote.rent_payer @ ClashyError::PayoutMismatch)]
+    pub rent_payer: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct CloseClanPosition<'info> {
+    #[account(mut, close = rent_payer)]
+    pub position: Box<Account<'info, ClanPosition>>,
+    /// CHECK: gets the position's rent back; must be who paid it.
+    #[account(mut, address = position.rent_payer @ ClashyError::PayoutMismatch)]
+    pub rent_payer: UncheckedAccount<'info>,
+}
+
 #[derive(Accounts)]
 #[instruction(nonce: u64)]
 pub struct DeclareWar<'info> {
@@ -5921,6 +6260,101 @@ mod audit_dec9_tests {
         assert_eq!(seat(ticket_of(&me), pid, ticket(me, 0, 20_000_000), a, me, &w, 5_000), None, "the war is over");
         w.status = war_status::DECLARED;
         assert_eq!(seat(ticket_of(&me), pid, ticket(me, 0, 20_000_000), a, me, &w, 2_000), None, "not live yet");
+    }
+
+    /// Round 5 (R5-1): war trades stop a minute before the bell (a quarter of a short war); an entry is published at
+    /// least a second and at most WAR_ENTRY_PRICE_SECS after execution, before the end, so never a price the executor saw
+    /// and never one inside the mark window.
+    #[test]
+    fn war_entries_come_after_execution_and_before_the_bell() {
+        let mut w = war_at(1_000, 20);
+        for (dur, cutoff) in [(60, 15), (90, 22), (240, 60), (300, 60), (86_400, 60)] {
+            w.duration = dur;
+            w.end_ts = 10_000;
+            assert_eq!(war_trades_close(&w), 10_000 - cutoff, "a {dur} s war");
+            // the last execution's entry window still ends before the bell
+            assert!(war_trades_close(&w) - 1 + WAR_ENTRY_PRICE_SECS < w.end_ts);
+        }
+        let (opened, end) = (5_000, 10_000);
+        assert!(!war_entry_ok(opened, opened, end, opened + 1), "the price current at execution (PoC-S1's stale entry)");
+        assert!(!war_entry_ok(opened, opened - 8, end, opened + 1), "an older one");
+        assert!(war_entry_ok(opened, opened + ENTRY_DELAY_SECS, end, opened + 2));
+        assert!(war_entry_ok(opened, opened + WAR_ENTRY_PRICE_SECS, end, opened + WAR_ENTRY_PRICE_SECS + 1));
+        assert!(!war_entry_ok(opened, opened + WAR_ENTRY_PRICE_SECS + 1, end, opened + 20), "nor a later one the crank waited for");
+        assert!(!war_entry_ok(9_995, 10_000, end, 10_001), "never at or after the bell");
+        assert!(!war_entry_ok(9_990, 9_995, end, 10_000), "nor marked after the end");
+    }
+
+    fn position(clan: Pubkey, coin: u8, side: u8, lev: u16, notional: u64, open: bool) -> Vec<u8> {
+        bytes(&ClanPosition {
+            clan, proposal: 0, coin, side, lev, notional, entry_price: 0, exit_price: 0, opened_at: 0, closed_at: 0, pnl: 0, open, bump: 0, rent_payer: Pubkey::new_unique(),
+        })
+    }
+
+    /// Round 5 (R5-1/R5-3): a side's war book: every open position listed exactly once, at most WAR_MAX_POSITIONS, one
+    /// direction per coin, and at most one full-size trade at the top leverage in total (PoC-S1's long and short both
+    /// pre-approved, PoC-T's 20 positions).
+    #[test]
+    fn a_side_holds_one_direction_and_one_full_trade_at_most() {
+        let (clan, other, pid) = (Pubkey::new_unique(), Pubkey::new_unique(), crate::ID);
+        let capital = 60_000_000u64;
+        let check = |rows: Vec<(Pubkey, Pubkey, Vec<u8>)>, open: u16, coin: u8, dir: u8, notional: u64, lev: u16| {
+            let mut lamports: Vec<u64> = vec![1; rows.len()];
+            let mut datas: Vec<Vec<u8>> = rows.iter().map(|r| r.2.clone()).collect();
+            let infos: Vec<AccountInfo> = rows.iter().zip(lamports.iter_mut()).zip(datas.iter_mut()).map(|((r, l), d)| info(&r.0, &r.1, l, d)).collect();
+            war_book_ok(&infos, &clan, open, coin, dir, notional as u128 * lev as u128, capital).map_err(|e| e.to_string())
+        };
+        let (k1, k2) = (Pubkey::new_unique(), Pubkey::new_unique());
+        let long_half = position(clan, 0, side::LONG, 20, capital / 2, true);
+        assert!(check(vec![], 0, 0, side::LONG, capital, 20).is_ok(), "one full-size 20x trade");
+        assert!(check(vec![(k1, pid, long_half.clone())], 1, 0, side::LONG, capital / 2, 20).is_ok(), "20x on half twice: 20x in all");
+        assert!(check(vec![(k1, pid, long_half.clone())], 1, 0, side::LONG, capital / 2, 21).unwrap_err().contains("WarExposureCap"), "past it");
+        assert!(check(vec![(k1, pid, long_half.clone())], 1, 0, side::SHORT, capital / 100, 1).unwrap_err().contains("WarOppositeSide"), "a short beside the long");
+        assert!(check(vec![(k1, pid, long_half.clone())], 1, 1, side::SHORT, capital / 100, 1).is_ok(), "another coin may go the other way");
+        // the list must be the squad's open positions, each once
+        assert!(check(vec![], 1, 0, side::LONG, 1, 1).unwrap_err().contains("WarPositionsList"), "a position left out");
+        assert!(check(vec![(k1, pid, long_half.clone()), (k1, pid, long_half.clone())], 2, 0, side::LONG, 1, 1).unwrap_err().contains("WarPositionsList"), "one listed twice");
+        assert!(check(vec![(k1, pid, position(other, 0, side::LONG, 1, 1, true))], 1, 0, side::LONG, 1, 1).unwrap_err().contains("WarPositionsList"), "another squad's");
+        assert!(check(vec![(k1, pid, position(clan, 0, side::LONG, 1, 1, false))], 1, 0, side::LONG, 1, 1).unwrap_err().contains("WarPositionsList"), "a closed one");
+        assert!(check(vec![(k2, anchor_lang::system_program::ID, long_half)], 1, 0, side::LONG, 1, 1).unwrap_err().contains("WarPositionsList"), "not a program account");
+        // PoC-T: the eleventh position is refused, so the bell never has more than 20 to mark
+        assert!(check(vec![], WAR_MAX_POSITIONS, 0, side::LONG, 1, 1).unwrap_err().contains("WarPositionCap"));
+        const { assert!(WAR_MAX_POSITIONS as usize * 2 <= WAR_MARK_BATCH * 3) };
+    }
+
+    /// Round 5 (R5-2): two yes votes of the proposal from two different members.
+    #[test]
+    fn a_side_with_two_members_needs_two_yes_voters() {
+        let (prop, pid) = (Pubkey::new_unique(), crate::ID);
+        let vote = |voter: Pubkey, proposal: Pubkey, yes: bool| bytes(&Vote { proposal, voter, yes, weight: 1, bump: 0, rent_payer: Pubkey::new_unique() });
+        let check = |rows: Vec<(Pubkey, Vec<u8>)>| {
+            let keys: Vec<Pubkey> = rows.iter().map(|_| Pubkey::new_unique()).collect();
+            let mut lamports: Vec<u64> = vec![1; rows.len()];
+            let mut datas: Vec<Vec<u8>> = rows.iter().map(|r| r.1.clone()).collect();
+            let infos: Vec<AccountInfo> = rows.iter().zip(keys.iter()).zip(lamports.iter_mut()).zip(datas.iter_mut()).map(|(((r, k), l), d)| info(k, &r.0, l, d)).collect();
+            two_yes_voters(&infos, &prop).is_ok()
+        };
+        let (a, b) = (Pubkey::new_unique(), Pubkey::new_unique());
+        assert!(check(vec![(pid, vote(a, prop, true)), (pid, vote(b, prop, true))]));
+        assert!(!check(vec![(pid, vote(a, prop, true))]), "one voter (PoC-M's sock alone)");
+        assert!(!check(vec![(pid, vote(a, prop, true)), (pid, vote(a, prop, true))]), "the same voter twice");
+        assert!(!check(vec![(pid, vote(a, prop, true)), (pid, vote(b, prop, false))]), "a no");
+        assert!(!check(vec![(pid, vote(a, prop, true)), (pid, vote(b, Pubkey::new_unique(), true))]), "a vote on another proposal");
+        assert!(!check(vec![(pid, vote(a, prop, true)), (anchor_lang::system_program::ID, vote(b, prop, true))]), "not a program account");
+    }
+
+    /// Round 5 (R3-9): the old record sizes and the proposal's status offset, against the serialized layouts.
+    #[test]
+    fn record_layouts_for_migration() {
+        let p = Proposal { clan: Pubkey::new_unique(), id: 7, proposer: Pubkey::new_unique(), coin: 1, side: 2, lev: 3, size_bps: 4, yes: 5, no: 6, deadline: 8, status: 0xAB, bump: 9, rent_payer: Pubkey::new_unique() };
+        let b = bytes(&p);
+        assert_eq!(b.len(), 8 + Proposal::INIT_SPACE);
+        assert_eq!(b[PROPOSAL_STATUS_OFFSET], 0xAB);
+        assert_eq!(OLD_PROPOSAL_LEN, 8 + 104, "round 4's Proposal");
+        assert_eq!(&b[OLD_PROPOSAL_LEN..], p.rent_payer.as_ref(), "rent_payer is appended");
+        assert_eq!(OLD_VOTE_LEN, 8 + 74);
+        assert_eq!(OLD_POSITION_LEN, 8 + 94);
+        assert_eq!(position(Pubkey::new_unique(), 0, 1, 1, 1, true).len(), OLD_POSITION_LEN + 32);
     }
 
     /// Round 4 (R4-8): a Royale round takes calls until ROYALE_CALL_CUTOFF_SECS before its bell (and while a cranked
