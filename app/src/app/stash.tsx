@@ -288,7 +288,7 @@ export default function StashScreen() {
         {[0, 1, 5].map((n) => <Choice key={n} title={n === 0 ? 'Off' : `Next $${n}`} line={n === 0 ? 'Exact amount' : `$3.40 → $${(n - 3.4 % n).toFixed(2)} saved`} on={(prof?.roundupStep ?? 0) === n} busy={busy === 'limits'} onPress={setControls({ roundup: n })} />)}
       </Sheet>
       <Sheet open={panel === 'wins'} onClose={() => setPanel(null)} title="Save from wins">
-        {[0, 1000, 2500, 5000].map((b) => <Choice key={b} title={b === 0 ? 'Off' : `${b / 100}% of wins`} line={b === 0 ? 'All to wallet' : `$9.70 win → $${(9.7 * b / 10_000).toFixed(2)} saved`} on={(prof?.saveBps ?? 0) === b} busy={busy === 'limits'} onPress={setControls({ saveBps: b })} />)}
+        {[0, 1000, 2500, 5000].map((b) => <Choice key={b} title={b === 0 ? 'Off' : `${b / 100}% of wins`} line={b === 0 ? 'All to wallet' : `$10 win → $${(10 * b / 10_000).toFixed(2)} saved`} on={(prof?.saveBps ?? 0) === b} busy={busy === 'limits'} onPress={setControls({ saveBps: b })} />)}
       </Sheet>
       <Sheet open={panel === 'limit'} onClose={() => setPanel(null)} title="Daily stake limit">
         {prof?.pendingAt ? <Txt v="small" style={{ marginBottom: 12 }}>{`${fmtUsd(prof.pendingLimit)} from ${new Date(prof.pendingAt * 1000).toLocaleString()}`}</Txt> : null}
