@@ -131,8 +131,13 @@ jobs:
         run: |
           mkdir -p .keys
           solana-keygen new --no-bip39-passphrase --silent --outfile .keys/local-authority.json
+      # MagicBlock's validator refuses to start unless it can raise its open-file limit to 1,000,000 ("unable to set open
+      # file descriptor limit"); the runner's hard limit is 65,536, so lift it for this shell, whose children keep it.
       - name: Start the local stack with this commit's SBPF v3 program (upgrade authority = the local admin key)
-        run: CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=target/deploy-v3/clashy.so bash scripts/localnet.sh
+        run: |
+          sudo prlimit --pid $$ --nofile=1048576:1048576
+          ulimit -n 1048576
+          CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=target/deploy-v3/clashy.so bash scripts/localnet.sh
       # audit first: on a fresh ledger it also replays a stranger front-running `initialize`
       - run: npx tsx --test --test-concurrency=1 tests/audit.test.ts
       - run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
