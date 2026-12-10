@@ -63,9 +63,11 @@ export function loadKeypair(path: string) {
 
 const fromFile = (path: string) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(path, 'utf8'))));
 /** Which keys a process may load off the local stack (audits C1, M1): `admin` (setup, deploy, tests: all of them),
- *  `relay` (the sponsor only), `crank` (the crank only). Touching a key the role doesn't hold throws. */
+ *  `relay` (the sponsor only), `crank` (the crank only), `reader` (none: read-only services such as the simulate-mode
+ *  hedger, whose Anchor provider gets a throwaway key it never signs with). Touching a key the role doesn't hold throws. */
 const ROLE = process.env.CLASHY_ROLE ?? 'admin';
-const holds = (k: 'admin' | 'crank' | 'sponsor') => IS_LOCAL || ROLE === 'admin' || (ROLE === 'relay' && k === 'sponsor') || (ROLE === 'crank' && k === 'crank');
+if (!['admin', 'relay', 'crank', 'reader'].includes(ROLE)) throw new Error(`Setup required: CLASHY_ROLE must be admin, relay, crank or reader, not ${ROLE}`);
+const holds = (k: 'admin' | 'crank' | 'sponsor') => (IS_LOCAL && ROLE !== 'reader') || ROLE === 'admin' || (ROLE === 'relay' && k === 'sponsor') || (ROLE === 'crank' && k === 'crank');
 const noKey = (what: string) => new Proxy({}, { get() { throw new Error(`this process (${ROLE}) holds no ${what} key`); } }) as Keypair;
 /** A local test key, made on first use (local stack only), so a fresh clone or CI runner needs no key files. */
 function localKey(path: string) {
@@ -119,7 +121,7 @@ export const IS_TEE = /tee\./.test(ER_URL);
 /** A rollup connection authenticated as `kp`: on the TEE it sees exactly what that key's permissions allow. */
 export const rollupAs = async (kp: Keypair) => new Connection(await rollupUrl(ER_URL, kp), 'confirmed');
 export const er = new Connection(await rollupUrl(ER_URL), 'confirmed');
-const wallet = new anchor.Wallet(holds('admin') ? authority : ROLE === 'crank' ? crank : sponsor);
+const wallet = new anchor.Wallet(holds('admin') ? authority : ROLE === 'crank' ? crank : ROLE === 'reader' ? Keypair.generate() : sponsor);
 export const baseProgram = new Program<Clashy>(idl as Clashy, new anchor.AnchorProvider(base, wallet, { commitment: 'confirmed' }));
 export const erProgram = new Program<Clashy>(idl as Clashy, new anchor.AnchorProvider(er, wallet, { commitment: 'confirmed' }));
 export const programId = baseProgram.programId;
