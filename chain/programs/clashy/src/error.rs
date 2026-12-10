@@ -215,4 +215,21 @@ pub enum ClashyError {
     SameControl,
     #[msg("Only the crank's scheduled tick (signed by the rollup validator) can score a trade")]
     NotScheduler,
+    // ---- Dec 10 round-3 fixes (appended)
+    #[msg("Enlisting (or taking a ticket back) is open only while the war is declared")]
+    EnlistClosed,
+    #[msg("You're enlisted on the other side of this war")]
+    WrongSide,
+    #[msg("That would put more on this side than the war's stake")]
+    EnlistOverStake,
+    #[msg("Both sides need at least 1 USDC enlisted before the war can start")]
+    NotEnoughEnlisted,
+    #[msg("This ticket can't be claimed yet")]
+    ClaimNotReady,
+    #[msg("That position's price is still fresh: close it and settle the war instead")]
+    PriceFresh,
+    #[msg("A feed band must be between the default band and the program's maximum")]
+    BadBand,
+    #[msg("Only the crank (the backup scorer) can do this")]
+    NotCrank,
 }

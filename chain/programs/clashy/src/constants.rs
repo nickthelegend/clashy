@@ -211,3 +211,24 @@ pub const MIN_VOL_BPS: u32 = 5;
 pub const MAX_COVER_BPS: u64 = 1_000;
 /// Settled and cancelled trades, wars and Royales stay readable this long, then anyone can close them (rent to the payer).
 pub const TRADE_KEEP_SECS: i64 = 86_400;
+
+// ------------------------------------------------------------------ round 3 (Dec 10 contracts judge)
+/// R3-1: a war's pool and each member's ticket. Wars stake only what members enlist.
+pub const WAR_POOL_SEED: &[u8] = b"wpool";
+pub const WAR_TICKET_SEED: &[u8] = b"wticket";
+/// R3-4: a live war whose open position's base feed hasn't been updated for this long can be voided by anyone (every
+/// ticket refunded), so a paused or dead crank never freezes a war.
+pub const WAR_STALE_SECS: i64 = 30 * 60;
+/// R3-2 / R3-5: a game is scored at its bell only with a price published within this many seconds after the bell, read by
+/// the scheduled tick within BELL_WINDOW_SECS. Whoever triggers the tick can't wait for a better later price.
+pub const BELL_PRICE_SECS: i64 = 2;
+/// R3-6: a cranked game's entry is the first price a scheduled tick reads that was published at least this long after
+/// the start request, so whoever starts it can't pick the entry price they just saw.
+pub const ENTRY_DELAY_SECS: i64 = 1;
+/// R3-6: no entry price within this long after the start request: the game is voided (full refund).
+pub const ENTRY_WINDOW_SECS: i64 = 5;
+/// R3-4: per-coin crank bands ([BAND_SEED, coin]). The default is the floor of every band: about 50x a large-cap stock's
+/// typical one-second move, a quarter of the old 1%/s.
+pub const BAND_SEED: &[u8] = b"band";
+pub const DEFAULT_BAND_BPS_PER_SEC: u64 = 25;
+pub const DEFAULT_BAND_CAP_BPS: u64 = 300;

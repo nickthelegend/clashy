@@ -49,6 +49,11 @@ fn check_fresh(ts: i64, now: i64, max_age: i64) -> Result<()> {
 
 /// Returns the price scaled to `PRICE_SCALE`, checking identity, owner, layout and freshness.
 pub fn read_price(account: &AccountInfo, expected: &Pubkey, now: i64, max_age: i64) -> Result<u64> {
+    read_price_at(account, expected, now, max_age).map(|(p, _)| p)
+}
+
+/// `read_price` plus the price's own publish time (round 3: bell scores need a price published after the bell).
+pub fn read_price_at(account: &AccountInfo, expected: &Pubkey, now: i64, max_age: i64) -> Result<(u64, i64)> {
     require_keys_eq!(account.key(), *expected, ClashyError::FeedMismatch);
     let data = account.try_borrow_data()?;
     require!(data.len() > 8, ClashyError::FeedInvalid);
@@ -64,7 +69,7 @@ pub fn read_price(account: &AccountInfo, expected: &Pubkey, now: i64, max_age: i
     };
     require!(price > 0, ClashyError::PriceZero);
     check_fresh(ts, now, max_age)?;
-    Ok(price)
+    Ok((price, ts))
 }
 
 /// The raw price mantissa of a MagicBlock oracle feed or a Clashy feed, checked for identity, owner, layout and
@@ -102,12 +107,16 @@ pub fn read_raw_at(account: &AccountInfo, expected: &Pubkey, now: i64, max_age: 
 /// the source clock, which can't run ahead of the chain clock. Over any stretch of chain time the feed can move at
 /// most the band times (that stretch + MAX_PUSH_AHEAD_SECS + the gap before it), whoever holds the crank key.
 /// A first push (price 0) is free; the admin bootstraps feeds before any game can read them.
-pub fn check_push(last_price: u64, last_ts: i64, price: u64, source_ts: i64, now: i64) -> Result<()> {
+///
+/// Round 3 (R3-4): the band is per coin, `(bps per second, cap)`: the default (DEFAULT_BAND_BPS_PER_SEC, a quarter of the
+/// old 1%/s) unless the admin set a looser one for that coin (`feed_band`), never above MAX_PUSH_MOVE_BPS_PER_SEC.
+pub fn check_push(last_price: u64, last_ts: i64, price: u64, source_ts: i64, now: i64, band: (u64, u64)) -> Result<()> {
     require!(price > 0, ClashyError::PriceZero);
     require!(source_ts > last_ts && source_ts <= now + MAX_PUSH_AHEAD_SECS && now - source_ts <= MAX_PUSH_AGE, ClashyError::StaleSource);
     if last_price > 0 {
         let secs = (source_ts - last_ts) as u64; // >= 1: strictly after the last source time
-        let allowed = (MAX_PUSH_MOVE_BPS_PER_SEC.saturating_mul(secs)).min(MAX_PUSH_MOVE_BPS) as u128;
+        let (per_sec, cap) = (band.0.min(MAX_PUSH_MOVE_BPS_PER_SEC), band.1.min(MAX_PUSH_MOVE_BPS));
+        let allowed = (per_sec.saturating_mul(secs)).min(cap) as u128;
         let moved = (price as i128 - last_price as i128).unsigned_abs();
         require!(moved * 10_000 <= allowed * last_price as u128, ClashyError::PriceJump);
     }
@@ -135,6 +144,29 @@ fn scale(value: u128, exponent: i32) -> Result<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const WIDE: (u64, u64) = (MAX_PUSH_MOVE_BPS_PER_SEC, MAX_PUSH_MOVE_BPS);
+    const STOCK: (u64, u64) = (DEFAULT_BAND_BPS_PER_SEC, DEFAULT_BAND_CAP_BPS);
+
+    fn check_push(last_price: u64, last_ts: i64, price: u64, source_ts: i64, now: i64) -> Result<()> {
+        super::check_push(last_price, last_ts, price, source_ts, now, WIDE)
+    }
+
+    /// Round 3 (R3-4): the default band is a quarter of the old 1%/s with a 3% cap, and no configured band can exceed the
+    /// program's maximum.
+    #[test]
+    fn default_band_is_tight_and_bands_are_capped() {
+        let now = 1_000_000;
+        assert!(super::check_push(100_000_000, now - 1, 100_250_000, now, now, STOCK).is_ok(), "25 bps in a second");
+        assert!(super::check_push(100_000_000, now - 1, 100_260_000, now, now, STOCK).is_err(), "26 bps in a second");
+        assert!(super::check_push(100_000_000, now - 1, 101_000_000, now, now, STOCK).is_err(), "the old 1%/s is refused");
+        assert!(super::check_push(100_000_000, now - 4, 101_000_000, now, now, STOCK).is_ok(), "1% over 4 s");
+        assert!(super::check_push(100_000_000, now - 3_600, 103_000_000, now, now, STOCK).is_ok());
+        assert!(super::check_push(100_000_000, now - 3_600, 103_000_100, now, now, STOCK).is_err(), "capped at 3%");
+        // a band above the maximum is clamped to it
+        assert!(super::check_push(100_000_000, now - 1, 101_000_100, now, now, (u64::MAX, u64::MAX)).is_err());
+        assert!(super::check_push(100_000_000, now - 3_600, 110_000_100, now, now, (u64::MAX, u64::MAX)).is_err());
+    }
 
     #[test]
     fn crank_pushes_are_bounded() {
