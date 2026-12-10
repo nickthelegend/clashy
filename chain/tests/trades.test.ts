@@ -301,12 +301,31 @@ describe('game trades', () => {
     const tick = () => programFor(p, true).methods.tickTrade().accountsPartial({ trade, price, magicFeeVault: feeVault });
     // the judge's PoC: wait for the rollup clock to reach the bell, then tick it ourselves (before round 2 this scored it)
     while ((await erNow()) < bell) await sleep(15);
-    const tries: string[] = [];
-    const refused = (e: unknown) => tries.push(/NotScheduler|0x17d8/.test(String(e)) ? 'NotScheduler' : String(e).split('\n')[0]);
-    await sendEr(tick(), p, p).then(() => tries.push('ok'), refused);
+    // Round 6 (N6-M2): the evidence is the program's own refusal. On fc3e844's CI run the rollup once rejected the first
+    // send at the bell before the program ran ("Simulation failed", no program log, no custom error), which proves
+    // nothing either way, so only that kind of rejection is sent again (fresh blockhash, at most 5 sends). An `ok` or
+    // any refusal from the program itself is final.
+    const notReached: string[] = [];
+    const playerTick = async (build: () => ReturnType<typeof tick>): Promise<string> => {
+      for (let i = 0; i < 5; i++) {
+        try {
+          await sendEr(build(), p, p);
+          return 'ok';
+        } catch (e) {
+          const s = String(e);
+          if (/NotScheduler|0x17d8/.test(s)) return 'NotScheduler';
+          if (/Program \w+ invoke|custom program error|Error processing Instruction/.test(s)) return s.split('\n')[0];
+          notReached.push(/Message: ([^\n]*)/.exec(s)?.[1] ?? s.split('\n')[0]);
+          await sleep(200);
+        }
+      }
+      return `never reached the program (${notReached.join('; ')})`;
+    };
+    const tries = [await playerTick(tick)];
     // the same behind another instruction (a scheduled tick is the one right after MagicBlock's own crank instruction)
-    await sendEr(tick().preInstructions([ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 })]), p, p).then(() => tries.push('ok'), refused);
+    tries.push(await playerTick(() => tick().preInstructions([ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 })])));
     assert.deepEqual(tries, ['NotScheduler', 'NotScheduler'], 'both refused on chain');
+    if (notReached.length) console.log(`  attack N-3: ${notReached.length} send(s) the rollup rejected before the program ran, sent again: ${notReached.join('; ')}`);
     const { t } = await runToSettle(p, trade, price);
     assert.equal(t.voided, false);
     assert.ok(t.endTs.toNumber() >= bell && t.endTs.toNumber() <= bell + BELL_WINDOW, `scored by the scheduled tick (end ${t.endTs}, bell ${bell})`);

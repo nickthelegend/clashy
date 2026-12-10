@@ -161,7 +161,11 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
     const rake = Math.floor((pot * rakeBps) / 10_000);
     if (settled.winner === 1) { assert.equal(na - ca, pot - rake); assert.equal(nb, cb); assert.equal(nt - ct, rake); }
     else if (settled.winner === 2) { assert.equal(nb - cb, pot - rake); assert.equal(na, ca); assert.equal(nt - ct, rake); }
-    else { assert.equal(na - ca, STAKE); assert.equal(nb - cb, STAKE); assert.equal(nt, ct); }
+    // round 6 (N5-L6): a played tie (winner 3, the price ended where it entered) pays the rake like a win (audit M-4) and
+    // splits the rest; only a void (winner 0) refunds in full. The old branch expected a refund for both, which failed
+    // whenever the price didn't move over the duel (4,850,500 paid vs 5,000,000 expected on 83a9bd5).
+    else if (settled.winner === 3) { assert.equal(na - ca, Math.floor((pot - rake) / 2)); assert.equal(nb - cb, pot - rake - Math.floor((pot - rake) / 2)); assert.equal(nt - ct, rake, 'a tie pays the rake'); }
+    else { assert.equal(na - ca, STAKE); assert.equal(nb - cb, STAKE); assert.equal(nt, ct, 'a void refunds in full'); }
     const [pa, pb] = await Promise.all([baseProgram.account.player.fetch(P.player(a.publicKey)), baseProgram.account.player.fetch(P.player(b.publicKey))]);
     assert.equal(pa.rating + pb.rating, 2000, 'Elo moved in the same Magic Action, zero-sum');
     const afterCancel = await assertCrankCancelled(duel);

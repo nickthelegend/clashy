@@ -165,6 +165,23 @@ export function closePositionAs(closer: Keypair, clan: PublicKey, war: PublicKey
 }
 export const markAtBell = (clan: PublicKey, war: PublicKey, id: number, coin: number) => closePositionAs(crank, clan, war, id, coin);
 
+/** Round 6 (N6-M2): what the crank does at the bell for one position: pushes base prices until `coin`'s base feed
+ *  carries one published at or after the war's end (a push can be skipped: the two price sources disagreed, the feed
+ *  already had that second, or the source clock was a second behind the chain), then marks it. One push followed by
+ *  one mark failed `WarBell` in CI (nickthelegend 943d2ae) when that push hadn't landed a price after the end. */
+export async function markAtBellWhenPriced(clan: PublicKey, war: PublicKey, id: number, coin: number) {
+  const end = (await baseProgram.account.war.fetch(war)).endTs.toNumber();
+  let published = 0;
+  for (let i = 0; i < 8 && published < end; i++) {
+    if (i) await sleep(1_100);
+    await pushBasePrices().catch(() => undefined);
+    published = (await baseProgram.account.priceFeed.fetch(P.baseFeed(coin))).updatedAt.toNumber();
+  }
+  if (published < end) throw new Error(`no base price for coin ${coin} published after the war's end (${end}) in 8 pushes; last ${published}`);
+  await markAtBell(clan, war, id, coin).rpc();
+  return published;
+}
+
 export async function voidWar(war: PublicKey, clan: PublicKey, id: number, prog: Program<Clashy> = sponsorProgram) {
   const w = await baseProgram.account.war.fetch(war);
   const pos = await baseProgram.account.clanPosition.fetch(P.position(clan, id));

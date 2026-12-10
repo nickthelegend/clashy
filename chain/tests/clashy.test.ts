@@ -9,7 +9,7 @@ import {
   usdcOf, usdcPlayer, waitHome, crank as crankKey, erProgram,
 } from './common.ts';
 import { squadRules, untilChain } from './squad-rules.ts';
-import { acceptWar, claimAll, closePositionAs, declareWar, enlist, executeWarTrade, markAtBell, priceEntries, proposeWarTrade, settleWar, sharesOf, ticketsOf, voteWarTrade } from './wars.ts';
+import { acceptWar, claimAll, closePositionAs, declareWar, enlist, executeWarTrade, markAtBellWhenPriced, priceEntries, proposeWarTrade, settleWar, sharesOf, ticketsOf, voteWarTrade } from './wars.ts';
 
 /** The backup crank's check of a duel or Royale on the rollup (round 3, R3-2: only the crank key may run it). */
 const crankSends = (builder: { transaction(): Promise<import('@solana/web3.js').Transaction> }) => sendEr(builder, crankKey, crankKey);
@@ -128,6 +128,9 @@ describe('knockout duel: quick match on one rolled coin', () => {
       assert.equal(na - ca, pot - rake); assert.equal(nb, cb); assert.equal(nt - ct, rake);
     } else if (d.winner === 2) {
       assert.equal(nb - cb, pot - rake); assert.equal(na, ca); assert.equal(nt - ct, rake);
+    } else if (d.winner === 3) {
+      // a played tie pays the rake like a win (audit M-4) and splits the rest; only a void (winner 0) refunds in full
+      assert.equal(na - ca, Math.floor((pot - rake) / 2)); assert.equal(nb - cb, pot - rake - Math.floor((pot - rake) / 2)); assert.equal(nt - ct, rake);
     } else {
       assert.equal(na - ca, STAKE); assert.equal(nb - cb, STAKE); assert.equal(nt, ct);
     }
@@ -295,8 +298,7 @@ describe('clans: group trading by vote, then clan vs clan', () => {
     await assert.rejects(closePositionAs(capA, clanA, war, 1, 0).rpc(), /WarBell/);
     await untilChain(wLive.endTs.toNumber());
     await assert.rejects(closePositionAs(capA, clanA, war, 1, 0).rpc(), /NotCrank/, 'after the end: the crank, not the captain');
-    await pushBasePrices(); // the bell price: published right after the end
-    await markAtBell(clanA, war, 1, 0).rpc();
+    await markAtBellWhenPriced(clanA, war, 1, 0); // the bell price: published right after the end
     const marked = await baseProgram.account.clanPosition.fetch(P.position(clanA, 1));
     console.log(`  war trade long SOL 5x: ${marked.entryPrice} → ${marked.exitPrice} (marked at the bell by the crank), P&L ${Number(marked.pnl) / USDC} USDC`);
 

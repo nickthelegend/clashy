@@ -13,7 +13,7 @@ import {
 } from './common.ts';
 import { squadRules, untilChain } from './squad-rules.ts';
 import {
-  acceptWar, cancelWar, claim, claimAll, closePositionAs, declareWar, enlist, executeWarTrade, markAtBell, markBell, markEntries, openPositionsOf, priceEntries,
+  acceptWar, cancelWar, claim, claimAll, closePositionAs, declareWar, enlist, executeWarTrade, markAtBell, markAtBellWhenPriced, markBell, markEntries, openPositionsOf, priceEntries,
   proposeWarTrade, rosterTimes, settleWar, sharesOf, ticketsOf, voidWar, voteWarTrade, yesVotesOf,
 } from './wars.ts';
 import { pushBasePrices, sleep, tokenBalance } from './common.ts';
@@ -595,8 +595,7 @@ describe('audit R4 (round 4): a war is decided by the members who enlisted, and 
     await assert.rejects((await settleWar(war, treasury)).rpc(), /PositionsOpen/);
     const before = await baseProgram.account.priceFeed.fetch(P.baseFeed(0));
     if (before.updatedAt.toNumber() < w.endTs.toNumber()) await assert.rejects(markAtBell(clanA, war, 0, 0).rpc(), /WarBell/, 'a price from before the end never marks it');
-    await pushBasePrices();
-    await markAtBell(clanA, war, 0, 0).rpc();
+    await markAtBellWhenPriced(clanA, war, 0, 0);
     const marked = await baseProgram.account.clanPosition.fetch(P.position(clanA, 0));
     assert.ok(marked.closedAt.toNumber() >= w.endTs.toNumber() && !marked.open, 'marked at the bell');
     await (await settleWar(war, treasury)).rpc();
