@@ -1,0 +1,32 @@
+# Dec 10 round 3: the hosted relay (https://clashy-relay.201-18-198-162.sslip.io, sponsor 6bhtfR…) with a SIWS sign-in, page at origin https://play.clashy.fun
+# (logs: e2e-game-trades-dec10-r3-hosted.log, duel-dec10-r3-hosted.log). Each first move landed (fee payer: the hosted relay's sponsor); the next sponsored
+# transaction, which no player signs (delegate_trade's / open_private_picks' signer is the sponsor only), was refused 403 'a wallet sign-in covers only
+# transactions that wallet signs' (chain/scripts/sponsor.ts:310). The crank cancelled and refunded both trades; the duel waits at status 2 (rolled).
+# Made by: npx tsx scripts/devnet-trails.ts <addresses>
+
+== 4YZGpjUdttxSVpUPCgVYoW5FduRVTpGP5AQdokZWgqyh · 2 transactions (0 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (hosted relay)
+     1 × Solana CancelTrade · GJQkg2…
+  settled by: NOT SETTLED ON SOLANA
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 0
+
+== Dc1oXyj5X26gs6cZLGkDbUSuwi4oaH9vXZzQVsU5MX6d · 2 transactions (0 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (hosted relay)
+     1 × Solana CancelTrade · GJQkg2…
+  settled by: NOT SETTLED ON SOLANA
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 0
+
+== 38uF6S9Q3FdJn58skytmpRd5U8paSicjExYrfso4L5uJ · 10 transactions (4 on the rollup)
+     1 × Solana OpenDuel · Clashy sponsor (hosted relay)
+     4 × rollup validator account sync · TEE validator
+     1 × Solana JoinDuel · Clashy sponsor (hosted relay)
+     1 × Solana RequestCoinRoll · Clashy sponsor (hosted relay)
+     2 × Solana FAILED (no log) · vrfkfM…
+     1 × Solana CoinRollCallback · vrfkfM…
+  settled by: NOT SETTLED ON SOLANA
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 0
+
+failed rollup runs after going home, all accounts: 0

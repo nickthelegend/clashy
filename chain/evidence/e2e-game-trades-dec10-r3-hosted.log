@@ -1,0 +1,10 @@
+## hosted relay: page at origin https://play.clashy.fun (local build of 8c423a5 with EXPO_PUBLIC_CLASHY_SPONSOR=https://clashy-relay.201-18-198-162.sslip.io), SIWS sign-in by the player's device key (scripts/e2e-hosted.ts)
+2026-12-10T07:15:17.219Z player AA2XuihNUrrQ6hJrXZ3pdSzgUnWnikEY8Hy3rF7awwHr @e2e_aa2xuihn · 12 USDC · app https://play.clashy.fun · relay https://clashy-relay.201-18-198-162.sslip.io (SIWS sign-in)
+hot-streak: app strip: APP FAILED · TRADE OPEN UNCONFIRMED Yes: SOL ends above now: a wallet sign-in covers only transactions that wallet signs Details · 1 transactions ›
+hot-streak: hosted relay POSTs /relay 200, /relay 403 (a wallet sign-in covers only transactions that wallet signs)
+hot-streak: FAIL trade 4YZGpjUdttxSVpUPCgVYoW5FduRVTpGP5AQdokZWgqyh kind 1 market 0 side 1 lev 1 entry 0 exit 0 payout 0.00 USDC status 4
+micro-scalp: app strip: APP FAILED · TRADE OPEN UNCONFIRMED Yes: BTC ends above now: a wallet sign-in covers only transactions that wallet signs 500× game · No confirmed venue exposure Details · 1 transactions ›
+micro-scalp: hosted relay POSTs /relay 200, /relay 403 (a wallet sign-in covers only transactions that wallet signs)
+micro-scalp: FAIL trade Dc1oXyj5X26gs6cZLGkDbUSuwi4oaH9vXZzQVsU5MX6d kind 1 market 1 side 1 lev 1 entry 0 exit 0 payout 0.00 USDC status 4
+2026-12-10T07:19:35.604Z 0/2 games settled a real trade that matches the app · player SOL 0 lamports · USDC 12
+returned 12 test USDC to the bank (CLASHY_TEST_USDC_FROM)

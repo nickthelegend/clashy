@@ -1,0 +1,1274 @@
+2026-12-10T07:04:57.251Z +1s app https://play.clashy.fun · relay https://clashy-relay.201-18-198-162.sslip.io (SIWS sign-in per player)
+2026-12-10T07:04:57.253Z +1s config rake 0 bps · treasury Csrpa8qRimY3E764C2JFCDW8H3bvXJFvYCJszN1Y5f1j holds 0.483055 USDC
+2026-12-10T07:05:01.696Z +5s player @ana_7pg0c DwC1p9gqXPv1sjnhXkob4FwBGVDDFQGtYnL8neyVzpzp · 10 USDC · 0 lamports
+2026-12-10T07:05:06.137Z +9s player @ben_7pg0c 8NqsdvEBMkJaCUj324ZrjeGzmz33a1hN7gcyjWsYpByz · 10 USDC · 0 lamports
+2026-12-10T07:05:07.967Z +11s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:05:07.976Z +11s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:05:10.620Z +14s A pressed Find a rival · $5
+2026-12-10T07:05:12.208Z +16s A hosted relay POST /relay → 200
+2026-12-10T07:05:12.408Z +16s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:05:12.623Z +16s A opened duel 38uF6S9Q3FdJn58skytmpRd5U8paSicjExYrfso4L5uJ
+2026-12-10T07:05:13.262Z +17s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:05:13.274Z +17s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:05:13.954Z +17s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:05:16.921Z +20s B pressed Clash (join)
+2026-12-10T07:05:18.379Z +22s B hosted relay POST /relay → 200
+2026-12-10T07:05:18.397Z +22s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:05:18.574Z +22s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:05:19.852Z +23s A hosted relay POST /relay → 403
+2026-12-10T07:05:19.852Z +23s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:20.479Z +24s A hosted relay POST /relay → 200
+2026-12-10T07:05:20.818Z +24s A hosted relay POST /relay → 403
+2026-12-10T07:05:20.819Z +24s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:21.972Z +25s A hosted relay POST /relay → 403
+2026-12-10T07:05:21.972Z +25s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:22.882Z +26s A hosted relay POST /relay → 403
+2026-12-10T07:05:22.882Z +26s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:23.806Z +27s A hosted relay POST /relay → 403
+2026-12-10T07:05:23.806Z +27s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:24.513Z +28s coin rolled: coin 1 · status 2 · vrfPending false
+2026-12-10T07:05:24.818Z +28s A hosted relay POST /relay → 403
+2026-12-10T07:05:24.818Z +28s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:25.799Z +29s A hosted relay POST /relay → 403
+2026-12-10T07:05:25.799Z +29s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:26.796Z +30s A hosted relay POST /relay → 403
+2026-12-10T07:05:26.796Z +30s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:27.526Z +31s A called UP
+2026-12-10T07:05:27.806Z +31s A hosted relay POST /relay → 403
+2026-12-10T07:05:27.806Z +31s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:28.805Z +32s A hosted relay POST /relay → 403
+2026-12-10T07:05:28.805Z +32s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:29.038Z +32s B called DOWN
+2026-12-10T07:05:30.089Z +33s A hosted relay POST /relay → 403
+2026-12-10T07:05:30.089Z +33s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:30.553Z +34s B hosted relay POST /relay → 403
+2026-12-10T07:05:30.553Z +34s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:30.923Z +34s A hosted relay POST /relay → 403
+2026-12-10T07:05:30.923Z +34s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:31.025Z +34s B hosted relay POST /relay → 403
+2026-12-10T07:05:31.025Z +34s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:31.807Z +35s A hosted relay POST /relay → 403
+2026-12-10T07:05:31.807Z +35s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:31.978Z +35s B hosted relay POST /relay → 403
+2026-12-10T07:05:31.978Z +35s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:32.836Z +36s A hosted relay POST /relay → 403
+2026-12-10T07:05:32.837Z +36s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:32.988Z +36s B hosted relay POST /relay → 403
+2026-12-10T07:05:32.989Z +36s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:33.825Z +37s A hosted relay POST /relay → 403
+2026-12-10T07:05:33.825Z +37s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:34.003Z +37s B hosted relay POST /relay → 403
+2026-12-10T07:05:34.004Z +37s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:34.800Z +38s A hosted relay POST /relay → 403
+2026-12-10T07:05:34.800Z +38s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:34.976Z +38s B hosted relay POST /relay → 403
+2026-12-10T07:05:34.976Z +38s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:35.803Z +39s A hosted relay POST /relay → 403
+2026-12-10T07:05:35.803Z +39s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:35.982Z +39s B hosted relay POST /relay → 403
+2026-12-10T07:05:35.983Z +39s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:36.823Z +40s A hosted relay POST /relay → 403
+2026-12-10T07:05:36.823Z +40s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:36.988Z +40s B hosted relay POST /relay → 403
+2026-12-10T07:05:36.988Z +40s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:37.798Z +41s A hosted relay POST /relay → 403
+2026-12-10T07:05:37.798Z +41s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:37.978Z +41s B hosted relay POST /relay → 403
+2026-12-10T07:05:37.978Z +41s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:38.795Z +42s A hosted relay POST /relay → 403
+2026-12-10T07:05:38.795Z +42s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:39.013Z +42s B hosted relay POST /relay → 403
+2026-12-10T07:05:39.013Z +42s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:39.799Z +43s A hosted relay POST /relay → 403
+2026-12-10T07:05:39.799Z +43s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:39.974Z +43s B hosted relay POST /relay → 403
+2026-12-10T07:05:39.974Z +43s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:40.789Z +44s A hosted relay POST /relay → 403
+2026-12-10T07:05:40.790Z +44s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:40.973Z +44s B hosted relay POST /relay → 403
+2026-12-10T07:05:40.973Z +44s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:41.806Z +45s A hosted relay POST /relay → 403
+2026-12-10T07:05:41.807Z +45s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:41.973Z +45s B hosted relay POST /relay → 403
+2026-12-10T07:05:41.974Z +45s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:42.808Z +46s A hosted relay POST /relay → 403
+2026-12-10T07:05:42.808Z +46s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:42.978Z +46s B hosted relay POST /relay → 403
+2026-12-10T07:05:42.978Z +46s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:43.797Z +47s A hosted relay POST /relay → 403
+2026-12-10T07:05:43.797Z +47s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:44.008Z +47s B hosted relay POST /relay → 403
+2026-12-10T07:05:44.008Z +47s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:44.799Z +48s A hosted relay POST /relay → 403
+2026-12-10T07:05:44.799Z +48s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:44.971Z +48s B hosted relay POST /relay → 403
+2026-12-10T07:05:44.971Z +48s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:45.803Z +49s A hosted relay POST /relay → 403
+2026-12-10T07:05:45.804Z +49s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:45.984Z +49s B hosted relay POST /relay → 403
+2026-12-10T07:05:45.985Z +49s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:46.803Z +50s A hosted relay POST /relay → 403
+2026-12-10T07:05:46.804Z +50s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:46.982Z +50s B hosted relay POST /relay → 403
+2026-12-10T07:05:46.982Z +50s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:47.853Z +51s A hosted relay POST /relay → 403
+2026-12-10T07:05:47.853Z +51s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:47.978Z +51s B hosted relay POST /relay → 403
+2026-12-10T07:05:47.979Z +51s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:48.812Z +52s A hosted relay POST /relay → 403
+2026-12-10T07:05:48.813Z +52s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:49.024Z +52s B hosted relay POST /relay → 403
+2026-12-10T07:05:49.024Z +52s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:49.808Z +53s A hosted relay POST /relay → 403
+2026-12-10T07:05:49.808Z +53s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:49.974Z +53s B hosted relay POST /relay → 403
+2026-12-10T07:05:49.974Z +53s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:50.803Z +54s A hosted relay POST /relay → 403
+2026-12-10T07:05:50.803Z +54s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:50.985Z +54s B hosted relay POST /relay → 403
+2026-12-10T07:05:50.985Z +54s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:51.810Z +55s A hosted relay POST /relay → 403
+2026-12-10T07:05:51.810Z +55s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:51.986Z +55s B hosted relay POST /relay → 403
+2026-12-10T07:05:51.986Z +55s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:52.817Z +56s A hosted relay POST /relay → 403
+2026-12-10T07:05:52.817Z +56s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:52.979Z +56s B hosted relay POST /relay → 403
+2026-12-10T07:05:52.979Z +56s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:53.803Z +57s A hosted relay POST /relay → 403
+2026-12-10T07:05:53.803Z +57s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:54.138Z +57s B hosted relay POST /relay → 403
+2026-12-10T07:05:54.139Z +57s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:54.805Z +58s A hosted relay POST /relay → 403
+2026-12-10T07:05:54.805Z +58s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:54.993Z +58s B hosted relay POST /relay → 403
+2026-12-10T07:05:54.993Z +58s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:55.810Z +59s A hosted relay POST /relay → 403
+2026-12-10T07:05:55.811Z +59s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:55.985Z +59s B hosted relay POST /relay → 403
+2026-12-10T07:05:55.985Z +59s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:56.788Z +60s A hosted relay POST /relay → 403
+2026-12-10T07:05:56.789Z +60s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:56.971Z +60s B hosted relay POST /relay → 403
+2026-12-10T07:05:56.972Z +60s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:57.817Z +61s A hosted relay POST /relay → 403
+2026-12-10T07:05:57.818Z +61s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:57.975Z +61s B hosted relay POST /relay → 403
+2026-12-10T07:05:57.975Z +61s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:58.817Z +62s A hosted relay POST /relay → 403
+2026-12-10T07:05:58.817Z +62s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:59.015Z +62s B hosted relay POST /relay → 403
+2026-12-10T07:05:59.015Z +62s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:59.802Z +63s A hosted relay POST /relay → 403
+2026-12-10T07:05:59.803Z +63s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:05:59.977Z +63s B hosted relay POST /relay → 403
+2026-12-10T07:05:59.977Z +63s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:00.819Z +64s A hosted relay POST /relay → 403
+2026-12-10T07:06:00.819Z +64s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:00.985Z +64s B hosted relay POST /relay → 403
+2026-12-10T07:06:00.986Z +64s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:01.820Z +65s A hosted relay POST /relay → 403
+2026-12-10T07:06:01.820Z +65s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:02.006Z +65s B hosted relay POST /relay → 403
+2026-12-10T07:06:02.007Z +65s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:02.826Z +66s A hosted relay POST /relay → 403
+2026-12-10T07:06:02.827Z +66s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:02.990Z +66s B hosted relay POST /relay → 403
+2026-12-10T07:06:02.991Z +66s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:03.802Z +67s A hosted relay POST /relay → 403
+2026-12-10T07:06:03.803Z +67s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:04.014Z +67s B hosted relay POST /relay → 403
+2026-12-10T07:06:04.015Z +67s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:04.813Z +68s A hosted relay POST /relay → 403
+2026-12-10T07:06:04.814Z +68s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:04.986Z +68s B hosted relay POST /relay → 403
+2026-12-10T07:06:04.987Z +68s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:05.826Z +69s A hosted relay POST /relay → 403
+2026-12-10T07:06:05.827Z +69s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:05.982Z +69s B hosted relay POST /relay → 403
+2026-12-10T07:06:05.983Z +69s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:06.808Z +70s A hosted relay POST /relay → 403
+2026-12-10T07:06:06.808Z +70s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:06.993Z +70s B hosted relay POST /relay → 403
+2026-12-10T07:06:06.994Z +70s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:07.813Z +71s A hosted relay POST /relay → 403
+2026-12-10T07:06:07.814Z +71s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:08.019Z +71s B hosted relay POST /relay → 403
+2026-12-10T07:06:08.019Z +71s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:09.032Z +72s B hosted relay POST /relay → 403
+2026-12-10T07:06:09.033Z +72s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:09.045Z +72s A hosted relay POST /relay → 403
+2026-12-10T07:06:09.046Z +72s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:09.863Z +73s A hosted relay POST /relay → 403
+2026-12-10T07:06:09.863Z +73s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:10.018Z +73s B hosted relay POST /relay → 403
+2026-12-10T07:06:10.020Z +73s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:10.821Z +74s A hosted relay POST /relay → 403
+2026-12-10T07:06:10.821Z +74s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:10.989Z +74s B hosted relay POST /relay → 403
+2026-12-10T07:06:10.990Z +74s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:11.826Z +75s A hosted relay POST /relay → 403
+2026-12-10T07:06:11.826Z +75s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:11.986Z +75s B hosted relay POST /relay → 403
+2026-12-10T07:06:11.986Z +75s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:12.412Z +76s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:06:12.814Z +76s A hosted relay POST /relay → 403
+2026-12-10T07:06:12.814Z +76s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:12.997Z +76s B hosted relay POST /relay → 403
+2026-12-10T07:06:12.998Z +76s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:13.822Z +77s A hosted relay POST /relay → 403
+2026-12-10T07:06:13.822Z +77s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:13.959Z +77s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:06:14.020Z +77s B hosted relay POST /relay → 403
+2026-12-10T07:06:14.021Z +77s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:14.849Z +78s A hosted relay POST /relay → 403
+2026-12-10T07:06:14.850Z +78s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:14.991Z +78s B hosted relay POST /relay → 403
+2026-12-10T07:06:14.991Z +78s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:15.843Z +79s A hosted relay POST /relay → 403
+2026-12-10T07:06:15.844Z +79s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:16.014Z +79s B hosted relay POST /relay → 403
+2026-12-10T07:06:16.015Z +79s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:16.817Z +80s A hosted relay POST /relay → 403
+2026-12-10T07:06:16.818Z +80s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:16.990Z +80s B hosted relay POST /relay → 403
+2026-12-10T07:06:16.991Z +80s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:17.812Z +81s A hosted relay POST /relay → 403
+2026-12-10T07:06:17.813Z +81s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:17.987Z +81s B hosted relay POST /relay → 403
+2026-12-10T07:06:17.988Z +81s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:18.813Z +82s A hosted relay POST /relay → 403
+2026-12-10T07:06:18.813Z +82s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:19.029Z +82s B hosted relay POST /relay → 403
+2026-12-10T07:06:19.030Z +82s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:19.829Z +83s A hosted relay POST /relay → 403
+2026-12-10T07:06:19.830Z +83s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:19.980Z +83s B hosted relay POST /relay → 403
+2026-12-10T07:06:19.980Z +83s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:20.821Z +84s A hosted relay POST /relay → 403
+2026-12-10T07:06:20.821Z +84s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:20.996Z +84s B hosted relay POST /relay → 403
+2026-12-10T07:06:20.997Z +84s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:21.827Z +85s A hosted relay POST /relay → 403
+2026-12-10T07:06:21.828Z +85s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:21.997Z +85s B hosted relay POST /relay → 403
+2026-12-10T07:06:21.998Z +85s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:22.823Z +86s A hosted relay POST /relay → 403
+2026-12-10T07:06:22.824Z +86s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:23.026Z +86s B hosted relay POST /relay → 403
+2026-12-10T07:06:23.028Z +86s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:23.805Z +87s A hosted relay POST /relay → 403
+2026-12-10T07:06:23.806Z +87s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:24.024Z +87s B hosted relay POST /relay → 403
+2026-12-10T07:06:24.025Z +87s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:24.836Z +88s A hosted relay POST /relay → 403
+2026-12-10T07:06:24.837Z +88s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:25.001Z +88s B hosted relay POST /relay → 403
+2026-12-10T07:06:25.002Z +88s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:25.803Z +89s A hosted relay POST /relay → 403
+2026-12-10T07:06:25.804Z +89s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:25.985Z +89s B hosted relay POST /relay → 403
+2026-12-10T07:06:25.985Z +89s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:26.802Z +90s A hosted relay POST /relay → 403
+2026-12-10T07:06:26.803Z +90s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:26.993Z +90s B hosted relay POST /relay → 403
+2026-12-10T07:06:26.994Z +90s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:27.806Z +91s A hosted relay POST /relay → 403
+2026-12-10T07:06:27.807Z +91s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:27.999Z +91s B hosted relay POST /relay → 403
+2026-12-10T07:06:28.000Z +91s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:28.833Z +92s A hosted relay POST /relay → 403
+2026-12-10T07:06:28.833Z +92s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:29.067Z +92s B hosted relay POST /relay → 403
+2026-12-10T07:06:29.069Z +92s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:29.821Z +93s A hosted relay POST /relay → 403
+2026-12-10T07:06:29.822Z +93s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:29.997Z +93s B hosted relay POST /relay → 403
+2026-12-10T07:06:29.997Z +93s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:30.816Z +94s A hosted relay POST /relay → 403
+2026-12-10T07:06:30.817Z +94s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:31.002Z +94s B hosted relay POST /relay → 403
+2026-12-10T07:06:31.003Z +94s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:31.809Z +95s A hosted relay POST /relay → 403
+2026-12-10T07:06:31.809Z +95s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:31.983Z +95s B hosted relay POST /relay → 403
+2026-12-10T07:06:31.984Z +95s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:32.832Z +96s A hosted relay POST /relay → 403
+2026-12-10T07:06:32.833Z +96s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:33.003Z +96s B hosted relay POST /relay → 403
+2026-12-10T07:06:33.003Z +96s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:33.821Z +97s A hosted relay POST /relay → 403
+2026-12-10T07:06:33.821Z +97s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:34.027Z +97s B hosted relay POST /relay → 403
+2026-12-10T07:06:34.028Z +97s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:34.819Z +98s A hosted relay POST /relay → 403
+2026-12-10T07:06:34.819Z +98s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:34.986Z +98s B hosted relay POST /relay → 403
+2026-12-10T07:06:34.987Z +98s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:35.810Z +99s A hosted relay POST /relay → 403
+2026-12-10T07:06:35.810Z +99s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:35.986Z +99s B hosted relay POST /relay → 403
+2026-12-10T07:06:35.987Z +99s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:36.821Z +100s A hosted relay POST /relay → 403
+2026-12-10T07:06:36.822Z +100s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:36.999Z +100s B hosted relay POST /relay → 403
+2026-12-10T07:06:37.000Z +100s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:37.812Z +101s A hosted relay POST /relay → 403
+2026-12-10T07:06:37.813Z +101s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:37.985Z +101s B hosted relay POST /relay → 403
+2026-12-10T07:06:37.986Z +101s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:38.813Z +102s A hosted relay POST /relay → 403
+2026-12-10T07:06:38.814Z +102s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:39.021Z +102s B hosted relay POST /relay → 403
+2026-12-10T07:06:39.022Z +102s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:39.822Z +103s A hosted relay POST /relay → 403
+2026-12-10T07:06:39.823Z +103s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:39.993Z +103s B hosted relay POST /relay → 403
+2026-12-10T07:06:39.994Z +103s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:40.815Z +104s A hosted relay POST /relay → 403
+2026-12-10T07:06:40.816Z +104s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:40.991Z +104s B hosted relay POST /relay → 403
+2026-12-10T07:06:40.991Z +104s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:41.818Z +105s A hosted relay POST /relay → 403
+2026-12-10T07:06:41.819Z +105s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:41.992Z +105s B hosted relay POST /relay → 403
+2026-12-10T07:06:41.993Z +105s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:42.836Z +106s A hosted relay POST /relay → 403
+2026-12-10T07:06:42.837Z +106s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:42.995Z +106s B hosted relay POST /relay → 403
+2026-12-10T07:06:42.997Z +106s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:43.799Z +107s A hosted relay POST /relay → 403
+2026-12-10T07:06:43.800Z +107s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:44.002Z +107s B hosted relay POST /relay → 403
+2026-12-10T07:06:44.003Z +107s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:44.819Z +108s A hosted relay POST /relay → 403
+2026-12-10T07:06:44.820Z +108s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:44.987Z +108s B hosted relay POST /relay → 403
+2026-12-10T07:06:44.988Z +108s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:45.810Z +109s A hosted relay POST /relay → 403
+2026-12-10T07:06:45.811Z +109s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:45.999Z +109s B hosted relay POST /relay → 403
+2026-12-10T07:06:46.000Z +109s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:46.820Z +110s A hosted relay POST /relay → 403
+2026-12-10T07:06:46.821Z +110s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:46.987Z +110s B hosted relay POST /relay → 403
+2026-12-10T07:06:46.987Z +110s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:47.817Z +111s A hosted relay POST /relay → 403
+2026-12-10T07:06:47.818Z +111s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:47.998Z +111s B hosted relay POST /relay → 403
+2026-12-10T07:06:47.998Z +111s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:48.874Z +112s A hosted relay POST /relay → 403
+2026-12-10T07:06:48.875Z +112s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:49.035Z +112s B hosted relay POST /relay → 403
+2026-12-10T07:06:49.035Z +112s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:49.813Z +113s A hosted relay POST /relay → 403
+2026-12-10T07:06:49.814Z +113s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:49.998Z +113s B hosted relay POST /relay → 403
+2026-12-10T07:06:49.999Z +113s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:50.819Z +114s A hosted relay POST /relay → 403
+2026-12-10T07:06:50.819Z +114s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:50.983Z +114s B hosted relay POST /relay → 403
+2026-12-10T07:06:50.984Z +114s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:51.814Z +115s A hosted relay POST /relay → 403
+2026-12-10T07:06:51.814Z +115s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:51.985Z +115s B hosted relay POST /relay → 403
+2026-12-10T07:06:51.985Z +115s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:52.817Z +116s A hosted relay POST /relay → 403
+2026-12-10T07:06:52.817Z +116s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:53.367Z +117s B hosted relay POST /relay → 403
+2026-12-10T07:06:53.368Z +117s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:54.011Z +117s A hosted relay POST /relay → 403
+2026-12-10T07:06:54.012Z +117s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:54.797Z +118s B hosted relay POST /relay → 403
+2026-12-10T07:06:54.798Z +118s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:55.181Z +119s B hosted relay POST /relay → 403
+2026-12-10T07:06:55.181Z +119s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:55.436Z +119s A hosted relay POST /relay → 403
+2026-12-10T07:06:55.437Z +119s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:56.589Z +120s A hosted relay POST /relay → 403
+2026-12-10T07:06:56.589Z +120s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:56.669Z +120s B hosted relay POST /relay → 403
+2026-12-10T07:06:56.669Z +120s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:57.006Z +120s B hosted relay POST /relay → 403
+2026-12-10T07:06:57.006Z +120s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:57.466Z +121s A hosted relay POST /relay → 403
+2026-12-10T07:06:57.467Z +121s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:57.848Z +121s A hosted relay POST /relay → 403
+2026-12-10T07:06:57.849Z +121s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:57.987Z +121s B hosted relay POST /relay → 403
+2026-12-10T07:06:57.987Z +121s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:58.813Z +122s A hosted relay POST /relay → 403
+2026-12-10T07:06:58.813Z +122s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:58.988Z +122s B hosted relay POST /relay → 403
+2026-12-10T07:06:58.988Z +122s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:59.834Z +123s A hosted relay POST /relay → 403
+2026-12-10T07:06:59.835Z +123s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:06:59.999Z +123s B hosted relay POST /relay → 403
+2026-12-10T07:07:00.000Z +123s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:00.842Z +124s A hosted relay POST /relay → 403
+2026-12-10T07:07:00.844Z +124s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:01.004Z +124s B hosted relay POST /relay → 403
+2026-12-10T07:07:01.005Z +124s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:01.841Z +125s A hosted relay POST /relay → 403
+2026-12-10T07:07:01.842Z +125s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:01.990Z +125s B hosted relay POST /relay → 403
+2026-12-10T07:07:01.991Z +125s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:02.824Z +126s A hosted relay POST /relay → 403
+2026-12-10T07:07:02.825Z +126s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:03.000Z +126s B hosted relay POST /relay → 403
+2026-12-10T07:07:03.000Z +126s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:03.890Z +127s A hosted relay POST /relay → 403
+2026-12-10T07:07:03.890Z +127s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:04.034Z +127s B hosted relay POST /relay → 403
+2026-12-10T07:07:04.034Z +127s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:04.822Z +128s A hosted relay POST /relay → 403
+2026-12-10T07:07:04.823Z +128s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:04.992Z +128s B hosted relay POST /relay → 403
+2026-12-10T07:07:04.992Z +128s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:06.054Z +129s A hosted relay POST /relay → 403
+2026-12-10T07:07:06.055Z +129s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:06.403Z +130s B hosted relay POST /relay → 403
+2026-12-10T07:07:06.404Z +130s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:06.824Z +130s A hosted relay POST /relay → 403
+2026-12-10T07:07:06.824Z +130s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:07.000Z +130s B hosted relay POST /relay → 403
+2026-12-10T07:07:07.001Z +130s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:07.832Z +131s A hosted relay POST /relay → 403
+2026-12-10T07:07:07.833Z +131s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:07.990Z +131s B hosted relay POST /relay → 403
+2026-12-10T07:07:07.990Z +131s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:08.814Z +132s A hosted relay POST /relay → 403
+2026-12-10T07:07:08.814Z +132s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:09.024Z +132s B hosted relay POST /relay → 403
+2026-12-10T07:07:09.024Z +132s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:09.846Z +133s A hosted relay POST /relay → 403
+2026-12-10T07:07:09.846Z +133s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:09.989Z +133s B hosted relay POST /relay → 403
+2026-12-10T07:07:09.990Z +133s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:10.821Z +134s A hosted relay POST /relay → 403
+2026-12-10T07:07:10.822Z +134s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:10.975Z +134s B hosted relay POST /relay → 403
+2026-12-10T07:07:10.976Z +134s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:11.859Z +135s A hosted relay POST /relay → 403
+2026-12-10T07:07:11.860Z +135s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:12.002Z +135s B hosted relay POST /relay → 403
+2026-12-10T07:07:12.002Z +135s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:12.414Z +136s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:07:12.839Z +136s A hosted relay POST /relay → 403
+2026-12-10T07:07:12.840Z +136s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:13.002Z +136s B hosted relay POST /relay → 403
+2026-12-10T07:07:13.003Z +136s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:13.934Z +137s A hosted relay POST /relay → 403
+2026-12-10T07:07:13.935Z +137s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:13.960Z +137s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:07:14.180Z +138s B hosted relay POST /relay → 403
+2026-12-10T07:07:14.181Z +138s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:14.871Z +138s A hosted relay POST /relay → 403
+2026-12-10T07:07:14.872Z +138s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:14.996Z +138s B hosted relay POST /relay → 403
+2026-12-10T07:07:14.997Z +138s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:15.844Z +139s A hosted relay POST /relay → 403
+2026-12-10T07:07:15.844Z +139s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:16.009Z +139s B hosted relay POST /relay → 403
+2026-12-10T07:07:16.010Z +139s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:16.822Z +140s A hosted relay POST /relay → 403
+2026-12-10T07:07:16.823Z +140s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:16.983Z +140s B hosted relay POST /relay → 403
+2026-12-10T07:07:16.983Z +140s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:17.829Z +141s A hosted relay POST /relay → 403
+2026-12-10T07:07:17.829Z +141s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:17.984Z +141s B hosted relay POST /relay → 403
+2026-12-10T07:07:17.985Z +141s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:18.842Z +142s A hosted relay POST /relay → 403
+2026-12-10T07:07:18.842Z +142s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:19.055Z +142s B hosted relay POST /relay → 403
+2026-12-10T07:07:19.055Z +142s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:20.006Z +143s B hosted relay POST /relay → 403
+2026-12-10T07:07:20.006Z +143s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:20.063Z +143s A hosted relay POST /relay → 403
+2026-12-10T07:07:20.064Z +143s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:20.833Z +144s A hosted relay POST /relay → 403
+2026-12-10T07:07:20.834Z +144s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:20.988Z +144s B hosted relay POST /relay → 403
+2026-12-10T07:07:20.989Z +144s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:21.851Z +145s A hosted relay POST /relay → 403
+2026-12-10T07:07:21.851Z +145s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:22.021Z +145s B hosted relay POST /relay → 403
+2026-12-10T07:07:22.021Z +145s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:22.822Z +146s A hosted relay POST /relay → 403
+2026-12-10T07:07:22.823Z +146s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:22.988Z +146s B hosted relay POST /relay → 403
+2026-12-10T07:07:22.989Z +146s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:23.835Z +147s A hosted relay POST /relay → 403
+2026-12-10T07:07:23.835Z +147s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:23.993Z +147s B hosted relay POST /relay → 403
+2026-12-10T07:07:23.993Z +147s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:24.841Z +148s A hosted relay POST /relay → 403
+2026-12-10T07:07:24.842Z +148s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:25.000Z +148s B hosted relay POST /relay → 403
+2026-12-10T07:07:25.001Z +148s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:25.834Z +149s A hosted relay POST /relay → 403
+2026-12-10T07:07:25.835Z +149s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:25.995Z +149s B hosted relay POST /relay → 403
+2026-12-10T07:07:25.995Z +149s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:26.839Z +150s A hosted relay POST /relay → 403
+2026-12-10T07:07:26.840Z +150s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:26.996Z +150s B hosted relay POST /relay → 403
+2026-12-10T07:07:26.997Z +150s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:27.825Z +151s A hosted relay POST /relay → 403
+2026-12-10T07:07:27.826Z +151s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:27.996Z +151s B hosted relay POST /relay → 403
+2026-12-10T07:07:27.997Z +151s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:28.813Z +152s A hosted relay POST /relay → 403
+2026-12-10T07:07:28.814Z +152s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:29.033Z +152s B hosted relay POST /relay → 403
+2026-12-10T07:07:29.033Z +152s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:29.888Z +153s A hosted relay POST /relay → 403
+2026-12-10T07:07:29.890Z +153s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:29.995Z +153s B hosted relay POST /relay → 403
+2026-12-10T07:07:29.996Z +153s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:30.825Z +154s A hosted relay POST /relay → 403
+2026-12-10T07:07:30.826Z +154s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:30.995Z +154s B hosted relay POST /relay → 403
+2026-12-10T07:07:30.996Z +154s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:32.455Z +156s A hosted relay POST /relay → 403
+2026-12-10T07:07:32.456Z +156s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:32.463Z +156s B hosted relay POST /relay → 403
+2026-12-10T07:07:32.463Z +156s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:32.840Z +156s A hosted relay POST /relay → 403
+2026-12-10T07:07:32.841Z +156s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:33.042Z +156s B hosted relay POST /relay → 403
+2026-12-10T07:07:33.046Z +156s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:33.832Z +157s A hosted relay POST /relay → 403
+2026-12-10T07:07:33.833Z +157s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:34.046Z +157s B hosted relay POST /relay → 403
+2026-12-10T07:07:34.047Z +157s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:34.824Z +158s A hosted relay POST /relay → 403
+2026-12-10T07:07:34.825Z +158s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:34.986Z +158s B hosted relay POST /relay → 403
+2026-12-10T07:07:34.987Z +158s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:35.850Z +159s A hosted relay POST /relay → 403
+2026-12-10T07:07:35.851Z +159s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:35.997Z +159s B hosted relay POST /relay → 403
+2026-12-10T07:07:35.997Z +159s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:36.843Z +160s A hosted relay POST /relay → 403
+2026-12-10T07:07:36.844Z +160s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:36.996Z +160s B hosted relay POST /relay → 403
+2026-12-10T07:07:36.996Z +160s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:37.858Z +161s A hosted relay POST /relay → 403
+2026-12-10T07:07:37.859Z +161s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:37.997Z +161s B hosted relay POST /relay → 403
+2026-12-10T07:07:37.997Z +161s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:38.829Z +162s A hosted relay POST /relay → 403
+2026-12-10T07:07:38.829Z +162s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:39.031Z +162s B hosted relay POST /relay → 403
+2026-12-10T07:07:39.033Z +162s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:39.854Z +163s A hosted relay POST /relay → 403
+2026-12-10T07:07:39.855Z +163s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:40.004Z +163s B hosted relay POST /relay → 403
+2026-12-10T07:07:40.005Z +163s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:40.835Z +164s A hosted relay POST /relay → 403
+2026-12-10T07:07:40.836Z +164s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:41.003Z +164s B hosted relay POST /relay → 403
+2026-12-10T07:07:41.004Z +164s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:41.921Z +165s A hosted relay POST /relay → 403
+2026-12-10T07:07:41.922Z +165s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:42.006Z +165s B hosted relay POST /relay → 403
+2026-12-10T07:07:42.007Z +165s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:42.834Z +166s A hosted relay POST /relay → 403
+2026-12-10T07:07:42.834Z +166s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:42.991Z +166s B hosted relay POST /relay → 403
+2026-12-10T07:07:42.992Z +166s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:43.852Z +167s A hosted relay POST /relay → 403
+2026-12-10T07:07:43.853Z +167s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:44.041Z +167s B hosted relay POST /relay → 403
+2026-12-10T07:07:44.042Z +167s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:44.842Z +168s A hosted relay POST /relay → 403
+2026-12-10T07:07:44.843Z +168s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:44.997Z +168s B hosted relay POST /relay → 403
+2026-12-10T07:07:44.998Z +168s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:45.831Z +169s A hosted relay POST /relay → 403
+2026-12-10T07:07:45.832Z +169s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:46.008Z +169s B hosted relay POST /relay → 403
+2026-12-10T07:07:46.009Z +169s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:46.818Z +170s A hosted relay POST /relay → 403
+2026-12-10T07:07:46.818Z +170s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:46.988Z +170s B hosted relay POST /relay → 403
+2026-12-10T07:07:46.988Z +170s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:47.851Z +171s A hosted relay POST /relay → 403
+2026-12-10T07:07:47.851Z +171s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:48.028Z +171s B hosted relay POST /relay → 403
+2026-12-10T07:07:48.029Z +171s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:48.833Z +172s A hosted relay POST /relay → 403
+2026-12-10T07:07:48.834Z +172s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:49.034Z +172s B hosted relay POST /relay → 403
+2026-12-10T07:07:49.035Z +172s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:49.823Z +173s A hosted relay POST /relay → 403
+2026-12-10T07:07:49.824Z +173s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:50.005Z +173s B hosted relay POST /relay → 403
+2026-12-10T07:07:50.006Z +173s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:50.847Z +174s A hosted relay POST /relay → 403
+2026-12-10T07:07:50.847Z +174s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:50.999Z +174s B hosted relay POST /relay → 403
+2026-12-10T07:07:51.000Z +174s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:51.854Z +175s A hosted relay POST /relay → 403
+2026-12-10T07:07:51.855Z +175s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:52.002Z +175s B hosted relay POST /relay → 403
+2026-12-10T07:07:52.003Z +175s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:52.827Z +176s A hosted relay POST /relay → 403
+2026-12-10T07:07:52.828Z +176s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:52.993Z +176s B hosted relay POST /relay → 403
+2026-12-10T07:07:52.994Z +176s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:53.837Z +177s A hosted relay POST /relay → 403
+2026-12-10T07:07:53.837Z +177s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:54.049Z +177s B hosted relay POST /relay → 403
+2026-12-10T07:07:54.050Z +177s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:54.838Z +178s A hosted relay POST /relay → 403
+2026-12-10T07:07:54.839Z +178s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:55.007Z +178s B hosted relay POST /relay → 403
+2026-12-10T07:07:55.008Z +178s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:55.818Z +179s A hosted relay POST /relay → 403
+2026-12-10T07:07:55.818Z +179s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:55.993Z +179s B hosted relay POST /relay → 403
+2026-12-10T07:07:55.994Z +179s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:56.860Z +180s A hosted relay POST /relay → 403
+2026-12-10T07:07:56.862Z +180s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:56.996Z +180s B hosted relay POST /relay → 403
+2026-12-10T07:07:56.997Z +180s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:57.855Z +181s A hosted relay POST /relay → 403
+2026-12-10T07:07:57.856Z +181s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:57.996Z +181s B hosted relay POST /relay → 403
+2026-12-10T07:07:57.997Z +181s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:58.833Z +182s A hosted relay POST /relay → 403
+2026-12-10T07:07:58.834Z +182s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:59.043Z +182s B hosted relay POST /relay → 403
+2026-12-10T07:07:59.044Z +182s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:07:59.828Z +183s A hosted relay POST /relay → 403
+2026-12-10T07:07:59.828Z +183s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:00.051Z +183s B hosted relay POST /relay → 403
+2026-12-10T07:08:00.052Z +183s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:00.849Z +184s A hosted relay POST /relay → 403
+2026-12-10T07:08:00.849Z +184s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:01.003Z +184s B hosted relay POST /relay → 403
+2026-12-10T07:08:01.003Z +184s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:01.851Z +185s A hosted relay POST /relay → 403
+2026-12-10T07:08:01.852Z +185s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:02.043Z +185s B hosted relay POST /relay → 403
+2026-12-10T07:08:02.046Z +185s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:02.838Z +186s A hosted relay POST /relay → 403
+2026-12-10T07:08:02.839Z +186s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:03.004Z +186s B hosted relay POST /relay → 403
+2026-12-10T07:08:03.004Z +186s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:03.824Z +187s A hosted relay POST /relay → 403
+2026-12-10T07:08:03.825Z +187s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:04.043Z +187s B hosted relay POST /relay → 403
+2026-12-10T07:08:04.044Z +187s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:04.843Z +188s A hosted relay POST /relay → 403
+2026-12-10T07:08:04.844Z +188s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:04.990Z +188s B hosted relay POST /relay → 403
+2026-12-10T07:08:04.991Z +188s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:05.822Z +189s A hosted relay POST /relay → 403
+2026-12-10T07:08:05.822Z +189s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:06.011Z +189s B hosted relay POST /relay → 403
+2026-12-10T07:08:06.012Z +189s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:06.843Z +190s A hosted relay POST /relay → 403
+2026-12-10T07:08:06.843Z +190s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:07.005Z +190s B hosted relay POST /relay → 403
+2026-12-10T07:08:07.006Z +190s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:07.825Z +191s A hosted relay POST /relay → 403
+2026-12-10T07:08:07.827Z +191s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:07.998Z +191s B hosted relay POST /relay → 403
+2026-12-10T07:08:07.999Z +191s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:08.817Z +192s A hosted relay POST /relay → 403
+2026-12-10T07:08:08.818Z +192s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:09.033Z +192s B hosted relay POST /relay → 403
+2026-12-10T07:08:09.034Z +192s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:09.832Z +193s A hosted relay POST /relay → 403
+2026-12-10T07:08:09.833Z +193s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:10.009Z +193s B hosted relay POST /relay → 403
+2026-12-10T07:08:10.010Z +193s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:10.898Z +194s A hosted relay POST /relay → 403
+2026-12-10T07:08:10.898Z +194s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:10.997Z +194s B hosted relay POST /relay → 403
+2026-12-10T07:08:10.998Z +194s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:11.819Z +195s A hosted relay POST /relay → 403
+2026-12-10T07:08:11.819Z +195s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:11.978Z +195s B hosted relay POST /relay → 403
+2026-12-10T07:08:11.978Z +195s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:12.412Z +196s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:08:12.868Z +196s A hosted relay POST /relay → 403
+2026-12-10T07:08:12.869Z +196s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:12.995Z +196s B hosted relay POST /relay → 403
+2026-12-10T07:08:12.995Z +196s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:13.862Z +197s A hosted relay POST /relay → 403
+2026-12-10T07:08:13.863Z +197s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:13.958Z +197s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:08:14.020Z +197s B hosted relay POST /relay → 403
+2026-12-10T07:08:14.020Z +197s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:14.865Z +198s A hosted relay POST /relay → 403
+2026-12-10T07:08:14.865Z +198s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:15.012Z +198s B hosted relay POST /relay → 403
+2026-12-10T07:08:15.012Z +198s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:15.830Z +199s A hosted relay POST /relay → 403
+2026-12-10T07:08:15.831Z +199s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:15.998Z +199s B hosted relay POST /relay → 403
+2026-12-10T07:08:15.998Z +199s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:16.848Z +200s A hosted relay POST /relay → 403
+2026-12-10T07:08:16.849Z +200s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:16.990Z +200s B hosted relay POST /relay → 403
+2026-12-10T07:08:16.990Z +200s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:17.828Z +201s A hosted relay POST /relay → 403
+2026-12-10T07:08:17.829Z +201s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:17.997Z +201s B hosted relay POST /relay → 403
+2026-12-10T07:08:17.998Z +201s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:18.867Z +202s A hosted relay POST /relay → 403
+2026-12-10T07:08:18.867Z +202s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:19.049Z +202s B hosted relay POST /relay → 403
+2026-12-10T07:08:19.050Z +202s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:19.854Z +203s A hosted relay POST /relay → 403
+2026-12-10T07:08:19.855Z +203s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:19.999Z +203s B hosted relay POST /relay → 403
+2026-12-10T07:08:19.999Z +203s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:20.828Z +204s A hosted relay POST /relay → 403
+2026-12-10T07:08:20.828Z +204s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:21.069Z +204s B hosted relay POST /relay → 403
+2026-12-10T07:08:21.070Z +204s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:21.832Z +205s A hosted relay POST /relay → 403
+2026-12-10T07:08:21.833Z +205s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:22.009Z +205s B hosted relay POST /relay → 403
+2026-12-10T07:08:22.010Z +205s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:22.830Z +206s A hosted relay POST /relay → 403
+2026-12-10T07:08:22.831Z +206s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:22.998Z +206s B hosted relay POST /relay → 403
+2026-12-10T07:08:22.998Z +206s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:23.838Z +207s A hosted relay POST /relay → 403
+2026-12-10T07:08:23.839Z +207s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:24.057Z +207s B hosted relay POST /relay → 403
+2026-12-10T07:08:24.057Z +207s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:24.832Z +208s A hosted relay POST /relay → 403
+2026-12-10T07:08:24.832Z +208s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:25.014Z +208s B hosted relay POST /relay → 403
+2026-12-10T07:08:25.014Z +208s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:25.833Z +209s A hosted relay POST /relay → 403
+2026-12-10T07:08:25.834Z +209s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:25.982Z +209s B hosted relay POST /relay → 403
+2026-12-10T07:08:25.982Z +209s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:26.854Z +210s A hosted relay POST /relay → 403
+2026-12-10T07:08:26.854Z +210s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:26.998Z +210s B hosted relay POST /relay → 403
+2026-12-10T07:08:26.998Z +210s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:27.822Z +211s A hosted relay POST /relay → 403
+2026-12-10T07:08:27.822Z +211s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:27.994Z +211s B hosted relay POST /relay → 403
+2026-12-10T07:08:27.994Z +211s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:28.829Z +212s A hosted relay POST /relay → 403
+2026-12-10T07:08:28.829Z +212s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:29.040Z +212s B hosted relay POST /relay → 403
+2026-12-10T07:08:29.041Z +212s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:29.818Z +213s A hosted relay POST /relay → 403
+2026-12-10T07:08:29.818Z +213s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:29.981Z +213s B hosted relay POST /relay → 403
+2026-12-10T07:08:29.982Z +213s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:30.838Z +214s A hosted relay POST /relay → 403
+2026-12-10T07:08:30.838Z +214s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:30.995Z +214s B hosted relay POST /relay → 403
+2026-12-10T07:08:30.996Z +214s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:31.830Z +215s A hosted relay POST /relay → 403
+2026-12-10T07:08:31.830Z +215s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:31.995Z +215s B hosted relay POST /relay → 403
+2026-12-10T07:08:31.995Z +215s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:32.836Z +216s A hosted relay POST /relay → 403
+2026-12-10T07:08:32.836Z +216s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:32.997Z +216s B hosted relay POST /relay → 403
+2026-12-10T07:08:32.998Z +216s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:33.818Z +217s A hosted relay POST /relay → 403
+2026-12-10T07:08:33.818Z +217s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:34.062Z +217s B hosted relay POST /relay → 403
+2026-12-10T07:08:34.064Z +217s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:34.825Z +218s A hosted relay POST /relay → 403
+2026-12-10T07:08:34.826Z +218s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:35.008Z +218s B hosted relay POST /relay → 403
+2026-12-10T07:08:35.009Z +218s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:35.841Z +219s A hosted relay POST /relay → 403
+2026-12-10T07:08:35.842Z +219s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:36.000Z +219s B hosted relay POST /relay → 403
+2026-12-10T07:08:36.000Z +219s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:36.837Z +220s A hosted relay POST /relay → 403
+2026-12-10T07:08:36.838Z +220s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:36.999Z +220s B hosted relay POST /relay → 403
+2026-12-10T07:08:36.999Z +220s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:37.827Z +221s A hosted relay POST /relay → 403
+2026-12-10T07:08:37.828Z +221s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:37.987Z +221s B hosted relay POST /relay → 403
+2026-12-10T07:08:37.987Z +221s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:38.822Z +222s A hosted relay POST /relay → 403
+2026-12-10T07:08:38.823Z +222s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:39.043Z +222s B hosted relay POST /relay → 403
+2026-12-10T07:08:39.043Z +222s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:39.825Z +223s A hosted relay POST /relay → 403
+2026-12-10T07:08:39.826Z +223s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:39.996Z +223s B hosted relay POST /relay → 403
+2026-12-10T07:08:39.997Z +223s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:40.819Z +224s A hosted relay POST /relay → 403
+2026-12-10T07:08:40.820Z +224s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:40.992Z +224s B hosted relay POST /relay → 403
+2026-12-10T07:08:40.992Z +224s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:41.825Z +225s A hosted relay POST /relay → 403
+2026-12-10T07:08:41.826Z +225s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:41.993Z +225s B hosted relay POST /relay → 403
+2026-12-10T07:08:41.993Z +225s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:42.833Z +226s A hosted relay POST /relay → 403
+2026-12-10T07:08:42.834Z +226s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:43.000Z +226s B hosted relay POST /relay → 403
+2026-12-10T07:08:43.001Z +226s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:43.860Z +227s A hosted relay POST /relay → 403
+2026-12-10T07:08:43.861Z +227s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:44.052Z +227s B hosted relay POST /relay → 403
+2026-12-10T07:08:44.053Z +227s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:44.845Z +228s A hosted relay POST /relay → 403
+2026-12-10T07:08:44.846Z +228s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:45.000Z +228s B hosted relay POST /relay → 403
+2026-12-10T07:08:45.000Z +228s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:45.853Z +229s A hosted relay POST /relay → 403
+2026-12-10T07:08:45.854Z +229s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:46.005Z +229s B hosted relay POST /relay → 403
+2026-12-10T07:08:46.007Z +229s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:46.831Z +230s A hosted relay POST /relay → 403
+2026-12-10T07:08:46.833Z +230s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:47.007Z +230s B hosted relay POST /relay → 403
+2026-12-10T07:08:47.008Z +230s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:47.851Z +231s A hosted relay POST /relay → 403
+2026-12-10T07:08:47.852Z +231s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:48.007Z +231s B hosted relay POST /relay → 403
+2026-12-10T07:08:48.008Z +231s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:48.865Z +232s A hosted relay POST /relay → 403
+2026-12-10T07:08:48.866Z +232s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:49.054Z +232s B hosted relay POST /relay → 403
+2026-12-10T07:08:49.055Z +232s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:49.834Z +233s A hosted relay POST /relay → 403
+2026-12-10T07:08:49.835Z +233s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:50.014Z +233s B hosted relay POST /relay → 403
+2026-12-10T07:08:50.015Z +233s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:50.827Z +234s A hosted relay POST /relay → 403
+2026-12-10T07:08:50.830Z +234s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:51.004Z +234s B hosted relay POST /relay → 403
+2026-12-10T07:08:51.006Z +234s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:51.835Z +235s A hosted relay POST /relay → 403
+2026-12-10T07:08:51.835Z +235s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:52.003Z +235s B hosted relay POST /relay → 403
+2026-12-10T07:08:52.004Z +235s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:52.823Z +236s A hosted relay POST /relay → 403
+2026-12-10T07:08:52.823Z +236s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:52.995Z +236s B hosted relay POST /relay → 403
+2026-12-10T07:08:52.996Z +236s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:53.813Z +237s A hosted relay POST /relay → 403
+2026-12-10T07:08:53.813Z +237s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:54.004Z +237s B hosted relay POST /relay → 403
+2026-12-10T07:08:54.005Z +237s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:54.826Z +238s A hosted relay POST /relay → 403
+2026-12-10T07:08:54.827Z +238s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:55.005Z +238s B hosted relay POST /relay → 403
+2026-12-10T07:08:55.006Z +238s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:55.835Z +239s A hosted relay POST /relay → 403
+2026-12-10T07:08:55.836Z +239s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:55.992Z +239s B hosted relay POST /relay → 403
+2026-12-10T07:08:55.993Z +239s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:56.878Z +240s A hosted relay POST /relay → 403
+2026-12-10T07:08:56.880Z +240s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:56.990Z +240s B hosted relay POST /relay → 403
+2026-12-10T07:08:56.991Z +240s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:57.813Z +241s A hosted relay POST /relay → 403
+2026-12-10T07:08:57.813Z +241s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:58.005Z +241s B hosted relay POST /relay → 403
+2026-12-10T07:08:58.005Z +241s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:58.813Z +242s A hosted relay POST /relay → 403
+2026-12-10T07:08:58.813Z +242s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:59.051Z +242s B hosted relay POST /relay → 403
+2026-12-10T07:08:59.052Z +242s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:59.815Z +243s A hosted relay POST /relay → 403
+2026-12-10T07:08:59.816Z +243s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:08:59.991Z +243s B hosted relay POST /relay → 403
+2026-12-10T07:08:59.992Z +243s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:00.841Z +244s A hosted relay POST /relay → 403
+2026-12-10T07:09:00.842Z +244s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:01.027Z +244s B hosted relay POST /relay → 403
+2026-12-10T07:09:01.029Z +244s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:01.877Z +245s A hosted relay POST /relay → 403
+2026-12-10T07:09:01.878Z +245s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:02.019Z +245s B hosted relay POST /relay → 403
+2026-12-10T07:09:02.019Z +245s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:02.839Z +246s A hosted relay POST /relay → 403
+2026-12-10T07:09:02.840Z +246s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:03.007Z +246s B hosted relay POST /relay → 403
+2026-12-10T07:09:03.008Z +246s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:03.877Z +247s A hosted relay POST /relay → 403
+2026-12-10T07:09:03.878Z +247s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:04.065Z +247s B hosted relay POST /relay → 403
+2026-12-10T07:09:04.066Z +247s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:04.877Z +248s A hosted relay POST /relay → 403
+2026-12-10T07:09:04.878Z +248s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:04.994Z +248s B hosted relay POST /relay → 403
+2026-12-10T07:09:04.995Z +248s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:05.849Z +249s A hosted relay POST /relay → 403
+2026-12-10T07:09:05.849Z +249s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:05.999Z +249s B hosted relay POST /relay → 403
+2026-12-10T07:09:06.000Z +249s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:06.881Z +250s A hosted relay POST /relay → 403
+2026-12-10T07:09:06.882Z +250s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:07.020Z +250s B hosted relay POST /relay → 403
+2026-12-10T07:09:07.022Z +250s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:07.837Z +251s A hosted relay POST /relay → 403
+2026-12-10T07:09:07.837Z +251s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:07.995Z +251s B hosted relay POST /relay → 403
+2026-12-10T07:09:07.996Z +251s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:08.824Z +252s A hosted relay POST /relay → 403
+2026-12-10T07:09:08.824Z +252s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:09.047Z +252s B hosted relay POST /relay → 403
+2026-12-10T07:09:09.047Z +252s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:09.824Z +253s A hosted relay POST /relay → 403
+2026-12-10T07:09:09.825Z +253s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:10.003Z +253s B hosted relay POST /relay → 403
+2026-12-10T07:09:10.003Z +253s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:10.823Z +254s A hosted relay POST /relay → 403
+2026-12-10T07:09:10.823Z +254s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:11.005Z +254s B hosted relay POST /relay → 403
+2026-12-10T07:09:11.006Z +254s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:11.805Z +255s A hosted relay POST /relay → 403
+2026-12-10T07:09:11.806Z +255s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:11.993Z +255s B hosted relay POST /relay → 403
+2026-12-10T07:09:11.993Z +255s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:12.415Z +256s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:09:12.858Z +256s A hosted relay POST /relay → 403
+2026-12-10T07:09:12.858Z +256s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:13.003Z +256s B hosted relay POST /relay → 403
+2026-12-10T07:09:13.003Z +256s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:13.804Z +257s A hosted relay POST /relay → 403
+2026-12-10T07:09:13.804Z +257s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:13.965Z +257s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:09:14.063Z +257s B hosted relay POST /relay → 403
+2026-12-10T07:09:14.063Z +257s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:14.814Z +258s A hosted relay POST /relay → 403
+2026-12-10T07:09:14.815Z +258s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:14.999Z +258s B hosted relay POST /relay → 403
+2026-12-10T07:09:14.999Z +258s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:15.818Z +259s A hosted relay POST /relay → 403
+2026-12-10T07:09:15.819Z +259s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:15.996Z +259s B hosted relay POST /relay → 403
+2026-12-10T07:09:15.996Z +259s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:16.832Z +260s A hosted relay POST /relay → 403
+2026-12-10T07:09:16.833Z +260s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:17.003Z +260s B hosted relay POST /relay → 403
+2026-12-10T07:09:17.004Z +260s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:17.814Z +261s A hosted relay POST /relay → 403
+2026-12-10T07:09:17.815Z +261s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:18.005Z +261s B hosted relay POST /relay → 403
+2026-12-10T07:09:18.005Z +261s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:18.830Z +262s A hosted relay POST /relay → 403
+2026-12-10T07:09:18.831Z +262s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:19.073Z +262s B hosted relay POST /relay → 403
+2026-12-10T07:09:19.073Z +262s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:19.820Z +263s A hosted relay POST /relay → 403
+2026-12-10T07:09:19.821Z +263s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:19.993Z +263s B hosted relay POST /relay → 403
+2026-12-10T07:09:19.994Z +263s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:20.811Z +264s A hosted relay POST /relay → 403
+2026-12-10T07:09:20.813Z +264s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:20.991Z +264s B hosted relay POST /relay → 403
+2026-12-10T07:09:20.992Z +264s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:21.807Z +265s A hosted relay POST /relay → 403
+2026-12-10T07:09:21.808Z +265s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:22.020Z +265s B hosted relay POST /relay → 403
+2026-12-10T07:09:22.020Z +265s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:23.105Z +266s B hosted relay POST /relay → 403
+2026-12-10T07:09:23.105Z +266s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:23.110Z +266s A hosted relay POST /relay → 403
+2026-12-10T07:09:23.111Z +266s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:23.821Z +267s A hosted relay POST /relay → 403
+2026-12-10T07:09:23.822Z +267s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:24.006Z +267s B hosted relay POST /relay → 403
+2026-12-10T07:09:24.006Z +267s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:24.813Z +268s A hosted relay POST /relay → 403
+2026-12-10T07:09:24.814Z +268s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:25.005Z +268s B hosted relay POST /relay → 403
+2026-12-10T07:09:25.007Z +268s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:25.826Z +269s A hosted relay POST /relay → 403
+2026-12-10T07:09:25.827Z +269s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:25.996Z +269s B hosted relay POST /relay → 403
+2026-12-10T07:09:25.997Z +269s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:26.837Z +270s A hosted relay POST /relay → 403
+2026-12-10T07:09:26.838Z +270s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:27.000Z +270s B hosted relay POST /relay → 403
+2026-12-10T07:09:27.001Z +270s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:27.930Z +271s A hosted relay POST /relay → 403
+2026-12-10T07:09:27.930Z +271s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:28.716Z +272s B hosted relay POST /relay → 403
+2026-12-10T07:09:28.717Z +272s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:29.213Z +273s A hosted relay POST /relay → 403
+2026-12-10T07:09:29.214Z +273s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:29.379Z +273s B hosted relay POST /relay → 403
+2026-12-10T07:09:29.379Z +273s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:29.940Z +273s A hosted relay POST /relay → 403
+2026-12-10T07:09:29.942Z +273s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:30.080Z +273s B hosted relay POST /relay → 403
+2026-12-10T07:09:30.081Z +273s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:30.818Z +274s A hosted relay POST /relay → 403
+2026-12-10T07:09:30.819Z +274s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:31.012Z +274s B hosted relay POST /relay → 403
+2026-12-10T07:09:31.013Z +274s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:31.810Z +275s A hosted relay POST /relay → 403
+2026-12-10T07:09:31.811Z +275s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:32.022Z +275s B hosted relay POST /relay → 403
+2026-12-10T07:09:32.022Z +275s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:32.828Z +276s A hosted relay POST /relay → 403
+2026-12-10T07:09:32.830Z +276s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:33.012Z +276s B hosted relay POST /relay → 403
+2026-12-10T07:09:33.013Z +276s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:33.841Z +277s A hosted relay POST /relay → 403
+2026-12-10T07:09:33.842Z +277s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:34.264Z +278s B hosted relay POST /relay → 403
+2026-12-10T07:09:34.265Z +278s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:35.052Z +278s A hosted relay POST /relay → 403
+2026-12-10T07:09:35.052Z +278s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:35.170Z +279s B hosted relay POST /relay → 403
+2026-12-10T07:09:35.172Z +279s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:36.057Z +279s A hosted relay POST /relay → 403
+2026-12-10T07:09:36.058Z +279s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:36.120Z +279s B hosted relay POST /relay → 403
+2026-12-10T07:09:36.121Z +279s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:36.829Z +280s A hosted relay POST /relay → 403
+2026-12-10T07:09:36.830Z +280s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:37.010Z +280s B hosted relay POST /relay → 403
+2026-12-10T07:09:37.013Z +280s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:37.824Z +281s A hosted relay POST /relay → 403
+2026-12-10T07:09:37.824Z +281s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:38.018Z +281s B hosted relay POST /relay → 403
+2026-12-10T07:09:38.019Z +281s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:38.835Z +282s A hosted relay POST /relay → 403
+2026-12-10T07:09:38.837Z +282s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:39.078Z +282s B hosted relay POST /relay → 403
+2026-12-10T07:09:39.078Z +282s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:39.821Z +283s A hosted relay POST /relay → 403
+2026-12-10T07:09:39.821Z +283s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:39.996Z +283s B hosted relay POST /relay → 403
+2026-12-10T07:09:39.997Z +283s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:40.831Z +284s A hosted relay POST /relay → 403
+2026-12-10T07:09:40.832Z +284s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:41.024Z +284s B hosted relay POST /relay → 403
+2026-12-10T07:09:41.025Z +284s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:41.819Z +285s A hosted relay POST /relay → 403
+2026-12-10T07:09:41.820Z +285s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:42.014Z +285s B hosted relay POST /relay → 403
+2026-12-10T07:09:42.015Z +285s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:42.830Z +286s A hosted relay POST /relay → 403
+2026-12-10T07:09:42.831Z +286s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:43.027Z +286s B hosted relay POST /relay → 403
+2026-12-10T07:09:43.029Z +286s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:43.815Z +287s A hosted relay POST /relay → 403
+2026-12-10T07:09:43.816Z +287s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:44.063Z +287s B hosted relay POST /relay → 403
+2026-12-10T07:09:44.064Z +287s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:44.814Z +288s A hosted relay POST /relay → 403
+2026-12-10T07:09:44.815Z +288s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:45.016Z +288s B hosted relay POST /relay → 403
+2026-12-10T07:09:45.016Z +288s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:45.833Z +289s A hosted relay POST /relay → 403
+2026-12-10T07:09:45.834Z +289s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:46.017Z +289s B hosted relay POST /relay → 403
+2026-12-10T07:09:46.018Z +289s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:46.820Z +290s A hosted relay POST /relay → 403
+2026-12-10T07:09:46.821Z +290s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:47.008Z +290s B hosted relay POST /relay → 403
+2026-12-10T07:09:47.009Z +290s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:47.829Z +291s A hosted relay POST /relay → 403
+2026-12-10T07:09:47.829Z +291s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:48.011Z +291s B hosted relay POST /relay → 403
+2026-12-10T07:09:48.011Z +291s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:48.822Z +292s A hosted relay POST /relay → 403
+2026-12-10T07:09:48.824Z +292s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:49.060Z +292s B hosted relay POST /relay → 403
+2026-12-10T07:09:49.062Z +292s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:49.822Z +293s A hosted relay POST /relay → 403
+2026-12-10T07:09:49.823Z +293s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:50.016Z +293s B hosted relay POST /relay → 403
+2026-12-10T07:09:50.017Z +293s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:50.823Z +294s A hosted relay POST /relay → 403
+2026-12-10T07:09:50.824Z +294s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:51.029Z +294s B hosted relay POST /relay → 403
+2026-12-10T07:09:51.030Z +294s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:51.816Z +295s A hosted relay POST /relay → 403
+2026-12-10T07:09:51.817Z +295s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:52.031Z +295s B hosted relay POST /relay → 403
+2026-12-10T07:09:52.032Z +295s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:52.830Z +296s A hosted relay POST /relay → 403
+2026-12-10T07:09:52.831Z +296s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:53.013Z +296s B hosted relay POST /relay → 403
+2026-12-10T07:09:53.014Z +296s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:53.821Z +297s A hosted relay POST /relay → 403
+2026-12-10T07:09:53.821Z +297s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:54.075Z +297s B hosted relay POST /relay → 403
+2026-12-10T07:09:54.076Z +297s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:54.807Z +298s A hosted relay POST /relay → 403
+2026-12-10T07:09:54.808Z +298s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:55.014Z +298s B hosted relay POST /relay → 403
+2026-12-10T07:09:55.015Z +298s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:55.814Z +299s A hosted relay POST /relay → 403
+2026-12-10T07:09:55.814Z +299s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:56.003Z +299s B hosted relay POST /relay → 403
+2026-12-10T07:09:56.004Z +299s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:56.921Z +300s A hosted relay POST /relay → 403
+2026-12-10T07:09:56.922Z +300s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:57.427Z +301s B hosted relay POST /relay → 403
+2026-12-10T07:09:57.427Z +301s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:57.825Z +301s A hosted relay POST /relay → 403
+2026-12-10T07:09:57.826Z +301s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:57.996Z +301s B hosted relay POST /relay → 403
+2026-12-10T07:09:57.996Z +301s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:58.803Z +302s A hosted relay POST /relay → 403
+2026-12-10T07:09:58.804Z +302s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:58.997Z +302s B hosted relay POST /relay → 403
+2026-12-10T07:09:58.997Z +302s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:59.820Z +303s A hosted relay POST /relay → 403
+2026-12-10T07:09:59.821Z +303s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:09:59.988Z +303s B hosted relay POST /relay → 403
+2026-12-10T07:09:59.989Z +303s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:00.826Z +304s A hosted relay POST /relay → 403
+2026-12-10T07:10:00.827Z +304s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:01.007Z +304s B hosted relay POST /relay → 403
+2026-12-10T07:10:01.007Z +304s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:02.052Z +305s A hosted relay POST /relay → 403
+2026-12-10T07:10:02.053Z +305s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:02.126Z +305s B hosted relay POST /relay → 403
+2026-12-10T07:10:02.127Z +305s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:02.864Z +306s A hosted relay POST /relay → 403
+2026-12-10T07:10:02.864Z +306s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:03.042Z +306s B hosted relay POST /relay → 403
+2026-12-10T07:10:03.042Z +306s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:03.880Z +307s A hosted relay POST /relay → 403
+2026-12-10T07:10:03.882Z +307s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:04.046Z +307s B hosted relay POST /relay → 403
+2026-12-10T07:10:04.047Z +307s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:04.841Z +308s A hosted relay POST /relay → 403
+2026-12-10T07:10:04.841Z +308s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:05.013Z +308s B hosted relay POST /relay → 403
+2026-12-10T07:10:05.013Z +308s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:05.828Z +309s A hosted relay POST /relay → 403
+2026-12-10T07:10:05.829Z +309s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:06.008Z +309s B hosted relay POST /relay → 403
+2026-12-10T07:10:06.009Z +309s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:06.824Z +310s A hosted relay POST /relay → 403
+2026-12-10T07:10:06.825Z +310s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:06.999Z +310s B hosted relay POST /relay → 403
+2026-12-10T07:10:07.000Z +310s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:07.834Z +311s A hosted relay POST /relay → 403
+2026-12-10T07:10:07.835Z +311s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:08.010Z +311s B hosted relay POST /relay → 403
+2026-12-10T07:10:08.011Z +311s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:08.825Z +312s A hosted relay POST /relay → 403
+2026-12-10T07:10:08.826Z +312s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:09.071Z +312s B hosted relay POST /relay → 403
+2026-12-10T07:10:09.072Z +312s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:09.810Z +313s A hosted relay POST /relay → 403
+2026-12-10T07:10:09.810Z +313s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:09.999Z +313s B hosted relay POST /relay → 403
+2026-12-10T07:10:10.000Z +313s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:10.841Z +314s A hosted relay POST /relay → 403
+2026-12-10T07:10:10.842Z +314s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:11.025Z +314s B hosted relay POST /relay → 403
+2026-12-10T07:10:11.025Z +314s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:11.851Z +315s A hosted relay POST /relay → 403
+2026-12-10T07:10:11.851Z +315s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:12.015Z +315s B hosted relay POST /relay → 403
+2026-12-10T07:10:12.016Z +315s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:12.414Z +316s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:10:12.830Z +316s A hosted relay POST /relay → 403
+2026-12-10T07:10:12.831Z +316s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:13.010Z +316s B hosted relay POST /relay → 403
+2026-12-10T07:10:13.011Z +316s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:13.823Z +317s A hosted relay POST /relay → 403
+2026-12-10T07:10:13.823Z +317s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:13.958Z +317s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:10:14.005Z +317s B hosted relay POST /relay → 403
+2026-12-10T07:10:14.006Z +317s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:14.810Z +318s A hosted relay POST /relay → 403
+2026-12-10T07:10:14.811Z +318s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:15.011Z +318s B hosted relay POST /relay → 403
+2026-12-10T07:10:15.012Z +318s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:16.050Z +319s A hosted relay POST /relay → 403
+2026-12-10T07:10:16.051Z +319s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:16.316Z +320s B hosted relay POST /relay → 403
+2026-12-10T07:10:16.317Z +320s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:17.375Z +321s B hosted relay POST /relay → 403
+2026-12-10T07:10:17.376Z +321s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:17.789Z +321s A hosted relay POST /relay → 403
+2026-12-10T07:10:17.790Z +321s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:18.073Z +321s B hosted relay POST /relay → 403
+2026-12-10T07:10:18.073Z +321s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:18.249Z +322s A hosted relay POST /relay → 403
+2026-12-10T07:10:18.250Z +322s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:19.051Z +322s A hosted relay POST /relay → 403
+2026-12-10T07:10:19.052Z +322s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:19.079Z +322s B hosted relay POST /relay → 403
+2026-12-10T07:10:19.079Z +322s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:19.810Z +323s A hosted relay POST /relay → 403
+2026-12-10T07:10:19.810Z +323s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:20.013Z +323s B hosted relay POST /relay → 403
+2026-12-10T07:10:20.014Z +323s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:20.816Z +324s A hosted relay POST /relay → 403
+2026-12-10T07:10:20.818Z +324s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:21.025Z +324s B hosted relay POST /relay → 403
+2026-12-10T07:10:21.026Z +324s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:21.814Z +325s A hosted relay POST /relay → 403
+2026-12-10T07:10:21.814Z +325s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:22.004Z +325s B hosted relay POST /relay → 403
+2026-12-10T07:10:22.004Z +325s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:22.999Z +326s A hosted relay POST /relay → 403
+2026-12-10T07:10:23.000Z +326s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:23.108Z +326s B hosted relay POST /relay → 403
+2026-12-10T07:10:23.108Z +326s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:24.058Z +327s A hosted relay POST /relay → 403
+2026-12-10T07:10:24.058Z +327s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:24.378Z +328s B hosted relay POST /relay → 403
+2026-12-10T07:10:24.379Z +328s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:24.896Z +328s A hosted relay POST /relay → 403
+2026-12-10T07:10:24.897Z +328s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:25.015Z +328s B hosted relay POST /relay → 403
+2026-12-10T07:10:25.015Z +328s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:25.830Z +329s A hosted relay POST /relay → 403
+2026-12-10T07:10:25.830Z +329s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:26.002Z +329s B hosted relay POST /relay → 403
+2026-12-10T07:10:26.002Z +329s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:26.831Z +330s A hosted relay POST /relay → 403
+2026-12-10T07:10:26.832Z +330s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:27.002Z +330s B hosted relay POST /relay → 403
+2026-12-10T07:10:27.002Z +330s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:27.830Z +331s A hosted relay POST /relay → 403
+2026-12-10T07:10:27.831Z +331s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:28.037Z +331s B hosted relay POST /relay → 403
+2026-12-10T07:10:28.039Z +331s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:28.820Z +332s A hosted relay POST /relay → 403
+2026-12-10T07:10:28.821Z +332s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:29.068Z +332s B hosted relay POST /relay → 403
+2026-12-10T07:10:29.069Z +332s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:29.820Z +333s A hosted relay POST /relay → 403
+2026-12-10T07:10:29.821Z +333s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:30.011Z +333s B hosted relay POST /relay → 403
+2026-12-10T07:10:30.011Z +333s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:30.813Z +334s A hosted relay POST /relay → 403
+2026-12-10T07:10:30.814Z +334s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:31.014Z +334s B hosted relay POST /relay → 403
+2026-12-10T07:10:31.015Z +334s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:31.849Z +335s A hosted relay POST /relay → 403
+2026-12-10T07:10:31.849Z +335s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:32.005Z +335s B hosted relay POST /relay → 403
+2026-12-10T07:10:32.006Z +335s B console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:32.823Z +336s A hosted relay POST /relay → 403
+2026-12-10T07:10:32.825Z +336s A console.error Failed to load resource: the server responded with a status of 403 ()
+2026-12-10T07:10:32.946Z +336s FAIL A: timed out after 300s waiting for /LIVE|You (won|lost)|Dead heat|Liquidated/ · screen: 5.00 test USDC a wallet sign-in covers only transactions that wallet signs Bitcoin $48,774.15 Where is it in 60 seconds? Same call = tie, full refund 🔒 Up · sealing… Sending to the TEE… ana_7pg0c VS ben_7pg0c Winner takes 10.00 test USDC Refund unlocks in 4:47 RUNNING ON MAGICBLOCK ✓ Coin rolled by MagicBlock VRF Bitcoin Calls sealed in the TEE Locking… Live on the rollup Paid on Solana by a Magic Action
+2026-12-10T07:13:51.292Z +535s duel on Solana: status 2 winner 0 coin 1 pnlBps 0,0 ko 0 stake 5
+2026-12-10T07:13:52.155Z +536s after: A 5 USDC · B 5 USDC · vault still open · treasury delta 0 USDC · A lamports 0 · B lamports 0
+2026-12-10T07:13:52.155Z +536s FAIL: settled false, A+B = 10 USDC (20 in), rake taken 0 (expected 0 at 0 bps)
+## Cause (read back after the run): open_duel, join_duel and request_coin_roll went through the hosted relay (200, fee payer its sponsor 6bhtfR…);
+## the next step, open_private_picks, has no player signer (the sponsor is its only signer), and the hosted relay refuses that with a SIWS
+## sign-in: 403 "a wallet sign-in covers only transactions that wallet signs" (chain/scripts/sponsor.ts:310). The app retried it every second
+## and showed the error; the duel stayed at status 2 (rolled), so its 10 test USDC wait in the vault for the refund timeout
+## (hosted-relay-dec10-r3-trails.txt). Reading the code, a Privy sign-in is not refused there (its check loops over player signers only); not run here.

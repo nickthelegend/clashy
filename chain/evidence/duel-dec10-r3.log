@@ -1,0 +1,137 @@
+2026-12-10T07:15:17.054Z +1s app http://127.0.0.1:8098
+2026-12-10T07:15:17.056Z +1s config rake 0 bps · treasury Csrpa8qRimY3E764C2JFCDW8H3bvXJFvYCJszN1Y5f1j holds 0.483055 USDC
+2026-12-10T07:15:22.188Z +6s player @ana_82q7g AQDpAkxShLpZs9zmLgD26MJ8cfp6PhHzyEP4VrKdd5E · 10 USDC · 0 lamports
+2026-12-10T07:15:27.038Z +11s player @ben_82q7g 5iWT3vhRbFDar2uWkXw6p8dQ8urQVa8Caa5smWwp2qSs · 10 USDC · 0 lamports
+2026-12-10T07:15:28.084Z +12s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:28.089Z +12s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:30.756Z +14s A pressed Find a rival · $5
+2026-12-10T07:15:32.864Z +16s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:33.774Z +17s A opened duel DftMmHfhdCti8m8U3CK78WKo3p8pDAzmhNd9yED4zkPP
+2026-12-10T07:15:34.281Z +18s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:34.290Z +18s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:35.207Z +19s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:37.953Z +22s B pressed Clash (join)
+2026-12-10T07:15:39.859Z +23s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:40.027Z +24s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:45.366Z +29s coin rolled: coin 1 · status 2 · vrfPending false
+2026-12-10T07:15:48.391Z +32s A called UP
+2026-12-10T07:15:49.915Z +34s B called DOWN
+2026-12-10T07:15:55.834Z +39s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:55.842Z +39s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:55.995Z +40s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:56.000Z +40s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:56.933Z +41s live on the rollup
+2026-12-10T07:15:57.833Z +41s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:57.995Z +42s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:58.831Z +42s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:58.993Z +43s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:59.832Z +43s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:15:59.995Z +44s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:01.830Z +45s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:01.834Z +45s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:01.993Z +46s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:01.996Z +46s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:03.835Z +47s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:03.994Z +48s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:04.831Z +48s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:04.993Z +49s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:05.837Z +49s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:05.996Z +50s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:07.829Z +51s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:07.832Z +51s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:07.993Z +52s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:07.995Z +52s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:09.834Z +53s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:09.995Z +54s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:10.830Z +54s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:10.993Z +55s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:11.836Z +55s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:11.995Z +56s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:13.831Z +57s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:13.838Z +57s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:13.994Z +58s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:13.996Z +58s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:15.833Z +59s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:15.994Z +60s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:16.830Z +60s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:16.996Z +61s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:17.836Z +61s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:17.995Z +62s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:19.829Z +63s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:19.832Z +63s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:19.992Z +64s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:19.995Z +64s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:21.835Z +65s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:21.995Z +66s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:22.829Z +66s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:22.995Z +67s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:23.836Z +67s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:23.996Z +68s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:25.831Z +69s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:25.834Z +69s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:25.993Z +70s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:25.996Z +70s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:27.834Z +71s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:27.998Z +72s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:28.831Z +72s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:28.993Z +73s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:29.833Z +73s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:29.994Z +74s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:31.830Z +75s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:31.834Z +75s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:31.993Z +76s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:31.994Z +76s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:32.868Z +76s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:33.835Z +77s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:33.996Z +78s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:34.832Z +78s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:34.995Z +79s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:35.209Z +79s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:35.834Z +79s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:35.997Z +80s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:37.834Z +81s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:37.835Z +81s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:38.000Z +82s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:38.004Z +82s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:39.834Z +83s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:39.994Z +84s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:40.830Z +84s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:40.995Z +85s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:41.834Z +85s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:41.996Z +86s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:43.833Z +87s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:43.834Z +87s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:43.993Z +88s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:43.995Z +88s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:45.835Z +89s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:45.996Z +90s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:46.829Z +90s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:46.993Z +91s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:47.833Z +91s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:47.996Z +92s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:49.829Z +93s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:49.833Z +93s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:49.993Z +94s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:49.995Z +94s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:51.834Z +95s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:51.996Z +96s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:52.830Z +96s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:52.994Z +97s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:53.834Z +97s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:53.996Z +98s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:55.831Z +99s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:55.835Z +99s A console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:55.995Z +100s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:55.997Z +100s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:57.996Z +102s B console.error Failed to load resource: net::ERR_CONNECTION_REFUSED
+2026-12-10T07:16:58.116Z +102s A screen: You lost · B screen: You won
+2026-12-10T07:20:59.015Z +343s duel on Solana: status 5 winner 2 coin 1 pnlBps -9,9 ko 0 stake 5
+2026-12-10T07:21:00.044Z +344s after: A 5 USDC · B 15 USDC · vault closed · treasury delta 0.005085 USDC · A lamports 0 · B lamports 0
+2026-12-10T07:21:00.045Z +344s FAIL: settled true, A+B = 20 USDC (20 in), rake taken 0.005085 (expected 0 at 0 bps)
+## Note (read back after the run): the FAIL above is the driver's treasury check, not the duel. A+B = 20 USDC in, 20 out (rake 0 bps), and the
+## duel's own settle 3WbMaPb3Z4aKyAuAsTmZqQiZYTC7Gc7mC2X2hWtb7aSGGK4ZisyVGsXF9b9T2jGCg1xsAFEDsm1gkiLTqGmkWiDM left the treasury at 0.483055.
+## The +0.005085 came from a game trade settled in a parallel run during the duel window (exit-plan's SettleTrade
+## 5G4pgQVgjenc4GFUDhCGJJvrzTAe4cfgGcRxUP9LYsbTmEN4fGKfMk3xeqeDfqCke1pgq6PJdiWBNsFNHuesikiB, 0.483055 -> 0.48814 at 07:18:37).
+## The bell (07:16:56) was scored by the scheduled TickDuel sent by MagicBlock's hosted cranker (62 ticks, EMArtf…); the one CheckDuel
+## (07:15:55, price crank GJQkg2…) ran right after StartPrivateDuel, before the bell; no player or relay sent a check
+## (trade-trails-dec10-r3.txt). Settled by 'ProcessUndelegation + SettleDuel' from the TEE validator. 8 failed Hydra runs after it went home, all within 3 s.

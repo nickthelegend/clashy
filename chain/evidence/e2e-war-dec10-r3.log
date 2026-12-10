@@ -1,0 +1,37 @@
+2026-12-10T06:53:15.989Z == declare · relay http://127.0.0.1:8790 (sponsor AjdLmw9hedd9o1ATPRRQgxQKUDRop2Lmz79krZLEP4Hz) · squad rules: tenure 259200 s, notice 86400 s
+2026-12-10T06:53:18.415Z A1 A74p3qMj1HaJ9wnzcFu1xCq1bhVmdGgEmz6BdzBf7KjN · 3 USDC · 0 lamports
+2026-12-10T06:53:20.756Z A2 ErAjGK25Z6Bck8MgHLpBdjFVpcwy894ETUL7rzimemE4 · 3 USDC · 0 lamports
+2026-12-10T06:53:22.904Z A3 Hu845LtVdLCeV6NSDf2evCnnXJKqUXsfzrhGCd57rnGv · 2 USDC · 0 lamports
+2026-12-10T06:53:25.178Z B1 DVy4AAz9GMtwc7RAFucQKL4rrbwFeiZ1rXbXHyY1nr96 · 3 USDC · 0 lamports
+2026-12-10T06:53:27.381Z B2 25tuXXsPPR8zRLxyppM7rQPnceNtpKk2uFbdhs4QeVFB · 3 USDC · 0 lamports
+2026-12-10T06:53:29.397Z A1 init_player: P7UFoqGkQ4RXpDeDoLvfehXa9BgVGvicUnR7fa7Jmz7MJohdecrGQC7gMBt1gAeAHpdHXBGtxHd6xWqzs4VEHU2
+2026-12-10T06:53:30.826Z A2 init_player: 4gD3TuZv4EgZjJrUJTdSrAJaxfbXNvmpJSMtMRvCXktpetC44GoYdYLoKq2y7Pos3XqoEpyyfCkRCVNeETP5Lt9F
+2026-12-10T06:53:32.628Z A3 init_player: 5dAdonXA2uZqi1LCxeumWKJfMnejUx41jCsxqRoH3n6A6xa9ZfLJnSVKoveDkV3731R1bEtqjXQmZikK6mxs9qEH
+2026-12-10T06:53:34.118Z B1 init_player: 4TtpBUv8xGFFVxJ4EnqziPmfN4r2z8KagVmoMZh6gy3MmGQTFogBTDEsxvc4z9THaTD5S1eSD44B4sMNMXSZR5tE
+2026-12-10T06:53:36.013Z B2 init_player: 3EmW7aLggv3mn67sQ5Z9EcLxmDneevKwNbGbqZymZD3sLWUAc4vr6gUWDc6wSrS57A7uME6g7Su1qyZ8KZcmMGhY
+2026-12-10T06:53:36.013Z waiting out the relay warm-up (10 min after each player account was made)
+2026-12-10T07:04:09.004Z A1 create_clan: kJmZEcaM9NrRs3h8q6jNub56rwybigdAtHetC6doaX9o7navik2a2hb5968rKxMJg2LQZ7VfYgrjATdoeng38Nq
+2026-12-10T07:04:12.062Z B1 create_clan: 4nWzyB6MbVeK4d4rxRtG6PxpmPSvrPgeQVgQAHYDadEQnBpnVHsHVdMCFhkqaWTzoM3TPARwh4Q9XUBRKfMHfegM
+2026-12-10T07:04:14.689Z A2 join_clan: RFEGgWUf9eHQPTnMQx9NqUrw4ZAivRcjjrFe64j9Gigfdix11S64djK1NpGZYEJGoBGkMwTboVyHu33L32XUvyj
+2026-12-10T07:04:17.786Z A3 join_clan: 5hjNsSq6LS1P6Vau5XoA5UDin4uShSTGrHZERewE3ZGX5ympwYbDxYVgVapQDFqjeFznYxkX2MPKCMKbbMAcpihG
+2026-12-10T07:04:20.350Z B2 join_clan: MjQpQaGtMFE3Lp4F9XmkdyHxm67x6ZcEw34V41wQTMMBo4CkC3sZcNabDhpAfA5Vej2h9JWM1xVtcAmqZFaEb75
+2026-12-10T07:04:22.155Z A1 deposit_chest 2 USDC: 4fp8kMYPU5GuWnWRdaWfsmpgPKUs5MZ4wsmL3JYbJVdiUErhXJvL6ZHdCmfBNC2qsj3bNajTGdRv3wQEAGVNfZC8
+2026-12-10T07:04:23.933Z A2 deposit_chest 2 USDC: 5UZQSRdfvGHzjsVbakkHN5RvuA55iQRgM21HGV9puzdLyR8LDqTTnBnMtxksj1dK8RtGZDXn74h7XbqGrP2QVYYp
+2026-12-10T07:04:25.720Z A3 deposit_chest 2 USDC: 3e3brWUdjMExveXsYNUH4qajEsTtJRvoEbXwakASMECEeszg7F25RvhXDXo1G4E4LW7WVCGfZGL9xzCykFVLWYx6
+2026-12-10T07:04:27.798Z B1 deposit_chest 2 USDC: 3zY7jqNJ69x9ZrdHd3VQ52MgsNArfLrXrkK47GuwF8n3ucoTippf4wpc82ics13AEGpQiKeU3rKc87WsZDU5567r
+2026-12-10T07:04:29.591Z B2 deposit_chest 2 USDC: 2QJTuj8686PUaXKZbq9UXKYtdS67qwCG9ifpHK5NrRmULokcV4S4pMgFSmoVbowez2vy8qU4EQg4hER6jLqjNyRB
+2026-12-10T07:04:29.892Z chests: A 6 USDC (w3ah7afdg TZLk4jUc72YwdXmGoPYr2fCG6dCZGbTghvYH9Lxh9Z9), B 4 USDC (w3bh7afdg GhP22szqVM8igLQ8DFeDUPTPq3Kb2eCwYzU48xdWgUGM)
+2026-12-10T07:04:31.370Z A1 declare_war (each side at most 3 USDC, 300 s): 4sebZBgcVzfZKtUHuKWpiG7Va31CBmQThABt2gd6JZUG4P6DGow7s2paxT5BpwR3iPFDQRu5jjDgreMcx9z7xACj
+2026-12-10T07:04:31.653Z war 2hhvFWyCNMwUJLRZ1f3RHt3jVtZm96DHtay3cSTm4qGx declared · war vault holds 0 USDC (declaring moves no money) · chest A 6 USDC
+2026-12-10T07:04:33.743Z A1 enlist_war 1000000 shares: 4yFAnG5k1RMivxrfVCNLu72AHC249Tk3z4kXNWQRHjZCXAaC9TAYWaSNUrzuxD9TRSVToFsvuQfLVNyQqh4naUV5
+2026-12-10T07:04:35.886Z A2 enlist_war 1000000 shares: 3VTJocB6KD1SSR2EZGa29cRkjEksmDmsY7TBcT2VLXkdvsN64YCenxJLdEC8KdTEDBUjkQMWWeGQuaFsq5NPTauC
+2026-12-10T07:04:37.953Z B1 enlist_war 1000000 shares: rRuP2bhQPicbgH1YwPJeydLg23AKZMEwcDN5nKCaGf6gZc4nirKFS9oAk8hdY8Di8E5RoPpDcqazspXZYS238Uo
+2026-12-10T07:04:40.017Z B2 enlist_war 1000000 shares: 2w3GYyzMMJNSFBwfrFFCc6zYfW9PwXxFgj3gxfeTZnY6uDc5kn6kvmqjQxKPELYhAUyp2scX6XRRhSUhoLTybmJr
+2026-12-10T07:04:40.571Z pool: enlisted A 2 / B 2 USDC · tickets 2/2 · vault 4 USDC · tickets A1 1, A2 1, B1 1, B2 1
+2026-12-10T07:04:41.438Z B1 accept before the notice: refused on chain (WarNotice)
+2026-12-10T07:04:43.691Z A3 (not enlisted) withdraw_chest 1000000 of 2000000 shares: 5wxPutaYMmpvSwAe4iNBka1NE72WWLfdwMg19kR6WxNDj5qxVpZo1Li4MNCiFaY4rtMZNLGVVonHH7pMLRrZyMna
+2026-12-10T07:04:43.977Z A3 received 1 USDC from the chest; the war vault still holds 4 USDC (untouched)
+2026-12-10T07:04:44.129Z war status 0 (0 = declared) · declared 2026-12-10T07:04:30.000Z · accept from 2026-12-11T07:04:30.000Z · accept by 2026-12-12T07:04:30.000Z
+2026-12-10T07:04:44.129Z PASS declare phase: enlist moved only tickets true, early accept refused true, non-enlisted withdraw mid-declare true
+2026-12-10T07:04:44.129Z PENDING fight phase: runnable from 2026-12-11T07:04:30.000Z: npx tsx scripts/e2e-war.ts fight h7afdg
+## Note: 'refused on chain (WarNotice)' above = the program's WarNotice error in the relay's preflight simulation; the transaction never landed (the driver now says so).
