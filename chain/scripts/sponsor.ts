@@ -299,7 +299,7 @@ async function walletsOf(userId: string) {
   return wallets;
 }
 
-/** A signed-in player: a SIWS token (a wallet app) whose address is every player signer, or with Privy configured a
+/** A signed-in player: a SIWS token (a wallet app) whose address is every player signer (none for sponsor-only steps), or with Privy configured a
  *  valid Privy token where every player signer is one of that user's wallets. Returns who to count quotas against. */
 export async function authorize(token: string | undefined, signers: string[], now = Date.now()) {
   if (token?.startsWith('siws.')) {
@@ -307,7 +307,8 @@ export async function authorize(token: string | undefined, signers: string[], no
     try { address = verifySiws(token, { domain: SIWS_DOMAIN, chainId: SIWS_CHAIN, now }).address; } catch (e) {
       throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 401 });
     }
-    if (!signers.length) throw Object.assign(new Refused('a wallet sign-in covers only transactions that wallet signs'), { status: 403 });
+    // no player signer (delegate_trade, open_private_picks…): the sponsor-only follow-up steps of the player's own
+    // round, exactly as for a Privy sign-in; relay-guard bounds the instructions and quotas count against this wallet
     for (const w of signers) if (w !== address) throw Object.assign(new Refused(`wallet ${w.slice(0, 6)}… is not the one that signed in`), { status: 403 });
     return `siws:${address}`;
   }

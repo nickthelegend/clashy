@@ -51,13 +51,14 @@ describe('relay sign-in: Sign In With Solana tokens', () => {
     assert.throws(() => verifySiws(`siws.${b64url(Buffer.from('hello'))}.${b64url(new Uint8Array(64))}`, rules), /not a Sign In With Solana message/);
   });
 
-  test('the relay pays only for transactions the signed-in wallet signs, and faucet claims only for that wallet', async () => {
+  test('a wallet sign-in covers its own transactions and its sponsor-only follow-ups, never another wallet'''s, and faucet claims only for that wallet', async () => {
     const kp = Keypair.generate();
     const other = Keypair.generate().publicKey.toBase58();
     // the relay on the local stack runs as devnet-like (not mainnet), so its chain is solana:devnet
     assert.equal(await authorize(siws(kp), [kp.publicKey.toBase58()]), `siws:${kp.publicKey.toBase58()}`);
     await assert.rejects(authorize(siws(kp), [kp.publicKey.toBase58(), other]), /not the one that signed in/);
-    await assert.rejects(authorize(siws(kp), []), /only transactions that wallet signs/);
+    // sponsor-only follow-ups (delegate_trade, open_private_picks) count against the signed-in wallet, as with Privy
+    assert.equal(await authorize(siws(kp), []), `siws:${kp.publicKey.toBase58()}`);
     await assert.rejects(authorize(siws(kp, { domain: 'clashy.fun.evil.example' }), [kp.publicKey.toBase58()]), (e: Error & { status?: number }) => e.status === 401);
   });
 });
