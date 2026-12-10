@@ -1,6 +1,51 @@
 # Testing
 
-## December 10: round-3 contracts fixes (read these first)
+## December 10: round-4 contracts fixes (read these first)
+
+Run on a Mac on the round-4 commits (program `5a4d50f`, the build deployed to devnet), on a **fresh local MagicBlock
+stack** (base Agave 4.5 with devnet's feature set and the program preloaded from `chain/target/deploy-v3/clashy.so`;
+rollup MagicBlock 1.1.1; VRF oracle), in `onchain.yml`'s order, one ledger for all suites:
+
+```bash
+cd chain
+CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=target/deploy-v3/clashy.so bash scripts/localnet.sh
+for t in audit relay sponsor trades perps magicblock clashy void crank-abort relay-rent relay-state geo-gate; do npx tsx --test --test-concurrency=1 tests/$t.test.ts; done
+```
+
+| Suite | Tests | Fresh ledger, MagicBlock 1.1.1 |
+|---|---:|---|
+| `audit` (H-3, H-4, R3-4 bands, N-1, R3-1 PoC-D, R3-9, **R4: the judge's PoC-E, R4-6 roster, R4-5/R4-3 bell and void**) | 18 | 18 pass |
+| `relay` (incl. **R4-4: the judge's PoC-R against the running relay**, sponsor-only bindings, CU price cap, new-wallet cap) | 13 | 13 pass |
+| `sponsor` | 5 | 5 pass |
+| `trades` | 12 | 12 pass on a rerun (first pass 9/12, see below) |
+| `perps` | 3 | 3 pass |
+| `magicblock` | 4 | 4 pass |
+| `clashy` (squads: chest votes, then a war traded by tickets and marked at the bell) | 5 | 5 pass |
+| `void` | 1 | 1 pass |
+| `crank-abort` | 3 | 3 pass |
+| `relay-rent` | 5 | 5 pass |
+| `relay-state` | 6 | 6 pass |
+| `geo-gate` | 9 | 9 pass |
+
+The first `trades` pass (3 fails: `StaleSource` on a price push, and two games whose scheduled tick came late) ran
+while the same Mac was compiling `verify-build.sh` and upgrading devnet; rerun on the same ledger with the machine idle,
+12/12. A first full pass on an earlier stack (the same program but security.txt's tag) also had `trades` 12/12 and
+caught two test bugs since fixed: the R3-4 band test didn't pass the new rollup-feed account, and the clan test enlisted
+while its own pre-war vote still locked the captain's shares (`SharesLocked`).
+
+The crank's new war-bell routine (`scripts/crank.ts`, `warBells`) was also run against the local stack: a 60 s war with
+a position open on each side was marked by the running crank 0.7 s after the end, both at the same bell price, and
+settled 0.9 s later (a scratch scenario, not a committed test).
+
+Program unit tests: `cargo test -p clashy --lib` 43/43; `cargo clippy -p clashy -- -D warnings` and `--tests` clean.
+App: `npx tsc --noEmit -p .` clean, `node --test --experimental-strip-types tests/*.test.ts` 46/46.
+
+**Devnet after the upgrade** (slot 531,498,255, Dec 10 09:30 UTC): `npx tsx scripts/devnet-livecheck.ts` 22 PASS, no
+FAIL; `bash scripts/verify-build.sh FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` MATCH (executable hash `2190dfc1…`).
+The devnet e2e war `h7afdg` (`2hhvFW…`, declared on the round-3 program, 2+2 tickets) is still declared; its fight phase
+(`scripts/e2e-war.ts fight h7afdg`, round-4 flow) can run from Dec 11 07:04:30 UTC.
+
+## December 10: round-3 contracts fixes
 
 Run on a Mac on the round-3 commits (program `b0660eb`), on a **fresh local MagicBlock stack** (base Agave with the
 program preloaded from `chain/target/deploy-v3/clashy.so`, the SBPF v3 build; rollup MagicBlock 1.1.1; VRF oracle),
@@ -66,7 +111,7 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 
 | Suite | Command | Tests | Dec 9 result | Where it runs |
 |---|---|---:|---|---|
-| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account, the Dec 9 audit invariants) | `cd chain && cargo test -p clashy --lib` | <!-- n:rust-tests -->38<!-- /n --> | all pass | CI on every push |
+| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account, the Dec 9 audit invariants) | `cd chain && cargo test -p clashy --lib` | <!-- n:rust-tests -->43<!-- /n --> | all pass | CI on every push |
 | Social server (DMs, follows, archive, NFT profile-picture rules, waitlist, interest form, growth events, the private 18+ confirmation), SQLite, offline | `cd server && npm ci && npm test` | <!-- n:server-tests -->12<!-- /n --> | 10 pass, 2 skipped (the devnet reads, below) | CI on every push |
 | Social server NFT pictures against a real devnet NFT (Metaplex metadata, holder check) | `cd server && npm run test:live` (`CLASHY_LIVE_TESTS=1`) | 3 | 3 pass | Live checks, every 6 h |
 | App typecheck | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | CI on every push |

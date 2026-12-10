@@ -1,9 +1,39 @@
-# Upgrading the devnet program (round 2, then round 3)
+# Upgrading the devnet program (round 2, then rounds 3 and 4)
 
 The exact steps to move devnet's Clashy program (`FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`) to the round-2 audit
 build (docs/AUDIT.md, "Dec 9 round 2"). The program, the hosted crank and relay, and the web app must move together
 (docs/DEPLOY-RUNBOOK.md section 2). Nothing here has been run on devnet. Key files are named by path and never opened or
-printed. Measured on Dec 9 2026## Round 3 upgrade (Dec 10, program `b0660eb`)
+printed. Measured on Dec 9 2026## Round 4 upgrade (Dec 10, program `5a4d50f`)
+
+The round-4 build (docs/AUDIT.md, "Dec 10 round 4") goes on devnet the same way (sections 0–2: `build-v3.sh`, Agave 4.5
+CLI). **Done on Dec 10:** upgraded at slot 531,498,255 (09:30 UTC, [tx](https://explorer.solana.com/tx/5P9hRKoS4XCHtEv38GzVR4fzJ1dFqajxB1iMtE5YNcY6WndTwtxt4wBURJD4b85UPU8vrgt5sBppp4BkzmR2o6Rd?cluster=devnet)), program data now 1,832,632 bytes, no buffer left over, the deployer paid 0.0574 SOL net (the larger program data's rent, 0.0482 SOL, plus fees); `verify-build.sh` reports MATCH (executable hash `2190dfc1…`) and the live check 22/22 PASS. Tag `v2.3.0-devnet` (annotated, on `5a4d50f`) is the security.txt `source_release`; it must be pushed with the commits.
+
+**Before the upgrade:** devnet had no live war and no open squad position; the one declared war (`2hhvFW…`, the e2e war
+`h7afdg`, notice until Dec 11 07:04:30 UTC, 2+2 tickets) runs on unchanged (no layout change: its roster closes at the
+end of its notice, when it can be accepted, as before). Duels, Royales and game trades in flight are unaffected (only
+Royale calls now close 2 s before each bell).
+
+**Size:** the v3 build is 1,832,632 bytes, 18,712 more than round 3 (1,813,920). As in round 3, SIMD-0433 lets `Upgrade` grow the program data itself: no `extend`. The buffer's rent (4.72 SOL for 1,832,669 bytes) came back at the upgrade.
+
+**Account layout:** no change. A war trade is a `Proposal` with status 3; the war context goes in as remaining
+accounts. `set_feed_band` takes the coin's rollup feed as one more account (`scripts/set-bands.ts` passes it).
+
+**Right after the upgrade, in this order:**
+1. **Crank** (VPS): redeploy with this commit's `chain/scripts/crank.ts`. Only the crank key may mark a war position,
+   at a base price published within 10 s after the war's end and no later than 120 s after it; the new crank does it
+   by itself (`warBells`: one base push after the end, every open position marked, then `settle_war`, or `void_war`
+   past the window). Until it is redeployed, `npx tsx scripts/close-war-trades.ts <squad>` with the crank key marks a
+   squad's positions by hand inside that window.
+2. **Relay** (VPS): redeploy with `chain/scripts/sponsor.ts` and `relay-guard.ts` (R4-4: sponsor-only steps bound to
+   the signed-in wallet, the 1,000 µlamport CU price cap).
+3. **Web app and landing**: deploy from this commit (`app/src/app/onchain-clan.tsx` sends the war and ticket with war
+   trades and with taking a ticket back; the old app's war-time propose and vote are refused with `NoTicket`, and its
+   ticket withdrawals before a war with `EnlistClosed`). The IDL copies changed only in errors, docs and the
+   `set_feed_band` account list.
+4. Check: `npx tsx scripts/devnet-livecheck.ts` (all PASS) and `bash scripts/verify-build.sh
+   FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` (MATCH).
+
+## Round 3 upgrade (Dec 10, program `b0660eb`)
 
 The round-3 build (docs/AUDIT.md, "Dec 10 round 3") goes on devnet the same way as round 2 (sections 0–2: `build-v3.sh`,
 Agave 4.5 CLI, no extend). **Done on Dec 10:** upgraded at slot 531,454,631 (06:36 UTC, [tx](https://explorer.solana.com/tx/4ng3dUwMbc7one5thxaC8jD3Sh8ooW7QLpSBVfqSmzJCNUfpWfZJW7rXS8xcDvmFzi7r1QsFvVkZbVRgea5ctFtW?cluster=devnet)), program data now 1,813,920 bytes, no buffer left over, the deployer paid 0.286 SOL net (the larger program data's rent plus fees); `verify-build.sh` reports MATCH and the live check 22/22 PASS. Rehearsed first on a local 2.1.1 stack from devnet's own bytes (docs/AUDIT.md, round 3 runs).
@@ -87,7 +117,7 @@ cd chain
 anchor build                                    # IDL + types (and the v0 .so the local stack has always run)
 cmp target/idl/clashy.json ../app/src/chain/idl.json && cmp target/types/clashy.ts ../app/src/chain/idl-types.ts
 bash scripts/build-v3.sh                        # the devnet artifact: target/deploy-v3/clashy.so, checks e_flags = 3
-solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,813,920 since the round-3 upgrade (Dec 10)
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,832,632 since the round-4 upgrade (Dec 10)
 ```
 
 On `b6cc171`'s program source: **1,706,256 bytes**, `e_flags` 3, sha256
