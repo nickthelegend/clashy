@@ -36,7 +36,7 @@ import { BarBtn, BotPic, BotTag, PaperBadge } from '@/ui/practice-kit';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { countInviteOpen, myRef, trackClashDone } from '@/data/growth';
 import { practiceLink, shareUrl } from '@/ui/challenge';
-import { challengerName, decodeChallenge, encodeChallenge, fmtScore, returnOnSize, winnerOf, type OwnChallenge } from '@/chain/own-challenge';
+import { challengerName, decodeChallenge, encodeChallenge, fmtScore, liveBoard, sideNums, winnerOf, type OwnChallenge } from '@/chain/own-challenge';
 
 const COINS = ['SOL', 'BTC', 'ETH'] as const;
 type Coin = (typeof COINS)[number];
@@ -70,7 +70,7 @@ function score(leg: Leg, exit: number, now: number, liquidated: boolean, closedP
   const funding = borrowCost(p, now);
   const fees = p.openFee + (liquidated ? 0 : closeFeeAt(p, exit));
   const net = closedPnl ?? (liquidated ? -p.margin - p.openFee : move - funding - fees);
-  return { exit, move, fees, funding, net, roi: (net / p.margin) * 100, ros: returnOnSize(net, notional(p)), liquidated };
+  return { exit, move, fees, funding, net, ...sideNums(net, notional(p), p.margin), liquidated };
 }
 
 function Chips<T extends string | number>({ items, value, onChange, label, disabled }: { items: readonly T[]; value: T; onChange: (v: T) => void; label: (v: T) => string; disabled?: (v: T) => boolean }) {
@@ -328,25 +328,27 @@ export default function OwnTradeClash() {
           /* ---------- the round ---------- */
           <Animated.View entering={FadeIn.duration(220)} style={{ marginTop: 16 }}>
             {(() => {
-              // live scores, on size: yours moves; a friend's is the final score their link carried
-              const myRos = liveYou !== undefined ? returnOnSize(liveYou, notional(r.you.pos)) : 0;
-              const theirRos = r.rival ? r.rival.ros : r.bot && liveBot !== undefined ? returnOnSize(liveBot, notional(r.bot.pos)) : 0;
+              // the board runs on the SCORE (net ÷ size), the same number the bell decides on, so the leader on screen is
+              // the leader at the bell; return on margin is context only. Yours moves; a friend's is the final score their
+              // link carried.
+              const zero = { ros: 0, roi: 0 };
+              const mine = liveYou !== undefined ? sideNums(liveYou, notional(r.you.pos), r.you.pos.margin) : zero;
+              const theirs = r.rival ? { ros: r.rival.ros, roi: r.rival.roi } : r.bot && liveBot !== undefined ? sideNums(liveBot, notional(r.bot.pos), r.bot.pos.margin) : zero;
+              const b = liveBoard(mine, theirs);
               const theirSide = r.rival ? r.rival.side : r.bot!.pos.side;
+              const ahead = b.leader !== 'rival';
               return (
                 <>
                   <LiveBoard me={me} rival={{ name: r.rival ? challengerName(r.rival.from).replace(/^@/, '') : BOT } as Profile} rivalPic={r.rival ? <ProfileAvatar size={56} /> : <BotPic />}
-                    myPnl={liveYou !== undefined ? (liveYou / r.you.pos.margin) * 100 : 0} theirPnl={r.rival ? r.rival.roi : liveBot !== undefined && r.bot ? (liveBot / r.bot.pos.margin) * 100 : 0}
+                    myPnl={b.my} theirPnl={b.their}
                     myCall={r.you.pos.side === 'long' ? 1 : 2} theirCall={theirSide === 'long' ? 1 : 2}
                     sym={r.coin} price={m0 ?? null} entry={r.you.pos.entry} left={left} onRollup={left !== null && left > 0}
-                    perps={{ myLev: r.you.pos.lev, theirLev: r.rival ? r.rival.lev : r.bot!.pos.lev, myKo: false, theirKo: false }} />
-                  <Row style={{ justifyContent: 'center', gap: 8, marginTop: 10 }}>
-                    <Txt v="small">Score on size</Txt>
-                    <Txt v="label" color={myRos >= theirRos ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>you {fmtScore(myRos)}</Txt>
-                    <Txt v="small">vs</Txt>
-                    <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{fmtScore(theirRos)}</Txt>
-                  </Row>
+                    perps={{ myLev: r.you.pos.lev, theirLev: r.rival ? r.rival.lev : r.bot!.pos.lev, myKo: false, theirKo: false, onSize: { myRoi: b.myRoi, theirRoi: b.theirRoi } }} />
+                  <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>
+                    {b.leader === 'tie' ? 'Level on size right now' : b.leader === 'you' ? 'You lead on size' : `${r.rival ? challengerName(r.rival.from) : BOT} leads on size`} · leverage only changes the margin line
+                  </Txt>
                   <View style={{ marginTop: 10, marginHorizontal: -4 }}>
-                    {seen.length > 1 ? <LiveChart data={seen} w={chartW + 8} h={170} refLine={r.you.pos.entry} refLabel="your entry" color={myRos >= theirRos ? C.brand : C.opp} minSpan={0.0006} /> : <View style={{ height: 170 }} />}
+                    {seen.length > 1 ? <LiveChart data={seen} w={chartW + 8} h={170} refLine={r.you.pos.entry} refLabel="your entry" color={ahead ? C.brand : C.opp} minSpan={0.0006} /> : <View style={{ height: 170 }} />}
                   </View>
                 </>
               );
@@ -373,6 +375,7 @@ export default function OwnTradeClash() {
                   : (done.winner === 'you' ? 'Your trade won' : 'Clashy Bot’s trade won')}
               </Txt>
               <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>{fmtScore(done.you.ros)} vs {fmtScore(done.bot ? done.bot.ros : done.round.rival!.ros)} on size · {coinName(done.round.coin)} on Phoenix</Txt>
+              {done.winner === 'you' && done.you.net < 0 ? <Txt v="small" color={C.ink} style={{ marginTop: 2, textAlign: 'center' }}>Both trades lost money; yours lost less for its size.</Txt> : null}
             </View>
             <Row style={{ gap: 10, marginTop: 18, alignItems: 'stretch' }}>
               <OrderCard who={me?.name ? `@${me.name}` : 'Your order'} pic={<ProfileAvatar p={me} size={34} />} leg={done.round.you} exit={done.you.exit} s={done.you} />

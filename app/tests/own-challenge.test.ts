@@ -40,3 +40,29 @@ test('names: a handle shows as @handle, a guest code as "A friend"', () => {
   assert.equal(O.fmtScore(0.0342), '+0.034%');
   assert.equal(O.fmtScore(-1.5), '−1.50%');
 });
+
+test('the live board leads with the side the bell would pick, never the bigger return on margin', () => {
+  // round 5's screen: you long 10× on $10 (size $100), the bot short 25× on $10 (size $250). On margin you looked ahead
+  // (−1.15% vs −1.35%); on size, the score, the bot was ahead (−0.115% vs −0.054%)
+  const you = O.sideNums(-0.115, 100, 10), bot = O.sideNums(-0.135, 250, 10);
+  assert.ok(you.roi > bot.roi, 'on margin you look ahead');
+  const b = O.liveBoard(you, bot);
+  assert.equal(b.leader, 'rival');
+  assert.ok(b.my < b.their, 'the big numbers put the bot ahead');
+  assert.equal(b.leader, O.winnerOf(you.ros, bot.ros), 'the board leader is the result leader');
+  assert.equal(b.myRoi, you.roi);
+
+  // the same at any price: each side's own order (move less 0.05% taker in and out), random leverage, both directions
+  const net = (dir: 1 | -1, size: number, entry: number, px: number) => size * dir * (px / entry - 1) - size * 0.001;
+  let disagree = 0;
+  for (let i = 0; i < 2000; i++) {
+    const entry = 60, px = entry * (1 + (Math.random() - 0.5) * 0.004);
+    const [la, lb] = [[2, 5, 10, 25, 50][i % 5]!, [2, 5, 10, 25, 50][(i * 7) % 5]!];
+    const ma = [5, 10, 25, 100][i % 4]!, dA: 1 | -1 = i % 2 ? 1 : -1, dB: 1 | -1 = (i >> 1) % 2 ? 1 : -1;
+    const A = O.sideNums(net(dA, ma * la, entry, px), ma * la, ma), B = O.sideNums(net(dB, ma * lb, entry, px), ma * lb, ma);
+    const board = O.liveBoard(A, B);
+    assert.equal(board.leader, O.winnerOf(A.ros, B.ros));
+    if (O.winnerOf(A.roi, B.roi) !== board.leader) disagree++;
+  }
+  assert.ok(disagree > 0, 'margin and size really do disagree, so the board must use size');
+});

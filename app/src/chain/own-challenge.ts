@@ -28,6 +28,17 @@ export function winnerOf(mine: number, theirs: number): 'you' | 'rival' | 'tie' 
   return Math.abs(mine - theirs) < 1e-4 ? 'tie' : mine > theirs ? 'you' : 'rival';
 }
 
+/** One side's numbers, live or at the bell: `ros` (net ÷ size, the score) and `roi` (net ÷ margin, context only). */
+export type SideNums = { ros: number; roi: number };
+export const sideNums = (net: number, size: number, margin: number): SideNums =>
+  ({ ros: returnOnSize(net, size), roi: margin > 0 ? (net / margin) * 100 : 0 });
+
+/** What the live board shows: both sides on the SCORE, so the leader on screen (big numbers, tug bar, colours) is the
+ *  side the bell would pick at this price. Return on margin rides along as context; it never decides who leads. */
+export function liveBoard(you: SideNums, them: SideNums) {
+  return { my: you.ros, their: them.ros, myRoi: you.roi, theirRoi: them.roi, leader: winnerOf(you.ros, them.ros) };
+}
+
 /** The link's `vs` value: side.leverage.score.marginReturn, e.g. "l.10.0.0342.0.34". */
 export function encodeChallenge(c: Pick<OwnChallenge, 'side' | 'lev' | 'ros' | 'roi'>): string {
   return `${c.side === 'long' ? 'l' : 's'}.${Math.round(c.lev)}.${c.ros.toFixed(4)}.${c.roi.toFixed(2)}`;

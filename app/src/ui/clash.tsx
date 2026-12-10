@@ -115,8 +115,10 @@ export function CallButtons({ onUp, onDown, disabled, upLabel = 'UP', downLabel 
 /** Live tug-of-war: the clock, the clay fight stage acting out the scores, a bar that leans to whoever is ahead, both scores. */
 export function LiveBoard({ me, rival, rivalPic, myPnl, theirPnl, myCall, theirCall, sym, price, entry, left, onRollup, perps }: {
   me?: Profile; rival?: Profile; /** A picture for the rival instead of a player avatar (Clashy Bot). */ rivalPic?: ReactNode; myPnl: number; theirPnl: number; myCall: number; theirCall: number; sym: string; price: number | null; entry: number; left: number | null; onRollup: boolean;
-  /** A perps clash: each side's leverage and whether the chain knocked it out. */
-  perps?: { myLev: number; theirLev: number; myKo: boolean; theirKo: boolean };
+  /** A perps clash: each side's leverage and whether the chain knocked it out. With `onSize` (the practice perps clash),
+   *  myPnl/theirPnl are the SCORE (net ÷ size) that decides the round, and each side's return on margin is shown only
+   *  as context under it, so the big numbers and the bar always lead with the side the bell would pick. */
+  perps?: { myLev: number; theirLev: number; myKo: boolean; theirKo: boolean; onSize?: { myRoi: number; theirRoi: number } };
 }) {
   const lead = Math.max(-1, Math.min(1, (myPnl - theirPnl) * 40));
   const pct = 50 + lead * 45;
@@ -124,6 +126,9 @@ export function LiveBoard({ me, rival, rivalPic, myPnl, theirPnl, myCall, theirC
   const fmt = (p: number) => `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(Math.abs(p) < 10 ? 3 : 2)}%`;
   const tone = (p: number) => (p > 0 ? C.up : p < 0 ? C.down : C.ink);
   const move = price && entry ? ((price - entry) / entry) * 100 : 0;
+  // knocked out: the chain says so, or the loss on margin reached the whole stake
+  const myOut = !!perps && (perps.myKo || (perps.onSize ? perps.onSize.myRoi : myPnl) <= -100);
+  const theirOut = !!perps && (perps.theirKo || (perps.onSize ? perps.onSize.theirRoi : theirPnl) <= -100);
   return (
     <View>
       <View style={{ alignItems: 'center', marginBottom: 14 }}>
@@ -134,7 +139,7 @@ export function LiveBoard({ me, rival, rivalPic, myPnl, theirPnl, myCall, theirC
         <Text style={{ ...FONT.display, fontSize: 64, color: C.ink, marginTop: 10, letterSpacing: -1 }}>{left !== null ? (left >= 60 ? `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.ceil(left)}`) : '…'}</Text>
         <Txt v="small">{coinName(sym)} {price ? fmtUsd(price) : '…'} · {move >= 0 ? '+' : ''}{move.toFixed(3)}% since the start</Txt>
       </View>
-      <FightStage myPnl={myPnl} theirPnl={theirPnl} over={!onRollup} myKo={perps?.myKo || (perps ? myPnl <= -100 : false)} theirKo={perps?.theirKo || (perps ? theirPnl <= -100 : false)} size={128} />
+      <FightStage myPnl={myPnl} theirPnl={theirPnl} over={!onRollup} myKo={myOut} theirKo={theirOut} size={128} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <ProfileAvatar p={me} size={46} />
         <View style={{ flex: 1, height: 22, borderRadius: 11, backgroundColor: C.opp, overflow: 'hidden' }}>
@@ -146,8 +151,8 @@ export function LiveBoard({ me, rival, rivalPic, myPnl, theirPnl, myCall, theirC
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
         {perps ? (
           <>
-            <PerpsSide pnl={myPnl} call={myCall} lev={perps.myLev} ko={perps.myKo} entry={entry} who="You" />
-            <PerpsSide pnl={theirPnl} call={theirCall} lev={perps.theirLev} ko={perps.theirKo} entry={entry} who={rival?.name ?? 'Rival'} right />
+            <PerpsSide pnl={myPnl} call={myCall} lev={perps.myLev} ko={myOut} entry={entry} who="You" roi={perps.onSize?.myRoi} />
+            <PerpsSide pnl={theirPnl} call={theirCall} lev={perps.theirLev} ko={theirOut} entry={entry} who={rival?.name ?? 'Rival'} roi={perps.onSize?.theirRoi} right />
           </>
         ) : (
           <>
@@ -166,14 +171,18 @@ export function LiveBoard({ me, rival, rivalPic, myPnl, theirPnl, myCall, theirC
   );
 }
 
-/** One side of a perps clash: leveraged return, position, liquidation price, and "Liquidated" once knocked out. */
-function PerpsSide({ pnl, call, lev, ko, entry, who, right }: { pnl: number; call: number; lev: number; ko: boolean; entry: number; who: string; right?: boolean }) {
-  const out = ko || pnl <= -100;
+/** One side of a perps clash: its return, position, liquidation price, and "Liquidated" once knocked out. With `roi`
+ *  (scored on size) the big number is the score and the return on margin is the small context line. */
+function PerpsSide({ pnl, call, lev, ko, entry, who, right, roi }: { pnl: number; call: number; lev: number; ko: boolean; entry: number; who: string; right?: boolean; roi?: number }) {
+  const out = ko || (roi === undefined && pnl <= -100);
+  const big = roi !== undefined ? `${pnl > 0 ? '+' : pnl < 0 ? '−' : ''}${Math.abs(pnl).toFixed(Math.abs(pnl) < 1 ? 3 : 2)}%` : `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}%`;
+  const align = { textAlign: right ? 'right' : 'left' } as const;
   return (
     <View style={{ flex: 1, alignItems: right ? 'flex-end' : 'flex-start' }}>
-      <Txt v="title" color={out ? C.down : pnl >= 0 ? C.up : C.down} style={{ ...FONT.bold }}>{out ? 'Liquidated' : `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}%`}</Txt>
-      <Txt v="small" color={C.ink} style={{ textAlign: right ? 'right' : 'left' }}>{who} · {call === 2 ? 'Short' : 'Long'} {lev}×</Txt>
-      <Txt v="small" style={{ textAlign: right ? 'right' : 'left' }}>{out ? 'Lost the whole stake' : `Liquidation at ${entry ? fmtUsd(liqPrice(entry, call, lev)) : '…'}`}</Txt>
+      <Txt v="title" color={out ? C.down : pnl >= 0 ? C.up : C.down} style={{ ...FONT.bold, fontVariant: ['tabular-nums'] }}>{out ? 'Liquidated' : big}</Txt>
+      {roi !== undefined && !out ? <Txt v="small" style={align}>score on size</Txt> : null}
+      <Txt v="small" color={C.ink} style={align}>{who} · {call === 2 ? 'Short' : 'Long'} {lev}×</Txt>
+      <Txt v="small" style={align}>{out ? 'Lost the whole stake' : roi !== undefined ? `on margin ${roi >= 0 ? '+' : '−'}${Math.abs(roi).toFixed(2)}%` : `Liquidation at ${entry ? fmtUsd(liqPrice(entry, call, lev)) : '…'}`}</Txt>
     </View>
   );
 }
