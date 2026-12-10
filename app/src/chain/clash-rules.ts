@@ -108,6 +108,9 @@ export function cashOut(c: Pick<PaperClash, 'entry' | 'lev' | 'call' | 'botCall'
   const pnl = Math.round(Math.max(-c.stake, fair - CASH_OUT_CUT * Math.abs(fair)) * 100) / 100;
   return { pnl: pnl === 0 ? 0 : pnl, fair, result: pnl > 0 ? 'won' : pnl < 0 ? 'lost' : 'tie' };
 }
+/** An offer of the whole stake (within a cent) is no offer: taking it locks the most the round can lose, while riding
+ *  it to the bell can only do as well or better. The button is disabled then. */
+export const cashOutIsMaxLoss = (stake: number, pnl: number) => pnl <= -stake + 0.01;
 /** Whether cashing out is open at this moment of the round. */
 export const canCashOut = (c: Pick<PaperClash, 'startedAt' | 'endsAt'>, now: number) =>
   now >= c.startedAt + CASH_OUT_FROM * 1000 && now <= c.endsAt - CASH_OUT_UNTIL * 1000;

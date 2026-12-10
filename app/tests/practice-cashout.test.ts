@@ -99,3 +99,13 @@ test('open only from 10 s in until 10 s before the bell', () => {
   assert.equal(R.canCashOut(r, 50_000), true);
   assert.equal(R.canCashOut(r, 50_001), false);
 });
+
+test('an offer of the whole stake is no offer: the button is off and the bell can only do as well or better', () => {
+  // perps 50x, knocked out (a 3% move against you): the offer is capped at −$10, the whole stake
+  const q = R.cashOut({ ...c, lev: 50 }, 97, 30, SIG).pnl;
+  assert.equal(q, -10);
+  assert.equal(R.cashOutIsMaxLoss(10, q), true);
+  assert.equal(R.cashOutIsMaxLoss(10, -9.99), true, 'within a cent of the stake is the stake');
+  assert.equal(R.cashOutIsMaxLoss(10, -9.98), false);
+  assert.equal(R.cashOutIsMaxLoss(10, 2.5), false);
+});

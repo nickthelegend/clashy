@@ -10,7 +10,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BOT_NAME, CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, CLASH_SECS, PRACTICE_COINS, PRACTICE_LEVERAGE, PRACTICE_STAKES, botCall, canCashOut, cashOut, feedFresh, knockout, koPrice, sideReturns, sigmaPerSec, useFeedPrice,
+  BOT_NAME, CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, CLASH_SECS, PRACTICE_COINS, PRACTICE_LEVERAGE, PRACTICE_STAKES, botCall, canCashOut, cashOut, cashOutIsMaxLoss, feedFresh, knockout, koPrice, sideReturns, sigmaPerSec, useFeedPrice,
   type Call, type PaperClash, type PracticeCoin,
 } from '@/chain/paper-clash';
 import { usePractice } from '@/chain/practice';
@@ -137,6 +137,8 @@ export default function PracticeClash() {
     const f = feed.last;
     const at = Date.now();
     if (!live || settling.current === live.id || !f || !feedFresh(f) || !canCashOut(live, at)) return;
+    // never lock in the whole stake: the bell can only do as well or better
+    if (cashOutIsMaxLoss(live.stake, cashOut(live, f.price, (live.endsAt - at) / 1000, sigma).pnl)) return;
     settling.current = live.id;
     pr.finishClash(live.id, f.price, undefined, { at, sigma }).then((c) => { setResult(c); trackClashDone(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); })
       .catch((e) => { settling.current = null; setErr(errText(e)); });
@@ -201,20 +203,24 @@ export default function PracticeClash() {
             {(() => {
               // the one decision, above the chart so it never needs a scroll: from 10 s in until 10 s before the bell,
               // settle now at the round's fair value less the cut; the offer moves with the price and the clock
-              const open = price !== null && feed.fresh && canCashOut(live, now);
               const quote = price !== null ? cashOut(live, price, (live.endsAt - now) / 1000, sigma).pnl : 0;
+              // an offer of the whole stake is no offer: cashing out could only lose against riding it to the bell
+              const maxLoss = price !== null && cashOutIsMaxLoss(live.stake, quote);
+              const open = price !== null && feed.fresh && canCashOut(live, now) && !maxLoss;
               const el = (now - live.startedAt) / 1000;
               // inside the window but no fresh price: the offer is only paused, not closed
               const inWindow = canCashOut(live, now);
               const title = open ? `Cash out now · ${signed(quote)}` : el < CASH_OUT_FROM ? `Cash out opens in ${Math.ceil(CASH_OUT_FROM - el)} s`
-                : inWindow ? 'Cash out · waiting for a fresh price…' : 'Cash out closed · ride it to the bell';
+                : inWindow && maxLoss && feed.fresh ? 'No offer · ride it to the bell' : inWindow ? 'Cash out · waiting for a fresh price…' : 'Cash out closed · ride it to the bell';
               return (
                 <View style={{ marginTop: 12 }} testID="pc-cashout">
                   <View style={{ flexDirection: 'row' }}>
                     <BarBtn title={title}
                       bg={open ? (quote >= 0 ? '#FFC94A' : C.s2) : '#15151B'} fg={open && quote >= 0 ? '#1A1206' : C.ink} onPress={cashOutNow} disabled={!open} h={52} />
                   </View>
-                  <Txt v="small" style={{ textAlign: 'center', marginTop: 6, lineHeight: 17 }}>Offer = what your position is worth now, less a {Math.round(CASH_OUT_CUT * 100)}% cut · closes {CASH_OUT_UNTIL} s before the bell</Txt>
+                  <Txt v="small" style={{ textAlign: 'center', marginTop: 6, lineHeight: 17 }}>{inWindow && maxLoss && feed.fresh
+                    ? 'The offer is your whole stake: ride it to the bell, cashing out can only lose'
+                    : `Offer = what your position is worth now, less a ${Math.round(CASH_OUT_CUT * 100)}% cut · closes ${CASH_OUT_UNTIL} s before the bell`}</Txt>
                 </View>
               );
             })()}

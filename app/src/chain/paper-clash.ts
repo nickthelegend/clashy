@@ -20,7 +20,7 @@ export const FEED_FRESH_S = 10;
 
 import type { Call } from './clash-rules';
 export type { Call, PaperClash } from './clash-rules';
-export { CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, botCall, canCashOut, cashOut, fairValue, knockout, koPrice, settle, sideReturns, sigmaPerSec } from './clash-rules';
+export { CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, botCall, canCashOut, cashOut, cashOutIsMaxLoss, fairValue, knockout, koPrice, settle, sideReturns, sigmaPerSec } from './clash-rules';
 
 /* ---------- the live price: the rollup feed, as the real clash reads it ---------- */
 export type FeedPrice = { price: number; at: number };
