@@ -16,7 +16,9 @@
 //     every wallet that signs is one of that Privy user's wallets, or a Sign In With Solana token from a wallet app
 //     (`Bearer siws.<message>.<signature>`, domain CLASHY_SIWS_DOMAIN, this relay's chain) whose address is every player
 //     signer. Off the local stack this is required; locally, a request without a token is still served so device test
-//     wallets (automated browser tests) keep working.
+//     wallets (automated browser tests) keep working;
+//   - on mainnet, a fresh signed location answer (header x-clashy-geo from play.clashy.fun/api/geo, CLASHY_GEO_SECRET)
+//     for a place where money play is on, before it sponsors an instruction that opens a stake (scripts/geo-gate.ts).
 // Health: GET or HEAD /health (sponsor SOL, today's spend against the budget, the rent budget left and its per-IP and
 // per-network shares; 503 when paused), and HEAD /info.
 // Besides game actions it pays for one plain-money move: sending USDC out of the player's own USDC account
@@ -35,6 +37,7 @@ try { process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url))); }
 import { SAMPLE_EVERY_SECS, downsample, readSamples, type Sample } from './price-history.ts';
 import { BASE_URL, ER_URL, IS_LOCAL, IS_MAINNET, TEST_FAUCET, USDC, USDC_MINT, base, er, giveUsdc, programId, sponsor, tokenBalance, usdcAta } from '../tests/common.ts';
 import { Quotas, RentBudget, SolBudget, Warmup, alert, clientIp, needsWarmup, verifySiws } from './relay-guard.ts';
+import { geoGate, type GeoGate } from './geo-gate.ts';
 
 const PORT = Number(process.env.CLASHY_SPONSOR_PORT ?? 8790);
 const ORIGIN = process.env.CLASHY_APP_ORIGIN ?? '*';
@@ -89,6 +92,9 @@ if (DEV_OPEN && (IS_MAINNET || (process.env.CLASHY_RELAY_BIND ?? '127.0.0.1') !=
   throw new Error('CLASHY_RELAY_DEV_OPEN is for a loopback relay on devnet only');
 }
 const AUTH_REQUIRED = !DEV_OPEN && (!IS_LOCAL || process.env.CLASHY_RELAY_REQUIRE_AUTH === '1');
+/** The geofence (growth item G6): on for every mainnet relay, because every mainnet USDC stake is real money. */
+const GEO: GeoGate = { enforced: IS_MAINNET, secret: process.env.CLASHY_GEO_SECRET };
+if (GEO.enforced && !GEO.secret) void alert('geo-secret', 'Setup required: CLASHY_GEO_SECRET is not set on the mainnet relay; every money-opening instruction is refused until it is');
 const byDisc = new Map(idl.instructions.map((ix) => [Buffer.from(ix.discriminator).toString('hex'), { name: ix.name, accounts: flat(ix.accounts) }]));
 
 type Layer = 'base' | 'er';
@@ -316,7 +322,7 @@ export async function authorize(token: string | undefined, signers: string[], no
   return userId;
 }
 
-async function relay(body: { tx?: string; layer?: Layer }, token: string | undefined, ip: string) {
+async function relay(body: { tx?: string; layer?: Layer }, token: string | undefined, ip: string, geo?: string) {
   const layer: Layer = body.layer === 'er' ? 'er' : 'base';
   if (!body.tx) throw new Refused('tx (base64) is required');
   const tx = Transaction.from(Buffer.from(body.tx, 'base64'));
@@ -325,6 +331,7 @@ async function relay(body: { tx?: string; layer?: Layer }, token: string | undef
   const missing = tx.signatures.some((s) => !s.publicKey.equals(sponsor.publicKey) && !s.signature);
   if (missing || !tx.verifySignatures(false)) throw new Refused('a required signature is missing or invalid');
   const user = await authorize(token, signers);
+  geoGate(GEO, creates, geo);
   await checkSessions();
   limit(user ? [user, ...signers] : signers);
   // rent and fees are spent on Solana: the budget gates base-layer transactions (rollup ones cost the sponsor nothing)
@@ -544,7 +551,7 @@ const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (ORIGIN === '*') res.setHeader('Access-Control-Allow-Origin', '*');
   else if (origin && ORIGIN.split(',').includes(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
-  res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization, x-clashy-geo');
   res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
   const send = (status: number, data: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(data)); };
@@ -552,7 +559,7 @@ const server = http.createServer(async (req, res) => {
     const path = (req.url ?? '').split('?')[0];
     if ((req.method === 'GET' || req.method === 'HEAD') && path === '/info') {
       if (req.method === 'HEAD') { res.writeHead(200, { 'content-type': 'application/json' }).end(); return; }
-      return send(200, { sponsor: sponsor.publicKey.toBase58(), usdcMint: USDC_MINT.toBase58(), faucet: TEST_FAUCET, base: new URL(BASE_URL).host, er: new URL(ER_URL).host, privy: !!PRIVY, siws: { domain: SIWS_DOMAIN, chain: SIWS_CHAIN }, authRequired: AUTH_REQUIRED });
+      return send(200, { sponsor: sponsor.publicKey.toBase58(), usdcMint: USDC_MINT.toBase58(), faucet: TEST_FAUCET, base: new URL(BASE_URL).host, er: new URL(ER_URL).host, privy: !!PRIVY, siws: { domain: SIWS_DOMAIN, chain: SIWS_CHAIN }, authRequired: AUTH_REQUIRED, geofence: GEO.enforced ? (GEO.secret ? 'on' : 'setup required') : 'off' });
     }
     if ((req.method === 'GET' || req.method === 'HEAD') && path === '/health') {
       // health: the relay is up, Solana answers, and the sponsor can still pay (not paused by its budget or reserve)
@@ -576,7 +583,8 @@ const server = http.createServer(async (req, res) => {
     for await (const chunk of req) { raw += chunk; if (raw.length > 64_000) throw new Refused('body too large'); }
     const body = raw ? JSON.parse(raw) : {};
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
-    if (req.url === '/relay') return send(200, await relay(body, token, ip));
+    const geo = typeof req.headers['x-clashy-geo'] === 'string' ? req.headers['x-clashy-geo'] : undefined;
+    if (req.url === '/relay') return send(200, await relay(body, token, ip, geo));
     if (req.url === '/faucet') return send(200, await faucet(body, token, ip));
     return send(404, { error: 'not found' });
   } catch (e) {

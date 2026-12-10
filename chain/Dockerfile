@@ -13,6 +13,9 @@ COPY chain/markets.json chain/venues.json ./
 # The program's IDL from the committed copy the app ships (CI checks it matches `anchor build`), so a fresh clone
 # builds without anchor. The services read it at ../target/idl/clashy.json; target/types is only imported as types.
 COPY app/src/chain/idl.json ./target/idl/clashy.json
+# The geofence's one list and its signed-token check (scripts/geo-gate.ts imports them at ../../app/...)
+COPY app/src/data/geo.ts /app/app/src/data/geo.ts
+COPY app/api/geo-token.ts /app/app/api/geo-token.ts
 RUN mkdir -p .localnet .keys .phoenix && chown -R node:node /app/chain
 USER node
 EXPOSE 8790

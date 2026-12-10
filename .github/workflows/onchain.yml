@@ -51,6 +51,8 @@ jobs:
         run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
       - name: Rent sponsorship limits (audit N-4 round 2; no chain)
         run: npx tsx --test --test-concurrency=1 tests/relay-rent.test.ts
+      - name: Geofence on money-opening instructions (G6; no chain)
+        run: npx tsx --test --test-concurrency=1 tests/geo-gate.test.ts
 
   local-stack:
     name: Attack and game suites on a local MagicBlock stack

@@ -13,6 +13,9 @@ server/data
 app
 # the one app file an image needs: the program's committed IDL (chain/Dockerfile)
 !app/src/chain/idl.json
+# and the geofence's list and token check for the relay (chain/scripts/geo-gate.ts)
+!app/src/data/geo.ts
+!app/api/geo-token.ts
 web
 landing
 assets
