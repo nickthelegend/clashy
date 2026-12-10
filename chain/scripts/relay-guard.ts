@@ -283,7 +283,7 @@ export class SolBudget {
   }
   /** Forget the cached balance (after a send, so the next check sees it). */
   touch() { this.last.at = 0; }
-  state() { return { balance: this.last.lamports, spentToday: this.dayStart ? this.dayStart.lamports - this.last.lamports : 0, dailyBudget: this.dailyLamports, reserve: this.reserveLamports }; }
+  state() { return { balance: this.last.lamports, balanceAt: this.last.at ? new Date(this.last.at).toISOString() : null, spentToday: this.dayStart ? this.dayStart.lamports - this.last.lamports : 0, dailyBudget: this.dailyLamports, reserve: this.reserveLamports }; }
   /** The sponsor's balance when the UTC day began: what "spent today" is measured from. */
   snapshot() { return this.dayStart ? { ...this.dayStart } : null; }
   /** Takes back the day's starting balance after a restart, so the spend so far still counts (same UTC day only). */
