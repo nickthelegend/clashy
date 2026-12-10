@@ -10,6 +10,13 @@
     <meta name="color-scheme" content="dark" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- the four Inter weights the app waits for (app/_layout.tsx useFonts), fetched with the first script instead of
+         after it runs. The paths are Expo's content-hashed asset paths from @expo-google-fonts/inter 0.4.x; if that
+         package changes, a stale line only costs one wasted request (deploy-web.sh rewrites node_modules to nm). -->
+    <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.51b6ad87261f18b6433ec52871ddfabc.ttf" />
+    <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.137ab18bace28dd0bd83eb3b8ed2bc54.ttf" />
+    <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.a5f35888d2da465de352e0dcfaf33324.ttf" />
+    <link rel="preload" as="font" type="font/ttf" crossorigin href="/assets/node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.6e237de4f1f413afa2fcc45c77ac343a.ttf" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <!-- share cards: absolute URLs, since crawlers do not resolve relative ones -->
@@ -34,7 +41,10 @@
     </style>
     <!-- the shell is black from the first byte, with the mark pulsing until the app replaces it (no white flash) -->
     <style id="clashy-shell">
-      #clashy-boot { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; }
+      /* the boot mark sits over the app until its first screen has drawn (app/_layout.tsx removes it); if the app never
+         gets that far, it fades by itself after 8 s so an error stays readable */
+      #clashy-boot { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1000; pointer-events: none; display: flex; align-items: center; justify-content: center; background: #000; transition: opacity 0.25s ease-out; animation: clashy-boot-out 0.3s 8s forwards; }
+      @keyframes clashy-boot-out { to { opacity: 0; visibility: hidden; } }
       #clashy-boot img { width: 96px; height: 96px; border-radius: 24px; animation: clashy-pulse 1.2s ease-in-out infinite; }
       @keyframes clashy-pulse { 0%, 100% { opacity: 0.55; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1); } }
       @media (prefers-reduced-motion: reduce) { #clashy-boot img { animation: none; } }
@@ -43,7 +53,8 @@
 
   <body>
     <noscript>Clashy needs JavaScript to run.</noscript>
-    <!-- The root element for your Expo app; React replaces the boot mark on first render. -->
-    <div id="root"><div id="clashy-boot"><img src="/icon-192.png" alt="Clashy" width="96" height="96" /></div></div>
+    <!-- The root element for your Expo app. -->
+    <div id="root"></div>
+    <div id="clashy-boot"><img src="/icon-192.png" alt="Clashy" width="96" height="96" /></div>
   </body>
 </html>

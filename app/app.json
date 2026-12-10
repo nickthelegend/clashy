@@ -57,7 +57,10 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": true,
+      "chunking": {
+        "mode": "granular"
+      }
     },
     "backgroundColor": "#000000"
   }
