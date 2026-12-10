@@ -9,7 +9,7 @@ rollup MagicBlock 1.1.1; VRF oracle), in `onchain.yml`'s order, one ledger for a
 ```bash
 cd chain
 CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=target/deploy-v3/clashy.so bash scripts/localnet.sh
-for t in audit relay sponsor trades perps magicblock clashy void crank-abort relay-rent relay-state geo-gate; do npx tsx --test --test-concurrency=1 tests/$t.test.ts; done
+for t in audit crank-warbell relay sponsor trades perps magicblock clashy void crank-abort relay-rent relay-state geo-gate; do npx tsx --test --test-concurrency=1 tests/$t.test.ts; done
 ```
 
 | Suite | Tests | Fresh ledger, MagicBlock 1.1.1 |
@@ -137,6 +137,7 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 | Relay geofence (G6): money-opening instructions on mainnet need a fresh signed location token (valid, expired, forged, impossible times, blocked country and region, missing secret, wiring), real HMAC-SHA256, no chain | `cd chain && npx tsx --test tests/geo-gate.test.ts` | 9 | 9 pass | CI on every push |
 | Relay limits survive a restart (judge 3 round 4, N-M5): the daily SOL hard stop, each IP's rent share, the new-wallet and per-player caps and faucet claims saved and reloaded; dropped at the UTC day boundary; an unreadable file stops the relay; no chain | `cd chain && npx tsx --test tests/relay-state.test.ts` | 6 | 6 pass (Dec 10, Mac) | On-chain, relay-guards job |
 | The crank's stuck-duel abort (N-L1): the status filter's offset against the IDL coder and the abort window (no chain); on the local stack a matched duel refunded by the crank key after the real 10-minute setup window, open and delegated duels not picked | `cd chain && npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts` | 3 | 2 pass + 1 skipped without a chain (Dec 10, Mac; a validator was in use, so the local-stack case runs first in CI) | On-chain, relay-guards and local-stack jobs |
+| The crank's war bell (N5-L3, `scripts/war-bells.ts`): the War.status filter's offset against the IDL coder (no chain); on the local stack a 60 s war with a position on each side (A long SOL 5x, B short) marked at a price published after the end and settled, by the crank key through the routine the crank runs | `cd chain && npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts` | 2 | Mac: 1 pass (no chain; a validator was in use). CI: the offset in relay-guards and the local-stack war passed in On-chain on `77f43dd` ([run](https://github.com/KristenAB/clashy/actions/runs/48529955572)) | On-chain, relay-guards and local-stack jobs |
 | Chain typecheck (N-L2): relay, crank, indexer, hedger, scripts and tests, strict | `cd chain && npx tsc -p .` (needs `target/idl` and `target/types`: anchor build, or the app's committed copies) | type check | clean (exit 0, Dec 10) | CI on every push |
 | Landing: eslint, the share-card API's strict typecheck, the production build | `cd landing && npm ci && npm run lint && npx tsc --noEmit -p api && npm run build` | check | pass (the 4 `no-explicit-any` errors in `api/_duel.ts` fixed Dec 10) | CI on every push |
 | ClashyBot replies and scam filter (offline) | `cd bot && node --test --test-name-pattern replies test/*.test.ts` | 1 | 1 pass | CI on every push |

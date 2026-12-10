@@ -4,11 +4,15 @@ How Clashy's public devnet beta is hosted today (checked Dec 10, 2026), and the 
 backend, web app, landing, APK. Environment variables are named, never given values; secrets live only in gitignored
 files on the machine that uses them. Mainnet is a separate, unrun procedure: [MAINNET.md](MAINNET.md).
 
-**Current state:** **Devnet upgraded to the SBPF v3 build of `eeeb42b` at slot 531,310,138 (Dec 10; Dec 9 20:55 UTC, [upgrade tx](https://explorer.solana.com/tx/4PsEVAQcnmmQYrbY1cYTuXuEfWNQcLa6zZSeZ5wzsMveLNT6YUhGRVeJajk4Xk9k6iickXHGBsUfu1uLzXCU4Yu?cluster=devnet))** (the Dec 9 audit
-fixes `0473f65` and the round-2 fixes); `init_guard` ran and the devnet rake is 0. The backend runs commit `2cede5a`'s
-files: on Dec 10 every service file in the running images (65 `chain/scripts` files, the IDL, the social server's `src/`)
-matched that commit byte for byte (`2cede5a` is `6ecf589` on the nickthelegend mirror; same tree). play.clashy.fun was
-redeployed on the new IDL (section 2); deploys after Dec 10 name their commit (section 4 and 5).
+**Current state (Dec 10, 11:20 UTC):** devnet runs the SBPF v3 build of `5a4d50f` (tag
+`<!-- n:devnet-tag -->v2.3.0-devnet<!-- /n -->`), upgraded at slot <!-- n:devnet-slot -->531,498,255<!-- /n --> (Dec 10 09:31 UTC,
+[upgrade tx](https://explorer.solana.com/tx/5P9hRKoS4XCHtEv38GzVR4fzJ1dFqajxB1iMtE5YNcY6WndTwtxt4wBURJD4b85UPU8vrgt5sBppp4BkzmR2o6Rd?cluster=devnet)),
+program data <!-- n:devnet-data-length -->1,832,632<!-- /n --> bytes ([`chain/deployed/devnet.json`](../chain/deployed/devnet.json)). The
+VPS runs commit `c14a3ad`'s `chain/`, `bot/` and `deploy/` (relay, crank, indexer, hedger, router and watch images
+stamped `c14a3ad`; the social image `8c423a5`, the last `server/` change), with per-service env files (section 1).
+Every service is `(healthy)`, relay and social `/health` name their commits, and `watch` logs `all 9 ok` with the
+115-instruction IDL. play.clashy.fun names its own commit at `/version.json`. The APK on `clashy.fun/download` is
+<!-- n:apk-version -->2.2.0<!-- /n --> (`<!-- n:apk-tag -->android-v2.2.0<!-- /n -->`).
 
 ## 1. Where everything runs
 
