@@ -11,8 +11,10 @@
 import { appendFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
 import { P, PublicKey, USDC, base, baseProgram, programFor, sleep, sponsor, usdcOf, usdcPlayer, tokenBalance } from '../tests/common.ts';
+import { HOSTED, HOSTED_APP, HOSTED_RELAY, useHostedRelay } from './e2e-hosted.ts';
 
-const APP = process.env.CLASHY_APP_URL ?? 'http://127.0.0.1:8098';
+// CLASHY_E2E_HOSTED_RELAY=1: both players through the hosted relay with their own SIWS sign-in, at origin play.clashy.fun
+const APP = process.env.CLASHY_APP_URL ?? (HOSTED ? HOSTED_APP : 'http://127.0.0.1:8098');
 const LOG = process.env.DUEL_LOG ?? new URL(`../evidence/duel-${new Date().toISOString().slice(0, 10)}.log`, import.meta.url);
 const T0 = Date.now();
 const log = (m: string) => { const l = `${new Date().toISOString()} +${((Date.now() - T0) / 1000).toFixed(0)}s ${m}`; console.log(l); appendFileSync(LOG, `${l}\n`); };
@@ -21,6 +23,7 @@ const id = Date.now().toString(36).slice(-5);
 const cfg = await baseProgram.account.config.fetch(P.config);
 const treasuryBefore = await tokenBalance(cfg.treasury);
 const rakeBps = Number((cfg as unknown as { rakeBps: number }).rakeBps);
+log(`app ${APP}${HOSTED ? ` · relay ${HOSTED_RELAY} (SIWS sign-in per player)` : ''}`);
 log(`config rake ${rakeBps} bps · treasury ${cfg.treasury.toBase58()} holds ${treasuryBefore / USDC} USDC`);
 
 async function mkPlayer(name: string) {
@@ -39,9 +42,12 @@ async function phone(kp: typeof A, tag: string) {
   await ctx.addInitScript(([key, secret]) => {
     localStorage.setItem(key, secret);
     localStorage.setItem('clashy:onboarded', '1');
+    // the player has already confirmed the 18+ line once (the money gate, src/ui/money-gate.tsx, since c49363e)
+    localStorage.setItem('clashy:age18:v1', JSON.stringify({ version: 'age18-money-v1', at: Date.now() }));
     const g = Storage.prototype.getItem;
     Storage.prototype.getItem = function (k: string) { return String(k).startsWith('clashy:tour:') ? '1' : g.call(this, k); };
   }, ['clashy:chain:wallet', JSON.stringify([...kp.secretKey])] as const);
+  if (HOSTED) await useHostedRelay(ctx, kp, (m, path, status, error) => { if (m === 'POST') log(`${tag} hosted relay POST ${path} → ${status}${error ? ` ${error}` : ''}`); });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => log(`${tag} pageerror ${String(e).slice(0, 200)}`));
   p.on('console', (m) => { if (m.type() === 'error') log(`${tag} console.error ${m.text().slice(0, 200)}`); });

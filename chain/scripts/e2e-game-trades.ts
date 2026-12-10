@@ -14,8 +14,10 @@
 import { appendFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
 import { P, PublicKey, USDC, base, baseProgram, programFor, returnUsdc, sleep, sponsor, usdcOf, usdcPlayer, lamports } from '../tests/common.ts';
+import { HOSTED, HOSTED_APP, HOSTED_RELAY, useHostedRelay } from './e2e-hosted.ts';
 
-const APP = process.env.CLASHY_APP_URL ?? 'http://127.0.0.1:8098';
+// CLASHY_E2E_HOSTED_RELAY=1: through the hosted relay with a SIWS sign-in, at origin play.clashy.fun (scripts/e2e-hosted.ts)
+const APP = process.env.CLASHY_APP_URL ?? (HOSTED ? HOSTED_APP : 'http://127.0.0.1:8098');
 // one game per engine that can trade on a round (docs/GAME-TRADES.md); Close Enough and More or Less are practice only
 const GAMES = process.argv.slice(2).length ? process.argv.slice(2) : [
   'micro-scalp', 'range-break', 'target-tap', 'liq-line', 'safe-zone', 'hot-streak', 'knockout', 'flip',
@@ -27,14 +29,14 @@ const STEPS: Record<string, RegExp[]> = {
   'path-pick': [/^UP · UP(?! ·)/, /^Lock path/],
   'move-roulette': [/^BIG JUMP/, /^Spin/],
 };
-const LOG = new URL(`../evidence/e2e-game-trades-${new Date().toISOString().slice(0, 10)}.log`, import.meta.url);
+const LOG = process.env.E2E_LOG ?? new URL(`../evidence/e2e-game-trades-${new Date().toISOString().slice(0, 10)}.log`, import.meta.url);
 const log = (m: string) => { console.log(m); appendFileSync(LOG, `${m}\n`); };
 
-const player = await usdcPlayer(Number(process.env.CLASHY_E2E_USDC ?? 200) * USDC); // 13 rounds at $5 need at most 65
+const player = await usdcPlayer(Number(process.env.CLASHY_E2E_USDC ?? 200) * USDC); // 13 rounds at $5 need at most 65, but a new player's on-chain daily limit is 50 USDC: run the last games with a fresh player
 await programFor(player).methods.initPlayer().accountsPartial({ owner: player.publicKey, payer: sponsor.publicKey }).rpc();
 const name = `e2e_${player.publicKey.toBase58().slice(0, 8).toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
 await programFor(player).methods.createProfile(name, 0).accountsPartial({ owner: player.publicKey, payer: sponsor.publicKey, handle: P.handle(name) }).rpc();
-log(`${new Date().toISOString()} player ${player.publicKey.toBase58()} @${name} · ${(await usdcOf(player.publicKey)) / USDC} USDC · app ${APP}`);
+log(`${new Date().toISOString()} player ${player.publicKey.toBase58()} @${name} · ${(await usdcOf(player.publicKey)) / USDC} USDC · app ${APP}${HOSTED ? ` · relay ${HOSTED_RELAY} (SIWS sign-in)` : ''}`);
 
 const tradesOf = async () => (await baseProgram.account.gameTrade.all([{ memcmp: { offset: 8, bytes: player.publicKey.toBase58() } }]))
   .map((x) => ({ key: x.publicKey, t: x.account }));
@@ -44,9 +46,13 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await ctx.addInitScript(([key, secret]) => {
   localStorage.setItem(key, secret);
   localStorage.setItem('clashy:onboarded', '1');
+  // the player has already confirmed the 18+ line once (the money gate, src/ui/money-gate.tsx, since c49363e)
+  localStorage.setItem('clashy:age18:v1', JSON.stringify({ version: 'age18-money-v1', at: Date.now() }));
   const g = Storage.prototype.getItem;
   Storage.prototype.getItem = function (k: string) { return String(k).startsWith('clashy:tour:') ? '1' : g.call(this, k); };
 }, ['clashy:chain:wallet', JSON.stringify([...player.secretKey])] as const);
+const relayCalls: string[] = [];
+if (HOSTED) await useHostedRelay(ctx, player, (m, path, status, error) => { if (m === 'POST') relayCalls.push(`${path} ${status}${error ? ` (${error})` : ''}`); });
 
 /** Presses the first enabled button whose text matches, skipping the buttons (by position) already pressed this round,
  *  so a game that wants two picks (Price Tower's lanes, More or Less's lines) gets two different ones. */
@@ -135,6 +141,7 @@ for (const id of GAMES) {
     const ok = settled && vaultGone && shown && new RegExp(`Paid to you ${payoutTxt.replace('.', '\\.')} (test )?USDC`).test(s);
     results.push({ id, ok, why: ok ? '' : `status ${t.status}, vault closed ${vaultGone}, strip shows payout ${shown}` });
     if (!ok) log(`${id}: app strip: ${s.slice(0, 240)}`);
+    if (HOSTED) { log(`${id}: hosted relay POSTs ${relayCalls.join(', ') || 'none'}`); relayCalls.length = 0; }
     log(`${id}: ${ok ? 'PASS' : 'FAIL'} trade ${key.toBase58()} kind ${t.kind} market ${t.market} side ${t.side} lev ${t.lev} entry ${t.entryPrice} exit ${t.exitPrice} payout ${payoutTxt} USDC status ${t.status}`);
   } catch (e) {
     results.push({ id, ok: false, why: (e as Error).message.split('\n')[0]! });

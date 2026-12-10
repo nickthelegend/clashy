@@ -64,6 +64,8 @@ async function phone(kp: typeof A, tag: 'A' | 'B') {
   await ctx.addInitScript(([key, secret]) => {
     localStorage.setItem(key, secret);
     localStorage.setItem('clashy:onboarded', '1');
+    // the player has already confirmed the 18+ line once (the money gate, src/ui/money-gate.tsx, since c49363e)
+    localStorage.setItem('clashy:age18:v1', JSON.stringify({ version: 'age18-money-v1', at: Date.now() }));
     const g = Storage.prototype.getItem;
     Storage.prototype.getItem = function (k: string) { return String(k).startsWith('clashy:tour:') ? '1' : g.call(this, k); };
   }, ['clashy:chain:wallet', JSON.stringify([...kp.secretKey])] as const);
