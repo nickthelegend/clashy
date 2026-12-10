@@ -179,7 +179,9 @@ oracle markets updating ([docs/proof/mainnet-checks.json](docs/proof/mainnet-che
 - **Rehearsal:** the same command ran on a local fork of mainnet ([docs/proof/mainnet-dryrun.json](docs/proof/mainnet-dryrun.json)).
 - **Budget:** [docs/MAINNET.md](docs/MAINNET.md).
 
-Real money stays off in the app until Nick switches it on.
+Real money stays off in the app until Nick switches it on. Every stake on every network first asks for a one-time 18+
+confirmation. Money features are switched off by location, from one list that is pending lawyer review, and the mainnet
+relay enforces that list itself ([docs/MAINNET.md](docs/MAINNET.md#geofence-and-18-gate-g6)).
 
 <!-- mainnet:start -->
 Not deployed to mainnet yet. `chain/scripts/mainnet-record.ts --readme` fills this table from the chain after the deploy.
@@ -389,8 +391,8 @@ now <!-- n:lib-rs-lines -->5,065<!-- /n --> lines and the program source <!-- n:
   - **Deploying:** `bash deploy/up.sh testnet|mainnet` (settings in `deploy/*.env.example`), followed by a read-only
     preflight. The devnet backend has run on the VPS this way since Nov 29; the mainnet hosts are not set up.
   - **System design and costs:** [docs/SYSTEM-DESIGN.md](docs/SYSTEM-DESIGN.md). It plans for 100 players (load-test
-    script `server/test/load.ts`; no run output is stored in the repo) and an exact-size mainnet deploy (10.03 SOL rent for
-    the 1,974,488-byte Dec 9 build; fund 11.5 SOL, [docs/MAINNET.md](docs/MAINNET.md)).
+    script `server/test/load.ts`; no run output is stored in the repo) and an exact-size mainnet deploy (5.22 SOL rent for
+    the 2,026,112-byte build of `eeeb42b` at mainnet's Dec 10 rent rate; fund 6.7 SOL, [docs/MAINNET.md](docs/MAINNET.md)).
 - **App:** the practice games run on live prices with no money. Three screens play the real program on the local
   stack or on devnet: **On-chain duel** (commit-reveal or private TEE picks), **On-chain Royale** and **On-chain clan**
   (chest, votes, wars), plus a **Live on MagicBlock** screen that reads the config, keeper and oracle accounts. On web

@@ -11,11 +11,11 @@ Only these steps need you. Run each command from `projects/clashy/chain` unless 
    budget).
    **Keys are made (Nov 30, `bash scripts/mainnet-keys.sh`; only the public addresses were printed).** Back up the four
    `chain/.keys/mainnet-*.json` files somewhere off this SSD before funding anything.
-   - Admin (fund this one with **11.5 SOL + 100 USDC**): `F6YPB7FGV9e1DgbDutadk65MxEtKG5rh6MPNfLzgVxvm`
+   - Admin (fund this one with **6.7 SOL + 100 USDC**): `F6YPB7FGV9e1DgbDutadk65MxEtKG5rh6MPNfLzgVxvm`
    - Sponsor `4R2a1hcATnFYff8ps8yz5GLYPzRLz19pQ34vvWi1PvKE` and crank `FZ3R8VpXMtz4x3jba4i3MqDjkoZMzTNiDEQZGjAUdAqm`: topped up from the admin key by the deploy
    - Phoenix house trader + Flight builder (fund with **0.1 SOL + 100 USDC**): `58GaY4jUG5KAnJs8LvnYE9TLEEQGFrtnrg2dzjyGYKij`
 
-   About 10.03 of the 11.5 SOL is program rent (the Dec 9 build is 1,974,488 bytes; [MAINNET.md](MAINNET.md) shows the arithmetic), which comes back if the program is ever closed. Then:
+   About 5.22 of the 6.7 SOL is program rent (the current `anchor build` is 2,026,112 bytes at mainnet's Dec 10 rent rate; [MAINNET.md](MAINNET.md) shows the arithmetic), which comes back if the program is ever closed. Then:
    ```bash
    export CLASHY_AUTHORITY=.keys/mainnet-admin.json CLASHY_SPONSOR=.keys/mainnet-sponsor.json CLASHY_CRANK=.keys/mainnet-crank.json
    export CLASHY_TREASURY=<your USDC wallet for the 3% rake> CLASHY_BASE=<paid mainnet RPC URL> CLASHY_SWEEP_TO=<your wallet>
