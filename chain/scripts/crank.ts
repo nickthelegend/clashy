@@ -34,15 +34,16 @@ if (process.argv.includes('--setup-only')) {
 console.log(`crank up · treasury ${cfg.treasury.toBase58()} · crank ${crank.publicKey.toBase58()} · ${cfg.coinCount} coins`);
 console.log(`price history: ${trimSamples()} samples kept (last 7 days) in ${HISTORY_FILE}`);
 /** The backup keeper (audit M-H1/M-H2). Games started with start_*_cranked are finished on chain by a MagicBlock crank
- *  (tick_duel / tick_round every second, the keeper PDA sends them home with the payout), so this loop only steps in
- *  BACKUP_SECS after a bell the crank missed; older games without a crank are checked every 2 s as before. A game nobody
- *  could finish within VOID_GRACE_SECS of its bell is voided (refunds / current leaders). */
-const BACKUP_SECS = 10;
+ *  (tick_duel / tick_round every second, the keeper PDA sends them home with the payout); this loop sets entries still
+ *  waiting and checks every game from its bell; games without a crank are checked every second. Round 3 (R3-2, R3-5):
+ *  check_duel / resolve_round apply the ticks' rule, so a check past the bell window voids the game (refunds) rather
+ *  than score it at a late price, and only this crank key may send them. A game nobody could finish within
+ *  VOID_GRACE_SECS of its bell is voided (refunds / current leaders). */
 const KEEPER = PublicKey.findProgramAddressSync([Buffer.from('keeper')], baseProgram.programId)[0];
 const cranked = !!(await erProgram.provider.connection.getAccountInfo(KEEPER).catch(() => null));
 /** Each coin's price account as the config names it (a Clashy feed, or MagicBlock's oracle for crypto). */
 const feedOf = (coin: number) => cfg.coins[coin]?.feed ?? P.feed(coin);
-console.log(`keeper: ${cranked ? `MagicBlock cranks finish games (keeper ${KEEPER.toBase58().slice(0, 6)}…); this loop is the backup after ${BACKUP_SECS} s` : 'no on-chain keeper; checking every live game'}`);
+console.log(`keeper: ${cranked ? `MagicBlock cranks finish games (keeper ${KEEPER.toBase58().slice(0, 6)}…); this loop is the backup from the bell` : 'no on-chain keeper; checking every live game'}`);
 const VOID_GRACE_SECS = 120;
 const LIVE_DUEL = 3, LIVE_TOUR = 1;
 let keeperOff = '';
@@ -54,7 +55,9 @@ async function keep() {
     if (d.status !== LIVE_DUEL) continue;
     const bell = Number(d.startTs) + d.lenSecs;
     const late = now > bell + VOID_GRACE_SECS;
-    if (cranked && now < bell + BACKUP_SECS) continue;
+    // round 3: the entry (R3-6) and the bell window (R3-5) are seconds long, so the backup no longer waits: it sets a
+    // waiting entry and checks every game from its bell on (a MagicBlock tick and this check apply the same rule)
+    if (cranked && Number(d.entryPrice) > 0 && now < bell) continue;
     try {
       await sendEr(late ? erProgram.methods.voidDuel().accountsPartial({ payer: crank.publicKey, duel })
         : erProgram.methods.checkDuel().accountsPartial({ payer: crank.publicKey, duel, price: feedOf(d.coin) }), crank, crank);
@@ -64,7 +67,7 @@ async function keep() {
   for (const { publicKey: tournament, account: t } of tours) {
     if (t.status !== LIVE_TOUR) continue;
     const bell = Number(t.roundStartedAt) + t.roundSecs;
-    if (now < bell + (cranked ? BACKUP_SECS : 0)) continue;
+    if (Number(t.roundPrice) > 0 && now < bell) continue;
     try {
       await sendEr(now > bell + VOID_GRACE_SECS ? erProgram.methods.voidTournament().accountsPartial({ payer: crank.publicKey, tournament })
         : erProgram.methods.resolveRound().accountsPartial({ payer: crank.publicKey, tournament, price: feedOf(t.coin) }), crank, crank);
@@ -93,7 +96,7 @@ async function keepTrades(now: number) {
   const desk = onEr.length ? await baseProgram.account.desk.fetch(pdaOf(Buffer.from('desk'))) : null;
   for (const { publicKey: trade, account: t } of onEr) {
     const bell = Number(t.startTs) + t.lenSecs;
-    const stuckLive = t.status === T_LIVE && now > bell + BELL_WINDOW_SECS + BACKUP_SECS;
+    const stuckLive = t.status === T_LIVE && now > bell + BELL_WINDOW_SECS + 10; // void_trade allows it 5 s after the window
     const neverStarted = t.status === T_OPEN && now > Number(t.openedAt) + TRADE_SETUP_SECS;
     // before the bell a perp may be knocked out: check it (only a -100% knockout can finish it early)
     const perpCheck = t.status === T_LIVE && t.kind === 0 && now < bell && !cranked;
@@ -146,7 +149,8 @@ async function sweepDuels() {
 
 /** Rent back for the rest (audit H-2): trades a day after they settle, wars and Royales DUEL_KEEP_SECS after they end. */
 const TRADE_KEEP_SECS = 86_400;
-const W_SETTLED = 2, W_CANCELLED = 3, R_SETTLED = 3, R_CANCELLED = 4, TR_SETTLED = 3, TR_CANCELLED = 4;
+const W_SETTLED = 2, W_CANCELLED = 3, R_SETTLED = 3, R_CANCELLED = 4, TR_SETTLED = 3, TR_CANCELLED = 4, POOL_SETTLED = 2, POOL_REFUND = 3;
+let cfgTreasury: PublicKey | undefined;
 async function sweepRest(now: number) {
   const ixs: { what: string; ix: Promise<import('@solana/web3.js').TransactionInstruction> }[] = [];
   for (const { publicKey: trade, account: t } of await baseProgram.account.gameTrade.all().catch(() => [])) {
@@ -158,6 +162,23 @@ async function sweepRest(now: number) {
     if ((w.status === W_SETTLED || w.status === W_CANCELLED) && now > Math.max(Number(w.endTs), Number(w.startTs)) + DUEL_KEEP_SECS + 60) {
       ixs.push({ what: 'war', ix: baseProgram.methods.closeWar().accountsPartial({ war, rentPayer: w.rentPayer }).instruction() });
     }
+  }
+  // round 3 (R3-1): every ticket of a settled, cancelled or voided war is paid to its owner's own USDC account (the last
+  // claim closes the pool and the vault); vote locks whose last vote has closed give their rent back (R3-9)
+  const pools = (await baseProgram.account.warPool.all().catch(() => [])).filter(({ account: p }) => p.state === POOL_SETTLED || p.state === POOL_REFUND);
+  if (pools.length) {
+    const tickets = await baseProgram.account.warTicket.all().catch(() => []);
+    for (const { publicKey: pool, account: p } of pools) {
+      for (const { publicKey: ticket, account: t } of tickets.filter(({ account: t }) => t.war.equals(p.war))) {
+        ixs.push({ what: 'war ticket', ix: baseProgram.methods.claimWar().accountsPartial({
+          signer: crank.publicKey, pool, ticket, ticketRentPayer: t.rentPayer, vault: PublicKey.findProgramAddressSync([Buffer.from('vault'), p.war.toBuffer()], baseProgram.programId)[0],
+          walletUsdc: usdcAtaOf(t.wallet), treasury: cfgTreasury ??= (await baseProgram.account.config.fetch(P.config)).treasury, poolRentPayer: p.rentPayer,
+        }).instruction() });
+      }
+    }
+  }
+  for (const { publicKey: voteLock, account: l } of await baseProgram.account.voteLock.all().catch(() => [])) {
+    if (now > Number(l.lockedUntil) + 60) ixs.push({ what: 'vote lock', ix: baseProgram.methods.closeVoteLock().accountsPartial({ voteLock, rentPayer: l.rentPayer }).instruction() });
   }
   for (const { publicKey: tournament, account: r } of await baseProgram.account.tournament.all().catch(() => [])) {
     if ((r.status === R_SETTLED || r.status === R_CANCELLED) && !r.vrfPending && now > Math.max(Number(r.createdAt), Number(r.roundStartedAt)) + DUEL_KEEP_SECS + 60) {
@@ -223,8 +244,10 @@ while (!stop) {
       appendSample({ t: Math.floor(lastSample / 1000), p: Object.fromEntries(COINS.map((c, i) => [c.symbol, Number(px[i]) / PRICE_SCALE])) });
     }
     if (Date.now() - lastTrim >= 3_600_000) { lastTrim = Date.now(); trimSamples(); }
-    if (n % 2 === 0) {
-      // the keeper never stops the price pushes: its own failures are logged once and the loop goes on
+    {
+      // every second (round 3, R3-5: a bell is scored only at a price published within 2 s after it, so a backup check
+      // every 2 s could miss it and void the game). The keeper never stops the price pushes: its own failures are logged
+      // once and the loop goes on
       await keep().then(() => { keeperOff = ''; health.lastKeepAt = Date.now(); }).catch((e: Error) => {
         const msg = e.message.split('\n')[0];
         if (msg !== keeperOff) console.error(`${new Date().toISOString()} keeper: ${msg}`);

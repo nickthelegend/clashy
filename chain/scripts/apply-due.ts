@@ -7,7 +7,7 @@ import { Keypair, PublicKey, sendAndConfirmTransaction, Transaction } from '@sol
 import { base, baseProgram } from '../tests/common.ts';
 
 const pda = (s: string) => PublicKey.findProgramAddressSync([Buffer.from(s)], baseProgram.programId)[0];
-const TREASURY_CHANGE = 5;
+const TREASURY_CHANGE = 5, BAND_CHANGE = 11;
 
 /** Applies due changes, signed and paid by `payer`. Returns the slots applied; a failing slot is logged, never fatal. */
 export async function applyDueChanges(payer: Keypair): Promise<number[]> {
@@ -21,7 +21,10 @@ export async function applyDueChanges(payer: Keypair): Promise<number[]> {
     if (c.kind === 0 || c.eta.toNumber() > now) continue;
     try {
       const ix = await baseProgram.methods.applyChange(slot)
-        .accountsPartial({ desk, treasury: c.kind === TREASURY_CHANGE ? c.key : null }).instruction();
+        .accountsPartial({ desk, treasury: c.kind === TREASURY_CHANGE ? c.key : null })
+        // round 3 (R3-4): a band change writes the coin's band account
+        .remainingAccounts(c.kind === BAND_CHANGE ? [{ pubkey: PublicKey.findProgramAddressSync([Buffer.from('band'), Buffer.from([c.index])], baseProgram.programId)[0], isSigner: false, isWritable: true }] : [])
+        .instruction();
       await sendAndConfirmTransaction(base, new Transaction().add(ix), [payer], { commitment: 'confirmed' });
       done.push(slot);
       console.log(`applied due admin change in slot ${slot} (kind ${c.kind}, index ${c.index})`);

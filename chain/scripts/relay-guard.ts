@@ -71,6 +71,8 @@ export const RENT_QUOTA: Record<string, number> = {
   propose: 6, vote: 40, execute_proposal: 6, declare_war: 2, stash_invest: 20, stash_sell: 20,
   // round 2 (N-1): the squad's captaincy record (init_if_needed, once per squad)
   claim_captain: 2, transfer_captain: 2,
+  // round 3 (R3-1): a member's war ticket (closed, rent back, when it is claimed)
+  enlist_war: 20,
   // not program instructions: a token account (associated token program) and a MagicBlock session key
   ata: 6, create_session: 24,
 };

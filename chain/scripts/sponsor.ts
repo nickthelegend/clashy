@@ -56,18 +56,20 @@ const TOKEN_2022 = new PublicKey('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
 /** Player-facing instructions the sponsor pays for. Admin, feed, delegation-callback and VRF-callback ones are not here. */
 const PLAYER_IXS = new Set([
   'init_player', 'open_duel', 'join_duel', 'cancel_duel', 'abort_duel', 'void_duel', 'void_tournament', 'request_coin_roll', 'reveal_seed', 'commit_pick',
-  'reveal_pick', 'delegate_duel', 'start_duel', 'check_duel', 'settle_duel', 'create_clan', 'join_clan', 'leave_clan',
+  'reveal_pick', 'delegate_duel', 'start_duel', 'settle_duel', 'create_clan', 'join_clan', 'leave_clan',
   'deposit_chest', 'withdraw_chest', 'propose', 'vote', 'execute_proposal', 'reject_proposal', 'close_position',
   'cancel_proposal', 'transfer_captain', 'claim_captain',
-  'declare_war', 'accept_war', 'cancel_war', 'settle_war', 'create_tournament', 'join_tournament', 'cancel_tournament',
-  'request_tournament_coin', 'delegate_tournament', 'start_tournament', 'call_round', 'resolve_round', 'settle_tournament',
+  'declare_war', 'accept_war', 'cancel_war', 'settle_war', 'create_tournament',
+  // round 3 (R3-1): a war stakes only the members who enlist; tickets are claimed back after it; closes return rent
+  'enlist_war', 'claim_war', 'void_war', 'close_vote_lock', 'close_squad_term', 'join_tournament', 'cancel_tournament',
+  'request_tournament_coin', 'delegate_tournament', 'start_tournament', 'call_round', 'settle_tournament',
   'create_profile', 'set_avatar', 'set_limits', 'take_break', 'open_stash', 'set_goal', 'stash_save', 'stash_withdraw',
   'stash_invest', 'stash_sell', 'open_channel', 'delegate_channel', 'post_message', 'post', 'like',
   // MagicBlock: cranked starts (the crank and keeper then finish the game), private picks on the TEE rollup
   'start_duel_cranked', 'start_tournament_cranked', 'open_private_picks', 'delegate_private_duel', 'lock_pick',
   'start_private_duel', 'abandon_private_duel', 'close_pick', 'lock_pick_session', 'call_round_session',
   // game trades: each mini-game round's real position (opened on Solana, scored on the rollup, settled by Magic Action)
-  'open_trade', 'delegate_trade', 'start_trade', 'check_trade', 'void_trade', 'settle_trade', 'cancel_trade',
+  'open_trade', 'delegate_trade', 'start_trade', 'void_trade', 'settle_trade', 'cancel_trade',
 ]);
 /** MagicBlock session keys (gpl_session): the sponsor pays a session token's rent so a player's moves can be signed by a
  *  short-lived key on their device. Only create_session_v2 for Clashy, no SOL top-up, at most a day. */
@@ -79,10 +81,12 @@ const MAX_SESSION_SECS = 86_400;
 const SESSION_IXS = new Set(['lock_pick_session', 'call_round_session']);
 const sessionChecks: { token: PublicKey; signer: PublicKey; player: PublicKey }[] = [];
 /** Instructions that may only run on the rollup (the rest only on Solana). */
-const ER_IXS = new Set(['start_duel', 'check_duel', 'void_duel', 'start_tournament', 'call_round', 'resolve_round', 'void_tournament', 'post_message', 'post', 'like',
+// round 3 (R3-2, R3-6): check_duel, resolve_round and check_trade are the price crank's alone (NotCrank on chain), so
+// the relay no longer sponsors them for players
+const ER_IXS = new Set(['start_duel', 'void_duel', 'start_tournament', 'call_round', 'void_tournament', 'post_message', 'post', 'like',
   'start_duel_cranked', 'start_tournament_cranked', 'lock_pick', 'start_private_duel', 'abandon_private_duel', 'lock_pick_session', 'call_round_session',
-  'start_trade', 'check_trade', 'void_trade']);
-const SPONSOR_SLOTS = new Set(['payer', 'rent_payer']);
+  'start_trade', 'void_trade']);
+const SPONSOR_SLOTS = new Set(['payer', 'rent_payer', 'ticket_rent_payer', 'pool_rent_payer']);
 const PRIVY = process.env.CLASHY_PRIVY_APP_ID && process.env.CLASHY_PRIVY_APP_SECRET
   ? new PrivyClient(process.env.CLASHY_PRIVY_APP_ID, process.env.CLASHY_PRIVY_APP_SECRET) : null;
 /** Devnet test mode for automated browser tests with a device test wallet: no Privy sign-in, loopback only. It can

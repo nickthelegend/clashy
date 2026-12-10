@@ -17,7 +17,7 @@ const { GeoTokenError, verifyGeo } = createRequire(import.meta.url)('../../app/a
 export const MONEY_OPENING_IXS = new Set([
   'open_duel', 'join_duel', // 1v1 clashes: escrow the stake
   'create_tournament', 'join_tournament', // Royales: escrow the entry
-  'declare_war', 'accept_war', // squad wars: stake the chest
+  'declare_war', 'accept_war', 'enlist_war', // squad wars: members enlist their own chest shares as the stake
   'deposit_chest', // money into a squad chest (it funds war stakes)
   'open_trade', // a game round's trade against the house desk
 ]);
