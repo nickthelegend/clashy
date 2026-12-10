@@ -55,6 +55,8 @@ jobs:
         run: npx tsx --test --test-concurrency=1 tests/geo-gate.test.ts
       - name: Relay limits survive a restart (judge 3 round 4, N-M5; no chain)
         run: npx tsx --test --test-concurrency=1 tests/relay-state.test.ts
+      - name: The crank's stuck-duel scan (filter offset and window; the refund itself runs in local-stack)
+        run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
 
   local-stack:
     name: Attack and game suites on a local MagicBlock stack
@@ -115,6 +117,8 @@ jobs:
             const built = require("./target/idl/clashy.json"), app = require("../app/src/chain/idl.json");
             if (!isDeepStrictEqual(built, app)) { console.error("app/src/chain/idl.json is stale: copy chain/target/idl/clashy.json over it"); process.exit(1); }
             console.log(`IDL matches: ${built.instructions.length} instructions`);'
+          # ci.yml's chain typecheck uses the app's copy of the IDL's TypeScript type
+          cmp target/types/clashy.ts ../app/src/chain/idl-types.ts || { echo "app/src/chain/idl-types.ts is stale: copy chain/target/types/clashy.ts over it"; exit 1; }
       # Public account and program snapshots localnet.sh would otherwise fetch or not find:
       # - vrf/GKE6d7….json: MagicBlock's local VRF test queue from their 0.14.10 package. The queue bundled with 1.1.1 is
       #   full ("account data too small"), so cranked duels, perps and wars can't roll without this one.
@@ -151,6 +155,9 @@ jobs:
       - run: npx tsx --test --test-concurrency=1 tests/clashy.test.ts
       # a live duel nobody finishes is voided after the grace and refunded in full (about three minutes)
       - run: npx tsx --test --test-concurrency=1 tests/void.test.ts
+      # the crank's auto-abort refunds a matched duel stuck before the rollup after the real 10-minute setup window
+      # (about 11 minutes); open and delegated duels are not picked
+      - run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
       - name: Rollup and validator logs on failure
         if: failure()
         run: tail -n 200 .localnet/base.log .localnet/er.log .localnet/vrf-oracle.log || true

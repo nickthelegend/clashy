@@ -58,6 +58,26 @@ jobs:
       - run: npx tsc --noEmit -p .
       - run: node --test --experimental-strip-types tests/*.test.ts
 
+  chain-typecheck:
+    name: Chain services and tests typecheck (tsc; relay, crank, indexer, hedger, scripts)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: chain/package-lock.json
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      # the scripts import the program's IDL and its TypeScript type (anchor build output, gitignored): use the
+      # committed copies the app ships (onchain.yml fails if they drift from the build)
+      - name: Committed IDL and IDL type in place of anchor build output
+        run: mkdir -p target/idl target/types && cp ../app/src/chain/idl.json target/idl/clashy.json && cp ../app/src/chain/idl-types.ts target/types/clashy.ts
+      - run: npx tsc -p .
+
   bot-offline-tests:
     name: ClashyBot replies and scam filter (offline)
     runs-on: ubuntu-latest
