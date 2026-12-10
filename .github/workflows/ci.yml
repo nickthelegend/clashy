@@ -74,6 +74,24 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node --test --test-name-pattern "replies" test/*.test.ts
 
+  landing-lint-and-build:
+    name: Landing lint (eslint), API typecheck and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: landing
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: landing/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx tsc --noEmit -p api
+      - run: npm run build
+
   audit:
     name: Production dependency audit
     runs-on: ubuntu-latest

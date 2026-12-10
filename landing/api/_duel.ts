@@ -6,7 +6,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getAddressDecoder, getAddressEncoder, getProgramDerivedAddress, address, type Address } from '@solana/kit';
 
-const idl = JSON.parse(readFileSync(join(process.cwd(), 'api', '_idl.json'), 'utf8'));
+type IdlType = string | { array: [IdlType, number] };
+type Idl = {
+  address: string;
+  accounts: { name: string; discriminator: number[] }[];
+  types: { name: string; type: { fields?: { name: string; type: IdlType }[] } }[];
+};
+const idl: Idl = JSON.parse(readFileSync(join(process.cwd(), 'api', '_idl.json'), 'utf8'));
 export const RPC = process.env.CLASHY_BASE ?? 'https://rpc.magicblock.app/devnet';
 export const NET_LABEL = process.env.CLASHY_NET_LABEL ?? 'Solana devnet';
 export const CLUSTER = process.env.CLASHY_EXPLORER_CLUSTER ?? 'devnet';
@@ -17,15 +23,24 @@ const toB58 = getAddressDecoder(), fromB58 = getAddressEncoder();
 
 export class NotFound extends Error {}
 
-type IdlType = string | { array: [IdlType, number] };
+/** The fields this file reads, typed as the IDL's decoder returns them (u8/u16/u32 → number, u64/i64 → bigint). */
+type DuelAccount = {
+  creator: string; joiner: string; nonce: bigint; stake: bigint; status: number; pool_mask: number; coin: number;
+  len_secs: number; expires_at: bigint; end_ts: bigint; pnl_bps: bigint[]; ko: number; winner: number;
+};
+type ProfileAccount = { name: number[] };
+type Accounts = { Duel: DuelAccount; Profile: ProfileAccount };
+type Value = number | boolean | bigint | string | Value[];
 /** Decode an Anchor account by the IDL: 8-byte discriminator, then the struct's fields in order (fixed-size types only). */
-function decode(account: string, data: Uint8Array): Record<string, any> {
-  const meta = idl.accounts.find((a: any) => a.name === account);
-  const disc: number[] = meta.discriminator;
+function decode<K extends keyof Accounts>(account: K, data: Uint8Array): Accounts[K] {
+  const meta = idl.accounts.find((a) => a.name === account);
+  const fields = idl.types.find((x) => x.name === account)?.type.fields;
+  if (!meta || !fields) throw new Error(`The IDL has no ${account} account`);
+  const disc = meta.discriminator;
   if (data.length < 8 || disc.some((b, i) => data[i] !== b)) throw new NotFound(`Not a Clashy ${account} account`);
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   let o = 8;
-  const read = (t: IdlType): any => {
+  const read = (t: IdlType): Value => {
     if (typeof t === 'object') return Array.from({ length: t.array[1] }, () => read(t.array[0]));
     switch (t) {
       case 'u8': return data[o++];
@@ -38,8 +53,8 @@ function decode(account: string, data: Uint8Array): Record<string, any> {
       default: throw new Error(`unsupported IDL type ${t}`);
     }
   };
-  const fields = idl.types.find((x: any) => x.name === account).type.fields as { name: string; type: IdlType }[];
-  return Object.fromEntries(fields.map((f) => [f.name, read(f.type)]));
+  // the IDL is the program's own: its field types are the ones DuelAccount / ProfileAccount spell out
+  return Object.fromEntries(fields.map((f) => [f.name, read(f.type)])) as Accounts[K];
 }
 
 async function rpc(method: string, params: unknown[]) {
@@ -63,7 +78,7 @@ async function names(wallets: string[]): Promise<string[]> {
   return infos.map((a, i) => {
     if (!a || a.owner !== PROGRAM) return short(wallets[i]);
     const p = decode('Profile', bytes(a));
-    return Buffer.from((p.name as number[]).filter((b) => b !== 0)).toString('utf8').trim() || short(wallets[i]);
+    return Buffer.from(p.name.filter((b) => b !== 0)).toString('utf8').trim() || short(wallets[i]);
   });
 }
 
@@ -75,7 +90,7 @@ export async function readDuel(id: string): Promise<Duel> {
   const d = decode('Duel', bytes(a));
   if (d.status !== SETTLED) throw new NotFound('This duel has not finished yet');
   const w = d.winner === 2 ? 1 : 0;
-  const wallets = [d.creator as string, d.joiner as string];
+  const wallets = [d.creator, d.joiner];
   const nm = await names(wallets);
   const side = (i: number) => ({ wallet: wallets[i], name: nm[i], pnlBps: Number(d.pnl_bps[i]) });
   return {
@@ -97,13 +112,13 @@ export async function readChallenge(id: string): Promise<Challenge> {
   const a: Info = (await rpc('getAccountInfo', [key, { encoding: 'base64' }])).value;
   if (!a || a.owner !== PROGRAM) throw new NotFound('No Clashy clash at this address');
   const d = decode('Duel', bytes(a));
-  const nonce = BigInt(d.nonce);
+  const nonce = d.nonce;
   const lev = nonce >= PERPS_NONCE ? Math.max(1, Math.min(100, Number(nonce % 1000n))) : 1;
   const stocks = (d.pool_mask & 0b1111_1000) !== 0 && (d.pool_mask & 0b111) === 0;
-  const [name] = await names([d.creator as string]);
+  const [name] = await names([d.creator]);
   return {
     // open = still waiting and not past its join window (the app's board uses the same rule)
-    key, open: d.status === 0 && Number(d.expires_at) > Date.now() / 1000, creator: d.creator as string, name, stakeUsd: Number(d.stake) / 1e6, lenSecs: d.len_secs, lev,
+    key, open: d.status === 0 && Number(d.expires_at) > Date.now() / 1000, creator: d.creator, name, stakeUsd: Number(d.stake) / 1e6, lenSecs: d.len_secs, lev,
     game: lev > 1 ? `${lev}× perps clash` : stocks ? 'stocks clash' : 'crypto clash',
   };
 }
