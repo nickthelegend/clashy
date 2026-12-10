@@ -192,7 +192,7 @@ export default function PracticeHome() {
         </TourTarget>
         <Row style={{ gap: 8, marginTop: 10, paddingHorizontal: 2 }}>
           <LiveDot color={at ? C.up : C.dim} />
-          <Txt v="small" style={{ flex: 1, lineHeight: 17 }}>Paper money · live prices</Txt>
+          <Txt v="small" style={{ flex: 1, lineHeight: 17 }}>Practice money · live prices</Txt>
         </Row>
         {liq.last ? <LiquidatedNotice c={liq.last} onDismiss={liq.dismiss} /> : null}
 

@@ -46,7 +46,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'prac-markets', radius: 14, title: 'Pick any market.', body: 'Perps, crypto, memecoins and stocks. Search them all.' },
   ],
   trade: [
-    { target: 'trade-result', radius: 26, title: 'Profit, front and center.', body: "Profit and ROI, live while it's open. Paper money only." },
+    { target: 'trade-result', radius: 26, title: 'Profit, front and center.', body: "Profit and ROI, live while it's open. Practice money only." },
     { target: 'trade-chart', radius: 24, title: 'Relive the whole fight.', body: 'Real candles since it opened, with the entry marked.' },
     { target: 'trade-details', radius: 24, title: 'No fine print.', body: 'Entry, size, margin, fees and timing, all spelled out.' },
     { target: 'trade-actions', radius: 27, title: 'Copy it or close it.', body: 'Copy any trade into Practice, or share and close your own.' },
@@ -95,7 +95,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
       alts: [{ target: 'mk-facts', title: 'Know what you buy.', body: 'Market cap, liquidity and holders at a glance.' }] },
     { target: 'mk-trades', radius: 22, title: 'Your trades here.', body: 'Live P&L on each. Tap one for details, or close it.',
       alts: [{ target: 'mk-first', title: 'Your first trade.', body: 'Tap here to open one with paper money.' }] },
-    { target: 'mk-longshort', radius: 27, title: 'Pick a side.', body: 'Long if it climbs, short if it drops. Paper money only.',
+    { target: 'mk-longshort', radius: 27, title: 'Pick a side.', body: 'Long if it climbs, short if it drops. Practice money only.',
       alts: [{ target: 'mk-buy', title: 'Buy in, risk-free.', body: 'Paper cash at the live price. No fees in practice.' }] },
   ],
   match: [
