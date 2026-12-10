@@ -18,8 +18,10 @@ jobs:
       run:
         working-directory: chain
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, Dec 10 2026
+        with:
+          toolchain: stable
       # chain/rust-toolchain.toml pins the toolchain; rustup installs it on first use.
       - run: cargo test -p clashy --lib
 
@@ -30,8 +32,8 @@ jobs:
       run:
         working-directory: server
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -40,14 +42,14 @@ jobs:
       - run: npm test
 
   app-typecheck-and-tests:
-    name: App typecheck (tsc) + app tests (games, trade calls, trade cards)
+    name: App typecheck (tsc) + app tests (games, trade calls, trade cards) + lint
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -57,6 +59,9 @@ jobs:
       - run: printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
       - run: npx tsc --noEmit -p .
       - run: node --test --experimental-strip-types tests/*.test.ts
+      # app/eslint.config.js (Expo's flat config): errors fail the run; the React Compiler bail-out diagnostics are warnings
+      - name: App lint (npx expo lint)
+        run: npx expo lint
 
   chain-typecheck:
     name: Chain services and tests typecheck (tsc; relay, crank, indexer, hedger, scripts)
@@ -65,8 +70,8 @@ jobs:
       run:
         working-directory: chain
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -91,8 +96,8 @@ jobs:
       run:
         working-directory: bot
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -107,8 +112,8 @@ jobs:
       run:
         working-directory: landing
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -134,8 +139,8 @@ jobs:
           - { dir: server, gate: allowlist }
           - { dir: landing, gate: allowlist }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - if: matrix.gate == 'critical'
@@ -148,10 +153,10 @@ jobs:
     name: Numbers in the docs match the repo (tests, lib.rs lines, games, IDL)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the commit count is one of the numbers
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       # reads the app's game catalog with Node's TypeScript stripping; no npm install needed
@@ -161,7 +166,7 @@ jobs:
     name: Docker images build from a fresh clone (relay/crank/indexer, social)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -f chain/Dockerfile -t clashy-chain-services .
       - run: docker build -f server/Dockerfile -t clashy-social .
       # the services read the committed IDL at the path the scripts expect
