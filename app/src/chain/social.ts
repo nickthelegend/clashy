@@ -45,6 +45,17 @@ export async function readProfiles(): Promise<Map<string, Profile>> {
   return new Map(all.map(({ account }) => [account.owner.toBase58(), toProfile(account)]));
 }
 export const useProfiles = () => usePoll(readProfiles, 10_000);
+/** The program's fee in basis points, from its config account (set once at launch, readable by anyone). */
+export async function readRakeBps(): Promise<number> {
+  const c = await reader.account.config.fetch(P.config);
+  return c.rakeBps;
+}
+export const useRakeBps = () => usePoll(readRakeBps, 60_000);
+/** What the winner of a 2-player pot takes, exactly as the program splits it: fee = floor(pot × bps / 10 000) base units. */
+export const winnerTakes = (stakeUsdc: number, bps: number) => {
+  const pot = Math.round(stakeUsdc * 2 * 1e6);
+  return (pot - Math.floor((pot * bps) / 10_000)) / 1e6;
+};
 /** Accounts made by scripts, kept off public boards: t_..., b_... and p_... on the local chain, the MagicBlock devnet
  *  suite's m_<first 10 chars of the wallet> (chain/tests/magicblock.test.ts), and the scripted devnet runs seen on
  *  Dec 9: v_<10>, the demo cast with a run suffix (ana_c7, ben_oardh, cy_4d5oe, bo_45e9b, nova_1kqr…), dvar…/dvbw…

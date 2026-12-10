@@ -20,7 +20,7 @@ import { WinExtras, shareKo } from '@/ui/result';
 import { DuelVenues } from '@/games/kit/useGameTrade';
 import { Sheet } from '@/ui/sheet';
 import { ProfileAvatar } from '@/ui/feed';
-import { isTestAccount, useProfiles } from '@/chain/social';
+import { isTestAccount, useProfiles, useRakeBps, winnerTakes } from '@/chain/social';
 import { shareChallenge } from '@/ui/challenge';
 import { BotPic } from '@/ui/practice-kit';
 import { Taunts } from '@/ui/taunts';
@@ -396,7 +396,10 @@ export default function OnChainDuel() {
   const perps = duelLev > 1;
   const koMe = !!duel && me >= 0 && !!(duel.ko & (1 << me));
   const koThem = !!duel && me >= 0 && !!(duel.ko & (1 << (1 - me)));
-  const pot = stake * 2 * 0.97;
+  // the winner's share comes from the program's live fee (config.rakeBps), never a hard-coded rate
+  const rake = useRakeBps();
+  const bps = rake.status === 'ready' ? rake.data : null;
+  const pot = bps === null ? null : winnerTakes(stake, bps);
   /** What MagicBlock is doing for this clash right now (from the duel account and the keeper; nothing simulated). */
   const mbSteps: MbStep[] = duel && duel.status >= 1 && duel.status <= 5 ? [
     { key: 'vrf', label: 'Coin rolled by MagicBlock VRF', detail: duel.status >= 2 ? coinName(sym2) : 'Rolling…', state: duel.status >= 2 ? 'done' : 'active' },
@@ -535,7 +538,7 @@ export default function OnChainDuel() {
 
                 <View style={{ marginTop: 12, backgroundColor: '#0F0F13', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, gap: 8 }}>
                   <Row style={{ justifyContent: 'space-between' }}><Txt v="small">You put in</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{usdcAmt(stake)}</Txt></Row>
-                  <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Winner takes</Txt><Txt v="label" color={C.up} style={{ fontVariant: ['tabular-nums'] }}>{usdcAmt(pot)}</Txt></Row>
+                  <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Winner takes</Txt><Txt v="label" color={C.up} style={{ fontVariant: ['tabular-nums'] }}>{pot === null ? (rake.status === 'error' ? 'Fee unreadable' : '…') : usdcAmt(pot)}</Txt></Row>
                   <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Tie or no rival</Txt><Txt v="small" color={C.ink}>Refunded</Txt></Row>
                 </View>
                 </TourTarget>
@@ -637,7 +640,7 @@ export default function OnChainDuel() {
                 </View>
                 <View style={{ alignSelf: 'stretch', marginTop: 26, backgroundColor: '#0E0E13', borderRadius: 26, paddingVertical: 18 }}>
                   <FaceOff me={meProf} rival={rivalProf} meLabel={meProf?.name ?? 'You'} rivalLabel={rivalProf?.name ?? 'Rival'} size={60} />
-                  <Txt v="small" style={{ textAlign: 'center', marginTop: 12 }}>Winner takes {usdcAmt((duel.stake * 2 - Math.floor((duel.stake * 2 * 300) / 10_000)) / USDC)}</Txt>
+                  <Txt v="small" style={{ textAlign: 'center', marginTop: 12 }}>Winner takes {bps === null ? '…' : usdcAmt(winnerTakes(duel.stake / USDC, bps))}</Txt>
                 </View>
               </View>
             ) : (
@@ -671,7 +674,7 @@ export default function OnChainDuel() {
       </ScrollView>
 
       <Sheet open={proof} onClose={() => setProof(false)} title="On-chain proof">
-        <WalletCard chain={chain} note={REAL_MONEY ? `${STAKE_USDC} USDC each · 3% fee` : `${usdcAmt(STAKE_USDC, 0)} each · devnet showcase`} need={STAKE_USDC} />
+        <WalletCard chain={chain} note={REAL_MONEY ? `${STAKE_USDC} USDC each · ${bps === null ? '…' : `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}%`} fee` : `${usdcAmt(STAKE_USDC, 0)} each · devnet showcase`} need={STAKE_USDC} />
         <TxStrip txs={txs} />
         <Pressable onPress={() => { setProof(false); router.push('/magicblock' as Href); }} style={{ marginTop: 12, alignItems: 'center', paddingVertical: 10 }}>
           <Txt v="label" color={C.brandSoft}>Live on MagicBlock →</Txt>

@@ -6,7 +6,7 @@ import { IS_MAINNET } from '@/chain/client';
 export const SCREEN_TOURS: Record<string, TourStep[]> = {
   clash: [
     { target: 'clash-modes', radius: 22, title: 'Pick your battlefield.', body: 'Crypto in 60 seconds, perps up to 50×, or stocks in an hour.' },
-    { target: 'clash-stake', radius: 20, title: 'Put money on it.', body: 'Pick a stake. The winner takes the pot, minus 3%.' },
+    { target: 'clash-stake', radius: 20, title: IS_MAINNET ? 'Put money on it.' : 'Put test USDC on it.', body: 'Pick a stake. The winner takes the pot, less the fee the program reads live.' },
     { target: 'clash-go', radius: 32, title: 'Sealed calls. Fair fight.', body: 'Nobody sees your call until you both lock in.' },
     { target: 'clash-open', radius: 22, title: 'Or take on a challenger.', body: 'Join a clash someone already opened.' },
     { target: 'clash-wallet', radius: 18, title: 'Proof on every move.', body: 'Tap here for every transaction, with explorer links.' },

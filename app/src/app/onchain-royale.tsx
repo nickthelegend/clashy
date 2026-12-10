@@ -13,7 +13,7 @@ import {
   BN, COIN_SYMBOLS, NET, P, PublicKey, USDC, USDC_MINT, priceOf, random32, readTour, usdcAta, type TourView, ensureSession, feedOf, feeVault, hasKeeper,
 } from '@/chain/client';
 import { reader } from '@/chain/reads';
-import { useProfiles, type Profile } from '@/chain/social';
+import { useProfiles, useRakeBps, type Profile } from '@/chain/social';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
 import { CallButtons, coinName } from '@/ui/clash';
 import { ClayLoop } from '@/ui/clay';
@@ -59,6 +59,8 @@ export default function OnchainRoyale() {
   const chain = useChain(['Resolve round']);
   const { me: wallet, sponsor, progs, hasPlayer, bal, busy, guard, onBase, onEr, err, setErr } = chain;
   const profiles = useProfiles();
+  const rake = useRakeBps();
+  const feeTxt = rake.status === 'ready' ? `${(rake.data / 100).toFixed(rake.data % 100 ? 1 : 0)}% fee` : 'fee …';
   const names: Map<string, Profile> = profiles.status === 'ready' ? profiles.data : new Map();
 
   const [active, setActive] = useState<PublicKey | null>(null);
@@ -445,7 +447,7 @@ export default function OnchainRoyale() {
       </ScrollView>
 
       <Sheet open={proof} onClose={() => setProof(false)} title="On-chain proof">
-        <WalletCard chain={chain} note={`${usdcAmt(ENTRY_USDC, 0)} entry · ${ROUND_SECS} s rounds · ${REAL_MONEY ? '3% fee' : 'devnet showcase'}`} need={ENTRY_USDC} />
+        <WalletCard chain={chain} note={`${usdcAmt(ENTRY_USDC, 0)} entry · ${ROUND_SECS} s rounds · ${REAL_MONEY ? feeTxt : 'devnet showcase'}`} need={ENTRY_USDC} />
         {active ? <Txt v="small" style={{ marginTop: 10 }}>Royale {short(active.toBase58())} · {NET.label}</Txt> : null}
         <TxStrip txs={chain.txs} />
       </Sheet>
