@@ -51,7 +51,7 @@ describe('relay sign-in: Sign In With Solana tokens', () => {
     assert.throws(() => verifySiws(`siws.${b64url(Buffer.from('hello'))}.${b64url(new Uint8Array(64))}`, rules), /not a Sign In With Solana message/);
   });
 
-  test('a wallet sign-in covers its own transactions and its sponsor-only follow-ups, never another wallet'''s, and faucet claims only for that wallet', async () => {
+  test('a wallet sign-in covers its own transactions and its sponsor-only follow-ups, never another wallet, and faucet claims only for that wallet', async () => {
     const kp = Keypair.generate();
     const other = Keypair.generate().publicKey.toBase58();
     // the relay on the local stack runs as devnet-like (not mainnet), so its chain is solana:devnet
