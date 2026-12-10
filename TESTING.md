@@ -1,6 +1,45 @@
 # Testing
 
-## December 9: current results (re-run today; read these first)
+## December 10: round-3 contracts fixes (read these first)
+
+Run on a Mac on the round-3 commits (program `b0660eb`), on a **fresh local MagicBlock stack** (base Agave with the
+program preloaded from `chain/target/deploy-v3/clashy.so`, the SBPF v3 build; rollup MagicBlock 1.1.1; VRF oracle),
+in `onchain.yml`'s order, one ledger for all suites:
+
+```bash
+cd chain
+CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=target/deploy-v3/clashy.so bash scripts/localnet.sh
+for t in audit relay-rent relay sponsor trades perps magicblock clashy void geo-gate; do npx tsx --test --test-concurrency=1 tests/$t.test.ts; done
+```
+
+| Suite | Tests | MagicBlock 1.1.1 (fresh ledger) | MagicBlock 2.1.1 + hydra-cranker (devnet's version, after rehearsing the devnet upgrade) |
+|---|---:|---|---|
+| `audit` (H-3, H-4 incl. the round-2 PoC under the default band, R3-4 bands, N-1, **R3-1 PoC-D**, R3-9 closes) | 15 | 15 pass | 15 pass |
+| `relay-rent` | 5 | 5 pass | not run (no chain) |
+| `relay` | 9 | 9 pass | not run |
+| `sponsor` | 5 | 5 pass (4 in the first pass, see below) | not run |
+| `trades` (incl. C-1, N-3, **R3-6**) | 12 | 12 pass | 12 pass |
+| `perps` | 3 | 3 pass | 3 pass |
+| `magicblock` (cranked duel and Royale, private duel; player ticks and checks refused, **R3-2**) | 4 | 4 pass | 1 pass, 3 fail: the known 2.1.1 post-cancel Hydra triggers only (each game got its entry from a scheduled tick, settled and paid) |
+| `clashy` (duel, challenge board, VRF, squads and the enlisted war, Royale) | 5 | 5 pass | 5 pass |
+| `void` | 1 | 1 pass | 1 pass |
+| `geo-gate` | 9 | 9 pass | not run (no chain) |
+
+Logs: `chain/evidence/r3-dec10-er111-*.log` and `chain/evidence/r3-dec10-er211-*.log`. The first `sponsor` pass failed one
+case: the test still used `check_duel` as its "rollup-only instruction" example, and the relay no longer sponsors it
+(crank-only since R3-2). The test now uses `void_duel` there and checks that `check_duel` is refused; rerun 5/5.
+
+Program unit tests: `cargo test -p clashy --lib` 38/38; `cargo clippy -p clashy -- -D warnings` clean. App:
+`npx tsc --noEmit -p .` clean, `node --test --experimental-strip-types tests/*.test.ts` 34/34.
+
+Not covered by an on-chain test: `void_war` (its 30-minute stale-price wait is a constant; unit test
+`wars_void_only_on_a_stale_price`). Not yet run: a game played on devnet after the upgrade (the 2.1.1 column above is a
+local rollup of devnet's version, not MagicBlock's hosted one).
+
+**Devnet after the upgrade** (slot 531,454,631): `npx tsx scripts/devnet-livecheck.ts` 22 PASS, no FAIL (Dec 10 06:36 UTC);
+`bash scripts/verify-build.sh FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` MATCH.
+
+## December 9: current results
 
 Run on a Mac (Node 26.5, Rust from `chain/rust-toolchain.toml`) on the Dec 9 commits (program `0473f65`). Every count
 below was counted by running the suite, not copied from an older run. The marked counts (tests, lines) are checked
@@ -8,7 +47,7 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 
 | Suite | Command | Tests | Dec 9 result | Where it runs |
 |---|---|---:|---|---|
-| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account, the Dec 9 audit invariants) | `cd chain && cargo test -p clashy --lib` | <!-- n:rust-tests -->30<!-- /n --> | all pass | CI on every push |
+| Program unit tests (math, chest shares, price scaling, trade pricing and payouts, a real MagicBlock oracle account, the Dec 9 audit invariants) | `cd chain && cargo test -p clashy --lib` | <!-- n:rust-tests -->38<!-- /n --> | all pass | CI on every push |
 | Social server (DMs, follows, archive, NFT profile-picture rules, waitlist, interest form, growth events, the private 18+ confirmation), SQLite, offline | `cd server && npm ci && npm test` | <!-- n:server-tests -->12<!-- /n --> | 10 pass, 2 skipped (the devnet reads, below) | CI on every push |
 | Social server NFT pictures against a real devnet NFT (Metaplex metadata, holder check) | `cd server && npm run test:live` (`CLASHY_LIVE_TESTS=1`) | 3 | 3 pass | Live checks, every 6 h |
 | App typecheck | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | CI on every push |

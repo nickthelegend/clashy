@@ -1,0 +1,35 @@
+▶ audit H-3: admin changes wait out a timelock and never reach a live game
+  ✔ initialize is only for the upgrade authority (a stranger front-running the deploy is refused) (2.198792ms)
+  ✔ pointing a live coin at another feed is queued for 2 days; nobody can apply it early; the admin can cancel it (1154.380125ms)
+  ✔ raising the rake waits 15 days, longer than any war: a war started while it is pending ends before it lands (9463.094625ms)
+  ✔ the ER validator, the treasury and VRF-off are queued too; a shorter timelock waits out the current one (2046.7525ms)
+  ✔ the admin role moves in two steps; only the named key can take it (1152.184917ms)
+✔ audit H-3: admin changes wait out a timelock and never reach a live game (29887.898833ms)
+▶ audit H-4: the crank key cannot write any price it likes
+  ✔ a 5% jump, a replayed or old source time and a future one are refused; a 0.2% move is accepted (1397.274708ms)
+  ✔ round 2, the judge's PoC: 20 pushes of +0.24% at one source time in one transaction move nothing (1753.456666ms)
+  ✔ round 3 (R3-4): a looser band for a live feed waits out the timelock; a tighter one is immediate; out-of-range and strangers are refused (3029.373709ms)
+  ✔ round 2: a new crank key waits out the timelock (nobody can apply it early); the admin can cancel it (983.107584ms)
+  ✔ a stranger cannot push at all (607.731709ms)
+✔ audit H-4: the crank key cannot write any price it likes (7771.238791ms)
+▶ audit H-1: one dust deposit can no longer freeze a squad chest
+  ✔ the judge's PoC: a 1-unit outsider can't propose; a 1% member's proposal locks only voters; captain withdraws (7743.084541ms)
+✔ audit H-1: one dust deposit can no longer freeze a squad chest (7743.199625ms)
+▶ audit N-1 (round 2): an outsider cannot buy a squad and war its chest against their own squad
+  ✔ the judge's PoC: deposit + claim captain + declare + accept in one transaction is refused (CaptainTenure) (19854.745834ms)
+✔ audit N-1 (round 2): an outsider cannot buy a squad and war its chest against their own squad (19854.849125ms)
+▶ audit R3-1 (round 3): a war stakes only the members who enlist
+  ✔ the judge's PoC-D: a zero-share captain and their sock squad can only fight with their own money; members who don't enlist lose nothing and can leave mid-war (75437.271375ms)
+  ✔ round 3 (R3-9): a vote lock closes once its vote is over, rent back to the sponsor; a captaincy record only after its notice could matter (34533.956916ms)
+✔ audit R3-1 (round 3): a war stakes only the members who enlist (109971.395875ms)
+▶ audit H-2: rent the sponsor pays comes back
+  ✔ a Royale needs a Clashy profile (no rent-farming from fresh keys) (911.194917ms)
+✔ audit H-2: rent the sponsor pays comes back (911.301125ms)
+ℹ tests 15
+ℹ suites 6
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 177011.658875

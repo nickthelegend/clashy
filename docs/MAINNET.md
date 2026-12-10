@@ -105,9 +105,12 @@ Roles (audit H-3, Dec 9):
   `ProgramData.upgrade_authority_address`), so nobody can front-run the deploy.
 - **Admin** (`config.authority`): queues feed, market, validator, treasury and VRF changes. These wait out the guard's
   timelock: at least 2 days, and 15 days to raise the rake. Starts are refused for any game a pending change would
-  reach. Lowering the rake or the edge, turning VRF on and rotating the crank key apply at once.
-- **Crank:** pushes prices, bounded at 1% a second (10% at most) with a source time that only moves forward. It can't be
-  the admin.
+  reach. Lowering the rake or the edge, turning VRF on, pausing the crank and tightening a feed's price band apply at
+  once. A new crank key is queued like any other change (2 days), and so is a looser price band.
+- **Crank:** pushes prices with a source time that only moves forward, bounded per coin by its `FeedBand`: by default
+  0.25% a second of source time and 3% in one push; `scripts/set-bands.ts` sets each coin's band from its volatility,
+  never above 1% a second and 10%. It can't be the admin. A squad war whose price feed stops for 30 minutes can be voided
+  by anyone (every enlisted ticket is refunded).
 
 Steps after `mainnet-deploy.sh` (which deploys with the admin key as upgrade authority, then runs `initialize` and
 `init_guard`):
@@ -128,7 +131,7 @@ Steps after `mainnet-deploy.sh` (which deploys with the admin key as upgrade aut
    solana program show <PROGRAM_ID> --url <mainnet RPC>   # Authority: <VAULT>
    ```
    From then on, upgrades are a Squads "program upgrade" proposal from a buffer:
-   `solana program write-buffer target/deploy/clashy.so`, then `solana program set-buffer-authority <BUFFER> --new-buffer-authority <VAULT>`.
+   `solana program write-buffer target/deploy-v3/clashy.so` (the SBPF v3 build from `chain/scripts/build-v3.sh`), then `solana program set-buffer-authority <BUFFER> --new-buffer-authority <VAULT>`.
 4. Verified build, uploaded from the multisig (the upgrade authority signs the verification PDA):
    ```bash
    solana-verify export-pda-tx https://github.com/KristenAB/clashy --program-id <PROGRAM_ID> --uploader <VAULT> \
@@ -136,7 +139,9 @@ Steps after `mainnet-deploy.sh` (which deploys with the admin key as upgrade aut
    # propose the printed transaction in Squads and approve it, then:
    solana-verify remote submit-job --program-id <PROGRAM_ID> --uploader <VAULT>
    ```
-   `bash chain/scripts/verify-build.sh <PROGRAM_ID> <mainnet RPC>` compares the local Docker build with the deployed bytes.
+   `bash chain/scripts/verify-build.sh <PROGRAM_ID> <mainnet RPC>` rebuilds the SBPF v3 program (`build-v3.sh`) and
+   compares its hash with the deployed bytes. The remote job above needs a verifiable-build image that can build SBPF v3
+   (Agave 4.5 or later, `-- --arch v3`); the published 3.x images build v0. Not run yet.
 5. Watch queued changes: `scripts/watchdog.ts` posts every queued admin change to the ops chat the day it is queued.
 
 ## Commands

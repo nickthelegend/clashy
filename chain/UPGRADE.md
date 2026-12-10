@@ -1,9 +1,52 @@
-# Upgrading the devnet program to the round-2 build
+# Upgrading the devnet program (round 2, then round 3)
 
 The exact steps to move devnet's Clashy program (`FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`) to the round-2 audit
 build (docs/AUDIT.md, "Dec 9 round 2"). The program, the hosted crank and relay, and the web app must move together
 (docs/DEPLOY-RUNBOOK.md section 2). Nothing here has been run on devnet. Key files are named by path and never opened or
-printed. Measured on Dec 9 2026.
+printed. Measured on Dec 9 2026## Round 3 upgrade (Dec 10, program `b0660eb`)
+
+The round-3 build (docs/AUDIT.md, "Dec 10 round 3") goes on devnet the same way as round 2 (sections 0–2: `build-v3.sh`,
+Agave 4.5 CLI, no extend). **Done on Dec 10:** upgraded at slot 531,454,631 (06:36 UTC, [tx](https://explorer.solana.com/tx/4ng3dUwMbc7one5thxaC8jD3Sh8ooW7QLpSBVfqSmzJCNUfpWfZJW7rXS8xcDvmFzi7r1QsFvVkZbVRgea5ctFtW?cluster=devnet)), program data now 1,813,920 bytes, no buffer left over, the deployer paid 0.286 SOL net (the larger program data's rent plus fees); `verify-build.sh` reports MATCH and the live check 22/22 PASS. Rehearsed first on a local 2.1.1 stack from devnet's own bytes (docs/AUDIT.md, round 3 runs).
+
+**Before the upgrade:** settle or cancel every war that is live or declared with the old program, so no pre-round-3
+war has to run on the legacy path. On Dec 10 devnet had one live war (`CeWQUB…`, ended in November, no open positions);
+it was settled with the old program ([tx](https://explorer.solana.com/tx/3i3yiTBeM4izitqHYPWePeBN4fQHuFSZ8xnS2PZNZuEFvvidExLQnRcMjDLhSM313hMouzA8YZzRJ5Rn8YqPCese?cluster=devnet), a tie,
+both stakes back). All 4 devnet wars are settled. The legacy path stays in the program anyway (a war with no pool keeps
+the old escrow).
+
+**Size:** the v3 build is 1,813,920 bytes, 107,664 bytes more than the round-2 build devnet ran (1,706,256). SIMD-0433
+lets `Upgrade` grow the program data itself, so there is still no `extend`. Rent for 1,813,957 bytes of buffer:
+4.671268875 SOL (returned at the upgrade).
+
+**Account layout:** no live account changes. New PDAs: `WarPool` `["wpool", war]`, `WarTicket` `["wticket", war,
+wallet]`, `FeedBand` `["band", coin]`. Nothing to migrate.
+
+**Right after the upgrade, in this order:**
+1. **Crank** (VPS): redeploy with this commit's `chain/scripts/crank.ts`, `chain/scripts/apply-due.ts` and
+   `chain/tests/common.ts`. The new crank passes each coin's `FeedBand` account with every push and clamps to it. An
+   old crank still works (a push without the band account gets the default band, 25 bps/s and 3%), but its own clamp is
+   1%/s, so on a fast move its pushes fail with `PriceJump` until it is redeployed. `check_duel`, `resolve_round` and
+   `check_trade` are now the crank key's alone; the old crank already sends them as the crank, but only 10 s after a
+   bell (its backup delay), which is past the new bell window, so its backup can only void. On devnet every game is
+   cranked (the keeper exists), so the scheduled ticks set entries and score bells either way.
+2. **Relay** (VPS): redeploy with `chain/scripts/sponsor.ts`, `relay-guard.ts` and `geo-gate.ts`. Without it players
+   can't `enlist_war` or `claim_war` through the relay.
+3. **Web app and landing**: deploy from this commit's IDL (`app/src/chain/idl.json`, `landing/api/_idl.json`). An old
+   app's `declare_war` / `accept_war` account lists no longer match.
+4. **Price bands** (optional; the default already applies): `CLASHY_BASE=https://rpc.magicblock.app/devnet
+   CLASHY_AUTHORITY=.keys/devnet-deployer.json CLASHY_ROLE=admin npx tsx scripts/set-bands.ts --dry-run`, then without
+   `--dry-run`. Every coin's feed is already live on devnet, so **any band looser than the default is queued behind the
+   2-day guard** and applies on Dec 12 about 06:38 UTC (queued Dec 10 06:38 UTC for SOL 28, BTC 29, ETH 28 bps/s, cap 300; the stocks keep the default) at the earliest (`scripts/apply-due.ts`, or the crank's once-a-minute sweep).
+   Until then every coin runs at the default band.
+5. Check: `npx tsx scripts/devnet-livecheck.ts` (all PASS) and `bash scripts/verify-build.sh
+   FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS` (MATCH).
+
+**State already on chain:** trades, duels and Royales live at the moment of the upgrade finish on their scheduled ticks
+as before; one started but not yet priced can't exist (the old build priced at the start). Vote locks and captaincy
+records from before the upgrade can be closed once due (`close_vote_lock`, `close_squad_term`); the crank sweeps vote
+locks.
+
+.
 
 ## 0. Devnet only takes SBPF v3 programs now
 
