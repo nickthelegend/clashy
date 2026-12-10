@@ -79,6 +79,9 @@ jobs:
         with:
           path: ~/.cargo/bin/anchor
           key: anchor-cli-0.32.1-${{ runner.os }}
+      # anchor-cli links hidapi, which needs libudev's headers and pkg-config (not on ubuntu-latest by default)
+      - if: steps.anchor-cache.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev pkg-config
       - if: steps.anchor-cache.outputs.cache-hit != 'true'
         run: cargo install --git https://github.com/solana-foundation/anchor --tag v0.32.1 anchor-cli --locked
       # the program's own build cache (chain/target), keyed on Cargo.lock and the toolchain
