@@ -119,6 +119,7 @@ export async function readChallenge(id: string): Promise<Challenge> {
   return {
     // open = still waiting and not past its join window (the app's board uses the same rule)
     key, open: d.status === 0 && Number(d.expires_at) > Date.now() / 1000, creator: d.creator, name, stakeUsd: Number(d.stake) / 1e6, lenSecs: d.len_secs, lev,
-    game: lev > 1 ? `${lev}× perps clash` : stocks ? 'stocks clash' : 'crypto clash',
+    // escrow with leverage is the "USDC duel" (devnet showcase); "perps clash" means each player's own order
+    game: lev > 1 ? `${lev}× USDC duel` : stocks ? 'stocks clash' : 'crypto clash',
   };
 }

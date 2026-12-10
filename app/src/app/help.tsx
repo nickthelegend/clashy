@@ -238,7 +238,8 @@ export default function Help() {
           { q: 'A tie?', a: bps === 0 ? <A>Both stakes back in full: there is no fee on devnet.</A>
             : <A>Both stakes back minus the {rate} fee, split evenly: a 10 {MONEY.usdc} tie returns <B>{usdcAmt(ten.rest / 2)}</B> each. A clash that couldn't finish is refunded in full.</A> },
           { q: 'Nobody joins?', a: <A>Cancel an unjoined clash for a full refund. After 10 idle minutes either player can end it; a no-show forfeits. Or send the clash link to a friend, or practise against Clashy Bot while you wait.</A> },
-          { q: 'What is a perps clash?', a: <A>The same 60 s clash with leverage, <B>up to 50×</B>. A move against you that eats your whole stake liquidates you on the spot.{REAL_MONEY ? '' : ' In the beta no venue order is sent: the Phoenix leg is simulated and the clash settles on the on-chain price.'}</A> },
+          { q: 'What is a perps clash?', a: <A>Each of you opens your <B>own</B> perps order on the same market for 60 s. Nothing passes between you: Clashy only keeps score, and the best <B>return on size</B> (net P&L ÷ position size) wins, so leverage can't buy it. Play it free now in Practice, against Clashy Bot or a friend by link (simulated fills on Phoenix's live book, no order sent). With mainnet, each order goes to Phoenix from your own wallet.</A> },
+          { q: 'What is a USDC duel?', a: <A>A devnet showcase: the same 60 s clash with leverage <B>up to 50×</B>, test USDC against test USDC, settled on chain. A move against you that eats your whole stake liquidates you on the spot.{REAL_MONEY ? '' : ' No venue order is sent: it settles on the on-chain price.'}</A> },
         ]} />
 
       <Section id="royale" focus={focus === 'royale'} onLayout={onLayout} title="Royale" tint="#FFC94A" loop="royale" still={ART.tileRoyale}

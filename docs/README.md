@@ -8,7 +8,7 @@ Rollup. Everything here runs on **Solana devnet with test USDC**; no real money 
 Clashy does three things:
 
 1. **1v1 clashes.** Crypto clashes (one coin rolled by MagicBlock VRF for both players, a sealed up/down call, 60 s),
-   perps clashes with leverage (up to 50x in the app, 100x in the program), and Royale for up to 16 players.
+   USDC duels with leverage (up to 50x in the app, 100x in the program; a devnet showcase), and Royale for up to 16 players.
 2. **Squads.** A shared USDC chest. Members vote every trade, weighted by their chest shares. Squad wars put chest
    against chest. Each squad has Discord-style `#general` and `#trades` channels on the MagicBlock rollup, with
    stickers.

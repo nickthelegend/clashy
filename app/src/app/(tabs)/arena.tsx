@@ -1,4 +1,4 @@
-// Play: the PvP modes first, practice last. The 1v1 Clash is the hero, then the own-trade clash (each side's own perps
+// Play: the PvP modes first, practice last. The 1v1 Clash is the hero, then the perps clash (each side's own perps
 // order on Phoenix's live book, practice today), the squad war (squad chest vs squad chest, calls voted by the members),
 // then Royale, the USDC duel showcase and the Weekly Cup, then what is happening on chain
 // right now (clashes live on the rollup, top players, results). Practice (vs the bot, and every practice game) closes it.
@@ -127,15 +127,15 @@ export default function Play() {
         </TourTarget>
       </Animated.View>
 
-      {/* the own-trade clash: the pitched model (each side trades its own perps order), playable in practice today */}
+      {/* the perps clash: the pitched model (each side trades its own perps order), playable in practice today */}
       <Animated.View entering={FadeInDown.delay(30).duration(380)}>
         <TourTarget id="arena-own">
-        <Pressable onPress={go('/practice/own')} accessibilityRole="button" accessibilityLabel="Own-trade clash, practice. You and Clashy Bot each open your own perps order on Phoenix's live order book; best return in 60 seconds wins."
+        <Pressable onPress={go('/practice/own')} accessibilityRole="button" accessibilityLabel="Perps clash, practice. You and Clashy Bot or a friend each open your own perps order on Phoenix's live order book; best return on size in 60 seconds wins."
           style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, padding: 12, backgroundColor: '#160F1C', borderWidth: 1, borderColor: '#3A2340', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Row style={{ width: 64, justifyContent: 'center' }}><Image source={ART.logoSOL} style={{ width: 36, height: 36 }} /><Image source={ART.logoBTC} style={{ width: 36, height: 36, marginLeft: -12 }} /></Row>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 21, color: '#FF9ACB' }}>Own-trade clash</Text>
-            <Txt v="small" color="#D6C3CE" lines={2}>Your own perps order vs theirs · practice, live Phoenix book</Txt>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 21, color: '#FF9ACB' }}>Perps clash · practice</Text>
+            <Txt v="small" color="#D6C3CE" lines={2}>Your own perps order vs theirs · bot or a friend, live Phoenix book</Txt>
           </View>
           <Txt v="label" color="#FF9ACB">›</Txt>
         </Pressable>

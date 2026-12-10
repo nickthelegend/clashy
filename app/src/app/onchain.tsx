@@ -502,7 +502,7 @@ export default function OnChainDuel() {
                 <TourTarget id="clash-modes" style={{ gap: 8 }}>
                   <ModeRow index={0} title="Crypto" sub="60 s · SOL, BTC, ETH" on={mode === 'crypto'} onPress={() => setMode('crypto')}
                     art={<Row style={{ gap: -14 }}><CoinToken sym="SOL" size={30} /><CoinToken sym="BTC" size={30} /></Row>} />
-                  <ModeRow index={1} title="Leverage duel" tag="Up to 50×" sub="60 s · showcase" on={mode === 'perps'} onPress={() => setMode('perps')}
+                  <ModeRow index={1} title="USDC duel" tag="Up to 50×" sub="60 s · devnet showcase" on={mode === 'perps'} onPress={() => setMode('perps')}
                     art={<Row style={{ gap: -14 }}><CoinToken sym="ETH" size={30} /><CoinToken sym="SOL" size={30} /></Row>} />
                   <ModeRow index={2} title="Stocks" sub="1 hour · 5 stocks" on={mode === 'stocks'} onPress={() => setMode('stocks')}
                     art={<ClayLoop name="stocks" size={60} />} />

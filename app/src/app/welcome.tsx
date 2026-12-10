@@ -28,7 +28,7 @@ const SLIDES: { loop: ClayName; fill?: boolean; title: string; body: string }[] 
   { loop: 'hero', title: 'Clash 1v1.', body: 'Higher or lower on one coin. Settle it in 60 seconds.' },
   REAL_MONEY
     ? { loop: 'ko', title: 'Real perps. Real books.', body: 'Calls route to Phoenix, Jupiter and Pacifica.' }
-    : { loop: 'ko', title: 'Free practice. Live prices.', body: 'Clash Clashy Bot now, no sign-in. Perps clashes on your own trades come with mainnet.' },
+    : { loop: 'ko', title: 'Free practice. Live prices.', body: 'Clash Clashy Bot now, no sign-in. Perps clashes on your own trades: practice now, real orders with mainnet.' },
   { loop: 'war', title: 'Squad up. Go to war.', body: 'Vote the calls together and beat rival squads. Sponsored seasons are next.' },
 ];
 

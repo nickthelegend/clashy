@@ -28,7 +28,11 @@ wins.
 - **1v1 clashes.** Two players stake, one coin is rolled for both by MagicBlock's verifiable randomness, and each of you
   calls up or down in secret. Sixty seconds on the live price, scored every second on chain. The better call takes the
   test-USDC pot, with no fee. Equal results are a tie: both stakes come back.
-- **Perps clashes.** Long or short with leverage for 60 seconds. Liquidated means out.
+- **Perps clashes (practice).** You and a friend or Clashy Bot each open your own perps order on Phoenix's live order
+  book for 60 seconds; the best return on size wins, so leverage can't buy it. Simulated fills, no order sent. With
+  mainnet, each order goes to Phoenix from your own wallet.
+- **USDC duels (devnet showcase).** Long or short with leverage up to 50× for 60 seconds, test USDC against test USDC.
+  Liquidated means out.
 - **Free practice.** Every game also runs with practice money against a friend or Clashy Bot, no sign-in needed.
 - **Season 0.** A free-to-enter squad-war league with sponsor-funded prizes, opening January 2027.
 - **Royale.** Up to 16 players, a call every round, a wrong call costs a heart. The last ones standing split the pot.
@@ -68,7 +72,7 @@ games. A release-signed, smaller build with no overlay or storage permissions.
 
 `store/screens/` holds 7 screens at 1080 × 2400. `01-onboarding` and `02-sign-in` are from the release APK (Dec 9).
 `04`–`08` were shot on Dec 10 from the current web build at phone size (360 × 800 at 3×), all in practice mode on live
-prices: the Play tab, a live practice clash, the Own-trade clash on Phoenix's live book, its scored result, and the
+prices: the Play tab, a live practice clash, the perps clash (practice) on Phoenix's live book, its scored result, and the
 Games tab. The Dec 9 no-wallet message (an error dialog) was dropped. [`docs/store/screenshots/`](../../docs/store/screenshots/)
 keeps 7 more gameplay screens from Dec 9. Screens of a live on-chain clash after a phone-wallet sign-in still need
 a device with a wallet app on devnet. The older shots in `docs/screens/` are from Nov 17-21 and no longer match the
