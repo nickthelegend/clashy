@@ -15,6 +15,7 @@ import { ClashyWallet, useWallet } from '@/chain/wallet';
 import { restoreVenue } from '@/games/kit/venue-round';
 import { TourOverlay } from '@/tour';
 import { CreateProvider } from '@/ui/create';
+import { MoneyGateProvider } from '@/ui/money-gate';
 import { C } from '@/ui/tokens';
 import { keepRef, refFromUrl, track } from '@/data/growth';
 
@@ -102,6 +103,7 @@ export default function Root() {
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
         <CreateProvider>
+        <MoneyGateProvider>
         <View style={{ flex: 1, flexDirection: 'row' }}>
         {sidebars && <Sidebar standalone collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />}
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -140,6 +142,7 @@ export default function Root() {
         {sidebars && wide && <RightRail />}
         </View>
         <TourOverlay />
+        </MoneyGateProvider>
         </CreateProvider>
       </ThemeProvider>
       </ClashyWallet>

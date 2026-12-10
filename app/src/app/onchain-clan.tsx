@@ -30,6 +30,7 @@ import { useDeskColumn } from '@/ui/layout';
 import { Sheet } from '@/ui/sheet';
 import { CARD, GOLD, HAIR, crestSrc } from '@/ui/squads/parts';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { useMoneyGate } from '@/ui/money-gate';
 
 type ClanView = { key: PublicKey; name: string; captain: PublicKey; crest: number; members: number; chest: number; shares: number; openVotes: number; positionsOpen: number; score: number; proposals: number; war: PublicKey; wins: number; losses: number };
 type PropView = { key: PublicKey; id: number; proposer: PublicKey; coin: number; side: number; lev: number; sizeBps: number; yes: number; no: number; deadline: number; status: number; myVote: boolean };
@@ -54,6 +55,7 @@ export default function OnchainClan() {
   const col = useDeskColumn(820);
   const chain = useChain();
   const { me: wallet, sponsor, progs, bal, busy, guard, onBase, err, setErr, tick, txs } = chain;
+  const gate = useMoneyGate();
   // ?clan=<pubkey>: act on that squad (players can be in many); otherwise the main squad (Player.clan)
   const { clan: wantClan } = useLocalSearchParams<{ clan?: string }>();
 
@@ -182,6 +184,7 @@ export default function OnchainClan() {
 
   const byKey = (k: PublicKey) => clans.find((c) => c.key.equals(k));
   const declare = guard('declare', async () => {
+    if (!(await gate.ensure())) return; // 18+ once, and not where money play is off (src/ui/money-gate.tsx)
     const b = clans.find((c) => c.name === rival);
     if (!b) throw new Error('Pick a rival squad');
     const nonce = Date.now();
@@ -190,7 +193,7 @@ export default function OnchainClan() {
       .accountsPartial({ captain: wallet!, payer: sponsor!, clanA: mine!.key, clanB: b.key, chestA: P.chest(mine!.key), war, vault: P.vault(war), usdcMint: USDC_MINT }).rpc());
     setChallenging(false);
   });
-  const acceptWar = (w: WarView) => guard(`accept-${w.nonce}`, () => onBase(`Accept war from ${byKey(w.a)?.name ?? 'rival'}`, () => progs!.base.methods.acceptWar()
+  const acceptWar = (w: WarView) => guard(`accept-${w.nonce}`, async () => (await gate.ensure()) && onBase(`Accept war from ${byKey(w.a)?.name ?? 'rival'}`, () => progs!.base.methods.acceptWar()
     .accountsPartial({ captain: wallet!, clanA: w.a, clanB: w.b, chestB: P.chest(w.b), war: w.key, vault: P.vault(w.key) }).rpc()))();
   const cancelWar = (w: WarView) => guard(`cancelwar-${w.nonce}`, () => onBase('Withdraw the declaration', () => progs!.base.methods.cancelWar()
     .accountsPartial({ captain: wallet!, clanA: w.a, chestA: P.chest(w.a), war: w.key, vault: P.vault(w.key), rentPayer: sponsor! }).rpc()))();
@@ -311,7 +314,7 @@ export default function OnchainClan() {
                   <Stat k="You put in" v={fmtUsd(usd(myDeposit))} />
                 </Row>
                 <Row style={{ gap: 10, marginTop: 14 }}>
-                  <Btn title="Add to chest" kind="white" h={52} style={{ flex: 1, borderRadius: 26 }} disabled={!!busy || warLocked} onPress={() => { setErr(undefined); setAmt('add'); }} />
+                  <Btn title="Add to chest" kind="white" h={52} style={{ flex: 1, borderRadius: 26 }} disabled={!!busy || warLocked} onPress={() => { setErr(undefined); void gate.ensure().then((ok) => ok && setAmt('add')); }} />
                   <Btn title="Take out" kind="ghost" h={52} style={{ flex: 1, borderRadius: 26 }} disabled={!!busy || warLocked || mine.openVotes > 0 || myShares === 0} onPress={() => { setErr(undefined); setAmt('out'); }} />
                 </Row>
                 {warLocked || myShares === 0 || mine.openVotes > 0 ? (

@@ -27,6 +27,7 @@ import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { PaperBadge } from '@/ui/practice-kit';
 import { C, FONT, S } from '@/ui/tokens';
 import { MONEY } from '@/ui/money-copy';
+import { useMoneyGate } from '@/ui/money-gate';
 
 
 const perpMode = REAL_MONEY || (!IS_MAINNET && process.env.EXPO_PUBLIC_CLASHY_PERP_MODE === '1');
@@ -75,6 +76,7 @@ export default function GameScreen() {
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const balance = pr.book?.balance ?? 0;
   const gt = useGameTrade();
+  const gate = useMoneyGate();
   const { signer } = useWallet();
   const [venue, setVenue] = useState<ReturnType<typeof currentVenue>>();
   const [venueId, setVenueId] = useState<string | null>(null);
@@ -92,7 +94,11 @@ export default function GameScreen() {
     const rid = runId.current;
     if (!rid || !def) return;
     const allowed = eligibleById[def.id] ?? [];
+    // player-signed perps orders are a stake too: 18+ once, and none where money play is off
+    if (signer && perpMode && gate.status === 'age') gate.ask();
     const why = !signer ? MONEY.signInToPlay : !perpMode ? QUIZ_LABEL
+      : gate.status === 'blocked' ? 'Not available where you are · practice is'
+      : gate.status !== 'ok' ? "Confirm you're 18+ once to send perps orders · practice round"
       : !realBoard(def, allowed) || plan.legs.some(l => !allowed.includes(l.symbol)) ? 'No perp lineup · practice' : null;
     if (why || !signer) {
       gt.start({ kind: 'none', why: why ?? QUIZ_LABEL }, stake, 0, 0);

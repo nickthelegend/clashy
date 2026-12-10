@@ -12,11 +12,12 @@ import { errText, explorer, short, useChain, type Tx } from '@/chain/useChain';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { MONEY } from '@/ui/money-copy';
+import { useMoneyGate } from '@/ui/money-gate';
 
 export type TradeState =
   | { s: 'idle' }
   | { s: 'none'; why: string }
-  | { s: 'setup'; why: string; call?: TradeCall }
+  | { s: 'setup'; why: string; call?: TradeCall; /** waiting on the one-time 18+ confirmation (src/ui/money-gate.tsx) */ age?: boolean }
   | { s: 'opening' | 'live' | 'settling'; call: TradeCall; key?: PublicKey }
   | { s: 'settled'; call: TradeCall; key: PublicKey; view: TradeView }
   | { s: 'failed'; call: TradeCall; why: string; key?: PublicKey };
@@ -34,6 +35,8 @@ export function useGameTrade() {
   const finishing = useRef(-1);
   const finishRef = useRef<() => void>(() => undefined);
   const { progs, me, sponsor, onBase, onEr, hasProfile, bal } = chain;
+  // a round's trade is a stake: 18+ once, and none where money play is off (practice rounds never ask)
+  const gate = useMoneyGate({ check: true });
 
   useEffect(() => {
     if (!progs) return;
@@ -53,6 +56,9 @@ export function useGameTrade() {
     if (call.kind === 'none') { set({ s: 'none', why: call.why }); return; }
     if (!env) { set({ s: 'setup', why: chain.sponsor ? MONEY.signInToPlay : 'Relay offline · no trade sent', call }); return; }
     if (!hasProfile) { set({ s: 'setup', why: MONEY.nameToPlay, call }); return; }
+    if (gate.status === 'blocked') { set({ s: 'none', why: 'Not available where you are · practice is' }); return; }
+    if (gate.status === 'checking') { set({ s: 'setup', why: 'Checking where you are · this round is practice', call }); return; }
+    if (gate.status === 'age') { set({ s: 'setup', why: "Confirm you're 18+ once to trade rounds on chain · this round is practice", call, age: true }); return; }
     if (desk === null) { set({ s: 'setup', why: "Setup required: the house desk isn't open on this network", call }); return; }
     if (!desk) { set({ s: 'setup', why: 'Reading the house desk…', call }); return; }
     const q = quote(call, Math.round(stakeUsdc * USDC), lenSecs, desk);
@@ -67,7 +73,7 @@ export function useGameTrade() {
       setTimeout(() => { if (gen.current === my) finishRef.current(); }, q.lenSecs * 1000 + 1_500);
       return k;
     }).catch((e) => { set({ s: 'failed', call, why: errText(e) }); return null; });
-  }, [env, hasProfile, desk, bal, chain.sponsor]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [env, hasProfile, desk, bal, chain.sponsor, gate.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The round ended: settle the trade at its own bell (it started a moment after the round, at the oracle price). */
   const finish = useCallback(() => {
@@ -240,6 +246,7 @@ const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 
 /** One line under the game while the trade runs, and its settlement when it's done. */
 export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hidden?: boolean; st: TradeState; txs: Tx[] }) {
+  const gate = useMoneyGate();
   const [revealed, setRevealed] = useState<string | null>(null);
   // One line while it plays and the net at the end; the numbers and transactions sit behind one tap.
   const [details, setDetails] = useState(false);
@@ -277,7 +284,16 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
     </Row>
   );
   let body: React.ReactNode;
-  if (st.s === 'setup') body = <Txt v="small" color={C.muted}>{st.why}{call ? ` (${call})` : ''}</Txt>;
+  if (st.s === 'setup') {
+    body = <>
+      <Txt v="small" color={C.muted}>{st.why}{call ? ` (${call})` : ''}</Txt>
+      {st.age && gate.status === 'age' ? (
+        <Pressable testID="confirm-age" onPress={gate.ask} accessibilityRole="button" hitSlop={6} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+          <Txt v="label" color={C.brandSoft}>Confirm 18+ ›</Txt>
+        </Pressable>
+      ) : null}
+    </>;
+  }
   else if (st.s === 'failed') body = <View testID="failed-leg"><Txt v="small" color={C.down}>{call}: {st.why}</Txt></View>;
   else if (st.s !== 'settled') {
     const what = st.s === 'opening' ? 'opening on Solana…' : st.s === 'live' ? 'live on the MagicBlock rollup' : 'settling on Solana…';

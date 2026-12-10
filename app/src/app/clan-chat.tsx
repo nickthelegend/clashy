@@ -30,6 +30,7 @@ import { TradeCallSheet } from '@/ui/trade-share';
 import { TourTarget, useScreenTour } from '@/tour';
 import { CARD, HAIR, crestSrc } from '@/ui/squads/parts';
 import { C, FONT } from '@/ui/tokens';
+import { useMoneyGate } from '@/ui/money-gate';
 
 const STAKE = 5;
 const time = (ts: number) => new Date(ts * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -60,6 +61,7 @@ export default function ClanChat() {
   const col = useDeskColumn(720);
   const chain = useChain();
   const { me, progs, sponsor, onBase, onEr } = chain;
+  const gate = useMoneyGate();
   const params = useLocalSearchParams<{ clan?: string; ch?: string }>();
   const ch = Math.max(0, Math.min(3, Math.floor(Number(params.ch ?? 0)) || 0));
   const paramClan = useMemo(() => { try { return params.clan ? new PublicKey(params.clan) : null; } catch { return null; } }, [params.clan]);
@@ -139,6 +141,7 @@ export default function ClanChat() {
   };
   const challenge = run('challenge', async () => {
     if (!me || !progs || !sponsor) throw new Error("Sending is offline right now.");
+    if (!(await gate.ensure())) return; // 18+ once, and not where money play is off (src/ui/money-gate.tsx)
     const nonce = Date.now();
     const duel = P.duel(me, nonce);
     const seed = random32();

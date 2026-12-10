@@ -27,6 +27,7 @@ import { Sheet } from '@/ui/sheet';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 import { Sprite } from '@/ui/sprite';
 import { usdcAmt } from '@/ui/money-copy';
+import { MoneyGateBanner, useMoneyGate } from '@/ui/money-gate';
 import { REAL_MONEY } from '@/chain/client';
 
 const ACTIVE = 'clashy:chain:tour';
@@ -57,6 +58,7 @@ export default function OnchainRoyale() {
   const col = useDeskColumn(820);
   const chain = useChain(['Resolve round']);
   const { me: wallet, sponsor, progs, hasPlayer, bal, busy, guard, onBase, onEr, err, setErr } = chain;
+  const gate = useMoneyGate();
   const profiles = useProfiles();
   const rake = useRakeBps();
   const feeTxt = rake.status === 'ready' ? `${(rake.data / 100).toFixed(rake.data % 100 ? 1 : 0)}% fee` : 'fee …';
@@ -160,6 +162,7 @@ export default function OnchainRoyale() {
   }, [active, progs, wallet, sponsor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const host = guard('host', async () => {
+    if (!(await gate.ensure())) return; // 18+ once, and not where money play is off (src/ui/money-gate.tsx)
     const nonce = Date.now();
     const key = P.tour(wallet!, nonce);
     await onBase('Host a Royale', () => progs!.base.methods
@@ -171,6 +174,7 @@ export default function OnchainRoyale() {
     await setActiveTour(key);
   });
   const join = (t: TourView) => guard(`join-${t.nonce}`, async () => {
+    if (!(await gate.ensure())) return;
     await onBase('Join · escrow USDC entry', () => progs!.base.methods.joinTournament().accountsPartial({ player: wallet!, tournament: t.key, vault: P.vault(t.key), playerUsdc: usdcAta(wallet!) }).rpc());
     await setActiveTour(t.key);
   })();
@@ -259,6 +263,7 @@ export default function OnchainRoyale() {
           </TourTarget>
         </Row>
         {err ? <ErrorLine msg={err} /> : null}
+        {!tour || over ? <MoneyGateBanner /> : null}
 
         {over && tour ? (
           tour.status === 3 ? (

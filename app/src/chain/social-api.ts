@@ -55,6 +55,12 @@ async function signIn(signer: WalletSigner): Promise<string> {
   await AsyncStorage.setItem(key(wallet), JSON.stringify({ token, expires })).catch(() => {});
   return token;
 }
+/** True when this wallet already has a live session with the social server on this device (no signature needed). */
+export async function hasSocialSession(wallet: string): Promise<boolean> {
+  const saved = await AsyncStorage.getItem(key(wallet)).catch(() => null);
+  const s = saved ? (JSON.parse(saved) as { expires?: number }) : null;
+  return !!s?.expires && s.expires > Date.now() + 60_000;
+}
 function tokenFor(signer: WalletSigner, fresh = false): Promise<string> {
   const w = signer.publicKey.toBase58();
   if (!fresh && tokens.has(w)) return tokens.get(w)!;

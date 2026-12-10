@@ -34,6 +34,7 @@ import { C, F, FONT, S } from '@/ui/tokens';
 import { TourChip, TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { Sprite } from '@/ui/sprite';
 import { MONEY, stakeAmt, stakeChip, usdcAmt } from '@/ui/money-copy';
+import { MoneyGateBanner, useMoneyGate } from '@/ui/money-gate';
 
 /** USDC base units with the build's unit ("5.00 test USDC" on devnet). */
 const fmtUsdc = (units: number, dp = 2) => usdcAmt(units / USDC, dp);
@@ -68,6 +69,7 @@ export default function OnChainDuel() {
   const freshFromPicker = useRef(!!params.mode);
   const [stake, setStake] = useState(STAKE_USDC);
   const { me: wallet, sponsor, progs, bal, hasPlayer, txs, err, setErr, busy, guard, onBase, onEr } = chain;
+  const gate = useMoneyGate();
   const [board, setBoard] = useState<DuelView[]>([]);
   const [boardErr, setBoardErr] = useState<string>();
   /** The board has been read at least once (a challenge link waits for it before saying the clash is gone). */
@@ -311,6 +313,7 @@ export default function OnChainDuel() {
 
   const open = guard('open', async () => {
     if (!progs || !wallet || !sponsor) return;
+    if (!(await gate.ensure())) return; // 18+ once, and not where money play is off (src/ui/money-gate.tsx)
     // a perps clash carries its leverage in the nonce, so the board and the joiner see it before anyone picks
     const nonce = mode === 'perps' ? perpsNonce(lev) : Date.now();
     const key = P.duel(wallet, nonce);
@@ -323,6 +326,7 @@ export default function OnChainDuel() {
   });
   const join = (d: DuelView) => guard('join', async () => {
     if (!progs || !wallet) return;
+    if (!(await gate.ensure())) return;
     const seed = random32();
     await AsyncStorage.setItem(secretKey(d.key), JSON.stringify({ seed: [...seed] } satisfies Secrets));
     await onBase('Join duel · escrow USDC stake', async () => progs.base.methods.joinDuel([...(await sha256(seed))]).accountsPartial({ joiner: wallet, duel: d.key, vault: P.vault(d.key), joinerUsdc: usdcAta(wallet) }).rpc());
@@ -377,7 +381,7 @@ export default function OnChainDuel() {
   const others = board.filter((d) => (!wallet || !d.creator.equals(wallet)) && !isTestAccount(names.get(d.creator.toBase58())));
   const signedOut = chain.wallet.status === 'out';
   /** Join an open clash, or say what's missing first: sign in, or a wallet with the stake in it. */
-  const take = (d: DuelView) => (signedOut ? chain.wallet.login?.() : !ready ? setProof(true) : join(d));
+  const take = (d: DuelView) => (signedOut ? chain.wallet.login?.() : void gate.ensure().then((ok) => ok && (!ready ? setProof(true) : join(d))));
   // a challenge link (/c/<duel> or /c/<handle>) puts that clash on top
   const joinKey = typeof params.join === 'string' ? params.join : null;
   const fromName = typeof params.from === 'string' ? params.from.toLowerCase() : null;
@@ -390,7 +394,8 @@ export default function OnChainDuel() {
     setShared(how === 'copied' ? 'Link copied' : how === 'shared' ? 'Shared' : how === 'opened' ? 'Opened a post on X' : null);
   };
   /** Challenge a friend: open a clash, and the waiting screen hands over its link. */
-  const challengeFriend = () => (signedOut ? chain.wallet.login?.() : !ready ? setProof(true) : open());
+  // the money gate comes before funding: nobody tops up a wallet for a stake they can't make here
+  const challengeFriend = () => (signedOut ? chain.wallet.login?.() : void gate.ensure().then((ok) => ok && (!ready ? setProof(true) : open())));
   /** The leverage this clash was opened at (1 = a plain clash); both players pick at it. */
   const duelLev = duel ? clashLev(duel.nonce) : 1;
   const perps = duelLev > 1;
@@ -426,6 +431,7 @@ export default function OnChainDuel() {
           </TourTarget>
         </Row>
         {err ? <ErrorLine msg={err} /> : null}
+        {!active || !duel || duel.status >= 5 ? <MoneyGateBanner /> : null}
 
         {!active || !duel || duel.status >= 5 ? (
           <>
