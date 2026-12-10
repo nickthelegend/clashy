@@ -10,6 +10,11 @@ cd "$(dirname "$0")/../app"
 [ "$NET" != mainnet ] || [ "${CLASHY_MAINNET_GO:-}" = yes ] || { echo "refusing mainnet without CLASHY_MAINNET_GO=yes" >&2; exit 1; }
 OUT="$(mktemp -d)/clashy-web"
 (set -a; . "env/$NET.env"; set +a; npx expo export -p web --output-dir "$OUT")
+# The geofence's location check (GET /api/geo, app/api/geo.ts) as one self-contained Vercel function. It signs answers
+# with CLASHY_GEO_SECRET from the Vercel project's env; without it the answer says "Setup required" and money stays off.
+ESBUILD=../chain/node_modules/.bin/esbuild
+[ -x "$ESBUILD" ] || { echo "no $ESBUILD: run npm ci in chain/ first" >&2; exit 1; }
+"$ESBUILD" api/geo.ts --bundle --platform=node --format=esm --target=node20 --log-level=warning --outfile="$OUT/api/geo.mjs"
 cd "$OUT"
 if [ -d assets/node_modules ]; then
   mv assets/node_modules assets/nm
@@ -17,7 +22,7 @@ if [ -d assets/node_modules ]; then
 fi
 mkdir -p .vercel
 echo '{"projectId":"prj_PmjjdKFgBtM6WC2sD1U3X9gtHaJE","orgId":"team_gwapD8j8P5T3NxIU746NjNxe","projectName":"clashy-play"}' > .vercel/project.json
-echo '{"cleanUrls":false,"rewrites":[{"source":"/((?!_expo/|assets/|favicon|manifest|apple-touch|\\.well-known/).*)","destination":"/index.html"}],"headers":[{"source":"/(.*)","headers":[{"key":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Frame-Options","value":"DENY"},{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},{"key":"Permissions-Policy","value":"camera=(), microphone=(), geolocation=(), payment=()"}]},{"source":"/.well-known/assetlinks.json","headers":[{"key":"Content-Type","value":"application/json"}]}]}' > vercel.json
+echo '{"cleanUrls":false,"rewrites":[{"source":"/((?!_expo/|assets/|api/|favicon|manifest|apple-touch|\\.well-known/).*)","destination":"/index.html"}],"headers":[{"source":"/(.*)","headers":[{"key":"Strict-Transport-Security","value":"max-age=63072000; includeSubDomains"},{"key":"X-Content-Type-Options","value":"nosniff"},{"key":"X-Frame-Options","value":"DENY"},{"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},{"key":"Permissions-Policy","value":"camera=(), microphone=(), geolocation=(), payment=()"}]},{"source":"/.well-known/assetlinks.json","headers":[{"key":"Content-Type","value":"application/json"}]}]}' > vercel.json
 [ -f .well-known/assetlinks.json ] || { echo "assetlinks.json missing from the export" >&2; exit 1; }
 vercel deploy --prod --yes --scope team_gwapD8j8P5T3NxIU746NjNxe
 echo "deployed $NET build from $OUT"

@@ -13,6 +13,7 @@ import * as anchor from '@coral-xyz/anchor';
 import { BN, Program } from '@coral-xyz/anchor';
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
 import idl from './idl.json';
+import { geoTokenForRelay } from './geo';
 import type { Clashy } from './idl-types';
 
 export const NET = {
@@ -110,9 +111,11 @@ export function getSponsor() {
 }
 
 type Layer = 'base' | 'er';
-async function post<T>(path: string, body: unknown, token?: string | null): Promise<T> {
+async function post<T>(path: string, body: unknown, token?: string | null, geo?: string | null): Promise<T> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (token) headers.authorization = `Bearer ${token}`;
+  // mainnet: the signed location answer the relay needs for money-opening instructions (chain/scripts/geo-gate.ts)
+  if (geo) headers['x-clashy-geo'] = geo;
   const r = await fetch(`${NET.sponsor}${path}`, { method: 'POST', headers, body: JSON.stringify(body) }).catch((e) => {
     console.warn(`sponsor relay ${NET.sponsor} unreachable:`, e);
     throw new Error("Clashy's payment relay is offline, so nothing can be sent right now. Try again in a minute.");
@@ -131,7 +134,8 @@ export async function sendSponsored(tx: Transaction, layer: Layer, signer: Walle
   for (const k of extra) tx.partialSign(k);
   const signed = needs(tx, signer.publicKey) ? await signer.signTransaction(tx) : tx;
   const token = (await signer.authToken?.()) ?? null;
-  const { sig } = await post<{ sig: string }>('/relay', { tx: Buffer.from(signed.serialize({ requireAllSignatures: false })).toString('base64'), layer }, token);
+  const geo = IS_MAINNET && layer === 'base' ? await geoTokenForRelay() : null;
+  const { sig } = await post<{ sig: string }>('/relay', { tx: Buffer.from(signed.serialize({ requireAllSignatures: false })).toString('base64'), layer }, token, geo);
   return sig;
 }
 
