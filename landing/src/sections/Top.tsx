@@ -106,8 +106,8 @@ export function Hero() {
         </h1>
         <motion.p className="hero-sub" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.6 }}>
           <b>{LINE}</b> Clashy is a PvP trading game on Solana: prove you read the market better than your friend, your squad
-          or a creator. Practice clashes are free today. Sponsored squad seasons and perps clashes on your own trades come
-          with mainnet.
+          or a creator. Practice clashes are free today, and so is a perps clash against a friend: send a link, each of you
+          opens a 60-second trade, the better return wins. Real orders and sponsored squad seasons come with mainnet.
         </motion.p>
         <motion.div className="hero-ctas" initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 0.6 }}>
           <a className="btn btn-primary" href="https://play.clashy.fun/practice/clash">

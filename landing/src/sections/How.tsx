@@ -9,9 +9,9 @@ import { MARKETS, useLivePrice } from '../components/arena/useLivePrice'
 // The phone's blank screen sits at 31.14% / 8.67% / 44.5% x 62.56% of phone-hand.webp.
 
 const STEPS = [
-  { k: 'Match', t: 'Get matched.', d: 'Clash a friend on Solana devnet with test USDC by sending a link, or practise against Clashy Bot with no sign-in.' },
-  { k: 'Roll', t: 'One coin. Pick your side.', d: 'One coin is rolled for both of you. Go long or short and set your leverage.' },
-  { k: 'Battle', t: 'Sixty seconds. Best % wins.', d: 'One chart, both knockout lines. Hit yours and you are out. Best % at the bell settles it.' },
+  { k: 'Match', t: 'Get matched.', d: 'Send a friend a link, or clash Clashy Bot right now with no sign-in. One coin is rolled for both of you.' },
+  { k: 'Call', t: 'Make the call.', d: 'Pick a stake and call it: higher or lower, or long or short with leverage in perps mode.' },
+  { k: 'Bell', t: 'One live minute. Then the bell.', d: 'Watch it move on the live price (in practice you can cash out early). At the bell the better call takes the pot; a dead heat refunds.' },
 ]
 
 export function How() {
@@ -23,11 +23,11 @@ export function How() {
     <section id="how" className="how">
       <div className="wrap how-head">
         <h2>
-          Get matched. Roll a coin.
+          Get matched. Make the call.
           <br />
-          Duel it out.
+          Win at the bell.
         </h2>
-        <p>Three moves, one minute. The phone shows sample players on live prices. Practice clashes are free and need no sign-in.</p>
+        <p>Call, a live minute, the bell, the payout. The phone shows sample players on live prices. Practice clashes are free and need no sign-in.</p>
       </div>
       <div className="how-track" ref={ref}>
         <div className="how-sticky">
@@ -159,7 +159,7 @@ function ScreenBattle() {
         </div>
       ))}
       <ClayLoop name="win-loop" className="ps-trophy clay-vid" size={90} />
-      <span className="ps-note">best % at the bell wins</span>
+      <span className="ps-note">better call at the bell takes the pot</span>
     </div>
   )
 }
