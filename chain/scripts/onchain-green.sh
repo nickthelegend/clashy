@@ -11,9 +11,9 @@
 #
 # What it checks:
 #   - chain/ has no uncommitted changes (the build would not be the commit CI ran);
-#   - the commit CI ran is the latest one that touched chain/ or onchain.yml (the workflow only runs on those paths),
-#     so a later docs-only commit on top is fine: its chain/ tree is the same;
-#   - the On-chain workflow has a run with conclusion "success" for exactly that SHA on the primary repo
+#   - the On-chain workflow (which only runs on chain/ and onchain.yml changes) has a run with conclusion "success" on a
+#     commit whose chain/ and onchain.yml are byte-identical to HEAD's (so a later docs-only commit on top is fine, and
+#     so is a run on the tip of a multi-commit push), on the primary repo
 #     (CLASHY_CI_REPO, default KristenAB/clashy: it carries the local SHAs; the nickthelegend mirror re-authors them).
 # Needs `gh` signed in with read access to the repo. Prints no tokens.
 set -euo pipefail
@@ -38,15 +38,23 @@ SHA=$(git log -1 --format=%H -- chain .github/workflows/onchain.yml)
 HEAD=$(git rev-parse HEAD)
 SHORT=${SHA:0:7}
 command -v gh >/dev/null || override "gh is not installed, so the On-chain result for $SHORT can't be read"
-RUNS=$(gh api "repos/$REPO/actions/workflows/onchain.yml/runs?head_sha=$SHA&per_page=20" \
-  --jq '[.workflow_runs[] | "\(.id) \(.status) \(.conclusion // "-") \(.html_url)"] | .[]' 2>/dev/null) \
-  || override "could not read $REPO's On-chain runs for $SHORT (gh auth?)"
-GREEN=$(printf '%s\n' "$RUNS" | awk '$2 == "completed" && $3 == "success" { print $4; exit }')
-if [ -n "$GREEN" ]; then
-  echo "On-chain green on $SHORT (the latest chain/ commit$([ "$SHA" = "$HEAD" ] && echo ', = HEAD' || echo ", under HEAD ${HEAD:0:7}")): $GREEN"
-  exit 0
+# A push of several commits runs once, on its tip, so the run's SHA may be a later commit than $SHA: any run whose
+# commit has the same chain/ and onchain.yml as HEAD tested exactly this program, crank and test code.
+RUNS=$(gh api "repos/$REPO/actions/workflows/onchain.yml/runs?per_page=60" \
+  --jq '.workflow_runs[] | "\(.head_sha) \(.status) \(.conclusion // "-") \(.html_url)"' 2>/dev/null) \
+  || override "could not read $REPO's On-chain runs (gh auth?)"
+SAME=""
+while read -r sha status conclusion url; do
+  [ -n "$sha" ] || continue
+  git cat-file -e "$sha^{commit}" 2>/dev/null || continue
+  git diff --quiet "$sha" HEAD -- chain .github/workflows/onchain.yml || continue
+  SAME+="$url $status/$conclusion (${sha:0:7}); "
+  if [ "$status" = completed ] && [ "$conclusion" = success ]; then
+    echo "On-chain green on ${sha:0:7}, whose chain/ and onchain.yml equal HEAD ${HEAD:0:7}'s (latest chain/ commit $SHORT): $url"
+    exit 0
+  fi
+done <<<"$RUNS"
+if [ -z "$SAME" ]; then
+  override "no On-chain run on $REPO covers HEAD's chain/ (latest chain/ commit $SHORT): push it first"
 fi
-if [ -z "$RUNS" ]; then
-  override "no On-chain run on $REPO for $SHORT (push it first)"
-fi
-override "no successful On-chain run for $SHORT yet: $(printf '%s' "$RUNS" | awk '{ printf "%s %s/%s; ", $4, $2, $3 }')"
+override "no successful On-chain run for HEAD's chain/ yet: $SAME"
