@@ -312,9 +312,11 @@ export default function OwnTradeClash() {
 
   const label = (s: Side) => (s === 'long' ? 'Long ▲' : 'Short ▼');
   const r = round;
+  // the order ticket (no round, no result): its one action sits in a bar pinned to the bottom, so it never needs a scroll
+  const ticket = !r && !done;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 40 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + (ticket ? 120 : 40) }}>
         <Row style={{ gap: 12 }}>
           <BackBtn onPress={back} />
           <Txt v="h2" style={{ flex: 1 }} lines={1}>Perps clash</Txt>
@@ -345,7 +347,7 @@ export default function OwnTradeClash() {
                     sym={r.coin} price={m0 ?? null} entry={r.you.pos.entry} left={left} onRollup={left !== null && left > 0}
                     perps={{ myLev: r.you.pos.lev, theirLev: r.rival ? r.rival.lev : r.bot!.pos.lev, myKo: false, theirKo: false, onSize: { myRoi: b.myRoi, theirRoi: b.theirRoi } }} />
                   <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>
-                    {b.leader === 'tie' ? 'Level on size right now' : b.leader === 'you' ? 'You lead on size' : `${r.rival ? challengerName(r.rival.from) : BOT} leads on size`} · leverage only changes the margin line
+                    {b.leader === 'tie' ? 'Level on size right now' : b.leader === 'you' ? 'You lead on size' : `${r.rival ? challengerName(r.rival.from) : BOT} leads on size`} · leverage doesn’t count
                   </Txt>
                   <View style={{ marginTop: 10, marginHorizontal: -4 }}>
                     {seen.length > 1 ? <LiveChart data={seen} w={chartW + 8} h={170} refLine={r.you.pos.entry} refLabel="your entry" color={ahead ? C.brand : C.opp} minSpan={0.0006} /> : <View style={{ height: 170 }} />}
@@ -402,7 +404,10 @@ export default function OwnTradeClash() {
           <Animated.View entering={FadeIn.duration(220)}>
             {vs ? (
               <View testID="own-challenge" style={{ marginTop: 12, backgroundColor: '#160F1C', borderRadius: 20, borderWidth: 1, borderColor: '#3A2340', padding: 14, gap: 6 }}>
-                <Txt v="label" color="#FF9ACB">{challengerName(vs.from)} challenged you</Txt>
+                <Row style={{ gap: 8 }}>
+                  <CoinToken sym={vs.coin} size={24} />
+                  <Txt v="label" color="#FF9ACB" style={{ flex: 1 }} lines={1}>{challengerName(vs.from)} challenged you</Txt>
+                </Row>
                 <Txt v="body" color={C.ink} style={{ lineHeight: 21 }}>Their trade: {vs.side === 'long' ? 'Long' : 'Short'} {vs.lev}× on {vs.coin}-PERP, score <Txt v="body" color={vs.ros >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{fmtScore(vs.ros)}</Txt> on size. Open your own order on the same market and beat it in 60 s.</Txt>
                 <Pressable onPress={() => { setVs(null); router.setParams({ vs: undefined }); }} accessibilityRole="button" hitSlop={6}>
                   <Txt v="small" color={C.muted}>Play Clashy Bot instead ›</Txt>
@@ -413,15 +418,16 @@ export default function OwnTradeClash() {
                 You and {BOT} each open your <Txt v="body" color={C.ink} style={{ ...FONT.semi }}>own</Txt> perps order on the same market. No stakes change hands: at the bell, the better return on size wins.
               </Txt>
             )}
-            <Row style={{ justifyContent: 'center', gap: 10, marginTop: 16 }}>
-              {COINS.filter((c) => !vs || c === vs.coin).map((c) => (
+            {/* on a challenge the market is the challenger's, already named in the banner, so no picker */}
+            {vs ? null : <Row style={{ justifyContent: 'center', gap: 10, marginTop: 16 }}>
+              {COINS.map((c) => (
                 <Pressable key={c} onPress={() => { Haptics.selectionAsync(); setCoin(c); }} accessibilityRole="button" accessibilityState={{ selected: c === coin }}
                   style={{ alignItems: 'center', width: 96, paddingVertical: 9, borderRadius: 20, backgroundColor: c === coin ? '#1C1C24' : 'transparent', borderWidth: 2, borderColor: c === coin ? '#FFC94A' : 'transparent', opacity: c === coin ? 1 : 0.5 }}>
                   <CoinToken sym={c} size={38} />
                   <Txt v="label" style={{ marginTop: 5 }}>{c}-PERP</Txt>
                 </Pressable>
               ))}
-            </Row>
+            </Row>}
             <View style={{ marginTop: 12, backgroundColor: '#111116', borderRadius: 18, padding: 12 }}>
               <Row style={{ gap: 6 }}>
                 <LiveDot color={book ? C.up : C.dim} />
@@ -435,7 +441,9 @@ export default function OwnTradeClash() {
               </Row>
             </View>
             <View style={{ marginTop: 8, marginHorizontal: -4 }}>
-              {seen.length > 1 ? <LiveChart data={seen} w={chartW + 8} h={90} color={C.brand} minSpan={0.0006} /> : <View style={{ height: 90 }} />}
+              {seen.length > 1 ? <LiveChart data={seen} w={chartW + 8} h={90} color={C.brand} minSpan={0.0006} /> : (
+                <View style={{ height: 90, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.dim}>Drawing the price from Phoenix’s book…</Txt></View>
+              )}
             </View>
 
             <Txt v="small" style={{ marginTop: 12, marginBottom: 6 }}>Your side</Txt>
@@ -451,14 +459,9 @@ export default function OwnTradeClash() {
               <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Phoenix fee in</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{fee !== undefined ? usd2(fee) : '…'}</Txt></Row>
               <Row style={{ justifyContent: 'space-between' }}><Txt v="small">{vs ? challengerName(vs.from) : BOT}</Txt><Txt v="small" color={C.ink}>{vs ? `Score to beat ${fmtScore(vs.ros)}` : 'Opens its own order, other side'}</Txt></Row>
             </View>
-            <View style={{ flexDirection: 'row', marginTop: 14 }}>
-              <BarBtn title={busy ? 'Opening…' : `Open my ${side} · ${ROUND_SECS} s`} bg={side === 'long' ? C.up : C.down} fg={side === 'long' ? '#04120A' : '#fff'} onPress={open} disabled={busy || !ready} h={60} />
-            </View>
-            <Txt v="small" style={{ textAlign: 'center', marginTop: 8, lineHeight: 18 }}>
+            <Txt v="small" style={{ textAlign: 'center', marginTop: 12, lineHeight: 18 }}>
               With mainnet, each player’s order goes to Phoenix from their own wallet and Clashy earns a builder fee. Not live yet.
             </Txt>
-            {mErr ? <ErrorLine msg={mErr} /> : feed.error && !book ? <ErrorLine msg={feed.error} /> : pxErr && !isFresh(mark) ? <ErrorLine msg={pxErr} /> : null}
-            {err ? <ErrorLine msg={err} /> : null}
             {vs ? null : (
               <Row style={{ gap: 8, marginTop: 18, justifyContent: 'center' }}>
                 <BotPic size={22} /><BotTag /><Txt v="small">{BOT} is a bot and always shown as one.</Txt>
@@ -467,6 +470,17 @@ export default function OwnTradeClash() {
           </Animated.View>
         )}
       </ScrollView>
+      {ticket ? (
+        <View testID="own-open-bar" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', borderTopWidth: 1, borderTopColor: '#1A1A20', paddingTop: 10, paddingBottom: insets.bottom + 10 }}>
+          <View style={[col, { gap: 8, paddingHorizontal: S.gutter }]}>
+            {mErr ? <ErrorLine msg={mErr} /> : feed.error && !book ? <ErrorLine msg={feed.error} /> : pxErr && !isFresh(mark) ? <ErrorLine msg={pxErr} /> : null}
+            {err ? <ErrorLine msg={err} /> : null}
+            <View style={{ flexDirection: 'row' }}>
+              <BarBtn title={busy ? 'Opening…' : `Open my ${side} · ${ROUND_SECS} s${vs ? ` · beat ${fmtScore(vs.ros)}` : ''}`} bg={side === 'long' ? C.up : C.down} fg={side === 'long' ? '#04120A' : '#fff'} onPress={open} disabled={busy || !ready} h={56} />
+            </View>
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
