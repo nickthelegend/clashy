@@ -216,12 +216,14 @@ export default function Help() {
 
       <Section id="clash" focus={focus === 'clash'} onLayout={onLayout} title="Clash" tint={C.opp} loop="duel" still={ART.tileDuel}
         lead="1 v 1 sealed calls. Best call takes the pot."
-        facts={[{ text: REAL_MONEY ? '$5 · $10 · $25' : `5 · 10 · 25 ${MONEY.usdc}` }, { text: 'Stocks · 1 hour', color: '#FFC94A' }, { text: 'Crypto · 60 s', color: C.brandSoft }, { text: 'Ties refund', color: C.up }]}
+        facts={[{ text: REAL_MONEY ? '$5 · $10 · $25' : `5 · 10 · 25 ${MONEY.usdc}` }, { text: 'Stocks · 1 hour', color: '#FFC94A' }, { text: 'Crypto · 60 s', color: C.brandSoft }, { text: bps === 0 ? 'Ties refund' : 'Ties split the pot', color: C.up }]}
         faqs={[
           { q: 'How does it work?', a: <A>Stake <B>5, 10 or 25 {MONEY.usdc}</B> on a stock (<B>1 hour</B>) or crypto (<B>60 s</B>). You each call up or down; the best call wins.</A> },
           { q: 'Can my rival see my call?', a: <A>No. Calls stay sealed until you both lock in.</A> },
           { q: 'What does the winner get?', a: <A>Both stakes minus the {rate} fee. A 10 {MONEY.usdc} clash pays <B color={C.up}>{usdcAmt(ten.rest)}</B>.</A> },
-          { q: 'A tie?', a: <A>Both stakes back, no fee.</A> },
+          // a played tie pays the same fee as a win (program audit M-4); only a clash that couldn't finish is refunded in full
+          { q: 'A tie?', a: bps === 0 ? <A>Both stakes back in full: there is no fee on devnet.</A>
+            : <A>Both stakes back minus the {rate} fee, split evenly: a 10 {MONEY.usdc} tie returns <B>{usdcAmt(ten.rest / 2)}</B> each. A clash that couldn't finish is refunded in full.</A> },
           { q: 'Nobody joins?', a: <A>Cancel an unjoined clash for a full refund. After 10 idle minutes either player can end it; a no-show forfeits. Or send the clash link to a friend, or practise against Clashy Bot while you wait.</A> },
           { q: 'What is a perps clash?', a: <A>The same 60 s clash with leverage, <B>up to 50×</B>. A move against you that eats your whole stake liquidates you on the spot.{REAL_MONEY ? '' : ' In the beta no venue order is sent: the Phoenix leg is simulated and the clash settles on the on-chain price.'}</A> },
         ]} />
@@ -267,8 +269,8 @@ export default function Help() {
           </View>
         )}
         faqs={[
-          { q: 'What does Clashy charge?', a: REAL_MONEY ? <A>{rate} of the pot when a game pays out. Ties, refunds and cancels are free.</A>
-            : <A>Nothing for practice. In the devnet showcase the program keeps <B>{rate}</B> of a test-USDC pot when a game pays out, to show settlement end to end. Ties, refunds and cancels are free.</A> },
+          { q: 'What does Clashy charge?', a: REAL_MONEY ? <A>{rate} of the pot when a game pays out, and of a tied clash's pot. Refunds, cancels, clashes that couldn't finish and tied squad wars are free.</A>
+            : <A>Nothing for practice. In the devnet showcase the program keeps <B>{rate}</B> of a test-USDC pot when a game pays out or a clash ties, to show settlement end to end. Refunds, cancels, clashes that couldn't finish and tied squad wars are free.</A> },
           { q: 'How will Clashy make money?', a: <A>Not from the beta. The plan: a builder fee on perps clashes, where each player trades their own order from their own wallet and Clashy only scores, and sponsored squad seasons that are free to enter. Stake-against-stake duels and Royales stay a devnet showcase with test USDC.</A> },
           { q: 'Network fees?', a: <A>Never. Clashy pays them; you only need USDC.</A> },
           { q: 'Deposit or withdraw fees?', a: <A>None. Stock trades pay only Orca's own pool fee.</A> },
