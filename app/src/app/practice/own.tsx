@@ -95,8 +95,8 @@ function OrderCard({ who, pic, leg, exit, s, live }: { who: string; pic: ReactNo
   const long = p.side === 'long';
   const line = (k: string, v: string, color?: string, strong?: boolean) => (
     <Row style={{ justifyContent: 'space-between', gap: 8, minHeight: 22 }}>
-      <Txt v="small" style={{ fontSize: 12.5 }} lines={1}>{k}</Txt>
-      <Txt v={strong ? 'label' : 'small'} color={color ?? C.ink} style={{ fontSize: strong ? 15 : 12.5, fontVariant: ['tabular-nums'] }} lines={1}>{v}</Txt>
+      <Txt v="small" style={{ fontSize: 12.5, flexShrink: 1 }} lines={1}>{k}</Txt>
+      <Txt v={strong ? 'label' : 'small'} color={color ?? C.ink} style={{ fontSize: strong ? 15 : 12.5, fontVariant: ['tabular-nums'], flexShrink: 0 }} lines={1}>{v}</Txt>
     </Row>
   );
   return (
@@ -110,8 +110,8 @@ function OrderCard({ who, pic, leg, exit, s, live }: { who: string; pic: ReactNo
       </Row>
       {line('Margin', usd2(p.margin))}
       {line('Size', usd2(notional(p)))}
-      {line(long ? 'In at the ask' : 'In at the bid', px(p.entry))}
-      {exit !== undefined ? line(s ? (long ? 'Out at the bid' : 'Out at the ask') : 'Out now', px(exit)) : null}
+      {line(long ? 'In at ask' : 'In at bid', px(p.entry))}
+      {exit !== undefined ? line(s ? (long ? 'Out at bid' : 'Out at ask') : 'Out now', px(exit)) : null}
       {s ? (
         <>
           {line('Price move', s.liquidated ? 'liquidated' : signed(s.move), s.liquidated ? C.down : s.move >= 0 ? C.up : C.down)}
@@ -120,7 +120,7 @@ function OrderCard({ who, pic, leg, exit, s, live }: { who: string; pic: ReactNo
           <View style={{ height: 1, backgroundColor: '#1E1E26', marginVertical: 4 }} />
           {line('Net P&L', signed(s.net), s.net >= 0 ? C.up : C.down, true)}
           {line('On margin', pctS(s.roi), s.roi >= 0 ? C.up : C.down)}
-          {line('Score · on size', fmtScore(s.ros), s.ros >= 0 ? C.up : C.down, true)}
+          {line('Score', fmtScore(s.ros), s.ros >= 0 ? C.up : C.down, true)}
         </>
       ) : live !== undefined ? line('P&L now', signed(live), live >= 0 ? C.up : C.down, true) : null}
     </View>
@@ -132,8 +132,8 @@ function RivalCard({ c }: { c: OwnChallenge }) {
   const long = c.side === 'long';
   const line = (k: string, v: string, color?: string, strong?: boolean) => (
     <Row style={{ justifyContent: 'space-between', gap: 8, minHeight: 22 }}>
-      <Txt v="small" style={{ fontSize: 12.5 }} lines={1}>{k}</Txt>
-      <Txt v={strong ? 'label' : 'small'} color={color ?? C.ink} style={{ fontSize: strong ? 15 : 12.5, fontVariant: ['tabular-nums'] }} lines={1}>{v}</Txt>
+      <Txt v="small" style={{ fontSize: 12.5, flexShrink: 1 }} lines={1}>{k}</Txt>
+      <Txt v={strong ? 'label' : 'small'} color={color ?? C.ink} style={{ fontSize: strong ? 15 : 12.5, fontVariant: ['tabular-nums'], flexShrink: 0 }} lines={1}>{v}</Txt>
     </Row>
   );
   return (
@@ -146,9 +146,9 @@ function RivalCard({ c }: { c: OwnChallenge }) {
         </View>
       </Row>
       {line('Market', `${c.coin}-PERP`)}
-      {line('Played', 'their own 60 s')}
+      {line('Played', 'own 60 s')}
       {line('On margin', pctS(c.roi), c.roi >= 0 ? C.up : C.down)}
-      {line('Score · on size', fmtScore(c.ros), c.ros >= 0 ? C.up : C.down, true)}
+      {line('Score', fmtScore(c.ros), c.ros >= 0 ? C.up : C.down, true)}
     </View>
   );
 }
