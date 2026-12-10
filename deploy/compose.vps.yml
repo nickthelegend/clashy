@@ -6,8 +6,10 @@
 #                    CLASHY_SPONSOR_RESERVE_SOL)                                              -> relay
 #   env/indexer.env  CLASHY_INDEXER_SECRET                                                    -> indexer
 #   env/hedger.env   CLASHY_PHOENIX_RPC (a mainnet RPC that may carry a provider key)         -> phoenix, real
-#   env/telegram.env CLASHY_TELEGRAM_TOKEN, CLASHY_TG_OPS_CHAT (+ CLASHY_TG_FEED_CHAT, CLASHY_SPONSOR_ALERT_SOL; may be
-#                    empty: alerts then go to the log only)                                   -> relay, watch, watchdog, bot
+#   env/alerts.env   CLASHY_ALERT_TELEGRAM_TOKEN (an alert-only bot), CLASHY_TG_OPS_CHAT (+ CLASHY_SPONSOR_ALERT_SOL;
+#                    may be empty: alerts then go to the log only)                            -> relay, watch, watchdog
+#   env/telegram.env CLASHY_TELEGRAM_TOKEN (ClashyBot, the public bot), CLASHY_TG_FEED_CHAT       -> bot only
+#                    (judge 3 round 6, N6-L2: the internet-facing relay never holds the public bot's token)
 # The crank loads none.
 # This is the file the VPS runs (since Dec 10; before that a hand-kept /opt/hk/clashy/compose.vps.yml). Runbook:
 # docs/DEPLOY-RUNBOOK.md section 4. Run from /opt/hk/clashy with the commit stamped into the images:
@@ -71,8 +73,8 @@ services:
       CLASHY_FAUCET: /keys/faucet.json
       # the day's counters (SOL budget start, rent shares, quotas, new-wallet caps, faucet claims) survive restarts
       CLASHY_RELAY_STATE: /app/chain/.relay/state.json
-    # Privy (the email-wallet check) and the sponsor's optional budget settings; the Telegram pair for its ops alerts
-    env_file: [../env/relay.env, ../env/telegram.env]
+    # Privy (the email-wallet check) and the sponsor's optional budget settings; the alert-only bot for its ops alerts
+    env_file: [../env/relay.env, ../env/alerts.env]
     # the sponsor and the test-USDC faucet only (CLASHY_ROLE=relay loads no other key); price-history is the crank's
     # recorded prices, served at /history
     volumes:
@@ -131,9 +133,9 @@ services:
       <<: *health
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8793/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
   # checks relay, crank, indexer, social and the chain every minute and alerts the ClashyBot ops chat
-  # (CLASHY_TELEGRAM_TOKEN, CLASHY_TG_OPS_CHAT in env/telegram.env; read-only, no keys). It shares this VPS, so pair it
+  # (CLASHY_ALERT_TELEGRAM_TOKEN, CLASHY_TG_OPS_CHAT in env/alerts.env; read-only, no keys). It shares this VPS, so pair it
   # with an external uptime check on the relay's and the social server's /health. Off by default (`watch` below runs the
-  # minute checks today); start it with --profile watchdog once the Telegram settings are in env/telegram.env.
+  # minute checks today); start it with --profile watchdog once the alert settings are in env/alerts.env.
   watchdog:
     profiles: [watchdog]
     image: clashy-chain-services
@@ -145,7 +147,7 @@ services:
       CLASHY_CRANK_HEALTH_URL: http://crank:8789
       CLASHY_INDEXER_HEALTH_URL: http://indexer:8793
       CLASHY_SOCIAL_URL: http://social:8791
-    env_file: [../env/telegram.env]
+    env_file: [../env/alerts.env]
     restart: unless-stopped
     mem_limit: 160m
   # the house hedge in simulate mode: each eligible game round is sized and simulated as a Phoenix order on mainnet,
@@ -203,7 +205,7 @@ services:
       - traefik.http.routers.hk-clashy-real.tls.certresolver=letsencrypt
       - traefik.http.services.hk-clashy-real.loadbalancer.server.port=8793
   # ClashyBot's minute checks (crank price age, stuck rounds, the sites, relay, social, hedger, crank and sponsor SOL):
-  # logs "all 9 ok" or what fails, and alerts the ops chat once CLASHY_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT are set
+  # logs "all 9 ok" or what fails, and alerts the ops chat once CLASHY_ALERT_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT are set
   watch:
     build: { context: .., dockerfile: bot/Dockerfile, args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" } }
     image: clashy-bot
@@ -211,8 +213,8 @@ services:
     environment:
       CLASHY_BASE: https://rpc.magicblock.app/devnet
       CLASHY_WATCH_WALLETS: crank=GJQkg2jqPj5wiwrXmusbA2uHfKhA8riV1Go9Y6qsfEty,sponsor=6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M
-    # CLASHY_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT come from env/telegram.env (not set here, so the env file's values win)
-    env_file: [../env/telegram.env]
+    # CLASHY_ALERT_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT come from env/alerts.env (not set here, so the env file's values win)
+    env_file: [../env/alerts.env]
     volumes: ["bot-data:/data"]
     restart: unless-stopped
     mem_limit: 128m

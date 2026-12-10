@@ -10,8 +10,10 @@
 //     file on a volume and loaded on start (RelayStateFile), so a restart or a crash loop doesn't reset them.
 //   - Sponsor-only steps (no player signs them) bound to the signed-in player's own game accounts, and a capped
 //     compute-unit price (round 4, R4-4).
-//   - Ops alerts to the ClashyBot Telegram ops chat (CLASHY_TELEGRAM_TOKEN + CLASHY_TG_OPS_CHAT), or a loud
-//     "Setup required" log line when those are not set.
+//   - Ops alerts to the founders' Telegram ops chat (CLASHY_ALERT_TELEGRAM_TOKEN + CLASHY_TG_OPS_CHAT), or a loud
+//     "Setup required" log line when those are not set. The alert token is an alert-only bot's, never ClashyBot's
+//     public CLASHY_TELEGRAM_TOKEN: the relay faces the internet, so a relay compromise must not hand over the public
+//     bot (judge 3 round 6, N6-L2).
 import nacl from 'tweetnacl';
 import { PublicKey } from '@solana/web3.js';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -465,10 +467,10 @@ export async function alert(key: string, text: string, env = process.env): Promi
   const now = Date.now();
   if (now - (alerted.get(key) ?? 0) < 3_600_000) return 'muted';
   alerted.set(key, now);
-  const token = env.CLASHY_TELEGRAM_TOKEN, chat = env.CLASHY_TG_OPS_CHAT;
+  const token = env.CLASHY_ALERT_TELEGRAM_TOKEN, chat = env.CLASHY_TG_OPS_CHAT;
   console.error(`ALERT ${key}: ${text}`);
   if (!token || !chat) {
-    console.error('ALERT not delivered. Setup required: CLASHY_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT (the ClashyBot ops chat)');
+    console.error('ALERT not delivered. Setup required: CLASHY_ALERT_TELEGRAM_TOKEN (an alert-only bot, not ClashyBot) and CLASHY_TG_OPS_CHAT');
     return 'setup-required';
   }
   try {

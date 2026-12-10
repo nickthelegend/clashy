@@ -121,7 +121,7 @@ services:
       CLASHY_CRANK_HEALTH_URL: http://crank:8789
       CLASHY_INDEXER_HEALTH_URL: http://indexer:8793
       CLASHY_SOCIAL_URL: http://social:8791
-      CLASHY_TELEGRAM_TOKEN: ${CLASHY_TELEGRAM_TOKEN:-}
+      CLASHY_ALERT_TELEGRAM_TOKEN: ${CLASHY_ALERT_TELEGRAM_TOKEN:-}
       CLASHY_TG_OPS_CHAT: ${CLASHY_TG_OPS_CHAT:-}
     env_file: [{ path: "${CLASHY_DEPLOY_ENV:-deploy/none.env}", required: false }]
     volumes:

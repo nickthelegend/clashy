@@ -5,7 +5,7 @@
 //   - the crank's /health (or its heartbeat file): prices pushed in the last 30 s, its SOL for fees;
 //   - the indexer's and the social server's /health;
 //   - on chain: every Solana-side price feed written in the last 60 s (chain time), the keeper's Magic Action escrow;
-// and sends what fails to the ClashyBot ops chat (CLASHY_TELEGRAM_TOKEN + CLASHY_TG_OPS_CHAT; "Setup required" is
+// and sends what fails to the ops chat (CLASHY_ALERT_TELEGRAM_TOKEN, an alert-only bot, + CLASHY_TG_OPS_CHAT; "Setup required" is
 // logged when they are missing), once an hour per problem, plus a note when it recovers.
 //
 //   npx tsx scripts/watchdog.ts            (loop)

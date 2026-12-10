@@ -32,7 +32,7 @@ stateDiagram-v2
   Down --> OK: check passes (recovered alert)
 ```
 
-It alerts only on a change, never repeats while a check stays down, and writes the latest results to `data/watch.json`. Alerts go to `CLASHY_TG_OPS_CHAT` using the bot's token; with either unset it only logs.
+It alerts only on a change, never repeats while a check stays down, and writes the latest results to `data/watch.json`. Alerts go to `CLASHY_TG_OPS_CHAT` through an alert-only bot (`CLASHY_ALERT_TELEGRAM_TOKEN`, never ClashyBot's public token); with either unset it only logs.
 
 ## ClashyBot commands
 
