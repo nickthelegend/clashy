@@ -8,3 +8,13 @@ micro-scalp: hosted relay POSTs /relay 200, /relay 403 (a wallet sign-in covers 
 micro-scalp: FAIL trade Dc1oXyj5X26gs6cZLGkDbUSuwi4oaH9vXZzQVsU5MX6d kind 1 market 1 side 1 lev 1 entry 0 exit 0 payout 0.00 USDC status 4
 2026-12-10T07:19:35.604Z 0/2 games settled a real trade that matches the app · player SOL 0 lamports · USDC 12
 returned 12 test USDC to the bank (CLASHY_TEST_USDC_FROM)
+## rerun after the relay fix (2355a41, the VPS relay rebuilt from 83845b5): same setup, page at origin https://play.clashy.fun with the local build of 8c423a5's app (unchanged since), SIWS sign-in by the player's device key
+2026-12-10T07:46:05.492Z player 2bZhku4dNZrFn8SsqkXnENaxaPo3YYGTZjbgMCAxb5zd @e2e_2bzhku4d · 20 USDC · app https://play.clashy.fun · relay https://clashy-relay.201-18-198-162.sslip.io (SIWS sign-in)
+liq-line: hosted relay POSTs /relay 200, /relay 200, /relay 200
+liq-line: PASS trade 27XMuPrwdkCsocYLGkvXNeLqpywXZkkzhgoNjySZ7qgx kind 0 market 2 side 1 lev 100 entry 148357200157 exit 148365321875 payout 5.03 USDC status 3
+hot-streak: hosted relay POSTs /relay 200, /relay 200, /relay 200
+hot-streak: PASS trade CkKqj3eemj78gZuSyqfafPsKLsystUeG4Y9BwKUHm5aT kind 1 market 2 side 1 lev 1 entry 148441386229 exit 148442562124 payout 9.70 USDC status 3
+micro-scalp: hosted relay POSTs /relay 200, /relay 200, /relay 200
+micro-scalp: PASS trade G5NQQtTCJ5fK2nKSiwUegwp8Y1UqXyPShwkizVooc4v7 kind 1 market 2 side 1 lev 1 entry 148433544546 exit 148416825500 payout 0.00 USDC status 3
+2026-12-10T07:48:37.917Z 3/3 games settled a real trade that matches the app · player SOL 0 lamports · USDC 19.72619
+returned 19.72619 test USDC to the bank (CLASHY_TEST_USDC_FROM)

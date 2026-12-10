@@ -30,3 +30,68 @@
   failed scheduler runs after it went home: 0
 
 failed rollup runs after going home, all accounts: 0
+
+## rerun after the relay fix (2355a41, the VPS relay rebuilt from 83845b5), Dec 10 07:46-07:49 UTC
+
+== 27XMuPrwdkCsocYLGkvXNeLqpywXZkkzhgoNjySZ7qgx · 107 transactions (104 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (hosted relay)
+     1 × Solana DelegateTrade · Clashy sponsor (hosted relay)
+     2 × rollup validator account sync · TEE validator
+    92 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (hosted relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     9 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:47:45.000Z · https://explorer.solana.com/tx/4tUnHWamShpYujnCj21ir4hLXAXkznpYVp6eMNkWD6YsosvtLWcxvUasr6Wm3dmjW1QvohEDutSSZagGTMguwWbp?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 9, last 3 s after
+
+== CkKqj3eemj78gZuSyqfafPsKLsystUeG4Y9BwKUHm5aT · 31 transactions (28 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (hosted relay)
+     1 × Solana DelegateTrade · Clashy sponsor (hosted relay)
+     5 × rollup validator account sync · TEE validator
+    12 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (hosted relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+    10 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:48:08.000Z · https://explorer.solana.com/tx/5gngdaMm5GKYZVhrjXD78ndmhLoa4FbhMmpU4VfQLV1UmAg3rB9aSHzuRbR68HFRVHL1RCgu9MAMrG3pCuzkF1v4?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 10, last 3 s after
+
+== G5NQQtTCJ5fK2nKSiwUegwp8Y1UqXyPShwkizVooc4v7 · 32 transactions (29 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (hosted relay)
+     1 × Solana DelegateTrade · Clashy sponsor (hosted relay)
+     3 × rollup validator account sync · TEE validator
+    17 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (hosted relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     8 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:48:34.000Z · https://explorer.solana.com/tx/57JGPUratdaEbD5qY8GrwZnHN6m3wsYXNtVmgVZC3Z6Yg2hEcMvw4NZ9WL6qua8vV8S6xzUuzracyvFeHnvNZ4bs?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 8, last 4 s after
+
+== AP2FJnswP4cwk7DyH5ub7mQaKFzRXrPfQ2Tx7maXy6XE · 89 transactions (79 on the rollup)
+     1 × Solana OpenDuel · Clashy sponsor (hosted relay)
+     6 × rollup validator account sync · TEE validator
+     1 × Solana JoinDuel · Clashy sponsor (hosted relay)
+     1 × Solana RequestCoinRoll · Clashy sponsor (hosted relay)
+     1 × Solana OpenPrivatePicks · Clashy sponsor (hosted relay)
+     3 × Solana FAILED (no log) · vrfkfM…
+     1 × Solana CoinRollCallback · vrfkfM…
+     1 × Solana DelegatePrivateDuel · Clashy sponsor (hosted relay)
+     2 × rollup LockPickSession · Clashy sponsor (hosted relay)
+    62 × rollup TickDuel · EMArtf…
+     1 × rollup StartPrivateDuel · Clashy sponsor (hosted relay)
+     1 × rollup CheckDuel · GJQkg2…
+     1 × Solana ProcessUndelegation + SettleDuel · TEE validator
+     7 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleDuel · fee payer TEE validator · 2026-12-10T07:47:37.000Z · https://explorer.solana.com/tx/2qX793zGgmzhguHSiTUTwW4bNG35YSEGCpQG4Pm8dRznj9vSnudG6QgjBkrWvAFsEiLb2jWp45o8xkKuTkSb96MB?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 7, last 3 s after
+
+failed rollup runs after going home, all accounts: 34
+
+## the stuck duel from the first hosted run, checked 07:46 UTC
+38uF6S9Q3FdJn58skytmpRd5U8paSicjExYrfso4L5uJ: still status 2 (rolled), vault holds 10 test USDC, last transaction the 07:05:20 CoinRollCallback; not refunded.
+No crank refunds it: scripts/crank.ts voids only duels that reached the rollup (voidDuel, line 62), and nothing on the VPS calls abort_duel.
+abort_duel is permissionless after DUEL_SETUP_SECS (600 s); today only the app's 'Abort the stuck duel' button sends it (app/src/app/onchain.tsx:358).
+Left as is: a refund would go to the two players' token accounts, whose keys the first hosted run kept only in memory.
