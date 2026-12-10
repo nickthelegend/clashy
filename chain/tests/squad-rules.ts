@@ -6,7 +6,8 @@
 import { BN, IS_LOCAL, P, PublicKey, authority, base, baseProgram, sleep } from './common.ts';
 
 export const LOCAL_TENURE_SECS = 8;
-export const LOCAL_NOTICE_SECS = 5;
+// round 4 (R4-6): enlisting is open for the first half of the notice and tickets come back until its end
+export const LOCAL_NOTICE_SECS = 20;
 
 /** The squad rules in force (setting the local ones if none are set yet). */
 export async function squadRules(): Promise<{ tenure: number; notice: number }> {

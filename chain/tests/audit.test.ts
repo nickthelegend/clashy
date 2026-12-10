@@ -12,7 +12,11 @@ import {
   BN, Keypair, P, PublicKey, TIMELOCK_SECS, USDC, USDC_MINT, authority, base, baseProgram, crank, ensureSetup, programFor, sponsor, usdcAta, usdcOf, usdcPlayer,
 } from './common.ts';
 import { squadRules, untilChain } from './squad-rules.ts';
-import { acceptWar, cancelWar, claim, claimAll, declareWar, enlist, settleWar, sharesOf, ticketsOf } from './wars.ts';
+import {
+  acceptWar, cancelWar, claim, claimAll, closePositionAs, declareWar, enlist, executeWarTrade, markAtBell, proposeWarTrade, rosterTimes, settleWar, sharesOf,
+  ticketsOf, voidWar, voteWarTrade,
+} from './wars.ts';
+import { pushBasePrices, sleep, tokenBalance } from './common.ts';
 
 const pay = { payer: sponsor.publicKey };
 const KIND = { COIN_FEED: 1, MARKET_FEED: 2, VALIDATOR: 3, RAKE: 4, TREASURY: 5, VRF_OFF: 6, DELAY: 7, EDGE: 8, CRANK: 9, SQUAD_RULES: 10, BAND: 11 };
@@ -230,7 +234,7 @@ describe('audit H-4: the crank key cannot write any price it likes', () => {
     // coin 7's band starts at the default (the feed has prices, so loosening it is queued)
     const coin = 7;
     const setBand = (per: number, cap: number, kp: Keypair = authority) =>
-      programFor(kp).methods.setFeedBand(coin, per, cap).accountsPartial({ authority: kp.publicKey, band: P.band(coin), baseFeed: P.baseFeed(coin) });
+      programFor(kp).methods.setFeedBand(coin, per, cap).accountsPartial({ authority: kp.publicKey, band: P.band(coin), baseFeed: P.baseFeed(coin), feed: P.feed(coin) });
     try {
       await assert.rejects(setBand(24, 300).rpc(), /BadBand/, 'never tighter than the default');
       await assert.rejects(setBand(25, 1_001).rpc(), /BadBand/, 'never looser than the program maximum (10%)');
@@ -422,7 +426,6 @@ describe('audit R3-1 (round 3): a war stakes only the members who enlist', () =>
   };
 
   test("the judge's PoC-D: a zero-share captain and their sock squad can only fight with their own money; members who don't enlist lose nothing and can leave mid-war", async () => {
-    const { notice } = await squadRules();
     const treasury = (await baseProgram.account.config.fetch(P.config)).treasury;
     const tag = Date.now().toString(36);
     // X founds A and holds nothing (a founder's tenure counts as served); victims V1 and V2 put 30 USDC each in A;
@@ -433,15 +436,13 @@ describe('audit R3-1 (round 3): a war stakes only the members who enlist', () =>
     await join(V1, clanA, 30 * USDC);
     await join(V2, clanA, 30 * USDC);
     const clanB = await create(Y, `pd-b-${tag}`, 120 * USDC);
+    // X has to bring their own money to fight: they deposit into A first (no victim share moves)
+    await programFor(X).methods.depositChest(new BN(60 * USDC)).accountsPartial(mv(X, clanA)).rpc();
     const war = P.war(clanA, clanB, 1);
-    // the PoC's step 3: X declares a 60 USDC war holding no shares (before round 3 this staked half of A's chest)
+    // the PoC's step 3: X declares a 60 USDC war holding no shares of the victims (before round 3 this staked half of A's chest)
     await declareWar(X, clanA, clanB, 1, 60 * USDC, 60).rpc();
-    assert.equal(Number((await baseProgram.account.member.fetch(P.member(clanA, X.publicKey))).shares), 0, 'X holds nothing');
-    // nobody has enlisted: after the notice the sock squad can't accept, A's chest is not at stake
-    await untilChain((await baseProgram.account.war.fetch(war)).startTs.toNumber() + notice);
-    await assert.rejects((await acceptWar(Y, war)).rpc(), /NotEnoughEnlisted/, 'with nothing enlisted there is no war');
-    // Y enlists B's side; a side can't hold more than the declared stake; a member of a third squad can't enlist
-    await assert.rejects(enlist(Y, clanB, war, await sharesOf(Y, clanB)).rpc(), /EnlistOverStake/, '120 USDC on a 60 USDC war');
+    // Y enlists B's side (round 4: a side may enlist more than the stake; only the stake is at risk); a member of a
+    // third squad can't enlist
     await enlist(Y, clanB, war, (await sharesOf(Y, clanB)).divn(2)).rpc();
     const stranger = await newPlayer();
     const clanC = await create(stranger, `pd-c-${tag}`, 5 * USDC);
@@ -452,14 +453,12 @@ describe('audit R3-1 (round 3): a war stakes only the members who enlist', () =>
     const t0 = await usdcOf(V1.publicKey);
     await (await claim(war, V1.publicKey, treasury, V1)).rpc();
     assert.equal(await usdcOf(V1.publicKey), t0 + USDC, 'the ticket comes back to the wallet in full');
-    // X has to bring their own money to fight: they deposit into A and enlist it (no victim share moves)
-    await programFor(X).methods.depositChest(new BN(60 * USDC)).accountsPartial(mv(X, clanA)).rpc();
     await assert.rejects(enlist(X, clanB, war, 1).rpc(), /AccountNotInitialized|3012/, 'X has no shares in B');
     await enlist(X, clanA, war, await sharesOf(X, clanA)).rpc();
-    await assert.rejects(enlist(V1, clanA, war, (await sharesOf(V1, clanA)).divn(29)).rpc(), /EnlistOverStake/, "A's side is full");
     const pool = await baseProgram.account.warPool.fetch(P.warPool(war));
     assert.deepEqual(pool.enlisted.map(Number), [60 * USDC, 60 * USDC], 'only X and Y are in');
     const chestA = Number((await baseProgram.account.clan.fetch(clanA)).chest);
+    await untilChain((await rosterTimes(war)).rosterCloses);
     await (await acceptWar(Y, war)).rpc();
     // the war is live: the victims' shares were never touched and they can leave (before round 3: WarLocked)
     assert.equal(Number((await baseProgram.account.clan.fetch(clanA)).chest), chestA, 'accepting moved nothing out of A');
@@ -509,6 +508,175 @@ describe('audit R3-1 (round 3): a war stakes only the members who enlist', () =>
     await programFor(cap).methods.transferCaptain().accountsPartial({ signer: cap.publicKey, ...pay, clan, newCaptain: P.member(clan, next.publicKey) }).rpc();
     const term = await baseProgram.account.squadTerm.fetch(P.squadTerm(clan));
     await assert.rejects(programFor(await usdcPlayer(0)).methods.closeSquadTerm().accountsPartial({ term: P.squadTerm(clan), rentPayer: term.rentPayer }).rpc(), /NotExpired/);
+  });
+});
+
+describe('audit R4 (round 4): a war is decided by the members who enlisted, and only at its bell', () => {
+  const mv = (kp: Keypair, clan: PublicKey) => ({ wallet: kp.publicKey, clan, member: P.member(clan, kp.publicKey), chest: P.chest(clan), walletUsdc: usdcAta(kp.publicKey) });
+  const create = async (kp: Keypair, name: string, usdc: number) => {
+    const clan = P.clan(name);
+    await programFor(kp).methods.createClan(name, 0).accountsPartial({ founder: kp.publicKey, ...pay, clan, chest: P.chest(clan), member: P.member(clan, kp.publicKey), usdcMint: USDC_MINT }).rpc();
+    if (usdc) await programFor(kp).methods.depositChest(new BN(usdc)).accountsPartial(mv(kp, clan)).rpc();
+    return clan;
+  };
+  const join = async (kp: Keypair, clan: PublicKey, usdc: number) => {
+    await programFor(kp).methods.joinClan().accountsPartial({ wallet: kp.publicKey, ...pay, clan, member: P.member(clan, kp.publicKey) }).rpc();
+    if (usdc) await programFor(kp).methods.depositChest(new BN(usdc)).accountsPartial(mv(kp, clan)).rpc();
+  };
+  /** The judge's PoC-E squads: H founds A, V1 and V2 join, 30 USDC each, and each enlists 20 in a 60 USDC war that Y
+   *  (B's captain) enlists 60 in and accepts once the roster is closed. */
+  async function poceWar(tag: string, secs: number) {
+    const [H, V1, V2, Y] = [await newPlayer(), await newPlayer(), await newPlayer(), await newPlayer(300 * USDC)];
+    const clanA = await create(H, `pe-a-${tag}`, 30 * USDC);
+    await join(V1, clanA, 30 * USDC);
+    await join(V2, clanA, 30 * USDC);
+    const clanB = await create(Y, `pe-b-${tag}`, 100 * USDC);
+    const war = P.war(clanA, clanB, 1);
+    await declareWar(H, clanA, clanB, 1, 60 * USDC, secs).rpc();
+    for (const kp of [H, V1, V2]) await enlist(kp, clanA, war, (await sharesOf(kp, clanA)).muln(2).divn(3)).rpc();
+    await enlist(Y, clanB, war, (await sharesOf(Y, clanB)).muln(3).divn(5)).rpc();
+    assert.deepEqual((await baseProgram.account.warPool.fetch(P.warPool(war))).enlisted.map((x) => Math.round(Number(x) / USDC)), [60, 60]);
+    await untilChain((await rosterTimes(war)).rosterCloses);
+    await (await acceptWar(Y, war)).rpc();
+    return { H, V1, V2, Y, clanA, clanB, war };
+  }
+
+  test("the judge's PoC-E, exactly: the rival's one-transaction takeover mid-war (join, deposit 31, claim captain, propose, vote, execute) is refused", async () => {
+    const { H, V1, Y, clanA, war } = await poceWar(Date.now().toString(36), 90);
+    const treasury = (await baseProgram.account.config.fetch(P.config)).treasury;
+    const chest = Number((await baseProgram.account.clan.fetch(clanA)).chest);
+    assert.equal(Math.round(chest / USDC), 30, "A's chest holds 30 USDC after enlisting (the enlisted 60 left it)");
+    await pushBasePrices();
+    const prop = P.proposal(clanA, 0);
+    // the PoC's step 2, built exactly as the judge did (round 3's accounts: no war context passed anywhere)
+    const takeover = new Transaction().add(
+      await programFor(Y).methods.joinClan().accountsPartial({ wallet: Y.publicKey, ...pay, clan: clanA, member: P.member(clanA, Y.publicKey) }).instruction(),
+      await programFor(Y).methods.depositChest(new BN(31 * USDC)).accountsPartial(mv(Y, clanA)).instruction(),
+      await programFor(Y).methods.claimCaptain().accountsPartial({ signer: Y.publicKey, ...pay, clan: clanA, newCaptain: P.member(clanA, Y.publicKey) }).instruction(),
+      await programFor(Y).methods.propose(0, 1, 20, 10_000, new BN(30)).accountsPartial({ wallet: Y.publicKey, ...pay, clan: clanA, member: P.member(clanA, Y.publicKey), proposal: prop }).instruction(),
+      await programFor(Y).methods.vote(true).accountsPartial({ wallet: Y.publicKey, ...pay, clan: clanA, member: P.member(clanA, Y.publicKey), proposal: prop, vote: P.vote(prop, Y.publicKey) }).instruction(),
+      await programFor(Y).methods.executeProposal().accountsPartial({ captain: Y.publicKey, ...pay, clan: clanA, proposal: prop, position: P.position(clanA, 0), price: P.baseFeed(0), war }).instruction(),
+    );
+    // before round 4 this landed: Y captained A, opened a 20x long on A's war capital and closed it at the first downtick
+    await assert.rejects(sendAndConfirmTransaction(base, takeover, [sponsor, Y], { commitment: 'confirmed' }), /CaptaincyFrozen|0x17e1/);
+    assert.ok((await baseProgram.account.clan.fetch(clanA)).captain.equals(H.publicKey), 'A keeps the captain its members enlisted under');
+    // variant: the same without the captaincy claim. The deposit itself is allowed (the chest is never at stake), but
+    // it buys no say: chest shares carry no weight in a war, so Y can't propose (with or without the war context)
+    await join(Y, clanA, 31 * USDC);
+    await assert.rejects(programFor(Y).methods.claimCaptain().accountsPartial({ signer: Y.publicKey, ...pay, clan: clanA, newCaptain: P.member(clanA, Y.publicKey) }).rpc(), /CaptaincyFrozen/, 'Y now holds over half of the chest');
+    await assert.rejects(programFor(H).methods.transferCaptain().accountsPartial({ signer: H.publicKey, ...pay, clan: clanA, newCaptain: P.member(clanA, Y.publicKey) }).rpc(), /CaptaincyFrozen/, 'nor can the captain hand it over mid-war');
+    await assert.rejects(programFor(Y).methods.propose(0, 1, 20, 10_000, new BN(30)).accountsPartial({ wallet: Y.publicKey, ...pay, clan: clanA, member: P.member(clanA, Y.publicKey), proposal: prop }).rpc(), /WarLocked/);
+    await assert.rejects(proposeWarTrade(Y, clanA, war, 0, 0, 1, 20, 10_000, 30).rpc(), /NoTicket/, 'Y has no ticket on A');
+    // the captain alone (20 of A's 60 enlisted) proposes and votes yes: not enough (R4-2: no silent pass, no captain's pass)
+    await proposeWarTrade(H, clanA, war, 0, 0, 1, 2, 5_000, 30).rpc();
+    await voteWarTrade(H, clanA, war, 0, true).rpc();
+    await assert.rejects(voteWarTrade(Y, clanA, war, 0, true).rpc(), /NoTicket/, "Y's 31 USDC of shares cast no vote");
+    await assert.rejects(executeWarTrade(H, clanA, war, 0, 0).rpc(), /NoQuorum/, '20 of 60 is not a majority of the tickets');
+    // the captain can't cancel a war trade the tickets own (only its proposer can); Y can't execute it
+    await proposeWarTrade(V1, clanA, war, 1, 0, 2, 2, 5_000, 30).rpc();
+    await assert.rejects(programFor(H).methods.cancelProposal().accountsPartial({ signer: H.publicKey, clan: clanA, proposal: P.proposal(clanA, 1) }).rpc(), /NotProposer/);
+    await voteWarTrade(V1, clanA, war, 0, true).rpc(); // 40 of 60: proposal 0 passes
+    await assert.rejects(executeWarTrade(Y, clanA, war, 0, 0).rpc(), /NoTicket/, 'only a ticket holder of A executes it');
+    await pushBasePrices();
+    await executeWarTrade(V1, clanA, war, 0, 0).rpc();
+    await assert.rejects(executeWarTrade(V1, clanA, war, 1, 0).rpc(), /NoQuorum/, 'proposal 1: nobody voted for it');
+    const pos = await baseProgram.account.clanPosition.fetch(P.position(clanA, 0));
+    const w = await baseProgram.account.war.fetch(war);
+    assert.equal(pos.notional.toNumber(), Math.floor(w.chestA.toNumber() / 2), 'sized on A\'s capital at the start, not on Y\'s deposit');
+    // R4-3: nobody closes it during the war (the PoC's captain-timed close at the first downtick)
+    for (const kp of [H, Y]) await assert.rejects(closePositionAs(kp, clanA, war, 0, 0).rpc(), /WarBell/);
+    await assert.rejects(closePositionAs(crank, clanA, war, 0, 0).rpc(), /WarBell/, 'not even the crank before the end');
+    await untilChain(w.endTs.toNumber());
+    await assert.rejects(closePositionAs(Y, clanA, war, 0, 0).rpc(), /NotCrank/, 'after the end only the crank marks it');
+    await assert.rejects((await settleWar(war, treasury)).rpc(), /PositionsOpen/);
+    const before = await baseProgram.account.priceFeed.fetch(P.baseFeed(0));
+    if (before.updatedAt.toNumber() < w.endTs.toNumber()) await assert.rejects(markAtBell(clanA, war, 0, 0).rpc(), /WarBell/, 'a price from before the end never marks it');
+    await pushBasePrices();
+    await markAtBell(clanA, war, 0, 0).rpc();
+    const marked = await baseProgram.account.clanPosition.fetch(P.position(clanA, 0));
+    assert.ok(marked.closedAt.toNumber() >= w.endTs.toNumber() && !marked.open, 'marked at the bell');
+    await (await settleWar(war, treasury)).rpc();
+    // Y's mid-war deposit comes back in full, and it bought nothing
+    const y0 = await usdcOf(Y.publicKey);
+    await sleep(1_000);
+    await programFor(Y).methods.withdrawChest(await sharesOf(Y, clanA)).accountsPartial(mv(Y, clanA)).rpc();
+    assert.ok(Math.abs(await usdcOf(Y.publicKey) - y0 - 31 * USDC) <= 1, 'Y withdraws the 31 USDC they put in');
+    await claimAll(war, treasury);
+    const settled = await baseProgram.account.war.fetch(war);
+    console.log(`  PoC-E: takeover refused; A's war trade (yes from 40 of 60 USDC of tickets) long SOL 2x ${marked.entryPrice} → ${marked.exitPrice} marked at the bell; returns ${settled.returnBps.map(String)} bps, winner ${settled.winner}`);
+  });
+
+  test('R4-6: a side may enlist past the stake (nobody locks members out); enlisting closes halfway through the notice; tickets come back only until the roster closes, never from under the acceptance', async () => {
+    const tag = Date.now().toString(36);
+    const treasury = (await baseProgram.account.config.fetch(P.config)).treasury;
+    const [H, G, L, Y] = [await newPlayer(), await newPlayer(300 * USDC), await newPlayer(), await newPlayer(200 * USDC)];
+    const clanA = await create(H, `r6-a-${tag}`, 30 * USDC);
+    await join(G, clanA, 200 * USDC);
+    await join(L, clanA, 30 * USDC);
+    const clanB = await create(Y, `r6-b-${tag}`, 100 * USDC);
+    // a chest-vote proposal from before the war (L: 30 of A's 260 USDC of shares, voting yes)
+    const chestProp = P.proposal(clanA, 0);
+    await programFor(L).methods.propose(0, 1, 2, 5_000, new BN(30)).accountsPartial({ wallet: L.publicKey, ...pay, clan: clanA, member: P.member(clanA, L.publicKey), proposal: chestProp }).rpc();
+    await programFor(L).methods.vote(true).accountsPartial({ wallet: L.publicKey, ...pay, clan: clanA, member: P.member(clanA, L.publicKey), proposal: chestProp, vote: P.vote(chestProp, L.publicKey) }).rpc();
+    const war = P.war(clanA, clanB, 1);
+    await declareWar(H, clanA, clanB, 1, 60 * USDC, 60).rpc();
+    // the judge's PoC-F: the griefer G fills A's side (200 USDC on a 60 USDC war)... and H can still enlist
+    await enlist(G, clanA, war, await sharesOf(G, clanA)).rpc();
+    await enlist(H, clanA, war, (await sharesOf(H, clanA)).divn(2)).rpc();
+    await enlist(Y, clanB, war, (await sharesOf(Y, clanB)).muln(3).divn(5)).rpc();
+    const { enlistCloses, rosterCloses } = await rosterTimes(war);
+    await untilChain(enlistCloses);
+    // second half of the notice: nobody enlists (no last-moment majority), but anyone may still leave
+    await assert.rejects(enlist(L, clanA, war, (await sharesOf(L, clanA)).divn(2)).rpc(), /EnlistClosed/);
+    await (await claim(war, G.publicKey, treasury, G)).rpc(); // G pulls out, as in PoC-F
+    await untilChain(rosterCloses);
+    // the roster is closed: nobody pulls a ticket out from under the acceptance
+    await assert.rejects((await claim(war, H.publicKey, treasury, H)).rpc(), /EnlistClosed/);
+    await (await acceptWar(Y, war)).rpc();
+    const pool = await baseProgram.account.warPool.fetch(P.warPool(war));
+    assert.equal(pool.state, 1, 'LIVE: G could not stop the war');
+    assert.equal(Number(pool.stake), Math.min(Number(pool.enlisted[0]), Number(pool.enlisted[1]), 60 * USDC), 'the stake: the smallest side, at most the declared stake');
+    await assert.rejects((await claim(war, H.publicKey, treasury, H)).rpc(), /ClaimNotReady/, 'live tickets are locked');
+    // a proposal voted by chest shares never opens a position in a war, whoever executes it
+    await pushBasePrices();
+    await assert.rejects(programFor(H).methods.executeProposal().accountsPartial({ captain: H.publicKey, ...pay, clan: clanA, proposal: chestProp, position: P.position(clanA, 0), price: P.baseFeed(0), war }).rpc(), /WarTradeOnly/);
+    await untilChain((await baseProgram.account.war.fetch(war)).endTs.toNumber());
+    await (await settleWar(war, treasury)).rpc();
+    await claimAll(war, treasury);
+  });
+
+  test('R4-5 / R4-3: an unmarked war position voids the war only after the bell window (never mid-war), refunding every ticket exactly, no rake', async () => {
+    const { H, V1, V2, Y, clanA, war } = await poceWar(`v${Date.now().toString(36)}`, 60);
+    const treasury = (await baseProgram.account.config.fetch(P.config)).treasury;
+    await proposeWarTrade(V2, clanA, war, 0, 1, 1, 3, 5_000, 30).rpc();
+    for (const kp of [V1, V2]) await voteWarTrade(kp, clanA, war, 0, true).rpc();
+    await pushBasePrices();
+    await executeWarTrade(V2, clanA, war, 0, 1).rpc();
+    const tickets = await ticketsOf(war);
+    const w = await baseProgram.account.war.fetch(war);
+    // the side that is behind can't void mid-war (round 3 allowed it once the feed was 30 min stale)
+    await assert.rejects((await voidWar(war, clanA, 0)).rpc(), /WarNotOver/);
+    // nobody marks it at the bell (the crank is down): no void inside the marking window either
+    await untilChain(w.endTs.toNumber() + 5);
+    await assert.rejects((await voidWar(war, clanA, 0)).rpc(), /WarNotOver/);
+    await untilChain(w.endTs.toNumber() + 121);
+    // past the window the crank can't mark it any more (a later price never scores the war)…
+    await pushBasePrices();
+    await assert.rejects(markAtBell(clanA, war, 0, 1).rpc(), /WarBell/);
+    // …and anyone voids it
+    const [t0, before] = [await tokenBalance(treasury), await Promise.all([H, V1, V2, Y].map((k) => usdcOf(k.publicKey)))];
+    await (await voidWar(war, clanA, 0)).rpc();
+    assert.equal((await baseProgram.account.warPool.fetch(P.warPool(war))).state, 3, 'REFUND');
+    await claimAll(war, treasury);
+    const after = await Promise.all([H, V1, V2, Y].map((k) => usdcOf(k.publicKey)));
+    const own = [H, V1, V2, Y].map((k) => Number(tickets.find((t) => t.wallet.equals(k.publicKey))!.amount));
+    assert.deepEqual(after.map((a, i) => a - before[i]), own, 'every ticket gets exactly its own amount back');
+    assert.equal(await tokenBalance(treasury), t0, 'no rake on a void');
+    // the position stays open for A's captain to close once the war is gone; it counts for no war
+    const a = await baseProgram.account.clan.fetch(clanA);
+    assert.ok(a.war.equals(PublicKey.default) && a.positionsOpen === 1);
+    await pushBasePrices();
+    await closePositionAs(H, clanA, null, 0, 1).rpc();
   });
 });
 
