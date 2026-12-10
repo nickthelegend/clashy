@@ -130,8 +130,10 @@ export function useInfo(): { info: Map<string, Info> | null; error?: string } {
   return state;
 }
 export const nameOf = (info: Map<string, Info> | null, sym: string) => NICE[sym] ?? info?.get(sym)?.name ?? sym;
-/** What a symbol is shown as: kBONK is 1,000 BONK on the venues, so it's shown as BONK. */
-export const tickerOf = (sym: string) => (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
+/** What a symbol is shown as: kBONK is a 1,000-BONK contract on the venues and its price is for 1,000, so it's 1000BONK. */
+export const tickerOf = (sym: string) => (/^k[A-Z]/.test(sym) ? `1000${sym.slice(1)}` : sym);
+/** The coin itself (BONK for kBONK), for logos. */
+export const coinOf = (sym: string) => (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
 
 export { POOLS, poolOf, fallbackSigma, type PoolKey } from './pools';
 import { poolOf, type PoolKey } from './pools';

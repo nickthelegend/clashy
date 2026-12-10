@@ -12,7 +12,7 @@ import { LiveChart, Row, Txt } from '@/ui/kit';
 import { BotPic, MarketLogo } from '@/ui/practice-kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { POOLS, nameOf, tickerOf, type Info } from '../feed';
+import { POOLS, coinOf, nameOf, tickerOf, type Info } from '../feed';
 import { fmtX, signedPct } from '../odds';
 import type { GameApi } from './api';
 import { fmtPx, fmtSecs, usd } from './format';
@@ -26,7 +26,7 @@ const STOCKISH = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
 export function Logo({ sym, info, size = 40 }: { sym: string; info: Map<string, Info> | null; size?: number }) {
   const i = info?.get(sym);
   const stock = STOCKISH.has(sym);
-  return <MarketLogo m={{ kind: stock ? 'stock' : 'crypto', icon: i?.icon, symbol: tickerOf(sym), stockSym: STOCK_ART[sym] ? sym : undefined, art: (['SOL', 'BTC', 'ETH'] as const).find((x) => x === sym) }} size={size} />;
+  return <MarketLogo m={{ kind: stock ? 'stock' : 'crypto', icon: i?.icon, symbol: coinOf(sym), stockSym: STOCK_ART[sym] ? sym : undefined, art: (['SOL', 'BTC', 'ETH'] as const).find((x) => x === sym) }} size={size} />;
 }
 
 /** One market's live line: logo, name, price, and the move since `from` (a round's entry price). */

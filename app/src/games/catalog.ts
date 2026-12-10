@@ -129,7 +129,7 @@ const make = ([id, name, hook, engine, cat, pool, secs, tint, p = {}, extra = {}
 
 const SPECS: Spec[] = [
   /* ---------- memes (22) ---------- */
-  ['meme-sprint', 'Meme Sprint', 'Four memes. One winner.', 'race', 'memes', 'memes', 30, T.pink, { n: 4 }, { badge: 'Hot' }],
+  ['meme-sprint', 'Meme Sprint', 'Four memes. Beat the bot’s pick.', 'race', 'memes', 'memes', 30, T.pink, { n: 4 }, { badge: 'Hot' }],
   ['cap-king', 'Cap King', 'Back the hardest runner.', 'race', 'memes', 'memes', 180, T.gold, { n: 6 }],
   ['meme-beef', 'Meme Beef', 'Two memes. Pick a side.', 'race', 'memes', 'memes', 60, T.coral, { pairs: PAIRS.memes }],
   ['rug-radar', 'Rug Radar', 'Bail before the rug.', 'cashout', 'memes', 'memes', 90, T.coral, { lev: 100, side: 'long' }, { badge: 'Hot' }],
@@ -199,7 +199,7 @@ const SPECS: Spec[] = [
 
   /* ---------- crypto (19) ---------- */
   ['coin-call', 'Coin Call', 'One coin. One call.', 'updown', 'crypto', ['majors', 'alts'], 60, T.lav],
-  ['coin-derby', 'Coin Derby', 'Six coins. One winner.', 'race', 'crypto', ['majors', 'alts'], 60, T.gold, { n: 6 }],
+  ['coin-derby', 'Coin Derby', 'Six coins. Beat the bot’s pick.', 'race', 'crypto', ['majors', 'alts'], 60, T.gold, { n: 6 }],
   ['coin-clash', 'Coin Clash', 'Two coins. Head to head.', 'race', 'crypto', ['majors', 'alts'], 60, T.pink, { pairs: PAIRS.crypto }],
   ['hot-streak', 'Hot Streak', 'Ten-second calls. Keep it going.', 'streak', 'crypto', 'majors', 0, T.orange, { roundSecs: 10, step: 1.9, mode: 'same' }, { badge: 'Hot' }],
   ['chain-gang', 'Chain Gang', 'Your coin, every call.', 'streak', 'crypto', 'alts', 0, T.purple, { roundSecs: 15, step: 1.9, mode: 'choose' }],
