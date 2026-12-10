@@ -28,14 +28,22 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) holds the deterministic suites (no live network), so a
 red run means broken code. [`.github/workflows/live.yml`](.github/workflows/live.yml) holds the suites that read live
 networks (devnet, the crank, Phoenix and Pacifica); it runs every 6 hours, on every push to `main` and on demand, so a
-devnet or venue outage shows there without turning CI red. Until Dec 9 every run on `KristenAB/clashy` failed: the bot
-job read the gitignored `chain/target/idl/clashy.json`; it now reads the committed, byte-identical
-`app/src/chain/idl.json`.
+devnet or venue outage shows there without turning CI red. Until Dec 10 no run on `KristenAB/clashy` passed. First the
+bot job read the gitignored `chain/target/idl/clashy.json` (it now reads the committed, byte-identical
+`app/src/chain/idl.json`); then the app and bot jobs failed at `npm ci` with EUSAGE, because their lockfiles were written
+under a global `legacy-peer-deps=true` on the Mac and leave out unused peers. `app/`, `bot/` and `chain/` now carry an
+`.npmrc` with that setting (`48fc96c`), checked with `npm ci` from a clean export under an empty user config. **First
+green CI run: [https://github.com/KristenAB/clashy/actions/runs/48478843258](https://github.com/KristenAB/clashy/actions/runs/48478843258)** (Dec 10, `ad793d0`, every job), and Live checks
+[48478843295](https://github.com/KristenAB/clashy/actions/runs/48478843295).
 
 **On-chain:** [`.github/workflows/onchain.yml`](.github/workflows/onchain.yml) runs on every change under `chain/`:
 clippy with `-D warnings`, the relay guards (no chain needed), and the `audit`, `relay`, `sponsor`, `trades`, `perps`,
-`magicblock`, `clashy` and `void` suites on a fresh local MagicBlock stack built from the commit. It hasn't run on
-GitHub yet (the Dec 9 commits aren't pushed). The same steps on a Mac, Dec 9 evening, in the workflow's order on a fresh
+`magicblock`, `clashy` and `void` suites on a fresh local MagicBlock stack built from the commit. On GitHub it failed
+before any suite until Dec 10: `cargo install anchor-cli` needs `libudev` (`bd16558` installs `libudev-dev` and
+`pkg-config`), then MagicBlock's validator refused the runner's 65,536 open-file limit (`1fa8ca7` lifts it). **First
+green run: [https://github.com/KristenAB/clashy/actions/runs/48478843327](https://github.com/KristenAB/clashy/actions/runs/48478843327)** (Dec 10, `ad793d0`, 30 min): clippy, relay guards, and on the local
+stack audit 12/12, relay 9/9, sponsor 4/5 (1 skipped), trades 11/11, perps 3/3, magicblock 4/4, clashy 5/5, void 1/1.
+The same steps on a Mac, Dec 9 evening, in the workflow's order on a fresh
 ledger (`CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1`), with the `0473f65` program build and the committed
 VRF-queue and committor fixtures (`chain/tests/fixtures/localnet/`); 43 pass, 2 fail, 1 skipped:
 
