@@ -57,6 +57,8 @@ jobs:
         run: npx tsx --test --test-concurrency=1 tests/relay-state.test.ts
       - name: The crank's stuck-duel scan (filter offset and window; the refund itself runs in local-stack)
         run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
+      - name: The crank's war-bell scan (filter offset against the IDL; the war itself runs in local-stack)
+        run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
 
   local-stack:
     name: Attack and game suites on a local MagicBlock stack
@@ -158,6 +160,9 @@ jobs:
       # the crank's auto-abort refunds a matched duel stuck before the rollup after the real 10-minute setup window
       # (about 11 minutes); open and delegated duels are not picked
       - run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
+      # the crank's war bell (scripts/war-bells.ts): a 60 s war with a position on each side is marked at a price
+      # published after its end and settled, by the crank key, through the routine the crank runs
+      - run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
       - name: Rollup and validator logs on failure
         if: failure()
         run: tail -n 200 .localnet/base.log .localnet/er.log .localnet/vrf-oracle.log || true
