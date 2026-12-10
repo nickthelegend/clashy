@@ -10,7 +10,7 @@
 // Each player gets 10 test USDC and 0 SOL (the sponsor pays every fee). `scripts/devnet-proof.ts <duel>` prints the trail.
 import { appendFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
-import { P, PublicKey, USDC, base, baseProgram, programFor, sleep, sponsor, usdcOf, usdcPlayer, tokenBalance } from '../tests/common.ts';
+import { P, PublicKey, USDC, base, baseProgram, programFor, returnUsdc, sleep, sponsor, usdcOf, usdcPlayer, tokenBalance } from '../tests/common.ts';
 import { HOSTED, HOSTED_APP, HOSTED_RELAY, useHostedRelay } from './e2e-hosted.ts';
 
 // CLASHY_E2E_HOSTED_RELAY=1: both players through the hosted relay with their own SIWS sign-in, at origin play.clashy.fun
@@ -138,5 +138,11 @@ if (duel) {
   const pass = settled && ok && Math.abs(Math.round(sum * USDC) - (20 * USDC - rake)) <= 1 && tAfter - treasuryBefore === rake;
   log(`${pass ? 'PASS' : 'FAIL'}: settled ${settled}, A+B = ${sum} USDC (20 in), rake taken ${(tAfter - treasuryBefore) / USDC} (expected ${rake / USDC} at ${rakeBps} bps)`);
   console.log(`DUEL=${duel.toBase58()}`);
+}
+// each player's leftover test USDC goes back to the bank (CLASHY_TEST_USDC_FROM); a stake still in an unsettled duel's
+// vault comes back to the player's account only when it is refunded
+for (const [kp, tag] of [[A, 'A'], [B, 'B']] as const) {
+  const back = await returnUsdc(kp).catch((e: Error) => { log(`${tag}: return to the bank failed: ${e.message}`); return 0; });
+  if (back) log(`returned ${back / USDC} test USDC from ${tag} to the bank`);
 }
 process.exit(0);
