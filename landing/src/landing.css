@@ -1103,6 +1103,14 @@
   font-size: 13px;
   font-weight: 600;
 }
+a.store-live {
+  color: var(--ink);
+  text-decoration: none;
+  border-color: rgba(48, 209, 88, 0.5);
+}
+a.store-live:hover {
+  background: var(--s1);
+}
 
 /* ---------- footer grid ---------- */
 .foot {
@@ -1962,4 +1970,57 @@
 @media (max-width: 560px) {
   .foot-links { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-row: 2 / span 4; }
   .foot-q { grid-row: 6; }
+}
+
+/* wide screens: the hero is two columns, so the live product card and the clay duo sit above the fold beside the
+   headline instead of starting below it */
+@media (min-width: 1200px) {
+  .hero {
+    padding-top: 128px;
+    text-align: left;
+  }
+  .hero-in {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 56px;
+    align-items: start;
+  }
+  .hero-h {
+    grid-column: 1;
+    font-size: clamp(56px, 4.7vw, 76px);
+  }
+  .hero-sub,
+  .hero-ctas,
+  .hero-note {
+    grid-column: 1;
+  }
+  .hero-ctas {
+    justify-content: flex-start;
+  }
+  .hero-note {
+    margin: 18px 0 0;
+    text-align: left;
+  }
+  .hcard-stage {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    width: 100%;
+    margin: 6px 0 0;
+    padding-bottom: 360px;
+  }
+  .hcard-back {
+    left: -7%;
+    right: 0;
+  }
+}
+
+/* phones: the waitlist already ends on 72px of padding, so the rail starts right after it (no dead black band) */
+@media (max-width: 900px) {
+  .rail {
+    margin-top: 0;
+  }
+  .rail-sticky {
+    padding-top: 16px;
+  }
 }

@@ -106,14 +106,14 @@ export function Join() {
           Make the first move.
         </motion.h2>
         <motion.div className="join-side" {...r}>
-          <p>The beta is live in your browser on Solana devnet: practice clashes and {GAME_COUNT} games on live prices, free for everyone. Squad seasons and perps clashes on your own trades come with mainnet, and apps for iOS, Android and the Solana dApp Store are on the way.</p>
+          <p>The beta is live in your browser on Solana devnet: practice clashes and {GAME_COUNT} games on live prices, free for everyone. Squad seasons and perps clashes on your own trades come with mainnet. The Android beta APK is out today; the App Store, Google Play and the Solana dApp Store come next.</p>
           <a className="btn btn-primary" href="https://play.clashy.fun/practice/clash">
             Play free
             <span className="arrow" aria-hidden="true">
               →
             </span>
           </a>
-          <StoreBadges size="sm" />
+          <StoreBadges size="sm" stores={['apk', 'apple', 'google', 'solana']} />
           <span className="sample">Practice money only. No deposits, no stakes.</span>
         </motion.div>
       </div>
@@ -124,12 +124,13 @@ export function Join() {
 // tab.markets' gridded dark footer with coloured shapes, as clay objects in grid cells
 export function Footer({ base = '' }: { base?: string }) {
   const art: [number, number, string][] = [
+    // only cells the brand, the link columns (6–11, rows 1–2) and the line (2–5, rows 3–4) leave empty
     [4, 1, 'tile-duel'],
-    [9, 1, 'crown'],
-    [6, 2, 'crest-bolt'],
+    [12, 1, 'crown'],
+    [5, 2, 'crest-bolt'],
     [1, 3, 'badge-streak'],
     [8, 3, 'coins-pile'],
-    [11, 2, 'av-nova'],
+    [11, 4, 'av-nova'],
   ]
   return (
     <footer className="foot">
@@ -144,6 +145,7 @@ export function Footer({ base = '' }: { base?: string }) {
           <div>
             <span className="label">Play</span>
             <a href="https://play.clashy.fun/practice/clash">Play free</a>
+            <a href="/download">Android APK (beta)</a>
             <a href={base + '#arena'}>Arena (free)</a>
             <a href={base + '#how'}>How it works</a>
           </div>
