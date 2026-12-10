@@ -134,8 +134,8 @@ export default function Play() {
           style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, padding: 12, backgroundColor: '#160F1C', borderWidth: 1, borderColor: '#3A2340', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <Row style={{ width: 64, justifyContent: 'center' }}><Image source={ART.logoSOL} style={{ width: 36, height: 36 }} /><Image source={ART.logoBTC} style={{ width: 36, height: 36, marginLeft: -12 }} /></Row>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 21, color: '#FF9ACB' }}>Perps clash · practice</Text>
-            <Txt v="small" color="#D6C3CE" lines={2}>Your own perps order vs theirs · bot or a friend, live Phoenix book</Txt>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 21, color: '#FF9ACB' }}>Perps clash</Text>
+            <Txt v="small" color="#D6C3CE" lines={2}>Practice · your own perps order vs a bot or a friend, on Phoenix's live book</Txt>
           </View>
           <Txt v="label" color="#FF9ACB">›</Txt>
         </Pressable>
