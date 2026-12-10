@@ -135,7 +135,7 @@ export default function Play() {
           <Row style={{ width: 64, justifyContent: 'center' }}><Image source={ART.logoSOL} style={{ width: 36, height: 36 }} /><Image source={ART.logoBTC} style={{ width: 36, height: 36, marginLeft: -12 }} /></Row>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 21, color: '#FF9ACB' }}>Perps clash</Text>
-            <Txt v="small" color="#D6C3CE" lines={2}>Practice · your own perps order vs a bot or a friend, on Phoenix's live book</Txt>
+            <Txt v="small" color="#D6C3CE" lines={2}>Practice · your own order vs a bot or a friend</Txt>
           </View>
           <Txt v="label" color="#FF9ACB">›</Txt>
         </Pressable>
