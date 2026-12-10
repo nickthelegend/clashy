@@ -32,7 +32,9 @@ transaction on Solana Explorer from the result screen. Or read one finished clas
 ones, committer dates are not) and [`nickthelegend/clashy`](https://github.com/nickthelegend/clashy), whose commits
 carry the same messages and dates under different hashes. **Every hash cited in these docs is a commit on
 `KristenAB/clashy`'s `main`**; on the nickthelegend mirror, find the commit with the same message (or compare trees
-with `git rev-parse <commit>^{tree}`).
+with `git rev-parse <commit>^{tree}`). A third public repo,
+[`nickthelegend/clashyfun-solana-hackathon`](https://github.com/nickthelegend/clashyfun-solana-hackathon), is the
+Dev3pack submission snapshot: its `main` is still `b095b4b` (committed Nov 29, 2026 19:35 UTC).
 
 ## Solana Perps & Prediction Markets (Dec 2026): a perp leg behind every eligible game
 
