@@ -87,12 +87,12 @@ cd chain
 anchor build                                    # IDL + types (and the v0 .so the local stack has always run)
 cmp target/idl/clashy.json ../app/src/chain/idl.json && cmp target/types/clashy.ts ../app/src/chain/idl-types.ts
 bash scripts/build-v3.sh                        # the devnet artifact: target/deploy-v3/clashy.so, checks e_flags = 3
-solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,805,240 on Dec 10
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,813,920 since the round-3 upgrade (Dec 10)
 ```
 
 On `b6cc171`'s program source: **1,706,256 bytes**, `e_flags` 3, sha256
 `c507d4321fe010877701bcbe8284122f769a974dd484dfc9be93b0417ecd4e65`. The v3 build is smaller than the v0 one
-(2,026,112 bytes) and smaller than what devnet runs today (1,805,240).
+(2,026,112 bytes) and smaller than what devnet held before it (1,805,240; 1,813,920 since the round-3 upgrade).
 
 ## 2. Upgrade (no extend)
 

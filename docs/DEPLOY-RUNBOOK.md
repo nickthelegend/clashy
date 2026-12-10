@@ -21,22 +21,26 @@ redeployed on the new IDL (section 2); deploys after Dec 10 name their commit (s
 | Indexer (`chain/scripts/indexer.ts`) | same VPS, no public port | same compose file | `http://indexer:8793/health` |
 | Social server (`server/`) | same VPS | same compose file | `https://clashy-social.201-18-198-162.sslip.io/health` |
 | Phoenix hedger (`chain/scripts/phoenix-hedger.ts`, simulate mode) | same VPS | same compose file | `https://clashy-phoenix.201-18-198-162.sslip.io/status` |
-| Watch (`bot/src/watch.ts`, service `watch`) | same VPS | the live compose file (below) | runs 9 checks every minute (crank price age, stuck rounds, play.clashy.fun, clashy.fun, relay `/info`, social `/health`, hedger `/status`, the crank and sponsor balances) and logs `all 9 ok` or what fails (it logged the Dec 2-7 stale crank feed and the Dec 9 relay and crank outages: [log](../chain/evidence/vps-watch-failures-dec10.log)). **Its Telegram alerts are off:** `.env.devnet` has no `CLASHY_TELEGRAM_TOKEN` and no ops chat (Nick step in [NICK.md](NICK.md)). The repo's `watchdog` service (`chain/scripts/watchdog.ts`) is not running on the VPS |
+| Watch (`bot/src/watch.ts`, service `watch`) | same VPS | same compose file | runs 9 checks every minute (crank price age, stuck rounds, play.clashy.fun, clashy.fun, relay `/info`, social `/health`, hedger `/status`, the crank and sponsor balances) and logs `all 9 ok` or what fails (it logged the Dec 2-7 stale crank feed and the Dec 9 relay and crank outages: [log](../chain/evidence/vps-watch-failures-dec10.log)). **Its Telegram alerts are off:** `.env.devnet` has no `CLASHY_TELEGRAM_TOKEN` and no ops chat (Nick step in [NICK.md](NICK.md)). The repo's `watchdog` service (`chain/scripts/watchdog.ts`) is behind the `watchdog` profile and not running |
 | Web app (Expo web) | Vercel project `clashy-play` → **play.clashy.fun** (alias `clashy-play.vercel.app`) | `bash scripts/deploy-web.sh devnet` from the Mac | open the site |
 | Landing, `/download`, share cards (`/c/…`, `/ko/…`), `/api/*` | Vercel project `clashy` → **clashy.fun** / www | `cd landing && npm ci && vercel deploy --prod` | open the site |
 | Android APK | a GitHub release; `clashy.fun/download` links to the URL in `landing/apk.json` | `bash scripts/build-android.sh devnet`, `gh release create`, then redeploy the landing (section 6) | `apksigner verify --print-certs` |
 
 The VPS conventions (SSH, Traefik labels, `/opt/hk/<name>`) are in the hackathon hosting notes, not in this repo.
 
-**The live compose file is not this repo's.** The VPS runs `/opt/hk/clashy/compose.vps.yml`, a Dec 7 copy with build
-context `.` (checked Dec 10). It differs from [`deploy/compose.vps.yml`](../deploy/compose.vps.yml): it has no compose
-healthchecks (the social image's own HEALTHCHECK is the only one), it runs the `real` router and ClashyBot's `watch`
-instead of `watchdog`, and the crank doesn't publish its `/health` on the compose network. Both files set
-`CLASHY_TRUST_PROXY=1` on the relay and the social server (the relay's was added on the VPS on Dec 10, and only the relay
-was recreated). Moving the VPS to `deploy/compose.vps.yml` needs the Telegram settings first, or its watchdog only logs
-"Setup required".
+**The VPS runs this repo's compose file** ([`deploy/compose.vps.yml`](../deploy/compose.vps.yml)) since Dec 10, 08:28
+UTC. Before that it ran a hand-kept Dec 7 copy, `/opt/hk/clashy/compose.vps.yml` (no healthchecks, every key in every
+key-holding container), now kept as `compose.vps.yml.retired-dec10` with the earlier `.pre-*` backups. The repo file
+carries everything the live one did (the `real` router, ClashyBot's `watch`, ClashyBot itself behind the `bot` profile,
+the price-history volume, the four origins, the hedger's simulate address) plus a healthcheck on every service
+(`docker compose -f deploy/compose.vps.yml ps` shows `healthy`), the relay-state volume, and the repo's `watchdog`
+behind a `watchdog` profile until the Telegram settings are in (`watch` covers the minute checks).
 The VPS keys were generated **on the server** in `/opt/hk/clashy/keys` (sponsor, crank, test-USDC faucet) and never
-leave it; nothing from the Mac's `chain/.keys/` goes to the server.
+leave it; nothing from the Mac's `chain/.keys/` goes to the server. **Each container mounts only the key files its code
+loads** (judge 3 round 4, N-M3): the relay `sponsor.json` and `faucet.json` (`CLASHY_ROLE=relay`), the crank
+`crank.json` (`CLASHY_ROLE=crank`), and nothing for the hedger (`CLASHY_ROLE=reader`: read-only, a throwaway provider
+key), the indexer, the router, `watch` or the social server. Check with
+`docker inspect clashy-relay-1 -f '{{range .Mounts}}{{.Destination}} {{end}}'`.
 
 ### Environment variables (names only)
 
@@ -49,8 +53,8 @@ leave it; nothing from the Mac's `chain/.keys/` goes to the server.
   behind Traefik, so the client address is the last `X-Forwarded-For` hop; without it every player shares Traefik's
   address and one per-IP quota).
 - **Image build argument:** `GIT_SHA` (compose passes `CLASHY_GIT_SHA`): stamped into the chain and social images as
-  `CLASHY_GIT_SHA` and the `org.opencontainers.image.revision` label; the social server's `/health` reports it as
-  `commit`. The relay's `/health` doesn't report it yet (to do: `chain/scripts/sponsor.ts`); `docker inspect` shows it.
+  `CLASHY_GIT_SHA` and the `org.opencontainers.image.revision` label; the relay's and the social server's `/health`
+  report it as `commit` (the relay's also says `trustProxy` and where its day counters are saved, `limits`).
 - **Web app build, `app/env/devnet.env`** (committed; every value ships in the browser): `EXPO_PUBLIC_CLASHY_NET`,
   `EXPO_PUBLIC_CLASHY_BASE`, `EXPO_PUBLIC_CLASHY_ER`, `EXPO_PUBLIC_CLASHY_ER_VALIDATOR`, `EXPO_PUBLIC_CLASHY_USDC_MINT`,
   `EXPO_PUBLIC_CLASHY_SPONSOR`, `EXPO_PUBLIC_CLASHY_SOCIAL`, `EXPO_PUBLIC_CLASHY_PHOENIX`; the Privy app id comes from
@@ -84,7 +88,7 @@ cd chain
 anchor build                                   # IDL + types; the IDL must equal app/src/chain/idl.json
 cmp <(node -p 'JSON.stringify(require("./target/idl/clashy.json"))') <(node -p 'JSON.stringify(require("../app/src/chain/idl.json"))')
 bash scripts/build-v3.sh                       # target/deploy-v3/clashy.so, e_flags 3; b6cc171: 1,706,256 bytes
-solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,706,256 since Dec 10 (was 1,805,240)
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: 1,813,920 since the round-3 upgrade (Dec 10, slot 531,454,631)
 export PATH="/Volumes/Extreme SSD/dev-cache/agave-4.5.0-rc.1/solana-release/bin:$PATH"   # Solana CLI 4.5.0-rc.1
 solana program deploy target/deploy-v3/clashy.so --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS \
   --upgrade-authority .keys/devnet-deployer.json --keypair .keys/devnet-deployer.json -u devnet
@@ -123,19 +127,27 @@ ssh <vps> "cd /opt/hk/clashy && echo $SHA > REVISION"
 ssh <vps>
 cd /opt/hk/clashy
 export CLASHY_GIT_SHA=$(cat REVISION)
-docker compose -f compose.vps.yml build                 # the live file (section 1); one image at a time: 2 vCPU, ~2 GB free
-docker compose -f compose.vps.yml up -d
-docker compose -f compose.vps.yml ps
-curl -fsS https://clashy-social.201-18-198-162.sslip.io/health   # "commit" = $SHA
+C="docker compose -f deploy/compose.vps.yml"
+$C build relay                      # the chain image (relay, crank, indexer, hedger, router); 2 vCPU, ~2 GB free
+$C build social                     # only when server/ changed
+# recreate one service at a time and wait for "(healthy)" before the next
+for s in relay crank indexer phoenix real watch social; do $C up -d --no-build --no-deps $s; done
+$C ps                               # every service "(healthy)"
+curl -fsS https://clashy-relay.201-18-198-162.sslip.io/health    # "commit" = $SHA, "limits.restored" lists what came back
+curl -fsS https://clashy-social.201-18-198-162.sslip.io/health   # "commit" = the last server/ change
 ```
 
-The live `compose.vps.yml` must pass the build argument too (`args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" }` on the relay's
-and the social server's `build`, as in `deploy/compose.vps.yml`); without it the stamp is empty and `/health` says
-`"commit": null`. The hash is the KristenAB one; the nickthelegend mirror has the same tree under another hash.
+The paths in `deploy/compose.vps.yml` are relative to `deploy/`, so `../` is `/opt/hk/clashy`. The images take the
+commit as a build argument (`args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" }`); without `CLASHY_GIT_SHA` the stamp is empty and
+`/health` says `"commit": null`. The hash is the KristenAB one; the nickthelegend mirror has the same tree under another
+hash. `watch` builds from `bot/`, which this archive doesn't copy: `--no-build` keeps its image.
 
-The compose file reads `.env.devnet` from `/opt/hk/clashy` (`env_file`), and mounts `./keys` read-only. The images
-copy `app/src/chain/idl.json` as the program's IDL, so no `anchor build` output is needed on the server. Set
-`CLASHY_TELEGRAM_TOKEN` and `CLASHY_TG_OPS_CHAT` in `.env.devnet`, or the watchdog only logs "Setup required".
+The compose file reads `.env.devnet` from `/opt/hk/clashy` (`env_file`) and mounts single key files read-only
+(section 1). The images copy `app/src/chain/idl.json` as the program's IDL, so no `anchor build` output is needed on the
+server. The relay keeps its day counters (SOL budget start, rent shares, quotas, new-wallet caps, faucet claims) in the
+`relay-state` volume (`/app/chain/.relay/state.json`) and reloads them on start, so a restart doesn't reset them; delete
+that file on purpose to start the day's limits from zero. Set `CLASHY_TELEGRAM_TOKEN` and `CLASHY_TG_OPS_CHAT` in
+`.env.devnet` for alerts ([NICK.md](NICK.md) step 1).
 
 Because the watchdog runs on the same VPS, also register one **external** uptime check (any free pinger) on the relay's
 `/health` and the social server's `/health`: a dead VPS or Docker daemon can't alert about itself.
@@ -171,7 +183,7 @@ curl -fsS https://clashy-relay.201-18-198-162.sslip.io/health                # 2
 curl -fsS https://clashy-relay.201-18-198-162.sslip.io/info                  # names the sponsor; has the siws field
 curl -fsS https://clashy-social.201-18-198-162.sslip.io/health              # names its commit
 curl -fsS https://play.clashy.fun/version.json                               # the web app's commit
-node scripts/hosted-health.mjs                                               # relay, sponsor >= 1 SOL, social, hedger; also every 6 h in live.yml
+node scripts/hosted-health.mjs                                               # relay, sponsor >= 1 SOL, social, hedger; also in live.yml (push, on demand, 6-h schedule)
 cd chain && npx tsx scripts/devnet-livecheck.ts                               # read-only; no FAIL; the sponsor row reads the hosted relay's /info
 CLASHY_BASE=https://rpc.magicblock.app/devnet npx tsx ../scripts/devnet-post-upgrade.mts --check
 solana balance 6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M -u devnet         # the hosted sponsor: keep it above 1 SOL
@@ -181,8 +193,10 @@ Play one clash on play.clashy.fun and keep its explorer links in `chain/evidence
 
 ## 8. Rollback
 
-- **Backend:** check out the previous commit's files on the server (`git archive <prev> …` as in section 4) and
-  `docker compose -f deploy/compose.vps.yml up -d --build`.
+- **Backend:** check out the previous commit's files on the server (`git archive <prev> …` as in section 4), then
+  `docker compose -f deploy/compose.vps.yml build relay` and recreate the services as in section 4. To go back to the
+  pre-Dec 10 compose file: `docker compose -f compose.vps.yml.retired-dec10 up -d` from `/opt/hk/clashy` (it mounts
+  every key into the relay, crank and hedger again).
 - **Web and landing:** `vercel rollback` (or promote the previous deployment in the Vercel dashboard).
 - **Program:** an upgrade can't be undone, only replaced, and devnet now takes only SBPF v3 builds (section 3), so the
   Nov 29 bytes (SBPF v0) can't go back on. A rollback means building the older source with `scripts/build-v3.sh` (only

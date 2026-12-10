@@ -9,16 +9,30 @@ These need your accounts or your keys, so no agent did them. Details are in the
 [deploy runbook](DEPLOY-RUNBOOK.md).
 
 1. **Turn the VPS alerts on.** The `watch` service on the VPS checks 9 things every minute but only logs: there is no
-   Telegram token. Make a bot with @BotFather, add it to the ops chat, then put `CLASHY_TELEGRAM_TOKEN` and
-   `CLASHY_TG_OPS_CHAT` in `/opt/hk/clashy/.env.devnet`. In `/opt/hk/clashy/compose.vps.yml`, delete the `watch`
-   service's line `CLASHY_TG_OPS_CHAT: ${CLASHY_TG_OPS_CHAT:-}`: it sets the chat to empty and overrides the env file.
-   Then `docker compose -f compose.vps.yml up -d --no-deps watch`. Its first log line should say "alerts to Telegram".
+   Telegram token. Exact steps:
+   1. In Telegram, message @BotFather, send `/newbot`, pick a name and a username ending in `bot`; it answers with the
+      bot token.
+   2. Add the bot to your ops group (or open a chat with it) and send any message there. Then open
+      `https://api.telegram.org/bot<token>/getUpdates` in a browser: the chat id is `"chat":{"id":…}` (a group's id
+      starts with `-`).
+   3. On the VPS: `ssh -i ~/.ssh/hackathon_vps root@201.18.198.162`, then `nano /opt/hk/clashy/.env.devnet` and add two
+      lines, `CLASHY_TELEGRAM_TOKEN=<token>` and `CLASHY_TG_OPS_CHAT=<chat id>` (the file stays mode 600).
+   4. `cd /opt/hk/clashy && docker compose -f deploy/compose.vps.yml up -d --no-build --no-deps watch relay`
+      (since Dec 10 the VPS runs the repo's compose file, which no longer blanks the chat in the `watch` service).
+   5. `docker logs clashy-watch-1 | head -3` should say "alerts to Telegram". To get one real alert as evidence, stop
+      the hedger for two minutes (`docker stop clashy-phoenix-1`, then `docker start clashy-phoenix-1`): the ops chat
+      gets "hedger failing", then "back". Optional: `docker compose -f deploy/compose.vps.yml --profile watchdog up -d
+      watchdog` adds the relay/crank/indexer `/health` watchdog, which uses the same two settings.
 2. **An external uptime check** (the VPS can't report its own death). Any free pinger with an account
    (UptimeRobot, Better Stack, healthchecks.io): HTTP checks every 5 minutes on
    `https://clashy-relay.201-18-198-162.sslip.io/health` (200; 503 means the sponsor is paused),
    `https://clashy-social.201-18-198-162.sslip.io/health` and `https://play.clashy.fun`, alerting your email or phone.
-   Until then the only outside check is the Live checks workflow every 6 hours (`scripts/hosted-health.mjs` and the
-   devnet live check); GitHub emails a failed scheduled run to the account that last changed its cron line.
+   Exact steps with UptimeRobot (free): sign up at uptimerobot.com, then **+ New monitor** three times: type HTTP(s),
+   the URL above, interval 5 minutes, alert contact your email (add the mobile app for push). For the relay, set
+   **Advanced → HTTP status** so 503 counts as down (the default already does). Until then the outside checks are the
+   Live checks workflow (`scripts/hosted-health.mjs` and the devnet live check) on every push and on demand; its 6-hour
+   schedule is configured but GitHub had not fired a scheduled run on either mirror as of Dec 10 08:40 UTC. GitHub
+   emails a failed scheduled run to the account that last changed its cron line.
 3. **Back up the keys and the data** (runbook section 9): an encrypted offline copy of the VPS keys and
    `.env.devnet`, the Mac's `chain/.keys/` and the Android release keystore, plus the nightly volume snapshot cron. Losing
    the crank key stops stock prices for 2+ days (the admin timelock); losing the keystore means the APK can never be
