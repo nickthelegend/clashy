@@ -10,7 +10,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BOT_NAME, CASH_OUT_FROM, CASH_OUT_UNTIL, CLASH_SECS, PRACTICE_COINS, PRACTICE_LEVERAGE, PRACTICE_STAKES, botCall, canCashOut, cashOut, feedFresh, knockout, koPrice, sideReturns, useFeedPrice,
+  BOT_NAME, CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, CLASH_SECS, PRACTICE_COINS, PRACTICE_LEVERAGE, PRACTICE_STAKES, botCall, canCashOut, cashOut, feedFresh, knockout, koPrice, sideReturns, sigmaPerSec, useFeedPrice,
   type Call, type PaperClash, type PracticeCoin,
 } from '@/chain/paper-clash';
 import { usePractice } from '@/chain/practice';
@@ -127,12 +127,14 @@ export default function PracticeClash() {
     if (f.at * 1000 >= live.endsAt) end(f.price);
   }, [feed.last, live?.id, now]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** The round's one decision: cash out now, at the live price, for half of what the round would pay right now. */
+  /** The round's one decision: cash out now, at the round's fair value at the live price, less the stated cut. */
+  const sigma = sigmaPerSec(feed.seen);
   const cashOutNow = () => {
     const f = feed.last;
-    if (!live || settling.current === live.id || !f || !feedFresh(f) || !canCashOut(live, Date.now())) return;
+    const at = Date.now();
+    if (!live || settling.current === live.id || !f || !feedFresh(f) || !canCashOut(live, at)) return;
     settling.current = live.id;
-    pr.finishClash(live.id, f.price, undefined, true).then((c) => { setResult(c); trackClashDone(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); })
+    pr.finishClash(live.id, f.price, undefined, { at, sigma }).then((c) => { setResult(c); trackClashDone(); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); })
       .catch((e) => { settling.current = null; setErr(errText(e)); });
   };
 
@@ -189,6 +191,22 @@ export default function PracticeClash() {
               myPnl={ret ? ret.you * 100 : 0} theirPnl={ret ? ret.bot * 100 : 0} myCall={live.call === 'up' ? 1 : 2} theirCall={live.botCall === 'up' ? 1 : 2}
               sym={live.coin} price={price} entry={live.entry} left={left} onRollup={left !== null && left > 0}
               perps={live.lev > 1 ? { myLev: live.lev, theirLev: live.lev, myKo: false, theirKo: false } : undefined} />
+            {(() => {
+              // the one decision, above the chart so it never needs a scroll: from 10 s in until 10 s before the bell,
+              // settle now at the round's fair value less the cut; the offer moves with the price and the clock
+              const open = price !== null && feed.fresh && canCashOut(live, now);
+              const quote = price !== null ? cashOut(live, price, (live.endsAt - now) / 1000, sigma).pnl : 0;
+              const el = (now - live.startedAt) / 1000;
+              return (
+                <View style={{ marginTop: 12 }} testID="pc-cashout">
+                  <View style={{ flexDirection: 'row' }}>
+                    <BarBtn title={open ? `Cash out now · ${signed(quote)}` : el < CASH_OUT_FROM ? `Cash out opens in ${Math.ceil(CASH_OUT_FROM - el)} s` : 'Cash out closed · ride it to the bell'}
+                      bg={open ? (quote >= 0 ? '#FFC94A' : C.s2) : '#15151B'} fg={open && quote >= 0 ? '#1A1206' : C.ink} onPress={cashOutNow} disabled={!open} h={52} />
+                  </View>
+                  <Txt v="small" style={{ textAlign: 'center', marginTop: 6, lineHeight: 17 }}>Offer = what your position is worth now, less a {Math.round(CASH_OUT_CUT * 100)}% cut · closes {CASH_OUT_UNTIL} s before the bell</Txt>
+                </View>
+              );
+            })()}
             <View style={{ marginTop: 16, marginHorizontal: -4 }}>
               {price !== null ? (
                 <LiveChart data={[live.entry, ...since, price]} w={chartW + 8} h={220} refLine={live.entry} refLabel="start" color={ret && ret.you >= ret.bot ? C.brand : C.opp} />
@@ -207,21 +225,6 @@ export default function PracticeClash() {
                 <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>{live.botWhy}</Txt>
               </View>
             </View>
-            {(() => {
-              // the one decision: from 10 s in until 10 s before the bell, take half of where it stands now
-              const open = price !== null && feed.fresh && canCashOut(live, now);
-              const quote = price !== null ? cashOut(live, price).pnl : 0;
-              const el = (now - live.startedAt) / 1000;
-              return (
-                <View style={{ marginTop: 12 }}>
-                  <View style={{ flexDirection: 'row' }}>
-                    <BarBtn title={open ? `Cash out now · ${signed(quote)}` : el < CASH_OUT_FROM ? `Cash out opens in ${Math.ceil(CASH_OUT_FROM - el)} s` : 'Cash out closed · ride it to the bell'}
-                      bg={open ? (quote >= 0 ? '#FFC94A' : C.s2) : '#15151B'} fg={open && quote >= 0 ? '#1A1206' : C.ink} onPress={cashOutNow} disabled={!open} h={52} />
-                  </View>
-                  <Txt v="small" style={{ textAlign: 'center', marginTop: 6, lineHeight: 17 }}>Cash out early: half of where you stand now, win or lose · closes {CASH_OUT_UNTIL} s before the bell</Txt>
-                </View>
-              );
-            })()}
             <Txt v="small" style={{ marginTop: 10, textAlign: 'center' }}>{usd2(live.stake)} in play · {live.lev > 1 ? `perps ${live.lev}x` : 'classic'}</Txt>
             {feed.error ? <ErrorLine msg={feed.error} /> : !feed.fresh && feed.last ? <ErrorLine msg="Feed quiet · ends on the next price" /> : null}
             {err ? <ErrorLine msg={err} /> : null}
@@ -241,7 +244,7 @@ export default function PracticeClash() {
               {result.result === 'abandoned' ? 'Closed through the bell · stake back'
                 : `${coinName(result.coin)} ${fmtUsd(result.entry)} → ${fmtUsd(result.exit ?? result.entry)} (${(((result.exit ?? result.entry) / result.entry - 1) * 100).toFixed(3)}%)\nyou\u00A0${result.call === 'up' ? '▲' : '▼'} · bot\u00A0${result.botCall === 'up' ? '▲' : '▼'}${result.lev > 1 ? ` · ${result.lev}x` : ''}`}
             </Txt>
-            <Txt v="small" style={{ marginTop: 6 }}>{result.cashedOut ? `Cashed out before the bell · half the result · practice money` : 'Practice money'}</Txt>
+            <Txt v="small" style={{ marginTop: 6 }}>{result.cashedOut ? `Cashed out before the bell at its worth then, less the ${Math.round(CASH_OUT_CUT * 100)}% cut · practice money` : 'Practice money'}</Txt>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 24 }}>
               <View style={{ flexDirection: 'row' }}><BarBtn title="Rematch" bg={C.ink} fg="#000" onPress={() => { setShareNote(undefined); setResult(null); }} h={56} /></View>
               <View style={{ flexDirection: 'row', gap: 10 }}>

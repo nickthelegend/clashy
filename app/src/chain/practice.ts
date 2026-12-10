@@ -591,15 +591,16 @@ export function usePractice() {
   }, [k]);
 
   /** The bell (or a knockout): settle at this live price; the stake comes back with what it won, or less what it lost.
-   *  `early`: the player cashed out before the bell, for half the result at this price (clash-rules.ts cashOut). */
-  const finishClash = useCallback((id: string, exit: number, ko?: 'you' | 'bot', early?: boolean) => {
+   *  `early`: the player cashed out before the bell, at the moment `at` (ms) with the coin's volatility `sigma`: paid the
+   *  round's fair value then, less the cut (clash-rules.ts cashOut), the same offer the button showed. */
+  const finishClash = useCallback((id: string, exit: number, ko?: 'you' | 'bot', early?: { at: number; sigma: number }) => {
     if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     let done: PaperClash | undefined;
     return mutate(k, (b) => {
       const c = b.liveClash;
       if (!c || c.id !== id) { done = b.clashes?.find((x) => x.id === id); return b; }
-      const r = early ? cashOut(c, exit) : settle(c, exit);
-      done = { ...c, exit, endedAt: Date.now(), ...r, ko, ...(early ? { cashedOut: true } : {}) };
+      const r = early ? cashOut(c, exit, (c.endsAt - early.at) / 1000, early.sigma) : settle(c, exit);
+      done = { ...c, exit, endedAt: Date.now(), pnl: r.pnl, result: r.result, ko, ...(early ? { cashedOut: true } : {}) };
       return { ...b, balance: round2(b.balance + c.stake + r.pnl), liveClash: null, clashes: [done, ...(b.clashes ?? [])].slice(0, 100) };
     }).then(() => done!);
   }, [k]);
