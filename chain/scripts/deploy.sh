@@ -41,6 +41,9 @@ fi
 [ -f "$CLASHY_SPONSOR" ] || { echo "Setup required: CLASHY_SPONSOR is not a file" >&2; exit 1; }
 grep -q '^CLASHY_PRIVY_APP_SECRET=.' .env 2>/dev/null || { echo "Setup required: chain/.env needs CLASHY_PRIVY_APP_ID and CLASHY_PRIVY_APP_SECRET (the relay requires Privy sign-in off the local stack)" >&2; exit 1; }
 
+# round 6 (N6-M2): no deploy before the On-chain workflow passed on this commit (override: CLASHY_ONCHAIN_GATE_OVERRIDE)
+bash scripts/onchain-green.sh
+
 SO=target/deploy/clashy.so
 [ -s "$SO" ] || { echo "Build first: anchor build" >&2; exit 1; }
 SIZE=$(stat -f%z "$SO" 2>/dev/null || stat -c%s "$SO")

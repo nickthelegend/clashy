@@ -56,6 +56,11 @@ session fee to the player.
   lawyer reviews the geofence list in `app/src/data/geo.ts` too ([below](#geofence-and-18-gate-g6)).
 - `CLASHY_GEO_SECRET` set on the Vercel project `clashy-play` and in the mainnet relay's env (`deploy/mainnet.env`), the
   same value, at least 32 characters (`openssl rand -base64 48`). Without it every money-opening transaction is refused.
+- **On-chain CI green on the exact commit.** The On-chain workflow (`.github/workflows/onchain.yml`, every attack and
+  game suite on a local MagicBlock stack built from the commit) has passed on the commit being deployed, with every
+  suite run (none skipped). `scripts/mainnet-deploy.sh --real-money` refuses otherwise (`chain/scripts/onchain-green.sh`;
+  the override `CLASHY_ONCHAIN_GATE_OVERRIDE="<reason>"` is for devnet emergencies, never for mainnet). Devnet was
+  upgraded twice before that run finished (judge 3, rounds 5 and 6).
 - Move the upgrade authority and the admin role to a Squads multisig ([below](#admin-keys-squads-multisig-and-timelock)).
 - Run one mainnet game trade with the 100 USDC house before scaling it, to confirm Magic Action settlement.
 - The app keeps real money off until a build sets `EXPO_PUBLIC_CLASHY_REAL_MONEY=1`.

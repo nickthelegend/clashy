@@ -65,6 +65,8 @@ case "$MODE" in
     case "$CLASHY_BASE" in *devnet*|*testnet*|*127.0.0.1*|*localhost*) echo "CLASHY_BASE is not a mainnet RPC" >&2; exit 1 ;; esac
     unset CLASHY_FORK
     URL="$CLASHY_BASE"
+    # round 6 (N6-M2): real money only on a commit whose On-chain workflow passed (docs/MAINNET.md, "Before real money")
+    bash scripts/onchain-green.sh
     ;;
   *) echo "usage: bash scripts/mainnet-deploy.sh --dry-run | CLASHY_MAINNET_GO=yes bash scripts/mainnet-deploy.sh --real-money" >&2; exit 1 ;;
 esac

@@ -173,6 +173,21 @@ program data account to the new ELF's length, in both directions, so an extend b
 again. (The old formula `EXTRA=size − 1805240`, rounded up to 10,240, would have *extended by 10,240* on a negative
 difference; that rent would just have been refunded by the upgrade.)
 
+**Gate first: On-chain CI green on the exact commit** (round 6, N6-M2). Push the commit, wait for the On-chain workflow
+(`.github/workflows/onchain.yml`: clippy, the relay guards and every attack and game suite on a local MagicBlock stack
+built from it) to pass, then check it. Rounds 4 and 5 were upgraded while that run was still going, and round 5's then
+went red, so the deployed war flow had only a Mac run behind it. `scripts/deploy.sh` and `scripts/mainnet-deploy.sh
+--real-money` run this check themselves; for this manual upgrade run it by hand:
+
+```bash
+bash scripts/onchain-green.sh   # exit 0 only if the latest chain/ commit has a successful On-chain run on KristenAB/clashy
+# override only with a written reason, and say so in the upgrade record: CLASHY_ONCHAIN_GATE_OVERRIDE="<reason>" bash …
+```
+
+Upgrade checklist, in order: (1) `bash scripts/onchain-green.sh` green; (2) `build-v3.sh` from that clean commit;
+(3) the deploy below; (4) section 3; (5) `verify-build.sh` MATCH and `devnet-livecheck.ts` all PASS; (6) the record
+(`chain/deployed/devnet.json`, tag) and the On-chain run's link in TESTING.md.
+
 Use the Agave 4.5 CLI (section 0):
 
 ```bash
