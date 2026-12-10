@@ -16,7 +16,7 @@ the submission and the "18+ / real money" decisions are Nick's.
 | Support | https://github.com/KristenAB/clashy/issues (plus the support email Nick enters) |
 | Icon | `store/icon-512.png` (512 × 512, opaque, from `assets/images/icon.png`) |
 | Banner | `store/banner-1200x600.png` (1200 × 600, composed from the landing page's clay art and the wordmark) |
-| Screenshots | `store/screens/`: 7 screens at 1080 × 2400 from the current web build at phone size (Dec 10). See "Screenshots" below |
+| Screenshots | `store/screens/`: 9 screens at 1080 × 2400 from the current web build at phone size (Dec 10), numbered 01-09. See "Screenshots" below |
 | APK | Release-signed, `fun.clashy.app` <!-- n:apk-version -->2.2.0<!-- /n --> (versionCode <!-- n:apk-version-code -->3<!-- /n -->), arm64-v8a, sha256 `<!-- n:apk-sha256 -->6cfe3e71<!-- /n -->…` (GitHub release `<!-- n:apk-tag -->android-v2.2.0<!-- /n -->`). Signer SHA-256 `daff0f2ca86827da6c1c2177f55d42e581226f8c9b4a5bc12d33bfef9cb60226`. Build: `bash scripts/build-android.sh devnet` |
 | Network | **Solana devnet beta, test USDC (no value).** Mainnet is not deployed |
 
@@ -73,9 +73,12 @@ with your phone's wallet (Mobile Wallet Adapter: Seed Vault, Phantom, Solflare);
 
 ## Screenshots
 
-`store/screens/` holds 7 screens at 1080 × 2400, all shot on Dec 10 from the current web build at phone size (360 × 800
-at 3×), in practice mode on live prices: onboarding, sign-in, the Play tab, a live practice clash with its cash-out
-offer, the perps clash (practice) on Phoenix's live book, its result scored on return on size, and the Games tab.
+`store/screens/` holds 9 screens at 1080 × 2400, all shot on Dec 10 from the current web build at phone size (360 × 800
+at 3×): 01 onboarding, 02 sign-in, 03 the Play tab, 04 a live practice clash with its cash-out offer, 05 the perps
+clash (practice) on Phoenix's live book, 06 its result scored on return on size, 07 the Games tab, and 08-09 the
+public squad-war page (`/war/<address>`, no sign-in) showing a real settled devnet war read from chain: both sides,
+the stake and pot, both war trades and the on-chain trail. That war is one of Clashy's own e2e test wars on test USDC,
+and the page labels it so. Screens 03, 05 and 06 were reshot from the build after the Dec 10 copy fixes.
 Screen 02 shows the Android app's sign-in: the same screen with the phone-wallet line the APK shows ("Seed Vault, Phantom
 or Solflare", from `src/chain/wallet.tsx`), rendered from the web build because no device capture exists yet. The
 Dec 9 APK shots of onboarding and sign-in carried older copy and were replaced. [`docs/store/screenshots/`](../../docs/store/screenshots/)
