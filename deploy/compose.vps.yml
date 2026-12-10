@@ -56,6 +56,12 @@ services:
       - traefik.http.routers.hk-clashy-social.tls=true
       - traefik.http.routers.hk-clashy-social.tls.certresolver=letsencrypt
       - traefik.http.services.hk-clashy-social.loadbalancer.server.port=8791
+      # the clashy.fun name (its own router, so its certificate is separate from the sslip.io one the 2.2.0 APK uses)
+      - traefik.http.routers.hk-clashy-social-dns.rule=Host(`social.clashy.fun`)
+      - traefik.http.routers.hk-clashy-social-dns.entrypoints=https
+      - traefik.http.routers.hk-clashy-social-dns.tls=true
+      - traefik.http.routers.hk-clashy-social-dns.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-clashy-social-dns.service=hk-clashy-social
   relay:
     build: { context: .., dockerfile: chain/Dockerfile, args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" } }
     image: clashy-chain-services
@@ -95,6 +101,12 @@ services:
       - traefik.http.routers.hk-clashy-relay.tls=true
       - traefik.http.routers.hk-clashy-relay.tls.certresolver=letsencrypt
       - traefik.http.services.hk-clashy-relay.loadbalancer.server.port=8790
+      # the clashy.fun name (its own router, so its certificate is separate from the sslip.io one the 2.2.0 APK uses)
+      - traefik.http.routers.hk-clashy-relay-dns.rule=Host(`relay.clashy.fun`)
+      - traefik.http.routers.hk-clashy-relay-dns.entrypoints=https
+      - traefik.http.routers.hk-clashy-relay-dns.tls=true
+      - traefik.http.routers.hk-clashy-relay-dns.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-clashy-relay-dns.service=hk-clashy-relay
   crank:
     image: clashy-chain-services
     depends_on: [relay]
@@ -178,6 +190,12 @@ services:
       - traefik.http.routers.hk-clashy-phoenix.tls=true
       - traefik.http.routers.hk-clashy-phoenix.tls.certresolver=letsencrypt
       - traefik.http.services.hk-clashy-phoenix.loadbalancer.server.port=8792
+      # the clashy.fun name (its own router, so its certificate is separate from the sslip.io one the 2.2.0 APK uses)
+      - traefik.http.routers.hk-clashy-phoenix-dns.rule=Host(`hedger.clashy.fun`)
+      - traefik.http.routers.hk-clashy-phoenix-dns.entrypoints=https
+      - traefik.http.routers.hk-clashy-phoenix-dns.tls=true
+      - traefik.http.routers.hk-clashy-phoenix-dns.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-clashy-phoenix-dns.service=hk-clashy-phoenix
   # the real-perps order router (Setup required until it has a venue; no keys: players sign their own orders)
   real:
     image: clashy-chain-services
@@ -202,6 +220,12 @@ services:
       - traefik.http.routers.hk-clashy-real.tls=true
       - traefik.http.routers.hk-clashy-real.tls.certresolver=letsencrypt
       - traefik.http.services.hk-clashy-real.loadbalancer.server.port=8793
+      # the clashy.fun name (its own router, so its certificate is separate from the sslip.io one the 2.2.0 APK uses)
+      - traefik.http.routers.hk-clashy-real-dns.rule=Host(`router.clashy.fun`)
+      - traefik.http.routers.hk-clashy-real-dns.entrypoints=https
+      - traefik.http.routers.hk-clashy-real-dns.tls=true
+      - traefik.http.routers.hk-clashy-real-dns.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-clashy-real-dns.service=hk-clashy-real
   # ClashyBot's minute checks (crank price age, stuck rounds, the sites, relay, social, hedger, crank and sponsor SOL):
   # logs "all 9 ok" or what fails, and alerts the ops chat once CLASHY_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT are set
   watch:

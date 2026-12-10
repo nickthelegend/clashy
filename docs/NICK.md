@@ -38,8 +38,22 @@ These need your accounts or your keys, so no agent did them. Details are in the
    env files (`/opt/hk/clashy/keys` and `/opt/hk/clashy/env`), the Mac's `chain/.keys/` and the Android release keystore, plus the nightly volume snapshot cron. Losing
    the crank key stops stock prices for 2+ days (the admin timelock); losing the keystore means the APK can never be
    updated.
-4. **A real name for the relay before the next APK** (versionCode 3): `relay.clashy.fun` pointing at the VPS, so a
-   server move doesn't need a new APK.
+4. **DNS names for the VPS services (before the next APK, 2.2.1).** The 2.2.0 APK (versionCode 3) shipped on the
+   `*.201-18-198-162.sslip.io` names, so a VPS move would strand it. clashy.fun's DNS is at **Hostinger** (nameservers
+   `artemis.dns-parking.com` / `hermes.dns-parking.com`), not Vercel, so no agent can add records. In hPanel: **Domains →
+   clashy.fun → DNS / Nameservers → Manage DNS records**, then add four records, each **Type A**, **Points to
+   `201.18.198.162`**, TTL 300:
+   | Name | Serves |
+   |---|---|
+   | `relay` | the sponsor relay |
+   | `social` | the social server |
+   | `hedger` | the Phoenix hedger status |
+   | `router` | the real-perps router |
+
+   Don't touch the existing `@`, `www` and `play` records (Vercel). Traefik already routes these names (since Dec 10),
+   so the certificates issue on their own within minutes: `curl -fsS https://relay.clashy.fun/health` answers 200.
+   Then tell the agent "DNS is in": it moves the app, landing and checks to the new names, redeploys the web app, and
+   the lead cuts 2.2.1 on them. The sslip.io names keep working for 2.2.0 phones.
 
 ## Product judge round 3 (Dec 10, 2026): what only you can do
 

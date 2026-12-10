@@ -28,6 +28,15 @@ redeployed on the new IDL (section 2); deploys after Dec 10 name their commit (s
 
 The VPS conventions (SSH, Traefik labels, `/opt/hk/<name>`) are in the hackathon hosting notes, not in this repo.
 
+**Host names.** The public services answer on IP-derived `*.201-18-198-162.sslip.io` names, which the 2.2.0 APK and the
+web build use. Traefik also has a router for a `clashy.fun` name on each (`deploy/compose.vps.yml`, routers
+`hk-clashy-<service>-dns`): `relay.clashy.fun`, `social.clashy.fun`, `hedger.clashy.fun` (the Phoenix hedger) and
+`router.clashy.fun` (the real-perps router). **They don't resolve yet:** clashy.fun's DNS is at Hostinger (nameservers
+`artemis`/`hermes.dns-parking.com`, registrar Hostinger), not Vercel, so the four A records are a Nick step
+([NICK.md](NICK.md) step 4). Once they resolve, Let's Encrypt issues their certificates through Traefik, the app's
+defaults move to them (`app/env/devnet.env`, `app/src/chain/live.ts`, the landing's social URL, the checks), and the
+sslip.io routers stay for installed 2.2.0 APKs.
+
 **The VPS runs this repo's compose file** ([`deploy/compose.vps.yml`](../deploy/compose.vps.yml)) since Dec 10, 08:28
 UTC. Before that it ran a hand-kept Dec 7 copy, `/opt/hk/clashy/compose.vps.yml` (no healthchecks, every key in every
 key-holding container), now kept as `compose.vps.yml.retired-dec10` with the earlier `.pre-*` backups. The repo file
@@ -270,5 +279,5 @@ The snapshots sit on the same VPS, so also pull them off it now and then (`scp <
 (`docker run --rm -v clashy_social-data:/data -v /opt/hk/backups:/b alpine cp /b/social-<date>.db /data/social.db`)
 and the other volumes the same way with `tar -xzf`. A new server has a new IP, and the relay URL in the released APK
 and the web build is an IP-derived `sslip.io` name (`app/env/devnet.env`), so it also needs a new web deploy and APK.
-Before the next APK (versionCode 3), point a real name (`relay.clashy.fun`) at the VPS and build with it, so a move
-needs only a DNS change.
+The 2.2.0 APK (versionCode 3) shipped on the sslip.io names; the `clashy.fun` routers are ready (section 1) and wait
+only for the DNS records, after which a move needs only a DNS change.
