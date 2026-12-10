@@ -23,8 +23,14 @@ export const TEST_SQUADS: readonly RegExp[] = [
   /^w3[ab][a-z0-9]{6}$/, /^e2e-/,
 ];
 
+/** The marketing clip's two players (scripts/clips/record.mts): human handles on camera, a fresh pair per run (handles
+ *  are unique on chain, so the recorder takes the first pair nobody holds). Hidden from public boards like the rest. */
+export const CLIP_CAST: readonly (readonly [string, string])[] = [
+  ['ana', 'ben'], ['anaya', 'bruno'], ['anika', 'bram'], ['ana_lee', 'ben_cole'], ['ana_m', 'ben_k'], ['ana_rose', 'ben_ito'],
+];
+
 /** The prefix the e2e drivers give the squads they create from Dec 10 (matches TEST_SQUADS). */
 export const E2E_SQUAD_PREFIX = 'e2e-';
 
-export const isTestName = (name?: string | null) => !!name && TEST_NAMES.some((r) => r.test(name));
+export const isTestName = (name?: string | null) => !!name && (TEST_NAMES.some((r) => r.test(name)) || CLIP_CAST.some((p) => p.includes(name)));
 export const isTestSquadName = (name?: string | null) => !!name && TEST_SQUADS.some((r) => r.test(name));

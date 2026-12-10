@@ -36,34 +36,28 @@
 </style>
 </head>
 <body>
-  <!-- hook -->
+  <!-- hook: opens on the product, the real clash screen (Dec 10: no avatars first) -->
   <div id="hook" class="layer">
-    <div class="layer glow"></div>
-    <div id="hookTop" class="abs center muted m" style="top:400px;font-size:30px;letter-spacing:0.16em">LIVE ON SOLANA DEVNET</div>
-    <div id="hookTitle" class="abs center display" style="top:460px;font-size:92px;line-height:1.05"></div>
-    <img id="hookPfpA" class="abs pfp" style="width:270px;height:270px;top:850px;left:110px" />
-    <img id="hookPfpB" class="abs pfp" style="width:270px;height:270px;top:850px;left:700px" />
-    <img id="hookVs" class="abs" src="../../app/assets/art/vs.webp" style="width:240px;height:240px;top:865px;left:420px" />
-    <div id="hookNameA" class="abs b" style="top:1150px;left:45px;width:400px;text-align:center;font-size:38px"></div>
-    <div id="hookNameB" class="abs b" style="top:1150px;left:635px;width:400px;text-align:center;font-size:38px"></div>
-    <div id="hookSub" class="abs center muted m" style="top:1300px;font-size:38px"></div>
+    <div id="hookTitle" class="abs center display" style="top:56px;font-size:70px;line-height:1.05"></div>
+    <div id="hookSub" class="abs center muted m" style="top:1790px;font-size:32px"></div>
   </div>
 
   <!-- split / ko -->
   <div id="duo" class="layer">
-    <div id="duoTop" class="abs center muted m" style="top:96px;font-size:28px;letter-spacing:0.14em"></div>
-    <div id="labA" class="abs tag" style="top:208px;left:27px;width:500px;justify-content:center">
-      <img id="labPfpA" class="pfp" style="width:60px;height:60px" /><span id="labNameA" class="b" style="font-size:30px"></span><span id="labCallA" class="b" style="font-size:30px"></span>
+    <div id="duoTop" class="abs center muted m" style="top:48px;font-size:28px;letter-spacing:0.14em"></div>
+    <!-- one big phone (the winner's) and the rival's as a picture-in-picture; setup() places the labels -->
+    <div id="labA" class="abs tag" style="flex-wrap:wrap;justify-content:center">
+      <span id="labNameA" class="b" style="font-size:30px"></span><span id="labCallA" class="b" style="font-size:30px"></span>
     </div>
-    <div id="labB" class="abs tag" style="top:208px;left:553px;width:500px;justify-content:center">
-      <img id="labPfpB" class="pfp" style="width:60px;height:60px" /><span id="labNameB" class="b" style="font-size:30px"></span><span id="labCallB" class="b" style="font-size:30px"></span>
+    <div id="labB" class="abs tag" style="flex-wrap:wrap;justify-content:center">
+      <span id="labNameB" class="b" style="font-size:30px"></span><span id="labCallB" class="b" style="font-size:30px"></span>
     </div>
     <div id="phA" class="phone"><img id="imgA" /></div>
     <div id="phB" class="phone"><img id="imgB" /></div>
     <div id="koHead" class="abs center display" style="top:62px;font-size:72px"></div>
     <div id="koSub" class="abs center muted m" style="top:178px;font-size:32px"></div>
-    <div id="cap" class="abs center b" style="top:1452px;font-size:48px"></div>
-    <div id="speed" class="abs center muted m" style="top:1526px;font-size:28px"></div>
+    <div id="cap" class="abs b" style="top:250px;left:772px;width:288px;font-size:44px;line-height:1.15"></div>
+    <div id="speed" class="abs muted m" style="top:560px;left:772px;width:288px;font-size:26px;line-height:1.3"></div>
     <div id="foot" class="abs center tag" style="top:1790px;justify-content:center;width:100%">
       <img src="../../app/assets/art/app-icon.webp" style="width:52px;height:52px;border-radius:12px" />
       <span class="display" style="font-size:34px">play.clashy.fun</span>
@@ -96,7 +90,7 @@
       <img src="../../app/assets/art/app-icon.webp" style="width:120px;height:120px;border-radius:28px" />
       <span class="display" style="font-size:112px">Clashy</span>
     </div>
-    <div id="endLine" class="abs center muted m" style="top:1010px;font-size:38px">1v1 trading clashes. Best call wins.</div>
+    <div id="endLine" class="abs center muted m" style="top:1010px;font-size:38px">Settle it in 60 seconds.</div>
     <div id="endUrl" class="abs center display" style="top:1150px;font-size:64px">play.clashy.fun</div>
     <div id="endNote" class="abs center dim m" style="top:1720px;font-size:26px">Played with test USDC on Solana devnet</div>
   </div>
@@ -124,12 +118,13 @@ function sprite(id, s, t) {
 window.setup = (plan) => {
   P = plan;
   const r = plan.rec, A = r.players.A, B = r.players.B;
-  for (const [k, p] of [['A', A], ['B', B]]) {
-    $(`hookPfp${k}`).src = plan.pfp[k]; $(`labPfp${k}`).src = plan.pfp[k];
-    $(`hookName${k}`).textContent = '@' + p.handle; $(`labName${k}`).textContent = '@' + p.handle;
-  }
+  for (const [k, p] of [['A', A], ['B', B]]) $(`labName${k}`).textContent = '@' + p.handle;
+  // the big phone's label over it, the rival's over the picture-in-picture
+  const place = (id, b) => { const e = $(id); e.style.left = `${b.x}px`; e.style.top = `${b.y}px`; e.style.width = `${b.w}px`; };
+  place(`lab${plan.mainKey}`, plan.layout.mainLab); place(`lab${plan.pipKey}`, plan.layout.pipLab);
+  $(`labName${plan.pipKey}`).style.fontSize = $(`labCall${plan.pipKey}`).style.fontSize = '26px';
   $('hookTitle').innerHTML = `Who calls <span class="accent">${plan.coin}</span> right<br>in ${r.lenSecs} seconds?`;
-  $('hookSub').textContent = `${r.stakeUsdc} test USDC each · best call takes the pot`;
+  $('hookSub').textContent = `${r.stakeUsdc} test USDC each · real screen, real time`;
   $('duoTop').textContent = `${plan.coin} · ${r.lenSecs} S CLASH · SOLANA DEVNET`;
   const W = plan.winnerKey ? r.players[plan.winnerKey] : null;
   $('koHead').innerHTML = plan.headline;
@@ -164,17 +159,14 @@ const callHtml = (c) => (c === 'UP' ? '<span class="up">▲ UP</span>' : c === '
 
 /** s: { t, scene, u (time in scene), frames: {A, B}, phones: {A:{x,y,w,h,op}, B:{…}}, zoom, caption, speed, calls } */
 window.frame = async (s) => {
-  for (const id of ['hook', 'duo', 'result', 'end']) show(id, s.scene === id || (id === 'duo' && s.scene === 'ko'), 1);
+  for (const id of ['hook', 'duo', 'result', 'end']) show(id, s.scene === id || (id === 'duo' && (s.scene === 'ko' || s.scene === 'hook')), 1);
   if (s.scene === 'hook') {
     const u = s.u;
-    const kIn = ease(u / 0.45);
-    $('hookPfpA').style.transform = `translateX(${lerp(-420, 0, kIn)}px)`;
-    $('hookPfpB').style.transform = `translateX(${lerp(420, 0, kIn)}px)`;
-    $('hookNameA').style.opacity = $('hookNameB').style.opacity = String(ease((u - 0.25) / 0.3));
-    const kv = ease((u - 0.3) / 0.25);
-    $('hookVs').style.transform = `scale(${lerp(0.4, 1, kv)})`; $('hookVs').style.opacity = String(kv);
-    $('hookTitle').style.opacity = String(ease(u / 0.3)); $('hookTitle').style.transform = `translateY(${lerp(24, 0, ease(u / 0.3))}px)`;
-    $('hookSub').style.opacity = String(ease((u - 0.5) / 0.3));
+    $('hookTitle').style.opacity = String(ease(u / 0.25)); $('hookTitle').style.transform = `translateY(${lerp(24, 0, ease(u / 0.25))}px)`;
+    $('hookSub').style.opacity = String(ease((u - 0.3) / 0.3));
+    for (const id of ['labA', 'labB', 'duoTop', 'cap', 'speed', 'koHead', 'koSub', 'foot']) show(id, false);
+    await Promise.all([setImg('A', s.frames.A), setImg('B', s.frames.B)]);
+    placePhone('A', s.phones.A, null); placePhone('B', s.phones.B, null);
   }
   if (s.scene === 'duo' || s.scene === 'ko') {
     await Promise.all([setImg('A', s.frames.A), setImg('B', s.frames.B)]);

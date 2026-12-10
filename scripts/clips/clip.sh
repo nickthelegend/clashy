@@ -20,7 +20,10 @@ RUN="$TMP_ROOT/run-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$RUN" "$OUT_ROOT"
 
 die() { echo "clip: $*" >&2; exit 1; }
-[ -f "$ROOT/app/dist-devwallet/index.html" ] || die "Setup required: the device-wallet web build (see docs/NICK.md: npx expo export -p web --output-dir dist-devwallet with EXPO_PUBLIC_CLASHY_DEV_WALLET=1)"
+WEB_DIR="${CLIP_WEB_DIR:-dist-devwallet}"
+[ -f "$ROOT/app/$WEB_DIR/index.html" ] || die "Setup required: the device-wallet web build app/$WEB_DIR (see scripts/clips/README.md: npx expo export -p web with EXPO_PUBLIC_CLASHY_DEV_WALLET=1 and EXPO_PUBLIC_CLASHY_PHOENIX)"
+# the venue panel on the clash screen reads the hosted hedger; a build without its address shows "hedger offline"
+grep -rqs "clashy-phoenix" "$ROOT/app/$WEB_DIR/_expo" || die "Setup required: app/$WEB_DIR was built without EXPO_PUBLIC_CLASHY_PHOENIX (the hosted hedger, https://clashy-phoenix.201-18-198-162.sslip.io), so the clip would show 'hedger offline'"
 [ -f "$ROOT/chain/.devnet.env" ] || die "Setup required: chain/.devnet.env (devnet RPC, rollup and key paths)"
 [ -f "$ROOT/chain/.keys/devnet-deployer.json" ] || die "Setup required: the test-USDC bank key chain/.keys/devnet-deployer.json"
 command -v ffmpeg >/dev/null || die "Setup required: ffmpeg"
@@ -37,7 +40,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 echo "clip: run dir $RUN"
-node "$ROOT/app/scripts/serve-web.mjs" "$WEB_PORT" dist-devwallet >"$RUN/web.log" 2>&1 &
+node "$ROOT/app/scripts/serve-web.mjs" "$WEB_PORT" "$WEB_DIR" >"$RUN/web.log" 2>&1 &
 PIDS+=($!)
 
 # the relay: loopback only, dev-open (no sign-in) for these two device test wallets; it refuses mainnet and public binds

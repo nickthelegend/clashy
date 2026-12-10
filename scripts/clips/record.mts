@@ -19,6 +19,9 @@ import { createRequire } from 'node:module';
 import type { Page } from 'playwright';
 import { COINS, P, PRICE_SCALE, PublicKey, USDC, base, baseProgram, programFor, returnUsdc, sleep, sponsor, tokenBalance, usdcOf, usdcPlayer } from '../../chain/tests/common.ts';
 import { readDuel, sideName } from './readback.mts';
+import * as hiddenNs from '../../app/src/data/hidden.ts';
+// app/ has no "type": "module", so tsx may hand the app file over as CommonJS (exports under default)
+const { CLIP_CAST } = ((hiddenNs as { default?: typeof hiddenNs }).default ?? hiddenNs) as typeof hiddenNs;
 
 const require = createRequire(new URL('../../chain/package.json', import.meta.url));
 const { chromium } = require('playwright') as typeof import('playwright');
@@ -51,7 +54,13 @@ async function mkPlayer(name: string) {
   log(`player @${name} ${kp.publicKey.toBase58()} · ${(await usdcOf(kp.publicKey)) / USDC} test USDC · ${await base.getBalance(kp.publicKey)} lamports`);
   return kp;
 }
-const names = { A: `ana_${id}`, B: `ben_${id}` };
+// human handles on camera (not e2e-looking ones): the first pair of the cast nobody holds yet. Handles are unique on
+// chain, so each run uses a new pair; app/src/data/hidden.ts keeps the cast off public boards.
+const free = async (n: string) => !(await base.getAccountInfo(P.handle(n)));
+let pair: readonly [string, string] | undefined;
+for (const c of CLIP_CAST) if ((await free(c[0])) && (await free(c[1]))) { pair = c; break; }
+if (!pair) throw new Error('Setup required: every clip cast pair in app/src/data/hidden.ts (CLIP_CAST) is taken; add a new pair');
+const names = { A: pair[0], B: pair[1] };
 const A = await mkPlayer(names.A);
 const B = await mkPlayer(names.B);
 

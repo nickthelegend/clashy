@@ -10,9 +10,10 @@
 // handles, coin, prices, calls, payout and the settle transaction all come from the chain reads in record.json, and the
 // phones are the real recorded screens, only sped up, slowed or held (each speed is labelled on screen).
 //
-// Cut (seconds): 0-1.5 hook · 1.5-4.5 join, coin roll and sealed calls (both phones) · 4.5-13.5 the live minute (both
-// phones) · 13.5-16 the finish on the winner's phone (0.5x, then held, measured zoom <= 1.35) · 16-18.2 result card ·
-// 18.2-20 end card. Writes clip.mp4, poster.jpg, meta.json, caption.txt and stills/ (8 check frames) to <outDir>.
+// Cut (seconds): 0-1.5 hook, on the product: the winner's real call screen (coin rolled, UP / DOWN) at real time,
+// big · 1.5-4.5 the sealed calls and lock · 4.5-13.5 the live minute · 13.5-16 the finish on the winner's phone (0.5x, then held, measured
+// zoom <= 1.35) · 16-18.2 result card · 18.2-20 end card. From 1.5 s to the finish the winner's phone fills most of the
+// frame (720 px wide, readable on a phone) with the rival's phone as a picture-in-picture beside it (Dec 10). Writes clip.mp4, poster.jpg, meta.json, caption.txt and stills/ (8 check frames) to <outDir>.
 import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -65,8 +66,10 @@ const focus = winnerKey ?? 'A';
 const loserKey = winnerKey === 'A' ? 'B' : winnerKey === 'B' ? 'A' : null;
 // the finish follows the focus phone's own result (the two phones can show it over a second apart)
 const resultAt = focus === 'A' ? ev.resultA : ev.resultB;
+// the hook opens on the call screen itself (coin rolled, UP / DOWN, both players), in real time
+const HOOK_FROM = ev.rolled + 600;
 const src = {
-  setup: [ev.bJoinScreen - 300, ev.live],
+  setup: [HOOK_FROM + 1500, ev.live],
   live: [ev.live, resultAt - 400],
 };
 const speed = (k) => (src[k][1] - src[k][0]) / 1000 / (SC[k][1] - SC[k][0]);
@@ -95,10 +98,19 @@ const pfpFile = (wallet) => { const i = hash(wallet) % 48; return pathToFileURL(
 const sprites = JSON.parse(readFileSync(join(ROOT, 'app/assets/sprites/sprites.json'), 'utf8'));
 const spriteOf = (name) => ({ ...sprites[name], url: pathToFileURL(join(ROOT, 'app/assets/sprites', `${name}.webp`)).href });
 
+const other = focus === 'A' ? 'B' : 'A';
+// ---------- layout ----------
+const MAIN = { x: 30, y: 190, w: 720, h: 720 * (844 / 390) };
+const PIP = { x: 770, y: 1090, w: 290, h: 290 * (844 / 390) };
+const HOOK = { x: 190, y: 250, w: 700, h: 700 * (844 / 390) };
+const BIG = { x: 170, y: 230, w: 740, h: 740 * (844 / 390) };
 const plan = {
   rec,
   coin: rec.coin,
   winnerKey,
+  mainKey: focus,
+  pipKey: other,
+  layout: { mainLab: { x: MAIN.x, y: 118, w: MAIN.w }, pipLab: { x: PIP.x, y: PIP.y - 52, w: PIP.w } },
   pfp: { A: pfpFile(A.wallet), B: pfpFile(B.wallet) },
   sprites: { win: spriteOf(winnerKey ? 'bo-win' : 'bo-shrug'), end: spriteOf('bo-wave') },
   headline: winnerKey ? (ko ? '<span style="color:var(--gold)">K.O.</span>' : `@${Wp.handle} <span class="accent">wins</span>`) : 'Dead heat',
@@ -112,9 +124,7 @@ const plan = {
   txLine: `settle tx ${short(rec.settle.sig)}`,
 };
 
-// ---------- layout ----------
-const SPLIT = { A: { x: 27, y: 300, w: 500, h: 1082 }, B: { x: 553, y: 300, w: 500, h: 1082 } };
-const BIG = { x: 175, y: 250, w: 730, h: 730 * (844 / 390) };
+for (const [n, b] of Object.entries({ MAIN, PIP, HOOK, BIG })) if (b.y + b.h > 1880 || b.x + b.w > W) throw new Error(`layout: ${n} runs off the frame`);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
 const lerpBox = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, w: a.w + (b.w - a.w) * k, h: a.h + (b.h - a.h) * k });
@@ -143,14 +153,20 @@ function state(t) {
   const s = { t, frames: {}, phones: {}, calls: { A: null, B: null } };
   const inS = (k) => t >= SC[k][0] && t < SC[k][1];
   const u = (k) => t - SC[k][0];
-  if (inS('hook')) return { ...s, scene: 'hook', u: u('hook') };
+  if (inS('hook')) {
+    const ms = HOOK_FROM + u('hook') * 1000; // real time
+    s.frames = { A: pathToFileURL(frameAt('A', ms)).href, B: pathToFileURL(frameAt('B', ms)).href };
+    s.phones = { [focus]: HOOK, [other]: { ...PIP, op: 0 } };
+    return { ...s, scene: 'hook', u: u('hook') };
+  }
   if (inS('result')) return { ...s, scene: 'result', u: u('result') };
   if (t >= SC.end[0]) return { ...s, scene: 'end', u: u('end') };
   if (inS('setup') || inS('live')) {
     const k = inS('setup') ? 'setup' : 'live';
     const ms = src[k][0] + (u(k) / (SC[k][1] - SC[k][0])) * (src[k][1] - src[k][0]);
     s.frames = { A: pathToFileURL(frameAt('A', ms)).href, B: pathToFileURL(frameAt('B', ms)).href };
-    s.phones = { A: SPLIT.A, B: SPLIT.B };
+    const kIn = k === 'setup' ? ease(u(k) / 0.4) : 1;
+    s.phones = { [focus]: lerpBox(HOOK, MAIN, kIn), [other]: { ...PIP, op: kIn } };
     s.calls = { A: ev.aCall && ms >= ev.aCall ? A.call : null, B: ev.bCall && ms >= ev.bCall ? B.call : null };
     if (k === 'setup') s.caption = '<span class="accent">Sealed</span> calls. Opened at the start.';
     else s.caption = `${rec.lenSecs} seconds of the real <span class="accent">${rec.coin}</span> price`;
@@ -163,9 +179,8 @@ function state(t) {
   const ms = koSrc(uk);
   s.frames = { A: pathToFileURL(frameAt('A', ms)).href, B: pathToFileURL(frameAt('B', ms)).href };
   const kMove = ease(uk / 0.5);
-  s.phones[focus] = { ...lerpBox(SPLIT[focus], BIG, kMove), op: 1 };
-  const other = focus === 'A' ? 'B' : 'A';
-  s.phones[other] = { ...SPLIT[other], op: 1 - ease(uk / 0.3) };
+  s.phones[focus] = { ...lerpBox(MAIN, BIG, kMove), op: 1 };
+  s.phones[other] = { ...PIP, op: 1 - ease(uk / 0.3) };
   const kz = ease((uk - KO_SLOW) / 0.8);
   s.zoom = { [focus]: { z: 1 + (zoomTarget.z - 1) * kz, ox: zoomTarget.ox * kz, oy: zoomTarget.oy * kz } };
   s.caption = null;
@@ -183,7 +198,7 @@ const page = await browser.newPage({ viewport: { width: W, height: H }, deviceSc
 page.on('pageerror', (e) => { throw e; });
 await page.goto(pathToFileURL(join(HERE, 'compositor.html')).href);
 await page.evaluate((p) => window.setup(p), plan);
-await page.addStyleTag({ content: `#speed.ko { top: ${BIG_BOTTOM + 24}px !important; }` });
+await page.addStyleTag({ content: `#speed.ko { top: ${BIG_BOTTOM + 14}px !important; left: 0 !important; width: 100% !important; text-align: center; }` });
 
 const clip = join(OUT, 'clip.mp4');
 const ff = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',

@@ -17,5 +17,7 @@ test('script squads are hidden, including the squad-war pairs and new e2e- runs'
 
 test('script accounts are hidden, human handles are not', () => {
   for (const n of ['m_2onpc1fwzu', 'ana_8p9wj', 'ben_8p9wj', 'dvbram4jn', 't_hwzacjig7r', 'clashqa1', 'e2e_ana']) assert.ok(H.isTestName(n), n);
-  for (const n of ['ana', 'ben', 'nick', 'anastasia', 'ben_solana_fan']) assert.ok(!H.isTestName(n), n);
+  for (const n of ['nick', 'anastasia', 'ben_solana_fan', 'benny']) assert.ok(!H.isTestName(n), n);
+  // the clip's cast (scripts/clips/record.mts) has human handles on camera and is still kept off public boards
+  for (const [a, b] of H.CLIP_CAST) { assert.ok(H.isTestName(a), a); assert.ok(H.isTestName(b), b); }
 });
