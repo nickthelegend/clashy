@@ -87,9 +87,15 @@ const Chip = ({ text, color = C.muted, bg = C.s2 }: { text: string; color?: stri
   </View>
 );
 
-/** How a squad trade happens, in three beats: any member calls it, the squad votes, the captain fires it. */
-export function CallSteps({ secs }: { secs: number }) {
-  const steps = [
+/** How a squad trade happens, in three beats. A chest trade: any member calls it, the squad votes by share, the captain
+ *  fires it at the live price. A war trade (round 5): enlisted members call it, vote by ticket (two must say yes) and any
+ *  of them fires it; it enters at the next price the crank pushes. */
+export function CallSteps({ secs, war }: { secs: number; war?: boolean }) {
+  const steps = war ? [
+    { art: ART.bell, k: 'Enlisted call', v: 'coin · side · size' },
+    { art: ART.vs, k: 'Enlisted vote', v: 'by ticket · 2 yes' },
+    { art: ART.crown, k: 'Any fires', v: 'at the next price' },
+  ] : [
     { art: ART.bell, k: 'Anyone calls', v: 'coin · side · size' },
     { art: ART.vs, k: 'Squad votes', v: `${secs}s · by share` },
     { art: ART.crown, k: 'Captain fires', v: 'at the live price' },
@@ -146,6 +152,8 @@ export function PositionCard({ sym, side, lev = 1, notional, entry, now, open, p
   sym: string; side: number; lev?: number; notional: number; entry: number; now: number | null; open: boolean; /** USD */ pnl: number; action?: ReactNode;
 }) {
   const up = side === 1;
+  // a war trade has no entry until the crank prices it from the next push (round 5): pending, with no P&L yet
+  const pending = open && entry <= 0;
   return (
     <View style={{ backgroundColor: CARD, borderRadius: 22, padding: 12, marginBottom: 10 }}>
       <Row style={{ gap: 12 }}>
@@ -153,11 +161,11 @@ export function PositionCard({ sym, side, lev = 1, notional, entry, now, open, p
         <View style={{ flex: 1, minWidth: 0 }}>
           <Row style={{ gap: 6 }}>
             <Txt v="label" lines={1} color={up ? C.up : C.down} style={{ flexShrink: 1 }}>{up ? '▲ Up' : '▼ Down'} {sym} {lev}×</Txt>
-            {open ? <Chip text="LIVE" color={C.up} bg={C.upBg} /> : <Chip text="Closed" />}
+            {pending ? <Chip text="PENDING" color={GOLD} bg="rgba(255,201,74,0.14)" /> : open ? <Chip text="LIVE" color={C.up} bg={C.upBg} /> : <Chip text="Closed" />}
           </Row>
           <Txt v="small" lines={1} style={{ marginTop: 2 }}>{fmtUsd(notional)} · {entry > 0 ? `${fmtUsd(entry)} → ${now !== null ? fmtUsd(now) : '…'}` : 'entry at the next price'}</Txt>
         </View>
-        <Text style={{ ...FONT.semi, fontSize: 20, color: tone(pnl), fontVariant: ['tabular-nums'] }}>{fmtSigned(pnl)}</Text>
+        <Text style={{ ...FONT.semi, fontSize: 20, color: pending ? C.dim : tone(pnl), fontVariant: ['tabular-nums'] }}>{pending ? '—' : fmtSigned(pnl)}</Text>
       </Row>
       {action ? <View style={{ marginTop: 10 }}>{action}</View> : null}
     </View>
