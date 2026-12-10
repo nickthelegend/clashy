@@ -102,6 +102,19 @@ test('public follow is instant; a private account gets a request it can accept',
   assert.equal((await call('POST', `/v1/follow/${ann.addr}`, ann)).status, 400);
 });
 
+test('18+ confirmation: only the signed-in wallet writes and reads its own; versions are checked; never on the public profile', async () => {
+  assert.equal((await call('PUT', '/v1/me/attest', undefined, { version: 'age18-money-v1' })).status, 401);
+  assert.equal((await call('GET', '/v1/me/attest', bo)).json.age18, null);
+  assert.equal((await call('PUT', '/v1/me/attest', bo, { version: 'age13' })).status, 400);
+  const put = await call('PUT', '/v1/me/attest', bo, { version: 'age18-money-v1' });
+  assert.equal(put.status, 200, JSON.stringify(put.json));
+  const got = (await call('GET', '/v1/me/attest', bo)).json.age18;
+  assert.equal(got.version, 'age18-money-v1');
+  assert.ok(Math.abs(got.at - Date.now()) < 60_000);
+  assert.equal((await call('GET', '/v1/me/attest', cy)).json.age18, null, "another wallet doesn't see it");
+  assert.equal('age18' in (await call('GET', `/v1/profile/${bo.addr}`, ann)).json, false);
+});
+
 test('messages: requests until you reply, unread counts and read receipts', async () => {
   assert.equal((await call('GET', `/v1/dm/${bo.addr}`, cy)).json.request, false, 'an empty thread you open is not a request');
   const sent = await call('POST', `/v1/dm/${bo.addr}`, cy, { body: 'gm, want a 5 USDC clash?' });

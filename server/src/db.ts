@@ -110,6 +110,8 @@ export class Store {
       CREATE TABLE IF NOT EXISTS pfps (
         owner TEXT PRIMARY KEY, mint TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', image TEXT NOT NULL,
         checked_at BIGINT NOT NULL, updated_at BIGINT NOT NULL);
+      CREATE TABLE IF NOT EXISTS attestations (
+        owner TEXT NOT NULL, kind TEXT NOT NULL, version TEXT NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (owner, kind));
     `);
   }
 
@@ -251,6 +253,20 @@ export class Store {
     if (!priv && cur?.private) {
       for (const r of await this.sql.q<{ follower: string }>("SELECT follower FROM follows WHERE followee = ? AND status = 'pending'", [owner])) await this.accept(owner, r.follower);
     }
+  }
+
+  /* ---------- the 18+ confirmation for money play (private: only the wallet itself reads it back) ---------- */
+  async attest(owner: string, v: { version?: unknown }) {
+    const version = String(v.version ?? '');
+    if (!/^age18-money-v\d{1,3}$/.test(version)) throw new HttpError(400, 'version: the 18+ confirmation the app showed (age18-money-vN)');
+    const at = Date.now();
+    await this.sql.q(`INSERT INTO attestations (owner, kind, version, at) VALUES (?, 'age18', ?, ?)
+      ON CONFLICT (owner, kind) DO UPDATE SET version = excluded.version, at = excluded.at`, [owner, version, at]);
+    return { age18: { version, at } };
+  }
+  async attestation(owner: string) {
+    const [a] = await this.sql.q<{ version: string; at: number }>("SELECT version, at FROM attestations WHERE owner = ? AND kind = 'age18'", [owner]);
+    return { age18: a ? { version: a.version, at: Number(a.at) } : null };
   }
 
   /* ---------- NFT profile pictures (checked on chain before they are saved; see nft.ts) ---------- */

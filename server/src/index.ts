@@ -17,6 +17,7 @@
 //   GET  /v1/posts?before=&author=&replyTo=&limit=   GET /v1/posts/:seq      the archive of calls (public)
 //   GET  /v1/chat/:clan/:ch?before=&limit=           a squad's history (members, signed in)
 //   POST /v1/waitlist {email, ref?}  GET /v1/waitlist/:code  GET /v1/waitlist/stats   the mainnet waitlist (referrals move you up)
+//   GET  /v1/me/attest   PUT /v1/me/attest {version}   the wallet's own 18+ confirmation for money play (never public)
 //   PUT  /v1/me/pfp {mint | null}                    show an NFT you hold as your picture (checked on chain first)
 //   GET  /v1/pfp?owners=a,b,…                        pictures for up to 100 wallets (re-checked on chain every 10 min)
 //   POST /v1/interest {kind, org, contact, size?, message?}  sponsor / creator / press form on clashy.fun (5 per IP a day)
@@ -186,6 +187,11 @@ async function route(c: Ctx): Promise<unknown> {
     const owners = [...new Set((c.q.get('owners') ?? '').split(',').filter(Boolean))];
     if (owners.length > 100) throw new HttpError(400, 'owners: 100 wallets at most');
     return { pfps: await pfpsOf(owners.map(wallet)) };
+  }
+  if (a === 'me' && b === 'attest') {
+    const me = need(c);
+    if (m === 'GET') return store.attestation(me);
+    if (m === 'PUT') return store.attest(me, await body(req, 1_000));
   }
   if (m === 'PUT' && a === 'me' && b === 'profile') { const me = need(c); await store.setProfile(me, await body(req)); return store.profile(me, null); }
   if (a === 'follow' && b) {
