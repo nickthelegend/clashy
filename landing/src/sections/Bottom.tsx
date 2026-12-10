@@ -79,8 +79,8 @@ export function Break() {
         <p>
           Trading arcades put you against a house pool that keeps your loss. On Clashy a person sits on the other side and
           Clashy only keeps score. Practice clashes are free today. With mainnet, perps clashes put each player on their own
-          order from their own wallet, and squad seasons pay prizes that sponsors fund, free to enter. Escrow duels run on
-          Solana devnet with test USDC as a tech showcase.
+          order from their own wallet, and squad seasons pay prizes that sponsors fund, free to enter. USDC duels (a stake in
+          escrow) run on Solana devnet with test USDC as a tech showcase.
         </p>
       </div>
       <div className={`modes${reduce ? ' still' : ''}`}>
