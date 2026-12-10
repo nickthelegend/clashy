@@ -50,9 +50,10 @@ These need your accounts or your keys, so no agent did them. Details are in the
    | `hedger` | the Phoenix hedger status |
    | `router` | the real-perps router |
 
-   Don't touch the existing `@`, `www` and `play` records (Vercel). Traefik already routes these names (since Dec 10),
-   so the certificates issue on their own within minutes: `curl -fsS https://relay.clashy.fun/health` answers 200.
-   Then tell the agent "DNS is in": it moves the app, landing and checks to the new names, redeploys the web app, and
+   Don't touch the existing `@`, `www` and `play` records (Vercel). Then tell the agent "DNS is in": once
+   `dig +short relay.clashy.fun` shows `201.18.198.162` it turns on the routers that are ready in
+   `deploy/compose.dns.yml` (not before: an unresolved name makes Let's Encrypt rate-limit the whole VPS), checks
+   `https://relay.clashy.fun/health`, moves the app, landing and checks to the new names and redeploys the web app;
    the lead cuts 2.2.1 on them. The sslip.io names keep working for 2.2.0 phones.
 
 ## Product judge round 3 (Dec 10, 2026): what only you can do
