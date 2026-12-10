@@ -16,7 +16,7 @@ the submission and the "18+ / real money" decisions are Nick's.
 | Support | https://github.com/KristenAB/clashy/issues (plus the support email Nick enters) |
 | Icon | `store/icon-512.png` (512 × 512, opaque, from `assets/images/icon.png`) |
 | Banner | `store/banner-1200x600.png` (1200 × 600, composed from the landing page's clay art and the wordmark) |
-| Screenshots | `store/screens/`: captured from the release APK on an Android emulator (1080 × 2400). See "Screenshots" below for what is still needed |
+| Screenshots | `store/screens/`: 7 screens at 1080 × 2400, from the release APK and the current web build at phone size. See "Screenshots" below |
 | APK | Release-signed, `fun.clashy.app` 2.1.0 (versionCode 2), arm64-v8a. Signer SHA-256 `daff0f2ca86827da6c1c2177f55d42e581226f8c9b4a5bc12d33bfef9cb60226`. Build: `bash scripts/build-android.sh devnet` |
 | Network | **Solana devnet beta, test USDC (no value).** Mainnet is not deployed |
 
