@@ -9,9 +9,10 @@ files on the machine that uses them. Mainnet is a separate, unrun procedure: [MA
 `<!-- n:devnet-tag -->v2.4.0-devnet<!-- /n -->`), upgraded at slot <!-- n:devnet-slot -->531,542,835<!-- /n --> (Dec 10 12:29 UTC,
 [upgrade tx](https://explorer.solana.com/tx/5WXJJ6dnYbWaHsd3QvS7yKfpi7iyzRVYSr2i4NEKtpz6jRuSeptpVBgg6nDkdXQcbwmyEPLmc3hocVTTnQNgSZX3?cluster=devnet)),
 program data <!-- n:devnet-data-length -->1,886,936<!-- /n --> bytes ([`chain/deployed/devnet.json`](../chain/deployed/devnet.json)). The
-VPS runs commit `<!-- n:vps-commit -->4a5d05c<!-- /n -->`'s `chain/`, `bot/` and `deploy/` (relay, crank, indexer, hedger, router and
+VPS runs commit `<!-- n:vps-commit -->8fac588<!-- /n -->`'s `chain/`, `bot/` and `deploy/` (relay, crank, indexer, hedger, router and
 watch images stamped with it; the social image `8c423a5`, the last `server/` change), with per-service env files
-(section 1), redeployed Dec 10 12:37–12:38 UTC after the round-5 upgrade: the crank prices war entries
+(section 1). First redeployed Dec 10 12:37–12:38 UTC after the round-5 upgrade (`4a5d05c`), then at 13:02 UTC for the
+alert-only bot (`env/alerts.env`, an empty file today; the relay and watch no longer load `env/telegram.env`): the crank prices war entries
 (`mark_war_entries`) and marks the bell in slices (`mark_war_bell`), and `watch` reads the 121-instruction IDL.
 play.clashy.fun serves `<!-- n:play-commit -->4a5d05c<!-- /n -->` (its `/version.json`), with the round-5 war flow. The APK on
 `clashy.fun/download` is <!-- n:apk-version -->2.2.0<!-- /n --> (`<!-- n:apk-tag -->android-v2.2.0<!-- /n -->`).
