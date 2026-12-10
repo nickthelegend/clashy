@@ -193,7 +193,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
       {/* ---------- track record ---------- */}
       <View style={{ marginTop: 24 }}>
         <TourTarget id="you-record">
-        <Txt v="small" style={{ ...FONT.semi, letterSpacing: 0.2 }}>Net worth</Txt>
+        <Txt v="small" style={{ ...FONT.semi, letterSpacing: 0.2 }}>Bankroll</Txt>
         <View style={{ marginTop: 2, minHeight: 56, justifyContent: 'center' }}>
           {worthReady ? <GlideMoney value={worth} size={48} color={C.ink} centsColor={C.dim} style={FONT.semi} /> : <Bone w={190} h={40} r={10} />}
         </View>
@@ -534,7 +534,7 @@ export function ProfileSignedOut({ onSignIn, error, loading }: { onSignIn?: () =
         <TourTarget id="you-signin" style={{ marginTop: 18 }}><Btn title="Sign in" kind="white" onPress={onSignIn} h={52} /></TourTarget>
       )}
       <Row style={{ gap: 8, marginTop: 18 }}>
-        {[['Net worth', ART.coinsPile], ['P&L line', ART.tileLine], ['Trophies', ART.winTrophy]].map(([t, a]) => (
+        {[['Clash record', ART.winTrophy], ['P&L line', ART.tileLine], ['Bankroll', ART.coinsPile]].map(([t, a]) => (
           <View key={t as string} style={{ flex: 1, backgroundColor: CARD, borderRadius: 18, padding: 12, alignItems: 'center' }}>
             <Image source={a as number} style={{ width: 56, height: 56 }} contentFit="contain" />
             <Txt v="small" style={{ marginTop: 6, ...FONT.semi }} color={C.ink}>{t as string}</Txt>

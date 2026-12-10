@@ -142,7 +142,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   player: [
     { target: 'player-follow', radius: 22, title: 'Keep tabs on them.', body: 'Follow them. Private players accept you first.' },
     { target: 'player-message', radius: 22, title: 'Start the trash talk.', body: 'Send them a message, stickers included.' },
-    { target: 'you-record', radius: 22, title: 'Check their receipts.', body: 'Their net worth and P&L, read straight from chain.' },
+    { target: 'you-record', radius: 22, title: 'Check their receipts.', body: 'Their bankroll and clash P&L, read straight from chain.' },
     { target: 'you-stats', radius: 18, title: 'Size them up.', body: 'Clashes played, win rate and day streak.' },
     { target: 'you-tabs', radius: 12, title: 'Their whole history.', body: 'Positions, calls, clashes and trophies.' },
   ],
