@@ -6,11 +6,11 @@
 
 ### Project name and one-line pitch
 
-Clashy Long Tail — Back a trending coin against Clashy Bot, or call the next minute on a Solana meme pool born today. Every round is decided by CoinGecko data and leaves a receipt on Solana devnet.
+Clashy Long Tail — One-minute games on CoinGecko data: back a trending coin against Clashy Bot, call the next candle on a Solana meme pool born today, or pick which of three new pools pumps most. Every pool carries a rug check, every round leaves a receipt on Solana devnet, and committed calls rank on a daily leaderboard.
 
 ### Live app or demo
 
-NICK — paste the public URL of the deployed edition, ending in `/games`. Before that, deploy the `coingecko` branch’s server (proxy with `COINGECKO_API_KEY` + `COINGECKO_PLAN`) and restart the devnet sponsor relay from this branch so it accepts round-receipt memos; the hosted relay refuses them until then. Check it in a signed-out browser.
+NICK — paste the public URL of the deployed edition, ending in `/games`. BLOCKED until Nick deploys it; claim the Analyst key by 12 Dec 23:59 UTC first so the hosted proxy isn't on shared keyless limits. Before that, deploy the `coingecko` branch’s server (proxy with `COINGECKO_API_KEY` + `COINGECKO_PLAN`) and restart the devnet sponsor relay from this branch so it accepts round-receipt memos; the hosted relay refuses them until then. Check it in a signed-out browser.
 
 ### Public GitHub repository
 
@@ -24,19 +24,25 @@ NICK — paste the link-viewable YouTube, Loom or X recording after Claude films
 
 CoinGecko data decides every round. Search trends (`/search/trending`) choose the featured coins. In Trending War you back one of two trending coins and Clashy Bot backs the other; each side’s percentage move from its entry quote to the first quote at or after the bell wins, using `/simple/price` prices and CoinGecko’s own `last_updated_at` times. The same batched price read covers 51 game coins, xStocks and ETF tokens in the Games catalog.
 
-Fresh Pool uses the Solana `new_pools` and `pools` lists to find pools launched in the last 24 hours. You call up or down before the next full UTC minute, and that minute’s closed, traded one-minute candle (`/ohlcv/minute`) scores it. Each result names the pool, minute, open, close and volume, and the receipt carries the same numbers.
+Fresh Pool uses the Solana `new_pools` and `pools` lists to find pools launched in the last 24 hours. You call up or down before the next full UTC minute, and that minute’s closed, traded one-minute candle (`/ohlcv/minute`) scores it. Each result names the pool, minute, open, close and volume, and the receipt carries the same numbers. Pick the Pump takes the three busiest of those pools (by trades in the last hour) and pays 3× if your pool gains most in the next full minute, scored on the same candles.
+
+Before any call, each pool gets a rug check: its token's CoinGecko onchain info (`/onchain/networks/solana/tokens/{mint}/info`) plus the mint account read from Solana (mint and freeze authority), pool liquidity and age, graded low risk, caution or high risk with the reasons one tap away. A token CoinGecko hasn't indexed yet is graded from the mint account and pool row, and says so.
+
+The daily leaderboard ranks Fresh Pool and Pick the Pump calls. Clashy's server scores each call itself from CoinGecko's closed one-minute candles, never from the player's own claim, and refuses a call sent after its minute began or a wallet's two opposite calls for one minute.
 
 The server proxy runs on Analyst/Pro, Demo or keyless. Keyless, prices and trending come from CoinGecko’s public API and Solana pools from the public GeckoTerminal API (CoinGecko’s own product), credited as “GeckoTerminal by CoinGecko”. It caches, coalesces and rides out rate limits without altering any timestamp.
 
 ### How does your project use Solana?
 
-After every Trending War and Fresh Pool round the player’s wallet signs an SPL Memo transaction on Solana devnet holding the round: the CoinGecko coin IDs or the pool address, the observation times and prices, the call and the result. Clashy’s sponsor relay pays the fee, so the wallet needs no SOL; it only accepts a Clashy receipt signed by the player alone and never runs on mainnet. The result card links the transaction on Solana Explorer, or says what setup is missing. Example receipts from 7 December: https://explorer.solana.com/tx/4JHKSSJoCbKzyEdQRPDwFZjJozTyV5PkN7RVqE1CXEbDnMH9E4GVhV9zvgVUWx36ZuGVFcQC3PSsoPRun8G9tTwH?cluster=devnet (Trending War) and https://explorer.solana.com/tx/4sPZWEE5nz8Bh9JXuM4pTKvVH45s75fN3huTkNm4iNtQVJfbjYw15qJGczBTroMFGBoAX7a4wykmJL9f6Rr2Vo16?cluster=devnet (Fresh Pool, played in the web app).
+After every Trending War, Fresh Pool and Pick the Pump round the player’s wallet signs an SPL Memo transaction on Solana devnet holding the round: the CoinGecko coin IDs or the pool address, the observation times and prices, the call and the result. Clashy’s sponsor relay pays the fee, so the wallet needs no SOL; it only accepts a Clashy receipt signed by the player alone and never runs on mainnet. The result card links the transaction on Solana Explorer, or says what setup is missing. Example receipts from 7 December: https://explorer.solana.com/tx/4JHKSSJoCbKzyEdQRPDwFZjJozTyV5PkN7RVqE1CXEbDnMH9E4GVhV9zvgVUWx36ZuGVFcQC3PSsoPRun8G9tTwH?cluster=devnet (Trending War) and https://explorer.solana.com/tx/4sPZWEE5nz8Bh9JXuM4pTKvVH45s75fN3huTkNm4iNtQVJfbjYw15qJGczBTroMFGBoAX7a4wykmJL9f6Rr2Vo16?cluster=devnet (Fresh Pool, played in the web app).
 
-Fresh Pool rounds are Solana DEX pools read through CoinGecko’s onchain data, pinned by pool address for the whole round. Practice stakes stay on the device, so a newcomer can play without funding a wallet.
+For the leaderboard, a Fresh Pool or Pick the Pump call is also signed into a devnet memo before its minute starts; the server reads that transaction back from devnet and checks its block time before scoring it, so a call can't be written after the fact.
+
+Fresh Pool and Pick the Pump rounds are Solana DEX pools read through CoinGecko’s onchain data, pinned by pool address for the whole round, and the rug check reads each token's mint account from Solana. Practice stakes stay on the device, so a newcomer can play without funding a wallet; signed out, the result card asks them to sign in for a receipt.
 
 ### What was built during the hackathon?
 
-Clashy already had its Expo app, clay artwork, practice ledger, game engines, Solana PvP program and MagicBlock integration. Everything in the edition was built from 1 December 2026 on the `coingecko` branch: the CoinGecko proxy with Pro, Demo and keyless plans; CoinGecko prices for Games and practice clashes; featured coins; Trending War; Fresh Pool; round receipts on Solana devnet and the relay rule that pays for them; and CoinGecko attribution. The README lists every commit with its UTC date under “What was built from 1 December 2026”.
+Clashy already had its Expo app, clay artwork, practice ledger, game engines, Solana PvP program and MagicBlock integration. Everything in the edition was built from 1 December 2026 on the `coingecko` branch: the CoinGecko proxy with Pro, Demo and keyless plans; CoinGecko prices for Games and practice clashes; featured coins with their CoinGecko logos; Trending War; Fresh Pool; Pick the Pump; the rug check; round receipts on Solana devnet and the relay rule that pays for them; call commits and the daily leaderboard; streaks and round sharing; a name filter that keeps slurs out of the games; a Games tour that starts newcomers on the edition; and CoinGecko attribution. The README lists every commit with its UTC date under “What was built from 1 December 2026”.
 
 ### Team members’ X handles
 
