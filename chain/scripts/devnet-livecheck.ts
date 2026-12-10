@@ -35,7 +35,7 @@ const sol = (l: number) => (l / LAMPORTS_PER_SOL).toFixed(4);
 const ago = (unix: number) => { const s = Math.round(Date.now() / 1000 - unix); return s < 120 ? `${s} s ago` : s < 7200 ? `${Math.round(s / 60)} min ago` : `${(s / 3600).toFixed(1)} h ago`; };
 const iso = (unix: number) => new Date(unix * 1000).toISOString().replace('.000Z', 'Z');
 const sym = (b: number[]) => Buffer.from(b).toString('utf8').replace(/\0+$/, '');
-const step = async (what: string, f: () => Promise<void>) => { try { await f(); } catch (e) { add('FAIL', what, `error: ${(e as Error).message}`); } };
+const step = async (what: string, f: () => Promise<unknown>) => { try { await f(); } catch (e) { add('FAIL', what, `error: ${(e as Error).message}`); } };
 
 // Oracle PriceUpdateV2 (MagicBlock): disc 8 | write_authority 32 | verification enum (0 = Partial + u8, 1 = Full) | feed_id 32 | price i64 | conf u64 | expo i32 | publish_time i64
 function oracle(data: Buffer) {

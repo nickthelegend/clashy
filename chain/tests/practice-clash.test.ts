@@ -8,7 +8,7 @@ import * as rulesNs from '../../app/src/chain/clash-rules.ts';
 import { P, erProgram, sleep } from './common.ts';
 
 // the app package is CommonJS to Node, so its exports arrive on the module object
-const R = ((rulesNs as { default?: typeof rulesNs }).default ?? rulesNs) as typeof rulesNs;
+const R = ((rulesNs as unknown as { default?: typeof rulesNs }).default ?? rulesNs) as typeof rulesNs;
 const base = { entry: 100, stake: 10 };
 
 describe('practice clash rules', () => {

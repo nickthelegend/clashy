@@ -8,7 +8,7 @@ import type { L2, Level } from '../../app/src/chain/book-math.ts';
 // the app package is CommonJS to Node, so its exports arrive on the module object
 import * as bookMath from '../../app/src/chain/book-math.ts';
 
-const m_ = ((bookMath as { default?: typeof bookMath }).default ?? bookMath) as typeof bookMath;
+const m_ = ((bookMath as unknown as { default?: typeof bookMath }).default ?? bookMath) as typeof bookMath;
 const { fillQty, fillUsd, mid, spreadBps } = m_;
 
 const RELAY = process.env.CLASHY_RELAY ?? 'http://127.0.0.1:8790';
