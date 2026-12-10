@@ -1,5 +1,7 @@
 # Clashy: Solana Blitz v10 submission (ready to paste)
 
+> On the `coingecko` branch: the Long Tail (CoinGecko, Consumer Apps) answers are in [SUBMISSION.md](SUBMISSION.md). This file is the earlier Blitz v10 entry.
+
 Prepared Nov 24, 2026 (UTC) for Nick, who submits; updated Nov 25 after the TEE rollup move and the program upgrades,
 and re-checked on **Nov 26, 2026 at 04:30–05:10 UTC** against the live form's own code, the events API, the Luma page
 and devnet (every explorer link below resolves on chain); updated Nov 27 for the new app features, the Nov 27 devnet
