@@ -47,6 +47,8 @@ type Spot = 'chest' | 'trades' | 'war' | 'leave';
 /** USDC base units to dollars. */
 const usd = (u: number) => u / USDC;
 const VOTE_SECS = 60;
+/** Proposal status of a war trade (round 4): voted by tickets, see chain/programs/clashy/src/state.rs. */
+const WAR_OPEN = 3;
 /** Each squad's war stake, in USDC (at most half its chest). */
 const WAR_STAKE_USDC = 5;
 const WAR_LENGTHS = [{ key: '120', label: '2 min' }, { key: '3600', label: '1 hour' }, { key: '86400', label: '1 day' }] as const;
@@ -179,6 +181,12 @@ export default function OnchainClan() {
 
   const captain = !!(mine && wallet && mine.captain.equals(wallet));
   const warLocked = !!mine && !mine.war.equals(PublicKey.default);
+  // round 4 (R4-1/R4-2): in a live war, trades are proposed, voted and fired by the enlisted members, weighted by their
+  // tickets (the war and my ticket go along with each call); positions are marked at the bell by the crank
+  const myWar = warLocked ? wars.find((w) => w.key.equals(mine!.war)) ?? null : null;
+  const warSide = myWar && mine ? (myWar.a.equals(mine.key) ? 0 : 1) : 0;
+  const ro = (pubkey: PublicKey) => ({ pubkey, isSigner: false, isWritable: false });
+  const seat = () => [ro(mine!.war), ro(P.warTicket(mine!.war, wallet!))];
 
   /** Runs a guarded action and remembers where its error belongs. */
   const at = (s: Spot, fn: () => Promise<void>) => { setSpot(s); return fn(); };
@@ -187,11 +195,12 @@ export default function OnchainClan() {
   const propose = guard('propose', async () => {
     const prop = P.proposal(mine!.key, mine!.proposals);
     const what = `${dir === 1 ? "Long" : "Short"} ${COIN_SYMBOLS[+coin]} ${lev}× · ${+size / 100}% of chest`;
-    await onBase(`Propose ${what}`, () => progs!.base.methods.propose(+coin, dir, +lev, +size, new BN(VOTE_SECS)).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: prop }).rpc());
+    await onBase(`Propose ${what}`, () => progs!.base.methods.propose(+coin, dir, +lev, +size, new BN(VOTE_SECS)).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: prop }).remainingAccounts(warLocked ? seat() : []).rpc());
     setProposing(false);
   });
-  const vote = (p: PropView, yes: boolean) => guard(`vote-${p.id}`, () => onBase(`Vote ${yes ? 'yes' : 'no'} on #${p.id}`, () => progs!.base.methods.vote(yes).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: p.key, vote: P.vote(p.key, wallet!) }).rpc()))();
-  const execute = (p: PropView) => guard(`exec-${p.id}`, () => onBase(`Execute #${p.id} at the oracle price`, () => progs!.base.methods.executeProposal().accountsPartial({ captain: wallet!, payer: sponsor!, clan: mine!.key, proposal: p.key, position: P.position(mine!.key, p.id), price: P.baseFeed(p.coin), war: warLocked ? mine!.war : null }).rpc()))();
+  const vote = (p: PropView, yes: boolean) => guard(`vote-${p.id}`, () => onBase(`Vote ${yes ? 'yes' : 'no'} on #${p.id}`, () => progs!.base.methods.vote(yes).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: p.key, vote: P.vote(p.key, wallet!) }).remainingAccounts(p.status === WAR_OPEN && warLocked ? seat() : []).rpc()))();
+  const execute = (p: PropView) => guard(`exec-${p.id}`, () => onBase(`Execute #${p.id} at the oracle price`, () => progs!.base.methods.executeProposal().accountsPartial({ captain: wallet!, payer: sponsor!, clan: mine!.key, proposal: p.key, position: P.position(mine!.key, p.id), price: P.baseFeed(p.coin), war: warLocked ? mine!.war : null })
+    .remainingAccounts(warLocked ? [ro(P.warTicket(mine!.war, wallet!)), ro(P.warPool(mine!.war))] : []).rpc()))();
   const reject = (p: PropView) => guard(`rej-${p.id}`, () => onBase(`Close failed vote #${p.id}`, () => progs!.base.methods.rejectProposal().accountsPartial({ clan: mine!.key, proposal: p.key }).rpc()))();
   const closePos = (p: PosView) => guard(`close-${p.id}`, () => onBase(`Close position #${p.id}`, () => progs!.base.methods.closePosition().accountsPartial({ closer: wallet!, clan: mine!.key, position: p.key, price: P.baseFeed(p.coin), war: warLocked ? mine!.war : null }).rpc()))();
 
@@ -214,13 +223,12 @@ export default function OnchainClan() {
     }).rpc()))();
   const cancelWar = (w: WarView) => guard(`cancelwar-${w.nonce}`, () => onBase('Withdraw the declaration', () => progs!.base.methods.cancelWar()
     .accountsPartial({ captain: wallet!, clanA: w.a, chestA: P.chest(w.a), war: w.key, vault: P.vault(w.key), rentPayer: w.rentPayer, pool: P.warPool(w.key) }).rpc()))();
-  /** Enlists my shares in a declared war: as many as fit under the stake still open on our side. */
+  /** Enlists my shares in a declared war, up to one stake's worth (round 4: a side may enlist past the stake; only the
+   *  stake is at risk and the rest comes back pro rata). */
   const enlistWar = (w: WarView) => guard(`enlist-${w.nonce}`, async () => {
     if (!(await gate.ensure())) return;
-    const side = w.a.equals(mine!.key) ? 0 : 1;
-    const room = w.stake - (w.pool?.enlisted[side] ?? 0);
-    const shares = Math.min(myShares, Math.floor((room * mine!.shares) / Math.max(1, mine!.chest)));
-    if (shares <= 0) throw new Error(room <= 0 ? 'Our side of this war is full' : 'Add to the chest first');
+    const shares = Math.min(myShares, Math.floor((w.stake * mine!.shares) / Math.max(1, mine!.chest)));
+    if (shares <= 0) throw new Error('Add to the chest first');
     await onBase('Enlist my shares in the war', () => progs!.base.methods.enlistWar(new BN(shares))
       .accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), chest: P.chest(mine!.key), war: w.key, pool: P.warPool(w.key), vault: P.vault(w.key), ticket: P.warTicket(w.key, wallet!) }).rpc());
   })();
@@ -230,7 +238,8 @@ export default function OnchainClan() {
     const t = await progs!.base.account.warTicket.fetch(P.warTicket(w.key, wallet!));
     const pool = await progs!.base.account.warPool.fetch(P.warPool(w.key));
     await onBase(w.pool?.state === 0 ? 'Take my ticket back' : 'Claim my war payout', () => progs!.base.methods.claimWar()
-      .accountsPartial({ signer: wallet!, pool: P.warPool(w.key), ticket: P.warTicket(w.key, wallet!), ticketRentPayer: t.rentPayer, vault: P.vault(w.key), walletUsdc: usdcAta(wallet!), treasury: cfg.treasury, poolRentPayer: pool.rentPayer }).rpc());
+      .accountsPartial({ signer: wallet!, pool: P.warPool(w.key), ticket: P.warTicket(w.key, wallet!), ticketRentPayer: t.rentPayer, vault: P.vault(w.key), walletUsdc: usdcAta(wallet!), treasury: cfg.treasury, poolRentPayer: pool.rentPayer })
+      .remainingAccounts(pool.state === 0 ? [ro(w.key)] : []).rpc()); // before the war: the war says when the roster closes
   })();
   const settleWar = (w: WarView) => guard(`settlewar-${w.nonce}`, async () => {
     const cfg = await progs!.base.account.config.fetch(P.config);
@@ -255,14 +264,13 @@ export default function OnchainClan() {
   };
 
   const activeWars = wars.filter((w) => w.status <= 1);
-  const warOver = activeWars.some((w) => w.status === 1 && now >= w.endTs);
   const pastWars = wars.filter((w) => w.status === 2).slice(0, 3);
   /** Finished or cancelled wars still holding my ticket (the crank also pays these out on its own). */
   const toClaim = wars.filter((w) => w.myTicket && w.pool && w.pool.state >= 2);
   const rivals = clans.filter((c) => mine && !c.key.equals(mine.key) && c.war.equals(PublicKey.default) && (!rivalQ.trim() || c.name.toLowerCase().includes(rivalQ.trim().toLowerCase()))).slice(0, 8);
 
-  const openProps = props.filter((p) => p.status === 0);
-  const pastProps = props.filter((p) => p.status !== 0).slice(0, 4);
+  const openProps = props.filter((p) => p.status === 0 || p.status === WAR_OPEN);
+  const pastProps = props.filter((p) => p.status !== 0 && p.status !== WAR_OPEN).slice(0, 4);
   const nameOf = (k: PublicKey) => (wallet && k.equals(wallet) ? 'you' : names.get(k.toBase58())?.name ?? short(k.toBase58()));
 
   const status = chain.wallet.status;
@@ -373,23 +381,28 @@ export default function OnchainClan() {
               </ArtCard>
             ) : openProps.map((p) => {
               const left = Math.max(0, Math.ceil(p.deadline - now));
-              const passed = p.yes > p.no && (left === 0 || p.yes * 2 > mine.shares);
-              const failed = (left === 0 && p.yes <= p.no) || now > p.deadline + 3600;
+              // a war trade: weighted by tickets, fired once yes is over half of our side's tickets, by any of them
+              const war = p.status === WAR_OPEN;
+              const weight = war ? myWar?.pool?.enlisted[warSide] ?? 0 : mine.shares;
+              const canFire = war ? !!myWar?.myTicket : captain;
+              const passed = war ? p.yes * 2 > weight && left > 0 : p.yes > p.no && (left === 0 || p.yes * 2 > mine.shares);
+              const failed = (left === 0 && p.yes <= p.no) || now > p.deadline + 3600 || (p.status === WAR_OPEN && left === 0);
               const sym = COIN_SYMBOLS[p.coin] ?? '…';
               return (
                 <TradeCard key={p.key.toBase58()} sym={sym} side={p.side} lev={p.lev} sizePct={p.sizeBps / 100} notional={usd((mine.chest * p.sizeBps) / 10_000)}
                   proposer={names.get(p.proposer.toBase58())} proposerKey={p.proposer.toBase58()} proposerName={nameOf(p.proposer)}
-                  yes={mine.shares ? p.yes / mine.shares : 0} no={mine.shares ? p.no / mine.shares : 0} left={left}>
+                  yes={weight ? p.yes / weight : 0} no={weight ? p.no / weight : 0} left={left}>
                   {!p.myVote && left > 0 ? (
                     <Row style={{ gap: 8 }}>
-                      <Btn title={busy === `vote-${p.id}` ? 'Voting…' : '▲ Back it'} kind="long" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy || myShares === 0} onPress={() => at('trades', () => vote(p, true))} />
-                      <Btn title="✕ Fade" kind="short" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy || myShares === 0} onPress={() => at('trades', () => vote(p, false))} />
+                      <Btn title={busy === `vote-${p.id}` ? 'Voting…' : '▲ Back it'} kind="long" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy || (war ? !myWar?.myTicket : myShares === 0)} onPress={() => at('trades', () => vote(p, true))} />
+                      <Btn title="✕ Fade" kind="short" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy || (war ? !myWar?.myTicket : myShares === 0)} onPress={() => at('trades', () => vote(p, false))} />
                     </Row>
                   ) : null}
-                  {myShares === 0 && !p.myVote && left > 0 ? <Txt v="small" style={{ textAlign: 'center' }}>Add to the chest to vote</Txt> : null}
+                  {war && !myWar?.myTicket && !p.myVote && left > 0 ? <Txt v="small" style={{ textAlign: 'center' }}>War trades are voted by enlisted members</Txt> : null}
+                  {!war && myShares === 0 && !p.myVote && left > 0 ? <Txt v="small" style={{ textAlign: 'center' }}>Add to the chest to vote</Txt> : null}
                   {p.myVote ? <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>✓ You voted</Txt> : null}
-                  {passed && captain && !failed ? <Btn title={busy === `exec-${p.id}` ? 'Placing…' : 'Passed · fire it'} h={46} style={{ borderRadius: 23 }} disabled={!!busy} onPress={() => at('trades', () => execute(p))} /> : null}
-                  {passed && !captain && !failed ? <Txt v="small" color={C.up} style={{ ...FONT.semi }}>Passed · captain fires it</Txt> : null}
+                  {passed && canFire && !failed ? <Btn title={busy === `exec-${p.id}` ? 'Placing…' : 'Passed · fire it'} h={46} style={{ borderRadius: 23 }} disabled={!!busy} onPress={() => at('trades', () => execute(p))} /> : null}
+                  {passed && !canFire && !failed ? <Txt v="small" color={C.up} style={{ ...FONT.semi }}>{war ? 'Passed · an enlisted member fires it' : 'Passed · captain fires it'}</Txt> : null}
                   {failed ? <Btn title={p.yes > p.no ? 'Expired · clear' : 'Faded · clear'} kind="ghost" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => reject(p))} /> : null}
                 </TradeCard>
               );
@@ -403,7 +416,7 @@ export default function OnchainClan() {
                   const live = p.open && px ? (p.notional * pnlBps(p.entry, px, p.side, p.lev)) / 10_000 : p.pnl;
                   return (
                     <PositionCard key={p.key.toBase58()} sym={COIN_SYMBOLS[p.coin] ?? '…'} side={p.side} lev={p.lev} notional={usd(p.notional)} entry={p.entry} now={p.open ? px : p.exit} open={p.open} pnl={usd(Math.round(live))}
-                      action={p.open && (captain || warOver) ? <Btn title={busy === `close-${p.id}` ? 'Closing…' : 'Close now'} kind="white" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => closePos(p))} /> : undefined} />
+                      action={p.open && captain && !warLocked ? <Btn title={busy === `close-${p.id}` ? 'Closing…' : 'Close now'} kind="white" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => closePos(p))} /> : undefined} />
                   );
                 })}
               </>
@@ -467,7 +480,7 @@ export default function OnchainClan() {
                         {captain && !weA && w.pool && (w.pool.enlisted[0] < USDC || w.pool.enlisted[1] < USDC) ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>Needs {fmtUsd(1)} enlisted on each side</Txt> : null}
                       </>
                     ) : left === 0 ? (A && B && (A.positionsOpen > 0 || B.positionsOpen > 0)
-                      ? <Txt v="small" color={C.opp} style={{ textAlign: 'center' }}>Time's up · close open trades to settle</Txt>
+                      ? <Txt v="small" color={C.opp} style={{ textAlign: 'center' }}>Time's up · open trades are marked at the bell price, then it settles</Txt>
                       : <BigGo title={busy === `settlewar-${w.nonce}` ? 'Settling…' : 'Settle the war'} color={C.ink} fg="#000" disabled={!!busy} onPress={() => at('war', () => settleWar(w))} />)
                       : <Txt v="small" style={{ textAlign: 'center' }}>Best return at zero wins</Txt>}
                   </View>
