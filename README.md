@@ -4,8 +4,14 @@
 
 **Open Games → Trending War, Fresh Pool or Pick the Pump.** Back a trending coin against Clashy Bot for one minute, call the next one-minute candle on a Solana meme pool that launched today, or pick which of the three busiest new pools pumps most in the next minute. Every fresh pool carries a **rug check** (green, amber or red) before you pick it. Fresh Pool and Pick the Pump calls are committed on Solana devnet before their minute and ranked on a **daily leaderboard** that Clashy scores itself on CoinGecko candles. All three play on the device’s practice balance, so a newcomer needs no funded wallet. When a round ends, your wallet writes a receipt of the CoinGecko numbers that decided it to Solana devnet, and the result card links it on Solana Explorer. Direct routes are `/games`, `/games/trending-war`, `/games/fresh-pool` and `/games/pick-the-pump`. Consumer Apps track.
 
-![Fresh Pool: a pool launched today, its closed one-minute candles, and the up/down call](docs/screens/longtail-fresh-pool-call.jpg)
-![Fresh Pool result at 375 px with the devnet round receipt and the data credit](docs/screens/longtail-fresh-pool-receipt-mobile.jpg)
+<p>
+<img src="docs/screens/longtail-games.jpg" width="200" alt="Games at 375 px: today's featured clash coins from CoinGecko trending, the three edition games and today's leaderboard">
+<img src="docs/screens/longtail-trending-war.jpg" width="200" alt="Trending War: two CoinGecko-trending coins with their logos and live prices; Clashy Bot backs the other one">
+<img src="docs/screens/longtail-fresh-pool-call.jpg" width="200" alt="Fresh Pool: a Solana pool launched today, its rug check, and its closed one-minute candles from GeckoTerminal">
+<img src="docs/screens/longtail-pick-result.jpg" width="200" alt="Pick the Pump result: settled on the next full minute's candles, with the data credit">
+</p>
+
+*Production web build at 375 px, 10 Dec 2026, keyless CoinGecko. That build has no Privy app id, so the result card names the setup gap instead of a receipt; the devnet receipts below come from the same code path on 7 Dec.*
 
 ### How CoinGecko API is used
 
