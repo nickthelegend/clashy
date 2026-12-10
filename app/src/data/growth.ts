@@ -25,6 +25,13 @@ function anonId(): Promise<string> {
   return anon;
 }
 
+/** This player's referral code for share links: their handle when signed in with one, else a stable guest code made
+ *  from this device's random id ("g-" + 10 characters), so a guest's shares are credited too. */
+export async function myRef(handle?: string | null): Promise<string> {
+  if (isRef(handle)) return handle;
+  return `g-${(await anonId()).slice(0, 10)}`;
+}
+
 /** The first invite that brought this device here (first touch wins), or null. */
 export async function savedRef(): Promise<string | null> {
   const v = await AsyncStorage.getItem(REF_KEY).catch(() => null);

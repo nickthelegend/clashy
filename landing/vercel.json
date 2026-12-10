@@ -13,6 +13,10 @@
       "destination": "/api/c?d=:duel"
     },
     {
+      "source": "/p/:slug",
+      "destination": "/api/p?s=:slug"
+    },
+    {
       "source": "/sponsors",
       "destination": "/index.html"
     },
@@ -44,6 +48,9 @@
     },
     "api/c.ts": {
       "includeFiles": "api/_idl.json"
+    },
+    "api/p-card.ts": {
+      "includeFiles": "api/**/*.{ttf,png,json}"
     }
   },
   "headers": [

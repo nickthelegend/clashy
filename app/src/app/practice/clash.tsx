@@ -25,7 +25,7 @@ import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { BarBtn, BotPic, BotTag, PaperBadge } from '@/ui/practice-kit';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 import { MONEY } from '@/ui/money-copy';
-import { isRef, refFromUrl, track, trackClashDone } from '@/data/growth';
+import { myRef, refFromUrl, track, trackClashDone } from '@/data/growth';
 import { practiceLink, shareUrl } from '@/ui/challenge';
 
 /** Set once a friend's practice link has been counted in this page load (dev mode mounts screens twice). */
@@ -142,15 +142,17 @@ export default function PracticeClash() {
   };
 
   const cash = pr.book?.balance ?? 0;
-  /** Share this round (or, with null, just a practice challenge). The link carries the player's handle when they have one. */
+  /** Share this round (or, with null, just a practice challenge). The link unfurls as a card for this round and carries
+   *  the player's code: their handle when signed in, else a stable guest code, so every share can be credited. */
   const share = async (c: PaperClash | null) => {
-    const ref = me?.name && isRef(me.name) ? me.name : null;
+    const ref = await myRef(me?.name);
     const coinN = c ? coinName(c.coin) : coinName(coin);
     const text = !c ? 'Settle it in 60 seconds: clash me in a free practice round on Clashy ⚔️'
       : c.result === 'won' ? `I ${c.ko === 'bot' ? 'knocked Clashy Bot out' : 'beat Clashy Bot'} on ${coinN} in 60 seconds (${signed(c.pnl ?? 0)} practice money). Think you read it better? ⚔️`
       : c.result === 'lost' ? `Clashy Bot ${c.ko === 'you' ? 'knocked me out' : 'beat me'} on ${coinN} this round. Think you read it better? ⚔️`
       : `I just played a 60-second practice clash on ${coinN}. Think you read it better? ⚔️`;
-    const how = await shareUrl(practiceLink(ref), text);
+    const done = c && (c.result === 'won' || c.result === 'lost' || c.result === 'tie') ? c.result : null;
+    const how = await shareUrl(practiceLink(ref, c && done ? { slug: `bot-${c.coin}-${done}`, pct: ((c.pnl ?? 0) / c.stake) * 100 } : undefined), text);
     setShareNote(how === 'copied' ? 'Link copied · send it to a friend' : how === 'shared' ? 'Sent · your friend gets a free practice clash' : undefined);
   };
   const left = live ? Math.max(0, (live.endsAt - now) / 1000) : null;

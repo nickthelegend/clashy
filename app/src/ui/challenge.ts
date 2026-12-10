@@ -10,9 +10,17 @@ import { isRef, track } from '@/data/growth';
 export const challengeLink = (duel: PublicKey | string, ref?: string | null) =>
   `https://www.clashy.fun/c/${typeof duel === 'string' ? duel : duel.toBase58()}${ref && isRef(ref) ? `?ref=${encodeURIComponent(ref)}` : ''}`;
 
-/** A practice clash link for a friend: play.clashy.fun/practice/clash, with the sharer's handle as `ref` when they have one. */
-export const practiceLink = (ref?: string | null) =>
-  `https://play.clashy.fun/practice/clash${ref && isRef(ref) ? `?ref=${encodeURIComponent(ref)}` : ''}`;
+/** A practice share link: clashy.fun/p/<slug> (landing/api/p.ts). It unfurls as a practice card for what was played
+ *  and opens the same practice mode in the app. `ref`: the sharer's code (src/data/growth.ts myRef: handle or guest code).
+ *  Slugs: "challenge", "bot-SOL-won", "own-ETH-lost", "game-<id>-won" (with `name`); `pct` is the sharer's return. */
+export function practiceLink(ref?: string | null, card?: { slug: string; pct?: number; name?: string }) {
+  const q = new URLSearchParams();
+  if (card?.pct !== undefined && Number.isFinite(card.pct)) q.set('x', card.pct.toFixed(Math.abs(card.pct) < 10 ? 2 : 1));
+  if (card?.name) q.set('n', card.name);
+  if (ref && isRef(ref)) q.set('ref', ref);
+  const s = q.toString();
+  return `https://www.clashy.fun/p/${encodeURIComponent(card?.slug ?? 'challenge')}${s ? `?${s}` : ''}`;
+}
 
 /** Share the link: the system sheet where there is one, else copy it (web), else a post on X. Says what happened. */
 export async function shareChallenge(duel: PublicKey | string, text: string, ref?: string | null): Promise<ShareOutcome> {
@@ -22,7 +30,9 @@ export async function shareChallenge(duel: PublicKey | string, text: string, ref
 export type ShareOutcome = 'shared' | 'copied' | 'opened' | 'closed';
 /** Share any Clashy link the same way, and count it as an invite share on the growth scorecard. */
 export async function shareUrl(url: string, text: string): Promise<ShareOutcome> {
-  void track('invite_share');
+  let ref: string | null = null;
+  try { ref = new URL(url).searchParams.get('ref'); } catch { /* not a URL we made */ }
+  void track('invite_share', { ref });
   const nav = Platform.OS === 'web' && typeof navigator !== 'undefined'
     ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void>; clipboard?: Clipboard }) : null;
   try {
