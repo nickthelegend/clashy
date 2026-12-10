@@ -5,9 +5,11 @@ import { ArenaSection, Break, Join, Footer } from './sections/Bottom'
 import { DownloadPage } from './sections/Download'
 import { Waitlist } from './sections/Waitlist'
 import { CreatorsPage, PressPage, SponsorsPage } from './sections/Partners'
+import { PAGES } from './pages'
 
 export default function App() {
   const path = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') : ''
+  if (typeof document !== 'undefined' && PAGES[path]) document.title = PAGES[path].title
   if (path === '/download') return <DownloadPage />
   if (path === '/sponsors') return <SponsorsPage />
   if (path === '/creators') return <CreatorsPage />

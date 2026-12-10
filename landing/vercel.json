@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/download",
-      "destination": "/index.html"
+      "destination": "/download/index.html"
     },
     {
       "source": "/ko/:duel",
@@ -18,15 +18,15 @@
     },
     {
       "source": "/sponsors",
-      "destination": "/index.html"
+      "destination": "/sponsors/index.html"
     },
     {
       "source": "/creators",
-      "destination": "/index.html"
+      "destination": "/creators/index.html"
     },
     {
       "source": "/press",
-      "destination": "/index.html"
+      "destination": "/press/index.html"
     }
   ],
   "redirects": [
