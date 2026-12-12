@@ -19,6 +19,8 @@ test('the screen asks for a server, then a wallet, then a Phoenix trader, then m
   assert.equal(connect.title, CONNECT);
   const reg = liteStep({ server, cluster: 'mainnet', wallet: { kind: 'privy' }, trader: { registered: false } });
   assert.equal(reg.key, 'register');
+  // chain/evidence/phoenix-register-check-dec12.json: the no-referral API onboards a non-whitelisted wallet, deposit-ready
+  assert.match(reg.body, /onboarder co-signs.*No invite code needed/);
   // mainnet's Rent sysvar on Dec 12, 2026: 2,575 lamports per byte for a 1,520-byte trader account (+128 bytes of header)
   assert.equal(reg.title, 'Register your Phoenix trader (≈0.0042 SOL rent, paid by you)');
   assert.equal(reg.title, REGISTER);

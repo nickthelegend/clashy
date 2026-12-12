@@ -1,0 +1,41 @@
+{
+ "checkedAt": "2026-12-12T06:26:48.958Z",
+ "wallet": "DFZcDnmEYNUK1khquZzx5dQYiEyjJ3N5STqaDVLZ88ZU",
+ "traderPda": "GuoxeM3zkwTQkHkxtwcvHZcwmkrTErB1dSQ7gWYwy8pF",
+ "exchange": {
+  "gated": true,
+  "active": true
+ },
+ "inviteCheck": {
+  "whitelisted": false,
+  "whitelisted_at": null,
+  "invite_code_used": null
+ },
+ "instructions": 2,
+ "programs": [
+  "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih"
+ ],
+ "signers": [
+  "DFZcDnmEYNUK1khquZzx5dQYiEyjJ3N5STqaDVLZ88ZU",
+  "EzkM8YbCkBLaCqX2cdxtMyxfTLpKui3mWQWnhe5w2P4Z"
+ ],
+ "simulation": {
+  "err": null,
+  "unitsConsumed": 26142,
+  "logsTail": [
+   "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success",
+   "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih invoke [2]",
+   "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 466 of 374455 compute units",
+   "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success",
+   "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih consumed 11500 of 385358 compute units",
+   "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih success"
+  ]
+ },
+ "payerDebitSol": 0.0042536,
+ "traderAccount": {
+  "bytes": 1520,
+  "lamports": 4243600
+ },
+ "traderFlags": 62,
+ "canDeposit": true
+}

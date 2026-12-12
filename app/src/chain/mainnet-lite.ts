@@ -35,7 +35,7 @@ export function liteStep(o: { server: string; cluster: LiteCluster | null; walle
   // unknown cluster (server not answering) still refuses the device key, but says why honestly
   if (o.wallet.kind === 'device' && o.cluster !== 'fork') return { key: 'device', title: 'Use your own wallet', body: o.cluster ? DEVICE_REFUSED : `${OFFLINE} ${DEVICE_REFUSED}` };
   if (!o.cluster) return { key: 'offline', title: 'Waiting for the server', body: OFFLINE };
-  if (!o.trader?.registered) return { key: 'register', title: registerTitle(o.trader?.rentSol), body: "Phoenix's onboarding opens a trader account in your wallet's name, once." };
+  if (!o.trader?.registered) return { key: 'register', title: registerTitle(o.trader?.rentSol), body: "Once per wallet: Phoenix's onboarder co-signs and opens a trader account in your wallet's name, ready for margin. No invite code needed." };
   if (!(Number(o.trader.collateralUsd) > 0)) return { key: 'deposit', title: 'Add USDC margin', body: 'Move USDC from your wallet into your own Phoenix margin. You can withdraw it on Phoenix any time.' };
   return { key: 'ready', title: 'Ready', body: `${Number(o.trader.collateralUsd).toFixed(2)} USDC of Phoenix margin in your account.` };
 }
