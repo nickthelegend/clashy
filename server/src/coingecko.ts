@@ -309,12 +309,97 @@ export async function poolCheck(address: string): Promise<Check> {
   return gradePool({ pool: address, mint: p.mint, createdAt: p.createdAt, stats, info, onchain, source: config.onchainSource });
 }
 
+// ── Category Wars: CoinGecko's own categories as narratives ─────────────────────────────────────────────────────────
+// Each narrative is a basket of its biggest coins by market cap (CoinGecko's /coins/markets for that category), weighted
+// by market cap when the round starts. Stablecoins and wrapped or staked copies are left out so a basket moves like its
+// narrative. One /simple/price read quotes every basket coin with CoinGecko's own last_updated_at.
+export const NARRATIVES = [
+  { id: 'ai-agents', label: 'AI agents' }, { id: 'solana-meme-coins', label: 'Solana memes' }, { id: 'depin', label: 'DePIN' },
+  { id: 'gaming', label: 'Gaming' }, { id: 'decentralized-finance-defi', label: 'DeFi' }, { id: 'layer-1', label: 'Layer 1s' },
+  { id: 'pump-fun', label: 'pump.fun' },
+] as const;
+export const BASKET = 8;
+type MarketRow = { id: string; symbol: string; name: string; image?: string; market_cap?: number | null; current_price?: number | null };
+type CategoryRow = { id: string; name: string; market_cap?: number | null; market_cap_change_24h?: number | null; updated_at?: string };
+const notNarrative = (c: MarketRow) => /wrapped|staked|bridged|tether|usd-coin|stablecoin/.test(c.id) || /usd|eur/i.test(c.symbol)
+  || /^(wrapped|staked|bridged)\b/i.test(c.name) || (positive(c.current_price) && Math.abs(c.current_price - 1) < 0.02);
+/** The basket for one category: its biggest coins by market cap, cleaned. Pure, so it is tested without the network. */
+export function basketOf(rows: MarketRow[]) {
+  const coins = rows.filter((c) => c?.id && c.symbol && c.name && positive(c.market_cap) && !notNarrative(c) && !offensiveName(c.name) && !offensiveName(c.symbol)).slice(0, BASKET);
+  const total = coins.reduce((a, c) => a + c.market_cap!, 0);
+  return coins.map((c) => ({ id: c.id, symbol: c.symbol.toUpperCase(), name: c.name, thumb: c.image, weight: c.market_cap! / total }));
+}
+export async function narratives() {
+  const [cats, ...markets] = await Promise.all([
+    get<CategoryRow[]>('rest', '/coins/categories', () => 600_000),
+    ...NARRATIVES.map((n) => get<MarketRow[]>('rest', '/coins/markets?' + new URLSearchParams({ vs_currency: 'usd', category: n.id, order: 'market_cap_desc', per_page: '15', page: '1' }), () => 1_800_000)),
+  ]);
+  if (!Array.isArray(cats) || markets.some((m) => !Array.isArray(m))) throw new HttpError(502, 'CoinGecko returned unreadable categories.');
+  const baskets = NARRATIVES.map((n, i) => ({ ...n, coins: basketOf(markets[i]!) }));
+  const ids = [...new Set(baskets.flatMap((b) => b.coins.map((c) => c.id)))].sort();
+  const query = new URLSearchParams({ ids: ids.join(','), vs_currencies: 'usd', include_last_updated_at: 'true' });
+  const quotes = ids.length ? await get<Record<string, Price>>('rest', '/simple/price?' + query, (t) => t.prices) : {};
+  return { source: 'CoinGecko' as const, narratives: baskets.filter((b) => b.coins.length >= 3).map((b) => {
+    const cat = cats.find((c) => c.id === b.id);
+    return { id: b.id, label: b.label, name: cat?.name ?? b.label, marketCap: num(cat?.market_cap), change24h: num(cat?.market_cap_change_24h),
+      coins: b.coins.map((c) => ({ ...c, quote: quote(quotes[c.id]) })) };
+  }) };
+}
+
+// ── Whale Call: big trades on Solana's trending pools ───────────────────────────────────────────────────────────────
+// CoinGecko's trending Solana pools (last 5 minutes), then each one's trades of at least WHALE_USD. A whale's pool is
+// registered like a fresh pool, so its closed one-minute candles can settle the round.
+export const WHALE_USD = 1_000;
+const WHALE_WINDOW = 10 * 60_000;
+type TradeRow = { attributes: { tx_hash: string; tx_from_address: string; kind: string; volume_in_usd: string; block_timestamp: string; is_anomalous?: boolean } };
+export type Whale = { pool: string; name: string; dex: string; liquidity: number | null; kind: 'buy' | 'sell'; usd: number; tx: string; wallet: string; at: number };
+/** Big, recent, ordinary trades only. Pure: the rows are what CoinGecko returned. */
+export function whalesOf(p: { address: string; name: string; dex: string; liquidity: number | null }, rows: TradeRow[], now = Date.now()): Whale[] {
+  return rows.flatMap((r) => {
+    const a = r?.attributes;
+    const usd = Number(a?.volume_in_usd), at = Date.parse(a?.block_timestamp ?? '');
+    if (!a || a.is_anomalous || (a.kind !== 'buy' && a.kind !== 'sell') || !(usd >= WHALE_USD) || !Number.isFinite(at) || at > now || now - at > WHALE_WINDOW
+        || !/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(a.tx_hash) || !poolAddress.test(a.tx_from_address)) return [];
+    return [{ pool: p.address, name: p.name, dex: p.dex, liquidity: p.liquidity, kind: a.kind, usd, tx: a.tx_hash, wallet: a.tx_from_address, at }];
+  });
+}
+export async function whaleTrades() {
+  const trending = await get<{ data: PoolRow[] }>('onchain', network + '/trending_pools?duration=5m', (t) => t.pools);
+  const source = planOf().onchainSource;
+  if (!Array.isArray(trending.data)) throw new HttpError(502, `${source} returned unreadable trending pools.`);
+  const now = Date.now();
+  const pools = trending.data.map(pool).filter((p) => poolAddress.test(p.address) && !offensiveName(p.name) && (p.liquidity ?? 0) >= 10_000).slice(0, 6);
+  const lists = await Promise.allSettled(pools.map((p) =>
+    get<{ data: TradeRow[] }>('onchain', network + '/pools/' + p.address + '/trades?trade_volume_in_usd_greater_than=' + WHALE_USD, (t) => t.candles)));
+  const whales = pools.flatMap((p, i) => {
+    const r = lists[i]!;
+    if (r.status !== 'fulfilled' || !Array.isArray(r.value.data)) return [];
+    knownPools.set(p.address, now + 600_000);
+    return whalesOf(p, r.value.data, now);
+  }).sort((a, b) => b.at - a.at).slice(0, 12);
+  return { whales, pools: pools.length, minUsd: WHALE_USD, source };
+}
+
+// ── Survive Ten: a fresh token's holder count, from CoinGecko's holders chart ───────────────────────────────────────
+export async function poolHolders(address: string) {
+  if (!poolAddress.test(address)) throw new HttpError(400, 'Invalid Solana pool address.');
+  const p = (await solanaPools()).fresh.find((x) => x.address === address);
+  if (!p) throw new HttpError(404, 'Holder counts cover the fresh pools only.');
+  const raw = await get<{ data?: { attributes?: { token_holders_list?: [string, number][] } } }>('onchain', network + '/tokens/' + p.mint + '/holders_chart', () => 300_000)
+    .catch((e: unknown) => { if (e instanceof HttpError && e.status === 404) return null; throw e; });
+  const points = (raw?.data?.attributes?.token_holders_list ?? []).flatMap(([t, n]) => (Number.isFinite(Date.parse(t)) && Number.isFinite(n) && n >= 0 ? [{ t: Date.parse(t), n }] : []));
+  return { mint: p.mint, points: points.sort((a, b) => a.t - b.t).slice(-48), source: planOf().onchainSource };
+}
+
 export function geckoRoute(parts: string[]) {
   const [resource, address] = parts;
   if (parts.length === 1 && resource === 'quotes') return marketQuotes();
   if (parts.length === 1 && resource === 'featured') return featuredCoins();
   if (parts.length === 1 && resource === 'pools') return solanaPools();
   if (parts.length === 1 && resource === 'status') return status();
+  if (parts.length === 1 && resource === 'narratives') return narratives();
+  if (parts.length === 1 && resource === 'whales') return whaleTrades();
+  if (parts.length === 2 && resource === 'holders') return poolHolders(address);
   if (parts.length === 2 && resource === 'candles') return poolCandles(address);
   if (parts.length === 2 && resource === 'check') return poolCheck(address);
   throw new HttpError(404, 'Unknown CoinGecko game resource.');

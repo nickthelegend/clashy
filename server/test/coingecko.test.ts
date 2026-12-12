@@ -122,3 +122,47 @@ test(`the rug check grades a live fresh pool from Solana and CoinGecko readings 
   for (const key of ['mint', 'freeze', 'liquidity', 'age', 'holders']) assert.ok(check.signals.some((x) => x.key === key), 'missing ' + key);
   await assert.rejects(poolCheck('So11111111111111111111111111111111111111112'), /current Solana meme pool|fresh pools only/);
 });
+
+// ── Dec 12: Category War baskets, Whale Call trades, holder counts ─────────────────────────────────────────────────
+test('a narrative basket keeps the biggest real coins and leaves out stablecoins and wrapped copies', async () => {
+  const { basketOf, BASKET } = await import('../src/coingecko.ts');
+  const row = (id: string, symbol: string, name: string, market_cap: number, current_price = 5) => ({ id, symbol, name, market_cap, current_price });
+  const coins = basketOf([row('tether', 'usdt', 'Tether', 9e10, 1), row('fetch-ai', 'fet', 'Fetch.ai', 3e9), row('wrapped-bitcoin', 'wbtc', 'Wrapped Bitcoin', 8e9),
+    row('stasis-eurs', 'eurs', 'STASIS EURO', 1e8, 1.17), row('virtual-protocol', 'virtual', 'Virtuals', 1e9), row('zero', 'zero', 'Zero', 0)]);
+  assert.deepEqual(coins.map((c) => c.id), ['fetch-ai', 'virtual-protocol']);
+  assert.equal(coins[0]!.symbol, 'FET');
+  assert.ok(Math.abs(coins.reduce((a, c) => a + c.weight, 0) - 1) < 1e-12 && Math.abs(coins[0]!.weight - 0.75) < 1e-12);
+  assert.equal(basketOf(Array.from({ length: 20 }, (_, i) => row('c' + i, 'c' + i, 'Coin ' + i, 1e9 - i))).length, BASKET);
+});
+
+test('whale trades are big, recent, ordinary buys or sells with a real transaction', async () => {
+  const { whalesOf, WHALE_USD } = await import('../src/coingecko.ts');
+  const now = Date.parse('2026-12-12T05:10:00Z');
+  const pool = { address: 'HBrSbaiVC3aMwbMLgz3HgjfmA2oftSoPShweqY1Bfq6M', name: 'MERKLE / SOL', dex: 'raydium', liquidity: 24_645 };
+  const tx = '4x4QborVdi3imPxww6Qt7QoyDA9Dnpyb1LNLk7FDfmCR8EEsJBWbYDqFA5wPrVe4CYtqiPiHtFvoHNdp4gL2k6Bo';
+  const t = (over: Record<string, unknown>) => ({ attributes: { tx_hash: tx, tx_from_address: 'FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT', kind: 'buy', volume_in_usd: '1250.5', block_timestamp: '2026-12-12T05:06:05Z', ...over } });
+  const out = whalesOf(pool, [t({}), t({ volume_in_usd: String(WHALE_USD - 1) }), t({ block_timestamp: '2026-12-12T04:50:00Z' }), t({ is_anomalous: true }),
+    t({ kind: 'add' }), t({ tx_hash: 'short' }), t({ block_timestamp: '2026-12-12T05:11:00Z' }), t({ kind: 'sell', volume_in_usd: '5000' })], now);
+  assert.deepEqual(out.map((w) => [w.kind, w.usd]), [['buy', 1250.5], ['sell', 5000]]);
+  assert.equal(out[0]!.at, Date.parse('2026-12-12T05:06:05Z'));
+  assert.equal(out[0]!.pool, pool.address);
+});
+
+test(`Category War narratives come from CoinGecko categories with live basket quotes (${plan})`, live, async () => {
+  const { narratives } = await import('../src/coingecko.ts');
+  const { narratives: list } = await narratives();
+  assert.ok(list.length >= 4, 'at least four narratives have a basket');
+  for (const n of list) {
+    assert.ok(n.coins.length >= 3 && n.name);
+    assert.ok(Math.abs(n.coins.reduce((a, c) => a + c.weight, 0) - 1) < 1e-9);
+    assert.ok(n.coins.filter((c) => c.quote && Date.now() - c.quote.t < 300_000).length >= 3, `${n.id} has at least three recent quotes`);
+  }
+});
+
+test(`Whale Call reads trending Solana pools and registers their candles (${plan})`, live, async () => {
+  const { whaleTrades, poolCandles } = await import('../src/coingecko.ts');
+  const r = await whaleTrades();
+  assert.ok(r.pools > 0, 'CoinGecko lists trending Solana pools');
+  for (const w of r.whales) assert.ok(w.usd >= r.minUsd && Date.now() - w.at <= 600_000 && (w.kind === 'buy' || w.kind === 'sell'));
+  if (r.whales[0]) assert.ok(Array.isArray(await poolCandles(r.whales[0].pool)), 'a whale pool is readable for settling');
+});
