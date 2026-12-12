@@ -67,7 +67,10 @@ const games = [
     const card = page.getByRole('button', { name: /^Back / }).first();
     await card.waitFor({ timeout: 60_000 });
     await card.click();
-    await tap(page, /^Back .+/);
+    // the start button is the last "Back …" on the screen; the cards above it carry the same words
+    const start = page.getByText(/^Back .+/).last();
+    await start.waitFor({ timeout: 60_000 });
+    await start.click();
   }, 9 * 60_000),
   // Whale Call (Dec 12): follow the latest whale over the next minute
   () => play('/games/whale-call', async (page) => { await tap(page, /^Follow$/); }),
