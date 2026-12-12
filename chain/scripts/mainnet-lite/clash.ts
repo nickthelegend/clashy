@@ -158,23 +158,45 @@ export function voteMessage(call: SquadCallInput, vote: 'yes' | 'no') {
     `members: ${[...call.members].sort().join(',')}`, `expires: ${new Date(call.expires * 1000).toISOString()}`, `vote: ${vote}`].join('\n');
 }
 
-/** Checks every vote's ed25519 signature against its member's address; passes with more than half of all members voting yes. */
-export function tallyVotes(call: SquadCallInput, votes: { wallet: string; vote: 'yes' | 'no'; signature: string }[], now: number) {
-  if (!call.members.length || call.members.length > 25 || !call.members.every(isWallet) || new Set(call.members).size !== call.members.length) throw new LiteError('input', 'Members must be 1 to 25 distinct Solana addresses');
-  if (!call.squad || call.squad.length > 32) throw new LiteError('input', 'Name the squad (up to 32 characters)');
-  if (now > call.expires) throw new LiteError('vote', 'The vote expired');
+export type SquadVote = { wallet: string; vote: 'yes' | 'no'; signature: string };
+/** The squad label: a name or the squad's on-chain address (base58, up to 44 characters). */
+export const SQUAD_LABEL_MAX = 44;
+
+/** Checks the call's members and label, and that it has not expired. */
+export function checkCall(call: SquadCallInput, now: number) {
+  if (!Array.isArray(call.members) || !call.members.length || call.members.length > 25 || !call.members.every(isWallet) || new Set(call.members).size !== call.members.length) throw new LiteError('input', 'Members must be 1 to 25 distinct Solana addresses');
+  if (!call.squad || call.squad.length > SQUAD_LABEL_MAX) throw new LiteError('input', `Name the squad (up to ${SQUAD_LABEL_MAX} characters)`);
+  if (!Number.isFinite(call.expires) || now > call.expires) throw new LiteError('vote', 'The vote expired');
+}
+
+/** One member's vote: a member of the call, yes or no, and an ed25519 signature of voteMessage by that member's key. */
+export function verifyVote(call: SquadCallInput, v: SquadVote) {
+  if (!v || !call.members.includes(v.wallet)) throw new LiteError('vote', `${v?.wallet} is not a member of this call`);
+  if (v.vote !== 'yes' && v.vote !== 'no') throw new LiteError('vote', 'A vote is yes or no');
+  let ok = false;
+  try { ok = nacl.sign.detached.verify(Buffer.from(voteMessage(call, v.vote)), bs58.decode(v.signature), new PublicKey(v.wallet).toBytes()); } catch { ok = false; }
+  if (!ok) throw new LiteError('vote', `The vote from ${v.wallet} is not signed by that wallet`);
+}
+
+/** Counts verified votes so far: passed once more than half of all members said yes; failed once that can't happen. */
+export function countVotes(call: SquadCallInput, votes: SquadVote[]) {
   const seen = new Set<string>();
   let yes = 0;
   for (const v of votes) {
-    if (!call.members.includes(v.wallet)) throw new LiteError('vote', `${v.wallet} is not a member of this call`);
+    verifyVote(call, v);
     if (seen.has(v.wallet)) throw new LiteError('vote', `${v.wallet} voted twice`);
-    if (v.vote !== 'yes' && v.vote !== 'no') throw new LiteError('vote', 'A vote is yes or no');
-    let ok = false;
-    try { ok = nacl.sign.detached.verify(Buffer.from(voteMessage(call, v.vote)), bs58.decode(v.signature), new PublicKey(v.wallet).toBytes()); } catch { ok = false; }
-    if (!ok) throw new LiteError('vote', `The vote from ${v.wallet} is not signed by that wallet`);
     seen.add(v.wallet);
     if (v.vote === 'yes') yes++;
   }
-  if (yes * 2 <= call.members.length) throw new LiteError('vote', `The vote did not pass (${yes} of ${call.members.length} members voted yes)`);
-  return { yes, no: seen.size - yes, members: call.members.length };
+  const n = call.members.length, no = seen.size - yes;
+  return { yes, no, members: n, passed: yes * 2 > n, failed: (n - no) * 2 <= n };
+}
+
+/** All votes at once: checks every vote's ed25519 signature against its member's address; passes with more than half
+ *  of all members voting yes. */
+export function tallyVotes(call: SquadCallInput, votes: SquadVote[], now: number) {
+  checkCall(call, now);
+  const t = countVotes(call, votes);
+  if (!t.passed) throw new LiteError('vote', `The vote did not pass (${t.yes} of ${t.members} members voted yes)`);
+  return { yes: t.yes, no: t.no, members: t.members };
 }
