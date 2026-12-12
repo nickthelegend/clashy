@@ -14,6 +14,7 @@ import { BN, Program } from '@coral-xyz/anchor';
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
 import idl from './idl.json';
 import { geoTokenForRelay } from './geo';
+import { deviceKeyAllowed } from './mainnet-lite';
 import type { Clashy } from './idl-types';
 
 export const NET = {
@@ -80,7 +81,7 @@ const WALLET_KEY = 'clashy:chain:wallet';
 /** A device-held test wallet for the local stack (automated tests, phones without Privy). Mainnet uses Privy. */
 export async function loadWallet(): Promise<Keypair> {
   // a device test key sits in plain app storage: fine for the local stack and devnet test money, never for real USDC
-  if ((process.env.EXPO_PUBLIC_CLASHY_NET ?? '').toLowerCase().startsWith('mainnet')) {
+  if (!deviceKeyAllowed(process.env.EXPO_PUBLIC_CLASHY_NET)) {
     throw new Error('Setup required: the device test wallet is off on mainnet. Sign in with Privy.');
   }
   const raw = await AsyncStorage.getItem(WALLET_KEY);
