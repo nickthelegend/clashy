@@ -1,5 +1,14 @@
 # Testing
 
+## December 12: Category War, Survive Ten and Whale Call
+
+| Suite | Command | Result |
+|---|---|---|
+| App rules and receipt encoding | `cd app && node --test tests/*.test.ts` | **22/22** (was 19; Category War baskets and the bell grace, Survive Ten breaks/holds/refund and the measured payouts, Whale Call sides and the three new receipts at 400 bytes or less) |
+| App types | `cd app && npx tsc --noEmit` | **0 errors** |
+| Server, Analyst (Pro) plan | `cd server && COINGECKO_PLAN=pro npm test` (key from the gitignored env, never logged) | **30/30**: adds basket and whale-trade filters, live narratives with at least three fresh quotes per basket, and live whale trades on trending pools |
+| Newcomer play-through, new games | local web export + proxy on the Analyst plan, `PW_CHANNEL=chrome ONLY=<game> node scripts/longtail-play.mjs` | Category War **YOU LOST** (settled 6 min after the start), Whale Call **YOU WON**, Survive Ten **YOU WON**; 0 page errors. The first Survive Ten run found the busiest new pool had just rugged (liquidity $66K → $1.35K), so the buttons stayed disabled; Survive Ten now skips a pool with no candle in the last few minutes and names it on screen (`1e1b00c`) |
+
 ## December 7: Long Tail edition (CoinGecko modes and devnet round receipts)
 
 | Suite | Command | Result |
