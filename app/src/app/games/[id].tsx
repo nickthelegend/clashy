@@ -39,7 +39,7 @@ import { C, FONT, S } from '@/ui/tokens';
 const perpMode = REAL_MONEY || (!IS_MAINNET && process.env.EXPO_PUBLIC_CLASHY_PERP_MODE === '1');
 const eligibleById: Record<string, string[]> = eligibility;
 /** The Long Tail edition's games: CoinGecko data decides them, and they never open a perp. */
-const GECKO_GAMES = new Set(['trending-war', 'fresh-pool', 'pick-the-pump']);
+const GECKO_GAMES = new Set(['trending-war', 'fresh-pool', 'pick-the-pump', 'category-war', 'survive-ten', 'whale-call']);
 const GECKO_LABEL = 'Practice money. CoinGecko data decides this round.';
 /** Markets the desk cannot quote but Phoenix lists on cross margin: the call opens a player-signed directional leg. */
 const directById: Record<string, string[]> = directMarkets;
@@ -90,7 +90,7 @@ export default function GameScreen() {
   const [receipt, setReceipt] = useState<{ state: ReceiptState; source: 'CoinGecko' | 'GeckoTerminal by CoinGecko'; memo: RoundReceipt } | null>(null);
   const writeReceipt = useCallback((memo: RoundReceipt) => {
     // the round receipt on Solana devnet: signed by the player's wallet, fee paid by the sponsor relay
-    const source = memo.mode !== 'trending-war' && memo.source === 'geckoterminal' ? 'GeckoTerminal by CoinGecko' as const : 'CoinGecko' as const;
+    const source = 'source' in memo && memo.source === 'geckoterminal' ? 'GeckoTerminal by CoinGecko' as const : 'CoinGecko' as const;
     const why = receiptBlocker(signer, wallet);
     if (why || !signer) { setReceipt({ state: { kind: 'blocked', why: why ?? 'No wallet.' }, source, memo }); return; }
     setReceipt({ state: { kind: 'sending' }, source, memo });

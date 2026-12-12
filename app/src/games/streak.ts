@@ -2,7 +2,7 @@
 // War, Fresh Pool or Pick the Pump round, and today's record. Read from this device's own practice history only.
 import type { GameRun } from '../chain/practice';
 
-export const GECKO_GAMES: ReadonlySet<string> = new Set(['trending-war', 'fresh-pool', 'pick-the-pump']);
+export const GECKO_GAMES: ReadonlySet<string> = new Set(['trending-war', 'fresh-pool', 'pick-the-pump', 'category-war', 'survive-ten', 'whale-call']);
 const DAY = 86_400_000;
 const dayOf = (t: number) => Math.floor(t / DAY);
 

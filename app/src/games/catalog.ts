@@ -83,6 +83,9 @@ function rules(e: EngineId, secs: number, p: P, vs: GameDef['vs']): [string, str
     case 'leader': return [`${num(p, 'n', 5)} markets, ranked by the last 5 minutes.`, `CHASE: the leader keeps beating the laggard. FADE: the laggard catches up. ${bot} takes the other side.`, `Right after ${len(secs)}: 2× your stake.`];
     /* Nov 21 */
     case 'pickpump': return ['Three Solana meme pools that launched today, the busiest by trades in the last hour.', 'Pick the one that gains most from open to close in the next whole UTC minute.', 'CoinGecko\'s closed candles decide it. The biggest gain pays three times your practice stake; a tie at the top returns it. A pool with no trades that minute counts as 0%; if none trade, your stake is back.'];
+    case 'narrative': return ['Four of CoinGecko\'s categories line up as narratives (AI agents, Solana memes, DePIN…). Each is a basket of its biggest coins, weighted by market cap.', `Back one. ${bot} backs another.`, `After ${len(secs)}, the basket that moved more wins 2×, scored from each coin's CoinGecko quote at the start to its first quote after the bell. Equal: stake back.`];
+    case 'floor': return ['A busy pump.fun pool launched today, with its rug check and holder count.', 'Pick a floor (5, 10 or 20% under the first open of the next ten minutes) and call HOLDS or BREAKS.', 'A closed minute at or under the floor breaks it. The payouts come from how often busy pools launched that day broke each floor, measured on CoinGecko\'s candles. No trades at all: stake back.'];
+    case 'whale': return ['A trade of $1,000 or more just hit one of CoinGecko\'s trending Solana pools.', 'FOLLOW the whale or FADE it, before the next whole UTC minute starts.', 'That minute\'s closed candle decides it. Right: 2× your practice stake. A flat or missing candle returns it.'];
     case 'freshpool': return ['Choose a recently created Solana meme pool.', 'Call up or down before the next UTC minute starts.', 'The closed candle decides the round. A correct call pays twice your practice stake. A flat or missing candle returns it.'];
     case 'drawline': return [`Draw where the price goes over the next ${secs} seconds: drag across the blank part of the chart.`, 'Clashy Bot draws its own line. Then the live price draws over both.', 'Every price that lands on your line or crosses it is a touch. More touches than the bot pays 2×; the same is a push.'];
     case 'tapgrid': return [`A grid runs ahead of the live price: ${num(p, 'cols', 5)} columns of ${num(p, 'colSecs', 5)} seconds, rows of price.`, `Tap up to ${num(p, 'chips', 5)} cells, at least 1.5 s before their moment. Each chip is 1/${num(p, 'chips', 5)} of your stake, and a cell's payout locks when you tap it.`, 'A cell pays if the price line passes through it in its moment. Unused chips come back.'];
@@ -115,7 +118,7 @@ function rules(e: EngineId, secs: number, p: P, vs: GameDef['vs']): [string, str
 }
 
 type Spec = [id: string, name: string, hook: string, engine: EngineId, cat: Category, pool: GameDef['pool'], secs: number, tint: string, p?: P, extra?: Partial<GameDef>];
-const vsOf = (e: EngineId): GameDef['vs'] => (['touch', 'cashout', 'survive', 'streak', 'podium', 'compare', 'capguess', 'addonce', 'bingo', 'tapgrid', 'picks', 'tower', 'mines', 'roulette', 'rewind', 'whochart', 'path', 'freshpool', 'pickpump'].includes(e) ? 'solo' : e === 'royale' ? 'bots' : 'bot');
+const vsOf = (e: EngineId): GameDef['vs'] => (['touch', 'cashout', 'survive', 'streak', 'podium', 'compare', 'capguess', 'addonce', 'bingo', 'tapgrid', 'picks', 'tower', 'mines', 'roulette', 'rewind', 'whochart', 'path', 'freshpool', 'pickpump', 'floor', 'whale'].includes(e) ? 'solo' : e === 'royale' ? 'bots' : 'bot');
 const make = ([id, name, hook, engine, cat, pool, secs, tint, p = {}, extra = {}]: Spec): GameDef => {
   const vs = (engine === 'cashout' && p.vsBot) || (engine === 'rewind' && p.mode === 'target') ? 'bot' : vsOf(engine);
   return { id, name, hook, engine, cat, pool, secs, tint, vs, p, how: rules(engine, secs, p, vs), ...extra };
@@ -301,5 +304,8 @@ export const GAMES: GameDef[] = [...SPECS, ...([
   ['trending-war', 'Trending War', 'Back a trending coin to outrun Clashy Bot’s pick.', 'race', 'crypto', 'trending', 60, T.lav, { n: 2 }, { badge: 'New' }],
   ['fresh-pool', 'Fresh Pool', 'Call the next candle on a new Solana meme pool.', 'freshpool', 'memes', 'memes', 60, T.mint, {}, { badge: 'New', vs: 'solo' }],
   ['pick-the-pump', 'Pick the Pump', 'Three pools launched today. Which pumps most next minute?', 'pickpump', 'memes', 'memes', 60, T.gold, {}, { badge: 'New', vs: 'solo' }],
+  ['category-war', 'Category War', 'Back a narrative. Its basket has to outrun Clashy Bot’s.', 'narrative', 'crypto', 'majors', 300, T.violet, {}, { badge: 'New' }],
+  ['survive-ten', 'Survive Ten', 'A pool launched today. Does it hold its floor for ten minutes?', 'floor', 'memes', 'memes', 600, T.coral, {}, { badge: 'New', vs: 'solo' }],
+  ['whale-call', 'Whale Call', 'A whale just hit a trending pool. Follow or fade?', 'whale', 'memes', 'memes', 60, T.aqua, {}, { badge: 'New', vs: 'solo' }],
 ] satisfies Spec[])].map(make);
 export const gameById = (id: string) => GAMES.find((x) => x.id === id);

@@ -97,7 +97,14 @@ export default function Games() {
               <Btn title="Trending War" style={{ flex: 1 }} onPress={() => router.push('/games/trending-war')} />
               <Btn title="Fresh Pool" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/fresh-pool')} />
             </Row>
-            <Btn title="Pick the Pump" kind="ghost" onPress={() => router.push('/games/pick-the-pump')} />
+            <Row style={{ gap: 8 }}>
+              <Btn title="Pick the Pump" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/pick-the-pump')} />
+              <Btn title="Whale Call" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/whale-call')} />
+            </Row>
+            <Row style={{ gap: 8 }}>
+              <Btn title="Category War" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/category-war')} />
+              <Btn title="Survive Ten" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/survive-ten')} />
+            </Row>
             <Txt v="small" color={streak.streak ? C.ink : C.muted}>{streak.streak
               ? `🔥 ${streak.streak}-day streak · today ${streak.today.rounds} ${streak.today.rounds === 1 ? 'round' : 'rounds'}, ${streak.today.won} won${streak.playedToday ? '' : ' · play one today to keep it'}`
               : 'Finish one of these rounds today to start a daily streak.'}</Txt>

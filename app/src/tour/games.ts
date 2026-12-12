@@ -40,6 +40,9 @@ const GUIDE: Record<EngineId, { pick: Two; go: Two }> = {
   path: { pick: { title: 'Draw the path.', body: 'Up or down on every leg, before it starts.' }, go: { title: 'Every leg counts.', body: 'All legs right pays the multiplier.' } },
   sync: { pick: { title: 'Two markets.', body: 'Will they finish the same way, or split?' }, go: { title: 'Make your call.', body: 'Clashy Bot takes the other side.' } },
   pickpump: { pick: { title: 'Three fresh pools.', body: 'Each carries its rug check. Read the candles, then pick one.' }, go: { title: 'Pick the pump.', body: 'Biggest gain over the next full minute wins.' } },
+  narrative: { pick: { title: 'Pick a narrative.', body: 'Each is a CoinGecko category: a basket of its biggest coins, weighted by market cap.' }, go: { title: 'Back it.', body: 'Clashy Bot backs another. The basket that moves more in five minutes wins.' } },
+  floor: { pick: { title: 'A pool launched today.', body: 'Read its rug check, holder count and candles. Next pool swaps it.' }, go: { title: 'Holds or breaks?', body: 'Pick a floor, then call it. The payouts come from measured odds.' } },
+  whale: { pick: { title: 'A whale just traded.', body: 'A $1,000+ trade on a trending Solana pool. Its transaction is one tap away.' }, go: { title: 'Follow or fade.', body: 'The next full minute’s candle decides it.' } },
   freshpool: { pick: { title: 'Read the pool.', body: 'Tap its rug check, see when it was created, and read how its last candles closed. Next fresh pool swaps it.' }, go: { title: 'Call the next minute.', body: 'Pick up or down before the next full minute starts.' } },
   timer: { pick: { title: 'Set your exit.', body: 'Pick a side and the second you get out.' }, go: { title: 'Beat the bot.', body: 'It exits at a random second. The better P&L wins.' } },
 };
@@ -57,7 +60,7 @@ function gameTour(g: GameDef): TourStep[] {
 
 export const GAME_TOURS: Record<string, TourStep[]> = {
   games: [
-    { target: 'games-coingecko', radius: 24, title: 'Start here: CoinGecko games.', body: 'Three one-minute games on CoinGecko data: back a trending coin, call a Solana pool launched today, or pick which pool pumps.' },
+    { target: 'games-coingecko', radius: 24, title: 'Start here: CoinGecko games.', body: 'Six games on CoinGecko data: back a trending coin or a whole narrative, call a Solana pool launched today, pick which pool pumps, survive a floor, or follow a whale.' },
     { target: 'games-hot', radius: 28, title: 'Hot right now.', body: 'The most played games. Swipe for more.' },
     { target: 'games-cats', radius: 20, title: '150+ games.', body: 'Memes, perps, stocks, crypto and party games.' },
     { target: 'games-search', radius: 14, title: 'Know what you want?', body: 'Search any game by name.' },

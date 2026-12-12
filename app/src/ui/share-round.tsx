@@ -8,8 +8,8 @@ import { Txt } from './kit';
 import { C, FONT } from './tokens';
 
 const PLAY = 'https://play.clashy.fun/games/';
-const routeOf: Record<RoundReceipt['mode'], string> = { 'trending-war': 'trending-war', 'fresh-pool': 'fresh-pool', 'pick-pump': 'pick-the-pump' };
-const label: Record<RoundReceipt['mode'], string> = { 'trending-war': 'Trending War', 'fresh-pool': 'Fresh Pool', 'pick-pump': 'Pick the Pump' };
+const routeOf: Record<RoundReceipt['mode'], string> = { 'trending-war': 'trending-war', 'fresh-pool': 'fresh-pool', 'pick-pump': 'pick-the-pump', 'category-war': 'category-war', 'survive-ten': 'survive-ten', 'whale-call': 'whale-call' };
+const label: Record<RoundReceipt['mode'], string> = { 'trending-war': 'Trending War', 'fresh-pool': 'Fresh Pool', 'pick-pump': 'Pick the Pump', 'category-war': 'Category War', 'survive-ten': 'Survive Ten', 'whale-call': 'Whale Call' };
 
 /** The share text: what happened, on whose data, with the receipt if the wallet wrote one. Nothing invented. */
 export function shareText(memo: RoundReceipt, run: GameRun, verdict: string, source: string, signature?: string, streak = 0) {

@@ -39,6 +39,9 @@ export type EngineId =
   | 'timer' // set your exit second before the round; the better exit wins
   | 'freshpool'
   | 'pickpump' // three fresh pools: which gains most next minute
+  | 'narrative' // two CoinGecko categories race as market-cap-weighted baskets
+  | 'floor' // does a pool launched today hold a floor for ten minutes
+  | 'whale' // follow or fade a whale trade over the next minute
   | 'drawline'; // draw the next seconds; touch the real line more than Clashy Bot
 
 export const QUIZ_ENGINES: ReadonlySet<string> = new Set([
