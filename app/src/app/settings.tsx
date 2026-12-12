@@ -166,6 +166,7 @@ export default function Settings() {
             <SettingRow first art={ART.logoUSDC} logo label="Wallet" value={bal == null ? undefined : fmtUsd(bal)} loading={bal == null} onPress={go('/wallet')} />
             <SettingRow art={ART.stash} label="Stash" sub={st?.goalName ? `Saving for ${st.goalName}` : undefined}
               value={st === undefined ? undefined : st === null ? 'Not opened' : fmtUsd(st.balance)} loading={stash.status === 'loading'} onPress={go('/stash')} />
+            <SettingRow art={ART.logoSOL} logo label="Mainnet Lite" sub="Your wallet, your position · no pot" onPress={go('/lite')} />
           </Group>
 
           <Group title="Play safe" tour="set-safe">
