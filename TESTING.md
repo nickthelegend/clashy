@@ -1,5 +1,22 @@
 # Testing
 
+## December 12 (later): the edition on main's Perps & PM UI (merge bbe7601)
+
+The `coingecko` branch now carries main's 325 commits since Dec 7 (the new game screens, Mainnet Lite, the relay
+guards) with the six edition games on top.
+
+| Suite | Command | Result |
+|---|---|---|
+| App rules, catalog and receipts (main's suites plus the edition's) | `cd app && node --test tests/*.test.ts` | **83/83** |
+| App types | `cd app && npx tsc --noEmit` | **0 errors** |
+| Server, Analyst (Pro) plan | `cd server && COINGECKO_PLAN=pro npm test` | **31 pass, 2 skipped** (the opt-in NFT live tests), 0 fail |
+| Relay: receipt memos, rent quotas, relay state | `cd chain && npx tsx --test tests/sponsor-receipt.test.ts tests/relay.test.ts tests/relay-rent.test.ts tests/relay-state.test.ts` | **25 pass, 2 skipped**, 0 fail, against the current program IDL (a stale local `target/idl` from Dec 7 fails the IDL-reading check; rebuild or copy main's) |
+| Newcomer play-through on the merged UI (local export, Analyst proxy) | `PW_CHANNEL=chrome ONLY=<game> node scripts/longtail-play.mjs` | Trending War won, Fresh Pool won, Pick the Pump lost, Whale Call lost, Category War won: each settled on live data |
+| 375 and 1440 px screenshots | Games, Trending War, Category War, Survive Ten, Whale Call | 0 horizontal overflow, 0 page errors |
+
+Main's 45 new coins and stocks have CoinGecko IDs in `server/src/gecko-markets.ts`; 15 shares are priced from Ondo's
+tokenized stock, where CoinGecko had no live xStock quote or the xStock strayed more than 5% from it (checked Dec 12).
+
 ## December 12: Category War, Survive Ten and Whale Call
 
 | Suite | Command | Result |
