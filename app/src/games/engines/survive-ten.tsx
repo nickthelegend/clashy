@@ -42,7 +42,13 @@ export default function SurviveTen({ g }: { g: GameApi }) {
   const [floor, setFloor] = useState<number>(FLOORS[1].pct);
   const [call, setCall] = useState<Call>();
   const pools = usePoll(g.phase === 'setup' ? getSolanaPools : undefined, MINUTE);
-  const candidates = useMemo(() => pools.data?.fresh && [...pools.data.fresh].filter((p) => (p.trades1h ?? 0) > 0).sort((a, b) => (b.trades1h ?? 0) - (a.trades1h ?? 0)), [pools.data]);
+  // pools that went quiet (no closed candle in the last few minutes, often a rug) are skipped, and the screen says so
+  const [quiet, setQuiet] = useState<{ address: string; name: string }[]>([]);
+  const busiest = useMemo(() => pools.data?.fresh && [...pools.data.fresh].filter((p) => (p.trades1h ?? 0) > 0).sort((a, b) => (b.trades1h ?? 0) - (a.trades1h ?? 0)), [pools.data]);
+  const candidates = useMemo(() => {
+    const live = busiest?.filter((p) => !quiet.some((q) => q.address === p.address));
+    return live?.length ? live : busiest;
+  }, [busiest, quiet]);
   const pool = call?.pool ?? candidates?.find((p) => p.address === picked) ?? candidates?.[0];
   const address = pool?.address;
   const readTape = useMemo(() => (address ? () => getPoolCandles(address) : undefined), [address]);
@@ -53,6 +59,11 @@ export default function SurviveTen({ g }: { g: GameApi }) {
   const available = !!latest && !!pool && now - (latest.t + MINUTE) <= 3 * MINUTE && now - pool.createdAt < DAY && !tape.error;
   const settled = useRef(false);
   const starting = useRef(false);
+  useEffect(() => {
+    if (g.phase !== 'setup' || call || !pool || !latest || now - (latest.t + MINUTE) <= 3 * MINUTE) return;
+    if (!candidates?.some((p) => p.address !== pool.address)) return; // nothing busier to move to
+    setQuiet((q) => (q.some((x) => x.address === pool.address) ? q : [...q, { address: pool.address, name: pool.name }]));
+  }, [g.phase, call, pool, latest, now, candidates]);
   const end = call ? call.target + SURVIVE_MS : null;
   const status = call ? scoreFloor(call.target, call.floor, call.side, now, tape.data ?? []) : null;
 
@@ -100,6 +111,7 @@ export default function SurviveTen({ g }: { g: GameApi }) {
       <Pressable accessibilityRole="link" hitSlop={6} onPress={() => void Linking.openURL('https://www.geckoterminal.com/solana/pools/' + pool.address)}>
         <Txt v="small" color={C.brandSoft}>{pool.address.slice(0, 6)}…{pool.address.slice(-4)} on GeckoTerminal ›</Txt>
       </Pressable>
+      {g.phase === 'setup' && quiet.length ? <Note>Skipped {quiet.map((q) => q.name).join(', ')}: no trades in the last few minutes.</Note> : null}
       {g.phase === 'setup' && candidates && candidates.length > 1 ? <Btn kind="ghost" title="Next pool" onPress={() => select(candidates[(candidates.indexOf(pool) + 1) % candidates.length]!.address)} /> : null}
       {pools.data ? <GeckoCredit source={pools.data.source} /> : null}
     </Panel></TourTarget>
