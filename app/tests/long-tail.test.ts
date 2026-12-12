@@ -115,3 +115,73 @@ test('call memos are what the server leaderboard parses, and leave time to land 
   assert.equal(nextMinute(target - 3_000 + COMMIT_LEAD), close);
   assert.equal(nextMinute(target - 20_000 + COMMIT_LEAD), target);
 });
+
+// ── Dec 12: Category War, Survive Ten, Whale Call ───────────────────────────────────────────────────────────────────
+test('Category War scores market-cap-weighted baskets from entry to the first quote after the bell', async () => {
+  const { basketMove, settleNarrative, BELL_GRACE_MS } = await import('../src/games/long-tail-rules.ts');
+  const end = target + 300_000;
+  const leg = (id: string, weight: number, p0: number, p1?: number) => ({ id, weight, p0, t0: target, ...(p1 !== undefined && { p1, t1: end + 5_000 }) });
+  // 75% weight +4%, 25% weight −4% → +2%
+  assert.ok(Math.abs(basketMove([leg('a', 0.75, 100, 104), leg('b', 0.25, 10, 9.6)]).move - 0.02) < 1e-12);
+  const you = [leg('a', 0.75, 100, 104), leg('b', 0.25, 10, 9.6)];
+  const bot = [leg('c', 0.5, 1, 1.01), leg('d', 0.5, 2, 2)];
+  assert.equal(settleNarrative(you, bot, end, end - 1).kind, 'wait');
+  const won = settleNarrative(you, bot, end, end + 6_000);
+  assert.equal(won.kind === 'settled' && won.multiplier, 2, '+2% beats +0.5%');
+  assert.equal(settleNarrative(bot, you, end, end + 6_000).kind === 'settled' && settleNarrative(bot, you, end, end + 6_000).multiplier, 0);
+  assert.equal((() => { const r = settleNarrative(you, you, end, end + 6_000); return r.kind === 'settled' && r.multiplier; })(), 1, 'equal moves push');
+  // a coin with no post-bell quote holds the round until the grace, then drops out; under half the weight left refunds
+  const missing = [leg('a', 0.75, 100), leg('b', 0.25, 10, 11)];
+  assert.equal(settleNarrative(missing, bot, end, end + 6_000).kind, 'wait');
+  assert.equal(settleNarrative(missing, bot, end, end + BELL_GRACE_MS + 1).kind, 'refund');
+  const mostly = [leg('a', 0.75, 100, 101), leg('b', 0.25, 10)];
+  const r = settleNarrative(mostly, bot, end, end + BELL_GRACE_MS + 1);
+  assert.equal(r.kind === 'settled' && r.you.coins, 1, 'the unquoted coin is left out and the rest re-weighted');
+  assert.ok(r.kind === 'settled' && Math.abs(r.you.move - 0.01) < 1e-12);
+});
+
+test('Survive Ten breaks on a closed minute at the floor, holds after ten minutes, and refunds when nothing traded', async () => {
+  const { scoreFloor, floorPays, FLOORS, SURVIVE_MS } = await import('../src/games/long-tail-rules.ts');
+  const m = (i: number, o: number, c: number, v = 1) => ({ t: target + i * MINUTE, o, h: Math.max(o, c), l: Math.min(o, c), c, v });
+  const end = target + SURVIVE_MS;
+  // entry 100, floor −10% = 90; minute 3 closes at 90 → broke
+  const broke = scoreFloor(target, 10, 'breaks', target + 4 * MINUTE, [m(0, 100, 98), m(1, 98, 95), m(3, 95, 90)]);
+  assert.equal(broke.kind, 'settled');
+  assert.ok(broke.kind === 'settled' && broke.broke && broke.won && broke.at === target + 3 * MINUTE && broke.entry === 100);
+  const holdsLost = scoreFloor(target, 10, 'holds', target + 4 * MINUTE, [m(0, 100, 98), m(3, 95, 90)]);
+  assert.ok(holdsLost.kind === 'settled' && !holdsLost.won, 'a break ends a HOLDS call at once');
+  // never under 90.01: waits during the window, holds a minute after it
+  const tape = [m(0, 100, 99), m(4, 99, 91), m(9, 91, 95)];
+  assert.equal(scoreFloor(target, 10, 'holds', end + 30_000, tape).kind, 'wait');
+  const held = scoreFloor(target, 10, 'holds', end + MINUTE, tape);
+  assert.ok(held.kind === 'settled' && !held.broke && held.won && held.low === 91);
+  // the entry is the first TRADED minute's open; candles before the window or with no volume don't count
+  const late = scoreFloor(target, 5, 'breaks', end + MINUTE, [m(-1, 50, 10), m(0, 100, 1, 0), m(2, 100, 96)]);
+  assert.ok(late.kind === 'settled' && late.entry === 100 && !late.broke);
+  assert.equal(scoreFloor(target, 5, 'holds', end + MINUTE, []).kind, 'refund');
+  // the payouts are the measured odds, rounded down, and BREAKS always pays more than HOLDS
+  for (const f of FLOORS) {
+    const p = floorPays(f.hit);
+    assert.ok(p.breaks <= 1 / f.hit && p.breaks > 1 / f.hit - 0.1 && p.holds <= 1 / (1 - f.hit) && p.holds > 1, `floor −${f.pct}%`);
+    assert.ok(p.breaks > p.holds);
+  }
+});
+
+test('Whale Call maps follow and fade onto the next candle, and its receipt cites the whale transaction', async () => {
+  const { whaleSide } = await import('../src/games/long-tail-rules.ts');
+  assert.equal(whaleSide('buy', 'follow'), 'up');
+  assert.equal(whaleSide('buy', 'fade'), 'down');
+  assert.equal(whaleSide('sell', 'follow'), 'down');
+  assert.equal(whaleSide('sell', 'fade'), 'up');
+  const { encodeReceipt, MAX_RECEIPT_BYTES } = await import('../src/chain/round-receipt.ts');
+  const tx = '4x4QborVdi3imPxww6Qt7QoyDA9Dnpyb1LNLk7FDfmCR8EEsJBWbYDqFA5wPrVe4CYtqiPiHtFvoHNdp4gL2k6Bo';
+  const wc = encodeReceipt({ mode: 'whale-call', source: 'coingecko', pool: 'HBrSbaiVC3aMwbMLgz3HgjfmA2oftSoPShweqY1Bfq6M', whale: tx, kind: 'buy', usd: 1250.4, call: 'fade', minute: target, o: 0.0001404940393, c: 0.00014, mult: 0 });
+  assert.ok(new TextEncoder().encode(wc).length <= MAX_RECEIPT_BYTES);
+  assert.deepEqual(JSON.parse(wc), { app: 'clashy', v: 1, m: 'wc', src: 'coingecko', pool: 'HBrSbaiVC3aMwbMLgz3HgjfmA2oftSoPShweqY1Bfq6M', whale: tx, kind: 'buy', usd: 1250, call: 'fade', min: target / 1000, o: 0.00014049404, c: 0.00014, res: 'lost', x: 0 });
+  const cw = JSON.parse(encodeReceipt({ mode: 'category-war', you: { cat: 'ai-agents', move: 0.0123456789, coins: 8 }, bot: { cat: 'depin', move: -0.004, coins: 7 }, start: target, end: target + 300_000, mult: 2 }));
+  assert.deepEqual(cw.you, ['ai-agents', 0.012345679, 8]);
+  assert.equal(cw.t1 - cw.t0, 300);
+  const st = JSON.parse(encodeReceipt({ mode: 'survive-ten', source: 'geckoterminal', pool: 'HBrSbaiVC3aMwbMLgz3HgjfmA2oftSoPShweqY1Bfq6M', call: 'holds', floor: 10, minute: target, entry: 100, low: 91, broke: null, mult: 1.18 }));
+  assert.equal(st.res, 'won');
+  assert.equal(st.broke, null);
+});
