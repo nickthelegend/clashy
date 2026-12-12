@@ -1,5 +1,22 @@
 # Testing
 
+## December 12: Mainnet Lite (after the Dec 8 deadline)
+
+Real-money legs in the player's own wallet, scored by a server from the chain; no Clashy program on mainnet and no
+house capital ([docs/MAINNET-LITE.md](docs/MAINNET-LITE.md)). **Nothing was sent to Solana mainnet**: mainnet was
+read only (accounts, programs, the Rent sysvar), and every transaction below ran on a throwaway local fork.
+
+| Suite | Command | Tests | Dec 12 result | Where it runs |
+|---|---|---:|---|---|
+| Mainnet Lite fork proof: two throwaway players open and close real SOL-PERP legs on Phoenix (via Flight) from their own keys; the server scores the clash from fork state; each score equals that player's real margin change to the quote lot (fills less the Flight builder fee); refusals for a leg before the window, another cluster's genesis, the wrong side, the wrong market, a transaction not signed by the seat's wallet and a replayed signature; Elo and trophies; a memo receipt; a squad call (forged vote and minority refused, a passed vote fans out to one order per member, each signed only by that member, a cross-member submit refused, every copy read back from the chain) and its memo receipt | `cd chain && CLASHY_PHOENIX_RPC=<read-only mainnet RPC> bash scripts/mainnet-lite/fork-proof.sh` | 25 checks | 25/25 pass, 17 fork transactions recorded ([log](chain/evidence/mainnet-lite-fork-dec12.log), forked from mainnet slot 480,488,248) | by hand (needs a mainnet RPC) |
+| Mainnet Lite rules replayed on those 17 recorded fork transactions (scoring, P&L = margin change, window, side, market, signer, memo binding, replay, genesis, squad votes and member copies, receipt, Elo, forfeit and void) | `cd chain && npx tsx --test tests/mainnet-lite.test.ts` | 14 | all pass | CI on every push |
+| App: the device test key refuses mainnet, the Mainnet Lite screen's steps in order (server, wallet, Phoenix trader with the server's live rent, margin), the no-pot copy, no server = "Setup required" | `cd app && node --test --experimental-strip-types tests/mainnet-lite.test.ts` | 6 | all pass (app total 58 → 64) | CI on every push |
+
+Not proven: a real mainnet open and close (needs Nick's yes and his own wallet funding; BLOCKED in
+[docs/MAINNET-LITE.md](docs/MAINNET-LITE.md#blocked-what-still-needs-nick)), registration through Phoenix's real
+onboarder (the fork uses a throwaway onboarder with the same permission), and Jupiter Perps legs (not supported).
+The fork validator needs a dynamic port range of at least 26 ports, so it used 18990–19021.
+
 ## December 10: round-5 contracts fixes (read these first)
 
 Run on a Mac on the round-5 commits (program `11e83ec`, the build deployed to devnet as `v2.4.0-devnet`), on a **fresh
@@ -186,7 +203,7 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 | Social server (DMs, follows, archive, NFT profile-picture rules, waitlist, interest form, growth events, the private 18+ confirmation), SQLite, offline | `cd server && npm ci && npm test` | <!-- n:server-tests -->12<!-- /n --> | 10 pass, 2 skipped (the devnet reads, below) | CI on every push |
 | Social server NFT pictures against a real devnet NFT (Metaplex metadata, holder check) | `cd server && npm run test:live` (`CLASHY_LIVE_TESTS=1`) | 3 | 3 pass | Live checks, every 6 h |
 | App typecheck | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | CI on every push |
-| App tests: game pools and catalog, one game count across app and landing, trade-call pricing mirror, trade cards, phone-wallet sign-in (SIWS with real ed25519 signatures), the money gate (geofence list, the `/api/geo` answer and its signed token, fail-closed vs devnet notice, the 18+ confirmation) | `cd app && node --test --experimental-strip-types tests/*.test.ts` | <!-- n:app-tests -->58<!-- /n --> | all pass | CI on every push |
+| App tests: game pools and catalog, one game count across app and landing, trade-call pricing mirror, trade cards, phone-wallet sign-in (SIWS with real ed25519 signatures), the money gate (geofence list, the `/api/geo` answer and its signed token, fail-closed vs devnet notice, the 18+ confirmation) | `cd app && node --test --experimental-strip-types tests/*.test.ts` | <!-- n:app-tests -->64<!-- /n --> | all pass | CI on every push |
 | Relay geofence (G6): money-opening instructions on mainnet need a fresh signed location token (valid, expired, forged, impossible times, blocked country and region, missing secret, wiring), real HMAC-SHA256, no chain | `cd chain && npx tsx --test tests/geo-gate.test.ts` | 9 | 9 pass | CI on every push |
 | Relay limits survive a restart (judge 3 round 4, N-M5): the daily SOL hard stop, each IP's rent share, the new-wallet and per-player caps and faucet claims saved and reloaded; dropped at the UTC day boundary; an unreadable file stops the relay; no chain | `cd chain && npx tsx --test tests/relay-state.test.ts` | 6 | 6 pass (Dec 10, Mac) | On-chain, relay-guards job |
 | The crank's stuck-duel abort (N-L1): the status filter's offset against the IDL coder and the abort window (no chain); on the local stack a matched duel refunded by the crank key after the real 10-minute setup window, open and delegated duels not picked | `cd chain && npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts` | 3 | 2 pass + 1 skipped without a chain (Dec 10, Mac; a validator was in use, so the local-stack case runs first in CI) | On-chain, relay-guards and local-stack jobs |
