@@ -28,7 +28,9 @@ const key = (name: string) => {
 };
 const onb = key('onboarder'), builder = key('builder'), maker = key('maker'), a = key('a'), b = key('b'), m = key('c');
 const FLIGHT_BPS = Number(process.env.FLIGHT_BPS ?? 5);
-const USD: Record<string, number> = { builder: 50, maker: 500, a: 50, b: 50, c: 50 };
+const USD: Record<string, number> = { builder: 50, maker: 500, a: 50, b: 50, c: 50, qa: 50 };
+// LITE_FORK_QA=1 adds a browser player for UI QA (fork-proof.sh hands its throwaway key to the local web build)
+const QA = process.env.LITE_FORK_QA === '1';
 
 await V.withVenueSession(async () => {
   // Phoenix's onboarder signs every registration; on the fork a throwaway key holds a copy of its Permission
@@ -46,7 +48,7 @@ await V.withVenueSession(async () => {
   const swap = (ix: TransactionInstruction) => new TransactionInstruction({ programId: ix.programId, data: ix.data,
     keys: ix.keys.map(k => k.pubkey.equals(realOnb) ? { ...k, pubkey: onb.publicKey } : k.pubkey.equals(realPerm) ? { ...k, pubkey: myPerm } : k) });
 
-  const actors = { builder, maker, a, b, c: m };
+  const actors: Record<string, Keypair> = { builder, maker, a, b, c: m, ...(QA ? { qa: key('qa') } : {}) };
   const flows: Record<string, TransactionInstruction[]> = {};
   const traders: Record<string, string> = {};
   for (const [name, kp] of Object.entries(actors)) {

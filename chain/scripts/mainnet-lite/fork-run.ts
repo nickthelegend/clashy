@@ -24,6 +24,7 @@ const genesis = await conn.getGenesisHash();
 if (genesis === MAINNET_GENESIS) throw new Error('refusing: this is mainnet');
 const key = (n: string) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(`${DIR}/${n}.json`, 'utf8'))));
 const [onb, builder, maker, A, B, C] = ['onboarder', 'builder', 'maker', 'a', 'b', 'c'].map(key);
+const QA = process.env.LITE_FORK_QA === '1' ? key('qa') : null;
 const meta = JSON.parse(fs.readFileSync(`${DIR}/meta.json`, 'utf8'));
 const flows = JSON.parse(fs.readFileSync(`${DIR}/flows.json`, 'utf8'));
 const name = new Map([[A.publicKey.toBase58(), 'A'], [B.publicKey.toBase58(), 'B'], [C.publicKey.toBase58(), 'C']]);
@@ -90,12 +91,12 @@ async function refused(check: string, code: string, path: string, body: unknown)
 }
 
 log(`fork genesis ${genesis}, forked from mainnet slot ${meta.slot}; players A ${short(A.publicKey.toBase58())} B ${short(B.publicKey.toBase58())} C ${short(C.publicKey.toBase58())} (throwaway keys)`);
-for (const k of [builder, maker, A, B, C]) await conn.confirmTransaction(await conn.requestAirdrop(k.publicKey, 2e9), 'confirmed');
+for (const k of [builder, maker, A, B, C, ...(QA ? [QA] : [])]) await conn.confirmTransaction(await conn.requestAirdrop(k.publicKey, 2e9), 'confirmed');
 const fresh = Keypair.generate().publicKey.toBase58();
 const before = await ok('GET', `/lite/trader?wallet=${fresh}`);
 expect('unregistered wallet asks to register', before.registered === false && /Register your Phoenix trader/.test(before.register), before.register);
 const rent: Record<string, number> = {};
-for (const [n, kp] of [['builder', builder], ['maker', maker], ['a', A], ['b', B], ['c', C]] as const) {
+for (const [n, kp] of [['builder', builder], ['maker', maker], ['a', A], ['b', B], ['c', C], ...(QA ? [['qa', QA]] : [])] as [string, Keypair][]) {
   const lamports = await conn.getBalance(kp.publicKey);
   await setup(`${n} registers its Phoenix trader (fork onboarder co-signs)`, flows[`${n}-register`], [kp, onb]);
   const traderLamports = (await conn.getAccountInfo(new PublicKey(meta.traders[n])))!.lamports;
@@ -240,6 +241,23 @@ await keep('squadReceiptA', sqReceiptSig);
 const sqWith = await ok('POST', `/lite/squad-call/${sq.id}/receipt`, { wallet: A.publicKey.toBase58(), signature: sqReceiptSig, genesis });
 expect('the squad receipt memo links every member order', sqWith.receipts.length === 1 && members.every(w => sqReceipt.memo.includes(memberSigs[w])), `${short(sqReceiptSig)}: "${sqReceipt.memo.slice(0, 60)}…"`);
 
+/* ---------- a squad call voted one member at a time (the app's path) ---------- */
+const call2: SquadCallInput = { squad: Keypair.generate().publicKey.toBase58(), market: 'SOL', side: 'short', usd: 5, members, expires: Math.floor(Date.now() / 1000) + 600 };
+const sign2 = (kp: Keypair, vote: 'yes' | 'no', c = call2) => ({ wallet: kp.publicKey.toBase58(), vote, signature: bs58.encode(nacl.sign.detached(Buffer.from(voteMessage(c, vote)), kp.secretKey)) });
+const pending = await ok('POST', '/lite/squad-call/propose', { ...call2, ...sign2(A, 'yes') });
+const tooEarly = await api('GET', `/lite/squad-call/${pending.id}/leg-tx?wallet=${A.publicKey.toBase58()}&action=open`);
+expect('a proposed call waits for the squad: no member order before it passes', pending.status === 'voting' && tooEarly.status === 400 && tooEarly.json.code === 'vote',
+  `call ${pending.id} ${pending.status} with ${pending.tally.yes} of ${call2.members.length}; order -> ${tooEarly.status} ${tooEarly.json.code}`);
+await refused('a vote signed for a different call is refused', 'vote', `/lite/squad-call/${pending.id}/vote`, sign2(B, 'yes', { ...call2, usd: 6 }));
+const passedCall = await ok('POST', `/lite/squad-call/${pending.id}/vote`, sign2(B, 'yes'));
+const order2 = await ok('GET', `/lite/squad-call/${pending.id}/leg-tx?wallet=${B.publicKey.toBase58()}&action=open`);
+const order2Signers = Transaction.from(Buffer.from(order2.tx, 'base64')).instructions.flatMap(i => i.keys.filter(k => k.isSigner).map(k => k.pubkey.toBase58()));
+expect("the second member's signed vote passes it (2 of 3) and B's own order is ready", passedCall.status === 'passed' && passedCall.copyOpen && order2Signers.every(w => w === B.publicKey.toBase58()),
+  `${passedCall.status}: ${passedCall.tally.yes} yes of ${passedCall.tally.members}; B's order needs only B`);
+await refused('a vote after the call passed is refused', 'vote', `/lite/squad-call/${pending.id}/vote`, sign2(C, 'no'));
+const listed = await ok('GET', `/lite/squad-calls?squad=${call2.squad}`);
+expect("the squad's calls are listed for its members", listed.length === 1 && listed[0].id === pending.id && !('signature' in (listed[0].voted[0] ?? {})), `${listed.length} call, votes shown without signatures`);
+
 const fixture = { recordedAt: new Date().toISOString(), note: 'Real transactions from a local mainnet fork (scripts/mainnet-lite/fork-proof.sh); throwaway keys, public data only',
   genesis, forkedFromSlot: meta.slot, markets, rentSol: { fork: rent.a, mainnetRate: mainnetRent / 1e9, traderBytes }, flightBps: meta.flightBps,
   clash: { id: clash.id, market: 'SOL', usd: USD, windowSecs: WINDOW, graceSecs: done.graceSecs, startsAt: joined.startsAt, endsAt: joined.endsAt, seats: joined.seats.map((s: any) => ({ wallet: s.wallet, side: s.side })), result: res },
@@ -250,3 +268,13 @@ fs.writeFileSync(new URL('../../tests/fixtures/mainnet-lite-fork.json', import.m
 const failed = checks.filter(c => !c.ok);
 log(`${checks.length - failed.length}/${checks.length} checks pass; ${Object.keys(recorded).length} fork transactions recorded to tests/fixtures/mainnet-lite-fork.json`);
 if (failed.length) process.exit(1);
+
+if (QA) {
+  // UI QA (LITE_FORK_QA=1): a clash waiting for a rival and a squad call waiting for the browser player's vote
+  const qa = QA.publicKey.toBase58();
+  const qaClash = await ok('POST', '/lite/clash', { wallet: A.publicKey.toBase58(), side: 'long', windowSecs: 120, usd: 10 });
+  const qaCall: SquadCallInput = { squad: Keypair.generate().publicKey.toBase58(), market: 'SOL', side: 'long', usd: 10, members: [A.publicKey.toBase58(), B.publicKey.toBase58(), qa], expires: Math.floor(Date.now() / 1000) + 3600 };
+  const qaVote = { wallet: A.publicKey.toBase58(), vote: 'yes' as const, signature: bs58.encode(nacl.sign.detached(Buffer.from(voteMessage(qaCall, 'yes')), A.secretKey)) };
+  const qaPending = await ok('POST', '/lite/squad-call/propose', { ...qaCall, ...qaVote });
+  log(`QA ready: browser player ${qa}, A's clash ${qaClash.id} waits for a rival, squad call ${qaPending.id} (${qaCall.squad}) waits for the browser's vote`);
+}

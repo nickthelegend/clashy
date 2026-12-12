@@ -57,3 +57,13 @@ for _ in $(seq 1 30); do
 done
 echo "== Mainnet Lite server up on :18994 (pid $SERVER): $(grep "\[lite\]" "$PHOENIX_FORK_DIR/server.log")"
 node --import tsx scripts/mainnet-lite/fork-run.ts 2>&1 | grep -v Deprecation
+# UI QA (LITE_FORK_QA=1 LITE_QA_WEB_DIR=<the local web build's folder>): keep the fork and the server up, and hand the
+# browser player's throwaway fork key to the local web build (removed again on exit). Stops when LITE_QA_WEB_DIR/stop
+# appears or after LITE_QA_HOLD_SECS (default 40 minutes).
+if [ "${LITE_FORK_QA:-}" = 1 ] && [ -n "${LITE_QA_WEB_DIR:-}" ]; then
+  QA_KEY="$LITE_QA_WEB_DIR/qa-key.json"
+  trap 'rm -f "$QA_KEY"; cleanup' EXIT
+  cp "$PHOENIX_FORK_DIR/qa.json" "$QA_KEY"
+  echo "== QA hold: fork :18990, Mainnet Lite :18994; touch $LITE_QA_WEB_DIR/stop to end"
+  for _ in $(seq 1 "${LITE_QA_HOLD_SECS:-2400}"); do [ -e "$LITE_QA_WEB_DIR/stop" ] && break; sleep 1; done
+fi
