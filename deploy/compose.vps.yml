@@ -204,6 +204,34 @@ services:
       - traefik.http.routers.hk-clashy-real.tls=true
       - traefik.http.routers.hk-clashy-real.tls.certresolver=letsencrypt
       - traefik.http.services.hk-clashy-real.loadbalancer.server.port=8793
+  # Mainnet Lite (chain/scripts/mainnet-lite/server.ts, docs/MAINNET-LITE.md): builds each player's own Phoenix order
+  # unsigned and scores clashes from mainnet's chain; holds no keys and never signs. Reads mainnet through the hedger's
+  # read-only CLASHY_PHOENIX_RPC (or CLASHY_LITE_RPC if set there). Clash, squad-call and Elo state in lite-data.
+  lite:
+    image: clashy-chain-services
+    command: ["npx", "tsx", "scripts/mainnet-lite/server.ts"]
+    environment:
+      CLASHY_LITE_BIND: 0.0.0.0
+      CLASHY_LITE_PORT: "8794"
+      CLASHY_LITE_DIR: /app/chain/.lite
+      CLASHY_LITE_ORIGINS: https://play.clashy.fun,https://clashy.fun,https://www.clashy.fun,https://*.vercel.app
+      # CLASHY_FLIGHT_BUILDER: Clashy's registered Flight builder (unset: orders carry no builder code)
+    env_file: [../env/hedger.env]
+    volumes: [lite-data:/app/chain/.lite]
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 192m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8794/lite/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-lite.rule=Host(`clashy-lite.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-lite.entrypoints=https
+      - traefik.http.routers.hk-clashy-lite.tls=true
+      - traefik.http.routers.hk-clashy-lite.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-lite.loadbalancer.server.port=8794
   # ClashyBot's minute checks (crank price age, stuck rounds, the sites, relay, social, hedger, crank and sponsor SOL):
   # logs "all 9 ok" or what fails, and alerts the ops chat once CLASHY_ALERT_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT are set
   watch:
@@ -240,6 +268,7 @@ volumes:
   social-data:
   bot-data:
   phoenix-data:
+  lite-data:
 networks:
   coolify:
     external: true
