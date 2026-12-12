@@ -1,4 +1,4 @@
-// Plays one round of each Long Tail edition game the way a newcomer would: a phone-width browser, no wallet, a tap on a
+// Plays one round of each of the six Long Tail edition games the way a newcomer would: a phone-width browser, no wallet, a tap on a
 // coin or pool, then the minute on live CoinGecko data until the result card. It fails if a round doesn't settle or the
 // page throws. Nothing is mocked: the rounds settle on the proxy's real quotes and candles.
 //
@@ -28,14 +28,14 @@ async function tap(page, re) {
   await el.click();
 }
 
-async function play(path, steps) {
+async function play(path, steps, timeout = 240_000) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(base + path, { waitUntil: 'domcontentloaded' });
   await steps(page);
   // one minute of play plus the wait for that minute's candle to close upstream
-  await page.getByText(/^(YOU WON|YOU LOST|TIE|STAKE BACK)$|Your stake is back/i).first().waitFor({ timeout: 240_000 });
+  await page.getByText(/^(YOU WON|YOU LOST|TIE|STAKE BACK)$|Your stake is back/i).first().waitFor({ timeout });
   const verdict = (await page.evaluate(() => document.body.innerText)).match(/YOU WON|YOU LOST|TIE|STAKE BACK|Your stake is back/i)?.[0];
   await page.close();
   if (errors.length) throw new Error(`${path}: ${errors.join(' | ')}`);
@@ -62,9 +62,23 @@ const games = [
     await pool.click();
     await tap(page, new RegExp(`^Pick ${escape(name.split(' / ')[0])}$`));
   }),
+  // Category War (Dec 12): back the first narrative; five minutes plus CoinGecko's first quotes after the bell
+  () => play('/games/category-war', async (page) => {
+    const card = page.getByRole('button', { name: /^Back / }).first();
+    await card.waitFor({ timeout: 60_000 });
+    await card.click();
+    await tap(page, /^Back .+/);
+  }, 9 * 60_000),
+  // Whale Call (Dec 12): follow the latest whale over the next minute
+  () => play('/games/whale-call', async (page) => { await tap(page, /^Follow$/); }),
+  // Survive Ten (Dec 12): call HOLDS at the default floor; ten minutes plus the last candle
+  () => play('/games/survive-ten', async (page) => { await tap(page, /^Holds$/); }, 14 * 60_000),
 ];
+// ONLY=whale-call,survive-ten plays just those
+const only = process.env.ONLY?.split(',');
+const picked = only ? games.filter((_, i) => only.includes(['trending-war', 'fresh-pool', 'pick-the-pump', 'category-war', 'whale-call', 'survive-ten'][i])) : games;
 try {
-  for (const game of games) await game();
+  for (const game of picked) await game();
 } finally {
   await browser.close();
 }
