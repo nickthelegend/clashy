@@ -33,6 +33,7 @@ import { CARD, GOLD, HAIR, crestSrc } from '@/ui/squads/parts';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 import { useMoneyGate } from '@/ui/money-gate';
 import { warTradeLine, warTradeState, yesVoterCount } from '@/chain/war-rules';
+import { LiteCopyButton, LiteSquadCalls, useLiteSquadCalls } from '@/ui/lite-squad';
 
 type ClanView = { key: PublicKey; name: string; captain: PublicKey; crest: number; members: number; chest: number; shares: number; openVotes: number; positionsOpen: number; score: number; proposals: number; war: PublicKey; wins: number; losses: number };
 type PropView = { key: PublicKey; id: number; proposer: PublicKey; coin: number; side: number; lev: number; sizeBps: number; yes: number; no: number; deadline: number; status: number; myVote: boolean;
@@ -192,6 +193,8 @@ export default function OnchainClan() {
 
   // members (and their names) for the avatar row
   const server = usePoll(() => (mine ? readClanServer(mine.key) : Promise.resolve(null)), 6000, [mine?.key.toBase58(), tick]);
+  // Mainnet Lite: this squad's calls copied on mainnet, each member's own position (src/ui/lite-squad.tsx)
+  const lite = useLiteSquadCalls(mine?.key.toBase58());
 
   const captain = !!(mine && wallet && mine.captain.equals(wallet));
   // round 5 (R5-4): Clan.war is set from the declaration (the captaincy is frozen from then), not only once it's live
@@ -442,10 +445,13 @@ export default function OnchainClan() {
                   {p.myVote ? <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>✓ You voted</Txt> : null}
                   {passed && canFire && !failed ? <Btn title={busy === `exec-${p.id}` ? 'Placing…' : 'Passed · fire it'} h={46} style={{ borderRadius: 23 }} disabled={!!busy} onPress={() => at('trades', () => execute(p))} /> : null}
                   {passed && !canFire && !failed ? <Txt v="small" color={C.up} style={{ ...FONT.semi }}>{war ? 'Passed · an enlisted member fires it' : 'Passed · captain fires it'}</Txt> : null}
+                  {passed && !failed && !war && memberKeys ? <LiteCopyButton squad={mine.key.toBase58()} members={memberKeys.map((k) => k.toBase58())} side={p.side === 1 ? 'long' : 'short'} sym={sym} signer={chain.wallet.signer} calls={lite.calls} onDone={() => void lite.refresh()} /> : null}
                   {failed ? <Btn title={p.yes > p.no ? 'Expired · clear' : 'Faded · clear'} kind="ghost" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={() => at('trades', () => reject(p))} /> : null}
                 </TradeCard>
               );
             })}
+
+            <LiteSquadCalls calls={lite.calls} err={lite.err} signer={chain.wallet.signer} onChange={() => void lite.refresh()} />
 
             {positions.length ? (
               <>

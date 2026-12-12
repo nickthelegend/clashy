@@ -7,10 +7,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Buffer } from 'buffer';
-import { Transaction, VersionedTransaction } from '@solana/web3.js';
 import { useWallet } from '@/chain/walletCore';
-import { LITE_URL, NO_POT, clashLine, liteApi, liteStep, type LiteClash, type LiteCluster, type LiteTrader } from '@/chain/mainnet-lite';
+import { record as recordLeg, signAndSend as signTx } from '@/chain/lite-sign';
+import { LITE_URL, NO_POT, clashLine, liteApi, liteStep, type LiteClash, type LiteCluster, type LiteSquadCall, type LiteTrader } from '@/chain/mainnet-lite';
+import { LiteCallCard } from '@/ui/lite-squad';
 import { BackBtn, Btn, Chips, ErrorLine, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { C, FONT, S } from '@/ui/tokens';
@@ -48,7 +48,10 @@ export default function MainnetLite() {
   const [trader, setTrader] = useState<LiteTrader | null>(null);
   const [clash, setClash] = useState<LiteClash | null>(null);
   const [board, setBoard] = useState<Board>([]);
+  const [calls, setCalls] = useState<LiteSquadCall[]>([]);
   const [err, setErr] = useState<string>();
+  /** An action's refusal stays beside the card it came from until the next action (the 3 s refresh doesn't clear it). */
+  const [actErr, setActErr] = useState<{ at: 'trader' | 'clash'; msg: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [side, setSide] = useState<'long' | 'short'>('long');
   const [windowSecs, setWindowSecs] = useState<'120' | '300'>('120');
@@ -63,6 +66,7 @@ export default function MainnetLite() {
       setHealth(h);
       setBoard((await liteApi<Board>('GET', '/lite/leaderboard')).slice(0, 5));
       if (me) setTrader(await liteApi<LiteTrader>('GET', `/lite/trader?wallet=${me}`));
+      if (me) setCalls(await liteApi<LiteSquadCall[]>('GET', `/lite/squad-calls?wallet=${me}`));
       const id = await AsyncStorage.getItem(SAVED);
       if (id) setClash(await liteApi<LiteClash>('GET', `/lite/clash/${id}`));
       setErr(undefined);
@@ -77,29 +81,13 @@ export default function MainnetLite() {
   const step = liteStep({ server: LITE_URL, cluster: health?.cluster ?? null, wallet: wallet.signer ? { kind: wallet.signer.kind } : null, trader });
   const where = health ? (health.cluster === 'mainnet' ? 'Solana mainnet' : 'Local mainnet fork') : LITE_URL ? 'Connecting…' : 'Not set up';
 
-  /** The player's wallet signs the server's unsigned transaction; the server forwards it to its cluster. */
-  const signAndSend = async (b64: string, forward = true) => {
-    const s = wallet.signer!;
-    const vt = VersionedTransaction.deserialize(Buffer.from(b64, 'base64'));
-    const raw = vt.version === 'legacy'
-      ? (await s.signTransaction(Transaction.from(Buffer.from(b64, 'base64')))).serialize({ requireAllSignatures: false })
-      : (await s.signVersioned(vt)).serialize();
-    const tx = Buffer.from(raw).toString('base64');
-    if (!forward) return tx;
-    return (await liteApi<{ signature: string }>('POST', '/lite/send', { tx })).signature;
-  };
-  /** The leg is recorded once the cluster has confirmed it: retry while the server can't find it yet. */
-  const record = async (path: string, body: object) => {
-    for (let i = 0; ; i++) {
-      try { return await liteApi<LiteClash>('POST', path, body); } catch (e) {
-        if ((e as { code?: string }).code !== 'not-found' || i >= 20) throw e;
-        await new Promise((r) => setTimeout(r, 1500));
-      }
-    }
-  };
+  const signAndSend = (b64: string, forward = true) => signTx(wallet.signer!, b64, forward);
+  const record = (path: string, body: object) => recordLeg<LiteClash>(path, body);
   const run = (label: string, fn: () => Promise<void>) => async () => {
-    setBusy(label); setErr(undefined);
-    try { await fn(); await refresh(); } catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
+    setBusy(label); setActErr(null);
+    try { await fn(); await refresh(); }
+    catch (e) { setActErr({ at: label === 'register' || label === 'deposit' ? 'trader' : 'clash', msg: (e as Error).message }); }
+    finally { setBusy(null); }
   };
 
   const register = run('register', async () => {
@@ -142,7 +130,7 @@ export default function MainnetLite() {
 
       <Card title="The rule">
         <Txt v="body" style={{ lineHeight: 21 }}>{NO_POT}</Txt>
-        <Txt v="small" style={{ marginTop: 8, lineHeight: 18 }}>Each leg is your own Phoenix SOL-PERP order, signed by your wallet. Both players trade the same window, one long and one short; the server reads both fills from the chain and the better % return wins. Fees are Phoenix&apos;s, paid from your margin.</Txt>
+        <Txt v="small" style={{ marginTop: 8, lineHeight: 18 }}>Each leg is your own Phoenix SOL-PERP order, signed by your wallet. Both players trade the same window, one long and one short; the server reads both fills from the chain and the better % return wins. Phoenix&apos;s fees (and a builder fee, if this server sets one) come out of your margin and count in your return.</Txt>
       </Card>
 
       <Card title="Your trader" delay={60}>
@@ -157,10 +145,12 @@ export default function MainnetLite() {
             <Btn title={busy === 'deposit' ? 'Waiting for your wallet…' : `Add ${usd} USDC margin`} kind={step.key === 'ready' ? 'ghost' : 'brand'} h={step.key === 'ready' ? 38 : 48} disabled={!!busy} onPress={deposit} />
           </>
         ) : null}
+        {actErr?.at === 'trader' ? <ErrorLine msg={actErr.msg} /> : null}
       </Card>
 
       {step.key === 'ready' ? (
-        <Card title={clash ? `Clash ${clash.id}` : 'Clash'} delay={120}>
+        <Card title="Clash" delay={120}>
+          {actErr?.at === 'clash' ? <ErrorLine msg={actErr.msg} /> : null}
           {!clash ? (
             <>
               <Chips items={[{ key: 'long', label: 'Long' }, { key: 'short', label: 'Short' }]} value={side} onChange={setSide} />
@@ -175,17 +165,29 @@ export default function MainnetLite() {
           ) : (
             <>
               <Txt v="body" style={{ lineHeight: 21 }}>{me ? clashLine(clash, me, now) : ''}</Txt>
+              <Line k="Code (share it with your rival)" v={clash.id} />
               {clash.seats.map((s) => (
                 <Line key={s.wallet} k={`${mine(s.wallet)} · ${s.side}`} v={s.close ? 'Closed' : s.open ? `Open · ${s.open.baseLots} lots` : 'No leg yet'} />
               ))}
               {clash.result?.returns.map((r) => <Line key={r.wallet} k={`${mine(r.wallet)} return`} v={r.returnBps === null ? 'No closed leg' : `${(r.returnBps / 100).toFixed(2)}%`} />)}
               {live && seat && !seat.open && clash.endsAt! > now ? <Btn title={busy === 'open' ? 'Waiting for your wallet…' : `Open my ${seat.side}`} kind={seat.side === 'long' ? 'long' : 'short'} disabled={!!busy} style={{ marginTop: 10 }} onPress={leg('open')} /> : null}
               {live && seat?.open && !seat.close ? <Btn title={busy === 'close' ? 'Waiting for your wallet…' : 'Close my leg'} kind="white" disabled={!!busy} style={{ marginTop: 10 }} onPress={leg('close')} /> : null}
-              {clash.result && !clash.receipts.some((r) => r.wallet === me) ? <Btn title={busy === 'receipt' ? 'Waiting for your wallet…' : 'Save a receipt on chain (optional, you pay the fee)'} kind="ghost" h={38} disabled={!!busy} style={{ marginTop: 10 }} onPress={receipt} /> : null}
+              {clash.result && !clash.receipts.some((r) => r.wallet === me) ? (
+                <>
+                  <Btn title={busy === 'receipt' ? 'Waiting for your wallet…' : 'Save a receipt on chain'} kind="ghost" h={38} disabled={!!busy} style={{ marginTop: 10 }} onPress={receipt} />
+                  <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>Optional · a memo you sign and pay the network fee for</Txt>
+                </>
+              ) : null}
               {clash.receipts.map((r) => <Line key={r.signature} k={`Receipt by ${mine(r.wallet)}`} v={short(r.signature)} />)}
               <Pressable onPress={() => void leave()} style={{ alignItems: 'center', paddingTop: 12 }}><Txt v="small" color={C.brandSoft}>{clash.result ? 'New clash' : 'Leave this screen’s clash'}</Txt></Pressable>
             </>
           )}
+        </Card>
+      ) : null}
+
+      {calls.length ? (
+        <Card title="Squad copies" delay={150}>
+          {calls.slice(0, 4).map((c) => <LiteCallCard key={c.id} c={c} signer={wallet.signer} onChange={() => void refresh()} />)}
         </Card>
       ) : null}
 
