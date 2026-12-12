@@ -14,6 +14,7 @@ import { BN, Program } from '@coral-xyz/anchor';
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
 import idl from './idl.json';
 import { geoTokenForRelay } from './geo';
+import { ed25519 } from '@noble/curves/ed25519';
 import { deviceKeyAllowed } from './mainnet-lite';
 import type { Clashy } from './idl-types';
 
@@ -73,6 +74,8 @@ export type WalletSigner = {
   signTransaction(tx: Transaction): Promise<Transaction>;
   /** Signs a v0 transaction as this wallet, keeping any signatures already on it (Live mode: venue orders). */
   signVersioned(tx: VersionedTransaction): Promise<VersionedTransaction>;
+  /** Signs a plain message (no transaction, no fee) and returns the 64-byte ed25519 signature: Mainnet Lite squad votes. */
+  signMessage?(message: Uint8Array): Promise<Uint8Array>;
   /** The Privy access token the relay checks (it pays only for the signed-in user's own wallet). */
   authToken?: () => Promise<string | null>;
 };
@@ -93,7 +96,8 @@ export async function loadWallet(): Promise<Keypair> {
 
 export function deviceSigner(kp: Keypair): WalletSigner {
   return { publicKey: kp.publicKey, kind: 'device', label: 'Device test wallet', signTransaction: async (tx) => { tx.partialSign(kp); return tx; },
-    signVersioned: async (tx) => { tx.sign([kp]); return tx; } };
+    signVersioned: async (tx) => { tx.sign([kp]); return tx; },
+    signMessage: async (message) => ed25519.sign(message, kp.secretKey.slice(0, 32)) };
 }
 
 let sponsorInfo: Promise<{ sponsor: PublicKey; faucet: boolean }> | null = null;

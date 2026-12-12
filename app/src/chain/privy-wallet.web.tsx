@@ -4,7 +4,7 @@
 // the screens render at once from the shared wallet context, and nothing remounts when Privy arrives.
 import { useEffect, useMemo } from 'react';
 import { PrivyProvider, usePrivy } from '@privy-io/react-auth';
-import { useExportWallet, useFundWallet, useSignTransaction, useWallets } from '@privy-io/react-auth/solana';
+import { useExportWallet, useFundWallet, useSignMessage, useSignTransaction, useWallets } from '@privy-io/react-auth/solana';
 import { createSolanaRpc, createSolanaRpcSubscriptions } from '@solana/kit';
 import { NET, PublicKey, REAL_MONEY, type WalletSigner } from './client';
 import { Transaction, VersionedTransaction } from '@solana/web3.js';
@@ -16,6 +16,7 @@ function Bridge({ onState }: { onState: (s: WalletState) => void }) {
   const { fundWallet } = useFundWallet();
   const { wallets, ready: walletsReady } = useWallets();
   const { signTransaction } = useSignTransaction();
+  const { signMessage } = useSignMessage();
   // the embedded Solana wallet Privy made for this user, read off the account (never a browser extension's wallet)
   const address = user?.linkedAccounts.find(
     (a) => a.type === 'wallet' && (a as { chainType?: string }).chainType === 'solana' && (a as { walletClientType?: string }).walletClientType === 'privy',
@@ -39,13 +40,14 @@ function Bridge({ onState }: { onState: (s: WalletState) => void }) {
         const { signedTransaction } = await signTransaction({ transaction: tx.serialize(), wallet });
         return VersionedTransaction.deserialize(signedTransaction);
       },
+      signMessage: async (message) => (await signMessage({ message, wallet })).signature,
       authToken: () => getAccessToken(),
     };
     // buying USDC only makes sense where it is real: the local fork's USDC comes from the faucet instead
     // buying USDC (real money) only on a real-money mainnet build; never in the practice beta or on devnet
     const addFunds = !REAL_MONEY ? undefined : () => { fundWallet({ address: wallet.address, options: { chain: 'solana:mainnet', asset: 'USDC' } }).catch(() => {}); };
     return { status: 'in', signer, logout, addFunds, exportKey: () => { exportWallet({ address: wallet.address }).catch(() => {}); } };
-  }, [ready, authenticated, user, wallet, walletsReady, login, logout, signTransaction, getAccessToken, exportWallet, fundWallet]);
+  }, [ready, authenticated, user, wallet, walletsReady, login, logout, signTransaction, signMessage, getAccessToken, exportWallet, fundWallet]);
   useEffect(() => { onState(state); }, [state, onState]);
   return null;
 }

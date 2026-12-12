@@ -146,6 +146,14 @@ function MwaWallet({ children }: { children: ReactNode }) {
       label: s.label ?? 'Mobile wallet',
       signTransaction: (tx) => sign(tx),
       signVersioned: (tx) => sign(tx),
+      // a plain message (Mainnet Lite squad votes): the wallet's sheet shows the text; the signature is checked here
+      signMessage: (message) => transact(async (w) => {
+        await reauthorize(w, s);
+        const [signed] = await w.signMessages({ addresses: [Buffer.from(publicKey.toBytes()).toString('base64')], payloads: [message] });
+        const sig = signatureFrom(signed, message, s.address);
+        if (!sig) throw new Error("The wallet's signature did not verify.");
+        return sig;
+      }).catch((e) => { throw new Error(mwaError(e)); }),
       // the relay sign-in: the cached SIWS proof while it is valid, else one more message for the wallet to sign
       authToken: async () => {
         if (s.relay) {

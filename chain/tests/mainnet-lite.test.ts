@@ -7,7 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { LiteError, MAINNET_GENESIS, memosSignedBy, readFill, type RawTx } from '../scripts/mainnet-lite/legs.ts';
-import { START_ELO, TROPHIES, acceptLeg, admit, clashMemo, rate, score, seatReturn, squadMemo, tallyVotes, type Clash, type Rating } from '../scripts/mainnet-lite/clash.ts';
+import * as appLiteNs from '../../app/src/chain/mainnet-lite.ts';
+// the app package is CommonJS to Node, so its module arrives as the default export here (as in markets.test.ts)
+const appLite = ((appLiteNs as unknown as { default?: typeof appLiteNs }).default ?? appLiteNs) as typeof appLiteNs;
+import { START_ELO, TROPHIES, acceptLeg, admit, clashMemo, rate, score, seatReturn, squadMemo, tallyVotes, voteMessage, type Clash, type Rating } from '../scripts/mainnet-lite/clash.ts';
 
 const F = JSON.parse(readFileSync(new URL('./fixtures/mainnet-lite-fork.json', import.meta.url), 'utf8'));
 const [A, B] = F.clash.seats.map((s: { wallet: string }) => s.wallet) as [string, string];
@@ -140,4 +143,8 @@ test('past the window and grace: the only player who closed wins; with nobody cl
   assert.equal(score(c, F.clash.endsAt + F.clash.graceSecs), null);
   assert.equal(score(c, F.clash.endsAt + F.clash.graceSecs + 1)!.winner, A);
   assert.equal(score(replay(), F.clash.endsAt + F.clash.graceSecs + 1)!.state, 'void');
+});
+
+test("the app signs the server's exact vote text (app/src/chain/mainnet-lite.ts mirrors clash.ts)", () => {
+  for (const v of ['yes', 'no'] as const) assert.equal(appLite.voteMessage(F.squad.input, v), voteMessage(F.squad.input, v));
 });
