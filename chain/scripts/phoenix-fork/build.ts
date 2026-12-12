@@ -95,7 +95,7 @@ fs.writeFileSync('flows.json', JSON.stringify(Object.fromEntries(Object.entries(
 
 // every account the flows touch (minus our fresh keys / PDAs that don't exist yet)
 const keys = new Set(captureMarketKeys);
-for (const ixs of Object.values(flows)) for (const ix of ixs) { keys.add(ix.programId.toBase58()); ix.keys.forEach(k => keys.add(k.pubkey.toBase58())); }
+for (const ixs of Object.values(flows) as TransactionInstruction[][]) for (const ix of ixs) { keys.add(ix.programId.toBase58()); ix.keys.forEach(k => keys.add(k.pubkey.toBase58())); }
 for (const s of ['SysvarLastRestartS1ot1111111111111111111111', T, P, onb.publicKey.toBase58(), myPerm.toBase58()]) keys.delete(s);
 const list = [...keys].map(k => new PublicKey(k));
 const infos: any[] = [];

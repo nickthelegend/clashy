@@ -1,0 +1,21 @@
+{
+  // Typecheck of the chain services and test suites (relay, crank, indexer, hedger, scripts, tests); tsx runs them
+  // without checking types, so CI runs `npx tsc -p .` (judge 3 round 4, N-L2). Needs target/idl/clashy.json and
+  // target/types/clashy.ts: anchor build, or in CI the committed copies in app/src/chain/.
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023", "DOM"], // DOM: the Playwright e2e scripts run callbacks in the page; fetch's Response
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": false
+  },
+  "include": ["scripts/**/*.ts", "tests/**/*.ts", "app-alias.d.ts"]
+}

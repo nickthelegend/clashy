@@ -1,0 +1,41 @@
+/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053
+      throw new SendTransactionError({
+            ^
+
+SendTransactionError: Simulation failed. 
+Message: Transaction simulation failed: Error processing Instruction 1: custom program error: 0x17c6. 
+Logs: 
+[
+  "Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS invoke [1]",
+  "Program log: Instruction: PushBasePrice",
+  "Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS consumed 8392 of 1400000 compute units",
+  "Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS success",
+  "Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS invoke [1]",
+  "Program log: Instruction: PushBasePrice",
+  "Program log: AnchorError thrown in programs/clashy/src/price.rs:107. Error Code: StaleSource. Error Number: 6086. Error Message: The price source time must move forward and be recent.",
+  "Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS consumed 9689 of 1391608 compute units",
+  "Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS failed: custom program error: 0x17c6"
+]. 
+Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+    at Connection.sendEncodedTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6053:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Connection.sendRawTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:6009:20)
+    at async Connection.sendTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/connection.ts:5997:12)
+    at async sendAndConfirmTransaction (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/node_modules/@solana/web3.js/src/utils/send-and-confirm-transaction.ts:36:21)
+    at async <anonymous> (/Volumes/Extreme SSD/_fixc-r2/poc/poc-push.mts:20:13) {
+  signature: '',
+  transactionMessage: 'Transaction simulation failed: Error processing Instruction 1: custom program error: 0x17c6',
+  transactionLogs: [
+    'Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS invoke [1]',
+    'Program log: Instruction: PushBasePrice',
+    'Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS consumed 8392 of 1400000 compute units',
+    'Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS success',
+    'Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS invoke [1]',
+    'Program log: Instruction: PushBasePrice',
+    'Program log: AnchorError thrown in programs/clashy/src/price.rs:107. Error Code: StaleSource. Error Number: 6086. Error Message: The price source time must move forward and be recent.',
+    'Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS consumed 9689 of 1391608 compute units',
+    'Program FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS failed: custom program error: 0x17c6'
+  ]
+}
+
+Node.js v26.5.0

@@ -191,7 +191,7 @@ export default function Bingo({ g }: { g: GameApi }) {
 
   if (g.phase === 'setup') {
     if (!syms) return <Waiting text="Finding markets with a live price…" tint={def.tint} />;
-    if (!cards) return <Waiting text="Dealing three cards…" sub="Pricing each from the live volatility." tint={def.tint} />;
+    if (!cards) return <Waiting text="Dealing three cards…" tint={def.tint} />;
     const c = cards[sel]!;
     return (
       <View style={{ gap: 14 }}>
@@ -222,7 +222,7 @@ export default function Bingo({ g }: { g: GameApi }) {
             <Grid g={g} card={c} tint={def.tint} />
           </View>
         </TourTarget>
-        <Note center>Any row, column or diagonal before the bell pays {fmtX(c.mult)} ({fmtPct(c.chance, 0)} chance).</Note>
+        <Note center>{fmtPct(c.chance, 0)} chance of a line</Note>
         {g.stakeRow}
         <TourTarget id="g-go">
           <Go title="Play this card" sub={`A line pays ${fmtX(c.mult)}`} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={g.busy} />

@@ -1,0 +1,18 @@
+## Dec 10 round 3 (after the 06:36 UTC upgrade to b0660eb): device-wallet web build of 8c423a5 on :8098, local loopback dev-open relay from 8c423a5 on :8790; the app no longer sends check_trade
+## run 1 (06:54–07:38 UTC): every round stopped at the app's new 18+ line (money gate, c49363e), which the driver did not confirm: no trade on chain, all 70 test USDC returned. Run 2 is in e2e-game-trades-dec10-r3-run2.log.
+2026-12-10T06:54:57.821Z player Gq8K3pnBmGWwmi6m5sceJeywddYHJD21kSuVKUKoZFCy @e2e_gq8k3pnb · 70 USDC · app http://127.0.0.1:8098
+micro-scalp: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (Yes: BTC ends above now) Confirm 18+ › 500× game · No confirmed venue exposure
+range-break: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Yes: BTC ends above now) Confirm 18+ ›
+target-tap: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Yes: ETH ends above +0.10%) Confirm 18+ ›
+liq-line: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Long SOL 100x) Confirm 18+ › 250× game · No confirmed venue exposure
+safe-zone: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Yes: BTC ends within ±0.06%) Confirm 18+ › 1600× game · No confirmed venue exposure
+hot-streak: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (Yes: BTC ends above now) Confirm 18+ ›
+knockout: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Yes: ETH ends above now) Confirm 18+ › 1000× game · No confirmed venue exposure
+flip: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Long SOL 100x) Confirm 18+ › 100× game · No confirmed venue exposure
+pyramid: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Long BTC 100x) Confirm 18+ › 200× game · No confirmed venue exposure
+exit-plan: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Long SOL 100x) Confirm 18+ › 100× game · No confirmed venue exposure
+path-pick: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Yes: ETH ends above now) Confirm 18+ ›
+price-tower: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (Yes: ETH ends above -0.01%) Confirm 18+ ›
+move-roulette: FAIL no trade on chain · NO VENUE TRADE Confirm you're 18+ once to trade rounds on chain · this round is practice (≈ Yes: SOL ends above +0.07%) Confirm 18+ ›
+2026-12-10T07:38:30.238Z 0/13 games settled a real trade that matches the app · player SOL 0 lamports · USDC 70
+returned 70 test USDC to the bank (CLASHY_TEST_USDC_FROM)

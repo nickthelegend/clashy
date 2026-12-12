@@ -1,0 +1,37 @@
+## run 2: the driver now starts with the 18+ line already confirmed (clashy:age18:v1); run 1, above in e2e-game-trades-dec10-r3.log, got 'Confirm 18+' on every round
+2026-12-10T07:02:37.307Z player HHS2UjMsp5grsaP7b88Joaj15pChVpHgW7fdU4fv6dDA @e2e_hhs2ujms · 70 USDC · app http://127.0.0.1:8098
+micro-scalp: PASS trade 5SPJtuPLnxa8jiUn2UrtGt3YMJAAorhiNsNjj1yH4JEJ kind 1 market 2 side 1 lev 1 entry 148763190714 exit 148722464494 payout 0.00 USDC status 3
+range-break: PASS trade 7PqfveUkjPvxMLiVVrTGHDSKPFurFnq3a2YsU7m912dY kind 1 market 0 side 1 lev 1 entry 6089182024 exit 6092103769 payout 9.70 USDC status 3
+target-tap: FAIL no trade on chain · Practice money · no venue trade · No trade: no fair odds: a 4.8% chance is outside 5–95%
+liq-line: PASS trade 6NNmWBzA7BopGKnv4peGyb2kfMZpwKB82nyL7XnkqEF9 kind 0 market 2 side 1 lev 100 entry 149004500000 exit 148825875887 payout 4.40 USDC status 3
+safe-zone: PASS trade p33zAkoJoMcoaeHWUvPpajkeAb8f8HsTBLgxsAST68X kind 2 market 2 side 1 lev 1 entry 148834245859 exit 148759869368 payout 7.98 USDC status 3
+hot-streak: PASS trade HivzzHU9gH1XmhVNiTchYRUZ2mf8HAQ4ZNEUZ3xUAZzg kind 1 market 0 side 1 lev 1 entry 6089882668 exit 6090565341 payout 9.70 USDC status 3
+knockout: PASS trade 6W3QiZTY9Fm8QEQLF1ugntGzFPXB2P9Vn5yYxymiZuid kind 1 market 0 side 1 lev 1 entry 6089740245 exit 6082091815 payout 0.00 USDC status 3
+flip: PASS trade 9ticM4VnyGWyLqsK2SZCu47B81FCbfgioi1Qz4HVK62r kind 0 market 0 side 1 lev 100 entry 6081903037 exit 6073117029 payout 4.28 USDC status 3
+pyramid: PASS trade GoDV2URzt1zutbt1NJA2hBpLhD8H43Tu9fWzc6uCJt5j kind 0 market 0 side 1 lev 100 entry 6073139391 exit 6070007737 payout 4.74 USDC status 3
+exit-plan: PASS trade AGhtKkgxbjXSj1pE6EYqVk8e65kCdjQ1aeCn3q41hCWH kind 0 market 1 side 1 lev 100 entry 4850063909208 exit 4851711004892 payout 5.16 USDC status 3
+path-pick: PASS trade 9iy7gbAPJpfgVV7YF6at8wwNq3rmSNZgF2JJxjYmDYyT kind 1 market 2 side 1 lev 1 entry 148294279251 exit 148523018600 payout 9.70 USDC status 3
+price-tower: FAIL no trade on chain · APP FAILED · TRADE OPEN UNCONFIRMED Yes: ETH ends above -0.01%: This would go over the daily limit you set
+move-roulette: FAIL no trade on chain · APP FAILED · TRADE OPEN UNCONFIRMED ≈ Yes: ETH ends above +0.07%: This would go over the daily limit you set
+2026-12-10T07:26:39.702Z 10/13 games settled a real trade that matches the app · player SOL 0 lamports · USDC 75.662915
+returned 75.662915 test USDC to the bank (CLASHY_TEST_USDC_FROM)
+## run 3: a fresh player for the three games run 2 could not trade (the on-chain default daily limit is 50 USDC a player: the 11th and 12th $5 rounds were refused, DailyLimit; target-tap's app refused its first ring, 4.8% odds)
+2026-12-10T07:27:31.255Z player 7q4r7pAmRze1vzdmvnAiubJ73kBpLxh29YND9VSSeSQ5 @e2e_7q4r7pam · 20 USDC · app http://127.0.0.1:8098
+target-tap: FAIL no trade on chain · Practice money · no venue trade · No trade: no fair odds: a 4.8% chance is outside 5–95%
+price-tower: PASS trade CCvzJxUCFKYiYS5EbXgJeoKu1V27CMpmdPwwtKNSMxHB kind 1 market 2 side 1 lev 1 entry 148310502638 exit 148234184342 payout 0.00 USDC status 3
+move-roulette: PASS trade ptcGr1L1QE5h67jQZ8P6F8nKW7ryav9zzxo6jgkuEJB kind 1 market 0 side 1 lev 1 entry 6056772795 exit 6055216748 payout 0.00 USDC status 3
+2026-12-10T07:32:06.462Z 2/3 games settled a real trade that matches the app · player SOL 0 lamports · USDC 10
+returned 10 test USDC to the bank (CLASHY_TEST_USDC_FROM)
+## settle transactions (Solana devnet, 'ProcessUndelegation + SettleTrade' sent by the TEE validator at each trade's bell, the scheduled tick's commit + Magic Action; no check_trade from the app, the relay or the crank: evidence/trade-trails-dec10-r3.txt):
+##   micro-scalp: 5SPJtuPLnxa8jiUn2UrtGt3YMJAAorhiNsNjj1yH4JEJ 4ozLELuWKdxV2XrvZbu6Lk1vMJphkbB5Wwsx35HRyiBgiLkEXR2xjUPLaVivw6K8pzwyJEH5SHcExFant26Wo9zU
+##   range-break: 7PqfveUkjPvxMLiVVrTGHDSKPFurFnq3a2YsU7m912dY 5U2Xv5nxZvRrDK1qmEQDTmq8HrAYnNyY9W139wwa69yQWQbgoXRG5GPSwFKRvA3mML98FNVAc7m4V2U9gWceq5Td
+##   liq-line: 6NNmWBzA7BopGKnv4peGyb2kfMZpwKB82nyL7XnkqEF9 3ihPt6cghcGyFUcfozci3ABh8YoYF1J1cXECXyCTUz7NLCMioWQ5P114AcoA9uAMX9WyvHA3z1DaoY81H9SimZwv
+##   safe-zone: p33zAkoJoMcoaeHWUvPpajkeAb8f8HsTBLgxsAST68X 3XBKvsJtUFo7WjcyDoTRrxCp8zWVkUKRSxMbHzymz871VRqTNXgYsPnrQXZFFwAegn6W5UcamwFYrziSe2jqucqa
+##   hot-streak: HivzzHU9gH1XmhVNiTchYRUZ2mf8HAQ4ZNEUZ3xUAZzg 51UnhmEsFaxFs2Ztk1wDhqPTP66ksJuKGpFCfpxqs9PzQ63xWHf5y14P98uFVH7brteCFiXBszXk5zbnkCR9TxLm
+##   knockout: 6W3QiZTY9Fm8QEQLF1ugntGzFPXB2P9Vn5yYxymiZuid 3Snds7UkiryaTPw3BmDajfUuuuiozsSL1tyg6qJZ5dgJVCkr2cHVcpgMh3ESrtfgnUr8yYrNZsVmpQENN8CwxoLj
+##   flip: 9ticM4VnyGWyLqsK2SZCu47B81FCbfgioi1Qz4HVK62r 34QSXwwBYmDmDevxTRKo4x8dwNRoaDtMiMjN3MAaKWaoXmZ48HQyX9JjhqiRo7LxHkDiGffF4nK6rhxvAQvRTCob
+##   pyramid: GoDV2URzt1zutbt1NJA2hBpLhD8H43Tu9fWzc6uCJt5j Y3tr4dxYg8U6a2LmMr72tku8rEBMg6uLP6ZW5s2xXmYA2xHVCNkCK4k97oGZHrLK3uNZBuJ7e2MaRVNdcq4pg2A
+##   exit-plan: AGhtKkgxbjXSj1pE6EYqVk8e65kCdjQ1aeCn3q41hCWH 5G4pgQVgjenc4GFUDhCGJJvrzTAe4cfgGcRxUP9LYsbTmEN4fGKfMk3xeqeDfqCke1pgq6PJdiWBNsFNHuesikiB
+##   path-pick: 9iy7gbAPJpfgVV7YF6at8wwNq3rmSNZgF2JJxjYmDYyT 37RJXSrN7j5ztw64tUftCoZMvnZ9gWpLcg6gEYXjaPPVbpgnojAFih1t7bkgbPaKvVfHVfJQEqJxA3CJAHLWKi6T
+##   price-tower: CCvzJxUCFKYiYS5EbXgJeoKu1V27CMpmdPwwtKNSMxHB 5RDibGQCKAXgQFS1RDwu5QrzrFUH8VUBFHh6AEfGN3f9CS3FJFLWsTXkDCBiAjnCqRxqyhYTsskCZ7GCMZEUhJaK
+##   move-roulette: ptcGr1L1QE5h67jQZ8P6F8nKW7ryav9zzxo6jgkuEJB 4tpcK9AhoEet4LgUtZqPzCS5kJFHn93aSGGDLTj9hvaoD59m4uq4ru3akty4fvmggkjht1uX33Zbn6hugB73QLNe

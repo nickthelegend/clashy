@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import type { PublicKey } from '@solana/web3.js';
 import idl from './idl.json';
 import type { Clashy } from './idl-types';
-import { NET, base, clanName } from './client';
+import { NET, P, base, clanName } from './client';
+import { isTestName, isTestSquadName } from '@/data/hidden';
 
 export const reader = new Program<Clashy>(idl as Clashy, { connection: base } as unknown as anchor.Provider);
 
@@ -72,12 +73,26 @@ export async function readLiveCounts(): Promise<LiveCounts> {
     reader.account.tournament.all(),
     reader.account.clan.all(),
   ]);
+  const openDuels = duels.filter((d) => d.account.status === 0 && Number(d.account.expiresAt) > now);
+  const openRoyales = tours.filter((t) => t.account.status === 0);
+  // lobbies and challenges opened by script accounts (data/hidden.ts) are not counted
+  const test = await testOwners([...openDuels.map((d) => d.account.creator), ...openRoyales.map((t) => t.account.creator)]);
   return {
-    openDuels: duels.filter((d) => d.account.status === 0 && Number(d.account.expiresAt) > now).length,
-    openRoyales: tours.filter((t) => t.account.status === 0).length,
-    clans: clans.length,
+    openDuels: openDuels.filter((d) => !test.has(d.account.creator.toBase58())).length,
+    openRoyales: openRoyales.filter((t) => !test.has(t.account.creator.toBase58())).length,
+    clans: clans.filter((c) => !isTestSquadName(clanName(c.account.name))).length,
   };
 }
+/** Which of these wallets have a profile named like a script account (data/hidden.ts). */
+export async function testOwners(owners: PublicKey[]): Promise<Set<string>> {
+  const uniq = [...new Map(owners.map((o) => [o.toBase58(), o])).values()];
+  if (!uniq.length) return new Set();
+  const profs = await reader.account.profile.fetchMultiple(uniq.map((o) => P.profile(o)));
+  const out = new Set<string>();
+  profs.forEach((p, i) => { if (p && isTestName(profileName(p.name as number[]))) out.add(uniq[i]!.toBase58()); });
+  return out;
+}
+const profileName = (b: number[]) => String.fromCharCode(...b.filter((x) => x !== 0));
 export const useLiveCounts = () => usePoll(readLiveCounts, 6000);
 
 export type FeedDuel = { key: PublicKey; creator: PublicKey; joiner: PublicKey; status: number; coin: number; stake: number; pnlBps: number[]; winner: number; ko: number; ts: number; entry: number; exit: number };
@@ -96,7 +111,7 @@ export async function readFeed(): Promise<Feed> {
     // a duel on the rollup reads as status 2 (rolled) on Solana until it commits back; picks revealed means it is playing
     live: duels.filter((d) => d.account.status === 3 || (d.account.status === 2 && d.account.picksRevealed === 3)).map(row),
     settled: duels.filter((d) => d.account.status === 5).map(row).sort((a, b) => b.ts - a.ts).slice(0, 12),
-    wars: wars.filter((w) => w.account.status === 2).map((w) => ({
+    wars: wars.filter((w) => w.account.status === 2 && !isTestSquadName(name.get(w.account.clanA.toBase58())) && !isTestSquadName(name.get(w.account.clanB.toBase58()))).map((w) => ({
       a: name.get(w.account.clanA.toBase58()) ?? '?', b: name.get(w.account.clanB.toBase58()) ?? '?', winner: w.account.winner,
       returns: w.account.returnBps.map((x) => Number(x)), pot: (Number(w.account.stake) * 2) / 1e6, ts: Number(w.account.endTs),
     })).sort((x, y) => y.ts - x.ts).slice(0, 8),
@@ -107,7 +122,8 @@ export const useFeed = () => usePoll(readFeed, 5000);
 export type CoinDuelist = { owner: PublicKey; wins: number; losses: number; won: number };
 /** Winners of settled on-chain duels on one coin (index into the program's coins), most wins first. */
 export async function readCoinDuelists(coin: number): Promise<CoinDuelist[]> {
-  const duels = (await reader.account.duel.all()).filter((d) => d.account.status === 5 && d.account.coin === coin);
+  const [all, cfg] = await Promise.all([reader.account.duel.all(), reader.account.config.fetch(P.config)]);
+  const duels = all.filter((d) => d.account.status === 5 && d.account.coin === coin);
   const t = new Map<string, CoinDuelist>();
   const get = (pk: PublicKey) => t.get(pk.toBase58()) ?? t.set(pk.toBase58(), { owner: pk, wins: 0, losses: 0, won: 0 }).get(pk.toBase58())!;
   for (const { account: d } of duels) {
@@ -115,7 +131,8 @@ export async function readCoinDuelists(coin: number): Promise<CoinDuelist[]> {
     const [w, l] = d.winner === 1 ? [d.creator, d.joiner] : [d.joiner, d.creator];
     const pot = (Number(d.stake) * 2) / 1e6;
     get(w).wins += 1;
-    get(w).won += pot - Math.floor(pot * 1e6 * 300 / 10_000) / 1e6 - Number(d.stake) / 1e6;
+    // the winner's take after the program's live fee (config.rakeBps)
+    get(w).won += pot - Math.floor((pot * 1e6 * cfg.rakeBps) / 10_000) / 1e6 - Number(d.stake) / 1e6;
     get(l).losses += 1;
   }
   return [...t.values()].filter((p) => p.wins > 0).sort((a, b) => b.wins - a.wins || b.won - a.won).slice(0, 5);

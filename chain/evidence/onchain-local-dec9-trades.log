@@ -1,0 +1,49 @@
+▶ game trades
+  ✖ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (14091.541875ms)
+  above-no SOL: strike 61840000 exit 61760000 payout 9700000 (magic action)
+  ✔ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (15198.417833ms)
+  inside BTC ±10 bps: [50134775040, 50235144960] exit 49994460000 payout 0 (magic action)
+  ✔ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (18235.534834ms)
+  ✔ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1233.88025ms)
+  ✔ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1571.371583ms)
+crank: HewkHv… moves 131384928 → stepped to 131869734 (max 1%/s)
+crank: 9vJT6H… moves 355020685 → stepped to 353877546 (max 1%/s)
+  attack C-1: 25 late check_trade calls; trade scored at 0 s after the bell, exit 61320000
+  ✔ attack (C-1): checking a trade after its bell cannot score it at a later price; the tick at the bell does (21526.730041ms)
+  attack C-1 (stale bell): voided at 6 s after the bell; stake refunded
+  ✔ attack (C-1): when no tick can price the bell (the feed went stale), the trade is refunded, never scored late (19897.141125ms)
+crank: 9vJT6H… moves 350128445 → stepped to 350623756 (max 1%/s)
+crank: HewkHv… moves 132880635 → stepped to 132464324 (max 1%/s)
+crank: 9vJT6H… moves 354438895 → stepped to 353629729 (max 1%/s)
+crank: HYisc1… moves 284010282 → stepped to 283523209 (max 1%/s)
+  perp 100x: no knockout, settled at the bell with -3096 bps
+  ✔ a perp at -100% is knocked out by the crank before the bell (no recovering by the bell) (63307.313333ms)
+  ✔ a settled trade is closed after a day by anyone, its rent back to the sponsor; not before (12112.908458ms)
+  ✔ the admin can take free USDC out of the house; nobody else can, and never more than it holds (1235.074583ms)
+✖ game trades (176734.716875ms)
+ℹ tests 10
+ℹ suites 1
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 182296.84675
+
+✖ failing tests:
+
+test at tests/trades.test.ts:132:3
+✖ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (14091.541875ms)
+  Error: rollup rejected the transaction: Simulation failed. 
+  Message: transaction verification error: Error processing Instruction 0: custom program error: 0xbbf. 
+  
+  Catch the `SendTransactionError` and call `getLogs()` on it for full details.
+  
+      at sendEr (<repo>/chain/tests/common.ts:349:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async runToSettle (<repo>/chain/tests/trades.test.ts:106:7)
+      at async TestContext.<anonymous> (<repo>/chain/tests/trades.test.ts:141:23)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

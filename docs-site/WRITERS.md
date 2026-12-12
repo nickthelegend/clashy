@@ -18,7 +18,7 @@ Write ONLY the files of your own section(s); other writers are working on other 
 - Never invent a number, address, endpoint, feature or result. If the repo doesn't say it, don't write it. When a doc
   and the code disagree, the code wins; say "planned" for anything not built.
 - Status today (Nov 30, 2026): live public beta on **Solana devnet** with test USDC and MagicBlock's devnet TEE
-  rollup at play.clashy.fun. **Not on mainnet**; mainnet launches when outside funding covers the deploy (~10.4 SOL)
+  rollup at play.clashy.fun. **Not on mainnet**; mainnet launches when outside funding covers the deploy (~6.7 SOL)
   and house capital. Venue orders are **simulated on mainnet** (nothing sent) except the Phoenix rehearsal on a local
   mainnet fork. No users or revenue yet. **No token.** Code not independently audited yet.
 - Planned (not built): players' own venue orders by default, Pacifica/Jupiter builder fees, referral payouts, one

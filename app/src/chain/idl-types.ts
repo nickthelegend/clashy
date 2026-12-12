@@ -269,24 +269,28 @@ export type Clashy = {
       "args": []
     },
     {
-      "name": "acceptWar",
+      "name": "acceptAdmin",
+      "docs": [
+        "Step 2 of 2: the named key signs to take the admin role."
+      ],
       "discriminator": [
-        135,
-        176,
-        251,
-        103,
-        14,
-        85,
-        2,
-        189
+        112,
+        42,
+        45,
+        90,
+        116,
+        181,
+        13,
+        170
       ],
       "accounts": [
         {
-          "name": "captain",
+          "name": "newAdmin",
           "signer": true
         },
         {
           "name": "config",
+          "writable": true,
           "pda": {
             "seeds": [
               {
@@ -304,40 +308,53 @@ export type Clashy = {
           }
         },
         {
-          "name": "clanA"
-        },
-        {
-          "name": "clanB",
-          "writable": true
-        },
-        {
-          "name": "captainMember",
+          "name": "guard",
+          "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [
-                  109,
-                  101,
-                  109,
-                  98,
-                  101,
-                  114
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
                 ]
-              },
-              {
-                "kind": "account",
-                "path": "clanB"
-              },
-              {
-                "kind": "account",
-                "path": "captain"
               }
             ]
           }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "acceptWar",
+      "docs": [
+        "Round 3 (R3-1): B's captain accepts after the notice period. Both captains must have served their tenure, A's",
+        "captain must be the one who declared, and neither captain may hold shares in the other squad. No money moves here:",
+        "the stake each side puts at risk is the smallest of the two sides' enlisted amounts and the declared stake (each",
+        "side's excess comes back to its tickets at settlement), and both sides need at least MIN_STAKE enlisted. The war",
+        "goes live now. Round 4: the roster is closed by then (`roster_closes`), so nobody pulls a ticket out from under",
+        "the acceptance, and from now on neither squad's captaincy can change."
+      ],
+      "discriminator": [
+        135,
+        176,
+        251,
+        103,
+        14,
+        85,
+        2,
+        189
+      ],
+      "accounts": [
+        {
+          "name": "captain",
+          "signer": true
         },
         {
-          "name": "chestB",
+          "name": "config",
           "writable": true,
           "pda": {
             "seeds": [
@@ -345,15 +362,41 @@ export type Clashy = {
                 "kind": "const",
                 "value": [
                   99,
-                  104,
-                  101,
-                  115,
-                  116
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
                 ]
-              },
+              }
+            ]
+          }
+        },
+        {
+          "name": "clanA",
+          "writable": true
+        },
+        {
+          "name": "clanB",
+          "writable": true
+        },
+        {
+          "name": "guard",
+          "docs": [
+            "Pending admin changes (a rake rise can't land inside a war; a due one is applied here) and the squad rules."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
               {
-                "kind": "account",
-                "path": "clanB"
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
               }
             ]
           }
@@ -390,18 +433,18 @@ export type Clashy = {
           }
         },
         {
-          "name": "vault",
+          "name": "pool",
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [
-                  118,
-                  97,
-                  117,
-                  108,
-                  116
+                  119,
+                  112,
+                  111,
+                  111,
+                  108
                 ]
               },
               {
@@ -412,24 +455,99 @@ export type Clashy = {
           }
         },
         {
-          "name": "auth",
+          "name": "termA",
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [
-                  97,
+                  115,
+                  113,
                   117,
-                  116,
-                  104
+                  97,
+                  100
                 ]
+              },
+              {
+                "kind": "account",
+                "path": "clanA"
               }
             ]
           }
         },
         {
-          "name": "tokenProgram",
-          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+          "name": "termB",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanB"
+              }
+            ]
+          }
+        },
+        {
+          "name": "aCaptainInB",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanB"
+              },
+              {
+                "kind": "account",
+                "path": "clan_a.captain",
+                "account": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "bCaptainInA",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanA"
+              },
+              {
+                "kind": "account",
+                "path": "captain"
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -493,6 +611,91 @@ export type Clashy = {
         }
       ],
       "args": []
+    },
+    {
+      "name": "applyChange",
+      "docs": [
+        "Anyone, once a queued change's timelock is over: applies it. `desk` is needed for desk changes and `treasury`",
+        "(the new treasury's USDC account) for a treasury change. The crank and the watchdog call this for every due",
+        "change (round 2, N-6), and accept_war applies a due rake change itself, so nothing waits on a person."
+      ],
+      "discriminator": [
+        248,
+        177,
+        9,
+        41,
+        50,
+        98,
+        255,
+        50
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "writable": true,
+          "optional": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury",
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
+          "type": "u8"
+        }
+      ]
     },
     {
       "name": "callRound",
@@ -611,6 +814,74 @@ export type Clashy = {
       ]
     },
     {
+      "name": "cancelChange",
+      "docs": [
+        "Admin: drops a queued change before it applies."
+      ],
+      "discriminator": [
+        100,
+        30,
+        4,
+        148,
+        3,
+        244,
+        243,
+        168
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "slot",
+          "type": "u8"
+        }
+      ]
+    },
+    {
       "name": "cancelDuel",
       "docs": [
         "Refunds an unmatched duel: the creator any time, anyone after expiry. No rake."
@@ -724,6 +995,41 @@ export type Clashy = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "cancelProposal",
+      "docs": [
+        "The proposer or the captain withdraws an open proposal (audit H-1). Round 4 (R4-2): a war trade belongs to the",
+        "side's tickets, so only its proposer can withdraw it, never the captain."
+      ],
+      "discriminator": [
+        106,
+        74,
+        128,
+        146,
+        19,
+        65,
+        39,
+        23
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "docs": [
+            "The proposer or the captain."
+          ],
+          "signer": true
+        },
+        {
+          "name": "clan",
+          "writable": true
+        },
+        {
+          "name": "proposal",
+          "writable": true
         }
       ],
       "args": []
@@ -999,7 +1305,9 @@ export type Clashy = {
     {
       "name": "cancelWar",
       "docs": [
-        "The declaring captain withdraws an unaccepted war; the stake goes back to the chest."
+        "The declaring captain withdraws an unaccepted war, or anyone once its accept-by time has passed (audit M-3). A war",
+        "declared before the round-2 upgrade holds A's stake: it goes back to the chest.",
+        "Round 3 (R3-1): every ticket is then refunded in full (claim_war); with no tickets the vault and pool close now."
       ],
       "discriminator": [
         187,
@@ -1014,6 +1322,9 @@ export type Clashy = {
       "accounts": [
         {
           "name": "captain",
+          "docs": [
+            "Clan A's captain, or anyone once the war's accept-by time has passed."
+          ],
           "signer": true
         },
         {
@@ -1136,6 +1447,28 @@ export type Clashy = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war"
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -1143,8 +1476,9 @@ export type Clashy = {
     {
       "name": "checkDuel",
       "docs": [
-        "ER, permissionless (a crank or either player): scores both sides at the live price. When",
-        "someone is knocked out or the clock runs out, the duel finishes, is committed and goes home."
+        "ER, the backup crank only (round 3, R3-2: a player can no longer pick the moment a duel is scored). It applies the",
+        "same rule as the scheduled tick: before the bell a knockout ends the duel; at the bell only a price published right",
+        "after the bell scores it; past the bell window it is voided. Its first checks set the entry (R3-6)."
       ],
       "discriminator": [
         80,
@@ -1159,6 +1493,9 @@ export type Clashy = {
       "accounts": [
         {
           "name": "payer",
+          "docs": [
+            "Round 3 (R3-2): the crank (the backup scorer) only."
+          ],
           "writable": true,
           "signer": true
         },
@@ -1225,8 +1562,9 @@ export type Clashy = {
     {
       "name": "checkTrade",
       "docs": [
-        "Rollup, anyone (the player's app at the bell, or the crank): scores the trade at the live price. At the bell, or",
-        "when a perp is knocked out, the trade is committed, goes home and is settled by a Magic Action."
+        "Rollup, the backup crank only (round 3: knockouts happen at the scheduled ticks' prices, never at a moment a",
+        "third party picks): knocks out a perp whose live price is at -100%. It never scores a trade at the bell: that is",
+        "the crank's tick, at the bell (audit C-1). Otherwise, or while the trade waits for its entry, it does nothing."
       ],
       "discriminator": [
         25,
@@ -1241,6 +1579,9 @@ export type Clashy = {
       "accounts": [
         {
           "name": "payer",
+          "docs": [
+            "Round 3: the crank (the backup scorer) only."
+          ],
           "writable": true,
           "signer": true
         },
@@ -1321,6 +1662,296 @@ export type Clashy = {
           "name": "magicContext",
           "writable": true,
           "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "claimCaptain",
+      "docs": [
+        "A member holding over half of the chest's shares takes the captaincy (a vanished captain can't strand a squad).",
+        "Round 2 (N-1): the claim is recorded, and the new captain can't declare or accept a war until their tenure has run,",
+        "so a same-transaction deposit buys a title with no power over the chest; members see it and can withdraw.",
+        "Round 4 (R4-1): never while the squad is in a war (the judge's PoC-E bought the captaincy mid-war). A captain has",
+        "no say over war trades anyway; the freeze keeps the squad's leadership what its members saw when they enlisted.",
+        "Round 5 (R5-4): frozen from the declaration, not only from the acceptance: the judge's PoC-G bought the emptied",
+        "chest (members' shares had gone into tickets) for 1 USDC during the notice, took the captaincy and cancelled the war."
+      ],
+      "discriminator": [
+        126,
+        244,
+        186,
+        140,
+        103,
+        18,
+        119,
+        151
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "clan",
+          "writable": true
+        },
+        {
+          "name": "newCaptain",
+          "docs": [
+            "The new captain's membership in this squad."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "new_captain.wallet",
+                "account": "member"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "term",
+          "docs": [
+            "The squad's captaincy record (round 2, N-1): who is captain and since when."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "claimWar",
+      "docs": [
+        "Round 3 (R3-1): pays out one ticket. While the war is only declared, its owner takes it back in full (they changed",
+        "their mind before anything was at stake). After a settlement, each side's tickets share that side's payout pro rata;",
+        "after a cancel or a void, every ticket gets its own amount back. Then anyone may claim it (the money goes to the",
+        "ticket owner's own USDC account), so the crank can sweep. The last claim closes the vault and the pool.",
+        "Round 4 (R4-6): taking a ticket back while the war is declared works only until the roster closes (the end of the",
+        "notice), never while or right before the war is accepted; pass the war after the listed accounts. A war never",
+        "accepted is cancelled by anyone once its accept-by time has passed, and then every ticket is refunded."
+      ],
+      "discriminator": [
+        54,
+        43,
+        73,
+        141,
+        255,
+        117,
+        25,
+        4
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "docs": [
+            "The ticket's owner while the war is only declared; anyone once it has settled, been cancelled or voided."
+          ],
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.war",
+                "account": "warPool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ticket",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  116,
+                  105,
+                  99,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.war",
+                "account": "warPool"
+              },
+              {
+                "kind": "account",
+                "path": "ticket.wallet",
+                "account": "warTicket"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ticketRentPayer",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "pool.war",
+                "account": "warPool"
+              }
+            ]
+          }
+        },
+        {
+          "name": "auth",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "walletUsdc",
+          "docs": [
+            "The ticket owner's own USDC account (payouts go nowhere else)."
+          ],
+          "writable": true
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "poolRentPayer",
+          "writable": true
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeClanPosition",
+      "docs": [
+        "Round 5 (R3-9): anyone closes a squad position closed (or marked at a war's bell) TRADE_KEEP_SECS ago; its rent goes",
+        "back to whoever paid it. Its address can't be opened again (its proposal is executed for good)."
+      ],
+      "discriminator": [
+        224,
+        145,
+        76,
+        238,
+        240,
+        110,
+        58,
+        171
+      ],
+      "accounts": [
+        {
+          "name": "position",
+          "writable": true
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
         }
       ],
       "args": []
@@ -1434,7 +2065,12 @@ export type Clashy = {
     {
       "name": "closePosition",
       "docs": [
-        "Captain closes a clan position at the oracle price; the P&L feeds the clan's score."
+        "Captain closes a clan position at the oracle price; the P&L feeds the clan's score.",
+        "",
+        "Round 4 (R4-1, R4-3): a position opened in a war runs to the war's end. Nobody (not the captain, not anyone else)",
+        "closes it during the war, so nobody picks the moment that decides the war. At the end the crank marks it at a",
+        "base price published within WAR_BELL_PRICE_SECS after the end (`war_bell_ok`); if that can't happen within",
+        "VOID_GRACE_SECS the war is voided (void_war) and every ticket is refunded."
       ],
       "discriminator": [
         123,
@@ -1450,7 +2086,7 @@ export type Clashy = {
         {
           "name": "closer",
           "docs": [
-            "The captain, or anyone once the clan's war window is over."
+            "The captain; for a position of a squad in a live war, only the crank, at the war's end (round 4, R4-3)."
           ],
           "signer": true
         },
@@ -1489,9 +2125,344 @@ export type Clashy = {
         {
           "name": "war",
           "docs": [
-            "The clan's war, needed when someone other than the captain closes."
+            "The clan's war, needed while the clan is in one."
           ],
           "optional": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeProposal",
+      "docs": [
+        "Round 5 (R3-9): anyone closes a proposal that is over (executed or rejected) TRADE_KEEP_SECS after its deadline;",
+        "its rent goes back to whoever paid it. Its number is never reused (proposal ids only grow)."
+      ],
+      "discriminator": [
+        213,
+        178,
+        139,
+        19,
+        50,
+        191,
+        82,
+        245
+      ],
+      "accounts": [
+        {
+          "name": "proposal",
+          "writable": true
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeSquadTerm",
+      "docs": [
+        "Round 3 (R3-9): anyone closes a squad's captaincy record once it can no longer matter: the captain's tenure, the",
+        "longest war notice and the accept window have all run since they took the role (a squad with no record counts as",
+        "served). A later change of captain makes a new one."
+      ],
+      "discriminator": [
+        84,
+        175,
+        150,
+        91,
+        226,
+        68,
+        120,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "term",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "term.clan",
+                "account": "squadTerm"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        },
+        {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeTournament",
+      "docs": [
+        "Anyone (the crank sweeps them): closes a settled or cancelled Royale DUEL_KEEP_SECS after it was created or last",
+        "played; its rent goes back to whoever paid it (audit H-2 / L-4)."
+      ],
+      "discriminator": [
+        14,
+        80,
+        54,
+        9,
+        221,
+        239,
+        201,
+        35
+      ],
+      "accounts": [
+        {
+          "name": "tournament",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  111,
+                  117,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "tournament.creator",
+                "account": "tournament"
+              },
+              {
+                "kind": "account",
+                "path": "tournament.nonce",
+                "account": "tournament"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeTrade",
+      "docs": [
+        "Solana, anyone (the crank sweeps them): closes a settled or cancelled trade TRADE_KEEP_SECS after it ended; its",
+        "rent goes back to whoever paid it (audit H-2 / L-4)."
+      ],
+      "discriminator": [
+        161,
+        199,
+        69,
+        82,
+        9,
+        63,
+        203,
+        42
+      ],
+      "accounts": [
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "gameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "gameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeVote",
+      "docs": [
+        "Round 5 (R3-9): anyone closes a vote once its proposal is over (executed or rejected) or closed; the rent goes back",
+        "to whoever paid it. Never while the proposal is open, so nobody can vote twice."
+      ],
+      "discriminator": [
+        137,
+        152,
+        87,
+        249,
+        170,
+        239,
+        133,
+        59
+      ],
+      "accounts": [
+        {
+          "name": "vote",
+          "writable": true
+        },
+        {
+          "name": "proposal"
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeVoteLock",
+      "docs": [
+        "Round 3 (R3-9): anyone closes a member's vote lock once its last vote has closed; the rent goes back to whoever",
+        "paid it (the sponsor). A later vote makes a new one."
+      ],
+      "discriminator": [
+        222,
+        44,
+        67,
+        211,
+        38,
+        39,
+        59,
+        91
+      ],
+      "accounts": [
+        {
+          "name": "voteLock",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "vote_lock.clan",
+                "account": "voteLock"
+              },
+              {
+                "kind": "account",
+                "path": "vote_lock.wallet",
+                "account": "voteLock"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "closeWar",
+      "docs": [
+        "Anyone (the crank sweeps them): closes a settled or cancelled war DUEL_KEEP_SECS after it ended; its rent goes back",
+        "to whoever paid it (audit H-2 / L-4)."
+      ],
+      "discriminator": [
+        239,
+        154,
+        200,
+        93,
+        31,
+        72,
+        102,
+        63
+      ],
+      "accounts": [
+        {
+          "name": "war",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "rentPayer",
+          "writable": true
         }
       ],
       "args": []
@@ -1978,6 +2949,32 @@ export type Clashy = {
           }
         },
         {
+          "name": "profile",
+          "docs": [
+            "Audit H-2: only a player with a profile can open a Royale lobby (the sponsor pays its rent)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              }
+            ]
+          }
+        },
+        {
           "name": "tournament",
           "writable": true,
           "pda": {
@@ -2085,6 +3082,15 @@ export type Clashy = {
     },
     {
       "name": "declareWar",
+      "docs": [
+        "Round 3 (R3-1): a war stakes only what members **enlist**. Declaring moves no money and needs no majority: the",
+        "captain (past their tenure) proposes a fight and the most each side may put at risk (`stake`). Members who don't",
+        "enlist risk nothing and keep depositing and withdrawing as usual, through the war.",
+        "Round 4 (R4-1, R4-6): the notice has two halves. In the first, members of both squads enlist (enlist_war: their",
+        "own chest shares become a ticket) or take their ticket back (claim_war); in the second they can only take it back,",
+        "so everyone sees the final roster before they are committed. At the end of the notice the roster closes for good,",
+        "and the war can be accepted."
+      ],
       "discriminator": [
         184,
         73,
@@ -2131,54 +3137,6 @@ export type Clashy = {
           "name": "clanB"
         },
         {
-          "name": "captainMember",
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  109,
-                  101,
-                  109,
-                  98,
-                  101,
-                  114
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "clanA"
-              },
-              {
-                "kind": "account",
-                "path": "captain"
-              }
-            ]
-          }
-        },
-        {
-          "name": "chestA",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  99,
-                  104,
-                  101,
-                  115,
-                  116
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "clanA"
-              }
-            ]
-          }
-        },
-        {
           "name": "war",
           "writable": true,
           "pda": {
@@ -2202,6 +3160,31 @@ export type Clashy = {
               {
                 "kind": "arg",
                 "path": "nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "docs": [
+            "Round 3 (R3-1): what each side's members enlist, and later what each side is paid."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war"
               }
             ]
           }
@@ -2254,6 +3237,47 @@ export type Clashy = {
         {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "guard",
+          "docs": [
+            "The squad rules (captain tenure, war notice)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "termA",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clanA"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -4371,6 +5395,31 @@ export type Clashy = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "voteLock",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -4381,10 +5430,284 @@ export type Clashy = {
       ]
     },
     {
+      "name": "enlistWar",
+      "docs": [
+        "Round 3 (R3-1): a member of either squad puts `shares` of their own chest shares into a declared war. The shares",
+        "are redeemed at the chest's price (exactly as a withdrawal) and the USDC moves into the war vault as the member's",
+        "ticket; nobody else's shares move. A wallet fights on one side only.",
+        "Round 4 (R4-6): open only in the first half of the notice (`enlist_closes`), and a side may enlist more than the",
+        "declared stake (the stake caps what is at risk, not who may join): nobody can fill a side to lock honest members",
+        "out and then pull out before the war starts. Each ticket risks the same share of itself; the rest comes back."
+      ],
+      "discriminator": [
+        86,
+        228,
+        219,
+        189,
+        216,
+        151,
+        61,
+        252
+      ],
+      "accounts": [
+        {
+          "name": "wallet",
+          "signer": true
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "clan",
+          "docs": [
+            "The member's squad: one of the war's two."
+          ],
+          "writable": true
+        },
+        {
+          "name": "member",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
+        },
+        {
+          "name": "chest",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  101,
+                  115,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "war",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "ticket",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  116,
+                  105,
+                  99,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
+        },
+        {
+          "name": "auth",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "voteLock",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
+        },
+        {
+          "name": "tokenProgram",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "shares",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "executeProposal",
       "docs": [
         "Captain executes a passed proposal at the oracle price: opens a scored clan position.",
-        "Passed = more yes than no, and either the window closed or yes holds over half of all shares."
+        "Passed = more yes than no, and either the window closed or yes holds over half of all shares.",
+        "",
+        "Round 4 (R4-1/R4-2): while the squad is in a live war only its war trades open positions. A war trade is executed",
+        "by any member enlisted on the squad's side (not the captain as such), before its deadline, and only once yes votes",
+        "hold over half of all the tickets on that side. Pass your ticket and the war's pool ([WAR_POOL_SEED, war]) after",
+        "the listed accounts.",
+        "Round 5 (R5-1/R5-2/R5-3): then pass every open position of the squad (it has `positions_open` of them, all opened",
+        "in this war) and, when two or more members are enlisted on the side, two of the proposal's yes votes from two",
+        "different members. A war trade opens with no entry price: the crank sets it from a base price published after",
+        "this execution (mark_war_entries), so nobody enters at a price they have already seen. No war trade in the war's",
+        "last call (`war_trades_close`), at most WAR_MAX_POSITIONS a side, one direction per coin, and at most one",
+        "full-size trade at the top leverage in total."
       ],
       "discriminator": [
         186,
@@ -4399,6 +5722,9 @@ export type Clashy = {
       "accounts": [
         {
           "name": "captain",
+          "docs": [
+            "The captain; for a war trade (round 4), any member enlisted on the squad's side (checked in the handler)."
+          ],
           "signer": true
         },
         {
@@ -4714,6 +6040,78 @@ export type Clashy = {
       ]
     },
     {
+      "name": "initGuard",
+      "docs": [
+        "Admin: creates the guard (the timelock queue). `delay` is at least MIN_TIMELOCK_SECS."
+      ],
+      "discriminator": [
+        80,
+        108,
+        68,
+        230,
+        253,
+        134,
+        39,
+        155
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "delay",
+          "type": "i64"
+        }
+      ]
+    },
+    {
       "name": "initKeeper",
       "docs": [
         "Solana, admin: creates the keeper and funds it with `lamports` for Magic Action fees on the rollup."
@@ -4840,6 +6238,10 @@ export type Clashy = {
     },
     {
       "name": "initialize",
+      "docs": [
+        "Only the program's upgrade authority can initialize (audit H-3: a watcher can't front-run the deploy and own the",
+        "config). It may name a different admin later with transfer_admin. The treasury must be a USDC account (audit L-5)."
+      ],
       "discriminator": [
         175,
         175,
@@ -4895,6 +6297,100 @@ export type Clashy = {
                 ]
               }
             ]
+          }
+        },
+        {
+          "name": "treasuryAccount",
+          "docs": [
+            "The treasury's USDC account (audit L-5: a wrong treasury would brick every settlement)."
+          ]
+        },
+        {
+          "name": "program",
+          "docs": [
+            "Audit H-3: initialize is gated on the upgrade authority, read from the program's ProgramData."
+          ],
+          "address": "FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS"
+        },
+        {
+          "name": "programData",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  213,
+                  253,
+                  108,
+                  43,
+                  15,
+                  63,
+                  226,
+                  137,
+                  8,
+                  37,
+                  73,
+                  9,
+                  225,
+                  160,
+                  13,
+                  102,
+                  203,
+                  201,
+                  247,
+                  230,
+                  228,
+                  244,
+                  61,
+                  118,
+                  101,
+                  154,
+                  89,
+                  169,
+                  166,
+                  46,
+                  47,
+                  233
+                ]
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                2,
+                168,
+                246,
+                145,
+                78,
+                136,
+                161,
+                176,
+                226,
+                16,
+                21,
+                62,
+                247,
+                99,
+                174,
+                43,
+                0,
+                194,
+                185,
+                61,
+                22,
+                193,
+                36,
+                210,
+                192,
+                83,
+                122,
+                16,
+                4,
+                128,
+                0,
+                0
+              ]
+            }
           }
         },
         {
@@ -5620,6 +7116,224 @@ export type Clashy = {
           "type": "u16"
         }
       ]
+    },
+    {
+      "name": "markWarBell",
+      "docs": [
+        "Round 5 (R5-3): the crank marks a slice of a war's open positions at the bell (close_position for many at once): each",
+        "at a base price published within WAR_BELL_PRICE_SECS after the end, within VOID_GRACE_SECS of it (`war_bell_ok`).",
+        "Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed]; a position already marked is skipped, so the crank",
+        "sends slices until none is open and a retry is harmless. Round 4's crank put every position in one transaction,",
+        "which stopped fitting at about 19 positions, and the side that was behind could then let the war void (PoC-T).",
+        "A position whose entry was never priced closes flat."
+      ],
+      "discriminator": [
+        50,
+        238,
+        73,
+        6,
+        205,
+        110,
+        148,
+        81
+      ],
+      "accounts": [
+        {
+          "name": "crank",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "war",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "clanA",
+          "writable": true
+        },
+        {
+          "name": "clanB",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "markWarEntries",
+      "docs": [
+        "Round 5 (R5-1): the crank prices the entry of war trades still waiting for one, from each coin's base feed: a price",
+        "published at least ENTRY_DELAY_SECS and at most WAR_ENTRY_PRICE_SECS after the trade's execution, before the war's",
+        "end (`war_entry_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed] after the listed accounts.",
+        "A position already priced or closed is skipped, so a retry is harmless. One the crank never prices closes flat at",
+        "the bell."
+      ],
+      "discriminator": [
+        115,
+        163,
+        183,
+        241,
+        89,
+        65,
+        251,
+        229
+      ],
+      "accounts": [
+        {
+          "name": "crank",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "war",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "migrateRecord",
+      "docs": [
+        "Round 5 (R3-9): the admin grows a squad record made before round 5 (a Proposal, Vote or ClanPosition without",
+        "`rent_payer`) to the current layout, naming who paid its rent (the relay's sponsor paid for every record on devnet).",
+        "The admin pays the extra rent. Records left unmigrated keep working nowhere (the program can't read them) and stay",
+        "on chain; docs/AUDIT.md lists how many there were."
+      ],
+      "discriminator": [
+        11,
+        152,
+        11,
+        75,
+        10,
+        158,
+        213,
+        126
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "record",
+          "writable": true
+        },
+        {
+          "name": "rentPayer"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
     },
     {
       "name": "openBoard",
@@ -6649,7 +8363,12 @@ export type Clashy = {
     {
       "name": "propose",
       "docs": [
-        "Group trading: a member proposes a trade on the chest."
+        "Group trading: a member proposes a trade on the chest.",
+        "",
+        "Round 4 (R4-1/R4-2): while the squad is in a live war, every trade it opens is a **war trade**: only a member",
+        "enlisted on the squad's side may propose one, it is voted by war-ticket weight (not chest shares), and its voting",
+        "window ends before the war does. Pass the war ([WAR_SEED…], at `clan.war`) and your ticket",
+        "([WAR_TICKET_SEED, war, wallet]) after the listed accounts."
       ],
       "discriminator": [
         93,
@@ -6780,7 +8499,7 @@ export type Clashy = {
     {
       "name": "pushBasePrice",
       "docs": [
-        "Crank-only, on Solana."
+        "Crank-only, on Solana. Bounded like push_price."
       ],
       "discriminator": [
         123,
@@ -6824,13 +8543,20 @@ export type Clashy = {
         {
           "name": "price",
           "type": "u64"
+        },
+        {
+          "name": "sourceTs",
+          "type": "i64"
         }
       ]
     },
     {
       "name": "pushPrice",
       "docs": [
-        "Crank-only. Works on Solana and inside the ER (where the feed is delegated)."
+        "Crank-only. Works on Solana and inside the ER (where the feed is delegated). `source_ts` is when the crank read",
+        "the price from its sources (in chain time); it must move forward and be recent, and the price may move at most",
+        "MAX_PUSH_MOVE_BPS_PER_SEC a second (audit H-4). `updated_at` is that source time, so staleness is the source's.",
+        "Round 3 (R3-4): the move band is the coin's (see `feed_band`; the FeedBand goes in as the first remaining account)."
       ],
       "discriminator": [
         113,
@@ -6874,6 +8600,10 @@ export type Clashy = {
         {
           "name": "price",
           "type": "u64"
+        },
+        {
+          "name": "sourceTs",
+          "type": "i64"
         }
       ]
     },
@@ -7148,8 +8878,9 @@ export type Clashy = {
     {
       "name": "resolveRound",
       "docs": [
-        "ER, permissionless after the bell: wrong or missing calls lose a life. When one player (or",
-        "none) is left, or the last round ends, the tournament finishes and goes back to Solana."
+        "ER, the backup crank only (round 3, R3-2), after the bell: the same rule as the scheduled tick (royale_tick). Wrong",
+        "or missing calls lose a life. When one player (or none) is left, or the last round ends, the tournament finishes",
+        "and goes back to Solana."
       ],
       "discriminator": [
         165,
@@ -7164,6 +8895,9 @@ export type Clashy = {
       "accounts": [
         {
           "name": "payer",
+          "docs": [
+            "Round 3 (R3-2): the crank (the backup scorer) only."
+          ],
           "writable": true,
           "signer": true
         },
@@ -7444,7 +9178,9 @@ export type Clashy = {
     {
       "name": "setCoin",
       "docs": [
-        "Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account)."
+        "Sets coin `index` to read from `feed` (a Clashy PriceFeed or a MagicBlock oracle account). A new coin (or a",
+        "new symbol on the same feed) applies now; pointing an existing coin at another feed waits out the timelock, so a",
+        "feed can't be swapped under a live game (audit H-3)."
       ],
       "discriminator": [
         168,
@@ -7482,6 +9218,24 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -7507,7 +9261,8 @@ export type Clashy = {
     {
       "name": "setDesk",
       "docs": [
-        "Admin: the edge and the payout cap."
+        "Admin: the edge and the payout cap. The cap only prices new predictions and a lower edge only helps players, so",
+        "both apply now; a higher edge (taken from live perps at the bell) waits out the timelock (audit H-3)."
       ],
       "discriminator": [
         208,
@@ -7561,6 +9316,24 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -7577,7 +9350,8 @@ export type Clashy = {
     {
       "name": "setErValidator",
       "docs": [
-        "Pins the rollup validator duels and tournaments are delegated to."
+        "Pins the rollup validator new delegations go to. The first one applies now; changing it waits out the timelock",
+        "(a rogue validator could commit any state for the games delegated to it, audit H-3)."
       ],
       "discriminator": [
         205,
@@ -7615,12 +9389,125 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
         {
           "name": "validator",
           "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "setFeedBand",
+      "docs": [
+        "Admin (round 3, R3-4): a looser crank band for one coin, between the default (DEFAULT_BAND_BPS_PER_SEC, capped at",
+        "DEFAULT_BAND_CAP_BPS) and the program's maximum (MAX_PUSH_MOVE_BPS_PER_SEC, MAX_PUSH_MOVE_BPS). Tightening applies",
+        "now. Loosening waits out the timelock, except while neither of the coin's crank feeds (the base feed on Solana and",
+        "the rollup feed duels, Royales and trades read) has ever been pushed (setup). Round 4 (R4-7): it used to look",
+        "at the base feed only, so a coin with a live rollup feed could be loosened at once.",
+        "`scripts/set-bands.ts` sets each crypto coin's band from its measured 60-second volatility."
+      ],
+      "discriminator": [
+        71,
+        249,
+        20,
+        2,
+        231,
+        12,
+        195,
+        155
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "band",
+          "writable": true
+        },
+        {
+          "name": "baseFeed"
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "feed"
+        }
+      ],
+      "args": [
+        {
+          "name": "coin",
+          "type": "u8"
+        },
+        {
+          "name": "bpsPerSec",
+          "type": "u16"
+        },
+        {
+          "name": "capBps",
+          "type": "u16"
         }
       ]
     },
@@ -7745,7 +9632,9 @@ export type Clashy = {
       "name": "setMarket",
       "docs": [
         "Admin: sets market `index` (an existing one, or the next new one): its price account and its 60-second",
-        "volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on)."
+        "volatility in bps, which prices predictions (0 turns predictions off for it; perps stay on; otherwise at least",
+        "MIN_VOL_BPS). A new market or a new volatility applies now (a trade's odds are fixed when it opens); pointing an",
+        "existing market at another price account waits out the timelock, so no live trade's feed can be swapped."
       ],
       "discriminator": [
         24,
@@ -7799,6 +9688,24 @@ export type Clashy = {
               }
             ]
           }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -7813,6 +9720,148 @@ export type Clashy = {
         {
           "name": "volBps",
           "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "setSquadRules",
+      "docs": [
+        "Admin: the squad rules (audit N-1, round 2): how long a new captain waits before they can declare or accept a war,",
+        "and how long a declared war waits before it can be accepted. The first call sets them (setup); after that raising",
+        "applies now and lowering waits out the timelock."
+      ],
+      "discriminator": [
+        57,
+        0,
+        26,
+        72,
+        189,
+        236,
+        18,
+        19
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "captainTenureSecs",
+          "type": "i64"
+        },
+        {
+          "name": "warNoticeSecs",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "setTimelock",
+      "docs": [
+        "Admin: a longer timelock takes effect now; a shorter one waits out the current timelock."
+      ],
+      "discriminator": [
+        131,
+        159,
+        222,
+        21,
+        225,
+        226,
+        54,
+        214
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "delay",
+          "type": "i64"
         }
       ]
     },
@@ -8470,6 +10519,28 @@ export type Clashy = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war"
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -8477,7 +10548,9 @@ export type Clashy = {
     {
       "name": "startDuel",
       "docs": [
-        "ER: sets the entry price from the live feed and starts the clock."
+        "ER, anyone: starts a duel with no MagicBlock crank (the backup crank's check_duel runs it). Round 3 (R3-6): it no",
+        "longer reads a price; the entry is the first price the crank's check reads that was published at least",
+        "ENTRY_DELAY_SECS after this request (none within ENTRY_WINDOW_SECS: the duel is a refunded draw)."
       ],
       "discriminator": [
         188,
@@ -8541,6 +10614,23 @@ export type Clashy = {
         },
         {
           "name": "price"
+        },
+        {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -8615,6 +10705,23 @@ export type Clashy = {
           }
         },
         {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
           "name": "magicContext",
           "writable": true,
           "address": "MagicContext1111111111111111111111111111111"
@@ -8622,6 +10729,10 @@ export type Clashy = {
         {
           "name": "magicProgram",
           "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         }
       ],
       "args": []
@@ -8746,6 +10857,23 @@ export type Clashy = {
           }
         },
         {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
           "name": "permissionA",
           "writable": true
         },
@@ -8796,6 +10924,10 @@ export type Clashy = {
         {
           "name": "magicProgram",
           "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         }
       ],
       "args": []
@@ -8803,7 +10935,8 @@ export type Clashy = {
     {
       "name": "startTournament",
       "docs": [
-        "ER, creator: starts round 1 at the live price."
+        "ER, creator (or anyone after the lobby time): starts a Royale with no MagicBlock crank. Round 3 (R3-6): round 1's",
+        "opening price is the first one the crank's resolve_round reads that was published after this request."
       ],
       "discriminator": [
         164,
@@ -8867,6 +11000,23 @@ export type Clashy = {
         },
         {
           "name": "price"
+        },
+        {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
         }
       ],
       "args": []
@@ -8940,6 +11090,23 @@ export type Clashy = {
           }
         },
         {
+          "name": "guard",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
           "name": "magicContext",
           "writable": true,
           "address": "MagicContext1111111111111111111111111111111"
@@ -8947,6 +11114,10 @@ export type Clashy = {
         {
           "name": "magicProgram",
           "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         }
       ],
       "args": []
@@ -8954,8 +11125,11 @@ export type Clashy = {
     {
       "name": "startTrade",
       "docs": [
-        "Rollup, anyone: sets the entry price from MagicBlock's live oracle and starts the clock. A prediction's strikes",
-        "are fixed here, relative to that entry."
+        "Rollup, anyone: starts the trade and schedules a MagicBlock crank that runs tick_trade every second (audit C-1):",
+        "ticks enforce knockouts on time and score the trade at the bell, so nobody chooses the exit moment. Round 3 (R3-6):",
+        "the start no longer reads a price. The entry is the first price a scheduled tick reads that was published at least",
+        "ENTRY_DELAY_SECS after this request (a prediction's strikes are fixed then, relative to it), so starting at a",
+        "moment of your choosing buys nothing; with no such price within ENTRY_WINDOW_SECS the trade is voided in full."
       ],
       "discriminator": [
         70,
@@ -9040,6 +11214,131 @@ export type Clashy = {
         },
         {
           "name": "price"
+        },
+        {
+          "name": "guard",
+          "docs": [
+            "Pending admin changes (a trade can't start if one would reach it before it ends)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "keeper",
+          "docs": [
+            "The keeper schedules and pays the trade's crank (it is delegated to the rollup)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  101,
+                  101,
+                  112,
+                  101,
+                  114
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "magicFeeVault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  103,
+                  105,
+                  99,
+                  45,
+                  102,
+                  101,
+                  101,
+                  45,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.er_validator",
+                "account": "config"
+              }
+            ],
+            "program": {
+              "kind": "const",
+              "value": [
+                181,
+                183,
+                0,
+                225,
+                242,
+                87,
+                58,
+                192,
+                204,
+                6,
+                34,
+                1,
+                52,
+                74,
+                207,
+                151,
+                184,
+                53,
+                6,
+                235,
+                140,
+                229,
+                25,
+                152,
+                204,
+                98,
+                126,
+                24,
+                147,
+                128,
+                167,
+                62
+              ]
+            }
+          }
+        },
+        {
+          "name": "magicContext",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        },
+        {
+          "name": "magicProgram",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         }
       ],
       "args": []
@@ -9872,9 +12171,11 @@ export type Clashy = {
     {
       "name": "tickDuel",
       "docs": [
-        "Rollup, run by the MagicBlock crank (anyone may call it; it only acts when a duel is due). Scores the live duel;",
-        "on a knockout or the bell it commits and undelegates it, signed by the keeper, with the settle Magic Action. A duel",
-        "whose price stayed unreadable past the void grace ends as a draw and is refunded."
+        "Rollup, run every second by the MagicBlock crank the start scheduled, and only by it (round 3, R3-2: the same",
+        "instructions-sysvar check as tick_trade; a player's own tick is refused). The first ticks set the entry (R3-6); then",
+        "each tick scores the duel at its price: a knockout ends it before the bell, and at the bell only a price published",
+        "right after the bell finishes it. With no such price in the bell window, or no entry price in the entry window,",
+        "it ends as a draw and is refunded. A finished duel goes home signed by the keeper, with the settle Magic Action."
       ],
       "discriminator": [
         185,
@@ -9959,6 +12260,10 @@ export type Clashy = {
           "writable": true
         },
         {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
           "name": "magicProgram",
           "address": "Magic11111111111111111111111111111111111111"
         },
@@ -9973,9 +12278,9 @@ export type Clashy = {
     {
       "name": "tickRound",
       "docs": [
-        "Rollup, run by the MagicBlock crank: resolves the current Royale round once its bell has rung. When the Royale",
-        "ends it goes home signed by the keeper, with the settle Magic Action. A round nobody could price past the void",
-        "grace ends the Royale with the players on the most lives sharing the pot."
+        "Rollup, run every second by the MagicBlock crank the start scheduled, and only by it (round 3, R3-2): sets the",
+        "opening price, then resolves each round at a price published right after its bell (see royale_tick). When the",
+        "Royale ends it goes home signed by the keeper, with the settle Magic Action."
       ],
       "discriminator": [
         64,
@@ -10058,6 +12363,135 @@ export type Clashy = {
         {
           "name": "magicFeeVault",
           "writable": true
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "magicProgram",
+          "address": "Magic11111111111111111111111111111111111111"
+        },
+        {
+          "name": "magicContext",
+          "writable": true,
+          "address": "MagicContext1111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "tickTrade",
+      "docs": [
+        "Rollup, run every second by the MagicBlock crank start_trade scheduled, and only by it (round 2, N-3): the rollup",
+        "instructions sysvar must show this instruction running as the keeper's scheduled task for this trade (see",
+        "scheduled_by_keeper); a player's own tick_trade at a moment they chose is refused. It acts only as trade_tick_outcome says: a knockout, the bell (at a price published",
+        "at or after the bell), or a void when no tick could price the bell within BELL_WINDOW_SECS. A finished trade goes",
+        "home signed by the keeper with the settle Magic Action."
+      ],
+      "discriminator": [
+        191,
+        151,
+        132,
+        65,
+        29,
+        222,
+        45,
+        227
+      ],
+      "accounts": [
+        {
+          "name": "keeper",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  107,
+                  101,
+                  101,
+                  112,
+                  101,
+                  114
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "desk",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  115,
+                  107
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "trade",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  116,
+                  114,
+                  97,
+                  100,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "trade.player",
+                "account": "gameTrade"
+              },
+              {
+                "kind": "account",
+                "path": "trade.nonce",
+                "account": "gameTrade"
+              }
+            ]
+          }
+        },
+        {
+          "name": "price"
+        },
+        {
+          "name": "magicFeeVault",
+          "writable": true
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
         },
         {
           "name": "magicProgram",
@@ -10151,7 +12585,176 @@ export type Clashy = {
       ]
     },
     {
+      "name": "transferAdmin",
+      "docs": [
+        "Admin, step 1 of 2: names the next admin (for example a Squads multisig vault). Default clears it."
+      ],
+      "discriminator": [
+        42,
+        242,
+        66,
+        106,
+        228,
+        10,
+        111,
+        156
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "newAdmin",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "transferCaptain",
+      "docs": [
+        "The captain hands the role to another member (audit M-3: a captain could never leave or hand over). The new",
+        "captain's tenure starts now (round 2, N-1): no war for them until it has run. Round 4 (R4-1): never during a war.",
+        "Round 5 (R5-4): nor while the squad's own declaration is pending (clan.war is set from declare_war on)."
+      ],
+      "discriminator": [
+        129,
+        224,
+        189,
+        141,
+        126,
+        125,
+        225,
+        34
+      ],
+      "accounts": [
+        {
+          "name": "signer",
+          "signer": true
+        },
+        {
+          "name": "clan",
+          "writable": true
+        },
+        {
+          "name": "newCaptain",
+          "docs": [
+            "The new captain's membership in this squad."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  101,
+                  109,
+                  98,
+                  101,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "new_captain.wallet",
+                "account": "member"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "term",
+          "docs": [
+            "The squad's captaincy record (round 2, N-1): who is captain and since when."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  113,
+                  117,
+                  97,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              }
+            ]
+          }
+        },
+        {
+          "name": "systemProgram",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "updateConfig",
+      "docs": [
+        "Round 2 (N-2/N-5): a new crank key waits out the timelock like any other change that can touch a live game (the",
+        "crank moves prices within the per-second band, and a key the admin swapped in would carry on from the feed's last",
+        "price and source time, never from scratch). Pausing the crank (crank = the default key, which nobody can sign for)",
+        "applies at once: a leaked crank key is stopped immediately, the feeds go stale and live games are refunded.",
+        "Lowering the rake and turning VRF on apply now; raising the rake (RAKE_TIMELOCK_SECS), a new treasury and turning",
+        "VRF off wait out the timelock."
+      ],
       "discriminator": [
         29,
         158,
@@ -10184,6 +12787,24 @@ export type Clashy = {
                   102,
                   105,
                   103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "guard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  117,
+                  97,
+                  114,
+                  100
                 ]
               }
             ]
@@ -10452,9 +13073,111 @@ export type Clashy = {
       "args": []
     },
     {
+      "name": "voidWar",
+      "docs": [
+        "Round 4 (R4-5, replacing R3-4's stale-feed void): anyone may void a live war that still has an open position once",
+        "its marking window is over (VOID_GRACE_SECS after the end: the crank never marked it at the bell). Never during the",
+        "war, so the side that is behind can't wait for a crank stall and void a war it is losing; a void favours nobody:",
+        "every ticket gets exactly its own amount back (claim_war), no rake, and both squads are free again. The position",
+        "stays open for its captain to close once prices return; it no longer counts for any war."
+      ],
+      "discriminator": [
+        238,
+        249,
+        14,
+        94,
+        208,
+        174,
+        226,
+        39
+      ],
+      "accounts": [
+        {
+          "name": "clanA",
+          "writable": true
+        },
+        {
+          "name": "clanB",
+          "writable": true
+        },
+        {
+          "name": "war",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "pool",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  112,
+                  111,
+                  111,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "position",
+          "docs": [
+            "An open position of either squad."
+          ]
+        },
+        {
+          "name": "baseFeed",
+          "docs": [
+            "The position's coin's base feed. Round 4: no longer read (a void depends only on the clock); kept so the",
+            "instruction's accounts stay as clients know them."
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "vote",
       "docs": [
-        "Votes are weighted by the member's chest shares; one vote per member per proposal."
+        "Votes are weighted by the member's chest shares; one vote per member per proposal. Voting locks the voter's own",
+        "shares until the proposal's deadline (no vote can be cast after it), so one deposit can't vote twice.",
+        "",
+        "Round 4 (R4-1/R4-2): a war trade (WAR_OPEN) is voted by members enlisted on the squad's side, weighted by their",
+        "war ticket (tickets can't move during a live war, so nothing is locked). Pass the war and your ticket after the",
+        "listed accounts, as for `propose`."
       ],
       "discriminator": [
         227,
@@ -10538,6 +13261,32 @@ export type Clashy = {
           }
         },
         {
+          "name": "voteLock",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
+        },
+        {
           "name": "systemProgram",
           "address": "11111111111111111111111111111111"
         }
@@ -10552,8 +13301,9 @@ export type Clashy = {
     {
       "name": "withdrawChest",
       "docs": [
-        "Redeems `shares` of your chest shares for their pro-rata part of the chest, so war wins and",
-        "losses are shared by every member whatever order they leave in. Blocked while at war."
+        "Redeems `shares` of your chest shares for their pro-rata part of the chest. Blocked only for a member whose own",
+        "vote is still open (audit H-1: an open proposal no longer freezes anyone else's withdrawals). Round 3 (R3-1): a war",
+        "never locks the chest; only members' enlisted tickets are at stake."
       ],
       "discriminator": [
         213,
@@ -10664,6 +13414,31 @@ export type Clashy = {
         {
           "name": "tokenProgram",
           "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "voteLock",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  108,
+                  111,
+                  99,
+                  107
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "clan"
+              },
+              {
+                "kind": "account",
+                "path": "wallet"
+              }
+            ]
+          }
         }
       ],
       "args": [
@@ -10875,6 +13650,19 @@ export type Clashy = {
       ]
     },
     {
+      "name": "feedBand",
+      "discriminator": [
+        132,
+        110,
+        179,
+        63,
+        201,
+        129,
+        162,
+        149
+      ]
+    },
+    {
       "name": "gameTrade",
       "discriminator": [
         246,
@@ -10885,6 +13673,19 @@ export type Clashy = {
         221,
         165,
         194
+      ]
+    },
+    {
+      "name": "guard",
+      "discriminator": [
+        54,
+        187,
+        84,
+        137,
+        192,
+        15,
+        74,
+        248
       ]
     },
     {
@@ -11031,6 +13832,19 @@ export type Clashy = {
       ]
     },
     {
+      "name": "squadTerm",
+      "discriminator": [
+        160,
+        230,
+        78,
+        220,
+        41,
+        15,
+        193,
+        15
+      ]
+    },
+    {
       "name": "stash",
       "discriminator": [
         154,
@@ -11070,6 +13884,19 @@ export type Clashy = {
       ]
     },
     {
+      "name": "voteLock",
+      "discriminator": [
+        83,
+        95,
+        46,
+        43,
+        238,
+        13,
+        207,
+        97
+      ]
+    },
+    {
       "name": "war",
       "discriminator": [
         54,
@@ -11081,9 +13908,100 @@ export type Clashy = {
         212,
         65
       ]
+    },
+    {
+      "name": "warPool",
+      "discriminator": [
+        26,
+        60,
+        80,
+        239,
+        116,
+        108,
+        108,
+        136
+      ]
+    },
+    {
+      "name": "warTicket",
+      "discriminator": [
+        70,
+        66,
+        37,
+        151,
+        109,
+        209,
+        10,
+        109
+      ]
     }
   ],
   "events": [
+    {
+      "name": "adminChanged",
+      "discriminator": [
+        232,
+        34,
+        31,
+        226,
+        62,
+        18,
+        19,
+        114
+      ]
+    },
+    {
+      "name": "changeApplied",
+      "discriminator": [
+        226,
+        1,
+        224,
+        100,
+        192,
+        110,
+        58,
+        24
+      ]
+    },
+    {
+      "name": "changeCancelled",
+      "discriminator": [
+        139,
+        179,
+        97,
+        81,
+        214,
+        21,
+        119,
+        93
+      ]
+    },
+    {
+      "name": "changeQueued",
+      "discriminator": [
+        232,
+        143,
+        80,
+        230,
+        125,
+        117,
+        169,
+        213
+      ]
+    },
+    {
+      "name": "changeSkipped",
+      "discriminator": [
+        229,
+        4,
+        214,
+        136,
+        177,
+        231,
+        150,
+        130
+      ]
+    },
     {
       "name": "duelFinished",
       "discriminator": [
@@ -11124,6 +14042,19 @@ export type Clashy = {
       ]
     },
     {
+      "name": "roundVoided",
+      "discriminator": [
+        236,
+        16,
+        226,
+        252,
+        168,
+        201,
+        103,
+        69
+      ]
+    },
+    {
       "name": "tradeFee",
       "discriminator": [
         61,
@@ -11160,6 +14091,84 @@ export type Clashy = {
         53,
         93,
         216
+      ]
+    },
+    {
+      "name": "warClaimed",
+      "discriminator": [
+        38,
+        115,
+        255,
+        237,
+        198,
+        190,
+        173,
+        166
+      ]
+    },
+    {
+      "name": "warEnlisted",
+      "discriminator": [
+        88,
+        28,
+        151,
+        221,
+        189,
+        79,
+        19,
+        246
+      ]
+    },
+    {
+      "name": "warMarked",
+      "discriminator": [
+        161,
+        102,
+        92,
+        37,
+        228,
+        245,
+        120,
+        144
+      ]
+    },
+    {
+      "name": "warSettled",
+      "discriminator": [
+        104,
+        73,
+        156,
+        105,
+        135,
+        13,
+        71,
+        206
+      ]
+    },
+    {
+      "name": "warTradeOpened",
+      "discriminator": [
+        97,
+        189,
+        245,
+        196,
+        5,
+        218,
+        182,
+        190
+      ]
+    },
+    {
+      "name": "warVoided",
+      "discriminator": [
+        65,
+        111,
+        60,
+        111,
+        18,
+        199,
+        252,
+        93
       ]
     }
   ],
@@ -11558,9 +14567,260 @@ export type Clashy = {
       "code": 6078,
       "name": "noVol",
       "msg": "Predictions aren't open on that coin"
+    },
+    {
+      "code": 6079,
+      "name": "notUpgradeAuthority",
+      "msg": "Only the program's upgrade authority can initialize it"
+    },
+    {
+      "code": 6080,
+      "name": "timelocked",
+      "msg": "That admin change is still in its timelock"
+    },
+    {
+      "code": 6081,
+      "name": "queueFull",
+      "msg": "The timelock queue is full; apply or cancel a pending change first"
+    },
+    {
+      "code": 6082,
+      "name": "noChange",
+      "msg": "No pending change in that slot"
+    },
+    {
+      "code": 6083,
+      "name": "changePending",
+      "msg": "An admin change to this game's price feed or rake takes effect before the game could end; start it after the change"
+    },
+    {
+      "code": 6084,
+      "name": "delayTooShort",
+      "msg": "The timelock must be at least two days"
+    },
+    {
+      "code": 6085,
+      "name": "badTreasury",
+      "msg": "The treasury must be a USDC token account"
+    },
+    {
+      "code": 6086,
+      "name": "staleSource",
+      "msg": "The price source time must move forward and be recent"
+    },
+    {
+      "code": 6087,
+      "name": "priceJump",
+      "msg": "The price moved more than the crank may move it in one update"
+    },
+    {
+      "code": 6088,
+      "name": "priceUncertain",
+      "msg": "The oracle price is not fully verified or its confidence band is too wide"
+    },
+    {
+      "code": 6089,
+      "name": "sharesLocked",
+      "msg": "Your shares are locked by a vote that is still open; release the vote once its proposal closes"
+    },
+    {
+      "code": 6090,
+      "name": "stakeTooSmall",
+      "msg": "Proposing needs at least 1% of the chest's shares (or the captain)"
+    },
+    {
+      "code": 6091,
+      "name": "notProposer",
+      "msg": "Only the proposer or the captain can cancel a proposal"
+    },
+    {
+      "code": 6092,
+      "name": "proposalOpen",
+      "msg": "That proposal is still open"
+    },
+    {
+      "code": 6093,
+      "name": "voteReleased",
+      "msg": "That vote is already released"
+    },
+    {
+      "code": 6094,
+      "name": "notSquadMember",
+      "msg": "Only that member can claim the captaincy for themselves"
+    },
+    {
+      "code": 6095,
+      "name": "noMajority",
+      "msg": "Only a member holding over half of the chest's shares can claim the captaincy"
+    },
+    {
+      "code": 6096,
+      "name": "notPendingAdmin",
+      "msg": "Only the pending admin can accept the admin role"
+    },
+    {
+      "code": 6097,
+      "name": "volTooLow",
+      "msg": "A volatility of 0 (off) or at least the floor is required"
+    },
+    {
+      "code": 6098,
+      "name": "exposureCap",
+      "msg": "This trade's maximum win is too large a share of the house vault"
+    },
+    {
+      "code": 6099,
+      "name": "noProfile",
+      "msg": "A creator needs a Clashy profile to open a Royale"
+    },
+    {
+      "code": 6100,
+      "name": "captainTenure",
+      "msg": "A new captain can't declare or accept a war until their tenure has run"
+    },
+    {
+      "code": 6101,
+      "name": "warNotice",
+      "msg": "A declared war can only be accepted after its notice period, so members can leave first"
+    },
+    {
+      "code": 6102,
+      "name": "captainChanged",
+      "msg": "The declaring squad changed captain after the war was declared"
+    },
+    {
+      "code": 6103,
+      "name": "sameControl",
+      "msg": "One wallet can't control both sides of a war"
+    },
+    {
+      "code": 6104,
+      "name": "notScheduler",
+      "msg": "Only the crank's scheduled tick (signed by the rollup validator) can score a trade"
+    },
+    {
+      "code": 6105,
+      "name": "enlistClosed",
+      "msg": "Enlisting (or taking a ticket back) is open only while the war is declared"
+    },
+    {
+      "code": 6106,
+      "name": "wrongSide",
+      "msg": "You're enlisted on the other side of this war"
+    },
+    {
+      "code": 6107,
+      "name": "enlistOverStake",
+      "msg": "That would put more on this side than the war's stake"
+    },
+    {
+      "code": 6108,
+      "name": "notEnoughEnlisted",
+      "msg": "Both sides need at least 1 USDC enlisted before the war can start"
+    },
+    {
+      "code": 6109,
+      "name": "claimNotReady",
+      "msg": "This ticket can't be claimed yet"
+    },
+    {
+      "code": 6110,
+      "name": "priceFresh",
+      "msg": "That position's price is still fresh: close it and settle the war instead"
+    },
+    {
+      "code": 6111,
+      "name": "badBand",
+      "msg": "A feed band must be between the default band and the program's maximum"
+    },
+    {
+      "code": 6112,
+      "name": "notCrank",
+      "msg": "Only the crank (the backup scorer) can do this"
+    },
+    {
+      "code": 6113,
+      "name": "captaincyFrozen",
+      "msg": "The captaincy can't change while the squad is in a war"
+    },
+    {
+      "code": 6114,
+      "name": "noTicket",
+      "msg": "War trades are proposed, voted and executed only by members enlisted on this squad's side of the war"
+    },
+    {
+      "code": 6115,
+      "name": "noQuorum",
+      "msg": "A war trade needs yes votes from over half of the tickets enlisted on this squad's side"
+    },
+    {
+      "code": 6116,
+      "name": "warTradeOnly",
+      "msg": "While the squad is at war only its war trades (voted by tickets) can open positions"
+    },
+    {
+      "code": 6117,
+      "name": "warBell",
+      "msg": "A war position is closed only at the war's end, by the crank, at a price published right after it"
+    },
+    {
+      "code": 6118,
+      "name": "warLastCall",
+      "msg": "War trades stop before the war's last minute (a quarter of a short war), so every entry is priced before the bell"
+    },
+    {
+      "code": 6119,
+      "name": "warPositionCap",
+      "msg": "A squad may hold at most 10 war positions"
+    },
+    {
+      "code": 6120,
+      "name": "warExposureCap",
+      "msg": "That would take the side's war positions past one full-size trade at the top leverage"
+    },
+    {
+      "code": 6121,
+      "name": "warOppositeSide",
+      "msg": "A side can't hold a long and a short on the same coin in one war"
+    },
+    {
+      "code": 6122,
+      "name": "warPositionsList",
+      "msg": "Pass every open war position of the squad (and nothing else) after the ticket and the pool"
+    },
+    {
+      "code": 6123,
+      "name": "needTwoVoters",
+      "msg": "With two or more members enlisted on a side, a war trade needs yes votes from at least two of them"
+    },
+    {
+      "code": 6124,
+      "name": "noEntryPending",
+      "msg": "This war position has no entry price to wait for, or its entry window has passed"
+    },
+    {
+      "code": 6125,
+      "name": "notMigratable",
+      "msg": "Only an old-layout record can be migrated"
     }
   ],
   "types": [
+    {
+      "name": "adminChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "old",
+            "type": "pubkey"
+          },
+          {
+            "name": "new",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
     {
       "name": "board",
       "docs": [
@@ -11606,6 +14866,148 @@ export type Clashy = {
                 24
               ]
             }
+          }
+        ]
+      }
+    },
+    {
+      "name": "change",
+      "docs": [
+        "A queued admin change. It can be applied by anyone once `eta` has passed, or cancelled by the admin before that."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "symbol",
+            "type": {
+              "array": [
+                "u8",
+                8
+              ]
+            }
+          },
+          {
+            "name": "queuedAt",
+            "type": "i64"
+          },
+          {
+            "name": "eta",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "changeApplied",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "changeCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "changeQueued",
+      "docs": [
+        "Audit H-3: every admin change that could touch a game is announced, then waits out the timelock."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "key",
+            "type": "pubkey"
+          },
+          {
+            "name": "value",
+            "type": "u64"
+          },
+          {
+            "name": "eta",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "changeSkipped",
+      "docs": [
+        "Round 3 (R3-7): a due change apply_due couldn't apply; it was dropped unapplied (the admin may queue it again)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "slot",
+            "type": "u8"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
           }
         ]
       }
@@ -11858,6 +15260,13 @@ export type Clashy = {
           {
             "name": "bump",
             "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "docs": [
+              "Round 5 (R3-9): paid the position's rent; gets it back when it is closed (close_clan_position)."
+            ],
+            "type": "pubkey"
           }
         ]
       }
@@ -12316,6 +15725,35 @@ export type Clashy = {
       }
     },
     {
+      "name": "feedBand",
+      "docs": [
+        "A looser move band for one coin's crank feeds (seeds [BAND_SEED, coin], audit R3-4). Without one, the crank may move",
+        "a feed at most DEFAULT_BAND_BPS_PER_SEC a second (capped at DEFAULT_BAND_CAP_BPS); a band can only loosen that, up to",
+        "the program's maximum, and loosening an existing feed waits out the timelock."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "coin",
+            "type": "u8"
+          },
+          {
+            "name": "bpsPerSec",
+            "type": "u16"
+          },
+          {
+            "name": "capBps",
+            "type": "u16"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "gameTrade",
       "docs": [
         "One game round's real position (seeds [GTRADE_SEED, player, nonce]); its vault holds the stake plus the house cover."
@@ -12457,6 +15895,69 @@ export type Clashy = {
           {
             "name": "rentPayer",
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "guard",
+      "docs": [
+        "The admin guard (seeds [GUARD_SEED]): the timelock queue and the two-step admin handover. A separate account so the",
+        "live Config keeps its layout."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "delay",
+            "docs": [
+              "Seconds a queued change waits (at least MIN_TIMELOCK_SECS; raising the rake waits RAKE_TIMELOCK_SECS)."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "pendingAdmin",
+            "docs": [
+              "Set by the admin, accepted by that key (for example a Squads multisig vault)."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "changes",
+            "type": {
+              "array": [
+                {
+                  "defined": {
+                    "name": "change"
+                  }
+                },
+                8
+              ]
+            }
+          },
+          {
+            "name": "seq",
+            "type": "u64"
+          },
+          {
+            "name": "squadRulesSet",
+            "docs": [
+              "Audit N-1 (round 2): squad rules. Until `squad_rules_set` the defaults apply (DEFAULT_CAPTAIN_TENURE_SECS,",
+              "DEFAULT_WAR_NOTICE_SECS); the admin may set them once, then raise them at once or lower them through the timelock."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "captainTenureSecs",
+            "type": "i64"
+          },
+          {
+            "name": "warNoticeSecs",
+            "type": "i64"
           }
         ]
       }
@@ -12952,6 +16453,14 @@ export type Clashy = {
           {
             "name": "bump",
             "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "docs": [
+              "Round 5 (R3-9): paid the proposal's rent; gets it back when it is closed (close_proposal). Records made before",
+              "round 5 are 32 bytes shorter until migrate_record adds this field."
+            ],
+            "type": "pubkey"
           }
         ]
       }
@@ -13001,6 +16510,25 @@ export type Clashy = {
       }
     },
     {
+      "name": "roundVoided",
+      "docs": [
+        "Round 3 (R3-2): no price was published right after a Royale round's bell; the round was void and nobody lost a life."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "tournament",
+            "type": "pubkey"
+          },
+          {
+            "name": "round",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
       "name": "sessionTokenV2",
       "type": {
         "kind": "struct",
@@ -13024,6 +16552,41 @@ export type Clashy = {
           {
             "name": "validUntil",
             "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "squadTerm",
+      "docs": [
+        "A squad's captaincy record (seeds [SQUAD_SEED, clan], audit N-1 round 2): written whenever the captaincy changes hands",
+        "by claim or transfer. A squad without one is still led by its founder, whose tenure runs from the founding."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "clan",
+            "type": "pubkey"
+          },
+          {
+            "name": "captain",
+            "type": "pubkey"
+          },
+          {
+            "name": "since",
+            "docs": [
+              "When `captain` took the role."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "type": "pubkey"
           }
         ]
       }
@@ -13355,6 +16918,49 @@ export type Clashy = {
           {
             "name": "bump",
             "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "docs": [
+              "Round 5 (R3-9): paid the vote's rent; gets it back when it is closed (close_vote)."
+            ],
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "voteLock",
+      "docs": [
+        "A member's vote lock in one squad (seeds [VOTE_LOCK_SEED, clan, wallet]). Until `locked_until` that member's own",
+        "shares can't be withdrawn (so one deposit can't vote twice); nobody else's are affected (audit H-1)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "clan",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "lockedUntil",
+            "docs": [
+              "The latest voting deadline among this member's votes. Votes can't be cast after a deadline, so once it has passed",
+              "the member's shares can't be counted twice and are free to withdraw."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "type": "pubkey"
           }
         ]
       }
@@ -13445,6 +17051,304 @@ export type Clashy = {
               "Paid the war vault's rent; gets it back when the vault closes."
             ],
             "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "warClaimed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "warEnlisted",
+      "docs": [
+        "Round 3 (R3-1): a member enlisted part of their chest shares in a war."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "side",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "warMarked",
+      "docs": [
+        "Round 5 (R5-1/R5-3): the crank priced a war position: its entry (`bell` false) or its mark at the bell (`bell` true)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "bell",
+            "type": "bool"
+          },
+          {
+            "name": "price",
+            "type": "u64"
+          },
+          {
+            "name": "published",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "warPool",
+      "docs": [
+        "A war's money (seeds [WAR_POOL_SEED, war], audit R3-1): only what members of each squad chose to enlist is at stake,",
+        "never the rest of either chest. Self-contained so tickets can be claimed after the War record is closed."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "state",
+            "type": "u8"
+          },
+          {
+            "name": "enlisted",
+            "docs": [
+              "USDC enlisted per side (0 = squad A, 1 = squad B). Fixed once the war is live."
+            ],
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "tickets",
+            "docs": [
+              "Tickets not yet claimed, per side."
+            ],
+            "type": {
+              "array": [
+                "u32",
+                2
+              ]
+            }
+          },
+          {
+            "name": "payout",
+            "docs": [
+              "After settlement: what each side's tickets share (the winner's pot minus rake, plus any amount over the stake)."
+            ],
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "paid",
+            "docs": [
+              "Paid out so far per side (the last ticket of a side takes the rest, so rounding never strands money)."
+            ],
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "stake",
+            "docs": [
+              "The stake each side actually put at risk: min of the two sides' enlisted amounts (set at acceptance)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "vaultBump",
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "docs": [
+              "Paid the pool's and the vault's rent; gets both back when the last ticket is claimed."
+            ],
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "warSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "winner",
+            "type": "u8"
+          },
+          {
+            "name": "returnBps",
+            "type": {
+              "array": [
+                "i64",
+                2
+              ]
+            }
+          },
+          {
+            "name": "payout",
+            "docs": [
+              "What each side's tickets share."
+            ],
+            "type": {
+              "array": [
+                "u64",
+                2
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "warTicket",
+      "docs": [
+        "One member's enlistment in a war (seeds [WAR_TICKET_SEED, war, wallet]): USDC they moved out of their squad's chest",
+        "into the war vault by burning their own chest shares."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "side",
+            "docs": [
+              "0 = squad A, 1 = squad B."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "rentPayer",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "warTradeOpened",
+      "docs": [
+        "Round 5 (R5-1): a war trade was executed; the crank prices its entry from a base price published after `opened_at`."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "clan",
+            "type": "pubkey"
+          },
+          {
+            "name": "position",
+            "type": "pubkey"
+          },
+          {
+            "name": "openedAt",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "warVoided",
+      "docs": [
+        "Round 3 (R3-4): a live war was voided because an open position's price went stale; every ticket is refunded."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "war",
+            "type": "pubkey"
+          },
+          {
+            "name": "coin",
+            "type": "u8"
+          },
+          {
+            "name": "feedUpdatedAt",
+            "type": "i64"
           }
         ]
       }

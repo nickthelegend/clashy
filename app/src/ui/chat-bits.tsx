@@ -8,7 +8,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { packOf, rememberSticker, type Sticker } from '@/stickers';
-import { Txt } from './kit';
 import { Sheet } from './sheet';
 import { C, FONT } from './tokens';
 
@@ -97,7 +96,7 @@ export function PackSheet({ packId, onClose, onSend }: { packId: string | null; 
   const cols = inner >= 470 ? 5 : 4;
   const cell = Math.floor(inner / cols);
   return (
-    <Sheet open={!!p} onClose={onClose} title={p?.name} sub={p ? `${p.stickers.length} stickers · ${p.blurb}` : undefined}>
+    <Sheet open={!!p} onClose={onClose} title={p?.name} sub={p ? `${p.stickers.length} stickers` : undefined}>
       {p ? (
         <>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
@@ -109,7 +108,6 @@ export function PackSheet({ packId, onClose, onSend }: { packId: string | null; 
               </Pressable>
             ))}
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8, marginBottom: 4 }}>{onSend ? 'Tap a sticker to send it.' : 'Stickers live in the sticker keyboard of every chat.'}</Txt>
         </>
       ) : <Text style={{ ...FONT.regular, color: C.muted }}> </Text>}
     </Sheet>

@@ -1,0 +1,39 @@
+# The clashy.fun names for the public VPS services, layered on compose.vps.yml ONLY once their DNS A records resolve to
+# this VPS (clashy.fun's DNS is at Hostinger: docs/NICK.md step 4). Each name gets its own Traefik router, so its
+# certificate is separate from the sslip.io one the 2.2.0 APK uses, and the sslip.io routers stay.
+# Not merged into compose.vps.yml on purpose: Traefik retries a certificate on every container change, and for a name
+# that doesn't resolve each try fails at Let's Encrypt (Dec 10: 429 after a few minutes), spending the VPS's shared ACME
+# account's limits that every other project on this server renews with.
+#   dig +short relay.clashy.fun social.clashy.fun hedger.clashy.fun router.clashy.fun    # all four: 201.18.198.162
+#   C="docker compose -f deploy/compose.vps.yml -f deploy/compose.dns.yml"
+#   for s in relay social phoenix real; do $C up -d --no-build --no-deps $s; done
+#   curl -fsS https://relay.clashy.fun/health
+services:
+  social:
+    labels:
+      - traefik.http.routers.hk-clashy-social-dns.rule=Host(`social.clashy.fun`)
+      - traefik.http.routers.hk-clashy-social-dns.entrypoints=https
+      - traefik.http.routers.hk-clashy-social-dns.tls=true
+      - traefik.http.routers.hk-clashy-social-dns.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-clashy-social-dns.service=hk-clashy-social
+  relay:
+    labels:
+      - traefik.http.routers.hk-clashy-relay-dns.rule=Host(`relay.clashy.fun`)
+      - traefik.http.routers.hk-clashy-relay-dns.entrypoints=https
+      - traefik.http.routers.hk-clashy-relay-dns.tls=true
+      - traefik.http.routers.hk-clashy-relay-dns.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-clashy-relay-dns.service=hk-clashy-relay
+  phoenix:
+    labels:
+      - traefik.http.routers.hk-clashy-phoenix-dns.rule=Host(`hedger.clashy.fun`)
+      - traefik.http.routers.hk-clashy-phoenix-dns.entrypoints=https
+      - traefik.http.routers.hk-clashy-phoenix-dns.tls=true
+      - traefik.http.routers.hk-clashy-phoenix-dns.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-clashy-phoenix-dns.service=hk-clashy-phoenix
+  real:
+    labels:
+      - traefik.http.routers.hk-clashy-real-dns.rule=Host(`router.clashy.fun`)
+      - traefik.http.routers.hk-clashy-real-dns.entrypoints=https
+      - traefik.http.routers.hk-clashy-real-dns.tls=true
+      - traefik.http.routers.hk-clashy-real-dns.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-clashy-real-dns.service=hk-clashy-real

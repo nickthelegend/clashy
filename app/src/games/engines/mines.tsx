@@ -138,7 +138,7 @@ export default function Mines({ g }: { g: GameApi }) {
     if (none) {
       return (
         <View style={{ gap: 12 }}>
-          <Waiting text="These markets' 24 h changes are tied right where the mines would start." sub="There's no fair board right now. The changes move, so try again in a bit." tint={def.tint} />
+          <Waiting text="No fair board right now." sub="Try again soon." tint={def.tint} />
           <View style={{ alignItems: 'center' }}><Pill label="Try again" onPress={() => setNone(null)} /></View>
         </View>
       );
@@ -194,7 +194,7 @@ export default function Mines({ g }: { g: GameApi }) {
         ) : g.phase === 'done' ? (
           <Animated.View entering={FadeIn.duration(220)}><Txt v="label" color={C.up}>Banked at {fmtX(pot)}.</Txt></Animated.View>
         ) : g.phase === 'setup' ? (
-          <Txt v="small">Tap a tile to start. A safe flip pays {fmtX(potAt(1, N, m))}.</Txt>
+          <Txt v="small">First safe flip pays {fmtX(potAt(1, N, m))}</Txt>
         ) : nextX !== null ? (
           <Animated.View key={k} entering={FadeIn.duration(220)}><Txt v="small">Next safe flip: <Text style={{ ...FONT.bold, color: def.tint }}>{fmtX(nextX)}</Text></Txt></Animated.View>
         ) : null}

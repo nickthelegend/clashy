@@ -173,8 +173,9 @@ export function WalletCard({ chain, note, need = 1 }: { chain: ReturnType<typeof
   if (wallet.status === 'out') {
     return (
       <Card style={{ padding: 16 }}>
-        <Txt v="label">Sign in to play for USDC</Txt>
-        <Txt v="small" style={{ marginTop: 4 }}>Email or Google. Privy makes your Clashy wallet: it holds USDC only, with no seed phrase and no SOL. Every fee is on us.</Txt>
+        <Txt v="label">Sign in to clash real rivals</Txt>
+        <Txt v="small" style={{ marginTop: 4 }}>{wallet.signInHint ?? 'Email or Google'}. Your wallet holds USDC only, no SOL needed: every fee is on us.</Txt>
+        {wallet.error ? <Txt v="small" color="#FF8A8A" style={{ marginTop: 4 }}>{wallet.error}</Txt> : null}
         <Btn title="Sign in" kind="white" style={{ marginTop: 12 }} onPress={() => wallet.login?.()} />
       </Card>
     );

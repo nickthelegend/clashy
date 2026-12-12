@@ -1,0 +1,22 @@
+(node:11780) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  settled magic action
+  25x clash on ETH: entry 1478340000 exit 1478120000 pnl -37,37 ko 0 winner 2
+▶ perps clash: leverage and liquidation
+  ✔ 25x long vs 25x short at the live price: leverage recorded, P&L is 25x the move, settles at the bell (36883.309708ms)
+crank: rollup push failed for ETH: rollup rejected the transaction: Simulation failed. 
+  settled magic action
+  liquidation on ETH: entry 1483050000 → 1445973750 pnl -10000,2500 ko 1 winner 2 · short +9.701 USDC
+  ✔ a 50x long is liquidated by a 2.5% drop and loses to a 10x short, even mid-clash; the short takes the pot (5775.475792ms)
+crank: HwaN2b… moves 1484610000 → stepped to 1460433487 (max 1%/s)
+crank: HwaN2b… moves 1483600000 → stepped to 1475037821 (max 1%/s)
+  ✔ leverage above the program's 100x cap is refused at reveal (3742.277958ms)
+✔ perps clash: leverage and liquidation (51148.211667ms)
+ℹ tests 3
+ℹ suites 1
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56525.899875

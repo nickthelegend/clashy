@@ -45,15 +45,24 @@ async function built(conn: Connection, payer: string, instructions: any[], opts:
     builder: BUILDER ? { authority: BUILDER, bps: BUILDER_BPS } : null, note };
 }
 
-/** The player's Phoenix account: registered, collateral, open positions, and what real mode allows right now. */
+/** The player's Phoenix account: registered, collateral, open positions (side, size, entry, Phoenix's mark and the
+ *  unrealised P&L before fees), and what real mode allows right now. */
 export async function account(w: string) {
-  const st = await phx.traderStatus(wallet(w));
-  return { ...st, positions: st.positions.map((p) => ({ market: p.market, baseLots: p.baseLots.toString() })),
+  const [st, markets] = await Promise.all([phx.traderStatus(wallet(w)), phx.perpMarkets()]);
+  const positions = st.positions.map((p) => {
+    const m = markets.find((x) => x.market === p.market);
+    const units = m ? Number(p.baseLots) * 10 ** -m.baseLotsDecimals : null; // signed: negative is short
+    const mark = m?.markPrice ?? null;
+    return { market: p.market, baseLots: p.baseLots.toString(), side: p.baseLots > 0n ? 'long' as const : 'short' as const,
+      size: units === null ? null : Math.abs(units), entry: p.entry, mark,
+      pnlUsd: units !== null && p.entry !== null && mark !== null ? (mark - p.entry) * units : null };
+  });
+  return { ...st, positions,
     limits: { maxNotionalUsd: Math.min(MAX_USD, st.collateralUsd * MAX_LEV), maxLev: MAX_LEV }, builder: BUILDER ? { authority: BUILDER, bps: BUILDER_BPS } : null };
 }
 
-/** Step 1, once per player: Phoenix's no-referral onboarding (the trader account, about 0.0084 SOL of rent paid by the
- *  player). The player signs; then POST the signed transaction to /real/register/send and Phoenix co-signs and sends it. */
+/** Step 1, once per player: Phoenix's no-referral onboarding (the trader account, 1,520 bytes: about 0.0042 SOL of rent
+ *  at mainnet's rate on Dec 12, 2026, paid by the player). The player signs; then POST the signed transaction to /real/register/send and Phoenix co-signs and sends it. */
 export async function register(conn: Connection, w: string): Promise<Built> {
   const me = wallet(w);
   if ((await phx.traderStatus(me)).registered) throw new Refused('already registered on Phoenix');

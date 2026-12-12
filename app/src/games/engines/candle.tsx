@@ -247,16 +247,16 @@ export default function Candle({ g }: { g: GameApi }) {
                   captions={[{ title: `Last ${unit}`, value: pctSet([rangeOf(win.k)], win.k.o)(rangeOf(win.k)), color: C.ink }]} />
               ) : null}
               {!win || win.cover < COVER ? (
-                <Waiting tint={def.tint} text={`Watching the last ${unit}… ${Math.floor(Math.min(1, (win?.cover ?? 0) / COVER) * 100)}%`} sub="It needs most of it to compare against." progress={Math.min(1, (win?.cover ?? 0) / COVER)} />
+                <Waiting tint={def.tint} text={`Watching the last ${unit}… ${Math.floor(Math.min(1, (win?.cover ?? 0) / COVER) * 100)}%`} progress={Math.min(1, (win?.cover ?? 0) / COVER)} />
               ) : flatOf(win.k) ? (
-                <Waiting tint={def.tint} text={`${tickerOf(sym)} hasn't moved in the last ${unit}.`} sub="Roll another market, or wait for it to move." />
+                <Waiting tint={def.tint} text={`${tickerOf(sym)} hasn't moved in the last ${unit}.`} sub="Roll again or wait." />
               ) : null}
             </>
           ) : null}
         </Panel>
         {q !== 'range' && sym ? <PxChart g={g} sym={sym} h={140} /> : null}
 
-        <Note center>The candle starts when you call it. Clashy Bot takes the other side.</Note>
+        <Note center>Starts on your call · bot takes the other</Note>
       </View>
     );
   }

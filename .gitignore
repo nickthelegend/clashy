@@ -17,3 +17,7 @@ app/dist-*/
 deploy/*.env
 
 !server/.env.example
+# the VPS layout's per-service env files and keys, if a checkout ever sits at /opt/hk/clashy
+/env/
+/keys/
+/backups/

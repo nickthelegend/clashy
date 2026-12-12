@@ -62,7 +62,7 @@ export const GAME_TOURS: Record<string, TourStep[]> = {
   games: [
     { target: 'games-coingecko', radius: 24, title: 'Start here: CoinGecko games.', body: 'Six games on CoinGecko data: back a trending coin or a whole narrative, call a Solana pool launched today, pick which pool pumps, survive a floor, or follow a whale.' },
     { target: 'games-hot', radius: 28, title: 'Hot right now.', body: 'The most played games. Swipe for more.' },
-    { target: 'games-cats', radius: 20, title: '150+ games.', body: 'Memes, perps, stocks, crypto and party games.' },
+    { target: 'games-cats', radius: 20, title: '171 games.', body: 'Memes, perps, stocks, crypto and party games.' },
     { target: 'games-search', radius: 14, title: 'Know what you want?', body: 'Search any game by name.' },
     { target: 'games-card', radius: 24, title: 'Tap to play.', body: 'Each game shows you around the first time.' },
     { target: 'games-balance', radius: 20, title: 'Practice money.', body: 'Shared with Practice. Tap to see your trades.' },

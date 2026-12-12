@@ -1,19 +1,20 @@
 // First-visit tours of the inner screens (Nov 20): 2–4 steps each, shown once per device the first time the screen
 // opens (useScreenTour in the screen). Same step shape as the main tour, minus routes and chapters.
 import type { TourStep } from './steps';
+import { IS_MAINNET } from '@/chain/client';
 
 export const SCREEN_TOURS: Record<string, TourStep[]> = {
   clash: [
-    { target: 'clash-modes', radius: 22, title: 'Pick your battlefield.', body: 'Crypto in 60 seconds, perps up to 50×, or stocks in an hour.' },
-    { target: 'clash-stake', radius: 20, title: 'Put money on it.', body: 'Pick a stake. The winner takes the pot, minus 3%.' },
+    { target: 'clash-modes', radius: 22, title: 'Pick your battlefield.', body: 'Crypto in 60 seconds, or a USDC duel up to 50× (devnet showcase).' },
+    { target: 'clash-stake', radius: 20, title: IS_MAINNET ? 'Put money on it.' : 'Put test USDC on it.', body: 'Pick a stake. The winner takes the pot, less the fee the program reads live.' },
     { target: 'clash-go', radius: 32, title: 'Sealed calls. Fair fight.', body: 'Nobody sees your call until you both lock in.' },
     { target: 'clash-open', radius: 22, title: 'Or take on a challenger.', body: 'Join a clash someone already opened.' },
     { target: 'clash-wallet', radius: 18, title: 'Proof on every move.', body: 'Tap here for every transaction, with explorer links.' },
   ],
   cup: [
     { target: 'cup-clock', radius: 14, title: 'The clock is ticking.', body: 'The Cup resets Monday 00:00 UTC. Climb before it hits zero.' },
-    { target: 'cup-podium', radius: 12, title: 'Top three take the podium.', body: 'Ranked by stock profit plus clash winnings this week.' },
-    { target: 'cup-me', radius: 18, title: 'Your spot in the race.', body: 'Your rank and profit this week. Tap Play to climb.' },
+    { target: 'cup-podium', radius: 12, title: 'Top three take the podium.', body: 'Ranked by clash points this week: +25 a win, −15 a loss.' },
+    { target: 'cup-me', radius: 18, title: 'Your spot in the race.', body: 'Your rank and record this week. Tap Play to climb.' },
   ],
   leaderboard: [
     { target: 'lb-podium', radius: 14, title: 'The best of all time.', body: '+25 a win, −15 a loss. Tap anyone for their profile.',
@@ -24,10 +25,10 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   wallet: [
     { target: 'wallet-balance', radius: 18, title: 'Cash, ready to fight.', body: 'Your USDC on Solana. Clashy pays every network fee.' },
     { target: 'wallet-actions', radius: 30, title: 'Load up. Cash out.', body: 'Add USDC, send it to any Solana address, or receive it.' },
-    { target: 'wallet-activity', radius: 18, title: 'Every dollar, on the record.', body: 'Your real USDC moves. Tap one to see it on the explorer.' },
+    { target: 'wallet-activity', radius: 18, title: 'Every dollar, on the record.', body: 'Every USDC move. Tap one to see it on the explorer.' },
   ],
   stash: [
-    { target: 'stash-actions', radius: 26, title: 'Stack it up.', body: 'Add from your wallet, take it out, or buy real stocks.' },
+    { target: 'stash-actions', radius: 26, title: 'Stack it up.', body: IS_MAINNET ? 'Add from your wallet, take it out, or buy stocks.' : 'Add from your wallet or take it out. Stocks come with mainnet.' },
     { target: 'stash-goal', radius: 24, title: 'Save for something real.', body: 'Set a goal and watch your Stash fill it up.' },
     { target: 'stash-autopilot', radius: 22, title: 'Saving on autopilot.', body: 'Round up payments and keep a slice of every win.' },
     { target: 'stash-limits', radius: 22, title: 'Your limits, on chain.', body: 'Cap your daily stakes or take a break. The program enforces it.' },
@@ -36,16 +37,16 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'port-worth', radius: 18, title: 'Everything you own, one number.', body: 'Wallet, Stash, stocks and squad chests, read live from Solana.' },
     { target: 'port-chart', radius: 22, title: 'Rewind the tape.', body: 'Pick 1H, 24H or 7D. Drag across the chart to scrub.' },
     { target: 'port-alloc', radius: 22, title: 'See where it sits.', body: 'Cash, Stash, stocks and chests, each as a share of the total.' },
-    { target: 'port-stocks', radius: 22, title: 'Real shares, real P&L.', body: 'Profit since you bought. Tap a stock for its page.',
+    { target: 'port-stocks', radius: 22, title: 'Shares and P&L.', body: 'Profit since you bought. Tap a stock for its page.',
       alts: [{ target: 'port-nostocks', title: 'Start from $1.', body: 'Buy real tokenized shares out of your Stash.' }] },
   ],
   practice: [
-    { target: 'prac-balance', radius: 24, title: 'Ten grand. Zero risk.', body: 'A $10,000 paper balance on live prices. Reset it any time.' },
+    { target: 'prac-balance', radius: 24, title: 'Ten grand. Zero risk.', body: 'A $10,000 practice balance on live prices. Reset it any time.' },
     { target: 'prac-bot', radius: 22, title: 'Spar with the bot.', body: '60-second rounds against Clashy Bot. Practice money, live prices.' },
-    { target: 'prac-markets', radius: 14, title: 'Pick any market.', body: 'Stocks, crypto, perps up to 100× and memecoins. Search them all.' },
+    { target: 'prac-markets', radius: 14, title: 'Pick any market.', body: 'Perps, crypto, memecoins and stocks. Search them all.' },
   ],
   trade: [
-    { target: 'trade-result', radius: 26, title: 'Profit, front and center.', body: "Profit and ROI, live while it's open. Paper money only." },
+    { target: 'trade-result', radius: 26, title: 'Profit, front and center.', body: "Profit and ROI, live while it's open. Practice money only." },
     { target: 'trade-chart', radius: 24, title: 'Relive the whole fight.', body: 'Real candles since it opened, with the entry marked.' },
     { target: 'trade-details', radius: 24, title: 'No fine print.', body: 'Entry, size, margin, fees and timing, all spelled out.' },
     { target: 'trade-actions', radius: 27, title: 'Copy it or close it.', body: 'Copy any trade into Practice, or share and close your own.' },
@@ -58,7 +59,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   squad: [
     { target: 'squad-card', radius: 24, title: 'Meet the squad.', body: 'Level, captain and members, straight from the chain.' },
     { target: 'squad-stats', radius: 18, title: "Numbers don't lie.", body: 'Squad P&L, the shared USDC chest, members and war record.' },
-    { target: 'squad-wars', radius: 20, title: 'Every war, on the record.', body: 'Live wars and past results. Chest against chest.' },
+    { target: 'squad-wars', radius: 20, title: 'Every war, on the record.', body: 'Live wars and past results. Only enlisted members stake.' },
     { target: 'squad-join', radius: 14, title: 'Join the crew.', body: 'Free to join. Be in as many squads as you like.',
       alts: [{ target: 'squad-open', title: 'Back to base.', body: 'Open your squad for its chest, chat and wars.' }] },
   ],
@@ -80,11 +81,11 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'sc-composer', radius: 22, title: 'Say it in 120 bytes.', body: 'Stickers and emoji, plus 📎 for a clash challenge.' },
   ],
   practiceclash: [
-    { target: 'pc-coins', radius: 20, title: 'Pick your coin.', body: 'SOL, BTC or ETH, on live prices.' },
+    { target: 'pc-coins', radius: 20, title: 'One coin for both.', body: 'Rolled before every round, like a real clash. Live prices.' },
     { target: 'pc-mode', radius: 21, title: 'Play it safe or go big.', body: 'Classic, or perps up to 50×. Big moves knock you out.' },
     { target: 'pc-stake', radius: 21, title: 'Free money, real nerves.', body: 'Pick a stake from your practice balance. Nothing real moves.' },
     { target: 'pc-call', radius: 30, title: 'Make the call.', body: 'Higher or lower in 60 seconds. The bot takes the other side.' },
-    { target: 'pc-history', radius: 22, title: 'You vs the bot.', body: 'Every practice clash and how it ended. Win, then go real.' },
+    { target: 'pc-history', radius: 22, title: 'You vs the bot.', body: 'Every practice clash and how it ended. Then take on a real player.' },
   ],
   market: [
     { target: 'mk-price', radius: 14, title: 'Straight from Jupiter.', body: 'The live price and its 24-hour move.' },
@@ -94,8 +95,8 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
       alts: [{ target: 'mk-facts', title: 'Know what you buy.', body: 'Market cap, liquidity and holders at a glance.' }] },
     { target: 'mk-trades', radius: 22, title: 'Your trades here.', body: 'Live P&L on each. Tap one for details, or close it.',
       alts: [{ target: 'mk-first', title: 'Your first trade.', body: 'Tap here to open one with paper money.' }] },
-    { target: 'mk-longshort', radius: 27, title: 'Pick a side.', body: 'Long if it climbs, short if it drops. Paper money only.',
-      alts: [{ target: 'mk-buy', title: 'Buy in, risk-free.', body: 'Paper cash at the live price. No fees in practice.' }] },
+    { target: 'mk-longshort', radius: 27, title: 'Pick a side.', body: 'Long if it climbs, short if it drops. Practice money only.',
+      alts: [{ target: 'mk-buy', title: 'Buy in, risk-free.', body: 'Practice money at the live price. No fees in practice.' }] },
   ],
   match: [
     { target: 'match-result', radius: 20, title: 'The verdict.', body: 'Who won, and what they took home.',
@@ -108,10 +109,10 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   ],
   clan: [
     { target: 'clan-chest', radius: 28, title: 'One chest, one crew.', body: 'Chip in USDC for a share and a vote.' },
-    { target: 'clan-propose', radius: 19, title: 'Call the next move.', body: 'Propose a trade. The squad votes for 60 seconds.' },
-    { target: 'clan-war', radius: 26, title: 'Chest against chest.', body: 'Best return when the clock hits zero takes the pot.',
-      alts: [{ target: 'clan-nowar', title: 'Go to war.', body: 'Your captain stakes $5 of the chest. Best return wins both.' }] },
-    { target: 'clan-members', radius: 16, title: 'Meet the crew.', body: 'The crown marks the captain, who places passed trades.' },
+    { target: 'clan-propose', radius: 19, title: 'Call the next move.', body: 'Anyone calls a trade, the squad backs or fades it for 60 s, the captain fires it. In a war, enlisted members do all three.' },
+    { target: 'clan-war', radius: 26, title: 'Squad against squad.', body: 'Enlisted members vote by ticket, and two must back a trade. Best return at zero takes the pot.',
+      alts: [{ target: 'clan-nowar', title: 'Go to war.', body: 'Your captain declares. Members who enlist stake up to $5 a side. Best return takes the pot.' }] },
+    { target: 'clan-members', radius: 16, title: 'Meet the crew.', body: 'The crown marks the captain, who fires chest calls and declares wars.' },
     { target: 'clan-wallet', radius: 17, title: 'Every move, on chain.', body: 'Tap for your wallet and every squad transaction.' },
   ],
   search: [
@@ -120,12 +121,10 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'search-top', radius: 22, title: 'The ones to beat.', body: 'Top players by points. Tap one to size them up.' },
   ],
   inbox: [
-    { target: 'inbox-streak', radius: 22, title: 'Keep the fire lit.', body: 'Save, invest or play once a day to grow your streak.' },
+    { target: 'inbox-streak', radius: 22, title: 'Keep the fire lit.', body: 'Save, invest or play once a day to grow your streak.',
+      alts: [{ target: 'inbox-signin', title: 'Sign in for your hits.', body: 'Replies, likes, challenges and votes land here.' }] },
     { target: 'inbox-list', radius: 16, title: 'Everything that needs you.', body: 'Replies, likes, squad challenges and votes, newest first.',
-      alts: [
-        { target: 'inbox-empty', title: 'All quiet for now.', body: 'Post a call or join a squad to get things going.' },
-        { target: 'inbox-signin', title: 'Sign in for your hits.', body: 'Replies, likes, challenges and votes land here.' },
-      ] },
+      alts: [{ target: 'inbox-empty', title: 'All quiet for now.', body: 'Post a call or join a squad to get things going.' }] },
     { target: 'inbox-cup', radius: 18, title: 'Chase the Cup.', body: "See where you stand in this week's race." },
   ],
   settings: [
@@ -135,7 +134,7 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
     { target: 'set-replay', radius: 16, title: 'Lost? Run it back.', body: 'Tap here to replay the tour and every screen tip.' },
   ],
   editprofile: [
-    { target: 'ep-avatars', radius: 24, title: 'Pick your face.', body: 'Tap an NFT you hold to make it your picture. No NFT? Your initials stand in.' },
+    { target: 'ep-avatars', radius: 24, title: 'Pick your face.', body: 'Tap an NFT you hold to make it your picture. No NFT? You get a Clashy pfp.' },
     { target: 'ep-bio', radius: 18, title: 'Talk your talk.', body: 'Up to 160 characters. Add a link just below.' },
     { target: 'ep-private', radius: 20, title: 'Go private.', body: 'Followers have to ask first. Your record stays public.' },
     { target: 'ep-save', radius: 27, title: 'Lock it in.', body: 'Nothing changes until you tap Save.' },
@@ -143,13 +142,13 @@ export const SCREEN_TOURS: Record<string, TourStep[]> = {
   player: [
     { target: 'player-follow', radius: 22, title: 'Keep tabs on them.', body: 'Follow them. Private players accept you first.' },
     { target: 'player-message', radius: 22, title: 'Start the trash talk.', body: 'Send them a message, stickers included.' },
-    { target: 'you-record', radius: 22, title: 'Check their receipts.', body: 'Their net worth and P&L, read straight from chain.' },
+    { target: 'you-record', radius: 22, title: 'Check their receipts.', body: 'Their bankroll and clash P&L, read straight from chain.' },
     { target: 'you-stats', radius: 18, title: 'Size them up.', body: 'Clashes played, win rate and day streak.' },
     { target: 'you-tabs', radius: 12, title: 'Their whole history.', body: 'Positions, calls, clashes and trophies.' },
   ],
   post: [
     { target: 'post-author', radius: 16, title: "Who's talking.", body: 'Tap for their profile and track record.' },
-    { target: 'post-receipt', radius: 16, title: 'Calls with receipts.', body: "The author's real shares ride along, with live profit.",
+    { target: 'post-receipt', radius: 16, title: 'Calls with receipts.', body: "The author's position rides along, with live profit.",
       alts: [{ target: 'post-call', title: 'Said on the record.', body: 'Every call lives on the public board, for all to see.' }] },
     { target: 'post-actions', radius: 14, title: 'Back it or fade it.', body: 'Reply, like or share. Every like is on chain.' },
     { target: 'post-replies', radius: 14, title: 'The comeback section.', body: 'Replies, oldest first. Tap one to open its thread.',

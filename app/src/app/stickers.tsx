@@ -39,7 +39,7 @@ export default function StickerPacks() {
           </View>
           <Txt v="title" style={{ ...FONT.display, fontSize: 26, marginTop: 6, textAlign: 'center' }}>{PACKS.length} packs, {total} stickers</Txt>
           <Txt v="small" style={{ marginTop: 6, textAlign: 'center', lineHeight: 19, maxWidth: 340 }}>
-            In every DM and squad chat, and as live taunts in a clash. Tap the sticker key next to the message field.
+            For DMs, squad chats and clashes
           </Txt>
         </View>
         <View style={{ marginTop: 22, gap: 10 }}>
@@ -51,7 +51,7 @@ export default function StickerPacks() {
                   <Image source={p.cover} style={{ width: 54, height: 54 }} contentFit="contain" />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Txt v="label" lines={1} style={{ fontSize: 16.5, ...FONT.semi }}>{p.name}</Txt>
-                    <Txt v="small" lines={1} style={{ marginTop: 2 }}>{p.stickers.length} stickers · {p.blurb}</Txt>
+                    <Txt v="small" lines={1} style={{ marginTop: 2 }}>{p.stickers.length} stickers</Txt>
                   </View>
                   <Txt v="label" color={C.dim} style={{ fontSize: 20 }}>›</Txt>
                 </Row>
@@ -62,7 +62,7 @@ export default function StickerPacks() {
             </Animated.View>
           ))}
         </View>
-        <Txt v="small" style={{ marginTop: 16, textAlign: 'center', fontSize: 12, color: C.dim }}>Art generated with ChatGPT in Clashy&apos;s clay style. Project and coin logos belong to their owners.</Txt>
+        <Txt v="small" style={{ marginTop: 16, textAlign: 'center', fontSize: 12, color: C.dim }}>Art made with ChatGPT · logos belong to their owners</Txt>
       </ScrollView>
       <PackSheet packId={open} onClose={() => setOpen(null)} />
     </View>

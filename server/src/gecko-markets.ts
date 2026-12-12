@@ -1,4 +1,5 @@
-// Stable CoinGecko IDs avoid ticker collisions. Stock games quote the xStock token in USD.
+// Stable CoinGecko IDs avoid ticker collisions. Stock games quote the xStock token in USD, or Ondo's tokenized share
+// where CoinGecko has no live xStock quote or the xStock strays more than 5% from it (checked Dec 12, 2026).
 export const coinIds: Record<string, string> = {
   SOL: 'solana', BTC: 'bitcoin', ETH: 'ethereum', HYPE: 'hyperliquid', SUI: 'sui', XRP: 'ripple',
   DOGE: 'dogecoin', BNB: 'binancecoin', AVAX: 'avalanche-2', LINK: 'chainlink', NEAR: 'near',
@@ -11,4 +12,17 @@ export const coinIds: Record<string, string> = {
   AMD: 'amd-xstock', COIN: 'coinbase-xstock', MSTR: 'microstrategy-xstock', PLTR: 'palantir-xstock',
   HOOD: 'robinhood-xstock', AVGO: 'broadcom-xstock', TSM: 'tsmc-xstock', ORCL: 'oracle-xstock',
   MU: 'micron-technology-xstock', INTC: 'intel-xstock', SPY: 'sp500-xstock', QQQ: 'nasdaq-xstock',
+  TRX: 'tron', XLM: 'stellar', BCH: 'bitcoin-cash', XMR: 'monero', ICP: 'internet-computer', FIL: 'filecoin',
+  ARB: 'arbitrum', WLD: 'worldcoin-wld', FET: 'fetch-ai', CRV: 'curve-dao-token', LDO: 'lido-dao', MORPHO: 'morpho',
+  ZRO: 'layerzero', JTO: 'jito-governance-token', RAY: 'raydium', VIRTUAL: 'virtual-protocol', STRK: 'starknet',
+  ZK: 'zksync', MON: 'monad', XPL: 'plasma', ASTER: 'aster-2',
+  MRVL: 'marvell-xstock', CSCO: 'cisco-xstock', IBM: 'international-business-machines-xstock', CRM: 'salesforce-xstock',
+  PANW: 'palo-alto-networks-xstock', LLY: 'eli-lilly-xstock', MRNA: 'moderna-xstock', CRCL: 'circle-xstock',
+  IREN: 'iren-xstock',
+  ASML: 'asml-holding-nv-ondo-tokenized-stock', ARM: 'arm-holdings-plc-ondo-tokenized-stock',
+  QCOM: 'qualcomm-ondo-tokenized-stock', AMAT: 'applied-materials-ondo-tokenized-stocks', KLAC: 'kla-ondo-tokenized',
+  TXN: 'texas-instruments-ondo-tokenized', SNOW: 'snowflake-ondo-tokenized-stock', CRWD: 'crowdstrike-ondo-tokenized-stocks',
+  NET: 'cloudflare-ondo-tokenized', DELL: 'dell-technologies-ondo-tokenized', BABA: 'alibaba-ondo-tokenized-stock',
+  NBIS: 'nebius-group-ondo-tokenized', CRWV: 'coreweave-ondo-tokenized',
+  SOXL: 'direxion-daily-semi-bull-3x-etf-ondo-tokenized', TLT: 'ishares-20-year-treasury-bond-etf-ondo-tokenized-etf',
 };

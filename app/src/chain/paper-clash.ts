@@ -14,7 +14,7 @@ export const PRACTICE_STAKES = [5, 10, 25, 100] as const;
 export const FEED_FRESH_S = 90;
 
 export type { Call, PaperClash } from './clash-rules';
-export { botCall, knockout, koPrice, settle, sideReturns } from './clash-rules';
+export { CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, botCall, canCashOut, cashOut, cashOutIsMaxLoss, fairValue, knockout, koPrice, settle, sideReturns, sigmaPerSec } from './clash-rules';
 
 // Preserve the price source for a round already stored on this device.
 export type FeedPrice = { price: number; at: number };

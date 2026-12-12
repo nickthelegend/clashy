@@ -93,7 +93,7 @@ export default function Compare({ g }: { g: GameApi }) {
 
   // loading and errors
   if (meme && memes.error) return <Panel><ErrorLine msg={memes.error} onRetry={memes.retry} /></Panel>;
-  if (meme && !memes.memes) return <Panel><Note center>Loading pump.fun coins from Jupiter…</Note></Panel>;
+  if (meme && !memes.memes) return <Panel><Note center>Loading pump.fun coins…</Note></Panel>;
   if (meme && items.length < 2) return <Panel><ErrorLine msg={`Jupiter didn't send two pump.fun coins with a ${metric === 'mcap' ? 'market cap' : metric} right now.`} onRetry={memes.retry} /></Panel>;
   if (!pair) return <Panel><Note center>{!meme && live.length ? "Waiting for CoinGecko's 24 h changes…" : 'Loading live prices…'}</Note></Panel>;
 

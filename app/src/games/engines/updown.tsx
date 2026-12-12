@@ -27,6 +27,8 @@ export default function UpDown({ g }: { g: GameApi }) {
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const left = useClock(endsAt);
   const settled = useRef(false);
+  // the price at the bell: after it the YOU / BOT cards stay on the result instead of following the live price
+  const [exit, setExit] = useState<number | null>(null);
 
   // roll a market as soon as the pool has live prices
   useEffect(() => { if (roll && !sym && live.length) setSym(pick(live)); }, [roll, sym, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -48,6 +50,7 @@ export default function UpDown({ g }: { g: GameApi }) {
     if (Date.now() < endsAt) return;
     if (m && inBell(m.t, endsAt)) {
       settled.current = true;
+      setExit(m.p);
       const mv = m.p / entry - 1;
       const won = mv === 0 ? null : (mv > 0) === (call === 'up');
       const lines: [string, string][] = [
@@ -58,7 +61,7 @@ export default function UpDown({ g }: { g: GameApi }) {
         ['Price at the bell', fmtPx(m.p)],
         ['Move', signedPct(mv, 3)],
       ];
-      g.end(won === null ? 1 : won ? 2 : 0, won === null ? 'Dead flat. Push.' : won ? `${tickerOf(sym)} went ${mv > 0 ? 'up' : 'down'}. You called it.` : `${tickerOf(sym)} went ${mv > 0 ? 'up' : 'down'}. Clashy Bot takes it.`, lines);
+      g.end(won === null ? 1 : won ? 2 : 0, won === null ? 'Dead flat. Push.' : won ? `${tickerOf(sym)} went ${mv > 0 ? 'up' : 'down'} ${(Math.abs(mv) * 100).toFixed(3)}%. You called it.` : `${tickerOf(sym)} went ${mv > 0 ? 'up' : 'down'} ${(Math.abs(mv) * 100).toFixed(3)}%. Clashy Bot takes it.`, lines);
     } else if (refundDue(endsAt)) {
       settled.current = true;
       g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`);
@@ -66,7 +69,8 @@ export default function UpDown({ g }: { g: GameApi }) {
   });
 
   const m = sym ? g.feed.mark(sym) : undefined;
-  const mv = entry && m ? m.p / entry - 1 : 0;
+  const now = exit ?? m?.p;
+  const mv = entry && now ? now / entry - 1 : 0;
   const winning = mv === 0 ? null : (mv > 0) === (call === 'up');
 
   if (g.phase === 'setup') {
@@ -81,7 +85,7 @@ export default function UpDown({ g }: { g: GameApi }) {
                 </View>
               ) : sym ? <Logo sym={shown(0) || sym} info={g.info} size={84} /> : <View style={{ width: 84, height: 84 }} />}
               <Txt v="title" style={{ fontSize: 24 }}>{blind ? 'Mystery market' : sym ? nameOf(g.info, shown(0) || sym) : 'Rolling…'}</Txt>
-              <Note center>{blind ? 'Revealed at the bell. You only see the line.' : sym ? `${tickerOf(sym)} · ${fmtPx(m?.p)} · ${def.secs} s round` : 'Finding a market with a live price…'}</Note>
+              <Note center>{blind ? 'Hidden until the bell' : sym ? `${tickerOf(sym)} · ${fmtPx(m?.p)} · ${def.secs} s round` : 'Finding a market with a live price…'}</Note>
               {!blind && sym ? (
                 <Pressable onPress={() => setSym(pick(live.filter((s) => s !== sym)) ?? sym)} accessibilityRole="button" hitSlop={8} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
                   <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
@@ -99,7 +103,7 @@ export default function UpDown({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <CallButtons onUp={() => void go('up')} onDown={() => void go('down')} disabled={!sym || g.busy} />
         </TourTarget>
-        <Note center>Clashy Bot takes the other side. Right call: 2× your stake.</Note>
+        <Note center>Bot takes the other side · right wins 2×</Note>
       </View>
     );
   }

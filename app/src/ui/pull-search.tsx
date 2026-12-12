@@ -96,7 +96,7 @@ export function PullSearchHint({ pull, top }: { pull: number; top: number }): Re
     <View pointerEvents="none" style={{ position: 'absolute', top: top + 4, left: 0, right: 0, alignItems: 'center', zIndex: 20, opacity: Math.min(1, pull * 1.6), transform: [{ translateY: Math.min(pull, 1) * 14 }] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: armed ? C.brand : C.s2 }}>
         <Search size={15} color={armed ? C.onBrand : C.ink} />
-        <Txt v="small" color={armed ? C.onBrand : C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{armed ? 'Hold to search' : 'Pull down to search'}</Txt>
+        <Txt v="small" color={armed ? C.onBrand : C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{armed ? 'Hold to search' : 'Pull to search'}</Txt>
       </View>
     </View>
   );

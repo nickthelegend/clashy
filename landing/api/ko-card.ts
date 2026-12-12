@@ -5,24 +5,25 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NET_LABEL, NotFound, pct, readDuel, type Duel } from './_duel.js';
+import { CLUSTER, NET_LABEL, NotFound, pct, readDuel, type Duel } from './_duel.js';
 
 const root = join(process.cwd(), 'api');
 const file = (p: string) => readFileSync(join(root, p));
-const fonts = [
+export const fonts = [
   { name: 'Readex Pro', data: file('_fonts/Readex_Pro_wght_700.ttf'), weight: 700 as const, style: 'normal' as const },
   { name: 'Inter', data: file('_fonts/Inter_wght_500.ttf'), weight: 500 as const, style: 'normal' as const },
   { name: 'Inter', data: file('_fonts/Inter_wght_700.ttf'), weight: 700 as const, style: 'normal' as const },
 ];
 const png = (p: string) => `data:image/png;base64,${file(p).toString('base64')}`;
-const KO_ART = png('_art/ko-burst.png'), DUO_ART = png('_art/hero-duo.png');
+const KO_ART = png('_art/ko-burst.png');
+export const DUO_ART = png('_art/hero-duo.png');
 
-const C = { bg: '#000', s1: '#111113', ink: '#f5f5f7', muted: '#9a9aa6', you: '#5b6cff', opp: '#f0468c', gold: '#ffc94a', up: '#30d158', down: '#ff453a' };
-type Node = { type: string; props: Record<string, unknown> };
-const h = (type: string, style: Record<string, unknown>, ...children: (Node | string)[]): Node =>
+export const C = { bg: '#000', s1: '#111113', ink: '#f5f5f7', muted: '#9a9aa6', you: '#5b6cff', opp: '#f0468c', gold: '#ffc94a', up: '#30d158', down: '#ff453a' };
+export type Node = { type: string; props: Record<string, unknown> };
+export const h = (type: string, style: Record<string, unknown>, ...children: (Node | string)[]): Node =>
   ({ type, props: { style: { display: 'flex', ...style }, children: children.length === 1 ? children[0] : children } });
-const img = (src: string, style: Record<string, unknown>): Node => ({ type: 'img', props: { src, style } });
-const fit = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+export const img = (src: string, style: Record<string, unknown>): Node => ({ type: 'img', props: { src, style } });
+export const fit = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 function player(name: string, bps: number, color: string, label: string) {
   return h('div', { flexDirection: 'column', gap: 6, padding: '18px 24px', borderRadius: 22, background: C.s1, minWidth: 250 },
@@ -40,7 +41,7 @@ export function card(d: Duel): Node {
       h('div', { marginLeft: 8 }, 'Clashy')),
     h('div', { flexDirection: 'column', gap: 10 },
       h('div', { fontFamily: 'Readex Pro', fontSize: 92, color: C.gold, lineHeight: 1 }, title),
-      h('div', { fontFamily: 'Inter', fontWeight: 500, fontSize: 30, color: C.muted }, `${d.coin} · ${d.lenSecs < 120 ? `${d.lenSecs}s` : `${Math.round(d.lenSecs / 60)} min`} clash · ${d.stakeUsd.toFixed(2)} USDC each`)),
+      h('div', { fontFamily: 'Inter', fontWeight: 500, fontSize: 30, color: C.muted }, `${d.coin} · ${d.lenSecs < 120 ? `${d.lenSecs}s` : `${Math.round(d.lenSecs / 60)} min`} clash · ${d.stakeUsd.toFixed(2)} ${CLUSTER === 'devnet' ? 'test USDC' : 'USDC'} each`)),
     h('div', { gap: 20, alignItems: 'center' },
       player(d.winner.name, d.winner.pnlBps, C.you, d.draw ? 'Player' : 'Winner'),
       h('div', { fontFamily: 'Readex Pro', fontSize: 34, color: C.muted }, 'vs'),

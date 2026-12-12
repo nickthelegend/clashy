@@ -3,7 +3,7 @@
 // (admin only; open trades stay backed in their own vaults). Used to refill the test-USDC bank the on-chain tests
 // fund their throwaway players from (CLASHY_TEST_USDC_FROM).
 //   source .devnet.env && npx tsx scripts/house-to-admin.ts <usdc>
-import BN from 'bn.js';
+import { BN } from '@coral-xyz/anchor';
 import { PublicKey } from '@solana/web3.js';
 import { IS_LOCAL, IS_MAINNET, USDC, authority, baseProgram, tokenBalance, usdcAta } from '../tests/common.ts';
 

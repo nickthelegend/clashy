@@ -5,16 +5,19 @@ import { useEffect } from 'react';
 import { forgetTours, isSeen, startTour, tourState } from './store';
 
 export { TourOverlay } from './overlay';
-export { TourScroll, TourTarget, useTourScroll } from './target';
+export { TourChip, TourScroll, TourTarget, useTourScroll } from './target';
 export { startTour } from './store';
 
+/** Tours that play by themselves, once per device: only the first-run tour. Every other tour is opt-in (TourChip). */
+const AUTO = new Set(['main']);
+
 /**
- * Plays tour `id` once per device, the first time `ready` is true while no other tour is up. The main tour also waits
- * for onboarding (the welcome screens) to be finished.
+ * Plays tour `id` once per device, the first time `ready` is true while no other tour is up, if it is one that plays by
+ * itself (only "main"). The main tour also waits for onboarding (the welcome screens) to be finished.
  */
 export function useScreenTour(id: string, ready = true) {
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !AUTO.has(id)) return;
     let alive = true;
     const t = setTimeout(async () => {
       if (!alive || tourState().tour || (await isSeen(id))) return;

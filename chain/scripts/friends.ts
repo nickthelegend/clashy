@@ -285,7 +285,7 @@ async function rex() {
       for (const a of await baseProgram.account.war.all()) {
         const w = a.account as unknown as War;
         if (w.status === 0 && w.clanB.equals(clan)) {
-          await prog.methods.acceptWar().accountsPartial({ captain: kp.publicKey, clanA: w.clanA, clanB: clan, chestB: P.chest(clan), war: a.publicKey, vault: P.vault(a.publicKey) }).rpc();
+          await prog.methods.acceptWar().accountsPartial({ captain: kp.publicKey, clanA: w.clanA, clanB: clan, war: a.publicKey }).rpc();
           log('Rex', `accepted the war from ${a.account.clanA.toBase58().slice(0, 4)}…`);
         }
         if (w.status === 1 && (w.clanA.equals(clan) || w.clanB.equals(clan)) && Number(w.endTs) < Date.now() / 1000 - 2) {

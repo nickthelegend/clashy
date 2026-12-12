@@ -103,9 +103,19 @@ export class Store {
         signature TEXT PRIMARY KEY, player TEXT NOT NULL, mode TEXT NOT NULL, minute BIGINT NOT NULL, outcome TEXT NOT NULL,
         day TEXT NOT NULL, source TEXT NOT NULL, scored_at BIGINT NOT NULL, UNIQUE (player, mode, minute));
       CREATE INDEX IF NOT EXISTS gecko_rounds_day ON gecko_rounds (day, player);
+      CREATE TABLE IF NOT EXISTS interest (
+        id ${id}, kind TEXT NOT NULL, org TEXT NOT NULL, contact TEXT NOT NULL, size TEXT NOT NULL DEFAULT '',
+        message TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', created_at BIGINT NOT NULL);
+      CREATE INDEX IF NOT EXISTS interest_ip ON interest (ip, created_at);
+      CREATE TABLE IF NOT EXISTS events (
+        id ${id}, anon TEXT NOT NULL, wallet TEXT, name TEXT NOT NULL, ref TEXT, day INTEGER NOT NULL, at BIGINT NOT NULL);
+      CREATE INDEX IF NOT EXISTS events_anon ON events (anon, day);
+      CREATE INDEX IF NOT EXISTS events_name_day ON events (name, day);
       CREATE TABLE IF NOT EXISTS pfps (
         owner TEXT PRIMARY KEY, mint TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', image TEXT NOT NULL,
         checked_at BIGINT NOT NULL, updated_at BIGINT NOT NULL);
+      CREATE TABLE IF NOT EXISTS attestations (
+        owner TEXT NOT NULL, kind TEXT NOT NULL, version TEXT NOT NULL, at BIGINT NOT NULL, PRIMARY KEY (owner, kind));
     `);
   }
 
@@ -169,6 +179,78 @@ export class Store {
     if (ref) await this.sql.q('UPDATE waitlist SET referrals = referrals + 1 WHERE code = ?', [ref]);
     return { ...(await this.waitlistStatus(code)), already: false };
   }
+  /* ---------- growth: sponsor / creator / press interest, and first-party product events ---------- */
+  static INTEREST_KINDS = ['sponsor', 'creator', 'press'] as const;
+  async addInterest(x: Record<string, unknown>, ip: string) {
+    const str = (v: unknown, max: number, field: string, required = false) => {
+      const t = typeof v === 'string' ? v.trim() : '';
+      if (required && !t) throw new HttpError(400, `${field}: required`);
+      if (t.length > max) throw new HttpError(400, `${field}: ${max} characters at most`);
+      return t;
+    };
+    const kind = String(x.kind ?? '');
+    if (!(Store.INTEREST_KINDS as readonly string[]).includes(kind)) throw new HttpError(400, 'kind: sponsor, creator or press');
+    const row = [kind, str(x.org, 200, 'org', true), str(x.contact, 200, 'contact', true), str(x.size, 200, 'size'), str(x.message, 1000, 'message')];
+    const day = Date.now() - 86_400_000;
+    if (n(await this.sql.q<{ n: number }>('SELECT CAST(COUNT(*) AS INTEGER) AS n FROM interest WHERE ip = ? AND created_at > ?', [ip, day])) >= 5)
+      throw new HttpError(429, 'Too many requests from this network today');
+    await this.sql.q('INSERT INTO interest (kind, org, contact, size, message, ip, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id', [...row, ip, Date.now()]);
+    return { ok: true };
+  }
+  async interestList(limit = 200) {
+    return this.sql.q<{ id: number; kind: string; org: string; contact: string; size: string; message: string; created_at: number }>(
+      'SELECT id, kind, org, contact, size, message, created_at FROM interest ORDER BY id DESC LIMIT ?', [limit]);
+  }
+
+  /** Product events for the growth scorecard (GROWTH-PLAN.md section 6). `anon` is a random id the app keeps on the
+   *  device; `wallet` is set only from a signed-in token, never from the request body. No emails, IPs or names. */
+  static EVENT_NAMES = ['visit', 'first_clash', 'clash_done', 'signin', 'invite_share', 'invite_open', 'squad_join'] as const;
+  async addEvent(x: Record<string, unknown>, wallet: string | null) {
+    const anon = String(x.anon ?? '');
+    if (!/^[a-z0-9]{16,40}$/.test(anon)) throw new HttpError(400, 'anon: a random device id (16-40 lowercase letters and digits)');
+    const name = String(x.name ?? '');
+    if (!(Store.EVENT_NAMES as readonly string[]).includes(name)) throw new HttpError(400, `name: one of ${Store.EVENT_NAMES.join(', ')}`);
+    const ref = typeof x.ref === 'string' && /^[A-Za-z0-9_.-]{1,44}$/.test(x.ref) ? x.ref : null;
+    const at = Date.now();
+    await this.sql.q('INSERT INTO events (anon, wallet, name, ref, day, at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id', [anon, wallet, name, ref, Math.floor(at / 86_400_000), at]);
+    return { ok: true };
+  }
+  /** The scorecard, computed from events: weekly players, D1/D7/D30 by first-clash cohort, clashes per active player
+   *  per day, the share of players who arrived on an invite, and the top referrers. */
+  async metrics(now = Date.now()) {
+    const today = Math.floor(now / 86_400_000);
+    const players = await this.sql.q<{ anon: string; first: number; ref: string | null }>(`
+      SELECT p.anon AS anon, p.first AS first,
+        (SELECT e.ref FROM events e WHERE e.anon = p.anon AND e.ref IS NOT NULL ORDER BY e.id LIMIT 1) AS ref
+      FROM (SELECT anon, MIN(day) AS first FROM events WHERE name IN ('first_clash', 'clash_done') GROUP BY anon) p`);
+    const active = await this.sql.q<{ anon: string; day: number }>(
+      "SELECT DISTINCT anon, day FROM events WHERE name IN ('first_clash', 'clash_done') AND day > ?", [today - 60]);
+    const days = new Map<string, Set<number>>();
+    for (const r of active) { const d = days.get(r.anon) ?? new Set<number>(); d.add(Number(r.day)); days.set(r.anon, d); }
+    const retention = (k: number) => {
+      const cohort = players.filter((p) => Number(p.first) <= today - k);
+      if (!cohort.length) return null;
+      const back = cohort.filter((p) => days.get(p.anon)?.has(Number(p.first) + k)).length;
+      return { cohort: cohort.length, returned: back, pct: Math.round((1000 * back) / cohort.length) / 10 };
+    };
+    const weekly = new Set(active.filter((r) => Number(r.day) > today - 7).map((r) => r.anon)).size;
+    const clashes7 = n(await this.sql.q<{ n: number }>("SELECT CAST(COUNT(*) AS INTEGER) AS n FROM events WHERE name = 'clash_done' AND day > ?", [today - 7]));
+    const activeDays7 = active.filter((r) => Number(r.day) > today - 7).length;
+    const invited = players.filter((p) => p.ref).length;
+    const refs = new Map<string, number>();
+    for (const p of players) if (p.ref) refs.set(p.ref, (refs.get(p.ref) ?? 0) + 1);
+    return {
+      asOf: new Date(now).toISOString(),
+      players: players.length,
+      weeklyActivePlayers: weekly,
+      clashesPerActivePlayerDay: activeDays7 ? Math.round((10 * clashes7) / activeDays7) / 10 : null,
+      d1: retention(1), d7: retention(7), d30: retention(30),
+      invitedShare: players.length ? Math.round((1000 * invited) / players.length) / 10 : null,
+      topReferrers: [...refs].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([ref, players]) => ({ ref, players })),
+      note: 'First-party events from the app; a player is a device id that finished at least one clash.',
+    };
+  }
+
   async waitlistTotal() { return n(await this.sql.q<{ n: number }>('SELECT CAST(COUNT(*) AS INTEGER) AS n FROM waitlist')); }
 
   /* ---------- profiles ---------- */
@@ -196,6 +278,20 @@ export class Store {
     if (!priv && cur?.private) {
       for (const r of await this.sql.q<{ follower: string }>("SELECT follower FROM follows WHERE followee = ? AND status = 'pending'", [owner])) await this.accept(owner, r.follower);
     }
+  }
+
+  /* ---------- the 18+ confirmation for money play (private: only the wallet itself reads it back) ---------- */
+  async attest(owner: string, v: { version?: unknown }) {
+    const version = String(v.version ?? '');
+    if (!/^age18-money-v\d{1,3}$/.test(version)) throw new HttpError(400, 'version: the 18+ confirmation the app showed (age18-money-vN)');
+    const at = Date.now();
+    await this.sql.q(`INSERT INTO attestations (owner, kind, version, at) VALUES (?, 'age18', ?, ?)
+      ON CONFLICT (owner, kind) DO UPDATE SET version = excluded.version, at = excluded.at`, [owner, version, at]);
+    return { age18: { version, at } };
+  }
+  async attestation(owner: string) {
+    const [a] = await this.sql.q<{ version: string; at: number }>("SELECT version, at FROM attestations WHERE owner = ? AND kind = 'age18'", [owner]);
+    return { age18: a ? { version: a.version, at: Number(a.at) } : null };
   }
 
   /* ---------- NFT profile pictures (checked on chain before they are saved; see nft.ts) ---------- */
@@ -279,7 +375,9 @@ export class Store {
   async isRequest(me: string, them: string) {
     if ((await this.followOf(me, them)) === 'accepted') return false;
     const [lo, hi] = pair(me, them);
-    return !(await this.sql.q('SELECT 1 AS x FROM messages WHERE lo = ? AND hi = ? AND sender = ? LIMIT 1', [lo, hi, me])).length;
+    // a request is their message you haven't answered: an empty thread you just opened is not one
+    const sent = async (who: string) => (await this.sql.q('SELECT 1 AS x FROM messages WHERE lo = ? AND hi = ? AND sender = ? LIMIT 1', [lo, hi, who])).length > 0;
+    return (await sent(them)) && !(await sent(me));
   }
   async threads(me: string) {
     const rows = await this.sql.q<{ peer: string; id: number; sender: string; body: string; at: number }>(`

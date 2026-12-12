@@ -1,0 +1,82 @@
+  keeper TRpZrvYjB4nBqpq36kEzoghkG7RMipuMZirFbXBwyPK · action escrow FxRMULTCDTT4xXbiwdacGDPtn5J9cM9jK2hqq8Jj13nE holds 0.10089088 SOL
+crank: CrVxnP… moves 48699180000 → stepped to 48088490908 (band 25 bps/s, cap 300)
+crank: CrVxnP… moves 48700520000 → stepped to 48208712135 (band 25 bps/s, cap 300)
+crank: CrVxnP… moves 48696000000 → stepped to 48329233915 (band 25 bps/s, cap 300)
+crank: CrVxnP… moves 48695070000 → stepped to 48450056999 (band 25 bps/s, cap 300)
+crank: CrVxnP… moves 48695070000 → stepped to 48692307283 (band 25 bps/s, cap 300)
+crank: HewkHv… moves 133278324 → stepped to 133267948 (band 25 bps/s, cap 300)
+▶ MagicBlock crank + keeper + Magic Action settlement
+  ✖ a cranked duel finishes and pays out on Solana with no transaction after the start (46768.446ms)
+  ✖ a cranked Royale resolves every round and pays the survivors with no resolve or settle call (21257.654084ms)
+  ✖ private duel: picks locked inside the MagicBlock Private Ephemeral Rollup, then a cranked clash that settles itself (47049.579417ms)
+  ✔ the keeper cannot be abused: only the admin can create or delegate it (21.427209ms)
+✖ MagicBlock crank + keeper + Magic Action settlement (116061.135875ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 1
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 117655.596708
+
+✖ failing tests:
+
+test at tests/magicblock.test.ts:1:6591
+✖ a cranked duel finishes and pays out on Solana with no transaction after the start (46768.446ms)
+  AssertionError [ERR_ASSERTION]: no failed tick after the cancel (9 later transactions)
+  
+  9 !== 0
+  
+      at assertCrankCancelled (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:121:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:167:25)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1869:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 9,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/magicblock.test.ts:1:9796
+✖ a cranked Royale resolves every round and pays the survivors with no resolve or settle call (21257.654084ms)
+  AssertionError [ERR_ASSERTION]: no failed tick after the cancel (10 later transactions)
+  
+  9 !== 0
+  
+      at assertCrankCancelled (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:121:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:228:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 9,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/magicblock.test.ts:1:13663
+✖ private duel: picks locked inside the MagicBlock Private Ephemeral Rollup, then a cranked clash that settles itself (47049.579417ms)
+  AssertionError [ERR_ASSERTION]: no failed tick after the cancel (10 later transactions)
+  
+  9 !== 0
+  
+      at assertCrankCancelled (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:121:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/magicblock.test.ts:308:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 9,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

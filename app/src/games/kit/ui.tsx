@@ -5,19 +5,20 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { STOCK_ART } from '@/ui/feed';
 import { LiveChart, Row, Txt } from '@/ui/kit';
 import { BotPic, MarketLogo } from '@/ui/practice-kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { POOLS, featuredIcon, nameOf, tickerOf, type Info } from '../feed';
+import { POOLS, coinOf, featuredIcon, nameOf, tickerOf, type Info } from '../feed';
 import { fmtX, signedPct } from '../odds';
 import type { GameApi } from './api';
 import { fmtPx, fmtSecs, usd } from './format';
 import { GS, GT } from './tokens';
 import { Sprite } from '@/ui/sprite';
+import { MONEY } from '@/ui/money-copy';
 
 /* ---------- markets ---------- */
 const STOCKISH = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
@@ -25,7 +26,7 @@ const STOCKISH = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
 export function Logo({ sym, info, size = 40 }: { sym: string; info: Map<string, Info> | null; size?: number }) {
   const i = info?.get(sym);
   const stock = STOCKISH.has(sym);
-  return <MarketLogo m={{ kind: stock ? 'stock' : 'crypto', icon: i?.icon ?? featuredIcon(sym), symbol: tickerOf(sym), stockSym: STOCK_ART[sym] ? sym : undefined, art: (['SOL', 'BTC', 'ETH'] as const).find((x) => x === sym) }} size={size} />;
+  return <MarketLogo m={{ kind: stock ? 'stock' : 'crypto', icon: i?.icon ?? featuredIcon(sym), symbol: coinOf(sym), stockSym: STOCK_ART[sym] ? sym : undefined, art: (['SOL', 'BTC', 'ETH'] as const).find((x) => x === sym) }} size={size} />;
 }
 
 /** One market's live line: logo, name, price, and the move since `from` (a round's entry price). */
@@ -53,6 +54,17 @@ export function MarketChart({ g, sym, from, entry, h = 200, label = 'Entry', col
   const data = ticks.map((x) => x.p);
   const mark = g.feed.mark(sym);
   if (mark && (!ticks.length || mark.t > ticks[ticks.length - 1]!.t)) data.push(mark.p);
+  // Before a round, a feed that has only just started has a few seconds of ticks: a flat line in a tall empty box.
+  // Show a slim live-price line until there are 20 s of real ticks. A running round (entry set) always draws the chart.
+  const span = ticks.length > 1 ? ticks[ticks.length - 1]!.t - ticks[0]!.t : 0;
+  if (!entry && !hidden && span < 20_000) {
+    return (
+      <Row style={{ justifyContent: 'space-between', alignItems: 'center', height: 44, paddingHorizontal: 14, borderRadius: 14, backgroundColor: GT.raised }}>
+        <Row style={{ gap: 8, alignItems: 'center' }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.up }} /><Txt v="small">Live price · building the chart</Txt></Row>
+        <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{fmtPx(mark?.p)}</Txt>
+      </Row>
+    );
+  }
   return <LiveChart data={data} w={g.width} h={h} hidden={hidden} refLine={entry} refLabel={entry ? label : undefined} times={ticks.map((x) => x.t)} color={color} fmt={(v) => fmtPx(v)} />;
 }
 
@@ -100,11 +112,11 @@ export function RolledPanel({ g, sym, shown, onReroll, sub }: { g: GameApi; sym:
 export function Clock({ left, total, tint = C.brand, label = 'left' }: { left: number | null; total: number; tint?: string; label?: string }) {
   if (left === null) return null;
   const f = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
-  const hot = left <= 5;
+  const hot = left <= 5 && left > 0;
   return (
     <View style={{ gap: 6 }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Text style={{ ...FONT.bold, fontSize: 30, letterSpacing: -0.8, color: hot ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{fmtSecs(left)}</Text>
+        <HotSecs left={left} hot={hot} />
         <Txt v="small">{label}</Txt>
       </Row>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: GT.track, overflow: 'hidden' }}>
@@ -112,6 +124,16 @@ export function Clock({ left, total, tint = C.brand, label = 'left' }: { left: n
       </View>
     </View>
   );
+}
+
+/** The seconds left: in the last five, each second pops in red with a tick you can feel. */
+function HotSecs({ left, hot }: { left: number; hot: boolean }) {
+  const reduce = useReducedMotion();
+  const sec = Math.ceil(left);
+  useEffect(() => { if (hot) void Haptics.impactAsync(sec <= 2 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {}); }, [hot, sec]);
+  const text = <Text style={{ ...FONT.bold, fontSize: hot ? 34 : 30, letterSpacing: -0.8, color: hot ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{fmtSecs(left)}</Text>;
+  if (!hot || reduce) return text;
+  return <Animated.View key={sec} entering={ZoomIn.springify().damping(9).stiffness(260)}>{text}</Animated.View>;
 }
 
 /** A dark rounded panel (outlined in a colour when `tint` is set). */
@@ -137,9 +159,9 @@ export function Choice({ title, sub, color, onPress, disabled, selected, h = GS.
 export function Go({ title, onPress, color = C.brand, ink = C.onBrand, disabled, sub }: { title: string; onPress: () => void; color?: string; ink?: string; disabled?: boolean; sub?: string }) {
   return (
     <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={title}
-      style={({ pressed }) => ({ height: GS.h.go, borderRadius: GS.h.go / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: color, shadowOpacity: disabled ? 0 : 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } })}>
-      <Text style={{ ...FONT.bold, fontSize: 18, color: ink }}>{title}</Text>
-      {sub ? <Text style={{ ...FONT.semi, fontSize: 12, color: ink, opacity: 0.7 }}>{sub}</Text> : null}
+      style={({ pressed }) => ({ height: GS.h.go, borderRadius: GS.h.go / 2, backgroundColor: disabled ? '#1E1C25' : color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: color, shadowOpacity: disabled ? 0 : 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } })}>
+      <Text style={{ ...FONT.bold, fontSize: 18, color: disabled ? C.muted : ink }}>{title}</Text>
+      {sub ? <Text style={{ ...FONT.semi, fontSize: 12, color: disabled ? C.dim : ink, opacity: disabled ? 1 : 0.7 }}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -191,7 +213,7 @@ export function StakeRow({ value, onChange, balance, disabled, minReal }: { valu
           );
         })}
       </View>
-      {minReal ? <Txt v="small" style={{ marginTop: 6 }}>{`Real money from $${minReal}: every leg must be at least one venue lot.`}</Txt> : null}
+      {minReal ? <Txt v="small" style={{ marginTop: 6 }}>{MONEY.minOnchain(minReal)}</Txt> : null}
     </TourTarget>
   );
 }
@@ -307,7 +329,7 @@ export function PotBar({ g, mult, streak, canCash, onCash, streakLabel = 'Streak
         </Panel>
       </Row>
       <TourTarget id="g-go">
-        <Go title={canCash ? `Cash out ${usd(g.stake * mult)}` : 'Cash out'} sub={canCash ? undefined : 'After your first right answer'} onPress={() => { setCashed(true); onCash(); }} disabled={!canCash} color={def.tint} ink={GT.onTint} />
+        <Go title={canCash ? `Cash out ${usd(g.stake * mult)}` : 'Cash out'} sub={canCash ? undefined : 'After one right answer'} onPress={() => { setCashed(true); onCash(); }} disabled={!canCash} color={def.tint} ink={GT.onTint} />
       </TourTarget>
     </View>
   );

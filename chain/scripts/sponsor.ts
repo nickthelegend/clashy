@@ -9,10 +9,21 @@
 //   - the sponsor key may appear only as the fee payer, an instruction's `payer` or `rent_payer`, or the funder of a
 //     USDC token account;
 //   - every other required signature must already be there and valid;
-//   - a per-wallet rate limit.
-//   - with CLASHY_PRIVY_APP_SECRET set (chain/.env, gitignored): a valid Privy access token, and every wallet that signs
-//     the transaction must be one of that Privy user's wallets. Off the local stack this is required; locally, a request
-//     without a token is still served so device test wallets (automated browser tests) keep working.
+//   - a per-wallet rate limit, daily per-player caps on every instruction that makes it pay rent, per-IP caps (with
+//     CLASHY_TRUST_PROXY=1 the client IP is the one the proxy in front appended to X-Forwarded-For), a daily SOL budget
+//     with a hard stop and a reserve it never goes under (audit H-2; scripts/relay-guard.ts);
+//   - a signed-in player: either a valid Privy access token (CLASHY_PRIVY_APP_SECRET set, chain/.env, gitignored) where
+//     every wallet that signs is one of that Privy user's wallets, or a Sign In With Solana token from a wallet app
+//     (`Bearer siws.<message>.<signature>`, domain CLASHY_SIWS_DOMAIN, this relay's chain) whose address is every player
+//     signer. Off the local stack this is required; locally, a request without a token is still served so device test
+//     wallets (automated browser tests) keep working;
+//   - on mainnet, a fresh signed location answer (header x-clashy-geo from play.clashy.fun/api/geo, CLASHY_GEO_SECRET)
+//     for a place where money play is on, before it sponsors an instruction that opens a stake (scripts/geo-gate.ts).
+// Health: GET or HEAD /health (sponsor SOL, today's spend against the budget, the rent budget left and its per-IP and
+// per-network shares, the commit this image was built from, whether it trusts the proxy's X-Forwarded-For, and where
+// the day's counters are saved; 503 when paused), and HEAD /info.
+// The day's counters survive restarts: off the local stack they are saved to CLASHY_RELAY_STATE (default
+// chain/.relay/state.json, a volume in the compose files) and loaded on start (scripts/relay-guard.ts, RelayStateFile).
 // Long Tail edition (Dec 2026): it also pays the fee of a round receipt, an SPL Memo signed by the player alone whose
 // text is a Clashy receipt (JSON with app "clashy", v 1, at most 400 bytes), on devnet or the local stack, never mainnet.
 // Besides game actions it pays for one plain-money move: sending USDC out of the player's own USDC account
@@ -29,7 +40,12 @@ import { PrivyClient } from '@privy-io/server-auth';
 import { fileURLToPath } from 'node:url';
 try { process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url))); } catch { /* no chain/.env: Privy checks off */ }
 import { SAMPLE_EVERY_SECS, downsample, readSamples, type Sample } from './price-history.ts';
-import { BASE_URL, ER_URL, IS_LOCAL, IS_MAINNET, TEST_FAUCET, USDC, USDC_MINT, base, er, giveUsdc, programId, sponsor, tokenBalance, usdcAta } from '../tests/common.ts';
+import { BASE_URL, ER_URL, IS_LOCAL, IS_MAINNET, TEST_FAUCET, USDC, USDC_MINT, base, baseProgram, er, giveUsdc, programId, sponsor, tokenBalance, usdcAta } from '../tests/common.ts';
+import {
+  FaucetLimits, MAX_CU_PRICE, Quotas, RelayStateFile, RentBudget, SolBudget, Warmup, alert, bindSponsorOnly, clientIp, needsWarmup, quotaWallets, verifySiws,
+  type SponsorOnlyIx,
+} from './relay-guard.ts';
+import { geoGate, type GeoGate } from './geo-gate.ts';
 
 const PORT = Number(process.env.CLASHY_SPONSOR_PORT ?? 8790);
 const ORIGIN = process.env.CLASHY_APP_ORIGIN ?? '*';
@@ -48,17 +64,20 @@ const TOKEN_2022 = new PublicKey('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
 /** Player-facing instructions the sponsor pays for. Admin, feed, delegation-callback and VRF-callback ones are not here. */
 const PLAYER_IXS = new Set([
   'init_player', 'open_duel', 'join_duel', 'cancel_duel', 'abort_duel', 'void_duel', 'void_tournament', 'request_coin_roll', 'reveal_seed', 'commit_pick',
-  'reveal_pick', 'delegate_duel', 'start_duel', 'check_duel', 'settle_duel', 'create_clan', 'join_clan', 'leave_clan',
+  'reveal_pick', 'delegate_duel', 'start_duel', 'settle_duel', 'create_clan', 'join_clan', 'leave_clan',
   'deposit_chest', 'withdraw_chest', 'propose', 'vote', 'execute_proposal', 'reject_proposal', 'close_position',
-  'declare_war', 'accept_war', 'cancel_war', 'settle_war', 'create_tournament', 'join_tournament', 'cancel_tournament',
-  'request_tournament_coin', 'delegate_tournament', 'start_tournament', 'call_round', 'resolve_round', 'settle_tournament',
+  'cancel_proposal', 'transfer_captain', 'claim_captain',
+  'declare_war', 'accept_war', 'cancel_war', 'settle_war', 'create_tournament',
+  // round 3 (R3-1): a war stakes only the members who enlist; tickets are claimed back after it; closes return rent
+  'enlist_war', 'claim_war', 'void_war', 'close_vote_lock', 'close_squad_term', 'join_tournament', 'cancel_tournament',
+  'request_tournament_coin', 'delegate_tournament', 'start_tournament', 'call_round', 'settle_tournament',
   'create_profile', 'set_avatar', 'set_limits', 'take_break', 'open_stash', 'set_goal', 'stash_save', 'stash_withdraw',
   'stash_invest', 'stash_sell', 'open_channel', 'delegate_channel', 'post_message', 'post', 'like',
   // MagicBlock: cranked starts (the crank and keeper then finish the game), private picks on the TEE rollup
   'start_duel_cranked', 'start_tournament_cranked', 'open_private_picks', 'delegate_private_duel', 'lock_pick',
   'start_private_duel', 'abandon_private_duel', 'close_pick', 'lock_pick_session', 'call_round_session',
   // game trades: each mini-game round's real position (opened on Solana, scored on the rollup, settled by Magic Action)
-  'open_trade', 'delegate_trade', 'start_trade', 'check_trade', 'void_trade', 'settle_trade', 'cancel_trade',
+  'open_trade', 'delegate_trade', 'start_trade', 'void_trade', 'settle_trade', 'cancel_trade',
 ]);
 /** MagicBlock session keys (gpl_session): the sponsor pays a session token's rent so a player's moves can be signed by a
  *  short-lived key on their device. Only create_session_v2 for Clashy, no SOL top-up, at most a day. */
@@ -70,10 +89,12 @@ const MAX_SESSION_SECS = 86_400;
 const SESSION_IXS = new Set(['lock_pick_session', 'call_round_session']);
 const sessionChecks: { token: PublicKey; signer: PublicKey; player: PublicKey }[] = [];
 /** Instructions that may only run on the rollup (the rest only on Solana). */
-const ER_IXS = new Set(['start_duel', 'check_duel', 'void_duel', 'start_tournament', 'call_round', 'resolve_round', 'void_tournament', 'post_message', 'post', 'like',
+// round 3 (R3-2, R3-6): check_duel, resolve_round and check_trade are the price crank's alone (NotCrank on chain), so
+// the relay no longer sponsors them for players
+const ER_IXS = new Set(['start_duel', 'void_duel', 'start_tournament', 'call_round', 'void_tournament', 'post_message', 'post', 'like',
   'start_duel_cranked', 'start_tournament_cranked', 'lock_pick', 'start_private_duel', 'abandon_private_duel', 'lock_pick_session', 'call_round_session',
-  'start_trade', 'check_trade', 'void_trade']);
-const SPONSOR_SLOTS = new Set(['payer', 'rent_payer']);
+  'start_trade', 'void_trade']);
+const SPONSOR_SLOTS = new Set(['payer', 'rent_payer', 'ticket_rent_payer', 'pool_rent_payer']);
 /** Round receipts: SPL Memo v2. A memo creates no account, so the sponsor pays only the signature fee. */
 export const MEMO_PROGRAM = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
 const MAX_MEMO_BYTES = 400;
@@ -95,6 +116,9 @@ if (DEV_OPEN && (IS_MAINNET || (process.env.CLASHY_RELAY_BIND ?? '127.0.0.1') !=
   throw new Error('CLASHY_RELAY_DEV_OPEN is for a loopback relay on devnet only');
 }
 const AUTH_REQUIRED = !DEV_OPEN && (!IS_LOCAL || process.env.CLASHY_RELAY_REQUIRE_AUTH === '1');
+/** The geofence (growth item G6): on for every mainnet relay, because every mainnet USDC stake is real money. */
+const GEO: GeoGate = { enforced: IS_MAINNET, secret: process.env.CLASHY_GEO_SECRET };
+if (GEO.enforced && !GEO.secret) void alert('geo-secret', 'Setup required: CLASHY_GEO_SECRET is not set on the mainnet relay; every money-opening instruction is refused until it is');
 const byDisc = new Map(idl.instructions.map((ix) => [Buffer.from(ix.discriminator).toString('hex'), { name: ix.name, accounts: flat(ix.accounts) }]));
 
 type Layer = 'base' | 'er';
@@ -103,12 +127,15 @@ class Refused extends Error { status = 400; }
 /** Checks a transaction the sponsor is asked to pay for. Returns the wallets that signed it (for rate limiting). */
 /** Caps on what one transaction may ask the sponsor to pay (audit C1). */
 const MAX_CU = 1_400_000;
-const MAX_CU_PRICE = 100_000n; // micro-lamports per unit: at most 0.00014 SOL of priority fee
+// round 4 (R4-4): the compute-unit price cap is relay-guard's MAX_CU_PRICE (1,000 micro-lamports a unit by default)
 const MAX_FEE = 250_000; // lamports, checked against the network's own quote before signing
 /** Instructions in the last vetted transaction (account-creation quotas read it). */
 let creates: string[] = [];
+/** Its Clashy instructions with named accounts (sponsor-only steps are bound to the signed-in player, R4-4). */
+let programIxs: SponsorOnlyIx[] = [];
 export function vet(tx: Transaction, layer: Layer): string[] {
   creates = [];
+  programIxs = [];
   sessionChecks.length = 0;
   const sessionKeys = new Set<string>(); // fresh session keys sign too, but they are not player wallets
   const actingFor = new Set<string>(); // players a session-signed move acts for (authorized as them)
@@ -152,6 +179,7 @@ export function vet(tx: Transaction, layer: Layer): string[] {
         throw new Refused('only the owner\'s own token account');
       }
       atas.push({ ata: ix.keys[1].pubkey, owner });
+      creates.push('ata');
       continue;
     }
     if (ix.programId.equals(SESSION_PROGRAM)) {
@@ -192,6 +220,7 @@ export function vet(tx: Transaction, layer: Layer): string[] {
       sessionChecks.push({ token: token.pubkey, signer: sessionSigner.pubkey, player: player.pubkey });
     }
     creates.push(def.name);
+    programIxs.push({ name: def.name, accounts: ix.keys.map((k, i) => ({ name: def.accounts[i]?.name ?? '', pubkey: k.pubkey })) });
   }
   if (budget === tx.instructions.length) throw new Refused('nothing to sponsor');
   // audit C2: the sponsor pays rent for a token account only when its owner signs this transaction (so it is bound to the
@@ -203,6 +232,16 @@ export function vet(tx: Transaction, layer: Layer): string[] {
   for (const p of actingFor) signers.add(p);
   return [...signers];
 }
+
+const DELEGATION_PROGRAM = new PublicKey('DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh');
+/** Decodes a Clashy account on the layer the transaction goes to (wars and squads always on Solana). A delegated
+ *  account on Solana still carries its last committed data, owned by the delegation program. */
+const readAccount = (layer: Layer) => async (type: string, key: PublicKey) => {
+  const conn = layer === 'er' && !['clan', 'war', 'warTicket'].includes(type) ? er : base;
+  const info = await conn.getAccountInfo(key, 'confirmed');
+  if (!info || !(info.owner.equals(programId) || info.owner.equals(DELEGATION_PROGRAM))) return null;
+  try { return baseProgram.coder.accounts.decode(type, info.data) as Record<string, unknown>; } catch { return null; }
+};
 
 /** A session-signed move: the token on Solana must belong to that player and that session key, for Clashy, unexpired. */
 async function checkSessions() {
@@ -228,32 +267,76 @@ function limit(wallets: string[]) {
   }
 }
 
-/** Daily caps per player on what makes the sponsor pay lasting rent (audit H1/C2): new squads, channels, token accounts;
- *  and on round receipts, which cost only a fee each. */
-const QUOTA: Record<string, number> = { create_clan: 2, open_channel: 8, ata: 6, create_session: 24, round_receipt: 300 };
-const quotas = new Map<string, { day: number; n: Record<string, number> }>();
-function quota(who: string, names: string[], tx: Transaction) {
-  const day = Math.floor(Date.now() / 86_400_000);
-  let q = quotas.get(who);
-  if (!q || q.day !== day) { q = { day, n: {} }; quotas.set(who, q); }
-  const want: Record<string, number> = {};
-  for (const n of names) if (QUOTA[n]) want[n] = (want[n] ?? 0) + 1;
-  const atas = tx.instructions.filter((ix) => ix.programId.equals(ASSOCIATED_TOKEN_PROGRAM_ID)).length;
-  if (atas) want.ata = atas;
-  for (const [k, v] of Object.entries(want)) if ((q.n[k] ?? 0) + v > QUOTA[k]) throw Object.assign(new Refused(`daily limit reached for ${k.replace('_', ' ')}`), { status: 429 });
-  for (const [k, v] of Object.entries(want)) q.n[k] = (q.n[k] ?? 0) + v;
-  if (quotas.size > 50_000) for (const [k, v] of quotas) if (v.day !== day) quotas.delete(k);
-}
+/** Daily caps per player and per IP on everything that makes the sponsor pay lasting rent (audit H-2, scripts/relay-guard.ts). */
+export const quotas = new Quotas();
+const TRUST_PROXY = process.env.CLASHY_TRUST_PROXY === '1';
+/** The sponsor's daily SOL budget (hard stop) and the reserve it never spends: CLASHY_SPONSOR_DAILY_SOL,
+ *  CLASHY_SPONSOR_RESERVE_SOL. Defaults: mainnet 1 SOL a day over a 0.5 SOL reserve; devnet 3 over 0.2; local unlimited. */
+const solEnv = (k: string, d: number) => { const v = Number(process.env[k] ?? d); if (!Number.isFinite(v) || v < 0) throw new Error(`Setup required: ${k} must be a number of SOL`); return Math.round(v * 1e9); };
+export const budget = new SolBudget(
+  solEnv('CLASHY_SPONSOR_DAILY_SOL', IS_MAINNET ? 1 : IS_LOCAL ? 1e6 : 3),
+  solEnv('CLASHY_SPONSOR_RESERVE_SOL', IS_MAINNET ? 0.5 : IS_LOCAL ? 0 : 0.2),
+  () => base.getBalance(sponsor.publicKey, 'confirmed'),
+  (why) => void alert('sponsor-paused', `the sponsor relay stopped paying: ${why}`),
+);
+/** Audit N-4 (round 2): the day's rent budget (CLASHY_RENT_DAILY_SOL; defaults to the sponsor's daily budget), split
+ *  so one IP spends at most CLASHY_RENT_IP_SHARE_BPS of it (default 10%) and one /24 or /64 at most
+ *  CLASHY_RENT_NET_SHARE_BPS (default 25%). */
+const bpsEnv = (k: string, d: number) => { const v = Number(process.env[k] ?? d); if (!Number.isInteger(v) || v < 1 || v > 10_000) throw new Error(`Setup required: ${k} must be 1..10000 (basis points)`); return v; };
+export const rentBudget = new RentBudget(
+  solEnv('CLASHY_RENT_DAILY_SOL', IS_MAINNET ? 1 : IS_LOCAL ? 1e6 : 3),
+  bpsEnv('CLASHY_RENT_IP_SHARE_BPS', IS_LOCAL ? 10_000 : 1_000),
+  bpsEnv('CLASHY_RENT_NET_SHARE_BPS', IS_LOCAL ? 10_000 : 2_500),
+);
+/** The faucet's per-wallet and per-IP limits (counted with the rest, saved with the rest). */
+export const faucetLimits = new FaucetLimits();
+/** Where the day's counters are saved (judge 3 round 4, N-M5): CLASHY_RELAY_STATE, by default chain/.relay/state.json
+ *  off the local stack; the local stack keeps them in memory unless CLASHY_RELAY_STATE is set. */
+const STATE_PATH = process.env.CLASHY_RELAY_STATE || (IS_LOCAL ? '' : fileURLToPath(new URL('../.relay/state.json', import.meta.url)));
+export const relayState = STATE_PATH ? new RelayStateFile(STATE_PATH, { quotas, sol: budget, rent: rentBudget, faucet: faucetLimits }) : null;
+/** The commit this image was built from (chain/Dockerfile: ARG GIT_SHA → CLASHY_GIT_SHA), or null outside an image. */
+const COMMIT = process.env.CLASHY_GIT_SHA || null;
+/** Lasting-rent instructions (squads, channels, tournaments, stashes, proposals, wars) wait until the player account is
+ *  CLASHY_RENT_WARMUP_MIN minutes old (default 10; 0 on the local stack), read from its first transaction on chain. */
+const PLAYER_SEED = Buffer.from('player');
+export const warmup = new Warmup(Number(process.env.CLASHY_RENT_WARMUP_MIN ?? (IS_LOCAL ? 0 : 10)), async (wallet) => {
+  const player = PublicKey.findProgramAddressSync([PLAYER_SEED, new PublicKey(wallet).toBuffer()], programId)[0];
+  const sigs = await base.getSignaturesForAddress(player, { limit: 1000 }, 'confirmed');
+  if (sigs.length === 0) return null;
+  if (sigs.length === 1000) return 0; // a thousand transactions in: long past any warm-up
+  return sigs[sigs.length - 1]!.blockTime ?? null;
+});
+/** Sign In With Solana: the domain the app signs for and this relay's chain. */
+const SIWS_DOMAIN = process.env.CLASHY_SIWS_DOMAIN ?? 'play.clashy.fun';
+const SIWS_CHAIN = IS_MAINNET ? 'solana:mainnet' : 'solana:devnet';
 
-async function confirm(conn: Connection, sig: string) {
-  for (let i = 0; i < 150; i++) {
+/** Waits for a transaction, resending the same signed bytes every 2 s (devnet drops some) until it lands or its
+ *  blockhash expires, so a dropped send isn't a failed round. Gives up after 90 s either way. Polls fast at first (a
+ *  rollup transaction confirms in well under a second) and backs off to one status read a second (judge 3 round 5,
+ *  N5-L8), so a slow base-layer confirmation costs ~90 reads instead of ~600. */
+async function confirm(conn: Connection, sig: string, raw?: Buffer, blockhash?: string) {
+  const until = Date.now() + 90_000;
+  let wait = 150, lastSend = Date.now();
+  while (Date.now() < until) {
     const [st] = (await conn.getSignatureStatuses([sig])).value;
     if (st?.err) {
+      // the relay only signs legacy transactions (Transaction.from below), so version 0 covers every one it sends
       const landed = await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }).catch(() => null);
       throw Object.assign(new Error(`transaction failed: ${JSON.stringify(st.err)}`), { logs: landed?.meta?.logMessages ?? [] });
     }
     if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return;
-    await new Promise((r) => setTimeout(r, 150));
+    if (raw && Date.now() - lastSend >= 2_000) {
+      if (blockhash && !(await conn.isBlockhashValid(blockhash, { commitment: 'processed' }).then((r) => r.value).catch(() => true))) {
+        // one last look: it may have landed just before the blockhash ran out
+        const [last] = (await conn.getSignatureStatuses([sig], { searchTransactionHistory: true })).value;
+        if (last && !last.err) return;
+        throw new Error(`not confirmed before its blockhash expired: ${sig}`);
+      }
+      await conn.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => undefined);
+      lastSend = Date.now();
+    }
+    await new Promise((r) => setTimeout(r, wait));
+    wait = Math.min(1_000, Math.round(wait * 1.5));
   }
   throw new Error(`not confirmed in time: ${sig}`);
 }
@@ -269,8 +352,19 @@ async function walletsOf(userId: string) {
   return wallets;
 }
 
-/** With Privy configured: the bearer token must be valid and every player signer must be that user's wallet. */
-async function authorize(token: string | undefined, signers: string[]) {
+/** A signed-in player: a SIWS token (a wallet app) whose address is every player signer (none for sponsor-only steps), or with Privy configured a
+ *  valid Privy token where every player signer is one of that user's wallets. Returns who to count quotas against. */
+export async function authorize(token: string | undefined, signers: string[], now = Date.now()) {
+  if (token?.startsWith('siws.')) {
+    let address: string;
+    try { address = verifySiws(token, { domain: SIWS_DOMAIN, chainId: SIWS_CHAIN, now }).address; } catch (e) {
+      throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 401 });
+    }
+    // no player signer (delegate_trade, open_private_picks…): the sponsor-only follow-up steps of the player's own
+    // round, exactly as for a Privy sign-in; relay-guard bounds the instructions and quotas count against this wallet
+    for (const w of signers) if (w !== address) throw Object.assign(new Refused(`wallet ${w.slice(0, 6)}… is not the one that signed in`), { status: 403 });
+    return `siws:${address}`;
+  }
   if (!PRIVY) {
     if (AUTH_REQUIRED) throw Object.assign(new Refused('Setup required: CLASHY_PRIVY_APP_ID and CLASHY_PRIVY_APP_SECRET'), { status: 503 });
     return null;
@@ -286,15 +380,36 @@ async function authorize(token: string | undefined, signers: string[]) {
   return userId;
 }
 
-async function relay(body: { tx?: string; layer?: Layer }, token?: string) {
+async function relay(body: { tx?: string; layer?: Layer }, token: string | undefined, ip: string, geo?: string) {
   const layer: Layer = body.layer === 'er' ? 'er' : 'base';
   if (!body.tx) throw new Refused('tx (base64) is required');
   const tx = Transaction.from(Buffer.from(body.tx, 'base64'));
   const signers = vet(tx, layer);
+  // every signature but the sponsor's must already be there and valid before anything is counted against a quota
+  const missing = tx.signatures.some((s) => !s.publicKey.equals(sponsor.publicKey) && !s.signature);
+  if (missing || !tx.verifySignatures(false)) throw new Refused('a required signature is missing or invalid');
   const user = await authorize(token, signers);
+  // round 4 (R4-4): a step no player signs must be on the signed-in player's own game; it counts as that wallet for
+  // the per-IP and per-network new-wallet caps
+  const owners = user?.startsWith('siws:') ? new Set([user.slice(5)]) : user && PRIVY ? await walletsOf(user) : null;
+  if (owners) {
+    try {
+      await bindSponsorOnly(programIxs, owners, signers.length > 0, readAccount(layer), programId);
+    } catch (e) { throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 403 }); }
+  }
+  geoGate(GEO, creates, geo);
   await checkSessions();
   limit(user ? [user, ...signers] : signers);
-  quota(user ?? signers[0] ?? '(none)', creates, tx);
+  // rent and fees are spent on Solana: the budget gates base-layer transactions (rollup ones cost the sponsor nothing)
+  if (layer === 'base') await budget.check();
+  const makesRent = layer === 'base' && creates.length > 0;
+  try {
+    if (makesRent) rentBudget.check(ip);
+    if (makesRent && needsWarmup(creates)) await warmup.require(signers);
+    quotas.take(user ?? signers[0] ?? '(none)', ip, creates, quotaWallets(user, signers));
+  } catch (e) {
+    throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 429 });
+  }
   if (layer === 'base') {
     const fee = (await base.getFeeForMessage(tx.compileMessage(), 'confirmed')).value;
     if (fee === null || fee > MAX_FEE) throw new Refused(`the fee for this transaction is too high to sponsor (${fee ?? 'unknown'} lamports)`);
@@ -302,29 +417,31 @@ async function relay(body: { tx?: string; layer?: Layer }, token?: string) {
   tx.partialSign(sponsor);
   if (!tx.verifySignatures(true)) throw new Refused('a required signature is missing or invalid');
   const conn = layer === 'er' ? er : base;
-  const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: layer === 'er' });
-  await confirm(conn, sig);
+  const raw = tx.serialize();
+  const sig = await conn.sendRawTransaction(raw, { skipPreflight: layer === 'er' });
+  if (layer === 'base') budget.touch();
+  await confirm(conn, sig, raw, tx.recentBlockhash ?? undefined);
+  // charge what the sponsor actually paid (fee + rent) against the IP's and network's share of the rent budget
+  if (makesRent) {
+    // a legacy transaction (Transaction.from), so version 0 is enough to read it back
+    const landed = await base.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }).catch(() => null);
+    const paid = landed?.meta ? landed.meta.preBalances[0]! - landed.meta.postBalances[0]! : 0;
+    rentBudget.charge(ip, paid > 0 ? paid : 0);
+  }
   return { sig };
 }
 
 /** One test-USDC claim per wallet a day, and a few per IP an hour: each first claim makes the sponsor pay a token
  *  account's rent, so an open faucet would let a script drain the sponsor (found on devnet, Nov 22 2026). */
-const claims = new Map<string, number>();
-const faucetIps = new Map<string, { t: number; n: number }>();
 async function faucet(body: { owner?: string }, token: string | undefined, ip: string) {
   if (!TEST_FAUCET) throw new Refused('the test-USDC faucet only runs on the local fork or on devnet with the test mint');
   let owner: PublicKey;
   try { owner = new PublicKey(body.owner ?? ''); } catch { throw new Refused('owner must be a wallet address'); }
   if (!PublicKey.isOnCurve(owner.toBytes()) || owner.equals(PublicKey.default)) throw new Refused('owner must be a wallet, not a program address');
-  await authorize(token, [owner.toBase58()]); // off the local stack: a signed-in Privy user claiming for their own wallet
+  await authorize(token, [owner.toBase58()]); // off the local stack: a signed-in player claiming for their own wallet
   if (!IS_LOCAL) {
-    const now = Date.now();
-    const last = claims.get(owner.toBase58());
-    if (last && now - last < 86_400_000) throw Object.assign(new Refused('this wallet already got test USDC today'), { status: 429 });
-    const h = faucetIps.get(ip);
-    if (h && now - h.t < 3_600_000 && h.n >= 5) throw Object.assign(new Refused('too many faucet claims from here; try again in an hour'), { status: 429 });
-    faucetIps.set(ip, !h || now - h.t >= 3_600_000 ? { t: now, n: 1 } : { t: h.t, n: h.n + 1 });
-    claims.set(owner.toBase58(), now);
+    await budget.check();
+    try { faucetLimits.take(owner.toBase58(), ip); } catch (e) { throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 429 }); }
   }
   if ((await tokenBalance(usdcAta(owner))) >= 500 * USDC) throw new Refused('this wallet already has 500+ test USDC');
   await giveUsdc(owner, 100 * USDC);
@@ -493,18 +610,30 @@ const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (ORIGIN === '*') res.setHeader('Access-Control-Allow-Origin', '*');
   else if (origin && ORIGIN.split(',').includes(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
-  res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization, x-clashy-geo');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
   const send = (status: number, data: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(data)); };
   try {
-    if (req.method === 'GET' && req.url === '/info') {
-      return send(200, { sponsor: sponsor.publicKey.toBase58(), usdcMint: USDC_MINT.toBase58(), faucet: TEST_FAUCET, base: new URL(BASE_URL).host, er: new URL(ER_URL).host, privy: !!PRIVY, authRequired: AUTH_REQUIRED });
+    const path = (req.url ?? '').split('?')[0];
+    if ((req.method === 'GET' || req.method === 'HEAD') && path === '/info') {
+      if (req.method === 'HEAD') { res.writeHead(200, { 'content-type': 'application/json' }).end(); return; }
+      return send(200, { sponsor: sponsor.publicKey.toBase58(), usdcMint: USDC_MINT.toBase58(), faucet: TEST_FAUCET, base: new URL(BASE_URL).host, er: new URL(ER_URL).host, privy: !!PRIVY, siws: { domain: SIWS_DOMAIN, chain: SIWS_CHAIN }, authRequired: AUTH_REQUIRED, geofence: GEO.enforced ? (GEO.secret ? 'on' : 'setup required') : 'off' });
+    }
+    if ((req.method === 'GET' || req.method === 'HEAD') && path === '/health') {
+      // health: the relay is up, Solana answers, and the sponsor can still pay (not paused by its budget or reserve).
+      // The balance is read at most every 15 s (SolBudget.check), so polling /health doesn't cost an RPC call each;
+      // balanceAt says when it was read.
+      const h = await budget.check().then((b) => ({ ok: true, paused: null as string | null, ...b }), (e: Error) => ({ ok: false, paused: e.message, ...budget.state() }));
+      const body = { service: 'clashy-relay', at: new Date().toISOString(), commit: COMMIT, trustProxy: TRUST_PROXY, sponsor: sponsor.publicKey.toBase58(), sponsorSol: h.balance / 1e9, spentTodaySol: h.spentToday / 1e9, ...budget.state(), rent: rentBudget.state(), limits: relayState ? relayState.state() : { file: null, restored: [], savedAt: null }, ok: h.ok, paused: h.paused };
+      res.writeHead(h.ok ? 200 : 503, { 'content-type': 'application/json' }).end(req.method === 'HEAD' ? undefined : JSON.stringify(body));
+      return;
     }
     if (req.method === 'GET' && (req.url ?? '').split('?')[0] === '/history') {
       return send(200, history(new URL(req.url ?? '/', 'http://relay').searchParams.get('range')));
     }
-    if (req.method === 'GET' && /^\/(jup|mkt|history)/.test(req.url ?? '')) ipLimit(String(req.socket.remoteAddress ?? '?'));
+    const ip = clientIp(req.socket.remoteAddress, req.headers['x-forwarded-for'], TRUST_PROXY);
+    if (req.method === 'GET' && /^\/(jup|mkt|history)/.test(req.url ?? '')) ipLimit(ip);
     if (req.method === 'GET' && /^\/(jup|mkt)\//.test(req.url ?? '')) {
       const r = await jupProxy((req.url ?? '').slice(4));
       res.writeHead(r.status, { 'content-type': 'application/json' }).end(r.body);
@@ -515,8 +644,9 @@ const server = http.createServer(async (req, res) => {
     for await (const chunk of req) { raw += chunk; if (raw.length > 64_000) throw new Refused('body too large'); }
     const body = raw ? JSON.parse(raw) : {};
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
-    if (req.url === '/relay') return send(200, await relay(body, token));
-    if (req.url === '/faucet') return send(200, await faucet(body, token, String(req.socket.remoteAddress ?? '?')));
+    const geo = typeof req.headers['x-clashy-geo'] === 'string' ? req.headers['x-clashy-geo'] : undefined;
+    if (req.url === '/relay') return send(200, await relay(body, token, ip, geo));
+    if (req.url === '/faucet') return send(200, await faucet(body, token, ip));
     return send(404, { error: 'not found' });
   } catch (e) {
     const err = e as Error & { status?: number; logs?: string[]; transactionLogs?: string[] };
@@ -528,6 +658,12 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()!)) {
+  // today's counters from before a restart (a file that can't be read stops the relay rather than lift every cap)
+  if (relayState) {
+    const back = relayState.load();
+    console.log(`relay limits saved to ${relayState.path}${back.length ? `; restored today's ${back.join(', ')}` : '; nothing from today to restore'}`);
+    for (const sig of ['SIGTERM', 'SIGINT'] as const) process.once(sig, () => { try { relayState.flush(); } finally { process.exit(0); } });
+  } else console.log('relay limits are in memory only (local stack; set CLASHY_RELAY_STATE to keep them across restarts)');
   // loopback only unless a container sets CLASHY_RELAY_BIND=0.0.0.0 (its port is then published by docker-compose)
   server.listen(PORT, process.env.CLASHY_RELAY_BIND ?? '127.0.0.1', () => {
     console.log(`sponsor relay on :${PORT} · sponsor ${sponsor.publicKey.toBase58()} · ${IS_LOCAL ? 'local fork, test-USDC faucet on' : `${BASE_URL}${TEST_FAUCET ? ', test-USDC faucet on' : ''}`} · Privy ${PRIVY ? 'checks on' : 'off'}${AUTH_REQUIRED ? ' (required)' : ''}`);

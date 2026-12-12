@@ -35,12 +35,12 @@ function MyTrade({ id }: { id: string }) {
   if (!p) {
     return (
       <TradeShell>
-        <Pending art={ART.emptySearch} title="Not in your Practice book" body="This trade isn't in the Practice book on this device. It may belong to another account, or Practice was reset." action="Open Practice" onAction={() => router.replace('/practice' as Href)} />
+        <Pending art={ART.emptySearch} title="Not in your Practice book" body="Not on this device." action="Open Practice" onAction={() => router.replace('/practice' as Href)} />
       </TradeShell>
     );
   }
   if (m === undefined) return <Loading />;
-  if (m === null) return <TradeShell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={`Practice couldn't load the market ${p.symbol} right now.`} /></View></TradeShell>;
+  if (m === null) return <TradeShell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={`Couldn't load ${p.symbol}`} /></View></TradeShell>;
   return <TradeDetail v={{ m, t: tradeOf(p), mine: p }} />;
 }
 
@@ -58,12 +58,12 @@ function PostedTrade({ seq }: { seq: number }) {
   if (!post || !post.trade || target?.kind !== 'market') {
     return (
       <TradeShell>
-        <Pending art={ART.emptySearch} title="This trade isn't on the board" body="The calls board keeps the newest posts, so an older trade can scroll off it. Search shows the trades people posted recently." action="Back home" onAction={() => router.replace('/')} />
+        <Pending art={ART.emptySearch} title="Trade not found" body="It scrolled off the board." action="Back home" onAction={() => router.replace('/')} />
       </TradeShell>
     );
   }
   if (m === undefined) return <Loading />;
-  if (m === null) return <TradeShell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg="Practice couldn't load this trade's market right now." /></View></TradeShell>;
+  if (m === null) return <TradeShell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg="Couldn't load this market" /></View></TradeShell>;
   const author = profiles.status === 'ready' ? profiles.data.get(post.author.toBase58()) : undefined;
   return <TradeDetail v={{ m, t: post.trade, post, author }} />;
 }

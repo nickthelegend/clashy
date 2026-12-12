@@ -1,0 +1,167 @@
+# Dec 10 round 3 (program b0660eb since 06:36 UTC): every transaction that touched each game trade that settled in the app runs (e2e-game-trades-dec10-r3-run2.log) and the loopback-relay duel (duel-dec10-r3.log),
+# on Solana devnet and MagicBlock's devnet-tee rollup (core 2.1.1). Made by: npx tsx scripts/devnet-trails.ts <addresses>
+# Fee payers: AjdLmw… = Clashy sponsor via the loopback relay (player moves), EMArtf… = MagicBlock's hosted cranker (scheduled ticks), TEE validator = MTEWGu… (the commit + Magic Action settle), GJQkg2… = Clashy's hosted price crank.
+
+== 5SPJtuPLnxa8jiUn2UrtGt3YMJAAorhiNsNjj1yH4JEJ · 33 transactions (30 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     2 × rollup validator account sync · TEE validator
+    17 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+    10 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:03:03.000Z · https://explorer.solana.com/tx/4ozLELuWKdxV2XrvZbu6Lk1vMJphkbB5Wwsx35HRyiBgiLkEXR2xjUPLaVivw6K8pzwyJEH5SHcExFant26Wo9zU?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 10, last 3 s after
+
+== 7PqfveUkjPvxMLiVVrTGHDSKPFurFnq3a2YsU7m912dY · 107 transactions (104 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     2 × rollup validator account sync · TEE validator
+    92 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     9 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:04:46.000Z · https://explorer.solana.com/tx/5U2Xv5nxZvRrDK1qmEQDTmq8HrAYnNyY9W139wwa69yQWQbgoXRG5GPSwFKRvA3mML98FNVAc7m4V2U9gWceq5Td?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 9, last 3 s after
+
+== 6NNmWBzA7BopGKnv4peGyb2kfMZpwKB82nyL7XnkqEF9 · 107 transactions (104 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     3 × rollup validator account sync · TEE validator
+    92 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     8 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:09:51.000Z · https://explorer.solana.com/tx/3ihPt6cghcGyFUcfozci3ABh8YoYF1J1cXECXyCTUz7NLCMioWQ5P114AcoA9uAMX9WyvHA3z1DaoY81H9SimZwv?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 8, last 3 s after
+
+== p33zAkoJoMcoaeHWUvPpajkeAb8f8HsTBLgxsAST68X · 62 transactions (59 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     2 × rollup validator account sync · TEE validator
+    47 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     9 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:10:50.000Z · https://explorer.solana.com/tx/3XBKvsJtUFo7WjcyDoTRrxCp8zWVkUKRSxMbHzymz871VRqTNXgYsPnrQXZFFwAegn6W5UcamwFYrziSe2jqucqa?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 9, last 3 s after
+
+== HivzzHU9gH1XmhVNiTchYRUZ2mf8HAQ4ZNEUZ3xUAZzg · 27 transactions (24 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     3 × rollup validator account sync · TEE validator
+    12 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     8 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:11:13.000Z · https://explorer.solana.com/tx/51UnhmEsFaxFs2Ztk1wDhqPTP66ksJuKGpFCfpxqs9PzQ63xWHf5y14P98uFVH7brteCFiXBszXk5zbnkCR9TxLm?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 8, last 3 s after
+
+== 6W3QiZTY9Fm8QEQLF1ugntGzFPXB2P9Vn5yYxymiZuid · 136 transactions (133 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     2 × rollup validator account sync · TEE validator
+   122 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     8 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:13:25.000Z · https://explorer.solana.com/tx/3Snds7UkiryaTPw3BmDajfUuuuiozsSL1tyg6qJZ5dgJVCkr2cHVcpgMh3ESrtfgnUr8yYrNZsVmpQENN8CwxoLj?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 8, last 3 s after
+
+== 9ticM4VnyGWyLqsK2SZCu47B81FCbfgioi1Qz4HVK62r · 107 transactions (104 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     2 × rollup validator account sync · TEE validator
+    92 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     9 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:15:08.000Z · https://explorer.solana.com/tx/34QSXwwBYmDmDevxTRKo4x8dwNRoaDtMiMjN3MAaKWaoXmZ48HQyX9JjhqiRo7LxHkDiGffF4nK6rhxvAQvRTCob?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 9, last 3 s after
+
+== GoDV2URzt1zutbt1NJA2hBpLhD8H43Tu9fWzc6uCJt5j · 136 transactions (133 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     2 × rollup validator account sync · TEE validator
+   122 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     8 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:17:22.000Z · https://explorer.solana.com/tx/Y3tr4dxYg8U6a2LmMr72tku8rEBMg6uLP6ZW5s2xXmYA2xHVCNkCK4k97oGZHrLK3uNZBuJ7e2MaRVNdcq4pg2A?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 8, last 4 s after
+
+== AGhtKkgxbjXSj1pE6EYqVk8e65kCdjQ1aeCn3q41hCWH · 77 transactions (74 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     2 × rollup validator account sync · TEE validator
+    62 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     9 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:18:37.000Z · https://explorer.solana.com/tx/5G4pgQVgjenc4GFUDhCGJJvrzTAe4cfgGcRxUP9LYsbTmEN4fGKfMk3xeqeDfqCke1pgq6PJdiWBNsFNHuesikiB?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 9, last 3 s after
+
+== 9iy7gbAPJpfgVV7YF6at8wwNq3rmSNZgF2JJxjYmDYyT · 78 transactions (75 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     2 × rollup validator account sync · TEE validator
+    62 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+    10 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:19:50.000Z · https://explorer.solana.com/tx/37RJXSrN7j5ztw64tUftCoZMvnZ9gWpLcg6gEYXjaPPVbpgnojAFih1t7bkgbPaKvVfHVfJQEqJxA3CJAHLWKi6T?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 10, last 3 s after
+
+== CCvzJxUCFKYiYS5EbXgJeoKu1V27CMpmdPwwtKNSMxHB · 29 transactions (26 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     4 × rollup validator account sync · TEE validator
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+    12 × rollup TickTrade · EMArtf…
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+     9 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:31:18.000Z · https://explorer.solana.com/tx/5RDibGQCKAXgQFS1RDwu5QrzrFUH8VUBFHh6AEfGN3f9CS3FJFLWsTXkDCBiAjnCqRxqyhYTsskCZ7GCMZEUhJaK?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 9, last 3 s after
+
+== ptcGr1L1QE5h67jQZ8P6F8nKW7ryav9zzxo6jgkuEJB · 48 transactions (45 on the rollup)
+     1 × Solana OpenTrade · Clashy sponsor (loopback relay)
+     1 × Solana DelegateTrade · Clashy sponsor (loopback relay)
+     2 × rollup validator account sync · TEE validator
+    32 × rollup TickTrade · EMArtf…
+     1 × rollup StartTrade · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleTrade · TEE validator
+    10 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleTrade · fee payer TEE validator · 2026-12-10T07:32:02.000Z · https://explorer.solana.com/tx/4tpcK9AhoEet4LgUtZqPzCS5kJFHn93aSGGDLTj9hvaoD59m4uq4ru3akty4fvmggkjht1uX33Zbn6hugB73QLNe?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 10, last 3 s after
+
+== DftMmHfhdCti8m8U3CK78WKo3p8pDAzmhNd9yED4zkPP · 87 transactions (80 on the rollup)
+     1 × Solana OpenDuel · Clashy sponsor (loopback relay)
+     6 × rollup validator account sync · TEE validator
+     1 × Solana JoinDuel · Clashy sponsor (loopback relay)
+     1 × Solana RequestCoinRoll · Clashy sponsor (loopback relay)
+     1 × Solana CoinRollCallback · vrfkfM…
+     1 × Solana OpenPrivatePicks · Clashy sponsor (loopback relay)
+     1 × Solana DelegatePrivateDuel · Clashy sponsor (loopback relay)
+     2 × rollup LockPickSession · Clashy sponsor (loopback relay)
+     1 × rollup CheckDuel · GJQkg2…
+    62 × rollup TickDuel · EMArtf…
+     1 × rollup StartPrivateDuel · Clashy sponsor (loopback relay)
+     1 × Solana ProcessUndelegation + SettleDuel · TEE validator
+     8 × rollup FAILED MagicBlock scheduler run · EMArtf…
+  settled by: ProcessUndelegation + SettleDuel · fee payer TEE validator · 2026-12-10T07:16:56.000Z · https://explorer.solana.com/tx/3WbMaPb3Z4aKyAuAsTmZqQiZYTC7Gc7mC2X2hWtb7aSGGK4ZisyVGsXF9b9T2jGCg1xsAFEDsm1gkiLTqGmkWiDM?cluster=devnet
+  crank-only checks sent through a Clashy relay: none
+  failed scheduler runs after it went home: 8, last 3 s after
+
+failed rollup runs after going home, all accounts: 115

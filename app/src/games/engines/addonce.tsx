@@ -132,7 +132,7 @@ export default function AddOnce({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <CallButtons upLabel="LONG" downLabel="SHORT" onUp={() => void go('long')} onDown={() => void go('short')} disabled={!sym || g.busy} />
         </TourTarget>
-        <Note center>{usd(half)} goes in now. One ADD puts in the other {usd(half)} at the price then.</Note>
+        <Note center>{usd(half)} now · ADD {usd(half)} later</Note>
       </View>
     );
   }
@@ -170,7 +170,7 @@ export default function AddOnce({ g }: { g: GameApi }) {
         </Animated.View>
       ) : null}
       {g.phase === 'live' && !add ? (
-        <Row style={{ justifyContent: 'center' }}><Note center>Not adding? That {usd(stake / 2)} comes back at the bell.</Note></Row>
+        <Row style={{ justifyContent: 'center' }}><Note center>Unused {usd(stake / 2)} returns at the bell.</Note></Row>
       ) : null}
     </View>
   );

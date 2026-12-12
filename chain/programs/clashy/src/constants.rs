@@ -56,10 +56,39 @@ pub const TOUR_LOBBY_SECS: i64 = 3_600;
 /// A proposal the captain never executes can be closed by anyone this long after its deadline.
 pub const EXECUTE_GRACE_SECS: i64 = 3_600;
 
-/// A feed read inside the rollup must be this fresh (the crank pushes about every second).
-pub const MAX_ER_PRICE_AGE: i64 = 15;
-/// A feed read on Solana (base feed or oracle) must be this fresh; the crank writes base feeds every ~5 s.
-pub const MAX_BASE_PRICE_AGE: i64 = 30;
+/// A feed read inside the rollup must be this fresh (the crank pushes about every second; MagicBlock's oracle several
+/// times a second). Audit M-1 (Dec 9): was 15 s, which let a caller pick among 15 s of prices.
+pub const MAX_ER_PRICE_AGE: i64 = 5;
+/// A feed read on Solana (base feed or oracle) must be this fresh; the crank writes base feeds every ~5 s. Was 30 s.
+pub const MAX_BASE_PRICE_AGE: i64 = 15;
+/// Game trades are against the house, so their prices must be fresher still.
+pub const MAX_TRADE_PRICE_AGE: i64 = 3;
+/// Audit C-1: a game trade is scored by the first crank tick at or after its bell. If no tick could read a fresh price
+/// within this long after the bell, the trade is voided (full refund) instead of being scored at a later price.
+pub const BELL_WINDOW_SECS: i64 = 5;
+/// An oracle price whose confidence band is wider than this (in bps of the price) is refused.
+pub const MAX_CONF_BPS: u64 = 100;
+
+/// Audit H-4: what the crank may do to a Clashy feed. Its source time must strictly move forward (one price per feed per
+/// second), be at most this old and at most MAX_PUSH_AHEAD_SECS ahead of the chain clock,
+pub const MAX_PUSH_AGE: i64 = 10;
+pub const MAX_PUSH_AHEAD_SECS: i64 = 2;
+/// and the price may move at most this much per second of source time since the last update (in bps), capped at
+/// MAX_PUSH_MOVE_BPS. The band is per second of elapsed source time, never per push: N pushes inside one second share
+/// one second's budget (round 2 found +21.8% from 20 pushes at the same source time).
+pub const MAX_PUSH_MOVE_BPS_PER_SEC: u64 = 100;
+pub const MAX_PUSH_MOVE_BPS: u64 = 1_000;
+
+/// Audit H-3: the timelock on admin changes that could touch a game (price feeds, desk markets, rollup validator,
+/// treasury, turning VRF off). Longer than any duel, Royale or trade can live, so a change queued now never touches a
+/// game that is already live, and start instructions refuse a game that a pending change would reach.
+pub const GUARD_SEED: &[u8] = b"guard";
+pub const MIN_TIMELOCK_SECS: i64 = 2 * 86_400;
+/// Raising the rake waits longer than the longest clan war, because wars pay rake when they settle.
+pub const RAKE_TIMELOCK_SECS: i64 = 15 * 86_400;
+pub const MAX_CHANGES: usize = 8;
+/// Slack added to a game's longest life when checking it against pending changes (settle Magic Action, clock skew).
+pub const SETTLE_SLACK_SECS: i64 = 300;
 
 pub const ELO_START: i32 = 1_000;
 pub const ELO_K: i32 = 32;
@@ -69,7 +98,26 @@ pub const RP_LOSS: u32 = 15;
 pub const CLAN_NAME_LEN: usize = 24;
 pub const MAX_CLAN_LEV: u16 = 20;
 pub const MIN_VOTE_SECS: i64 = 30;
-pub const MAX_VOTE_SECS: i64 = 7 * 86_400;
+/// Audit H-1: a vote locks only the voter's own shares, until its proposal closes; windows are at most 3 days.
+pub const MAX_VOTE_SECS: i64 = 3 * 86_400;
+/// A member's vote lock (open votes per member and squad).
+pub const VOTE_LOCK_SEED: &[u8] = b"vlock";
+/// Proposing needs at least this share of the chest (in bps of all shares), unless you are the captain.
+pub const MIN_PROPOSE_BPS: u64 = 100;
+/// Audit M-3: a declared war must be accepted within this (after its notice); after it anyone can cancel it.
+pub const WAR_ACCEPT_SECS: i64 = 86_400;
+/// Audit N-1 (round 2): a squad's captaincy record ([SQUAD_SEED, clan]: who is captain and since when).
+pub const SQUAD_SEED: &[u8] = b"squad";
+/// Audit N-1: a captain who took the role by claim or transfer can't declare or accept a war for this long (members see
+/// the new captain and can withdraw first). The admin may set other values once at setup (set_squad_rules); lowering
+/// them later waits out the timelock.
+pub const DEFAULT_CAPTAIN_TENURE_SECS: i64 = 3 * 86_400;
+/// Audit N-1: a declared war can be accepted only this long after it was declared. Until it is accepted nothing is
+/// staked and nobody's withdrawals are frozen, so members of both squads can leave first.
+pub const DEFAULT_WAR_NOTICE_SECS: i64 = 86_400;
+/// Upper bounds for set_squad_rules.
+pub const MAX_CAPTAIN_TENURE_SECS: i64 = 30 * 86_400;
+pub const MAX_WAR_NOTICE_SECS: i64 = 7 * 86_400;
 pub const MIN_WAR_SECS: i64 = 60;
 pub const MAX_WAR_SECS: i64 = 14 * 86_400;
 
@@ -157,3 +205,53 @@ pub const MAX_EDGE_BPS: u16 = 1_000;
 pub const MAX_MULT_CAP_BPS: u32 = 200_000;
 /** Markets the desk can trade: MagicBlock oracle feeds and Clashy crank feeds, set by the admin. */
 pub const MAX_MARKETS: usize = 48;
+/// The lowest 60-second volatility (bps) a market may be priced with; 0 still means predictions are off.
+pub const MIN_VOL_BPS: u32 = 5;
+/// One trade's maximum win may be at most this share (bps) of the house vault, so one lucky trade can't empty it.
+pub const MAX_COVER_BPS: u64 = 1_000;
+/// Settled and cancelled trades, wars and Royales stay readable this long, then anyone can close them (rent to the payer).
+pub const TRADE_KEEP_SECS: i64 = 86_400;
+
+// ------------------------------------------------------------------ round 3 (Dec 10 contracts judge)
+/// R3-1: a war's pool and each member's ticket. Wars stake only what members enlist.
+pub const WAR_POOL_SEED: &[u8] = b"wpool";
+pub const WAR_TICKET_SEED: &[u8] = b"wticket";
+/// R3-2 / R3-5: a game is scored at its bell only with a price published within this many seconds after the bell, read by
+/// the scheduled tick within BELL_WINDOW_SECS. Whoever triggers the tick can't wait for a better later price.
+pub const BELL_PRICE_SECS: i64 = 2;
+/// R3-6: a cranked game's entry is the first price a scheduled tick reads that was published at least this long after
+/// the start request, so whoever starts it can't pick the entry price they just saw.
+pub const ENTRY_DELAY_SECS: i64 = 1;
+/// R3-6: no entry price within this long after the start request: the game is voided (full refund).
+pub const ENTRY_WINDOW_SECS: i64 = 5;
+/// R3-4: per-coin crank bands ([BAND_SEED, coin]). The default is the floor of every band: about 50x a large-cap stock's
+/// typical one-second move, a quarter of the old 1%/s.
+pub const BAND_SEED: &[u8] = b"band";
+pub const DEFAULT_BAND_BPS_PER_SEC: u64 = 25;
+pub const DEFAULT_BAND_CAP_BPS: u64 = 300;
+
+// ------------------------------------------------------------------ round 4 (Dec 10 contracts judge)
+/// R4-3: a war position still open at the war's end is marked by the crank at a base price published within this many
+/// seconds after the end (the crank pushes base feeds every ~5 s and pushes at once at a war's end), and only within
+/// VOID_GRACE_SECS of the end. A position nobody could mark in that time voids the war: every ticket is refunded.
+pub const WAR_BELL_PRICE_SECS: i64 = 10;
+/// R4-8: a Royale round stops taking calls this long before its bell, so a call never sees the price that scores it.
+pub const ROYALE_CALL_CUTOFF_SECS: i64 = 2;
+
+// ------------------------------------------------------------------ round 5 (Dec 10 contracts judge)
+/// R5-1: a war trade enters at a base price published after its execution: at least ENTRY_DELAY_SECS and at most this
+/// long after it, marked by the crank (mark_war_entries). A position with no entry by the war's end is closed flat.
+pub const WAR_ENTRY_PRICE_SECS: i64 = 10;
+/// R5-1: war trades stop this long before the bell (a quarter of the war, for wars under four minutes), so an entry is
+/// never published inside the mark window and every trade has time to run.
+pub const WAR_LAST_CALL_SECS: i64 = 60;
+/// R5-1: once a war trade has its ticket majority it must be executed within this long, or it lapses: a side can't hold
+/// an approved long and an approved short as an option and pick one later.
+pub const WAR_EXECUTE_SECS: i64 = 120;
+/// R5-1 / R5-3: at most this many war positions per side, so the crank's bell mark always fits a few transactions.
+pub const WAR_MAX_POSITIONS: u16 = 10;
+/// R5-1: a side's war positions together may carry at most this much exposure (notional x leverage) per unit of its
+/// war capital: one full-size trade at the top leverage, never a stack of them.
+pub const WAR_MAX_EXPOSURE_X: u64 = MAX_CLAN_LEV as u64;
+/// R5-3: the most positions one mark_war_entries / mark_war_bell call takes (each is a position and its coin's feed).
+pub const WAR_MARK_BATCH: usize = 8;

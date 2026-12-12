@@ -1,4 +1,4 @@
-// The squad chest and squad war, as they look: the chest hero, trade-vote cards with a share-weighted vote bar,
+// The squad chest and squad war, as they look: the chest hero, squad calls (trade votes) with a share-weighted bar,
 // position cards, the squad-vs-squad face-off, the member row and the propose / rival pickers. Pure presentation:
 // every number comes in as props from app/onchain-clan.tsx, which owns the chain calls.
 import { Image } from 'expo-image';
@@ -87,32 +87,61 @@ const Chip = ({ text, color = C.muted, bg = C.s2 }: { text: string; color?: stri
   </View>
 );
 
-/** A trade put to the squad's vote. */
-export function TradeCard({ sym, side, lev = 1, sizePct, notional, proposer, proposerName, yes, no, left, children }: {
-  sym: string; side: number; lev?: number; sizePct: number; notional: number; proposer?: Profile; proposerName: string;
+/** How a squad trade happens, in three beats. A chest trade: any member calls it, the squad votes by share, the captain
+ *  fires it at the live price. A war trade (round 5): enlisted members call it, vote by ticket (two must say yes) and any
+ *  of them fires it; it enters at the next price the crank pushes. */
+export function CallSteps({ secs, war }: { secs: number; war?: boolean }) {
+  const steps = war ? [
+    { art: ART.bell, k: 'Enlisted call', v: 'coin · side · size' },
+    { art: ART.vs, k: 'Enlisted vote', v: 'by ticket · 2 yes' },
+    { art: ART.crown, k: 'Any fires', v: 'at the next price' },
+  ] : [
+    { art: ART.bell, k: 'Anyone calls', v: 'coin · side · size' },
+    { art: ART.vs, k: 'Squad votes', v: `${secs}s · by share` },
+    { art: ART.crown, k: 'Captain fires', v: 'at the live price' },
+  ];
+  return (
+    <Row style={{ gap: 6, marginBottom: 12 }}>
+      {steps.map((s, i) => (
+        <Row key={s.k} style={{ flex: 1, gap: 6 }}>
+          <View style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderRadius: 16, paddingVertical: 10, alignItems: 'center' }}>
+            <Image source={s.art} style={{ width: 30, height: 30 }} contentFit="contain" />
+            <Txt v="small" lines={1} color={C.ink} style={{ ...FONT.semi, fontSize: 12, marginTop: 4 }}>{s.k}</Txt>
+            <Txt v="small" lines={1} style={{ fontSize: 10.5 }}>{s.v}</Txt>
+          </View>
+          {i < steps.length - 1 ? <Txt v="small" color={C.dim} style={{ fontSize: 14 }}>›</Txt> : null}
+        </Row>
+      ))}
+    </Row>
+  );
+}
+
+/** A squad call: who called it, the trade in big type, the clock, and the back / fade tug of war. */
+export function TradeCard({ sym, side, lev = 1, sizePct, notional, proposer, proposerKey, proposerName, yes, no, left, children }: {
+  sym: string; side: number; lev?: number; sizePct: number; notional: number; proposer?: Profile; proposerKey?: string; proposerName: string;
   /** Fractions of all chest shares. */ yes: number; no: number; left: number; children?: ReactNode;
 }) {
   const up = side === 1;
+  const tint = up ? C.up : C.down;
   return (
-    <Animated.View entering={FadeInDown.springify()} style={{ backgroundColor: CARD, borderRadius: 24, padding: 14, marginBottom: 10 }}>
-      <Row style={{ gap: 12 }}>
-        <CoinToken sym={sym} size={52} />
+    <Animated.View entering={FadeInDown.springify()} style={{ backgroundColor: CARD, borderRadius: 24, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: up ? 'rgba(48,209,88,0.22)' : 'rgba(255,69,58,0.22)' }}>
+      <Row style={{ gap: 8 }}>
+        <ProfileAvatar p={proposer} wallet={proposerKey} size={28} />
+        <Txt v="small" lines={1} style={{ flex: 1 }}><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{proposerName}</Txt> calls</Txt>
+        {left > 0 ? <Chip text={fmtLeft(left)} color={C.ink} bg="rgba(240,70,140,0.18)" /> : <Chip text="Vote over" />}
+      </Row>
+      <Row style={{ gap: 12, marginTop: 12 }}>
+        <CoinToken sym={sym} size={56} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: up ? C.up : C.down }} numberOfLines={1}>{up ? '▲ UP' : '▼ DOWN'} · {sym} · {lev}×</Text>
-          <Txt v="small" lines={1}>{coinName(sym)} · {sizePct}% of the chest · {fmtUsd(notional)}</Txt>
+          <Text style={{ ...FONT.display, fontSize: 28, letterSpacing: -0.5, color: tint }} numberOfLines={1}>{up ? '▲' : '▼'} {sym} {lev}×</Text>
+          <Txt v="small" lines={1}>{fmtUsd(notional)} · {sizePct}% of chest</Txt>
         </View>
-        {left > 0 ? <Chip text={fmtLeft(left)} color={C.ink} bg="rgba(240,70,140,0.18)" /> : <Chip text="Closed" />}
       </Row>
-      <Row style={{ gap: 8, marginTop: 12 }}>
-        <ProfileAvatar p={proposer} size={22} />
-        <Txt v="small" lines={1} style={{ flex: 1 }}>Proposed by <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{proposerName}</Txt></Txt>
+      <Row style={{ justifyContent: 'space-between', marginTop: 14, marginBottom: 6 }}>
+        <Txt v="small" color={C.up} style={{ ...FONT.semi }}>Back {Math.round(yes * 100)}%</Txt>
+        <Txt v="small" color={C.down} style={{ ...FONT.semi }}>Fade {Math.round(no * 100)}%</Txt>
       </Row>
-      <View style={{ marginTop: 12 }}><VoteBar yes={yes} no={no} /></View>
-      <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
-        <Txt v="small" color={C.up} style={{ ...FONT.semi }}>Yes {Math.round(yes * 100)}%</Txt>
-        <Txt v="small" style={{ fontSize: 11 }}>over 50% passes early</Txt>
-        <Txt v="small" color={C.down} style={{ ...FONT.semi }}>No {Math.round(no * 100)}%</Txt>
-      </Row>
+      <VoteBar yes={yes} no={no} />
       {children ? <View style={{ marginTop: 12, gap: 8 }}>{children}</View> : null}
     </Animated.View>
   );
@@ -123,6 +152,8 @@ export function PositionCard({ sym, side, lev = 1, notional, entry, now, open, p
   sym: string; side: number; lev?: number; notional: number; entry: number; now: number | null; open: boolean; /** USD */ pnl: number; action?: ReactNode;
 }) {
   const up = side === 1;
+  // a war trade has no entry until the crank prices it from the next push (round 5): pending, with no P&L yet
+  const pending = open && entry <= 0;
   return (
     <View style={{ backgroundColor: CARD, borderRadius: 22, padding: 12, marginBottom: 10 }}>
       <Row style={{ gap: 12 }}>
@@ -130,11 +161,11 @@ export function PositionCard({ sym, side, lev = 1, notional, entry, now, open, p
         <View style={{ flex: 1, minWidth: 0 }}>
           <Row style={{ gap: 6 }}>
             <Txt v="label" lines={1} color={up ? C.up : C.down} style={{ flexShrink: 1 }}>{up ? '▲ Up' : '▼ Down'} {sym} {lev}×</Txt>
-            {open ? <Chip text="LIVE" color={C.up} bg={C.upBg} /> : <Chip text="Closed" />}
+            {pending ? <Chip text="PENDING" color={GOLD} bg="rgba(255,201,74,0.14)" /> : open ? <Chip text="LIVE" color={C.up} bg={C.upBg} /> : <Chip text="Closed" />}
           </Row>
-          <Txt v="small" lines={1} style={{ marginTop: 2 }}>{fmtUsd(notional)} · {fmtUsd(entry)} → {now !== null ? fmtUsd(now) : '…'}</Txt>
+          <Txt v="small" lines={1} style={{ marginTop: 2 }}>{fmtUsd(notional)} · {entry > 0 ? `${fmtUsd(entry)} → ${now !== null ? fmtUsd(now) : '…'}` : 'entry at the next price'}</Txt>
         </View>
-        <Text style={{ ...FONT.semi, fontSize: 20, color: tone(pnl), fontVariant: ['tabular-nums'] }}>{fmtSigned(pnl)}</Text>
+        <Text style={{ ...FONT.semi, fontSize: 20, color: pending ? C.dim : tone(pnl), fontVariant: ['tabular-nums'] }}>{pending ? '—' : fmtSigned(pnl)}</Text>
       </Row>
       {action ? <View style={{ marginTop: 10 }}>{action}</View> : null}
     </View>

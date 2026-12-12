@@ -123,7 +123,6 @@ export default function Sync({ g }: { g: GameApi }) {
     return (
       <Panel style={{ alignItems: 'center', gap: 8 }}>
         <Txt v="label">Finding two markets with live prices…</Txt>
-        <Txt v="small" style={{ textAlign: 'center' }}>Both markets in a pair need a fresh price before the round can start.</Txt>
       </Panel>
     );
   }
@@ -204,7 +203,7 @@ export default function Sync({ g }: { g: GameApi }) {
         you={{ title: WORD[call], color: stateColor(call), sub: SUB[call] }}
         bot={{ title: WORD[other(call)], color: stateColor(other(call)), sub: SUB[other(call)] }} />
       {g.phase === 'live' ? (
-        <BotSays text={now === null ? 'One of them is flat right now. Anything can happen.' : lead === 'bot' ? "Right now they're going my way." : "Right now they're going your way. For now."} />
+        <BotSays text={now === null ? 'One is flat. Anything goes.' : lead === 'bot' ? "Right now they're going my way." : "Right now they're going your way. For now."} />
       ) : null}
     </View>
   );

@@ -1,0 +1,30 @@
+▶ audit H-3: admin changes wait out a timelock and never reach a live game
+  ✔ initialize is only for the upgrade authority (a stranger front-running the deploy is refused) (2.240208ms)
+  ✔ pointing a live coin at another feed is queued for 2 days; nobody can apply it early; the admin can cancel it (1146.599875ms)
+  ✔ raising the rake waits 15 days, longer than any war: a war started while it is pending ends before it lands (9221.549208ms)
+  ✔ the ER validator, the treasury and VRF-off are queued too; a shorter timelock waits out the current one (2043.159958ms)
+  ✔ the admin role moves in two steps; only the named key can take it (1155.841292ms)
+✔ audit H-3: admin changes wait out a timelock and never reach a live game (29893.179583ms)
+▶ audit H-4: the crank key cannot write any price it likes
+  ✔ a 5% jump, a replayed or old source time and a future one are refused; a 0.5% move is accepted (1398.3785ms)
+  ✔ round 2, the judge's PoC: 20 pushes of +0.99% at one source time in one transaction move nothing (1751.487042ms)
+  ✔ round 2: a new crank key waits out the timelock (nobody can apply it early); the admin can cancel it (1156.622958ms)
+  ✔ a stranger cannot push at all (548.668209ms)
+✔ audit H-4: the crank key cannot write any price it likes (4855.424959ms)
+▶ audit H-1: one dust deposit can no longer freeze a squad chest
+  ✔ the judge's PoC: a 1-unit outsider can't propose; a 1% member's proposal locks only voters; captain withdraws (7795.95775ms)
+✔ audit H-1: one dust deposit can no longer freeze a squad chest (7796.072458ms)
+▶ audit N-1 (round 2): an outsider cannot buy a squad and war its chest against their own squad
+  ✔ the judge's PoC: deposit + claim captain + declare + accept in one transaction is refused (CaptainTenure) (19824.090542ms)
+✔ audit N-1 (round 2): an outsider cannot buy a squad and war its chest against their own squad (19824.259458ms)
+▶ audit H-2: rent the sponsor pays comes back
+  ✔ a Royale needs a Clashy profile (no rent-farming from fresh keys) (915.390792ms)
+✔ audit H-2: rent the sponsor pays comes back (915.513167ms)
+ℹ tests 12
+ℹ suites 5
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64188.912125

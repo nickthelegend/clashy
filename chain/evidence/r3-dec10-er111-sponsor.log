@@ -1,0 +1,48 @@
+▶ sponsor relay: what it will not pay for
+  ✔ a player instruction with the sponsor as payer is accepted (2.39725ms)
+  ✖ refuses another fee payer, admin and feed instructions, the sponsor in a player slot, the wrong layer, other programs (3.165125ms)
+✖ sponsor relay: what it will not pay for (8.934833ms)
+▶ sponsor relay: withdrawals and Privy sign-in
+  ✔ pays for a USDC transfer out of the signer's own account only (2.126625ms)
+  ✔ a forged Privy access token is refused (checked against Privy with the app secret) (439.352375ms)
+✔ sponsor relay: withdrawals and Privy sign-in (441.630209ms)
+  sponsored init_player 5cu6SgRE6Vt8… for a wallet holding 100 USDC and 0 SOL
+▶ sponsor relay: a real sponsored transaction
+  ✔ a wallet with zero SOL creates its player account through the relay; the faucet gives it test USDC (684.421667ms)
+✔ sponsor relay: a real sponsored transaction (684.529208ms)
+ℹ tests 5
+ℹ suites 3
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2111.553875
+
+✖ failing tests:
+
+test at tests/sponsor.test.ts:1:1286
+✖ refuses another fee payer, admin and feed instructions, the sponsor in a player slot, the wrong layer, other programs (3.165125ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /runs on the rollup/. Input:
+  
+  'Error: instruction check_duel is not sponsored'
+  
+      at TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/sponsor.test.ts:44:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: Error: instruction check_duel is not sponsored
+        at vet (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/scripts/sponsor.ts:181:50)
+        at <anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/sponsor.test.ts:44:25)
+        at getActual (node:assert:580:5)
+        at strict.throws (node:assert:728:24)
+        at TestContext.<anonymous> (/Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/tests/sponsor.test.ts:44:12)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Test.run (node:internal/test_runner/test:1389:7)
+        at async Suite.processPendingSubtests (node:internal/test_runner/test:960:7),
+    expected: /runs on the rollup/,
+    operator: 'throws',
+    diff: 'simple'
+  }

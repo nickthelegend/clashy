@@ -2,8 +2,9 @@
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { ReactNode, useEffect, useState } from 'react';
-import { Pressable, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import { ImageStyle, Pressable, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
+import { DEFAULT_PFPS } from './pfp-art';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import { C, DISC, F, FONT, R, fmtPct } from './tokens';
 import { Scrub, fmtNum, fmtWhen } from './scrub';
@@ -125,8 +126,14 @@ export const Chips = <K extends string>({ items, value, onChange, light }: { ite
 
 /* ---------- avatars & token art ---------- */
 const AV = [['#5B6CFF', '#C9D0FF'], ['#F0468C', '#FFC1DA'], ['#FFB547', '#FFE3B0'], ['#30D158', '#B9F2CC'], ['#8E7BFF', '#E6DCFF']];
-/** A player with no NFT picture: a disc in a colour picked from their wallet address, with their name's first letter. */
-export const InitialsDisc = ({ seed, label, size = 40, style }: { seed?: string; label?: string; size?: number; style?: StyleProp<ViewStyle> }) => {
+/** A player with no NFT picture: one of Clashy's default pfps (ui/pfp-art.ts), picked from their wallet address so
+ *  it never changes; `plain` keeps the old coloured initials disc (for things that aren't players). */
+export const InitialsDisc = ({ seed, label, size = 40, style, plain }: { seed?: string; label?: string; size?: number; style?: StyleProp<ViewStyle>; plain?: boolean }) => {
+  // no wallet yet (signed out, or still loading): a guest ape rather than a blank disc
+  if (!plain && (seed || !label)) {
+    return <Image source={DEFAULT_PFPS[seed ? hash(seed) % DEFAULT_PFPS.length : 0]} accessibilityLabel={label} accessibilityIgnoresInvertColors
+      style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.s2 }, style as StyleProp<ImageStyle>]} contentFit="cover" />;
+  }
   const ch = (label?.replace(/[^a-z0-9]/gi, '')[0] ?? seed?.[0] ?? '').toUpperCase();
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: seed ? DISC[hash(seed) % DISC.length] : C.s2, alignItems: 'center', justifyContent: 'center' }, style]}>
@@ -134,10 +141,10 @@ export const InitialsDisc = ({ seed, label, size = 40, style }: { seed?: string;
     </View>
   );
 };
-/** An NFT picture in a circle; the initials disc while there is none or if the image won't load. */
-export function PfpImage({ uri, seed, label, size = 40 }: { uri?: string | null; seed?: string; label?: string; size?: number }) {
+/** An NFT picture in a circle; the default pfp while there is none or if the image won't load. */
+export function PfpImage({ uri, seed, label, size = 40, plain }: { uri?: string | null; seed?: string; label?: string; size?: number; plain?: boolean }) {
   const [failed, setFailed] = useState<string | null>(null);
-  if (!uri || failed === uri) return <InitialsDisc seed={seed} label={label} size={size} />;
+  if (!uri || failed === uri) return <InitialsDisc seed={seed} label={label} size={size} plain={plain} />;
   return <Image source={{ uri }} recyclingKey={uri} onError={() => setFailed(uri)} accessibilityIgnoresInvertColors
     style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.s2 }} contentFit="cover" transition={120} />;
 }
@@ -307,25 +314,30 @@ export const ART = {
   matchmaking: require('../../assets/art/matchmaking.webp'),
 };
 /** Rank tiers, lowest first. */
-/** Ten ranked tiers with degen names, each with its own clay emblem (rank-1 … rank-10). Points needed to reach each tier. */
+/** Ten ranked fighter tiers (Rookie → Legend), each with its own clay emblem (rank-1 … rank-10). Points needed to reach each tier. */
 export const RANKS: { n: number; key: string; label: string; pts: number; color: string; src: number }[] = [
   { n: 1, key: 'exit-liquidity', label: 'Rookie', pts: 0, color: '#8A8A94', src: require('../../assets/art/rank-1.webp') },
-  { n: 2, key: 'paper-hands', label: 'Saver', pts: 100, color: '#C9B79C', src: require('../../assets/art/rank-2.webp') },
-  { n: 3, key: 'bagholder', label: 'Starter', pts: 250, color: '#CD7F4A', src: require('../../assets/art/rank-3.webp') },
-  { n: 4, key: 'dip-buyer', label: 'Steady', pts: 450, color: '#B8C4D6', src: require('../../assets/art/rank-4.webp') },
-  { n: 5, key: 'ape', label: 'Investor', pts: 700, color: '#FFC94A', src: require('../../assets/art/rank-5.webp') },
-  { n: 6, key: 'degen', label: 'Analyst', pts: 1000, color: '#8E9AFF', src: require('../../assets/art/rank-6.webp') },
-  { n: 7, key: 'diamond-hands', label: 'Long-Term', pts: 1400, color: '#5AC8FA', src: require('../../assets/art/rank-7.webp') },
-  { n: 8, key: 'chad', label: 'Strategist', pts: 1900, color: '#FFB547', src: require('../../assets/art/rank-8.webp') },
-  { n: 9, key: 'whale', label: 'Expert', pts: 2500, color: '#F0468C', src: require('../../assets/art/rank-9.webp') },
+  { n: 2, key: 'paper-hands', label: 'Brawler', pts: 100, color: '#C9B79C', src: require('../../assets/art/rank-2.webp') },
+  { n: 3, key: 'bagholder', label: 'Scrapper', pts: 250, color: '#CD7F4A', src: require('../../assets/art/rank-3.webp') },
+  { n: 4, key: 'dip-buyer', label: 'Contender', pts: 450, color: '#B8C4D6', src: require('../../assets/art/rank-4.webp') },
+  { n: 5, key: 'ape', label: 'Striker', pts: 700, color: '#FFC94A', src: require('../../assets/art/rank-5.webp') },
+  { n: 6, key: 'degen', label: 'Challenger', pts: 1000, color: '#8E9AFF', src: require('../../assets/art/rank-6.webp') },
+  { n: 7, key: 'diamond-hands', label: 'Veteran', pts: 1400, color: '#5AC8FA', src: require('../../assets/art/rank-7.webp') },
+  { n: 8, key: 'chad', label: 'Champion', pts: 1900, color: '#FFB547', src: require('../../assets/art/rank-8.webp') },
+  { n: 9, key: 'whale', label: 'Elite', pts: 2500, color: '#F0468C', src: require('../../assets/art/rank-9.webp') },
   { n: 10, key: 'the-house', label: 'Legend', pts: 3300, color: '#FFD66B', src: require('../../assets/art/rank-10.webp') },
 ];
 export const rankFor = (pts: number) => [...RANKS].reverse().find((r) => pts >= r.pts) ?? RANKS[0];
+/** Squad logos: 16 original team mascots (docs/ART-3D.md, "Squad logos"). A squad's on-chain crest number picks one. */
 export const CRESTS = [
-  require('../../assets/art/crest-moon.webp'), require('../../assets/art/crest-bolt.webp'),
-  require('../../assets/art/crest-flame.webp'), require('../../assets/art/crest-star.webp'),
-  require('../../assets/art/crest-skull.webp'), require('../../assets/art/crest-wolf.webp'),
-  require('../../assets/art/crest-crown.webp'), require('../../assets/art/crest-rocket.webp'),
+  require('../../assets/art/crests/crest-00.webp'), require('../../assets/art/crests/crest-01.webp'),
+  require('../../assets/art/crests/crest-02.webp'), require('../../assets/art/crests/crest-03.webp'),
+  require('../../assets/art/crests/crest-04.webp'), require('../../assets/art/crests/crest-05.webp'),
+  require('../../assets/art/crests/crest-06.webp'), require('../../assets/art/crests/crest-07.webp'),
+  require('../../assets/art/crests/crest-08.webp'), require('../../assets/art/crests/crest-09.webp'),
+  require('../../assets/art/crests/crest-10.webp'), require('../../assets/art/crests/crest-11.webp'),
+  require('../../assets/art/crests/crest-12.webp'), require('../../assets/art/crests/crest-13.webp'),
+  require('../../assets/art/crests/crest-14.webp'), require('../../assets/art/crests/crest-15.webp'),
 ];
 /** Podium medals, index 0 = gold. */
 export const MEDALS = [require('../../assets/art/medal-1.webp'), require('../../assets/art/medal-2.webp'), require('../../assets/art/medal-3.webp')];
@@ -354,12 +366,22 @@ export const Wordmark = ({ height = 26 }: { height?: number }) => (
   <Image source={ART.wordmark} style={{ height, width: height * (1280 / 300) }} contentFit="contain" />
 );
 
-export const Pending = ({ title, body, action, onAction, art }: { title: string; body: string; action?: string; onAction?: () => void; art?: number }) => (
+/** Empty-state art floats gently, so an empty screen still feels alive (off under reduce motion). */
+const Float = ({ children }: { children: ReactNode }) => {
+  const reduce = useReducedMotion();
+  const y = useSharedValue(0);
+  useEffect(() => { if (!reduce) y.value = withRepeat(withSequence(withTiming(-5, { duration: 1700 }), withTiming(0, { duration: 1700 })), -1, true); }, [y, reduce]);
+  const st = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View style={st}>{children}</Animated.View>;
+};
+export const Pending = ({ title, body, action, onAction, art, primary }: { title: string; body: string; action?: string; onAction?: () => void; art?: number; primary?: boolean }) => (
   <Card style={{ alignItems: 'center', paddingVertical: 22, gap: 6 }}>
-    {art ? <Art src={art} size={92} /> : <Swords size={26} color={C.dim} />}
+    {art ? <Float><Art src={art} size={92} /></Float> : <Swords size={26} color={C.dim} />}
     <Txt v="h2" style={{ textAlign: 'center' }}>{title}</Txt>
-    <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>{body}</Txt>
-    {action ? <Btn title={action} kind="ghost" h={38} onPress={onAction} style={{ marginTop: 6 }} /> : null}
+    {body ? <Txt v="small" style={{ textAlign: 'center', lineHeight: 18, maxWidth: 300 }}>{body}</Txt> : null}
+    {action ? primary
+      ? <Btn title={action} kind="white" h={48} onPress={onAction} style={{ marginTop: 10, alignSelf: 'stretch' }} />
+      : <Btn title={action} kind="ghost" h={38} onPress={onAction} style={{ marginTop: 6 }} /> : null}
   </Card>
 );
 export const ErrorLine = ({ msg, onRetry }: { msg: string; onRetry?: () => void }) => (

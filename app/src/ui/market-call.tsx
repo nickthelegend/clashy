@@ -24,7 +24,7 @@ export function useMarket(id: string | null) {
 
 /** The trade a call carries: side and leverage, entry and exit (or the live price), and its move on the margin. */
 export function TradeStrip({ t, m, now, hint }: { t: TradeTag; m?: Market; now?: number; hint?: boolean }) {
-  const { pct, net } = tradeShownPct(t, now);
+  const { pct } = tradeShownPct(t, now);
   const spot = m && m.kind !== 'perp' && t.lev === 1;
   const color = pct === undefined ? C.muted : pct >= 0 ? C.up : C.down;
   const what = spot ? (t.exit ? 'Sold' : 'Holding') : `${t.side === 'long' ? 'Long' : 'Short'} ${t.lev}x`;
@@ -39,11 +39,11 @@ export function TradeStrip({ t, m, now, hint }: { t: TradeTag; m?: Market; now?:
         <Txt v="label" color={color} style={{ fontSize: 15, fontVariant: ['tabular-nums'] }}>{pct === undefined ? '…' : signedPct(pct)}</Txt>
       </Row>
       <Txt v="small" lines={1} style={{ fontSize: 12, marginTop: 5, fontVariant: ['tabular-nums'] }}>
-        {t.exit ? `Entry ${fmtPrice(t.entry)} → exit ${fmtPrice(t.exit)}` : `Entry ${fmtPrice(t.entry)} · now ${now ? fmtPrice(now) : '…'}`} · {net ? 'after fees' : 'before fees'}
+        {t.exit ? `Entry ${fmtPrice(t.entry)} → exit ${fmtPrice(t.exit)}` : `Entry ${fmtPrice(t.entry)} · now ${now ? fmtPrice(now) : '…'}`}
       </Txt>
       <Row style={{ marginTop: 2, gap: 8 }}>
-        <Txt v="small" color={C.dim} style={{ fontSize: 11, flex: 1 }} lines={1}>Practice trade · paper money</Txt>
-        {hint ? <Txt v="small" color={C.brandSoft} style={{ fontSize: 12, ...FONT.semi }}>Chart and details ›</Txt> : null}
+        <Txt v="small" color={C.dim} style={{ fontSize: 11, flex: 1 }} lines={1}>Practice · paper</Txt>
+        {hint ? <Txt v="small" color={C.brandSoft} style={{ fontSize: 12, ...FONT.semi }}>Details ›</Txt> : null}
       </Row>
     </View>
   );
@@ -63,7 +63,7 @@ export function MarketCallCard({ id, trade, seq }: { id: string; trade?: TradeTa
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>{m ? (m.kind === 'perp' ? m.symbol : m.name) : '…'}</Txt>
         <Txt v="small" lines={1} style={{ marginTop: 1 }}>
-          {!m ? 'Reading the market' : m.kind === 'perp' ? `${VENUES[m.venue ?? 'jupiter'].name} perp · up to ${m.maxLev}x` : `${m.symbol} · ${kindLabel[m.kind].toLowerCase()}`}
+          {!m ? 'Loading…' : m.kind === 'perp' ? `${VENUES[m.venue ?? 'jupiter'].name} perp · up to ${m.maxLev}x` : `${m.symbol} · ${kindLabel[m.kind].toLowerCase()}`}
         </Txt>
       </View>
       <View style={{ alignItems: 'flex-end' }}>

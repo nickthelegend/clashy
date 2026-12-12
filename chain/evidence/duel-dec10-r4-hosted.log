@@ -1,0 +1,28 @@
+## round 4 (Dec 10): devnet program at slot 531,498,255 (v2.3.0-devnet), VPS relay/crank at 2fb312d with R4-4. Page at origin https://play.clashy.fun from a local device-wallet build of 606fb71 with the hosted relay; each player signs in with SIWS (scripts/e2e-hosted.ts)
+2026-12-10T10:15:00.075Z +1s app https://play.clashy.fun · relay https://clashy-relay.201-18-198-162.sslip.io (SIWS sign-in per player)
+2026-12-10T10:15:00.076Z +1s config rake 0 bps · treasury Csrpa8qRimY3E764C2JFCDW8H3bvXJFvYCJszN1Y5f1j holds 0.48895 USDC
+2026-12-10T10:15:04.731Z +5s player @ana_ehuiu 5bUE7unPwJcJe2WHTNAhcqu8vqCBjsXo9YzD31q747Bx · 10 USDC · 0 lamports
+2026-12-10T10:15:09.393Z +10s player @ben_ehuiu 2LeskTot42pqoLML6N3BJubyZxKQRZSdJhGeR3yXtYbg · 10 USDC · 0 lamports
+2026-12-10T10:15:14.118Z +15s A pressed Find a rival · $5
+2026-12-10T10:15:15.631Z +16s A hosted relay POST /relay → 200
+2026-12-10T10:15:16.155Z +17s A opened duel GKVmvN3HkDM8aNymh3vK2G7dTqdFqmJQqtD5KeJ55VF1
+2026-12-10T10:15:20.465Z +21s B pressed Clash (join)
+2026-12-10T10:15:21.946Z +22s B hosted relay POST /relay → 200
+2026-12-10T10:15:23.118Z +24s A hosted relay POST /relay → 200
+2026-12-10T10:15:24.625Z +25s A hosted relay POST /relay → 200
+2026-12-10T10:15:26.566Z +27s A hosted relay POST /relay → 200
+2026-12-10T10:15:27.953Z +28s coin rolled: coin 2 · status 2 · vrfPending false
+2026-12-10T10:15:30.984Z +31s A called UP
+2026-12-10T10:15:32.511Z +33s B called DOWN
+2026-12-10T10:15:33.723Z +34s A hosted relay POST /relay → 200
+2026-12-10T10:15:34.466Z +35s A hosted relay POST /relay → 200
+2026-12-10T10:15:34.744Z +35s B hosted relay POST /relay → 200
+2026-12-10T10:15:35.196Z +36s B hosted relay POST /relay → 200
+2026-12-10T10:15:36.546Z +37s B hosted relay POST /relay → 200
+2026-12-10T10:15:37.528Z +38s live on the rollup
+2026-12-10T10:16:39.779Z +100s A screen: You won · B screen: You lost
+2026-12-10T10:16:40.673Z +101s duel on Solana: status 5 winner 1 coin 2 pnlBps 2,-2 ko 0 stake 5
+2026-12-10T10:16:41.649Z +102s after: A 15 USDC · B 5 USDC · vault closed · treasury delta 0 USDC · A lamports 0 · B lamports 0
+2026-12-10T10:16:41.649Z +102s PASS: settled true, A+B = 20 USDC (20 in), rake taken 0 (expected 0 at 0 bps)
+2026-12-10T10:16:42.731Z +103s returned 15 test USDC from A to the bank
+2026-12-10T10:17:20.316Z +141s B: return to the bank failed: Signature 56dR5auh9F8zWybC26RsTDdY6UqYvjRvUp5KTJwAKBrbitdcenwPdtD1yxfooJPa5Fw2pofAae337zrSuNkGH8GJ has expired: block height exceeded.

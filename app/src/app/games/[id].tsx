@@ -15,7 +15,7 @@ import { QUIZ_LABEL, isQuiz } from '@/games/types';
 import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
 import { useFeed, useInfo } from '@/games/feed';
-import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, type GameApi, type Line, type Phase } from '@/games/kit';
+import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, frozenFeed, freezeNow, winStreak, type Frozen, type GameApi, type Line, type Phase } from '@/games/kit';
 import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
 import { useWallet } from '@/chain/wallet';
 import { LEG_ENGINES, directional, realBoard, smallestWeight, type PerpPlan } from '@/games/kit/perp-plan';
@@ -34,6 +34,8 @@ import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { PaperBadge } from '@/ui/practice-kit';
 import { C, FONT, S } from '@/ui/tokens';
+import { MONEY } from '@/ui/money-copy';
+import { useMoneyGate } from '@/ui/money-gate';
 
 
 const perpMode = REAL_MONEY || (!IS_MAINNET && process.env.EXPO_PUBLIC_CLASHY_PERP_MODE === '1');
@@ -82,6 +84,8 @@ export default function GameScreen() {
   const [result, setResult] = useState<Result | null>(null);
   const [rules, setRules] = useState(false);
   const runId = useRef<string | null>(null);
+  // the bell freeze: once the round is settled, the engine draws the prices it was settled on (kit/freeze.ts)
+  const [frozen, setFrozen] = useState<Frozen | null>(null);
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const balance = pr.book?.balance ?? 0;
   const gt = useGameTrade();
@@ -126,6 +130,7 @@ export default function GameScreen() {
       }
     }
   }, []);
+  const gate = useMoneyGate();
   const [venue, setVenue] = useState<ReturnType<typeof currentVenue>>();
   const [venueId, setVenueId] = useState<string | null>(null);
   useEffect(() => {
@@ -142,8 +147,12 @@ export default function GameScreen() {
     const rid = runId.current;
     if (!rid || !def) return;
     const allowed = eligibleById[def.id] ?? [];
-    const why = !signer ? 'Sign in to open a venue position.' : !perpMode ? 'Practice. No market position.'
-      : !realBoard(def, allowed) || plan.legs.some(l => !allowed.includes(l.symbol)) ? 'No eligible perp lineup for this round.' : null;
+    // player-signed perps orders are a stake too: 18+ once, and none where money play is off
+    if (signer && perpMode && gate.status === 'age') gate.ask();
+    const why = !signer ? MONEY.signInToPlay : !perpMode ? QUIZ_LABEL
+      : gate.status === 'blocked' ? 'Not available where you are · practice is'
+      : gate.status !== 'ok' ? "Confirm you're 18+ once to send perps orders · practice round"
+      : !realBoard(def, allowed) || plan.legs.some(l => !allowed.includes(l.symbol)) ? 'No perp lineup · practice' : null;
     if (why || !signer) {
       gt.start({ kind: 'none', why: why ?? QUIZ_LABEL }, stake, 0, 0);
       return;
@@ -154,7 +163,7 @@ export default function GameScreen() {
       const min = await fetchMinStake(plan.legs.map(l => ({ symbol: l.symbol, weight: l.weight })));
       if (stake < min) {
         setVenueId(null);
-        gt.start({ kind: 'none', why: `Real money needs at least $${min} for this lineup, so every leg is one venue lot. This round uses practice money.` }, stake, 0, 0);
+        gt.start({ kind: 'none', why: `${MONEY.minOnchain(min)} · practice round` }, stake, 0, 0);
         return;
       }
       await startVenue(signer, rid, def.id, plan, stake, end, window);
@@ -179,8 +188,8 @@ export default function GameScreen() {
         return true;
       }
       const allowed = def && eligibleById[def.id];
-      const reason = isQuiz(def) ? QUIZ_LABEL : GECKO_GAMES.has(def.id) ? GECKO_LABEL : !allowed?.length ? 'Practice. No eligible perp market for this call.' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
-        ? 'No eligible perp for this call. This round uses practice money.' : IS_MAINNET && !REAL_MONEY ? 'Practice round. No venue order was sent.' : null;
+      const reason = isQuiz(def) ? QUIZ_LABEL : GECKO_GAMES.has(def.id) ? GECKO_LABEL : !allowed?.length ? 'No perp market · practice' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
+        ? 'No perp for this call · practice' : IS_MAINNET && !REAL_MONEY ? 'Practice round · no order sent' : null;
       gt.start(reason ? { kind: 'none', why: reason } : call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       return true;
@@ -191,6 +200,7 @@ export default function GameScreen() {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
+    setFrozen(freezeNow(feed));
     setPhase('done');
     if (memo) writeReceipt(memo);
     if (callSig.current) void score();
@@ -207,6 +217,7 @@ export default function GameScreen() {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
+    setFrozen(freezeNow(feed));
     setPhase('done');
     if (signer) finishVenue(signer, rid);
     gt.finish(); // the trade still settles at its own bell on the oracle price
@@ -214,20 +225,20 @@ export default function GameScreen() {
       .catch((e) => setErr(errText(e)));
   }, [pr, def, stake, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = () => { gt.reset(); setVenueId(null); setResult(null); setReceipt(null); setCalled(null); setBoard(null); callSig.current = null; setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
+  const again = () => { setFrozen(null); gt.reset(); setVenueId(null); setResult(null); setReceipt(null); setCalled(null); setBoard(null); callSig.current = null; setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
 
   if (!def) {
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 8, paddingHorizontal: S.gutter }}>
         <BackBtn onPress={back} />
-        <Pending title="No such game" body="It may have been renamed. Every game is on the Games page." action="All games" onAction={() => router.replace('/games' as Href)} />
+        <Pending title="No such game" body="It may have been renamed." action="All games" onAction={() => router.replace('/games' as Href)} />
       </View>
     );
   }
 
   const Engine = ENGINES[def.engine];
   const api: GameApi = {
-    def: engineDef!, feed, info, stake, balance, phase, busy, round, width: chartW,
+    def: engineDef!, feed: phase === 'done' && frozen ? frozenFeed(feed, frozen) : feed, info, stake, balance, phase, busy, round, width: chartW,
     begin, end, abandon, openLegs, commit, fail: setErr,
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} minReal={minReal} />,
   };
@@ -242,7 +253,11 @@ export default function GameScreen() {
         <Row style={{ justifyContent: 'space-between' }}>
           <BackBtn onPress={back} />
           <Row style={{ gap: 8 }}>
-            <PaperBadge />
+            {['opening', 'live', 'settling', 'settled'].includes(gt.st.s) || (venue && venue.id === venueId) ? (
+              <View style={{ backgroundColor: 'rgba(48,209,88,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+                <Txt v="small" color={C.up} style={{ fontSize: 11.5 }}>{REAL_MONEY ? 'Real USDC' : IS_MAINNET ? 'USDC' : 'Devnet test USDC'}</Txt>
+              </View>
+            ) : <PaperBadge />}
             <TourTarget id="g-rules">
               <Pressable onPress={() => setRules(true)} accessibilityRole="button" accessibilityLabel="How to play" hitSlop={6}
                 style={({ pressed }) => ({ height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: pressed ? '#24242C' : C.s2, justifyContent: 'center' })}>
@@ -259,18 +274,17 @@ export default function GameScreen() {
 
         <View style={{ marginTop: 8 }}>
           <GeckoCredit />
-          {def.cat === 'stocks' ? <Txt v="small">Prices are USD per tokenized share.</Txt> : null}
-          {isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : GECKO_GAMES.has(def.id) ? <Txt v="small" style={{ marginTop: 8 }}>{GECKO_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>Practice. No eligible perp market for this call.</Txt> : null}
+          {isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : GECKO_GAMES.has(def.id) ? <Txt v="small" style={{ marginTop: 8 }}>{GECKO_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>No perp market · practice</Txt> : null}
         </View>
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
         <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 16 }}>
-          {!pr.ready ? <Txt v="small">Loading your practice balance…</Txt> : <Engine key={round} g={api} />}
+          {!pr.ready ? <Txt v="small">Loading…</Txt> : <Engine key={round} g={api} />}
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
         {GECKO_GAMES.has(def.id) ? null : venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
-        {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} /> : null}
+        {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} streak={winStreak(pr.book?.games ?? [])} /> : null}
         {result && receipt ? <RoundReceiptLine state={receipt.state} source={receipt.source} onRetry={() => writeReceipt(receipt.memo)} onSignIn={receipt.state.kind === 'blocked' && receipt.state.why === SIGN_IN_WHY ? wallet.login : undefined} /> : null}
         {called ? <CallLine call={called} board={board} shownWhy={receipt?.state.kind === 'blocked' ? receipt.state.why : undefined} /> : null}
         {result && receipt && receipt.state.kind !== 'sending' ? <ShareRoundButton memo={receipt.memo} run={result.run} verdict={result.verdict} source={receipt.source}

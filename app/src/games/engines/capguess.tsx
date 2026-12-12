@@ -88,7 +88,7 @@ export default function CapGuess({ g }: { g: GameApi }) {
   };
 
   if (memes.error) return <Panel><ErrorLine msg={memes.error} onRetry={memes.retry} /></Panel>;
-  if (!memes.memes) return <Panel><Note center>Loading pump.fun coins from Jupiter…</Note></Panel>;
+  if (!memes.memes) return <Panel><Note center>Loading pump.fun coins…</Note></Panel>;
   if (!pool.length) return <Panel><ErrorLine msg={`Jupiter didn't send any pump.fun coins with ${metric === 'holders' ? 'a holder count' : 'a market cap'} right now.`} onRetry={memes.retry} /></Panel>;
   if (!q) return <Panel><Note center>Picking a coin…</Note></Panel>;
 

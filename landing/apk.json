@@ -1,5 +1,11 @@
 {
-  "url": "https://github.com/nickthelegend/clashy/releases/download/v0.1.0-devnet-beta/clashy-devnet-beta.apk",
-  "size": "118 MB",
-  "version": "v0.1.0 devnet beta"
+  "url": "https://github.com/nickthelegend/clashy/releases/download/android-v2.3.0/clashy-2.3.0-devnet.apk",
+  "size": "117 MB",
+  "version": "2.3.0 devnet beta",
+  "versionName": "2.3.0",
+  "versionCode": 4,
+  "sha256": "fa06e052497407b2018015492381e1899f33205dad777ca93fe16ec3cfd4f544",
+  "bytes": 116801504,
+  "tag": "android-v2.3.0",
+  "commit": "cd39f2008a50914d2fba345961e73def9524421a"
 }

@@ -1,19 +1,21 @@
 // Wallet: the player's Privy wallet. It holds USDC only; Clashy's sponsor pays every network fee, so there is never
 // SOL to buy. One big balance, Add / Send / Receive as round actions that open bottom drawers, the wallet's real USDC
 // history from the chain, and the account rows (explorer, export key, sign out).
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import React, { useEffect, useState, type ComponentRef } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_LOCAL_NET, IS_MAINNET, NET, PROGRAM_ID, USDC, base, faucetUsdc, usdcAta } from '@/chain/client';
 import { SendUsdc, WalletCard, useChain } from '@/chain/useChain';
+import { GlideMoney, Stagger } from '@/ui/motion';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { ART, BackBtn, Btn, ErrorLine, Money, Row, SkeletonRows, Txt } from '@/ui/kit';
+import { ART, BackBtn, Btn, ErrorLine, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { prepareCaptureWallet } from '@/games/kit/venue-round';
-import { ArrowDown, ArrowUp, Copy, Plus } from '@/ui/icons';
+import { ArrowDown, ArrowUp, Plus } from '@/ui/icons';
 import { Sheet } from '@/ui/sheet';
+import { DepositSheet } from '@/ui/deposit';
 import { C, F, FONT, S } from '@/ui/tokens';
 
 type Move = { sig: string; at: number; delta: number; game: boolean; what: string | null };
@@ -65,9 +67,9 @@ export default function Wallet() {
   const { wallet, me, bal, busy, guard, faucet, err, tick, refresh } = chain;
   const [moves, setMoves] = useState<Move[] | null>(null);
   const [forkReady, setForkReady] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [sending, setSending] = useState(false);
-  const [receiving, setReceiving] = useState(false);
+  const { deposit } = useLocalSearchParams<{ deposit?: string }>();
+  const [receiving, setReceiving] = useState(deposit === '1');
 
   useEffect(() => {
     if (!me) return;
@@ -79,29 +81,37 @@ export default function Wallet() {
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
   useScreenTour('wallet', !!me && moves !== null);
 
-  const copy = async () => {
-    if (!me) return;
-    if (Platform.OS === 'web' && navigator.clipboard) await navigator.clipboard.writeText(me.toBase58());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
   const getTest = guard('faucet', async () => { await faucetUsdc(me!, wallet.signer); refresh(); });
   const explorer = () => me && Linking.openURL(`https://explorer.solana.com/address/${me.toBase58()}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`);
 
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 30 }}>
       <TourScroll value={ts.scroller}>
+      <Stagger>
       <Row style={{ gap: 10 }}><BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></Row>
 
-      {!me ? <View style={{ marginTop: 16 }}><WalletCard chain={chain} note="USDC only" need={0} /></View> : (
+      {!me ? (
+        <View style={{ marginTop: 8 }}>
+          {/* signed out: what this screen is, then the sign-in card */}
+          <View style={{ alignItems: 'center', marginBottom: 18 }}>
+            <Image source={ART.coinsPile} style={{ width: 150, height: 150 }} contentFit="contain" accessibilityIgnoresInvertColors />
+            <Txt v="title" style={{ marginTop: 4 }}>Wallet</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, backgroundColor: C.s1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <Image source={ART.logoUSDC} style={{ width: 18, height: 18, borderRadius: 9 }} contentFit="cover" />
+              <Txt v="small" color={C.ink}>USDC{IS_MAINNET ? '' : ' · testnet'} · no gas</Txt>
+            </View>
+          </View>
+          <WalletCard chain={chain} note="USDC only" need={0} />
+        </View>
+      ) : (
         <>
           <TourTarget id="wallet-balance" style={{ marginTop: 8 }}>
           <View style={{ alignItems: 'center' }}>
             <Txt v="small">{wallet.signer?.kind === 'privy' ? wallet.signer.label : 'Your wallet'}</Txt>
-            <View style={{ marginTop: 4 }}>{bal == null ? <Txt v="title">…</Txt> : <Money value={bal} size={56} />}</View>
+            <View style={{ marginTop: 4 }}>{bal == null ? <Txt v="title">…</Txt> : <GlideMoney value={bal} size={56} color={C.ink} centsColor={C.dim} style={FONT.semi} />}</View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, backgroundColor: C.s1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
               <Image source={ART.logoUSDC} style={{ width: 18, height: 18, borderRadius: 9 }} contentFit="cover" />
-              <Txt v="small" color={C.ink}>USDC{IS_MAINNET ? '' : ' · test network, no value'} · no gas fees</Txt>
+              <Txt v="small" color={C.ink}>USDC{IS_MAINNET ? '' : ' · testnet'} · no gas</Txt>
             </View>
           </View>
           </TourTarget>
@@ -111,7 +121,7 @@ export default function Wallet() {
             {wallet.addFunds ? <Action label="Add" tint={C.up} icon={<Plus color="#04120A" />} onPress={wallet.addFunds} />
               : faucet ? <Action label={busy === 'faucet' ? 'Adding…' : 'Test USDC'} tint={C.up} icon={<Plus color="#04120A" />} disabled={!!busy} onPress={getTest} /> : null}
             <Action label="Send" icon={<ArrowUp />} disabled={!bal} onPress={() => setSending(true)} />
-            <Action label="Receive" icon={<ArrowDown />} onPress={() => setReceiving(true)} />
+            <Action label="Deposit" icon={<ArrowDown />} onPress={() => setReceiving(true)} />
           </Row>
           </TourTarget>
           {IS_LOCAL_NET && process.env.EXPO_PUBLIC_CLASHY_CAPTURE === '1' && wallet.signer?.kind === 'device' ?
@@ -126,7 +136,7 @@ export default function Wallet() {
           {moves === null ? <SkeletonRows n={3} /> : moves.length === 0 ? (
             <View style={{ alignItems: 'center', paddingVertical: 24 }}>
               <Image source={ART.coinsPile} style={{ width: 90, height: 90 }} contentFit="contain" />
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>No money moves yet. Add USDC, then save it, invest it or play with it.</Txt>
+              <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>No activity yet</Txt>
             </View>
           ) : moves.map((m) => (
             <Pressable key={m.sig} onPress={() => Linking.openURL(explorerTx(m.sig))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}>
@@ -144,29 +154,19 @@ export default function Wallet() {
 
           <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 26, marginBottom: 8 }}>Account</Text>
           <View style={{ backgroundColor: C.s1, borderRadius: 20, overflow: 'hidden' }}>
-            <SettingRow label="View on Solana Explorer" onPress={explorer} />
-            {wallet.exportKey ? <SettingRow label="Export your key" onPress={wallet.exportKey} /> : null}
+            <SettingRow label="View on Explorer" onPress={explorer} />
+            {wallet.exportKey ? <SettingRow label="Export key" onPress={wallet.exportKey} /> : null}
             {wallet.logout ? <SettingRow label="Sign out" danger onPress={wallet.logout} /> : null}
           </View>
-          <Txt v="small" style={{ marginTop: 14, lineHeight: 18 }}>Your money stays in your own wallet until you play. A stake waits in the Clashy program's escrow on Solana and comes back to you when the game settles. Clashy never sees your key.</Txt>
         </>
       )}
 
       <Sheet open={sending} onClose={() => setSending(false)} title="Send USDC">
-        <Txt v="small">To any Solana address.{bal != null ? ` You have $${bal.toFixed(2)}.` : ''}</Txt>
+        <Txt v="small">Any Solana address{bal != null ? ` · $${bal.toFixed(2)} available` : ''}</Txt>
         <SendUsdc chain={chain} onDone={() => setSending(false)} />
       </Sheet>
-      <Sheet open={receiving} onClose={() => setReceiving(false)} title="Receive USDC">
-        <View style={{ alignItems: 'center' }}>
-          <Image source={ART.coinsPile} style={{ width: 96, height: 96 }} contentFit="contain" />
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>Send only USDC on Solana to this address.</Txt>
-        </View>
-        <Pressable onPress={copy} style={{ marginTop: 14, backgroundColor: C.s2, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Txt v="label" style={{ flex: 1, minWidth: 0, wordBreak: 'break-all', lineHeight: 22 } as object}>{me?.toBase58()}</Txt>
-          {copied ? <Txt v="small" color={C.up}>Copied</Txt> : <Copy color={C.brandSoft} />}
-        </Pressable>
-        <Btn title={copied ? 'Copied' : 'Copy address'} style={{ marginTop: 12 }} onPress={copy} />
-      </Sheet>
+      <DepositSheet open={receiving} onClose={() => setReceiving(false)} me={me} onTestUsdc={faucet && !wallet.addFunds ? getTest : undefined} testBusy={busy === 'faucet'} />
+      </Stagger>
       </TourScroll>
     </ScrollView>
   );

@@ -1,0 +1,161 @@
+SBPF v3 upgrade rehearsal, Dec 10 2026 (chain/UPGRADE.md section 6). Local only; nothing was sent to devnet except reads
+(program dump, feature set, rent).
+
+Build: scripts/build-v3.sh (cargo-build-sbf 4.5.0, platform-tools v1.56, Rust 1.89.0) on b6cc171's program source
+  target/deploy-v3/clashy.so  1,706,256 bytes  ELF e_flags 3 (SBPF v3)
+  sha256 c507d4321fe010877701bcbe8284122f769a974dd484dfc9be93b0417ecd4e65
+  (anchor build's v0 target/deploy/clashy.so: 2,026,112 bytes, e_flags 0, unchanged)
+
+Stack: solana-test-validator 4.5.0-rc.1 (devnet's version, feat:5ee01731) with --clone-feature-set from devnet,
+devnet's program bytes (dumped, 1,805,240 bytes, sha256 70f2d3a1…, e_flags 0) loaded as the upgradeable program,
+then upgraded with the Agave 4.5.0-rc.1 CLI. Ports 8299/7299.
+
+===== Rehearsal A: MagicBlock 1.1.1 rollup
+== 1. the program devnet runs today
+devnet program: 1805240 bytes, sha256 70f2d3a18aaf51483cb03d6e0b796a10d3a10531792aee51c4c00f4783099b7f
+== 2. local stack with devnet's feature set and devnet's program bytes
+local USDC mint EPjFWd… (6 decimals, local mint authority) → /Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/.localnet/usdc-mint.json
+base layer: solana-test-validator 4.5.0-rc.1 (src:a114a93b; feat:5ee01731, client:Agave)
+starting base on :8299
+verified Clashy executable in local genesis
+starting rollup on :7299
+vrf-oracle already up
+base :8299  rollup :7299  vrf-oracle  ready
+SBPF v0 deployment on this base layer: disabled (B8JJXCy5… active, as on devnet)
+== 3. extend, then upgrade to the v3 build (UPGRADE.md section 2)
+program data 1805240 bytes, v3 build 1706256 bytes: no extend needed
+============================================================================
+Recover the intermediate account's ephemeral keypair file with
+`solana-keygen recover` and the following 12-word seed phrase:
+============================================================================
+[buffer recovery phrase removed]
+============================================================================
+To resume a deploy, pass the recovered keypair as the
+[BUFFER_SIGNER] to `solana program deploy` or `solana program write-buffer'.
+Or to recover the account's lamports, use:
+============================================================================
+solana program close D4575EwxmzjstxYUdjvDrAXfRUfaZzK4f2Zd1HP66UQ2
+============================================================================
+Program Id: FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS
+
+Signature: 3wp7eJ4JrcrcrDvUhyJg1z5HfySt5psRRm3y7g8t2XZomJu8K7v2VjgLuJR6Ksg6fqrp4wkLxCYGYmidYJ6TjTnQ
+
+
+Program Id: FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS
+Owner: BPFLoaderUpgradeab1e11111111111111111111111
+ProgramData Address: CSzuKDD89xAHucZRNEx5zHv9sR6g9QQJtqnGXpcuhTJB
+Authority: AWwZuNdhFUJgTcsLsgyy1W7iMC6MiQkqizwRnaUycKg8
+Last Deployed In Slot: 53
+Data Length: 1706256 (0x1a0910) bytes
+Balance: 11.87674584 SOL
+
+on-chain program ELF e_flags 3 (SBPF v3)
+== 4. ready (rollup identity mAGicPQYBMvcYveUZA5F5UNNwyHvfYh5xkLS2Fr1mev). Run the suites with:
+  CLASHY_LOCAL=1 CLASHY_BASE=http://127.0.0.1:8299 CLASHY_ER=http://127.0.0.1:7299 CLASHY_ER_VALIDATOR=mAGicPQYBMvcYveUZA5F5UNNwyHvfYh5xkLS2Fr1mev npx tsx --test --test-concurrency=1 tests/audit.test.ts
+  (then relay, sponsor, trades, perps, magicblock, clashy, void). Stop and delete the ledgers: scripts/rehearse-v3-upgrade.sh stop
+
+Suites on the upgraded (v3) program, onchain.yml order (log: sbpf-v3-dec10-er111-suites.log):
+  audit 12/12, relay 9/9, sponsor 5/5, trades 11/11, perps 3/3, magicblock 4/4, clashy 5/5, void 1/1  = 50/50
+
+node scripts/er-runs-program.mjs http://127.0.0.1:7299 http://127.0.0.1:8299 500   (after the magicblock suite)
+base   FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS: owner BPFLoaderUpgradeab1e11111111111111111111111, 36 bytes, no ELF
+base   CSzuKDD89xAHucZRNEx5zHv9sR6g9QQJtqnGXpcuhTJB: owner BPFLoaderUpgradeab1e11111111111111111111111, 1706301 bytes, ELF 1706256 bytes, e_flags 3 (SBPF v3)
+rollup FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS: owner LoaderV411111111111111111111111111111111111, 1706304 bytes, ELF 1706256 bytes, e_flags 3 (SBPF v3)
+rollup CSzuKDD89xAHucZRNEx5zHv9sR6g9QQJtqnGXpcuhTJB: owner BPFLoaderUpgradeab1e11111111111111111111111, 1706301 bytes, ELF 1706256 bytes, e_flags 3 (SBPF v3)
+rollup: last 500 transactions naming Clashy, 2 failed (program errors are expected: the suites run attacks)
+  PushPrice                     454 ok   e.g. 8121 CU, 5W4UgnGUUrh9T9VomxwwKNAZ…
+  TickDuel                       31 ok   e.g. 136795 CU, 5cwPF8iSf7dKM1BW69Cm7EDH…
+  CheckDuel                      11 ok   e.g. 95063 CU, 5iAkMUiSa57AyXPuzKbmzWte…
+  StartDuelCranked                1 ok   e.g. 70428 CU, 2tXZH3Hc66ewdrf6xoKY6dqE…
+  StartDuel                       1 ok   e.g. 16986 CU, 4E22nfFzmXcvec1sRKyUqntB…
+
+===== Rehearsal B: MagicBlock 2.1.1 rollup (npm @magicblock-labs/ephemeral-validator@2.1.1, the version devnet's
+rollups report) + hydra-cranker 0.2.2 (--ephemeral), 2.1.1's mb-test-validator and vrf-oracle 0.4.1
+== 1. the program devnet runs today
+devnet program: 1805240 bytes, sha256 70f2d3a18aaf51483cb03d6e0b796a10d3a10531792aee51c4c00f4783099b7f
+== 2. local stack with devnet's feature set and devnet's program bytes
+local USDC mint EPjFWd… (6 decimals, local mint authority) → /Volumes/Extreme SSD/Projects/grokbot/projects/clashy/chain/.localnet/usdc-mint.json
+rollup: magicblock-config 2.1.1
+base layer: solana-test-validator 4.5.0-rc.1 (src:a114a93b; feat:5ee01731, client:Agave)
+starting base on :8299
+verified Clashy executable in local genesis
+starting rollup on :7299
+starting vrf-oracle
+base :8299  rollup :7299  vrf-oracle  ready
+SBPF v0 deployment on this base layer: disabled (B8JJXCy5… active, as on devnet)
+== 3. extend, then upgrade to the v3 build (UPGRADE.md section 2)
+program data 1805240 bytes, v3 build 1706256 bytes: no extend needed
+===================================================================================
+Recover the intermediate account's ephemeral keypair file with
+`solana-keygen recover` and the following 12-word seed phrase:
+===================================================================================
+[buffer recovery phrase removed]
+===================================================================================
+To resume a deploy, pass the recovered keypair as the
+[BUFFER_SIGNER] to `solana program deploy` or `solana program write-buffer'.
+Or to recover the account's lamports, use:
+===================================================================================
+solana program close GaQpYhXYFqdSwNYHKKYe5A7JTyCgkQnhF17cgJL6E4Z8
+===================================================================================
+Program Id: FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS
+
+Signature: iQR1xBgBKrabYBaaRFmEQVJebx2xMqfeHY5rayxynjtSiQqdp5NScTgbBWNyxXTnnvAVcf6qFwgAW3ZvWraYbXt
+
+program data lamports 12565674480 -> 11876745840; deployer 50000000000 -> 50680373640 (net 680373640 lamports)
+
+Program Id: FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS
+Owner: BPFLoaderUpgradeab1e11111111111111111111111
+ProgramData Address: CSzuKDD89xAHucZRNEx5zHv9sR6g9QQJtqnGXpcuhTJB
+Authority: AWwZuNdhFUJgTcsLsgyy1W7iMC6MiQkqizwRnaUycKg8
+Last Deployed In Slot: 49
+Data Length: 1706256 (0x1a0910) bytes
+Balance: 11.87674584 SOL
+
+on-chain program ELF e_flags 3 (SBPF v3)
+hydra-cranker started (log /Volumes/Extreme SSD/dev-cache/tmp/clashy-v3/run-er211/hydra-cranker.log)
+== 4. ready (rollup identity mAGicPQYBMvcYveUZA5F5UNNwyHvfYh5xkLS2Fr1mev). Run the suites with:
+  CLASHY_LOCAL=1 CLASHY_BASE=http://127.0.0.1:8299 CLASHY_ER=http://127.0.0.1:7299 CLASHY_ER_VALIDATOR=mAGicPQYBMvcYveUZA5F5UNNwyHvfYh5xkLS2Fr1mev npx tsx --test --test-concurrency=1 tests/audit.test.ts
+  (then relay, sponsor, trades, perps, magicblock, clashy, void). Stop and delete the ledgers: scripts/rehearse-v3-upgrade.sh stop
+
+Suites on the upgraded (v3) program (log: sbpf-v3-dec10-er211-suites.log):
+  audit 12/12, relay 9/9, sponsor 5/5, trades 11/11, perps 3/3, void 1/1
+  clashy 4/5 first run (Royale: startTournament refused PriceStale 0x1775 on the rollup), 1/1 on rerun
+  magicblock 1/4: every game settled and paid out (payout, rake, Elo, keeper counters, vault closed all asserted and
+    passing); the failing check is assertCrankCancelled: the finishing tick logs
+    "Successfully added cancel request for task …", but MagicBlock 2.1.1's Hydra crank keeps firing, 9-10 failing
+    triggers ("Program eHyd5… failed: Invalid account owner") follow within 8 s, and hydra-cranker parks the crank
+    after 10 consecutive failures. (First run: the check could not even read the rollup's version-1 transactions;
+    fixed in the test, 43e9a18, then the rerun shows the real cause.)
+
+CONTROL (log: sbpf-v3-dec10-control-v0-er211.log): this commit's v0 build, no upgrade, same 2.1.1 stack:
+  audit 12/12, magicblock 1/4 with the identical "no failed tick after the cancel (10 later transactions)" failures.
+  So the cancel gap is MagicBlock 2.1.1's, not the v3 build's.
+
+node scripts/er-runs-program.mjs http://127.0.0.1:7299 http://127.0.0.1:8299 6000   (after all suites)
+base   FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS: owner BPFLoaderUpgradeab1e11111111111111111111111, 36 bytes, no ELF
+base   CSzuKDD89xAHucZRNEx5zHv9sR6g9QQJtqnGXpcuhTJB: owner BPFLoaderUpgradeab1e11111111111111111111111, 1706301 bytes, ELF 1706256 bytes, e_flags 3 (SBPF v3)
+rollup FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS: owner LoaderV411111111111111111111111111111111111, 1706256 bytes, ELF 1706256 bytes, e_flags 3 (SBPF v3)
+rollup CSzuKDD89xAHucZRNEx5zHv9sR6g9QQJtqnGXpcuhTJB: owner BPFLoaderUpgradeab1e11111111111111111111111, 1706301 bytes, ELF 1706256 bytes, e_flags 3 (SBPF v3)
+rollup: last 5214 transactions naming Clashy, 162 failed (program errors are expected: the suites run attacks)
+  PushPrice                    4736 ok   e.g. 8121 CU, 655v83s5yDM4jgZRWGYzWWBM…
+  TickDuel                      124 ok   e.g. 144302 CU, 2aosmqZen3qRdv35C2Gy54tx…
+  TickTrade                      97 ok   e.g. 137972 CU, 4177yGSAqs9HbASeUbYNDVdr…
+  CheckDuel                      30 ok   e.g. 96563 CU, 3Tbc7AuQYjvHbTTM7ymvN3bS…
+  CheckTrade                     19 ok   e.g. 20196 CU, 5MGximxdRzzfCeGE65CZxSnN…
+  TickRound                      14 ok   e.g. 126120 CU, jvJx1VzvCTjgTxGh2o4Cx8bR…
+  StartTrade                      8 ok   e.g. 80346 CU, vTQcX26u2xhDFWBtgVyKQQSb…
+  CallRound                       4 ok   e.g. 10931 CU, 2szFzyi6v83cK1hBikbA4kHh…
+  StartDuel                       4 ok   e.g. 16986 CU, 4jjsbrGZwVS728hJ2PHgJ1Up…
+  StartPrivateDuel                2 ok   e.g. 156433 CU, 2BGvcjVaFc6qxwSVHxZZWhg8…
+  LockPickSession                 2 ok   e.g. 46441 CU, 2rb31i5e2qx6RreTk6926YdH…
+  LockPick                        2 ok   e.g. 37333 CU, 4EVHnvhdXJYWi5ptdr6Schpb…
+  CallRoundSession                2 ok   e.g. 14654 CU, 5kZETocPvKPohToEwSd5htDb…
+  StartTournamentCranked          2 ok   e.g. 70882 CU, 29YJf5GkRQpU4LsQBVsoqFA4…
+  StartDuelCranked                2 ok   e.g. 70428 CU, 4t3cEPcky2hp7GjwTEWiCTgb…
+  ResolveRound                    1 ok   e.g. 89321 CU, FLTPzbh8Cv5PVBQDDYp3iJ4g…
+  StartTournament                 1 ok   e.g. 19449 CU, 5yWWdm2nZjpeXiLVLUhtSzpZ…
+  VoidDuel                        1 ok   e.g. 99878 CU, 4WbG4neJNuri6NyDBq8i42bd…
+
+hydra-cranker (2.1.1): triggers sent 235, cranks parked after 10 failures 13
+[2026-12-09T20:34:03.680Z WARN  hydra_cranker] parking crank Hd3f4fetDJSzY4nVrWbdB7dJw4GEis3W1d5BcfqKh6Xz after 10 consecutive failures at slot 2318: send_transaction: RPC response error -32003: transaction verification error: Error processing Instruction 0: I
+[2026-12-09T20:34:16.931Z WARN  hydra_cranker] parking crank 4yyXLBSXNoJGaorfA1PNkxw24j53mTaCVuSLUiKT5brf after 10 consecutive failures at slot 2583: send_transaction: RPC response error -32003: transaction verification error: Error processing Instruction 0: I

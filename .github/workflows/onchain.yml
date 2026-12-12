@@ -1,0 +1,226 @@
+name: On-chain
+
+# The money paths on a real program: clippy, the relay's guards, and the attack and game suites against a fresh local
+# MagicBlock stack (Solana test validator with the delegation program, the Ephemeral Rollup and its VRF oracle), built
+# from this commit. The suites read live public prices (Coinbase, Kraken, Jupiter, GeckoTerminal), so they live here
+# and not in the deterministic ci.yml.
+on:
+  push:
+    branches: [main]
+    paths: ['chain/**', '.github/workflows/onchain.yml']
+  pull_request:
+    paths: ['chain/**', '.github/workflows/onchain.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clippy:
+    name: Program lints (cargo clippy -D warnings)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, Dec 10 2026
+        with:
+          toolchain: stable
+      # chain/rust-toolchain.toml pins 1.89.0 with clippy; rustup installs it on first use.
+      - run: cargo clippy -p clashy --lib -- -D warnings
+
+  relay-guards:
+    name: Relay guards (SIWS with real ed25519 signatures, rent quotas and limits, IP and SOL budget)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: chain/package-lock.json
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      # The relay reads the program's IDL. This job needs no chain, so it uses the committed copy the app ships
+      # (app/src/chain/idl.json); the local-stack job builds the program and fails if that copy has drifted.
+      # tests/common.ts makes the throwaway local keys on first use, so no .keys/ setup is needed here.
+      - name: Committed IDL in place of anchor build output
+        id: idl
+        run: mkdir -p target/idl && cp ../app/src/chain/idl.json target/idl/clashy.json
+      - name: SIWS, quotas, budget (the PoC replay skips without a chain)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
+      - name: Rent sponsorship limits (audit N-4 round 2; no chain)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/relay-rent.test.ts
+      - name: Geofence on money-opening instructions (G6; no chain)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/geo-gate.test.ts
+      - name: Relay limits survive a restart (judge 3 round 4, N-M5; no chain)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/relay-state.test.ts
+      - name: The crank's stuck-duel scan (filter offset and window; the refund itself runs in local-stack)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
+      - name: The crank's war-bell scan (filter offset against the IDL; the war itself runs in local-stack)
+        if: ${{ !cancelled() && steps.idl.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
+
+  local-stack:
+    name: Attack and game suites on a local MagicBlock stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: chain
+    env:
+      CLASHY_LOCAL: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: chain/package-lock.json
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, Dec 10 2026
+        with:
+          toolchain: stable
+      # anchor-cli takes ~10 minutes to compile: build it once per version, then restore the binary
+      - name: Cache anchor-cli 0.32.1
+        id: anchor-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin/anchor
+          key: anchor-cli-0.32.1-${{ runner.os }}
+      # anchor-cli links hidapi, which needs libudev's headers and pkg-config (not on ubuntu-latest by default)
+      - if: steps.anchor-cache.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libudev-dev pkg-config
+      - if: steps.anchor-cache.outputs.cache-hit != 'true'
+        run: cargo install --git https://github.com/solana-foundation/anchor --tag v0.32.1 anchor-cli --locked
+      # the program's own build cache (chain/target), keyed on Cargo.lock and the toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: chain
+      - name: Install Agave and MagicBlock's validator 1.1.1
+        run: |
+          curl -sSfL https://github.com/anza-xyz/agave/releases/download/v3.1.11/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C "$HOME"
+          echo "$HOME/solana-release/bin" >> "$GITHUB_PATH"
+          # MagicBlock's validator 1.1.1 needs an Agave 4.x base layer; localnet.sh uses the one under .localnet/agave-*
+          mkdir -p .localnet/agave-4.5.0-beta.0
+          curl -sSfL https://github.com/anza-xyz/agave/releases/download/v4.5.0-beta.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 | tar -xj -C .localnet/agave-4.5.0-beta.0
+          npm i -g @magicblock-labs/ephemeral-validator@1.1.1
+      # anchor build: the IDL and types (and a v0 .so). The suites run the SBPF v3 build, the artifact devnet takes
+      # (chain/UPGRADE.md section 0): cargo-build-sbf 4.5.0 + platform-tools v1.56, cached once per version.
+      - run: anchor build
+      - name: Cache cargo-build-sbf 4.5.0 and platform-tools v1.56
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/solana-sbf
+          key: solana-sbf-cbs4.5.0-pt1.56-${{ runner.os }}
+      - name: SBPF v3 build (scripts/build-v3.sh; fails unless the ELF's e_flags is 3)
+        run: CLASHY_SBF_HOME="$HOME/solana-sbf" bash scripts/build-v3.sh
+      - name: The app's committed IDL matches this build (the relay-guards job and the app both use it)
+        run: |
+          node -e '
+            const { isDeepStrictEqual } = require("node:util");
+            const built = require("./target/idl/clashy.json"), app = require("../app/src/chain/idl.json");
+            if (!isDeepStrictEqual(built, app)) { console.error("app/src/chain/idl.json is stale: copy chain/target/idl/clashy.json over it"); process.exit(1); }
+            console.log(`IDL matches: ${built.instructions.length} instructions`);'
+          # ci.yml's chain typecheck uses the app's copy of the IDL's TypeScript type
+          cmp target/types/clashy.ts ../app/src/chain/idl-types.ts || { echo "app/src/chain/idl-types.ts is stale: copy chain/target/types/clashy.ts over it"; exit 1; }
+      # Public account and program snapshots localnet.sh would otherwise fetch or not find:
+      # - vrf/GKE6d7….json: MagicBlock's local VRF test queue from their 0.14.10 package. The queue bundled with 1.1.1 is
+      #   full ("account data too small"), so cranked duels, perps and wars can't roll without this one.
+      # - programs/ComtrB2K….so: MagicBlock's committor program, byte-identical to devnet's on Dec 9 2026
+      #   (sha256 71203d45…), so the job doesn't depend on devnet for it.
+      - name: Local-stack fixtures (VRF queue, committor program)
+        run: mkdir -p .localnet && cp -R tests/fixtures/localnet/. .localnet/
+      # The xStocks snapshot (scripts/fork-stocks.ts: 12 MB, mostly the Whirlpool program) is read from public mainnet
+      # once and then restored from the cache, refreshed when the script changes.
+      - name: Cache the mainnet xStocks snapshot
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: chain/.localnet/fork
+          key: fork-stocks-${{ hashFiles('chain/scripts/fork-stocks.ts') }}
+      - name: Throwaway local keys (never used off this runner)
+        run: |
+          mkdir -p .keys
+          solana-keygen new --no-bip39-passphrase --silent --outfile .keys/local-authority.json
+      # MagicBlock's validator refuses to start unless it can raise its open-file limit to 1,000,000 ("unable to set open
+      # file descriptor limit"); the runner's hard limit is 65,536, so lift it for this shell, whose children keep it.
+      - name: Start the local stack with this commit's SBPF v3 program (upgrade authority = the local admin key)
+        id: stack
+        run: |
+          sudo prlimit --pid $$ --nofile=1048576:1048576
+          ulimit -n 1048576
+          CLASHY_RESET=1 CLASHY_LOCALNET_PRELOAD_PROGRAM=1 CLASHY_LOCALNET_PROGRAM_SO=target/deploy-v3/clashy.so bash scripts/localnet.sh
+      # Every suite runs even when an earlier one failed (round 6, N6-M2/N6-L3: one red suite used to skip all the
+      # later ones), as long as the stack came up. A failed suite still fails the job; the last step lists them all.
+      # audit first: on a fresh ledger it also replays a stranger front-running `initialize`
+      - name: Suite audit
+        id: s_audit
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/audit.test.ts
+      # the crank's war bell (scripts/war-bells.ts): a 60 s war with a position on each side is marked at a price
+      # published after its end and settled, by the crank key, through the routine the crank runs (early: it
+      # needs about 3 minutes and no other suite's state)
+      - name: Suite crank-warbell
+        id: s_crank_warbell
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
+      - name: Suite relay
+        id: s_relay
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/relay.test.ts
+      - name: Suite sponsor
+        id: s_sponsor
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/sponsor.test.ts
+      - name: Suite trades
+        id: s_trades
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/trades.test.ts
+      - name: Suite perps
+        id: s_perps
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/perps.test.ts
+      - name: Suite magicblock
+        id: s_magicblock
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/magicblock.test.ts
+      # duels, squads, chests, proposals and wars end to end
+      - name: Suite clashy
+        id: s_clashy
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/clashy.test.ts
+      # a live duel nobody finishes is voided after the grace and refunded in full (about three minutes)
+      - name: Suite void
+        id: s_void
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/void.test.ts
+      # the crank's auto-abort refunds a matched duel stuck before the rollup after the real 10-minute setup window
+      # (about 11 minutes); open and delegated duels are not picked
+      - name: Suite crank-abort
+        id: s_crank_abort
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts
+      - name: Rollup and validator logs on failure
+        if: failure()
+        run: tail -n 200 .localnet/base.log .localnet/er.log .localnet/vrf-oracle.log || true
+      - name: Suite results (fails the job if any suite failed)
+        if: ${{ always() }}
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          node -e '
+            const steps = JSON.parse(process.env.STEPS);
+            const rows = Object.entries(steps).filter(([id]) => id === "stack" || id.startsWith("s_"));
+            const lines = ["| Step | Outcome |", "|---|---|", ...rows.map(([id, s]) => `| ${id === "stack" ? "local stack" : id.slice(2).replace(/_/g, "-")} | ${s.outcome} |`)];
+            require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### On-chain suites\n\n${lines.join("\n")}\n`);
+            console.log(lines.join("\n"));
+            const bad = rows.filter(([, s]) => s.outcome !== "success");
+            if (!rows.length || bad.length) { console.error(`not green: ${bad.map(([id]) => id).join(", ") || "no suite ran"}`); process.exit(1); }'

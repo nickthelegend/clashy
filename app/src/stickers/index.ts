@@ -5,6 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { PACKS, type Pack, type Sticker } from './packs.gen';
+import { cardPreview, tradeCardOf } from '@/chain/trade-card';
 import EMOJI from './emoji.json';
 
 export { PACKS };
@@ -42,10 +43,12 @@ export function parseBody(body: string): Parsed {
   return { text: body };
 }
 
-/** One line for chat lists and notifications: "😏 Sticker" instead of the raw token. */
+/** One line for chat lists and notifications: "😏 Sticker" or "📈 Long SOL 5×" instead of the raw token. */
 export const previewText = (body: string): string => {
   const p = parseBody(body);
   if (p.react) return p.react.emoji ? `Reacted ${p.react.emoji} to a message` : 'Removed a reaction';
+  const card = tradeCardOf(p.text);
+  if (card) return cardPreview(card);
   if (!isStickerBody(p.text)) return p.text;
   const s = stickerOf(p.text);
   return s ? `${s.emoji} Sticker` : 'Sticker';

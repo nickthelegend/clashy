@@ -12,6 +12,7 @@ import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
 import { BigNumber, BotSays, Choice, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, mktLine, pBool, pNum, pNums, pStr, roundPath, secsIn, usd, useClock, useRolled, perp, type Dot, type GameApi, type Line } from '../kit';
 import { fmtX } from '../odds';
+import { LevWord } from '../lev-word';
 
 type Dir = 'long' | 'short';
 /** A cash-out: when, at what price and multiplier; `tt` is the time of the tick it priced from (for the chart). */
@@ -140,9 +141,9 @@ export default function Cashout({ g }: { g: GameApi }) {
   }
 
   const m = sym ? g.feed.mark(sym) : undefined;
-  const note = vsBot ? 'Clashy Bot cashes out at a secret moment. Higher cash-out wins 2×.'
-    : rungs.length ? 'Cash out early only on a rung. The bell pays the live multiplier.'
-      : 'Cash out any time. At 0× you are liquidated; the bell cashes you out.';
+  const note = vsBot ? 'Higher cash-out than the bot wins 2×'
+    : rungs.length ? 'Cash out on a rung, or at the bell'
+      : 'Cash out any time, or at the bell';
 
   if (g.phase === 'setup' || !dir || !entry || !sym) {
     return (
@@ -152,7 +153,7 @@ export default function Cashout({ g }: { g: GameApi }) {
         </TourTarget>
         {sym ? <PxChart g={g} sym={sym} h={150} color={def.tint} /> : null}
         <Row style={{ gap: 8 }}>
-          <StatTile k="Leverage" v={`${lev}×`} />
+          <StatTile k={LevWord(lev)} v={`${lev}×`} />
           <StatTile k="Liquidated after" v={`${absPct(1 / lev)} against`} />
         </Row>
         {rungs.length ? (
@@ -238,7 +239,7 @@ export default function Cashout({ g }: { g: GameApi }) {
           bot={{ title: !bot ? 'Riding' : bot.how === 'bust' ? 'Liquidated' : fmtX(bot.mult), color: bot?.how === 'bust' ? C.down : C.ink, sub: bot ? secsIn(bot.t, entry.t) : `planned ${secsIn(botAt.current ?? endsAt!, entry.t)}` }} />
       ) : null}
       {vsBot && g.phase === 'live' ? (
-        <BotSays text={waiting ? `You're out at ${fmtX(you!.mult)}. My moment hasn't come yet…` : "I'm riding this too. I cash out at a moment I picked at random."} />
+        <BotSays text={waiting ? `You're out at ${fmtX(you!.mult)}. My moment hasn't come yet…` : "Riding too. My exit is a secret."} />
       ) : null}
     </View>
   );

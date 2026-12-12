@@ -7,6 +7,7 @@
 //
 // Run: bash scripts/localnet.sh && npx tsx --test --test-concurrency=1 tests/magicblock.test.ts
 import assert from 'node:assert/strict';
+import { ComputeBudgetProgram } from '@solana/web3.js';
 import { after, before, describe, test } from 'node:test';
 import { Transaction, sendAndConfirmTransaction } from '@solana/web3.js';
 import { createTopUpEscrowInstruction, escrowPdaFromEscrowAuthority, MAGIC_CONTEXT_ID, MAGIC_PROGRAM_ID, permissionPdaFromAccount } from '@magicblock-labs/ephemeral-rollups-sdk';
@@ -99,12 +100,20 @@ const cranked = async (signer: Keypair, game: PublicKey, coin: number) => ({
 });
 const pickOf = (duel: PublicKey, player: PublicKey) => PublicKey.findProgramAddressSync([Buffer.from('pick'), duel.toBuffer(), player.toBuffer()], programId)[0];
 
+/** getTransaction over raw JSON-RPC with version 1 allowed: web3.js only parses legacy and v0, and MagicBlock's
+ *  validator 2.x records its own account patches on a game as version-1 transactions (scripts/devnet-proof.ts). */
+async function rawTx(sig: string): Promise<{ meta?: { logMessages?: string[] } } | null> {
+  const r = await fetch(er.rpcEndpoint, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTransaction', params: [sig, { maxSupportedTransactionVersion: 1, encoding: 'json', commitment: 'confirmed' }] }) });
+  return ((await r.json()) as { result?: { meta?: { logMessages?: string[] } } }).result ?? null;
+}
+
 /** The tick that finished a game also cancelled its crank: its logs show the cancel request, and in the next 8 s the
  *  scheduler sends no further (failing) tick for the game, which has left the rollup. */
 async function assertCrankCancelled(game: PublicKey) {
   const ticksOf = async () => {
     const sigs = await er.getSignaturesForAddress(game, { limit: 100 });
-    return Promise.all(sigs.map(async (s) => ({ s, logs: (await er.getTransaction(s.signature, { maxSupportedTransactionVersion: 0 }))?.meta?.logMessages ?? [] })));
+    return Promise.all(sigs.map(async (s) => ({ s, logs: (await rawTx(s.signature))?.meta?.logMessages ?? [] })));
   };
   const cancelled = await until('the finishing tick cancelled the crank', 30_000, async () => (await ticksOf()).find((t) => t.logs.some((l) => /cancel request for task/.test(l))) ?? null);
   await sleep(8_000);
@@ -122,6 +131,11 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
 
     const t0 = Date.now();
     await sendEr(programFor(a, true).methods.startDuelCranked().accountsPartial(await cranked(a, duel, coin)), a);
+    // round 3 (R3-2): a player can't fire the duel's tick at a moment of their choosing (only the keeper's scheduled
+    // task can), nor score it with check_duel (the backup crank's key only)
+    const tickAccts = { keeper: KEEPER, duel, price: await feedOf(coin), magicFeeVault: FEE_VAULT, magicContext: MAGIC_CONTEXT_ID, magicProgram: MAGIC_PROGRAM_ID };
+    await assert.rejects(sendEr(programFor(a, true).methods.tickDuel().accountsPartial(tickAccts), a), /NotScheduler|0x17d8/, "a player's own tick_duel is refused");
+    await assert.rejects(sendEr(programFor(a, true).methods.checkDuel().accountsPartial({ payer: a.publicKey, duel, price: await feedOf(coin) }), a), /NotCrank|0x17e0/, "a player's check_duel is refused");
     // nobody calls check_duel or settle_duel from here on: only MagicBlock's crank and the Magic Action run
     let liveTicksSeen = 0;
     const settled = await until('the cranked duel settled on Solana by the Magic Action', 120_000, async () => {
@@ -138,6 +152,7 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
     const secs = (Date.now() - t0) / 1000;
     const keeper1 = erProgram.coder.accounts.decode('keeper', (await er.getAccountInfo(KEEPER))!.data);
     assert.ok(liveTicksSeen > 0, 'the crank scored the live duel (exit price moved while live)');
+    assert.ok(settled.entryPrice.gtn(0), 'the entry came from a scheduled tick (R3-6)');
     assert.ok(keeper1.ticks.gt(keeper0.ticks), `the keeper counted crank ticks (${keeper0.ticks} → ${keeper1.ticks})`);
     assert.ok(keeper1.finished.gt(keeper0.finished), 'the keeper finished the duel');
     assert.equal(await base.getAccountInfo(vault), null, 'the Magic Action closed the vault');
@@ -146,7 +161,11 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
     const rake = Math.floor((pot * rakeBps) / 10_000);
     if (settled.winner === 1) { assert.equal(na - ca, pot - rake); assert.equal(nb, cb); assert.equal(nt - ct, rake); }
     else if (settled.winner === 2) { assert.equal(nb - cb, pot - rake); assert.equal(na, ca); assert.equal(nt - ct, rake); }
-    else { assert.equal(na - ca, STAKE); assert.equal(nb - cb, STAKE); assert.equal(nt, ct); }
+    // round 6 (N5-L6): a played tie (winner 3, the price ended where it entered) pays the rake like a win (audit M-4) and
+    // splits the rest; only a void (winner 0) refunds in full. The old branch expected a refund for both, which failed
+    // whenever the price didn't move over the duel (4,850,500 paid vs 5,000,000 expected on 83a9bd5).
+    else if (settled.winner === 3) { assert.equal(na - ca, Math.floor((pot - rake) / 2)); assert.equal(nb - cb, pot - rake - Math.floor((pot - rake) / 2)); assert.equal(nt - ct, rake, 'a tie pays the rake'); }
+    else { assert.equal(na - ca, STAKE); assert.equal(nb - cb, STAKE); assert.equal(nt, ct, 'a void refunds in full'); }
     const [pa, pb] = await Promise.all([baseProgram.account.player.fetch(P.player(a.publicKey)), baseProgram.account.player.fetch(P.player(b.publicKey))]);
     assert.equal(pa.rating + pb.rating, 2000, 'Elo moved in the same Magic Action, zero-sum');
     const afterCancel = await assertCrankCancelled(duel);
@@ -174,6 +193,9 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
     await until('Royale on the rollup', 30_000, () => er.getAccountInfo(tour));
     const balances = await Promise.all(ps.map((p) => usdcOf(p.publicKey)));
     await sendEr(programFor(host, true).methods.startTournamentCranked().accountsPartial(await cranked(host, tour, coin)), host);
+    // round 3 (R3-2): a player can't fire a round's tick (or resolve it) at a moment of their choosing
+    await assert.rejects(sendEr(programFor(ps[0], true).methods.tickRound().accountsPartial({ keeper: KEEPER, tournament: tour, price: await feedOf(coin), magicFeeVault: FEE_VAULT, magicContext: MAGIC_CONTEXT_ID, magicProgram: MAGIC_PROGRAM_ID }), ps[0]), /NotScheduler|0x17d8/, "a player's own tick_round is refused");
+    await assert.rejects(sendEr(programFor(ps[0], true).methods.resolveRound().accountsPartial({ payer: ps[0].publicKey, tournament: tour, price: await feedOf(coin) }), ps[0]), /NotCrank|0x17e0/, "a player's resolve_round is refused");
     // players only call (up / down / silent); the crank resolves the rounds, the keeper and the Magic Action settle
     const sess1 = await createSession(ps[1]);
     let sessionErr = '';
@@ -233,7 +255,9 @@ describe('MagicBlock crank + keeper + Magic Action settlement', () => {
     // an outsider cannot hand someone else's duel to the rollup
     const outsider = await usdcPlayer(0);
     await assert.rejects(programFor(outsider).methods.delegatePrivateDuel(a.publicKey, new BN(nonce)).accountsPartial({ player: outsider.publicKey, ...pay, duel, pickA, pickB }).rpc(), /NotPlayer/);
-    await programFor(a).methods.delegatePrivateDuel(a.publicKey, new BN(nonce)).accountsPartial({ player: a.publicKey, ...pay, duel, pickA, pickB }).remainingAccounts(validatorMeta).rpc();
+    // the app sends this with a 400k compute limit (it needs over the default 200k): the test sends the same
+    await programFor(a).methods.delegatePrivateDuel(a.publicKey, new BN(nonce)).accountsPartial({ player: a.publicKey, ...pay, duel, pickA, pickB }).remainingAccounts(validatorMeta)
+      .preInstructions([ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 })]).rpc();
     await until('duel and both picks on the rollup', 30_000, async () => ((await er.getAccountInfo(duel)) && (await er.getAccountInfo(pickA)) && (await er.getAccountInfo(pickB)) ? true : null));
     const coin = erProgram.coder.accounts.decode('duel', (await er.getAccountInfo(duel))!.data).coin as number;
 

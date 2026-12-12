@@ -6,6 +6,8 @@
 // TODO(Nick): a lawyer reviews all three before any real-money play. Still missing for that review: the operator's
 // legal name and address, the governing law, and a minimum-age rule per country.
 
+import { GAMES } from '@/games/catalog';
+
 /** A paragraph, or a list of bullet points. */
 export type Block = string | string[];
 export type Section = { h: string; body: Block[] };
@@ -15,7 +17,7 @@ export type LegalKey = 'terms' | 'privacy' | 'responsible';
 // TODO(Nick): placeholder contact. Confirm hello@clashy.fun is a real inbox that someone reads before launch.
 export const CONTACT = 'hello@clashy.fun';
 export const DRAFT_NOTICE = 'Draft for the public beta — to be reviewed by a lawyer before any real-money play.';
-export const UPDATED = 'Nov 21, 2026';
+export const UPDATED = 'Dec 10, 2026';
 
 export const LEGAL_ORDER: LegalKey[] = ['terms', 'privacy', 'responsible'];
 export const isLegalKey = (s: unknown): s is LegalKey => typeof s === 'string' && (LEGAL_ORDER as string[]).includes(s);
@@ -27,13 +29,14 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
     sections: [
       {
         h: 'What Clashy is',
-        body: ['Clashy is a game: 151 trading games on live market prices, played with practice money. In the public beta, every game runs on practice money.'],
+        body: [`Clashy is a game: ${GAMES.length} trading games on live market prices, played with practice money. In the public beta, every game runs on practice money.`],
       },
       {
         h: 'You must be 18 or older',
         body: [
           'You can only use Clashy if you are 18 or older. By signing in you confirm that you are. If the law where you live sets a higher age for games like this, that age applies.',
-          "Don't use Clashy where the law doesn't allow it.",
+          'Before your first on-chain stake (test USDC in the beta), the app asks you once to confirm that you are 18 or older and allowed to play for money where you live.',
+          "Don't use Clashy where the law doesn't allow it. In places where Clashy doesn't offer on-chain play, those features are switched off and practice stays open.",
         ],
       },
       {
@@ -51,7 +54,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
         body: [
           'The beta takes no deposits, pays no withdrawals or prizes, and has no real stakes. No game in the beta uses real money.',
           "Nobody from Clashy will ask you to send money or tokens. If someone does, it isn't us.",
-          'If real-money duels open later, they will come with their own terms, and you will have to accept those first.',
+          'If a mode with prizes opens later (such as a sponsored squad season, free to enter), it will come with its own rules, and you will have to accept those first.',
         ],
       },
       {
@@ -71,7 +74,9 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
       {
         h: 'Your wallet',
         body: [
-          "Signing in gives you your own Solana wallet, made by Privy. The key stays with Privy and you. Clashy never sees it, so we can't move, freeze or recover anything in that wallet.",
+          "On the web, signing in with email or Google gives you your own Solana wallet, made by Privy. The key stays with Privy and you.",
+          "In the Android app, you sign in with the wallet already on your phone (Seed Vault, Phantom or Solflare) through Mobile Wallet Adapter. Your wallet signs a one-time sign-in message and approves each transaction; the keys never leave it.",
+          "Either way, Clashy never sees your key, so we can't move, freeze or recover anything in your wallet.",
           "The beta doesn't use real funds, so there's no reason to send real money to it.",
         ],
       },
@@ -99,10 +104,23 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
     lead: 'What Clashy keeps, where it lives and who else can see it. We keep only what the game needs to run.',
     sections: [
       {
-        h: 'Sign-in: Privy',
+        h: 'Sign-in on the web: Privy',
         body: [
           'Privy runs sign-in with your email or Google account and makes your Solana wallet. Privy keeps your login details and holds your wallet key. Clashy never sees the key.',
           "The app shows your sign-in email on your own wallet card. Our servers don't save your email: they only ask Privy which wallets belong to the person signed in. Privy's own privacy policy covers what Privy does.",
+        ],
+      },
+      {
+        h: 'Sign-in on Android: your own wallet',
+        body: [
+          'The Android app signs in with the wallet already on your phone (Seed Vault, Phantom or Solflare) through Mobile Wallet Adapter. Your wallet signs a one-time sign-in message; our relay checks that signature and remembers your wallet address for the session. Your keys never leave your wallet, and no email is involved.',
+        ],
+      },
+      {
+        h: 'Product events',
+        body: [
+          'To learn whether Clashy is fun, the app sends a few events to our server: that this device visited today, finished a clash, signed in for the first time, shared or opened a challenge link. Each carries a random id made on this device, and for invites the inviter’s referral code.',
+          'No wallet address, email, name or IP address is stored with these events, and we never sell or share them. Clearing the app’s data gives the device a new id.',
         ],
       },
       {
@@ -113,9 +131,16 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
         ],
       },
       {
+        h: 'Where you are, and your age',
+        body: [
+          'Before on-chain play, the app asks play.clashy.fun which country, and which region of it, you are connecting from. Vercel, which hosts the site, works that out from your IP address. The answer goes back to your device and is not stored. On mainnet a short-lived signed copy of it goes with each stake to our relay, which checks it and does not store it either.',
+          'Your confirmation that you are 18 or older is kept on this device. When your wallet already has a session with our social server, it is also kept there with your wallet (which wording you confirmed, and when). Only your wallet can read it back; it is never shown on your profile.',
+        ],
+      },
+      {
         h: 'On our servers',
         body: [
-          'Our social server stores your bio, link and private-account setting, the NFT you pick as your picture (its mint, name and image link, after checking on chain that your wallet holds it), who you follow and follow requests, your direct messages and read receipts, and notifications. It also keeps a copy of public calls, squad chat and squad member lists, so history survives when the on-chain feed rolls over.',
+          'Our social server stores your bio, link and private-account setting, the NFT you pick as your picture (its mint, name and image link, after checking on chain that your wallet holds it), who you follow and follow requests, your direct messages and read receipts, and notifications, and your 18+ confirmation. It also keeps a copy of public calls, squad chat and squad member lists, so history survives when the on-chain feed rolls over.',
           "Direct messages are not end-to-end encrypted. They sit on our server so the other person can read them, so don't send passwords, keys or anything secret.",
           'Our relay pays network fees for you, so it sees the transactions you sign and your wallet address. It keeps no record of players.',
           "Both servers see your IP address when your device connects, as any website does. They use it only to limit how many requests one address can make, and don't store it in a database.",
@@ -125,7 +150,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
         h: 'On your device',
         body: [
           "Your practice money, practice trades and game history are stored only on this device, in the app's storage (your browser's local storage on the web). They are never sent to our servers.",
-          'The device also keeps your session with our social server (up to 7 days), tour progress, what you recently viewed from search, recent stickers and emoji, which squad messages you have seen, and, for an on-chain duel, the secret half of your sealed call until it is revealed.',
+          'The device also keeps your session with our social server (up to 7 days), your 18+ confirmation, tour progress, what you recently viewed from search, recent stickers and emoji, which squad messages you have seen, and, for an on-chain duel, the secret half of your sealed call until it is revealed.',
           "Clearing the app's or browser's data deletes all of this, and we can't restore it.",
         ],
       },
@@ -152,7 +177,7 @@ export const LEGAL: Record<LegalKey, LegalDoc> = {
         h: 'Your choices',
         body: [
           'Edit your bio and link, make your account private, or sign out any time in Settings.',
-          `To delete what our server holds for your wallet (bio, picture, follows, messages and notifications), write to ${CONTACT}. We check that the wallet is yours first. What is on chain can't be deleted.`,
+          `To delete what our server holds for your wallet (bio, picture, follows, messages, notifications and your 18+ confirmation), write to ${CONTACT}. We check that the wallet is yours first. What is on chain can't be deleted.`,
         ],
       },
       {

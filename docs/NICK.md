@@ -3,6 +3,99 @@
 Only these steps need you. Run each command from `projects/clashy/chain` unless it says otherwise. Earlier notes
 (Blitz v10) start further down.
 
+## Ops steps only you can do (Dec 10, 2026)
+
+These need your accounts or your keys, so no agent did them. Details are in the
+[deploy runbook](DEPLOY-RUNBOOK.md).
+
+1. **Turn the VPS alerts on.** The `watch` service on the VPS checks 9 things every minute but only logs: there is no
+   Telegram token. The alerts use their **own alert-only bot**, not ClashyBot: the relay faces the internet, so it never
+   holds the public bot's token (judge 3 round 6, N6-L2). Exact steps:
+   1. In Telegram, message @BotFather, send `/newbot`, pick a name (e.g. "Clashy Ops Alerts") and a username ending in
+      `bot`; it answers with the bot token. Use a new bot even if ClashyBot already exists.
+   2. Add the bot to your ops group (or open a chat with it) and send any message there. Then open
+      `https://api.telegram.org/bot<token>/getUpdates` in a browser: the chat id is `"chat":{"id":…}` (a group's id
+      starts with `-`).
+   3. On the VPS: `ssh -i ~/.ssh/hackathon_vps root@201.18.198.162`, then `nano /opt/hk/clashy/env/alerts.env` (empty
+      today) and add two lines, `CLASHY_ALERT_TELEGRAM_TOKEN=<alert bot token>` and `CLASHY_TG_OPS_CHAT=<chat id>` (the
+      file stays mode 600; only relay, watch and watchdog load it). ClashyBot's own token, when it goes live, goes in
+      `env/telegram.env` as `CLASHY_TELEGRAM_TOKEN`, which only the `bot` service loads.
+   4. `cd /opt/hk/clashy && docker compose -f deploy/compose.vps.yml up -d --no-build --no-deps watch relay`
+      (since Dec 10 the VPS runs the repo's compose file, which no longer blanks the chat in the `watch` service).
+   5. `docker logs clashy-watch-1 | head -3` should say "alerts to Telegram". To get one real alert as evidence, stop
+      the hedger for two minutes (`docker stop clashy-phoenix-1`, then `docker start clashy-phoenix-1`): the ops chat
+      gets "hedger failing", then "back". Optional: `docker compose -f deploy/compose.vps.yml --profile watchdog up -d
+      watchdog` adds the relay/crank/indexer `/health` watchdog, which uses the same two settings.
+2. **An external uptime check** (the VPS can't report its own death). Any free pinger with an account
+   (UptimeRobot, Better Stack, healthchecks.io): HTTP checks every 5 minutes on
+   `https://clashy-relay.201-18-198-162.sslip.io/health` (200; 503 means the sponsor is paused),
+   `https://clashy-social.201-18-198-162.sslip.io/health` and `https://play.clashy.fun`, alerting your email or phone.
+   Exact steps with UptimeRobot (free): sign up at uptimerobot.com, then **+ New monitor** three times: type HTTP(s),
+   the URL above, interval 5 minutes, alert contact your email (add the mobile app for push). For the relay, set
+   **Advanced → HTTP status** so 503 counts as down (the default already does). Until then the outside checks are the
+   Live checks workflow (`scripts/hosted-health.mjs` and the devnet live check) on every push and on demand. Its 6-hour
+   schedule had not fired on either mirror by Dec 10 10:45 UTC (slots 00:17 and 06:17 passed); on Dec 10 the cron moved
+   to `41 */6 * * *` and the workflow was disabled and re-enabled on both mirrors to re-register it. The 12:41 UTC slot, the first after the change, **did not fire either**:
+   `actions/runs?event=schedule` was still 0 on both mirrors at 12:57 UTC (every Live checks run so far is `push` or
+   `workflow_dispatch`). Live checks now also warns (an annotation and a job-summary line) when the first hosted probe
+   fails even though the recheck passes, and when the docs' VPS/play commits lag what is live. GitHub emails a
+   failed scheduled run to the account that last changed its cron line.
+   **If it still hasn't fired by the next day** (`gh api 'repos/KristenAB/clashy/actions/runs?event=schedule' --jq
+   .total_count` is 0), drive it from outside instead: at github.com → Settings → Developer settings → Fine-grained
+   tokens, make a token for `KristenAB/clashy` only with **Actions: Read and write**, then at cron-job.org (free
+   account) add a job every 6 hours: `POST https://api.github.com/repos/KristenAB/clashy/actions/workflows/live.yml/dispatches`,
+   headers `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, body `{"ref":"main"}`. A run then
+   shows event `workflow_dispatch` in the Actions tab.
+3. **Back up the keys and the data** (runbook section 9): an encrypted offline copy of the VPS keys and
+   env files (`/opt/hk/clashy/keys` and `/opt/hk/clashy/env`, plus `/opt/hk/clashy/backups/env.devnet.pre-split-dec10`,
+   the old all-secrets env file from before the Dec 10 per-service split; put it in the same encrypted archive, then
+   delete it from the VPS yourself once the archive is checked: no agent deletes anything on the VPS), the Mac's
+   `chain/.keys/` and the Android release keystore (the file
+   `/Volumes/Extreme SSD/Projects/clockin/.keys/clashy-signing.properties` and the keystore its `storeFile` names; it
+   stays where it is, only the encrypted copy goes offline), plus the nightly volume snapshot cron. Losing
+   the crank key stops stock prices for 2+ days (the admin timelock); losing the keystore means the APK can never be
+   updated.
+4. **DNS names for the VPS services (before the next APK after 2.3.0).** The 2.2.0 and 2.3.0 APKs (versionCodes 3 and 4) shipped on the
+   `*.201-18-198-162.sslip.io` names, so a VPS move would strand it. clashy.fun's DNS is at **Hostinger** (nameservers
+   `artemis.dns-parking.com` / `hermes.dns-parking.com`), not Vercel, so no agent can add records. In hPanel: **Domains →
+   clashy.fun → DNS / Nameservers → Manage DNS records**, then add four records, each **Type A**, **Points to
+   `201.18.198.162`**, TTL 300:
+   | Name | Serves |
+   |---|---|
+   | `relay` | the sponsor relay |
+   | `social` | the social server |
+   | `hedger` | the Phoenix hedger status |
+   | `router` | the real-perps router |
+
+   Don't touch the existing `@`, `www` and `play` records (Vercel). Then tell the agent "DNS is in": once
+   `dig +short relay.clashy.fun` shows `201.18.198.162` it turns on the routers that are ready in
+   `deploy/compose.dns.yml` (not before: an unresolved name makes Let's Encrypt rate-limit the whole VPS), checks
+   `https://relay.clashy.fun/health`, moves the app, landing and checks to the new names and redeploys the web app;
+   the lead cuts the next APK on them. The sslip.io names keep working for 2.2.0 and 2.3.0 phones (2.3.0 shipped Dec 10 on sslip.io because the records weren't in yet).
+
+## Product judge round 3 (Dec 10, 2026): what only you can do
+
+The product fixes were pushed to both mirrors and deployed (play.clashy.fun and clashy.fun) on Dec 10. These need you:
+
+1. **Deploy the landing and the web app.** Guest share links and game results now point at `clashy.fun/p/<slug>`, which
+   unfurls a practice card (`landing/api/p.ts`, `p-card.ts`). Until the landing is deployed those links 404, and the
+   deck's slide 15 says the practice cards "ship with the next deploy". Deploy the landing first, then the web app.
+2. **Terms: the legal entity and jurisdiction.** The Terms still name no company and no governing law. Pick the entity
+   (or say "Nivesh Gajengi, sole trader" for the beta) and the country whose law applies, then have the lawyer review
+   the draft before any real-money mode.
+3. **A closed alpha of 20 people.** The deck's launch plan starts with a closed alpha (20 to 50 testers, devnet test
+   USDC). Nobody has been invited yet; the judge counts "no users" against the score. Only you can pick and invite them.
+   Don't claim traction until they have played.
+4. **Default avatars (judge's IP concern, not changed).** The judge flagged that some default avatars look like known
+   characters. You picked that set, so it stays as it is. Decide whether to swap the ones that could raise an IP
+   question before mainnet or any paid promotion.
+5. **The deck PDF.** `docs/deck/Clashy-Nivesh-Gajengi.pptx` was edited (slides 1, 3, 5, 15), but no renderer is
+   installed on the Mac, so `Clashy-Nivesh-Gajengi.pdf` still shows the old text. Open the .pptx in Keynote or
+   PowerPoint, check that slides 1, 5 and 15 still fit their boxes, and export the PDF again. Slide 3's label now says
+   +10.00 (today's 0% devnet fee); if its screenshot still shows +9.70 from Nov 27, replace the screenshot or the label.
+6. **Slide 16, "Unit economics today."** It shows $0.20 in against $0.25 out per round today, which is negative, and
+   the $0.05 is a projection. Decide whether to keep it as it is or label it as a target.
+
 1. ~~Prior code~~ **Allowed** (you confirmed with the organizers, Nov 29). Still open: is the deadline one week or 14
    days after launch ([HACKATHON_SUBMISSION_FORM-perps-pm.md](../HACKATHON_SUBMISSION_FORM-perps-pm.md))?
 2. ~~Send devnet SOL~~ **Done Nov 29** (you sent 5): the program is upgraded on devnet, the desk is open with a 2,000
@@ -11,11 +104,11 @@ Only these steps need you. Run each command from `projects/clashy/chain` unless 
    budget).
    **Keys are made (Nov 30, `bash scripts/mainnet-keys.sh`; only the public addresses were printed).** Back up the four
    `chain/.keys/mainnet-*.json` files somewhere off this SSD before funding anything.
-   - Admin (fund this one with **10.3 SOL + 100 USDC**): `F6YPB7FGV9e1DgbDutadk65MxEtKG5rh6MPNfLzgVxvm`
+   - Admin (fund this one with **6.7 SOL + 100 USDC**): `F6YPB7FGV9e1DgbDutadk65MxEtKG5rh6MPNfLzgVxvm`
    - Sponsor `4R2a1hcATnFYff8ps8yz5GLYPzRLz19pQ34vvWi1PvKE` and crank `FZ3R8VpXMtz4x3jba4i3MqDjkoZMzTNiDEQZGjAUdAqm`: topped up from the admin key by the deploy
    - Phoenix house trader + Flight builder (fund with **0.1 SOL + 100 USDC**): `58GaY4jUG5KAnJs8LvnYE9TLEEQGFrtnrg2dzjyGYKij`
 
-   About 9 of the 10.3 SOL is program rent, which comes back if the program is ever closed. Then:
+   About 5.22 of the 6.7 SOL is program rent (the current `anchor build` is 2,026,112 bytes at mainnet's Dec 10 rent rate; [MAINNET.md](MAINNET.md) shows the arithmetic), which comes back if the program is ever closed. Then:
    ```bash
    export CLASHY_AUTHORITY=.keys/mainnet-admin.json CLASHY_SPONSOR=.keys/mainnet-sponsor.json CLASHY_CRANK=.keys/mainnet-crank.json
    export CLASHY_TREASURY=<your USDC wallet for the 3% rake> CLASHY_BASE=<paid mainnet RPC URL> CLASHY_SWEEP_TO=<your wallet>
@@ -61,7 +154,7 @@ Only these steps need you. Run each command from `projects/clashy/chain` unless 
 | 4 | Make `github.com/nickthelegend/clashy` public (Settings → General → Change visibility), or invite GitHub user `jonasXchen` (Settings → Collaborators); the secrets audit below is clean. | Nov 27 04:00 | 09:30 |
 | 5 | Website URL: paste the repo URL (zero work), or deploy `web/` as a static site on your Vercel/Netlify and point `clashy.fun` at it; never paste the parked page. | Nov 27 05:00 | 10:30 |
 | 6 | Second player: book a friend for a 20-minute slot to play player B in a second browser window on your Mac; fallback is two device-wallet players, said on screen. | Nov 27 05:30 | 11:00 |
-| 7 | Rebuild the devnet web app and start the relay and price crank (commands below); the Nov 25 build predates the 9e0a58e duel-screen fix. | Nov 27 06:00 | 11:30 |
+| 7 | Rebuild the devnet web app and start the relay and price crank (commands below); the Nov 25 build predates the a6a7fa9 duel-screen fix. | Nov 27 06:00 | 11:30 |
 | 8 | Record per FILM-DRAFT.md: live product in the first 15 s, a fresh devnet duel (not the Nov 25 one), explorer tabs, Royale, squads, landing. | Nov 27 08:30 | 14:00 |
 | 9 | Approve the cut and upload it unlisted (YouTube, or Drive "anyone with the link"); that link is Pitch & Demo. | Nov 27 11:00 | 16:30 |
 | 10 | Log in with Telegram, connect the payout wallet, fill About you, paste Proof of Work and Boost from HACKATHON_SUBMISSION_FORM.md (every `NICK:` field). | Nov 27 12:00 | 17:30 |
@@ -135,11 +228,11 @@ history does not need rewriting. Checked Nov 26 over all 188 commits on every br
   `chain/.env`, `chain/.devnet.env`, `chain/.keys/` (10 keypairs), `.env`, `app/.env.local` and `deploy/*.env` are all
   gitignored today.
 - Hits, all false positives: `CLASHY_PRIVY_APP_SECRET` appears only as a variable name (`chain/scripts/sponsor.ts`,
-  `deploy.sh`, `preflight.ts`, `tests/sponsor.test.ts`, `chain/README.md`, commits `f88ca02`, `5fa4937`); the
-  `deploy/*.env.example` files have every secret value empty (commits `5fa4937`, `c32f4b1`, `42adc8a`);
-  `chain/scripts/indexer.ts` reads `process.env.CLASHY_INDEXER_SECRET` (`5fa4937`); four base58-looking runs are
-  base64 PNG data inside `app/assets/lottie/squad-war.json` and `onboard-squad.json` (`f3ab866`); the BIP39 run is
-  emoji names in `app/src/stickers/emoji.json` (`2348bc2`).
+  `deploy.sh`, `preflight.ts`, `tests/sponsor.test.ts`, `chain/README.md`, commits `20a36a0`, `7830713`); the
+  `deploy/*.env.example` files have every secret value empty (commits `7830713`, `d1e6bb4`, `253e078`);
+  `chain/scripts/indexer.ts` reads `process.env.CLASHY_INDEXER_SECRET` (`7830713`); four base58-looking runs are
+  base64 PNG data inside `app/assets/lottie/squad-war.json` and `onboard-squad.json` (`5878387`); the BIP39 run is
+  emoji names in `app/src/stickers/emoji.json` (`a52f368`).
 - Public by design: the Privy app id (`cmwisksg…`), program and account addresses, the commit author
   `nickthelegend@users.noreply.github.com`.
 - The 28 test logs and the Nov 26 logs added to `chain/evidence/` were scanned the same way first; they contain no
@@ -166,11 +259,11 @@ before rebuilding the app for the film. The app lint and type check were not run
 
 | Commit | What |
 |---|---|
-| `e50830c` | The 28 test logs the docs cite, published in `chain/evidence/` (the `*.log` ignore rule had kept them out) |
-| `4f6f5bd` | `chain/scripts/devnet-livecheck.ts`, the read-only live check |
-| `f22fbde` | `TESTING.md`: every local suite re-run on Nov 26, 56 of 56 pass, logs in `chain/evidence/*-nov26.log` |
-| `b39ebe6` | README: the loop and "devnet, test USDC" up top, architecture, how to run, current counts |
-| `47f0718` | The form re-checked against the live form's code: field limits, reviewer `jonasXchen`, `NICK:` marks |
+| `ebfc4e9` | The 28 test logs the docs cite, published in `chain/evidence/` (the `*.log` ignore rule had kept them out) |
+| `e9478b3` | `chain/scripts/devnet-livecheck.ts`, the read-only live check |
+| `8d1998e` | `TESTING.md`: every local suite re-run on Nov 26, 56 of 56 pass, logs in `chain/evidence/*-nov26.log` |
+| `3363bb2` | README: the loop and "devnet, test USDC" up top, architecture, how to run, current counts |
+| `06d2eac` | The form re-checked against the live form's code: field limits, reviewer `jonasXchen`, `NICK:` marks |
 | this file | `docs/NICK.md` |
 
 ## Still not real (say so if asked)

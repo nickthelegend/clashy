@@ -1,11 +1,95 @@
 {
   "rewrites": [
-    { "source": "/download", "destination": "/index.html" },
-    { "source": "/ko/:duel", "destination": "/api/ko?d=:duel" }
+    {
+      "source": "/download",
+      "destination": "/download/index.html"
+    },
+    {
+      "source": "/ko/:duel",
+      "destination": "/api/ko?d=:duel"
+    },
+    {
+      "source": "/c/:duel",
+      "destination": "/api/c?d=:duel"
+    },
+    {
+      "source": "/p/:slug",
+      "destination": "/api/p?s=:slug"
+    },
+    {
+      "source": "/sponsors",
+      "destination": "/sponsors/index.html"
+    },
+    {
+      "source": "/creators",
+      "destination": "/creators/index.html"
+    },
+    {
+      "source": "/press",
+      "destination": "/press/index.html"
+    }
   ],
-  "redirects": [{ "source": "/whitepaper", "destination": "/clashy-whitepaper.pdf", "permanent": false }],
+  "redirects": [
+    {
+      "source": "/whitepaper",
+      "destination": "/clashy-whitepaper.pdf",
+      "permanent": false
+    }
+  ],
   "functions": {
-    "api/ko-card.ts": { "includeFiles": "api/**/*.{ttf,png,json}" },
-    "api/ko.ts": { "includeFiles": "api/_idl.json" }
-  }
+    "api/ko-card.ts": {
+      "includeFiles": "api/**/*.{ttf,png,json}"
+    },
+    "api/ko.ts": {
+      "includeFiles": "api/_idl.json"
+    },
+    "api/c-card.ts": {
+      "includeFiles": "api/**/*.{ttf,png,json}"
+    },
+    "api/c.ts": {
+      "includeFiles": "api/_idl.json"
+    },
+    "api/p-card.ts": {
+      "includeFiles": "api/**/*.{ttf,png,json}"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://clashy-social.201-18-198-162.sslip.io https://social.clashy.fun https://data-api.binance.vision wss://data-stream.binance.vision https://vitals.vercel-insights.com; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "https://www.clashy.fun"
+        },
+        {
+          "key": "Vary",
+          "value": "Origin"
+        }
+      ]
+    }
+  ]
 }

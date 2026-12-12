@@ -232,8 +232,8 @@ function Dir({ g }: { g: GameApi }) {
   if (!win) {
     const box = out
       ? g.phase === 'setup'
-        ? <View style={{ gap: 12 }}><Waiting text="No moving stretch of history in these markets right now." sub="Flat charts can't be called. Try again in a bit." tint={def.tint} /><View style={{ alignItems: 'center' }}><Pill label="Try again" onPress={() => { setOut(false); cand.reset(); }} /></View></View>
-        : <Waiting text="That's every fresh chart of these markets for now." sub="Cash out your pot." tint={def.tint} />
+        ? <View style={{ gap: 12 }}><Waiting text="No moving charts right now." sub="Try again soon." tint={def.tint} /><View style={{ alignItems: 'center' }}><Pill label="Try again" onPress={() => { setOut(false); cand.reset(); }} /></View></View>
+        : <Waiting text="No fresh charts left." sub="Cash out your pot." tint={def.tint} />
       : cand.error
         ? <RetryBox msg={cand.error} onRetry={cand.reset} />
         : <Waiting text={g.phase === 'setup' ? 'Loading real candles…' : 'Loading the next chart…'} tint={def.tint} />;
@@ -310,7 +310,7 @@ function Target({ g }: { g: GameApi }) {
     if (out) {
       return (
         <View style={{ gap: 12 }}>
-          <Waiting text="No moving stretch of history in these markets right now." sub="Flat charts can't be called. Try again in a bit." tint={def.tint} />
+          <Waiting text="No moving charts right now." sub="Try again soon." tint={def.tint} />
           <View style={{ alignItems: 'center' }}><Pill label="Try again" onPress={() => { setOut(false); cand.reset(); }} /></View>
         </View>
       );
@@ -394,7 +394,7 @@ function Target({ g }: { g: GameApi }) {
           <TourTarget id="g-go">
             <Go title="Lock it in" sub={`${tk} · ${px(guess)}`} color={def.tint} ink={GT.onTint} onPress={() => void lockIn()} disabled={g.busy} />
           </TourTarget>
-          <Note center>Closer to the real close than Clashy Bot wins 2×.</Note>
+          <Note center>Closer than the bot wins 2×</Note>
         </>
       ) : (
         <>

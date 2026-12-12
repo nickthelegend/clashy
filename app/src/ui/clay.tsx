@@ -50,16 +50,19 @@ export function ClayLoop({ name, size, width, height, loop = true, cover, blend,
   const [reduce, setReduce] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => {}); }, []);
+  const el = useRef<React.ComponentRef<typeof View>>(null);
   const player = useVideoPlayer(video, (p) => { p.loop = loop; p.muted = true; });
   useEffect(() => {
     if (reduce) { player.pause(); return; }
-    player.play();
+    // expo-video's web player drops the promise from <video>.play(), so a loop that unmounts while starting (a swiped
+    // onboarding page) throws an unhandled AbortError. On web, start the element ourselves and let that case go.
+    const v = Platform.OS === 'web' ? (el.current as unknown as HTMLElement | null)?.querySelector?.('video') : null;
+    if (v) v.play().catch(() => {}); else player.play();
     const sub = player.addListener('statusChange', ({ status }) => { if (status === 'readyToPlay') setReady(true); });
     return () => sub.remove();
   }, [player, reduce]);
   const box = { width: width ?? size, height: height ?? size };
   // react-native-web drops mixBlendMode from styles, so on web it is set on the DOM node
-  const el = useRef<React.ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || !blend) return;
     // react-native-web gives positioned views z-index 0, which makes each one its own stacking context: blending inside

@@ -1,0 +1,6 @@
+audit tests=15 pass=15 fail=0 skipped=0 
+trades tests=12 pass=12 fail=0 skipped=0 
+perps tests=3 pass=3 fail=0 skipped=0 
+magicblock tests=4 pass=1 fail=3 skipped=0 
+clashy tests=5 pass=5 fail=0 skipped=0 
+void tests=1 pass=1 fail=0 skipped=0 

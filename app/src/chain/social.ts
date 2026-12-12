@@ -1,6 +1,7 @@
 // The social layer, read straight from the Clashy program: player profiles (names, avatars), the public calls
 // feed on the MagicBlock rollup, each author's on-chain stock positions (shares + cost basis), the Stash, and
 // live prices from the crank's on-chain feeds. Nothing here is invented: when a read fails the hook says so.
+import { isTestName, isTestSquadName } from '@/data/hidden';
 import * as anchor from '@coral-xyz/anchor';
 import { Program } from '@coral-xyz/anchor';
 import { useEffect, useState } from 'react';
@@ -45,8 +46,24 @@ export async function readProfiles(): Promise<Map<string, Profile>> {
   return new Map(all.map(({ account }) => [account.owner.toBase58(), toProfile(account)]));
 }
 export const useProfiles = () => usePoll(readProfiles, 10_000);
-/** Accounts made by chain/tests (handles t_..., b_... and p_...): real on the local chain, kept off public boards. */
-export const isTestAccount = (p?: Profile) => !!p && (/^(t|b|p)_/.test(p.name) || /_tester$/.test(p.name));
+/** The program's fee in basis points, from its config account (set once at launch, readable by anyone). */
+let rakeCache: { at: number; p: Promise<number> } | null = null;
+export function readRakeBps(): Promise<number> {
+  if (rakeCache && Date.now() - rakeCache.at < 60_000) return rakeCache.p;
+  const p = reader.account.config.fetch(P.config).then((c) => c.rakeBps);
+  rakeCache = { at: Date.now(), p };
+  p.catch(() => { if (rakeCache?.p === p) rakeCache = null; });
+  return p;
+}
+export const useRakeBps = () => usePoll(readRakeBps, 60_000);
+/** What the winner of a 2-player pot takes, exactly as the program splits it: fee = floor(pot × bps / 10 000) base units. */
+export const winnerTakes = (stakeUsdc: number, bps: number) => {
+  const pot = Math.round(stakeUsdc * 2 * 1e6);
+  return (pot - Math.floor((pot * bps) / 10_000)) / 1e6;
+};
+/** Accounts and squads made by scripts are kept off public boards; the rules live in one file, data/hidden.ts. */
+export const isTestAccount = (p?: Profile) => !!p && isTestName(p.name);
+export const isTestSquad = (name?: string) => isTestSquadName(name);
 export async function readProfile(owner: PublicKey): Promise<Profile | null> {
   const p = await reader.account.profile.fetchNullable(P.profile(owner));
   return p ? toProfile(p) : null;

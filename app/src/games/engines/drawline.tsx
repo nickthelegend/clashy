@@ -169,7 +169,7 @@ export default function DrawLine({ g }: { g: GameApi }) {
       {g.phase === 'setup' && frame && mine.length < 2 ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: fx, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           <Text style={{ ...FONT.bold, fontSize: 17, color: C.ink, textAlign: 'center' }}>Draw the next {def.secs} seconds</Text>
-          <Text style={{ ...FONT.medium, fontSize: 13, color: C.muted, textAlign: 'center', marginTop: 4 }}>Drag from the now line to the right edge</Text>
+          <Text style={{ ...FONT.medium, fontSize: 13, color: C.muted, textAlign: 'center', marginTop: 4 }}>Drag from now to the edge</Text>
         </View>
       ) : null}
       <Text pointerEvents="none" style={{ position: 'absolute', left: fx - 44, width: 40, bottom: 6, textAlign: 'right', ...FONT.bold, fontSize: 10, color: C.ink }}>now</Text>
@@ -183,12 +183,12 @@ export default function DrawLine({ g }: { g: GameApi }) {
         <Panel><MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy} />} /></Panel>
         <TourTarget id="g-pick">{canvas}</TourTarget>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Note>{complete ? 'Your line is drawn. Lock it in, or draw again.' : 'Draw where you think the price goes.'}</Note>
+          <Note>{complete ? 'Lock it in, or redraw.' : 'Draw where the price goes.'}</Note>
           {mine.length ? <Pressable onPress={() => setMine([])} accessibilityRole="button" hitSlop={8}><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Clear</Txt></Pressable> : null}
         </Row>
         {g.stakeRow}
         <TourTarget id="g-go">
-          <Go title={complete ? 'Lock my line' : 'Draw your line first'} sub="Clashy Bot draws one too · more touches wins 2×" onPress={() => void lock()} disabled={!complete || g.busy} color={def.tint} ink={GT.onTint} />
+          <Go title={complete ? 'Lock my line' : 'Draw first'} sub="More touches wins 2×" onPress={() => void lock()} disabled={!complete || g.busy} color={def.tint} ink={GT.onTint} />
         </TourTarget>
       </View>
     );

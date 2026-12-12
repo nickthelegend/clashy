@@ -39,7 +39,7 @@ cd bot && npm install && CLASHY_TELEGRAM_TOKEN=… npm start
 
 Docker: `docker build -f bot/Dockerfile -t clashy-bot .` from the repo root. On the hosted stack it is the `bot` service
 (compose profile `bot`), started with
-`docker compose -f compose.vps.yml --profile bot up -d bot` once the token is in `.env.devnet`.
+`docker compose -f deploy/compose.vps.yml --profile bot up -d bot` once the token is in `/opt/hk/clashy/env/telegram.env`.
 
 ## Tests
 `npm test` runs against the real program on Solana devnet:
@@ -58,6 +58,8 @@ Every minute it checks:
 - hot-wallet SOL: `CLASHY_WATCH_WALLETS`, alerts below `CLASHY_WATCH_MIN_SOL`;
 - the app, site, relay, social server and hedger.
 
-It sends one alert when a check fails and one when it recovers, to `CLASHY_TG_OPS_CHAT` (the founders' private group,
-using the bot's token). It logs only until both are set, and writes the latest results to `/data/watch.json`. It is
+It sends one alert when a check fails and one when it recovers, to `CLASHY_TG_OPS_CHAT` (the founders' private group),
+through an alert-only bot whose token is `CLASHY_ALERT_TELEGRAM_TOKEN`, never ClashyBot's public `CLASHY_TELEGRAM_TOKEN`
+(on the VPS the two live in separate env files, `env/alerts.env` and `env/telegram.env`, so the watch and the
+internet-facing relay never hold the public bot's token). It logs only until both are set, and writes the latest results to `/data/watch.json`. It is
 read-only and signs nothing. On the hosted stack it is the `watch` service: `node src/watch.ts`.

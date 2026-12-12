@@ -1,0 +1,32 @@
+  duel on SOL (settled magic action): entry 60750000 exit 60690000 pnl -493,493 winner 2 · USDC 95/104.701 · ratings 984/1016
+▶ knockout duel: quick match on one rolled coin
+  ✔ open → join → roll → sealed picks → live on the ER → settle with rake and Elo, all in USDC (38859.5545ms)
+  ✔ challenge board: an unmatched challenge refunds in full; joining your own is refused; payouts only to the right owner (2847.56675ms)
+  VRF roll: SOL in 1094 ms via MagicBlock's oracle on queue GKE6d7…
+  ✔ MagicBlock VRF rolls the coin; with VRF required the commit-reveal roll and a forged callback are refused (5206.915333ms)
+✔ knockout duel: quick match on one rolled coin (47766.003375ms)
+crank: HewkHv… moves 133097874 → stepped to 132796985 (band 25 bps/s, cap 300)
+  clan trade long SOL 5x: 60660000 → 60680000, P&L 0.024 USDC of notional
+crank: HewkHv… moves 132554247 → stepped to 132765130 (band 25 bps/s, cap 300)
+crank: HewkHv… moves 133085354 → stepped to 132952484 (band 25 bps/s, cap 300)
+crank: HewkHv… moves 133079949 → stepped to 133003457 (band 25 bps/s, cap 300)
+crank: HewkHv… moves 132621752 → stepped to 132747250 (band 25 bps/s, cap 300)
+crank: HewkHv… moves 133080241 → stepped to 132953306 (band 25 bps/s, cap 300)
+  war returns 8,0 bps → winner flame-mxh6hssa
+  member cashed out 10999000 shares of 25999000 for 10.999 USDC of a 25.999 USDC chest
+▶ clans: group trading by vote, then clan vs clan
+  ✔ USDC chest as shares, weighted votes, captain executes and closes at the oracle price, war settles to the better return (73696.60375ms)
+✔ clans: group trading by vote, then clan vs clan (73696.936125ms)
+  Royale VRF coin: BTC
+  royale (settled magic action): lives 1,0,0 rounds 1 → payouts 5.8206,0,0 USDC
+▶ tournament: an on-chain Royale
+  ✔ USDC entries escrowed, calls and rounds on the ER, survivors split the pot (16079.998833ms)
+✔ tournament: an on-chain Royale (16080.183833ms)
+ℹ tests 5
+ℹ suites 3
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 138946.360125

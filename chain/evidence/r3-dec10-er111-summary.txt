@@ -1,0 +1,11 @@
+audit tests=15 pass=15 fail=0 skipped=0 
+relay-rent tests=5 pass=5 fail=0 skipped=0 
+relay tests=9 pass=9 fail=0 skipped=0 
+sponsor tests=5 pass=4 fail=1 skipped=0 
+trades tests=12 pass=12 fail=0 skipped=0 
+perps tests=3 pass=3 fail=0 skipped=0 
+magicblock tests=4 pass=4 fail=0 skipped=0 
+clashy tests=5 pass=5 fail=0 skipped=0 
+void tests=1 pass=1 fail=0 skipped=0 
+geo-gate tests=9 pass=9 fail=0 skipped=0 
+sponsor (rerun after the test's check_duel case moved to the crank-only rule) tests=5 pass=5 fail=0

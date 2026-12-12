@@ -1,4 +1,4 @@
-# Clashy: Solana Perps & Prediction Markets (paste-ready, not submitted)
+# Clashy: Solana Perps & Prediction Markets (paste-ready)
 
 > **Event facts**, read Dec 5, 2026 from https://hackathons.solana.com/hackathons/perps-and-prediction-markets and
 > https://hackathons.solana.com/how-it-works:
@@ -14,6 +14,17 @@
 >   (5 min walkthrough), team, and up to 3 sponsor tracks. Each field is optional, but at least one link is required.
 > - **Earlier code:** extending an existing project is allowed if "you say in your description what you added during
 >   the hackathon"; judges "score what you built during the hackathon". One submission per team.
+
+> **Corrections after submission (Dec 9, 2026).** The text below is what was pasted before the Dec 8 deadline. Three
+> things in it read bigger or older than the repo shows today:
+> - "Every call you make in a game is a real perp position" overstates the live demo. Every eligible game's call is
+>   sized and routed as a Phoenix perp leg; real fills happened on a local mainnet fork, and the hosted hedger on the
+>   devnet beta runs in **simulate mode** (orders simulated against the live mainnet book, not filled).
+> - The recount of `docs/proof/games/*.json` gives 91 receipts and 147 legs: 142 closed with realised P&L (87 against
+>   the fork-only maker), 4 band rounds with no position and 1 failed (Pacifica's Gold Rush). The form says 145 legs,
+>   141 closed, 0 failed.
+> - The catalog has 165 games since Dec 9 (151 when this was written; the 14 new ones are practice only).
+> The linked repo is `KristenAB/clashy` (history re-authored Dec 8; the hashes cited in the docs are on its `main`).
 
 ## Project name
 Clashy
@@ -65,11 +76,11 @@ verify each one.
 ## Links
 | Field | Value |
 |---|---|
-| GitHub | https://github.com/nickthelegend/clashy **(NICK: push `main` first; local main is ahead of GitHub)** |
-| Live demo | https://play.clashy.fun (Solana devnet + MagicBlock's TEE rollup, test USDC) **(NICK: redeploy first; the hosted build is from Nov 30)** |
-| Pitch video (≤3:00) | v1 is `docs/media/clashy-perps-pm.mp4` (2:19, recorded live Dec 5: devnet round, Solana Explorer, the signed app's Phoenix legs on a mainnet fork). **(NICK: approve, then add the Drive link)** |
+| GitHub | https://github.com/KristenAB/clashy (public; mirror: https://github.com/nickthelegend/clashy, `main` pushed Dec 7) |
+| Live demo | https://play.clashy.fun (Solana devnet + MagicBlock's TEE rollup, test USDC; redeployed Dec 7 with the backend on the VPS) |
+| Pitch video (≤3:00) | https://drive.google.com/file/d/19-X_F-jCItLGQYm_NUdSIIJU5R1S8Plj/view (2:19, anyone with the link; same file as `docs/media/clashy-perps-pm.mp4`) |
 | Technical video (≤5:00) | optional; not made |
-| Team | **(NICK)** |
+| Team | Nick (Nivesh Gajengi), lead |
 | Sponsor tracks | none |
 
 ## Status (Dec 5, 2026)
@@ -82,9 +93,11 @@ verify each one.
 | Judge table | 151 rows with a still, the proof and a score each: [docs/judge/JUDGE-TABLE.md](docs/judge/JUDGE-TABLE.md) |
 | Mainnet | Not deployed. Real money waits on Nick (docs/MAINNET-RUN.md) |
 
-## For Nick before submitting
-1. Push `main` to the repo above.
-2. Redeploy play.clashy.fun from current `main`.
-3. Approve the film and upload it.
-4. Fill in the team.
+## Go-live (Dec 7, on Nick's go)
+1. `main` pushed to GitHub.
+2. play.clashy.fun redeployed from `main` (the deploy now ships Expo's fonts; see `app/scripts/deploy-play.sh`).
+3. VPS: social (NFT pictures, `CLASHY_RPC`), relay, crank, perps hedger, indexer and router rebuilt from `main`. The
+   hosted crank had stopped on Dec 5, when a devnet test run took the crank role; the role is back and test runs now
+   return it.
+4. Film v2 on Drive (link above).
 5. Submit before Dec 8, 21:00 UTC.

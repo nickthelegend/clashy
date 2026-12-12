@@ -20,7 +20,11 @@ not been independently audited.
 
 - **1v1 clash.** Two players stake USDC. MagicBlock VRF rolls one coin for both. Each player calls up or down in
   secret, the round is scored every second for 60 seconds, and the better call takes the pot minus a 3% rake.
-- **Perps clash.** The same duel with leverage (up to 50x in the app). Losing your whole stake is a knockout.
+- **USDC duel (devnet showcase).** The same duel with leverage (up to 50x in the app). Losing your whole stake is a
+  knockout.
+- **Perps clash.** Each player opens their own perps order on the same Phoenix market for 60 seconds; the best return
+  on size wins. Practice today (against Clashy Bot or a friend by link); with mainnet, each order comes from the
+  player's own wallet and Clashy earns a builder fee.
 - **Royale.** Up to 16 players on one coin, a call every round, a heart lost on each wrong call.
 - **Squads and squad wars.** Members pool USDC in one chest, vote on trades weighted by their share, and stake part of
   the chest against a rival squad.
@@ -52,7 +56,7 @@ How far each part is built today:
 
 | Part | Today | Planned |
 |---|---|---|
-| Game | Live on devnet: duels, perps clashes, Royale, squads, squad wars, game trades | Mainnet, after funding |
+| Game | Live on devnet: duels, USDC duels with leverage, Royale, squads, squad wars, game trades | Mainnet, after funding |
 | Trade | Each game trade is a position against Clashy's house desk on devnet. A hedger builds the matching venue order and runs it through `simulateTransaction` on mainnet; nothing is sent. Phoenix ran as real transactions only on a local mainnet fork | A perp or spot call becomes the player's own order on the venue, by default |
 | Link | The router covers all 36 desk markets, long and short (`chain/tests/venues-route.test.ts`) | Builder fees on Pacifica and Jupiter; Phoenix's Flight builder code is proven on the fork only |
 

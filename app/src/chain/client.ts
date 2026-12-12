@@ -13,6 +13,9 @@ import * as anchor from '@coral-xyz/anchor';
 import { BN, Program } from '@coral-xyz/anchor';
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
 import idl from './idl.json';
+import { geoTokenForRelay } from './geo';
+import { ed25519 } from '@noble/curves/ed25519';
+import { deviceKeyAllowed } from './mainnet-lite';
 import type { Clashy } from './idl-types';
 
 export const NET = {
@@ -65,10 +68,14 @@ export const STOCK_MASK = 0b1111_1000;
 /** What signs for the player: their Privy wallet, or a device-held test key on the local stack. */
 export type WalletSigner = {
   publicKey: PublicKey;
-  kind: 'privy' | 'device';
+  kind: 'privy' | 'device' | 'mwa';
   /** Shown in the wallet card: the Privy login (email) or "Device test wallet". */
   label: string;
   signTransaction(tx: Transaction): Promise<Transaction>;
+  /** Signs a v0 transaction as this wallet, keeping any signatures already on it (Live mode: venue orders). */
+  signVersioned(tx: VersionedTransaction): Promise<VersionedTransaction>;
+  /** Signs a plain message (no transaction, no fee) and returns the 64-byte ed25519 signature: Mainnet Lite squad votes. */
+  signMessage?(message: Uint8Array): Promise<Uint8Array>;
   /** The Privy access token the relay checks (it pays only for the signed-in user's own wallet). */
   authToken?: () => Promise<string | null>;
 };
@@ -77,7 +84,7 @@ const WALLET_KEY = 'clashy:chain:wallet';
 /** A device-held test wallet for the local stack (automated tests, phones without Privy). Mainnet uses Privy. */
 export async function loadWallet(): Promise<Keypair> {
   // a device test key sits in plain app storage: fine for the local stack and devnet test money, never for real USDC
-  if ((process.env.EXPO_PUBLIC_CLASHY_NET ?? '').toLowerCase().startsWith('mainnet')) {
+  if (!deviceKeyAllowed(process.env.EXPO_PUBLIC_CLASHY_NET)) {
     throw new Error('Setup required: the device test wallet is off on mainnet. Sign in with Privy.');
   }
   const raw = await AsyncStorage.getItem(WALLET_KEY);
@@ -88,7 +95,9 @@ export async function loadWallet(): Promise<Keypair> {
 }
 
 export function deviceSigner(kp: Keypair): WalletSigner {
-  return { publicKey: kp.publicKey, kind: 'device', label: 'Device test wallet', signTransaction: async (tx) => { tx.partialSign(kp); return tx; } };
+  return { publicKey: kp.publicKey, kind: 'device', label: 'Device test wallet', signTransaction: async (tx) => { tx.partialSign(kp); return tx; },
+    signVersioned: async (tx) => { tx.sign([kp]); return tx; },
+    signMessage: async (message) => ed25519.sign(message, kp.secretKey.slice(0, 32)) };
 }
 
 let sponsorInfo: Promise<{ sponsor: PublicKey; faucet: boolean }> | null = null;
@@ -107,9 +116,11 @@ export function getSponsor() {
 }
 
 type Layer = 'base' | 'er';
-async function post<T>(path: string, body: unknown, token?: string | null): Promise<T> {
+async function post<T>(path: string, body: unknown, token?: string | null, geo?: string | null): Promise<T> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (token) headers.authorization = `Bearer ${token}`;
+  // mainnet: the signed location answer the relay needs for money-opening instructions (chain/scripts/geo-gate.ts)
+  if (geo) headers['x-clashy-geo'] = geo;
   const r = await fetch(`${NET.sponsor}${path}`, { method: 'POST', headers, body: JSON.stringify(body) }).catch((e) => {
     console.warn(`sponsor relay ${NET.sponsor} unreachable:`, e);
     throw new Error("Clashy's payment relay is offline, so nothing can be sent right now. Try again in a minute.");
@@ -128,7 +139,8 @@ export async function sendSponsored(tx: Transaction, layer: Layer, signer: Walle
   for (const k of extra) tx.partialSign(k);
   const signed = needs(tx, signer.publicKey) ? await signer.signTransaction(tx) : tx;
   const token = (await signer.authToken?.()) ?? null;
-  const { sig } = await post<{ sig: string }>('/relay', { tx: Buffer.from(signed.serialize({ requireAllSignatures: false })).toString('base64'), layer }, token);
+  const geo = IS_MAINNET && layer === 'base' ? await geoTokenForRelay() : null;
+  const { sig } = await post<{ sig: string }>('/relay', { tx: Buffer.from(signed.serialize({ requireAllSignatures: false })).toString('base64'), layer }, token, geo);
   return sig;
 }
 
@@ -266,6 +278,11 @@ export const P = {
   proposal: (clan: PublicKey, id: number | bigint) => pda(Buffer.from('proposal'), clan.toBuffer(), le64(id)),
   vote: (proposal: PublicKey, wallet: PublicKey) => pda(Buffer.from('vote'), proposal.toBuffer(), wallet.toBuffer()),
   position: (clan: PublicKey, id: number | bigint) => pda(Buffer.from('position'), clan.toBuffer(), le64(id)),
+  /** Captaincy record (tenure) of a squad. */
+  squadTerm: (clan: PublicKey) => pda(Buffer.from('squad'), clan.toBuffer()),
+  /** A war's pot: only what members enlisted (round 3); one ticket per enlisted member. */
+  warPool: (war: PublicKey) => pda(Buffer.from('wpool'), war.toBuffer()),
+  warTicket: (war: PublicKey, wallet: PublicKey) => pda(Buffer.from('wticket'), war.toBuffer(), wallet.toBuffer()),
   tour: (creator: PublicKey, nonce: number | bigint) => pda(Buffer.from('tour'), creator.toBuffer(), le64(nonce)),
   profile: (owner: PublicKey) => pda(Buffer.from('profile'), owner.toBuffer()),
   handle: (name: string) => pda(Buffer.from('handle'), Buffer.from(name)),

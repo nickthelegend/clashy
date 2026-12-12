@@ -2,8 +2,8 @@
 // wrapped thing needs from its row, e.g. flex: 1); it adds nothing visible.
 import type React from 'react';
 import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
-import { View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { registerTarget, type Scroller } from './store';
+import { Pressable, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { registerTarget, startTour, tourState, type Scroller } from './store';
 
 const ScrollCtx = createContext<Scroller | null>(null);
 /** Wrap a scroll view's content so the targets inside it can be scrolled into view. */
@@ -27,4 +27,14 @@ export function useTourScroll<T>(ref?: RefObject<T | null>) {
   }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => { y.current = e.nativeEvent.contentOffset.y; };
   return { ref: r, onScroll, scroller, scrollEventThrottle: 16 };
+}
+
+/** A small "?" that plays this screen's short tour when tapped (screen tours never start by themselves). */
+export function TourChip({ id, label = 'Show me how' }: { id: string; label?: string }) {
+  return (
+    <Pressable onPress={() => { if (!tourState().tour) startTour(id); }} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
+      style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? '#24242C' : '#15151B', alignItems: 'center', justifyContent: 'center' })}>
+      <Text style={{ color: '#F5F5F7', fontSize: 16, fontWeight: '600' }}>?</Text>
+    </Pressable>
+  );
 }

@@ -6,10 +6,13 @@
 //   CLASHY_INDEXER_SECRET=… npx tsx scripts/indexer.ts
 // Env: CLASHY_BASE, CLASHY_ER (defaults: the local stack), CLASHY_SOCIAL (http://127.0.0.1:8791), CLASHY_INDEXER_SECRET
 // (the same value the social server has), CLASHY_INDEX_EVERY (ms, default 5000).
+// Health: GET or HEAD /health on CLASHY_INDEXER_HEALTH_PORT (default 8793): 200 while the last good batch is under a
+// minute old, else 503 with the last error (scripts/watchdog.ts reads it).
 import * as anchor from '@coral-xyz/anchor';
 import { Program } from '@coral-xyz/anchor';
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import type { Clashy } from '../target/types/clashy.ts';
 
 const BASE = process.env.CLASHY_BASE ?? 'http://127.0.0.1:8999';
@@ -85,14 +88,26 @@ async function once() {
 }
 
 console.log(`indexer · board and squad channels from ${ER} (rollup) / ${BASE} → ${SOCIAL} every ${EVERY / 1000}s`);
+const health = { okAt: 0, errors: 0, lastError: '' };
+createServer((req, res) => {
+  if (req.url?.split('?')[0] !== '/health') { res.writeHead(404).end(); return; }
+  const age = health.okAt ? Math.round((Date.now() - health.okAt) / 1000) : null;
+  const ok = age !== null && age < 60;
+  res.writeHead(ok ? 200 : 503, { 'content-type': 'application/json' });
+  res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok, service: 'clashy-indexer', lastBatchAgeSecs: age, ...health }));
+}).on('error', (e) => console.error(`health: ${(e as Error).message}`))
+  .listen(Number(process.env.CLASHY_INDEXER_HEALTH_PORT ?? 8793), process.env.CLASHY_INDEXER_HEALTH_HOST ?? '127.0.0.1');
 let last = '';
 for (;;) {
   try {
     const r = await once();
+    health.okAt = Date.now();
     const line = `archived ${r.posts} board posts, ${r.chat} new squad messages, ${r.clans} squads`;
     if (line !== last || r.chat) console.log(`${new Date().toISOString()} ${line}`);
     last = line;
   } catch (e) {
+    health.errors++;
+    health.lastError = (e as Error).message.split('\n')[0];
     console.error(`${new Date().toISOString()} indexer: ${(e as Error).message}`);
   }
   await new Promise((r) => setTimeout(r, EVERY));

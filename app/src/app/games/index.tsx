@@ -1,4 +1,4 @@
-// Games: /games. The practice side of Clashy: 151 games on live prices with practice money (real-money PvP lives on the
+// Games: /games. The practice side of Clashy: 171 games on live prices with practice money (real-money PvP lives on the
 // Play tab). Hot games up top, then one short shelf per category; a category chip or a search shows the full grid.
 // Each card opens the game (/games/[id]).
 import { router, useLocalSearchParams, type Href } from 'expo-router';
@@ -84,7 +84,6 @@ export default function Games() {
             </TourTarget>
           </Row>
           <Text style={{ ...FONT.displayB, fontSize: 40, letterSpacing: -1.4, color: C.ink, marginTop: 14, lineHeight: 46 }}>Games</Text>
-          <Txt v="small" style={{ marginTop: 2 }}>Practice money on live prices. Real-money clashes, Royales and squad wars are on Play.</Txt>
         </View>
 
         <View style={{ paddingHorizontal: S.gutter, marginTop: 14 }}>
@@ -122,7 +121,7 @@ export default function Games() {
 
         {recent.length ? (
           <View style={{ marginTop: 18 }}>
-            <Txt v="label" style={{ paddingHorizontal: S.gutter, fontSize: 18 }}>Jump back in</Txt>
+            <Txt v="label" style={{ paddingHorizontal: S.gutter, fontSize: 18 }}>Recent</Txt>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 8, marginTop: 8 }}>
               {recent.map((g) => <GameChip key={g.id} g={g} />)}
             </ScrollView>
@@ -137,7 +136,7 @@ export default function Games() {
         </View>
 
         {cat === 'all' && !q.trim() ? (
-          // one shelf per category, so the page reads as a few kinds of game instead of a wall of 151 cards
+          // one shelf per category, so the page reads as a few kinds of game instead of a wall of 150+ cards
           shelves.map((c, ci) => {
             const n = GAMES.filter((g) => shelfKey(g) === c.key).length;
             if (!n) return null;
@@ -162,10 +161,10 @@ export default function Games() {
             {!list.length ? <Txt v="small" style={{ paddingVertical: 24 }}>No game matches “{q}”.</Txt> : null}
           </View>
         )}
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 22, paddingHorizontal: S.gutter, color: C.dim }}>Coin and xStock prices from CoinGecko. FX and commodity marks from Phoenix and Pacifica.</Txt>
+        <Txt v="small" style={{ textAlign: 'center', marginTop: 22, paddingHorizontal: S.gutter, color: C.dim }}>Prices · CoinGecko, Phoenix, Pacifica</Txt>
         {BUILDER ? (
           <Pressable onPress={() => router.push('/games/kit' as Href)} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 10, height: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
-            <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Game kit: every piece these games are built from</Txt>
+            <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Game kit</Txt>
           </Pressable>
         ) : null}
       </TourScroll>

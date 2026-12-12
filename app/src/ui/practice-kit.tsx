@@ -1,9 +1,9 @@
-// Pieces shared by the two Practice screens: real market logos, the "Paper money" badge, stat tiles, an open paper
+// Pieces shared by the two Practice screens: real market logos, the "Practice money" badge, stat tiles, an open paper
 // trade with live P&L, and the drawer that closes one at the live price.
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { errText } from '@/chain/useChain';
@@ -14,29 +14,45 @@ import {
 import { bookFresh, fillQty, useBookFeed, type BookFeed } from '@/chain/venues';
 import type { TradeTag } from '@/chain/calls';
 import { useCreate } from './create';
-import { STOCK_ART } from './feed';
+import { ProfileAvatar, STOCK_ART } from './feed';
 import { Share as ShareIcon } from './icons';
 import { ART, ErrorLine, Row, Txt } from './kit';
 import { Sheet } from './sheet';
-import { C } from './tokens';
+import { NoBubble, ShareTradeSheet } from './trade-share';
+import { C, FONT } from './tokens';
 
 export const CARD = '#111116';
 export const HAIR = '#1F1F27';
 const MAJOR: Record<string, number> = { SOL: ART.logoSOL, BTC: ART.logoBTC, ETH: ART.logoETH };
+/** Meme coins whose venue metadata has no icon, or one whose host refuses cross-site loads: their real marks, bundled
+ *  (sources: CoinGecko, the same files as clashy-base/app/assets/coins/CREDITS.md; owners keep their trademarks). */
+const MEME: Record<string, number> = {
+  WIF: require('../../assets/logos/wif.png'), TRUMP: require('../../assets/logos/trump.png'),
+  FARTCOIN: require('../../assets/logos/fartcoin.png'), PUMP: require('../../assets/logos/pump.png'),
+  USELESS: require('../../assets/logos/useless.png'), PENGU: require('../../assets/logos/pengu.png'),
+};
+
+/** Logos whose own background is black. */
+const DARK_MARK = new Set(['FARTCOIN']);
+/** Monogram colours for a coin with no loadable logo: disc, letter. */
+const MONO: readonly (readonly [string, string])[] = [['#7B61FF', '#fff'], ['#F0468C', '#fff'], ['#FF7A45', '#1A0D06'], ['#22C58B', '#04120A'], ['#2EA8FF', '#03121F'], ['#FFC94A', '#1A1206']];
 
 type LogoOf = Pick<Market, 'kind' | 'icon' | 'stockSym' | 'art'> & { symbol?: string };
-/** The real logo: bundled for the five stocks and SOL / BTC / ETH, Jupiter's token icon for everything else. A token
+/** The real logo: bundled for the five stocks, SOL / BTC / ETH and the meme coins above, Jupiter's token icon for the rest. A token
  *  whose image host refuses to be loaded from another site gets its initial on a disc, never an empty circle. */
 export function MarketLogo({ m, size = 40 }: { m: LogoOf; size?: number }) {
-  const local = m.stockSym ? STOCK_ART[m.stockSym] : m.art ? MAJOR[m.art] : undefined;
+  const local = m.stockSym ? STOCK_ART[m.stockSym] : m.art ? MAJOR[m.art] : m.symbol ? MEME[m.symbol.toUpperCase()] : undefined;
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [m.icon]);
   // stocks (and stock perps) sit on a rounded tile: their logos are wordmarks, not coins
   const tile = m.kind === 'stock' || !!m.stockSym;
   if (!local && (broken || !m.icon) && !tile) {
+    // no logo we can load: a coin-like monogram in a colour of its own (the same symbol always gets the same one)
+    const sym = (m.symbol ?? '?').replace(/^k(?=[A-Z])/, '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || '?';
+    const [bg, fg] = MONO[[...sym].reduce((a, ch) => a + ch.charCodeAt(0), 0) % MONO.length]!;
     return (
-      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#24242E', alignItems: 'center', justifyContent: 'center' }}>
-        <Txt v="label" color={C.brandSoft} style={{ fontSize: size * 0.42 }}>{(m.symbol ?? '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 1).toUpperCase() || '?'}</Txt>
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, borderWidth: Math.max(1.5, size / 26), borderColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ ...FONT.bold, fontSize: size * 0.44, color: fg, letterSpacing: -0.5 }} allowFontScaling={false}>{sym.slice(0, 1)}</Text>
       </View>
     );
   }
@@ -48,7 +64,8 @@ export function MarketLogo({ m, size = 40 }: { m: LogoOf; size?: number }) {
       </View>
     );
   }
-  if (local) return <Image source={local} style={{ width: size, height: size, borderRadius: size / 2 }} contentFit="cover" />;
+  // a mark drawn on black (Fartcoin's wordmark) gets a light ring, so it reads as a coin on a dark card
+  if (local) return <Image source={local} style={{ width: size, height: size, borderRadius: size / 2, ...(DARK_MARK.has((m.symbol ?? '').toUpperCase()) ? { borderWidth: Math.max(1.5, size / 26), borderColor: 'rgba(255,255,255,0.35)' } : null) }} contentFit="cover" />;
   if (m.icon) return <Image source={{ uri: m.icon }} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: CARD }} contentFit="cover" transition={150} />;
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.s2 }} />;
 }
@@ -69,7 +86,7 @@ export function BotTag() {
 export function PaperBadge() {
   return (
     <View style={{ backgroundColor: 'rgba(171,159,242,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-      <Txt v="small" color={C.brandSoft} style={{ fontSize: 11.5 }}>Paper money</Txt>
+      <Txt v="small" color={C.brandSoft} style={{ fontSize: 11.5 }}>Practice money</Txt>
     </View>
   );
 }
@@ -139,50 +156,104 @@ export const tradeOf = (p: Position | Closed): TradeTag => ({
   side: p.side, lev: p.lev, entry: p.entry, margin: p.margin, openedAt: p.openedAt,
   ...('exit' in p ? { exit: p.exit, closedAt: p.closedAt, pnl: p.pnl, liquidated: p.reason === 'liquidated' } : {}),
 });
-/** Copying a trade into Practice: the same side and leverage, and its margin as the starting amount. Comes in on the
- *  market's URL (/practice/<id>?copy=long&lev=10&amt=500&who=nova) from a trade's page. */
-export type CopyArgs = { side: 'long' | 'short'; lev: number; margin: number; who?: string };
-export function copyArgs(q: { copy?: string | string[]; lev?: string | string[]; amt?: string | string[]; who?: string | string[] }): CopyArgs | undefined {
-  const one = (x?: string | string[]) => (Array.isArray(x) ? x[0] : x);
-  const side = one(q.copy), lev = Number(one(q.lev)), margin = Number(one(q.amt));
-  if ((side !== 'long' && side !== 'short') || !(lev >= 1 && lev <= 1000) || !(margin > 0 && margin < 1e9)) return undefined;
+/** Copying a trade into Practice: the same side and leverage, and its margin (when given) as the starting amount. Comes
+ *  in on the market's URL from a trade's page or a chat's trade card:
+ *  /practice/<id>?copy=long&lev=10&amt=500&who=nova&by=<wallet>&at=<their entry>&fade=1 (everything after lev optional).
+ *  On a fade, `side` is already the opposite of the caller's. */
+export type CopyArgs = { side: 'long' | 'short'; lev: number; margin?: number; who?: string; by?: string; at?: number; fade?: boolean };
+type Q = string | string[] | undefined;
+export function copyArgs(q: { copy?: Q; lev?: Q; amt?: Q; who?: Q; by?: Q; at?: Q; fade?: Q }): CopyArgs | undefined {
+  const one = (x?: Q) => (Array.isArray(x) ? x[0] : x);
+  const side = one(q.copy), lev = Number(one(q.lev)), margin = Number(one(q.amt)), at = Number(one(q.at));
+  if ((side !== 'long' && side !== 'short') || !(lev >= 1 && lev <= 1000)) return undefined;
   const who = one(q.who)?.slice(0, 32);
-  return { side, lev: Math.round(lev), margin: Math.round(margin * 100) / 100, who: who || undefined };
+  const by = one(q.by);
+  return {
+    side, lev: Math.round(lev),
+    margin: margin > 0 && margin < 1e9 ? Math.round(margin * 100) / 100 : undefined,
+    who: who || undefined,
+    by: by && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(by) ? by : undefined,
+    at: at > 0 && Number.isFinite(at) ? at : undefined,
+    fade: one(q.fade) === '1',
+  };
 }
-/** "Copying @nova's trade": what the order drawer opened with. */
-export function CopyNote({ c, maxLev, spot }: { c: CopyArgs; maxLev?: number; spot?: boolean }) {
-  const capped = maxLev !== undefined && c.lev > maxLev;
-  const amt = `$${c.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+/** The ticker a person reads in a copy: SOL for SOL-PERP and phoenix-SOL. */
+const copySym = (m: Pick<Market, 'kind' | 'symbol' | 'venueSym'>) => (m.kind === 'perp' ? (m.venueSym ?? m.symbol.replace(/-PERP$/, '')) : m.symbol);
+/** What a copy does, in the words the button and banner use: "Long SOL 5×", "Buy BONK" (leverage capped at the market's). */
+export function copyTarget(c: CopyArgs, m: Pick<Market, 'kind' | 'symbol' | 'venueSym' | 'maxLev'>, side = c.side, lev = c.lev) {
+  if (m.kind !== 'perp') return `Buy ${copySym(m)}`;
+  return `${side === 'long' ? 'Long' : 'Short'} ${copySym(m)} ${Math.min(lev, m.maxLev)}×`;
+}
+/** The main button on a copy: "Copy · Long SOL 5× · $10" (Fade on a fade), or null once the form no longer matches. */
+export function copyLabel(c: CopyArgs | undefined, m: Pick<Market, 'kind' | 'symbol' | 'venueSym' | 'maxLev'>, side: 'long' | 'short', lev: number, amt: number) {
+  if (!c || (m.kind === 'perp' && side !== c.side)) return null;
+  return `${c.fade ? 'Fade' : 'Copy'} · ${copyTarget(c, m, side, lev)} · $${amt.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+}
+/** The copy banner at the top of the terminal: the caller, "Copying @ben" (or "Fading"), the target and their entry
+ *  against the live price. One line each. Tapping it reopens the prefilled order form. */
+export function CopyBanner({ c, m, now, onPress }: { c: CopyArgs; m: Pick<Market, 'kind' | 'symbol' | 'venueSym' | 'maxLev'>; now?: number; onPress?: () => void }) {
+  const who = c.who ? (c.who.includes('…') ? c.who : `@${c.who}`) : 'a call';
+  const verb = c.fade && m.kind === 'perp' ? 'Fading' : 'Copying';
+  const target = copyTarget(c, m);
+  const col = m.kind !== 'perp' || c.side === 'long' ? C.up : C.down;
+  const body = (
+    <>
+      {c.by ? <ProfileAvatar wallet={c.by} size={34} /> : <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(171,159,242,0.22)', alignItems: 'center', justifyContent: 'center' }}><ShareIcon size={15} color={C.brandSoft} /></View>}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Txt v="label" lines={1} style={{ fontSize: 14.5 }}>{verb} {who}</Txt>
+        <Txt v="small" lines={1} style={{ fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
+          <Txt v="small" color={col} style={{ ...FONT.semi, fontSize: 12.5 }}>{target}</Txt>
+          {c.at !== undefined ? ` · ${fmtPrice(c.at)} → ${now !== undefined ? fmtPrice(now) : '…'}` : ''}
+        </Txt>
+      </View>
+      {onPress ? <Txt v="label" color={C.brandSoft} style={{ fontSize: 18 }}>›</Txt> : null}
+    </>
+  );
+  const style = { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(171,159,242,0.13)', borderRadius: 18, paddingHorizontal: 12, minHeight: 54, paddingVertical: 8, marginTop: 12 } as const;
+  if (!onPress) return <View style={style} accessibilityLabel={`${verb} ${who}: ${target}`}>{body}</View>;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(171,159,242,0.14)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9, marginTop: 12 }}>
-      <ShareIcon size={15} color={C.brandSoft} />
-      <Txt v="small" color={C.ink} style={{ flex: 1, lineHeight: 17 }}>
-        {spot ? `Copying ${c.who ? `@${c.who}'s` : 'the'} buy: ${amt} at today's price.`
-          : `Copying ${c.who ? `@${c.who}'s` : 'the'} trade: ${c.side} ${capped ? `${maxLev}x (this market's max; they used ${c.lev}x)` : `${c.lev}x`}, ${amt}, at today's price.`}
-      </Txt>
-    </View>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${verb} ${who}: ${target}. Open the order form`}
+      style={({ pressed }) => [style, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+      {body}
+    </Pressable>
   );
 }
 /** Where one of your own Practice trades opens up: chart, profit, details, Close or Share. */
 export const myTradeHref = (p: Position | Closed) => `/trade/me-${p.id}` as Href;
 
-/** Post this trade as a call: the call drawer opens on its market with the trade on it (marked as paper money). */
+/** Share this trade: to one of your squads' channels as a trade card, or to the feed as a call (the call drawer opens on
+ *  its market with the trade on it, marked as paper money). */
 export function ShareTrade({ p, pill }: { p: Position | Closed; pill?: boolean }) {
   const { openCall } = useCreate();
-  const go = () => openCall(null, { marketId: p.marketId, trade: tradeOf(p) });
+  const [open, setOpen] = useState(false);
+  const go = () => setOpen(true);
+  // the sheet sits inside tappable trade rows: NoBubble keeps its taps from opening the row on web
+  const sheet = open ? (
+    <NoBubble>
+      <ShareTradeSheet open onClose={() => setOpen(false)} side={p.side} lev={p.lev} size={p.margin}
+        m={{ id: p.marketId, mint: p.mint, symbol: p.symbol, kind: p.kind, icon: p.icon, stockSym: p.stockSym, art: p.art }}
+        onFeed={() => openCall(null, { marketId: p.marketId, trade: tradeOf(p) })} />
+    </NoBubble>
+  ) : null;
   if (pill)
     return (
-      <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade as a call`}
+      <>
+      <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade`}
         style={({ pressed }) => ({ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.brand, flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
         <ShareIcon size={15} color={C.onBrand} />
         <Txt v="label" color={C.onBrand}>Share</Txt>
       </Pressable>
+      {sheet}
+      </>
     );
   return (
-    <Pressable onPress={go} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade as a call`}
+    <>
+    <Pressable onPress={go} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade`}
       style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? '#2A2A33' : '#1F1F26', alignItems: 'center', justifyContent: 'center' })}>
       <ShareIcon size={15} color={C.ink} />
     </Pressable>
+    {sheet}
+    </>
   );
 }
 
@@ -312,15 +383,15 @@ export function CloseSheet({ p, px, pr, onClose, feed: given }: { p: Position | 
             {onBook && price !== undefined ? <Line k={`Closing fee (taker ${Number(q.closeFeePct!.toFixed(4))}%)`} v={fmtUsdSmall(closeFeeAt(q, price))} /> : null}
             {q.kind === 'perp' ? <Line k={onBook ? 'Funding so far (approx.)' : 'Borrow so far (approx.)'} v={onBook ? fundingText(borrowCost(q)) : fmtUsdSmall(borrowCost(q))} /> : null}
           </View>
-          {!isFresh(px) ? <ErrorLine msg="Waiting for a fresh live price before closing." /> : null}
+          {!isFresh(px) ? <ErrorLine msg="Waiting for a live price" /> : null}
           {onBook && !book ? <ErrorLine msg={feed.error ?? `Waiting for ${VENUES[q.venue!].name}'s live order book.`} /> : null}
-          {onBook && fill && !fill.complete ? <ErrorLine msg="The book doesn't show enough size to close all of it at once right now." /> : null}
+          {onBook && fill && !fill.complete ? <ErrorLine msg="Not enough book depth to close it all" /> : null}
           {err ? <ErrorLine msg={err} /> : null}
           <View style={{ flexDirection: 'row', marginTop: 14 }}>
             <BarBtn title={busy ? 'Closing…' : price !== undefined ? `Close at ${fmtPrice(price)}${onBook ? ' avg' : ''}` : 'Waiting for price'} bg={C.ink} fg="#000" h={56}
               onPress={go} disabled={busy || !ready} />
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice · paper money. No real USDC moves.</Txt>
+          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice money</Txt>
         </View>
       )}
     </Sheet>
@@ -342,7 +413,7 @@ export function LiquidatedNotice({ c, onDismiss }: { c: Closed; onDismiss: () =>
     <Animated.View entering={FadeIn.duration(220)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.downBg, borderRadius: 18, padding: 12, marginTop: 14 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" color={C.down}>{c.symbol} {c.side} {c.lev}x was liquidated</Txt>
-        <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>The live price reached {fmtPrice(c.exit)} and the loss used up the ${c.margin.toFixed(2)} margin.</Txt>
+        <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>Hit {fmtPrice(c.exit)} · ${c.margin.toFixed(2)} margin lost</Txt>
       </View>
       <Pressable onPress={onDismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
     </Animated.View>

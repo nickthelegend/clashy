@@ -20,7 +20,6 @@ export function NftGrid({ list, picked, busy, onPick }: { list: Nfts; picked: st
       return (
         <View style={{ paddingVertical: 14, alignItems: 'center' }}>
           <Txt v="label">No NFTs in this wallet on {NFT_NETWORK}</Txt>
-          <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>Send one to this wallet and it shows up here.</Txt>
         </View>
       );
     }
@@ -52,7 +51,7 @@ export function NftGrid({ list, picked, busy, onPick }: { list: Nfts; picked: st
 export function NftNote({ list }: { list: Nfts }) {
   return (
     <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>
-      Shows NFTs held in this wallet on {NFT_NETWORK}.{list.status === 'ready' && !list.compressedListed ? ' Compressed NFTs aren\'t listed: this network\'s RPC doesn\'t support DAS.' : ''} Clashy checks you hold it before anyone sees it.
+      {NFT_NETWORK} only{list.status === 'ready' && !list.compressedListed ? ' · no compressed NFTs' : ''} · ownership checked
     </Txt>
   );
 }

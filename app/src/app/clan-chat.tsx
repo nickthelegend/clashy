@@ -19,16 +19,18 @@ import { CHANNELS, channelName, isMember, markSeen } from '@/chain/squads';
 import { ClayLoop } from '@/ui/clay';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, BackBtn, Btn, ErrorLine, Row, Txt } from '@/ui/kit';
-import { Swords } from '@/ui/icons';
+import { Swords, TrendUp } from '@/ui/icons';
 import { ChatComposer } from '@/ui/chat-composer';
 import { PackSheet } from '@/ui/chat-bits';
 import { ChatThread, type CMsg, type ReplyTo } from '@/ui/chat-thread';
 import { Shield } from '@/ui/icons';
 import { reactBody, replyBody, stickerBody, type Sticker } from '@/stickers';
 import { useDeskColumn } from '@/ui/layout';
+import { TradeCallSheet } from '@/ui/trade-share';
 import { TourTarget, useScreenTour } from '@/tour';
 import { CARD, HAIR, crestSrc } from '@/ui/squads/parts';
 import { C, FONT } from '@/ui/tokens';
+import { useMoneyGate } from '@/ui/money-gate';
 
 const STAKE = 5;
 const time = (ts: number) => new Date(ts * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -37,7 +39,7 @@ function ChallengeCard({ m, mine, onAccept }: { m: ChatMsg; mine: boolean; onAcc
   const duel = usePoll(() => readDuel(reader, m.refkey), 4000, [m.refkey.toBase58()]);
   const d = duel.status === 'ready' ? duel.data : null;
   const open = !!d && d.status === 0 && d.expiresAt > Date.now() / 1000;
-  const state = !d ? (duel.status === 'error' ? 'Cannot read the duel' : 'Loading…') : d.status === 0 ? (open ? 'Open' : 'Expired') : d.status === 6 ? 'Cancelled' : d.status === 5 ? 'Settled' : 'Accepted';
+  const state = !d ? (duel.status === 'error' ? "Can't load" : 'Loading…') : d.status === 0 ? (open ? 'Open' : 'Expired') : d.status === 6 ? 'Cancelled' : d.status === 5 ? 'Settled' : 'Accepted';
   return (
     <View style={{ marginTop: 6, backgroundColor: CARD, borderRadius: 16, borderWidth: 1, borderColor: open ? 'rgba(240,70,140,0.45)' : HAIR, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center', maxWidth: 420 }}>
       <Image source={ART.tileDuel} style={{ width: 46, height: 46 }} contentFit="contain" />
@@ -59,6 +61,7 @@ export default function ClanChat() {
   const col = useDeskColumn(720);
   const chain = useChain();
   const { me, progs, sponsor, onBase, onEr } = chain;
+  const gate = useMoneyGate();
   const params = useLocalSearchParams<{ clan?: string; ch?: string }>();
   const ch = Math.max(0, Math.min(3, Math.floor(Number(params.ch ?? 0)) || 0));
   const paramClan = useMemo(() => { try { return params.clan ? new PublicKey(params.clan) : null; } catch { return null; } }, [params.clan]);
@@ -92,7 +95,7 @@ export default function ClanChat() {
     try { await fn(); chat.reload(); state.reload(); } catch (e) { setErr(errText(e)); } finally { setBusy(null); }
   };
   const openChannel = run('open', async () => {
-    if (!me || !progs || !sponsor || !clan) throw new Error("Clashy's payment relay is offline, so nothing can be sent right now. Try again in a minute.");
+    if (!me || !progs || !sponsor || !clan) throw new Error("Sending is offline right now.");
     if (st === 'none') await onBase(`Open #${chName}`, () => progs.base.methods.openChannel(ch).accountsPartial({ wallet: me, payer: sponsor, clan, channel: P.channel(clan, ch) }).rpc());
     await onBase(`Move #${chName} to the rollup`, () => progs.base.methods.delegateChannel(clan, ch).accountsPartial({ wallet: me, payer: sponsor, channel: P.channel(clan, ch) })
       .remainingAccounts([{ pubkey: NET.erValidator, isSigner: false, isWritable: false }]).rpc());
@@ -102,9 +105,9 @@ export default function ClanChat() {
   // every message is one on-chain post (120 bytes); a reply carries a short link to the message it answers
   const post = (raw: string, after?: () => void) => run('send', async () => {
     if (!raw) return;
-    if (!progs || !me || !clan) throw new Error("Clashy's payment relay is offline, so nothing can be sent right now. Try again in a minute.");
+    if (!progs || !me || !clan) throw new Error("Sending is offline right now.");
     const body = reply && !raw.startsWith('\u2063rx:') ? replyBody(reply.id, raw) : raw;
-    if (new TextEncoder().encode(body).length > 120) throw new Error(reply ? 'Too long for a reply: squad messages are 120 bytes, and the reply link takes about 12' : '120 bytes at most');
+    if (new TextEncoder().encode(body).length > 120) throw new Error(reply ? 'Too long for a reply' : 'Too long (120 bytes max)');
     await say(body);
     after?.();
   })();
@@ -112,8 +115,17 @@ export default function ClanChat() {
   const [pack, setPack] = useState<string | null>(null);
   const sendSticker = (s: Sticker) => post(stickerBody(s), () => setReply(null));
   const quick = () => post('🔥', () => setReply(null));
+  // a trade card from the 📎 sheet: errors show in the sheet, so this throws instead of using run()
+  const [calling, setCalling] = useState(false);
+  const postCard = async (card: string) => {
+    if (!progs || !me || !clan) throw new Error('Sending is offline right now.');
+    const body = reply ? replyBody(reply.id, card) : card;
+    if (new TextEncoder().encode(body).length > 120) throw new Error('Too long for a reply');
+    await say(body);
+    setReply(null); chat.reload();
+  };
   const react = (to: number, emoji: string) => run('react', async () => {
-    if (!progs || !me || !clan) throw new Error("Clashy's payment relay is offline, so nothing can be sent right now. Try again in a minute.");
+    if (!progs || !me || !clan) throw new Error("Sending is offline right now.");
     await say(reactBody(to, emoji));
   })();
   const items: CMsg[] = useMemo(() => msgs.map((m) => ({ id: m.i, author: m.author.toBase58(), at: m.ts * 1000, body: m.text, kind: m.kind })), [msgs]);
@@ -128,7 +140,8 @@ export default function ClanChat() {
     };
   };
   const challenge = run('challenge', async () => {
-    if (!me || !progs || !sponsor) throw new Error("Clashy's payment relay is offline, so nothing can be sent right now. Try again in a minute.");
+    if (!me || !progs || !sponsor) throw new Error("Sending is offline right now.");
+    if (!(await gate.ensure())) return; // 18+ once, and not where money play is off (src/ui/money-gate.tsx)
     const nonce = Date.now();
     const duel = P.duel(me, nonce);
     const seed = random32();
@@ -144,11 +157,11 @@ export default function ClanChat() {
   const switchTo = (id: number) => id !== ch && router.setParams({ ch: String(id) });
   const back = () => (router.canGoBack() ? router.back() : router.replace('/clans' as Href));
 
-  const Empty = ({ title, body, action, onAction, disabled }: { title: string; body: string; action?: string; onAction?: () => void; disabled?: boolean }) => (
+  const Empty = ({ title, body, action, onAction, disabled }: { title: string; body?: string; action?: string; onAction?: () => void; disabled?: boolean }) => (
     <View style={{ alignItems: 'center', marginTop: 36, paddingHorizontal: 20 }}>
       <ClayLoop name="chat" size={140} style={{ borderRadius: 28 }} />
       <Txt v="title" style={{ marginTop: 10, ...FONT.semi, fontSize: 19, letterSpacing: -0.3, textAlign: 'center' }}>{title}</Txt>
-      <Txt v="small" style={{ marginTop: 6, textAlign: 'center', lineHeight: 18 }}>{body}</Txt>
+      {body ? <Txt v="small" style={{ marginTop: 6, textAlign: 'center', lineHeight: 18 }}>{body}</Txt> : null}
       {action ? <Btn title={action} h={50} style={{ marginTop: 14, alignSelf: 'stretch' }} disabled={disabled} onPress={onAction} /> : null}
     </View>
   );
@@ -203,7 +216,7 @@ export default function ClanChat() {
                 <View style={{ marginTop: 10 }}>
                   <Row style={{ gap: 8, paddingLeft: 6, justifyContent: 'center' }}>
                     <Swords size={13} color={C.opp} />
-                    <Txt v="small" style={{ fontSize: 12.5 }}><Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12.5 }}>{who(m.author).name}</Txt> posted a clash challenge · {time(raw.ts)}</Txt>
+                    <Txt v="small" style={{ fontSize: 12.5 }}><Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12.5 }}>{who(m.author).name}</Txt> posted a clash · {time(raw.ts)}</Txt>
                   </Row>
                   <View style={{ marginTop: 6, alignSelf: mine ? 'flex-end' : 'flex-start', width: '86%' }}><ChallengeCard m={raw} mine={mine} onAccept={accept} /></View>
                 </View>
@@ -213,27 +226,29 @@ export default function ClanChat() {
               <View style={{ alignItems: 'center', paddingTop: 6, paddingBottom: 8 }}>
                 {s ? <Image source={crestSrc(s.crest)} style={{ width: 72, height: 72 }} contentFit="contain" /> : null}
                 <Txt v="title" style={{ ...FONT.display, fontSize: 21, marginTop: 6, textAlign: 'center' }}>Welcome to #{chName}</Txt>
-                <View style={{ marginTop: 8, backgroundColor: 'rgba(28,27,36,0.92)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 340 }}>
-                  <Txt v="small" style={{ lineHeight: 17, textAlign: 'center', fontSize: 12.5 }}>{CHANNELS.find((c) => c.id === ch)?.blurb ?? ''}. Live on the MagicBlock rollup: every message, sticker and reaction is on chain.{count > msgs.length ? ` Latest ${msgs.length} of ${count}.` : ''}</Txt>
-                </View>
-                {msgs.length === 0 ? <Txt v="small" style={{ marginTop: 10 }}>No messages yet. Say gm, or send a clash challenge from 📎.</Txt> : null}
+                {count > msgs.length ? (
+                  <View style={{ marginTop: 8, backgroundColor: 'rgba(28,27,36,0.92)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 340 }}>
+                    <Txt v="small" style={{ lineHeight: 17, textAlign: 'center', fontSize: 12.5 }}>Latest {msgs.length} of {count}</Txt>
+                  </View>
+                ) : null}
+                {msgs.length === 0 ? <Txt v="small" style={{ marginTop: 10 }}>No messages yet</Txt> : null}
               </View>
             )}
-            footer={chat.status === 'error' ? <ErrorLine msg={chat.error} onRetry={chat.reload} /> : null} />
+            footer={chat.status === 'error' ? <ErrorLine msg="Chat is offline right now." onRetry={chat.reload} /> : null} />
           </TourTarget>
         ) : (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 12 }} keyboardShouldPersistTaps="handled">
             {myClan.status === 'ready' && !clan ? (
-              <Empty title="Join a squad to chat" body="Every squad has #general and #trades, live on the MagicBlock rollup." action="Find a squad" onAction={() => router.replace('/squads/discover' as Href)} />
+              <Empty title="Join a squad to chat" action="Find a squad" onAction={() => router.replace('/squads/discover' as Href)} />
             ) : notMember ? (
-              <Empty title="You're not in this squad" body="Only members can read and post here. Join it from Discover: it's free." action="Open Discover" onAction={() => router.replace('/squads/discover' as Href)} />
+              <Empty title="Members only" action="Open Discover" onAction={() => router.replace('/squads/discover' as Href)} />
             ) : state.status === 'loading' || myClan.status === 'loading' ? (
               <Txt v="small" style={{ textAlign: 'center', marginTop: 30 }}>Loading #{chName}…</Txt>
             ) : (
-              <Empty title={`#${chName} isn't open yet`} body="Open it once for the squad: it moves onto the MagicBlock rollup, where every message is instant and free."
+              <Empty title={`#${chName} isn't open yet`}
                 action={busy === 'open' ? 'Opening…' : `Open #${chName}`} disabled={!!busy || state.status !== 'ready' || !me} onAction={openChannel} />
             )}
-            {chat.status === 'error' ? <ErrorLine msg={chat.error} onRetry={chat.reload} /> : null}
+            {chat.status === 'error' ? <ErrorLine msg="Chat is offline right now." onRetry={chat.reload} /> : null}
           </ScrollView>
         )}
         {err ? <View style={{ paddingHorizontal: 14 }}><ErrorLine msg={err} /></View> : null}
@@ -242,6 +257,7 @@ export default function ClanChat() {
           <ChatComposer value={text} onChange={setText} onSend={send} onSticker={sendSticker} onQuick={quick} placeholder={`Message #${chName}`} maxLength={120} busy={!!busy}
             reply={reply} onCancelReply={() => setReply(null)}
             attach={[
+              { key: 'trade', label: 'Trade', color: '#2FB86A', icon: <TrendUp size={24} color="#fff" />, onPress: () => setCalling(true) },
               { key: 'clash', label: busy === 'challenge' ? 'Posting…' : `Clash · ${STAKE} USDC`, color: '#F0468C', icon: <Swords size={24} color="#fff" />, onPress: challenge },
               { key: 'squad', label: 'Squad page', color: '#3A8DFF', icon: <Shield size={24} color="#fff" />, onPress: () => router.push(`/squad/${ck}` as Href) },
             ]} />
@@ -249,6 +265,7 @@ export default function ClanChat() {
         ) : null}
       </View>
       <PackSheet packId={pack} onClose={() => setPack(null)} onSend={st === 'live' && !notMember && clan ? sendSticker : undefined} />
+      <TradeCallSheet open={calling} onClose={() => setCalling(false)} onPost={postCard} />
     </KeyboardAvoidingView>
   );
 }

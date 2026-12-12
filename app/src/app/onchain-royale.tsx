@@ -13,7 +13,7 @@ import {
   BN, COIN_SYMBOLS, NET, P, PublicKey, USDC, USDC_MINT, priceOf, random32, readTour, usdcAta, type TourView, ensureSession, feedOf, feeVault, hasKeeper,
 } from '@/chain/client';
 import { reader } from '@/chain/reads';
-import { useProfiles, type Profile } from '@/chain/social';
+import { isTestAccount, useProfiles, useRakeBps, type Profile } from '@/chain/social';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
 import { CallButtons, coinName } from '@/ui/clash';
 import { ClayLoop } from '@/ui/clay';
@@ -26,6 +26,9 @@ import { BigCta, EDGE, GOLD, Hearts, HowItWorks, OpenRoyale, RoundRing, SURFACE,
 import { Sheet } from '@/ui/sheet';
 import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
 import { Sprite } from '@/ui/sprite';
+import { usdcAmt } from '@/ui/money-copy';
+import { MoneyGateBanner, useMoneyGate } from '@/ui/money-gate';
+import { REAL_MONEY } from '@/chain/client';
 
 const ACTIVE = 'clashy:chain:tour';
 const NO_COIN = 255;
@@ -35,8 +38,6 @@ const rolled = (coin: number) => coin !== NO_COIN && coin < COIN_SYMBOLS.length;
 const ENTRY_USDC = 2;
 const ROUND_SECS = 10;
 const MAX_ROUNDS = 10;
-/** The program's rake, in basis points. */
-const RAKE_BPS = 300;
 /** Lobbies older than this go under "Older": they are real and still open, but most likely abandoned. */
 const STALE_MIN = 30;
 /** The Royale coin is rolled from the three cryptos. */
@@ -48,16 +49,21 @@ const ago = (ms: number) => {
   const h = Math.round(m / 60);
   return h < 48 ? `opened ${h} h ago` : `opened ${Math.round(h / 24)} days ago`;
 };
-/** What the survivors share once a table is full: every entry minus the rake, as the program computes it. */
-const potAfterRake = (entryBase: number, n: number) => (entryBase * n - Math.floor((entryBase * n * RAKE_BPS) / 10_000)) / USDC;
+/** What the survivors share once a table is full: every entry minus the program's live rake (config.rakeBps), as the
+ *  program computes it. */
+const potAfterRake = (entryBase: number, n: number, bps: number) => (entryBase * n - Math.floor((entryBase * n * bps) / 10_000)) / USDC;
 
 export default function OnchainRoyale() {
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(820);
   const chain = useChain(['Resolve round']);
   const { me: wallet, sponsor, progs, hasPlayer, bal, busy, guard, onBase, onEr, err, setErr } = chain;
+  const gate = useMoneyGate();
   const profiles = useProfiles();
+  const rake = useRakeBps();
+  const feeTxt = rake.status === 'ready' ? `${(rake.data / 100).toFixed(rake.data % 100 ? 1 : 0)}% fee` : 'fee …';
   const names: Map<string, Profile> = profiles.status === 'ready' ? profiles.data : new Map();
+  const bps = rake.status === 'ready' ? rake.data : 0;
 
   const [active, setActive] = useState<PublicKey | null>(null);
   const [tour, setTour] = useState<TourView | null>(null);
@@ -96,7 +102,7 @@ export default function OnchainRoyale() {
           setLobby((open.filter(Boolean) as TourView[]).filter((t) => t.status === 0 && !t.onEr).sort((a, b) => b.nonce - a.nonce));
           setLobbyErr(undefined);
         }
-      } catch (e) { if (alive) setLobbyErr(`Cannot read open Royales from ${NET.label}: ${errText(e)}`); }
+      } catch (e) { if (alive) setLobbyErr(`Can't load Royales: ${errText(e)}`); }
     };
     load();
     const h = setInterval(load, 3000);
@@ -135,11 +141,7 @@ export default function OnchainRoyale() {
           ? onEr('Start · MagicBlock crank resolves every round', progs.er.methods.startTournamentCranked().accountsPartial({ signer: wallet, game: active, price, magicFeeVault: feeVault() }))
           : onEr('Start on the rollup', progs.er.methods.startTournament().accountsPartial({ signer: wallet, tournament: active, price })));
       }
-      // any player resolves a round whose timer is up (with cranks only as a backup, 8 s after a bell the crank missed)
-      if (t.status === 1 && t.onEr && (me >= 0 || host) && Date.now() / 1000 >= t.roundStartedAt + t.roundSecs + (cranked ? 8 : 0.5)) {
-        const price = await feedOf(progs.base, t.coin);
-        await once(`resolve-${t.round}`, () => onEr('Resolve round', progs.er.methods.resolveRound().accountsPartial({ payer: sponsor, tournament: active, price })));
-      }
+      // rounds resolve at their bell by MagicBlock's scheduled tick, or by the price crank (round 3: never by a player)
       // finished and home on Solana: the settle Magic Action pays out as it lands; by hand only if it is still unsettled
       if (t.status === 2 && !t.onEr) homeAt.current ??= Date.now(); else homeAt.current = null;
       if (t.status === 2 && !t.onEr && (me >= 0 || host) && Date.now() - (homeAt.current ?? Date.now()) > (host ? 8000 : 14000)) {
@@ -156,6 +158,7 @@ export default function OnchainRoyale() {
   }, [active, progs, wallet, sponsor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const host = guard('host', async () => {
+    if (!(await gate.ensure())) return; // 18+ once, and not where money play is off (src/ui/money-gate.tsx)
     const nonce = Date.now();
     const key = P.tour(wallet!, nonce);
     await onBase('Host a Royale', () => progs!.base.methods
@@ -167,6 +170,7 @@ export default function OnchainRoyale() {
     await setActiveTour(key);
   });
   const join = (t: TourView) => guard(`join-${t.nonce}`, async () => {
+    if (!(await gate.ensure())) return;
     await onBase('Join · escrow USDC entry', () => progs!.base.methods.joinTournament().accountsPartial({ player: wallet!, tournament: t.key, vault: P.vault(t.key), playerUsdc: usdcAta(wallet!) }).rpc());
     await setActiveTour(t.key);
   })();
@@ -202,9 +206,9 @@ export default function OnchainRoyale() {
   /** The pot in USDC. */
   const pot = tour ? (tour.entry * tour.count) / USDC : 0;
   const top = tour ? Math.max(0, ...tour.lives) : 0;
-  // payout exactly as the program does it: rake = floor(pot * 300 bps), survivors split the rest
+  // payout exactly as the program does it: rake = floor(pot × config.rakeBps), survivors split the rest
   const survivors = tour && top > 0 ? tour.lives.filter((l) => l === top).length : 0;
-  const payout = tour ? potAfterRake(tour.entry, tour.count) : 0;
+  const payout = tour ? potAfterRake(tour.entry, tour.count, bps) : 0;
   const survived = !!tour && top > 0 && me >= 0 && tour.lives[me] === top;
   const share = survivors ? payout / survivors : 0;
   const aliveNow = tour ? tour.lives.filter((l) => l > 0).length : 0;
@@ -223,13 +227,15 @@ export default function OnchainRoyale() {
     called: t.calls[i] !== 0, winner: winnersOnly && top > 0 && t.lives[i] === top,
   }));
 
-  const fresh = lobby.filter((t) => Date.now() - t.nonce < STALE_MIN * 60_000);
-  const older = lobby.filter((t) => Date.now() - t.nonce >= STALE_MIN * 60_000);
+  // lobbies a script opened (data/hidden.ts) stay off the public list; your own table always shows
+  const shown = lobby.filter((t) => (!!wallet && t.players.some((p) => p.equals(wallet))) || !isTestAccount(names.get(t.creator.toBase58())));
+  const fresh = shown.filter((t) => Date.now() - t.nonce < STALE_MIN * 60_000);
+  const older = shown.filter((t) => Date.now() - t.nonce >= STALE_MIN * 60_000);
   const lobbyCard = (t: TourView, stale: boolean) => {
     const mine = !!wallet && t.players.some((p) => p.equals(wallet));
     return (
       <OpenRoyale key={t.key.toBase58()} host={names.get(t.creator.toBase58())} hostName={nameOf(t.creator)} taken={t.count} max={t.maxPlayers} lives={t.startLives}
-        pot={(t.entry * t.count) / USDC} age={`${(t.entry / USDC).toFixed(0)} USDC in · ${ago(Date.now() - t.nonce)}`} mine={mine} stale={stale}
+        pot={(t.entry * t.count) / USDC} age={`${usdcAmt(t.entry / USDC, 0)} in · ${ago(Date.now() - t.nonce)}`} mine={mine} stale={stale}
         disabled={!!busy} onOpen={() => setActiveTour(t.key)} onJoin={() => (ready ? join(t) : setProof(true))} />
     );
   };
@@ -250,11 +256,12 @@ export default function OnchainRoyale() {
           <TourTarget id="royale-wallet">
           <Pressable onPress={() => setProof(true)} accessibilityRole="button" accessibilityLabel="Wallet and on-chain proof"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: SURFACE, borderRadius: 16, paddingHorizontal: 12, height: 44 }}>
-            <LiveDot color={C.up} /><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{bal === null ? 'Wallet' : `${bal.toFixed(2)} USDC`}</Txt>
+            <LiveDot color={C.up} /><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{bal === null ? 'Wallet' : usdcAmt(bal)}</Txt>
           </Pressable>
           </TourTarget>
         </Row>
         {err ? <ErrorLine msg={err} /> : null}
+        {!tour || over ? <MoneyGateBanner /> : null}
 
         {over && tour ? (
           tour.status === 3 ? (
@@ -269,25 +276,25 @@ export default function OnchainRoyale() {
                 {me < 0 ? 'Royale over' : survived ? 'You survived' : 'Knocked out'}
               </Text>
               {me >= 0 ? (
-                <Text style={{ ...FONT.display, fontSize: 30, color: survived ? GOLD : C.ink }}>{survived ? `+${share.toFixed(2)} USDC` : `−${(tour.entry / USDC).toFixed(2)} USDC`}</Text>
+                <Text style={{ ...FONT.display, fontSize: 30, color: survived ? GOLD : C.ink }}>{survived ? `+${usdcAmt(share)}` : `−${usdcAmt(tour.entry / USDC)}`}</Text>
               ) : null}
               <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>
-                {survivors === 0 ? 'Nobody had a heart left.' : survivors === 1 ? 'Last one standing took the pot.' : `${survivors} survivors split ${payout.toFixed(2)} USDC.`}
-                {' '}{tour.round} round{tour.round === 1 ? '' : 's'} on {sym ? coinName(sym) : 'the coin'}.
+                {survivors === 0 ? 'No survivors' : survivors === 1 ? 'Last one standing' : `${survivors} split ${usdcAmt(payout)}`}
+                {' · '}{tour.round} round{tour.round === 1 ? '' : 's'} · {sym ? coinName(sym) : 'the coin'}
               </Txt>
               <View style={{ alignSelf: 'stretch', marginTop: 20, backgroundColor: '#0E0E13', borderRadius: 26, paddingVertical: 18, paddingHorizontal: 10 }}>
                 <Text style={{ ...FONT.semi, fontSize: 18, color: C.ink, textAlign: 'center', marginBottom: 14 }}>The table</Text>
                 <Table seats={seatsOf(tour, true)} startLives={tour.startLives} />
               </View>
-              <BigCta title="Back to the lobby" color={C.ink} onPress={() => setActiveTour(null)} />
+              <BigCta title="Back to lobby" color={C.ink} onPress={() => setActiveTour(null)} />
             </Animated.View>
           ) : (
             /* ---------- cancelled ---------- */
             <Animated.View entering={FadeInDown.springify()} style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 26, padding: 18, marginTop: 6 }}>
               <Image source={ART.stash} style={{ width: 90, height: 90 }} contentFit="contain" />
-              <Text style={{ ...FONT.display, fontSize: 26, color: C.ink, marginTop: 6, textAlign: 'center' }}>{(tour.entry / USDC).toFixed(2)} USDC IS BACK</Text>
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>The Royale was cancelled before round 1, so every entry went straight back to its player.</Txt>
-              <BigCta title="Back to the lobby" color={C.ink} onPress={() => setActiveTour(null)} />
+              <Text style={{ ...FONT.display, fontSize: 26, color: C.ink, marginTop: 6, textAlign: 'center' }}>{usdcAmt(tour.entry / USDC).toUpperCase()} IS BACK</Text>
+              <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>Cancelled · every entry refunded</Txt>
+              <BigCta title="Back to lobby" color={C.ink} onPress={() => setActiveTour(null)} />
             </Animated.View>
           )
         ) : inGame && tour ? (
@@ -312,15 +319,15 @@ export default function OnchainRoyale() {
                     <BigCta
                       title={busy === 'live' ? 'Starting…' : tour.count < 2 ? 'Waiting for players' : !rolled(tour.coin) ? 'Rolling the coin…' : `Start · ${tour.count} Players`}
                       disabled={!!busy || tour.count < 2 || !rolled(tour.coin)} onPress={goLive} />
-                    <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>{tour.count < 2 ? 'Share the table: anyone with a Clashy wallet can join from the lobby.' : 'Start whenever you like. Empty seats just stay empty.'}</Txt>
+                    <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>{tour.count < 2 ? 'Share the table' : 'Empty seats stay empty'}</Txt>
                     <Pressable onPress={cancel} disabled={!!busy} style={{ marginTop: 10, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                      <Txt v="label" color={C.muted}>{busy === 'cancel' ? 'Refunding…' : 'Cancel and refund everyone'}</Txt>
+                      <Txt v="label" color={C.muted}>{busy === 'cancel' ? 'Refunding…' : 'Cancel · refund all'}</Txt>
                     </Pressable>
                   </View>
                 ) : (
                   <View style={{ alignItems: 'center', marginTop: 18 }}>
                     <Text style={{ ...FONT.display, fontSize: 24, color: C.ink, textAlign: 'center' }}>{tour.onEr ? 'Starting round 1…' : 'Waiting for the host'}</Text>
-                    <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>{tour.onEr ? 'Get ready to call it.' : `${nameOf(tour.creator)} starts the Royale. Your ${(tour.entry / USDC).toFixed(2)} USDC is held safely until then.`}</Txt>
+                    <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>{tour.onEr ? 'Get ready' : `${usdcAmt(tour.entry / USDC)} in escrow`}</Txt>
                   </View>
                 )}
               </View>
@@ -342,7 +349,7 @@ export default function OnchainRoyale() {
                 <View onLayout={(e) => setLineW(Math.floor(e.nativeEvent.layout.width))} style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: SURFACE, borderRadius: 22, paddingVertical: 6, overflow: 'hidden' }}>
                   {lineW > 0 && roundLine.round === tour.round && roundLine.p.length > 1
                     ? <LiveChart data={roundLine.p} w={lineW} h={110} refLine={tour.roundPrice} refLabel="round start" color={move >= 0 ? C.up : C.down} minSpan={0.0004} />
-                    : <View style={{ height: 110, alignItems: 'center', justifyContent: 'center' }}><LiveDot color={C.brandSoft} /><Txt v="small" style={{ marginTop: 6 }}>Drawing this round's price…</Txt></View>}
+                    : <View style={{ height: 110, alignItems: 'center', justifyContent: 'center' }}><LiveDot color={C.brandSoft} /><Txt v="small" style={{ marginTop: 6 }}>Loading price…</Txt></View>}
                 </View>
                 <Text style={{ ...FONT.semi, fontSize: 20, color: left > 0 && left < 3 ? C.opp : C.muted, marginTop: 8 }}>{left > 0 ? `${Math.ceil(left)} S to call` : 'Calling it…'}</Text>
                 <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
@@ -350,13 +357,13 @@ export default function OnchainRoyale() {
                     tour.calls[me] ? (
                       <View style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 24, padding: 18, borderWidth: 2, borderColor: tour.calls[me] === 1 ? C.up : C.down }}>
                         <Text style={{ ...FONT.display, fontSize: 24, color: tour.calls[me] === 1 ? C.up : C.down, textAlign: 'center' }}>{tour.calls[me] === 1 ? '▲ You called up' : '▼ You called down'}</Text>
-                        <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>Locked in. Wrong call costs a heart when the clock hits zero.</Txt>
+                        <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>Locked in</Txt>
                       </View>
                     ) : <CallButtons onUp={() => call(1)} onDown={() => call(2)} disabled={!!busy || left <= 0} />
                   ) : me >= 0 ? (
                     <View style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 24, padding: 18 }}>
                       <Text style={{ ...FONT.display, fontSize: 30, color: C.down }}>You're out</Text>
-                      <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>No hearts left. Watch who outlasts the table.</Txt>
+                      <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>No hearts left</Txt>
                     </View>
                   ) : null}
                 </View>
@@ -388,7 +395,7 @@ export default function OnchainRoyale() {
             <View style={{ alignItems: 'center' }}>
               <ClayLoop name="royale" size={150} style={{ borderRadius: 34 }} />
               <Text style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: C.ink, marginTop: -4 }}>Royale</Text>
-              <Txt v="small" style={{ textAlign: 'center' }}>{ENTRY_USDC} USDC in. The players with the most hearts left split the pot.</Txt>
+              <Txt v="small" style={{ textAlign: 'center' }}>{usdcAmt(ENTRY_USDC, 0)} in. Most hearts wins.</Txt>
             </View>
             <HowItWorks secs={ROUND_SECS} />
             </TourTarget>
@@ -404,9 +411,9 @@ export default function OnchainRoyale() {
             }))} />
             <TourTarget id="royale-host" style={{ marginTop: 12 }}>
             <Txt v="small" style={{ textAlign: 'center' }}>
-              A full table of {seats} pays <Text style={{ ...FONT.bold, color: GOLD }}>{fmtUsd(potAfterRake(ENTRY_USDC * USDC, +seats))}</Text> to whoever is left.
+              Full table pays <Text style={{ ...FONT.bold, color: GOLD }}>{usdcAmt(potAfterRake(ENTRY_USDC * USDC, +seats, bps))}</Text>
             </Txt>
-            <BigCta title={busy === 'host' ? 'Hosting…' : ready ? `Host · ${ENTRY_USDC} USDC` : 'Set up your wallet'} disabled={!!busy} onPress={ready ? host : () => setProof(true)} />
+            <BigCta title={busy === 'host' ? 'Hosting…' : ready ? `Host · ${usdcAmt(ENTRY_USDC, 0)}` : 'Set up wallet'} disabled={!!busy} onPress={ready ? host : () => setProof(true)} />
             </TourTarget>
 
             <TourTarget id="royale-open" style={{ marginTop: 28 }}>
@@ -418,7 +425,7 @@ export default function OnchainRoyale() {
             {fresh.length === 0 ? (
               <View style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 22, padding: 18 }}>
                 <Image source={ART.bellArt} style={{ width: 70, height: 70 }} contentFit="contain" />
-                <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>No fresh tables right now. Host one and players can jump in from here.</Txt>
+                <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>No open tables</Txt>
               </View>
             ) : fresh.map((t) => lobbyCard(t, false))}
             </TourTarget>
@@ -431,7 +438,7 @@ export default function OnchainRoyale() {
                 </Pressable>
                 {showOld ? (
                   <>
-                    <Txt v="small" style={{ marginBottom: 8 }}>Opened over {STALE_MIN} minutes ago. Still open on chain, but the host may be gone.</Txt>
+                    <Txt v="small" style={{ marginBottom: 8 }}>Over {STALE_MIN} min old · host may be gone</Txt>
                     {older.map((t) => lobbyCard(t, true))}
                   </>
                 ) : null}
@@ -442,12 +449,9 @@ export default function OnchainRoyale() {
         </TourScroll>
       </ScrollView>
 
-      <Sheet open={proof} onClose={() => setProof(false)} title="Wallet and on-chain proof">
-        <WalletCard chain={chain} note={`entry ${ENTRY_USDC} USDC · ${ROUND_SECS} s rounds · 3% rake · fees and rent paid by Clashy`} need={ENTRY_USDC} />
-        <Txt v="small" style={{ marginTop: 10 }}>
-          Every step of a Royale is a real transaction on {NET.label}: entries in a Solana escrow, the coin rolled by MagicBlock VRF, every round called and resolved on a MagicBlock rollup, the survivors paid back on Solana.
-          {active ? ` This Royale: ${short(active.toBase58())}.` : ''}
-        </Txt>
+      <Sheet open={proof} onClose={() => setProof(false)} title="On-chain proof">
+        <WalletCard chain={chain} note={`${usdcAmt(ENTRY_USDC, 0)} entry · ${ROUND_SECS} s rounds · ${REAL_MONEY ? feeTxt : 'devnet showcase'}`} need={ENTRY_USDC} />
+        {active ? <Txt v="small" style={{ marginTop: 10 }}>Royale {short(active.toBase58())} · {NET.label}</Txt> : null}
         <TxStrip txs={chain.txs} />
       </Sheet>
     </View>

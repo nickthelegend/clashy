@@ -1,3 +1,4 @@
+import { GAME_COUNT } from '../facts'
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import { ClayLoop } from '../components/ClayLoop'
@@ -10,14 +11,14 @@ type Card = { n: string; label: string; title: string; body: string; bg: string;
 // tiles that have a clay animation loop in /video
 const LOOPS = new Set(['duel', 'royale', 'line'])
 
-const RANKS = ['Rookie', 'Saver', 'Starter', 'Steady', 'Investor', 'Analyst', 'Long-Term', 'Strategist', 'Expert', 'Legend']
+const RANKS = ['Rookie', 'Brawler', 'Scrapper', 'Contender', 'Striker', 'Challenger', 'Veteran', 'Champion', 'Elite', 'Legend']
 
 const CARDS: Card[] = [
   {
     n: '01',
     label: 'Squads',
     title: 'Your squad vs theirs.',
-    body: 'Pool one chest with your crew, vote every call up or down, then stake it against a rival squad. Test USDC on devnet; no real money in the beta.',
+    body: 'Pool one chest with your crew and vote every call. In a war, members who enlist stake up to $5 a side and the best return takes the pot. Test USDC on devnet; sponsored seasons come next.',
     bg: '#F0468C',
     ink: '#fff',
     ui: (
@@ -40,8 +41,8 @@ const CARDS: Card[] = [
   {
     n: '02',
     label: 'The arena',
-    title: '150 ways to play.',
-    body: 'Knockout duels, Royale, races, snipes, streaks and more: 150+ games on live prices, free with practice money.',
+    title: `${GAME_COUNT} ways to play.`,
+    body: `Knockout duels, Royale, races, snipes, streaks and more: ${GAME_COUNT} games on live prices, free with practice money.`,
     bg: '#5B6CFF',
     ink: '#fff',
     ui: (

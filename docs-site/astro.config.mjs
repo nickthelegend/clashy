@@ -30,7 +30,7 @@ export default defineConfig({
     mermaid({ theme: 'dark', autoTheme: true }),
     starlight({
       title: 'Clashy Docs',
-      description: 'How Clashy works: PvP trading rounds on Solana and MagicBlock, with every call routed to a real Solana market.',
+      description: 'How Clashy works: PvP trading rounds on Solana and MagicBlock, live on Solana devnet with test USDC; perps clashes price off Phoenix's live mainnet book.',
       logo: { dark: './src/assets/wordmark-white.svg', light: './src/assets/wordmark-black.svg', alt: 'Clashy', replacesTitle: true },
       favicon: '/favicon.svg',
       customCss: ['./src/styles/clashy.css'],

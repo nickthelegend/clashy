@@ -128,6 +128,8 @@ export const feed = {
   error: () => error,
   featured: () => featured,
   featuredError: () => featuredError,
+  /** A copy of every market's current mark (the game screen freezes a settled round on it, see kit/freeze.ts). */
+  snapshot: (): Map<string, Mark> => new Map(marks),
   /** Has the market moved at all in the last few minutes? US stocks barely move outside market hours. */
   moving: (sym: string, ms = 180_000) => {
     const h = (hist.get(sym) ?? []).filter((x) => Date.now() - x.t < ms);
@@ -174,15 +176,20 @@ export function useInfo(): { info: Map<string, Info> | null; error?: string } {
   return state;
 }
 export function nameOf(info: Map<string, Info> | null, sym: string) {
-  if (stockSymbols.has(sym)) return sym + ' xStock';
+  if (stockSymbols.has(sym)) return sym + (ONDO_PRICED.has(sym) ? ' (Ondo)' : ' xStock');
   return featuredByKey.get(sym)?.name ?? NICE[sym] ?? info?.get(sym)?.name ?? sym;
 }
-/** What a symbol is shown as: kBONK is 1,000 BONK on the venues, so it's shown as BONK. */
 /** A trending coin's logo, from CoinGecko's trending list. */
 export const featuredIcon = (sym: string) => featuredByKey.get(sym)?.thumb;
-export const tickerOf = (sym: string) => featuredByKey.get(sym)?.symbol ?? (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
+/** What a symbol is shown as: a trending coin by its CoinGecko symbol; kBONK is a 1,000-BONK contract on the venues and
+ *  its price is for 1,000, so it's 1000BONK. */
+export const tickerOf = (sym: string) => featuredByKey.get(sym)?.symbol ?? (/^k[A-Z]/.test(sym) ? `1000${sym.slice(1)}` : sym);
+/** The coin itself (BONK for kBONK), for logos. */
+export const coinOf = (sym: string) => featuredByKey.get(sym)?.symbol ?? (/^k[A-Z]/.test(sym) ? sym.slice(1) : sym);
 
 const stockSymbols = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
+/** Shares the edition prices from Ondo's tokenized stock on CoinGecko (no live xStock quote, see server/src/gecko-markets.ts). */
+const ONDO_PRICED = new Set(['ASML', 'ARM', 'QCOM', 'AMAT', 'KLAC', 'TXN', 'SNOW', 'CRWD', 'NET', 'DELL', 'BABA', 'NBIS', 'CRWV', 'SOXL', 'TLT']);
 export { POOLS, poolOf, fallbackSigma, type PoolKey } from './pools';
 
 /** Symbols in the pool that have a fresh price right now, so a game never rolls a market that isn't answering. */

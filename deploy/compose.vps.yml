@@ -1,0 +1,274 @@
+# Clashy devnet backend on the hackathon VPS, behind Coolify's Traefik (HTTPS via Let's Encrypt).
+# Keys are generated on this server into ./keys (mode 600) and never leave it. Secrets live in per-service env files in
+# ./env (mode 600, judge 3 round 5, N5-M1): each container loads only the variables its code reads.
+#   env/social.env   CLASHY_SOCIAL_SECRET, CLASHY_INDEXER_SECRET, CLASHY_OPS_TOKEN            -> social
+#   env/relay.env    CLASHY_PRIVY_APP_ID, CLASHY_PRIVY_APP_SECRET (+ optional CLASHY_SPONSOR_DAILY_SOL,
+#                    CLASHY_SPONSOR_RESERVE_SOL)                                              -> relay
+#   env/indexer.env  CLASHY_INDEXER_SECRET                                                    -> indexer
+#   env/hedger.env   CLASHY_PHOENIX_RPC (a mainnet RPC that may carry a provider key)         -> phoenix, real
+#   env/alerts.env   CLASHY_ALERT_TELEGRAM_TOKEN (an alert-only bot), CLASHY_TG_OPS_CHAT (+ CLASHY_SPONSOR_ALERT_SOL;
+#                    may be empty: alerts then go to the log only)                            -> relay, watch, watchdog
+#   env/telegram.env CLASHY_TELEGRAM_TOKEN (ClashyBot, the public bot), CLASHY_TG_FEED_CHAT       -> bot only
+#                    (judge 3 round 6, N6-L2: the internet-facing relay never holds the public bot's token)
+# The crank loads none.
+# This is the file the VPS runs (since Dec 10; before that a hand-kept /opt/hk/clashy/compose.vps.yml). Runbook:
+# docs/DEPLOY-RUNBOOK.md section 4. Run from /opt/hk/clashy with the commit stamped into the images:
+#   CLASHY_GIT_SHA=$(cat REVISION) docker compose -f deploy/compose.vps.yml build relay
+#   CLASHY_GIT_SHA=$(cat REVISION) docker compose -f deploy/compose.vps.yml up -d --no-build
+# (paths below are relative to this file's folder, so ../ is /opt/hk/clashy).
+# Least privilege for keys (judge 3 round 4, N-M3): each service mounts only the key files its code loads. The relay
+# gets the sponsor and the test-USDC faucet, the crank gets the crank key, everything else gets none.
+name: clashy
+x-env: &env
+  CLASHY_NET: devnet
+  CLASHY_ENV: devnet
+  CLASHY_LOCAL: "0"
+  CLASHY_BASE: https://rpc.magicblock.app/devnet
+  CLASHY_ER: https://devnet-tee.magicblock.app
+  CLASHY_ER_VALIDATOR: MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo
+  CLASHY_TREASURY: 6scuHRcpMBH2ayxvvu32iw1TStwPjEQwDegXxP9VHV3n
+  CLASHY_USDC_MINT: 8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN
+  CLASHY_APP_ORIGIN: https://play.clashy.fun,https://clashy-play.vercel.app,https://www.clashy.fun,https://clashy.fun
+  # wallet-app players (Android, Mobile Wallet Adapter) sign in with Sign In With Solana for this domain
+  CLASHY_SIWS_DOMAIN: play.clashy.fun
+x-health: &health
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 60s
+services:
+  social:
+    build: { context: .., dockerfile: server/Dockerfile, args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" } }
+    environment:
+      CLASHY_ENV: devnet
+      # behind Coolify's Traefik, which replaces any client-sent X-Forwarded-For with the real client address
+      CLASHY_TRUST_PROXY: "1"
+      CLASHY_RPC: https://rpc.magicblock.app/devnet
+      CLASHY_APP_ORIGIN: https://play.clashy.fun,https://clashy-play.vercel.app,https://www.clashy.fun,https://clashy.fun
+    env_file: [../env/social.env]
+    volumes: [social-data:/data]
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 160m
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-social.rule=Host(`clashy-social.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-social.entrypoints=https
+      - traefik.http.routers.hk-clashy-social.tls=true
+      - traefik.http.routers.hk-clashy-social.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-social.loadbalancer.server.port=8791
+  relay:
+    build: { context: .., dockerfile: chain/Dockerfile, args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" } }
+    image: clashy-chain-services
+    command: ["npx", "tsx", "scripts/sponsor.ts"]
+    environment:
+      <<: *env
+      CLASHY_ROLE: relay
+      # per-IP limits (market reads, new wallets, rent share) key on the last X-Forwarded-For hop, the one Traefik
+      # appended; without this every player is Traefik's container address, one shared bucket (judge 3 round 3, H2)
+      CLASHY_TRUST_PROXY: "1"
+      CLASHY_RELAY_BIND: 0.0.0.0
+      CLASHY_SPONSOR: /keys/sponsor.json
+      CLASHY_FAUCET: /keys/faucet.json
+      # the day's counters (SOL budget start, rent shares, quotas, new-wallet caps, faucet claims) survive restarts
+      CLASHY_RELAY_STATE: /app/chain/.relay/state.json
+    # Privy (the email-wallet check) and the sponsor's optional budget settings; the alert-only bot for its ops alerts
+    env_file: [../env/relay.env, ../env/alerts.env]
+    # the sponsor and the test-USDC faucet only (CLASHY_ROLE=relay loads no other key); price-history is the crank's
+    # recorded prices, served at /history
+    volumes:
+      - ../keys/sponsor.json:/keys/sponsor.json:ro
+      - ../keys/faucet.json:/keys/faucet.json:ro
+      - price-history:/app/chain/.localnet
+      - relay-state:/app/chain/.relay
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 320m
+    # 503 while the sponsor is paused by its daily budget or reserve; the watchdog alerts on it
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-relay.rule=Host(`clashy-relay.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-relay.entrypoints=https
+      - traefik.http.routers.hk-clashy-relay.tls=true
+      - traefik.http.routers.hk-clashy-relay.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-relay.loadbalancer.server.port=8790
+  crank:
+    image: clashy-chain-services
+    depends_on: [relay]
+    command: ["npx", "tsx", "scripts/crank.ts"]
+    environment:
+      <<: *env
+      CLASHY_ROLE: crank
+      CLASHY_CRANK: /keys/crank.json
+      # the watchdog reads /health on the compose network; the port is not published
+      CLASHY_CRANK_HEALTH_HOST: 0.0.0.0
+    # the crank key only; it writes the price history and its heartbeat into price-history
+    volumes:
+      - ../keys/crank.json:/keys/crank.json:ro
+      - price-history:/app/chain/.localnet
+    restart: unless-stopped
+    mem_limit: 320m
+    # unhealthy when no price was pushed for 30 s
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8789/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+  indexer:
+    image: clashy-chain-services
+    depends_on: [relay, social]
+    command: ["npx", "tsx", "scripts/indexer.ts"]
+    environment:
+      <<: *env
+      CLASHY_SOCIAL: http://social:8791
+      CLASHY_INDEXER_HEALTH_HOST: 0.0.0.0
+    # the secret it signs archive writes to the social server with
+    env_file: [../env/indexer.env]
+    restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8793/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+  # checks relay, crank, indexer, social and the chain every minute and alerts the ClashyBot ops chat
+  # (CLASHY_ALERT_TELEGRAM_TOKEN, CLASHY_TG_OPS_CHAT in env/alerts.env; read-only, no keys). It shares this VPS, so pair it
+  # with an external uptime check on the relay's and the social server's /health. Off by default (`watch` below runs the
+  # minute checks today); start it with --profile watchdog once the alert settings are in env/alerts.env.
+  watchdog:
+    profiles: [watchdog]
+    image: clashy-chain-services
+    depends_on: [relay, crank]
+    command: ["npx", "tsx", "scripts/watchdog.ts"]
+    environment:
+      <<: *env
+      CLASHY_RELAY_URL: http://relay:8790
+      CLASHY_CRANK_HEALTH_URL: http://crank:8789
+      CLASHY_INDEXER_HEALTH_URL: http://indexer:8793
+      CLASHY_SOCIAL_URL: http://social:8791
+    env_file: [../env/alerts.env]
+    restart: unless-stopped
+    mem_limit: 160m
+  # the house hedge in simulate mode: each eligible game round is sized and simulated as a Phoenix order on mainnet,
+  # nothing is sent (CLASHY_PHOENIX_RPC, a mainnet RPC, comes from env/hedger.env)
+  phoenix:
+    image: clashy-chain-services
+    depends_on: [relay]
+    command: ["npx", "tsx", "scripts/phoenix-hedger.ts"]
+    environment:
+      <<: *env
+      # no key: it only reads the chain and simulates (tests/common.ts gives a reader a throwaway provider key)
+      CLASHY_ROLE: reader
+      CLASHY_PHOENIX_MODE: simulate
+      CLASHY_PHOENIX_BIND: 0.0.0.0
+      CLASHY_PHOENIX_MAX_USD: "250"
+      CLASHY_PHOENIX_SIM_AS: BdHBxJjFrR8Ra6wQfp3P5VyinXm7u2EcJ1CRwtN38BBA
+    env_file: [../env/hedger.env]
+    volumes: [phoenix-data:/app/chain/.phoenix]
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 256m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8792/status').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-phoenix.rule=Host(`clashy-phoenix.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-phoenix.entrypoints=https
+      - traefik.http.routers.hk-clashy-phoenix.tls=true
+      - traefik.http.routers.hk-clashy-phoenix.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-phoenix.loadbalancer.server.port=8792
+  # the real-perps order router (Setup required until it has a venue; no keys: players sign their own orders)
+  real:
+    image: clashy-chain-services
+    command: ["npx", "tsx", "scripts/real-router.ts"]
+    environment:
+      CLASHY_REAL_BIND: 0.0.0.0
+      CLASHY_REAL_MAX_USD: "250"
+      CLASHY_REAL_MAX_LEV: "10"
+    # CLASHY_PHOENIX_RPC only (the venues' market reads)
+    env_file: [../env/hedger.env]
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 192m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8793/real/info').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-real.rule=Host(`clashy-real.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-real.entrypoints=https
+      - traefik.http.routers.hk-clashy-real.tls=true
+      - traefik.http.routers.hk-clashy-real.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-real.loadbalancer.server.port=8793
+  # Mainnet Lite (chain/scripts/mainnet-lite/server.ts, docs/MAINNET-LITE.md): builds each player's own Phoenix order
+  # unsigned and scores clashes from mainnet's chain; holds no keys and never signs. Reads mainnet through the hedger's
+  # read-only CLASHY_PHOENIX_RPC (or CLASHY_LITE_RPC if set there). Clash, squad-call and Elo state in lite-data.
+  lite:
+    image: clashy-chain-services
+    command: ["npx", "tsx", "scripts/mainnet-lite/server.ts"]
+    environment:
+      CLASHY_LITE_BIND: 0.0.0.0
+      CLASHY_LITE_PORT: "8794"
+      CLASHY_LITE_DIR: /app/chain/.lite
+      CLASHY_LITE_ORIGINS: https://play.clashy.fun,https://clashy.fun,https://www.clashy.fun,https://*.vercel.app
+      # CLASHY_FLIGHT_BUILDER: Clashy's registered Flight builder (unset: orders carry no builder code)
+    env_file: [../env/hedger.env]
+    volumes: [lite-data:/app/chain/.lite]
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 192m
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8794/lite/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-lite.rule=Host(`clashy-lite.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-lite.entrypoints=https
+      - traefik.http.routers.hk-clashy-lite.tls=true
+      - traefik.http.routers.hk-clashy-lite.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-lite.loadbalancer.server.port=8794
+  # ClashyBot's minute checks (crank price age, stuck rounds, the sites, relay, social, hedger, crank and sponsor SOL):
+  # logs "all 9 ok" or what fails, and alerts the ops chat once CLASHY_ALERT_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT are set
+  watch:
+    build: { context: .., dockerfile: bot/Dockerfile, args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" } }
+    image: clashy-bot
+    command: ["node", "src/watch.ts"]
+    environment:
+      CLASHY_BASE: https://rpc.magicblock.app/devnet
+      CLASHY_WATCH_WALLETS: crank=GJQkg2jqPj5wiwrXmusbA2uHfKhA8riV1Go9Y6qsfEty,sponsor=6bhtfRbU979jnRLy7TipuNbqaqi8FmUfKUveRu3A7X2M
+    # CLASHY_ALERT_TELEGRAM_TOKEN and CLASHY_TG_OPS_CHAT come from env/alerts.env (not set here, so the env file's values win)
+    env_file: [../env/alerts.env]
+    volumes: ["bot-data:/data"]
+    restart: unless-stopped
+    mem_limit: 128m
+    # unhealthy when its minute check hasn't written /data/watch.json for 3 minutes
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "process.exit(Date.now()-require('fs').statSync('/data/watch.json').mtimeMs<180000?0:1)"]
+  # ClashyBot itself (Telegram), off unless started with --profile bot
+  bot:
+    profiles: [bot]
+    image: clashy-bot
+    environment:
+      CLASHY_BASE: https://rpc.magicblock.app/devnet
+      CLASHY_RELAY: http://relay:8790
+      CLASHY_PHOENIX: http://phoenix:8792
+    env_file: [../env/telegram.env]
+    volumes: ["bot-data:/data"]
+    restart: unless-stopped
+    mem_limit: 160m
+volumes:
+  price-history:
+  relay-state:
+  social-data:
+  bot-data:
+  phoenix-data:
+  lite-data:
+networks:
+  coolify:
+    external: true

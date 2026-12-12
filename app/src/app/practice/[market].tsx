@@ -21,9 +21,12 @@ import { ART, BackBtn, Bone, ErrorLine, LiveDot, Money, Pending, Row, SkeletonRo
 import { useDeskColumn } from '@/ui/layout';
 import { PriceChart } from '@/ui/price-chart';
 import {
-  BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, copyArgs, myTradeHref, CopyNote, type CopyArgs,
+  BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, copyArgs, copyLabel, myTradeHref, CopyBanner, type CopyArgs,
 } from '@/ui/practice-kit';
 import { Sheet } from '@/ui/sheet';
+import { ShareSetupBtn } from '@/ui/trade-share';
+import { LiveBody, LiveLayer, ModeSwitch, useLiveMode } from '@/ui/live';
+import { useWallet } from '@/chain/wallet';
 import { C, S, fmtUsd } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/practice' as Href));
@@ -51,9 +54,9 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export default function PracticeMarketRoute() {
-  const q = useLocalSearchParams<{ market: string; copy?: string; lev?: string; amt?: string; who?: string }>();
+  const q = useLocalSearchParams<{ market: string; copy?: string; lev?: string; amt?: string; who?: string; by?: string; at?: string; fade?: string }>();
   const id = String(q.market ?? '');
-  const copy = useMemo(() => copyArgs(q), [q.copy, q.lev, q.amt, q.who]); // eslint-disable-line react-hooks/exhaustive-deps
+  const copy = useMemo(() => copyArgs(q), [q.copy, q.lev, q.amt, q.who, q.by, q.at, q.fade]); // eslint-disable-line react-hooks/exhaustive-deps
   const [m, setM] = useState<Market | null | undefined>(undefined);
   const [err, setErr] = useState<string>();
   const [n, setN] = useState(0);
@@ -63,12 +66,12 @@ export default function PracticeMarketRoute() {
     resolveMarket(id).then((x) => alive && setM(x)).catch((e) => alive && setErr((e as Error).message));
     return () => { alive = false; };
   }, [id, n]);
-  if (err && !m) return <Shell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={`${err} This market couldn't load.`} onRetry={() => setN((x) => x + 1)} /></View></Shell>;
+  if (err && !m) return <Shell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={`Couldn't load this market. ${err}`} onRetry={() => setN((x) => x + 1)} /></View></Shell>;
   if (m === undefined) return <Shell><Row style={{ gap: 12 }}><Bone w={44} h={44} r={22} /><View style={{ gap: 8 }}><Bone w={140} h={14} /><Bone w={90} h={11} /></View></Row><Bone w={200} h={50} r={12} style={{ marginTop: 22 }} /><Bone w={'100%'} h={220} r={22} style={{ marginTop: 14 }} /></Shell>;
   if (m === null) {
     return (
       <Shell>
-        <Pending art={ART.emptySearch} title="No market here" body={`Practice couldn't find "${id}" on Jupiter, Phoenix or Pacifica. Pick a stock, coin, perp or memecoin from the Practice list.`}
+        <Pending art={ART.emptySearch} title="No market here" body={`Couldn't find "${id}".`}
           action="See all markets" onAction={() => router.replace('/practice' as Href)} />
       </Shell>
     );
@@ -81,6 +84,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
   const col = useDeskColumn(720);
   const pr = usePractice();
   const perp = m.kind === 'perp';
+  const lv = useLiveMode(m, useWallet().signer);
   const openMints = pr.book?.open.map((p) => p.mint).join(',') ?? '';
   const mints = useMemo(() => [m.mint, ...(openMints ? openMints.split(',') : [])], [m.mint, openMints]);
   const { prices, error: pxErr } = usePrices(mints);
@@ -125,8 +129,9 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             <Txt v="h2" lines={1}>{m.name}</Txt>
             <Txt v="small" lines={1}>{m.kind === 'stock' ? (m.ticker ?? m.symbol) : m.symbol} · {KIND_SUB[m.kind]}</Txt>
           </View>
-          <PaperBadge />
+          {lv.available ? <ModeSwitch live={lv.live} onChange={lv.setLive} /> : <PaperBadge />}
         </Row>
+        {copy ? <CopyBanner c={copy} m={m} now={price} onPress={pr.ready ? () => { setPreset(copy); setTrade(perp ? copy.side : 'long'); } : undefined} /> : null}
 
         {/* price */}
         <TourTarget id="mk-price" style={{ marginTop: 22 }}>
@@ -167,24 +172,25 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             <Row style={{ gap: 8 }}>
               <Stat label="Holders" value={m.holders !== undefined ? m.holders.toLocaleString('en-US') : '–'} />
               {m.kind === 'meme' ? <Stat label="Created" value={ago(m.createdAt)} sub={m.organic ? `Organic score: ${m.organic}` : undefined} />
-                : <Stat label="Trading" value="Spot · 1x" sub="No leverage, long only" />}
+                : <Stat label="Trading" value="Spot · 1x" sub="Long only" />}
             </Row>
-            {m.kind === 'meme' ? <Txt v="small" style={{ lineHeight: 17, marginTop: 2 }}>A pump.fun launch. Spot only, no leverage. Memecoins can lose most of their value in minutes.</Txt> : null}
+            {m.kind === 'meme' ? <Txt v="small" style={{ lineHeight: 17, marginTop: 2 }}>Spot only · can go to zero fast</Txt> : null}
           </View>
         )}
         </TourTarget>
 
-        {/* your trades */}
-        <Head title="Your paper trades" right={mine.length ? `${mine.length} open` : undefined} />
+        {/* your trades: live (real orders on mainnet) or paper */}
+        {lv.live ? <><Head title="Live trading" right="Solana mainnet" /><LiveBody lv={lv} m={m} /></> : <>
+        <Head title="Your trades" right={mine.length ? `${mine.length} open` : undefined} />
         {!pr.book ? <SkeletonRows n={1} square /> : mine.length === 0 ? (
           <TourTarget id="mk-first">
           <Pressable onPress={() => setTrade('long')} accessibilityRole="button"
             style={({ pressed }) => ({ backgroundColor: '#0E0E12', borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <MarketLogo m={m} size={52} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="label">No paper trade on {m.symbol} yet</Txt>
+              <Txt v="label">No {m.symbol} trade yet</Txt>
               <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>
-                {perp ? `Go long or short up to ${m.maxLev}x with paper money, at the live price.` : 'Buy with paper money at the live price and watch your P&L move.'}
+                {perp ? `Long or short · up to ${m.maxLev}x` : 'Buy at the live price'}
               </Txt>
             </View>
             <Txt v="label" color={C.dim}>›</Txt>
@@ -197,8 +203,9 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           </View>
           </TourTarget>
         )}
+        </>}
 
-        {past.length ? (
+        {!lv.live && past.length ? (
           <>
             <Head title="Closed here" />
             <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
@@ -216,7 +223,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         ) : null}
 
         <Txt v="small" style={{ marginTop: 22, lineHeight: 18, textAlign: 'center' }}>
-          Practice · paper money. The price is live from Jupiter{perp ? ', and the fee and borrow rate are Jupiter Perps\' own' : ''}. Liquidations are checked only while Practice is open. No real USDC moves.
+          {lv.live ? 'Real orders · you sign each one · Clashy never holds your funds' : 'Practice money · live Jupiter price'}
         </Txt>
         </TourScroll>
       </ScrollView>
@@ -227,8 +234,8 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {perp ? (
             <>
-              <BarBtn title="Long" bg={C.up} fg="#04120A" onPress={() => setTrade('long')} disabled={!pr.ready} />
-              <BarBtn title="Short" bg={C.down} fg="#fff" onPress={() => setTrade('short')} disabled={!pr.ready} />
+              <BarBtn title={lv.live ? 'Long · live' : 'Long'} bg={C.up} fg="#04120A" onPress={() => (lv.live ? lv.setOrder('long') : setTrade('long'))} disabled={!lv.live && !pr.ready} />
+              <BarBtn title={lv.live ? 'Short · live' : 'Short'} bg={C.down} fg="#fff" onPress={() => (lv.live ? lv.setOrder('short') : setTrade('short'))} disabled={!lv.live && !pr.ready} />
             </>
           ) : <BarBtn title={`Buy ${m.symbol}`} bg={C.up} fg="#04120A" onPress={() => setTrade('long')} disabled={!pr.ready} />}
         </View>
@@ -237,6 +244,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
 
       <TradeSheet open={trade !== null} side={trade ?? 'long'} preset={preset} onClose={() => { setTrade(null); setPreset(undefined); }} m={m} px={px} pool={pool.info} poolErr={pool.error} pr={pr} />
       <CloseSheet p={closing} px={closing ? prices[closing.mint] : undefined} pr={pr} onClose={() => setClosing(null)} />
+      <LiveLayer lv={lv} m={m} price={price} />
     </View>
   );
 }
@@ -280,7 +288,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
   useEffect(() => {
     if (!open) return;
     setSide(side0); setErr(undefined); setDone(null);
-    setV(preset ? String(preset.margin) : '');
+    setV(preset?.margin ? String(preset.margin) : '');
     if (preset && perp && copyLev) setLev(copyLev);
   }, [open, side0]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -311,7 +319,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
   };
   const [whole, cents] = (v || '0').split('.');
   const actColor = side === 'long' ? C.up : C.down;
-  const label = !v ? 'Enter an amount' : busy ? 'Opening…' : perp ? `Open ${L}x ${side} · ${usd2(amt)}` : `Buy ${usd2(amt)} of ${m.symbol}`;
+  const label = !v ? 'Enter an amount' : busy ? 'Opening…' : copyLabel(preset, m, side, L, amt) ?? (perp ? `Open ${L}x ${side} · ${usd2(amt)}` : `Buy ${usd2(amt)} of ${m.symbol}`);
 
   return (
     <Sheet open={open} onClose={onClose}>
@@ -321,11 +329,11 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
             <Txt v="title" color="#04120A" style={{ fontSize: 38 }}>✓</Txt>
           </Animated.View>
           <Animated.View entering={FadeIn.delay(150)} style={{ alignItems: 'center' }}>
-            <Txt v="h2" style={{ marginTop: 16 }}>Paper trade opened</Txt>
+            <Txt v="h2" style={{ marginTop: 16 }}>Practice trade opened</Txt>
             <Txt v="hero" style={{ fontSize: 50, marginTop: 2, fontVariant: ['tabular-nums'] }}>{usd2(done.margin)}</Txt>
             <Row style={{ gap: 6, marginTop: 2 }}><SideTag p={done} /><Txt v="small">{done.symbol} at {fmtPrice(done.entry)}</Txt></Row>
             {liqPrice(done) !== null ? <Txt v="small" style={{ marginTop: 6 }}>Liquidation at <Txt v="small" color={C.down}>{fmtPrice(liqPrice(done)!)}</Txt></Txt> : null}
-            <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>Practice · paper money. No real USDC moved.</Txt>
+            <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>Practice money</Txt>
           </Animated.View>
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginTop: 22 }}>
             <BarBtn title="Done" bg={C.up} fg="#04120A" onPress={onClose} h={56} />
@@ -339,8 +347,9 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
               <Txt v="title" lines={1} style={{ fontSize: 22 }}>{perp ? `${side === 'long' ? 'Long' : 'Short'} ${m.symbol}` : `Buy ${m.name}`}</Txt>
               <Txt v="small" lines={1}>{price !== undefined ? `${fmtPrice(price)} live` : 'Reading the live price'} · paper cash {usd2(cash)}</Txt>
             </View>
+            <ShareSetupBtn m={m} side={side} lev={L} size={amt > 0 ? amt : undefined} />
           </Row>
-          {preset ? <CopyNote c={preset} maxLev={perp ? m.maxLev : undefined} spot={!perp} /> : null}
+          {preset ? <CopyBanner c={preset} m={m} now={price} /> : null}
 
           {perp ? (
             <>
@@ -414,7 +423,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
           <View style={{ flexDirection: 'row', marginTop: 12 }}>
             <BarBtn title={label} bg={v ? (perp ? actColor : C.up) : '#2A2A31'} fg={v ? (perp && side === 'short' ? '#fff' : '#04120A') : C.muted} onPress={go} disabled={busy || !v} h={56} />
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice · paper money. Opens at the live price; no real USDC moves.</Txt>
+          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice money · live price</Txt>
         </View>
       )}
     </Sheet>

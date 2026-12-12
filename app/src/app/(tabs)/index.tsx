@@ -1,26 +1,32 @@
-// Home: the calls feed. Players post calls on tokenized stocks with their real position attached (shares bought
-// through the Stash and what they cost, both on chain, marked to the live price), reply in threads and like once.
+// Home: the fight first. A Clash card (find a rival, or clash Clashy Bot free) with your record, then clashes live
+// right now, then (signed in) your balance, then featured games and the feed: clash results and calls. Calls carry the
+// author's position (shares bought through the Stash and what they cost, both on chain, marked to the live price).
 // Posts live on the MagicBlock rollup; profiles, positions and prices are read from Solana. Nothing is invented.
 import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
-import { BN, COIN_SYMBOLS, P, FEED_BOARD } from '@/chain/client';
+import { BN, COIN_SYMBOLS, P, FEED_BOARD, faucetUsdc, readPlayer } from '@/chain/client';
 import { useFeed, type FeedDuel } from '@/chain/reads';
 import { errText, useChain } from '@/chain/useChain';
-import { readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Post } from '@/chain/social';
+import { isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, useRakeBps, winnerTakes, type Post } from '@/chain/social';
 import { STOCKS } from '@/chain/stocks';
 import { GAMES } from '@/games/catalog';
 import { GameCard } from '@/games/kit';
 import { ProfileAvatar, Thread } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
+import { DepositSheet } from '@/ui/deposit';
+import { BalanceHero } from '@/ui/balance-hero';
+import { Rise, RowIn } from '@/ui/motion';
 import { PullSearchHint, usePullSearch } from '@/ui/pull-search';
 import { Bell, Jar, Plus, Search as SearchI } from '@/ui/icons';
-import { Avatar, Btn, Card, ErrorLine, Money, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART } from '@/ui/kit';
+import { Avatar, Btn, Card, ErrorLine, Money, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART, rankFor } from '@/ui/kit';
+import { ClayLoop } from '@/ui/clay';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { C, F, FONT, S } from '@/ui/tokens';
+import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { usdcAmt } from '@/ui/money-copy';
 
 type Tab = 'calls' | 'duels';
 const short = (s: string) => `${s.slice(0, 4)}…${s.slice(-4)}`;
@@ -38,6 +44,7 @@ const Story = ({ d }: { d: FeedDuel }) => (
 );
 
 function DuelResult({ d, name }: { d: FeedDuel; name: (k: PublicKey) => string }) {
+  const rake = useRakeBps();
   const tie = d.winner === 3;
   const [w, l] = d.winner === 1 ? [d.creator, d.joiner] : [d.joiner, d.creator];
   const wi = d.winner === 1 ? 0 : 1;
@@ -48,9 +55,9 @@ function DuelResult({ d, name }: { d: FeedDuel; name: (k: PublicKey) => string }
         <Avatar name={(tie ? d.creator : w).toBase58()} size={38} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={2}>{tie ? `${name(d.creator)} and ${name(d.joiner)} drew` : `${name(w)} ${koed ? 'knocked out' : 'beat'} ${name(l)}`} on {COIN_SYMBOLS[d.coin] ?? '?'}</Txt>
-          <Txt v="small" style={{ marginTop: 2 }}>{d.entry.toFixed(2)} → {d.exit.toFixed(2)} · {tie ? 'both refunded' : `won ${(d.stake * 2 * 0.97).toFixed(2)} USDC`}</Txt>
+          <Txt v="small" style={{ marginTop: 2 }}>{fmtUsd(d.entry)} → {fmtUsd(d.exit)} · {tie ? 'both refunded' : `won ${rake.status === 'ready' ? usdcAmt(winnerTakes(d.stake, rake.data)) : '…'}`}</Txt>
         </View>
-        {!tie ? <Txt v="label" color={C.up}>{(d.pnlBps[wi] / 100 >= 0 ? '+' : '') + (d.pnlBps[wi] / 100).toFixed(1)}%</Txt> : null}
+        {!tie ? <Txt v="label" color={C.up}>{(d.pnlBps[wi] / 100 >= 0 ? '+' : '') + (d.pnlBps[wi] / 100).toFixed(2)}%</Txt> : null}
       </Row>
     </Card></Pressable>
   );
@@ -69,7 +76,9 @@ export default function HomeScreen() {
   const [liking, setLiking] = useState<number | null>(null);
   const [likeErr, setLikeErr] = useState<string>();
   const chain = useChain();
-  const { me, wallet, bal, hasProfile, progs, onEr } = chain;
+  const { me, wallet, bal, hasProfile, progs, onEr, faucet, busy, guard, refresh } = chain;
+  const [depositing, setDepositing] = useState(false);
+  const getTest = guard('faucet', async () => { await faucetUsdc(me!, wallet.signer); refresh(); });
   const tab = selectedTab ?? 'duels';
   const board = useBoard();
   const profiles = useProfiles();
@@ -95,10 +104,18 @@ export default function HomeScreen() {
 
   // net worth: wallet USDC + Stash + stocks at the live price (all read from chain)
   const portfolio = usePoll(() => (me ? readPortfolio(me) : Promise.resolve([])), 6000, [me?.toBase58()]);
+  // your clash record for the fight card (on chain; null before your first clash)
+  const record = usePoll(() => (me ? readPlayer(me) : Promise.resolve(null)), 15000, [me?.toBase58()]);
+  const rec = record.status === 'ready' ? record.data : null;
   const stashBal = stash.status === 'ready' && stash.data ? stash.data.balance : 0;
   const pos = portfolio.status === 'ready' ? portfolio.data : [];
   const stockVal = pos.reduce((a, x) => a + x.shares * (px[x.stock.symbol] ?? 0), 0);
   const worth = (bal ?? 0) + stashBal + stockVal;
+  // unrealized P&L on the stocks held, against what they cost (only priced positions count)
+  const priced = pos.filter((x) => x.shares > 0 && px[x.stock.symbol]);
+  const stockCost = priced.reduce((a, x) => a + x.cost, 0);
+  const pnlUsd = priced.reduce((a, x) => a + x.shares * px[x.stock.symbol], 0) - stockCost;
+  const pnl = stockCost > 0 ? { usd: pnlUsd, pct: (pnlUsd / stockCost) * 100 } : null;
   const top = posts.filter((p) => p.replyTo === null || !posts.some((q) => q.seq === p.replyTo));
   const repliesOf = (seq: number) => posts.filter((p) => p.replyTo === seq).sort((a, b) => a.seq - b.seq);
   const nameOf = (k: PublicKey) => profMap.get(k.toBase58())?.name ?? short(k.toBase58());
@@ -113,7 +130,9 @@ export default function HomeScreen() {
   };
   // signed in without a name: finish onboarding first
   useEffect(() => { if (me && hasProfile === false) router.replace('/welcome?step=name' as Href); }, [me?.toBase58(), hasProfile]); // eslint-disable-line react-hooks/exhaustive-deps
-  const f = feed.status === 'ready' ? feed.data : null;
+  // clashes between accounts from the automated test suites stay off the public results
+  const realDuel = (d: { creator: PublicKey; joiner: PublicKey }) => !isTestAccount(profMap.get(d.creator.toBase58())) && !isTestAccount(profMap.get(d.joiner.toBase58()));
+  const f = feed.status === 'ready' ? { ...feed.data, settled: feed.data.settled.filter(realDuel) } : null;
   // first run: the guided tour, once onboarding is done (signed out, or signed in with a name)
   const path = usePathname();
   useScreenTour('main', path === '/' && wallet.status !== 'loading' && !(me && hasProfile !== true));
@@ -159,38 +178,64 @@ export default function HomeScreen() {
         )}
       </Row>
 
-      {me ? (
-        // net worth, the way the best trading apps lead: one big number, cents dimmed, what moved it
-        <TourTarget id="home-worth" style={{ marginBottom: 16, alignSelf: 'flex-start' }}>
-        <Pressable onPress={() => router.push('/portfolio' as Href)}>
-          <Txt v="small">Net worth ›</Txt>
-          <Money value={worth} size={46} />
-        </Pressable>
-        </TourTarget>
-      ) : null}
-
-
-      {!me ? <View style={{ gap: 6, marginBottom: 14 }}>
-        <Txt v="h2">Live clashes</Txt>
-        {!f?.live.length ? <Txt v="small">{feed.status === 'loading' ? 'Reading the arena…' : feed.status === 'error' ? feed.error : 'No clashes are live right now.'}</Txt> : null}
-        <Btn title="Enter the arena" h={44} onPress={() => router.push('/arena')} />
-      </View> : null}
+      {/* the hero: the fight. Find a rival, or clash Clashy Bot for free with no sign-in */}
+      <TourTarget id="home-clash" style={{ marginBottom: 16 }}>
+      <Rise i={0}>
+        <View style={{ borderRadius: 30, overflow: 'hidden', backgroundColor: '#14101C', borderWidth: 1.5, borderColor: '#3A2340' }}>
+          <View style={{ position: 'absolute', right: 6, top: 10 }}><ClayLoop name="duel" size={112} blend /></View>
+          <Pressable onPress={() => router.push('/clash' as Href)} accessibilityRole="button" accessibilityLabel="Clash. Find a rival" style={{ padding: 18, paddingBottom: 0 }}>
+            <Txt v="small" style={{ ...FONT.bold, letterSpacing: 0.6 }}>{rec && rec.wins + rec.losses > 0 ? `${rec.wins}W · ${rec.losses}L${rec.streak >= 2 ? ` · ${rec.streak} in a row` : ''} · ${rankFor(rec.rp).label}` : '1 V 1 · 60 SECONDS'}</Txt>
+            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: '#fff', marginTop: 4, lineHeight: 56 }}>Clash</Text>
+            <Txt v="small" color="#C9C3D6" style={{ marginTop: 2, lineHeight: 18, maxWidth: 220 }}>Call it higher or lower. Settle it in 60 seconds.</Txt>
+          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8, margin: 14, marginTop: 14 }}>
+            <Pressable onPress={() => router.push('/clash' as Href)} accessibilityRole="button"
+              style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 18, backgroundColor: C.opp, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <Text style={{ ...FONT.semi, fontSize: 17, letterSpacing: -0.3, color: '#fff' }}>Find a rival</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/practice/clash' as Href)} accessibilityRole="button"
+              style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 16, letterSpacing: -0.3, color: '#fff' }}>vs Clashy Bot · free</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Rise>
+      </TourTarget>
       {f && f.live.length ? (
         <TourTarget id="home-live" style={{ marginBottom: 12 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.gutter }} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 10 }}>
-          {f.live.map((d) => <Story key={d.key.toBase58()} d={d} />)}
+          {f.live.map((d, i) => <RowIn key={d.key.toBase58()} i={i}><Story d={d} /></RowIn>)}
         </ScrollView>
         </TourTarget>
       ) : null}
 
+      {/* signed in: your balance, below the fight (devnet: test USDC, labelled on the card) */}
+      {me ? (
+        <TourTarget id="home-worth" style={{ marginBottom: 20 }}>
+        <Rise i={1}>
+          <BalanceHero
+            signedIn
+            loading={bal == null || portfolio.status === 'loading'}
+            worth={worth} wallet={bal ?? 0} stash={stashBal} stocks={stockVal} pnl={pnl}
+            onBalance={() => router.push('/portfolio' as Href)}
+            onDeposit={() => setDepositing(true)}
+            onPlay={() => router.push('/arena')}
+            onStash={() => router.push('/stash' as Href)}
+            onStocks={() => router.push('/portfolio' as Href)}
+          />
+        </Rise>
+        </TourTarget>
+      ) : null}
+      <DepositSheet open={depositing} onClose={() => setDepositing(false)} me={me} onTestUsdc={faucet ? getTest : undefined} testBusy={busy === 'faucet'} />
+
       {<TourTarget id="home-pitch" style={{ gap: 8, marginBottom: 14 }}>
-        <Txt v="h2">Featured games</Txt>
+        <Rise i={2}><Txt v="h2">Featured games</Txt></Rise>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-          {GAMES.filter(g => g.badge === 'Hot').slice(0, 6).map(g => <GameCard key={g.id} g={g} w={164} />)}
+          {GAMES.filter(g => g.badge === 'Hot').slice(0, 6).map((g, i) => <Rise key={g.id} i={3 + i}><GameCard g={g} w={164} /></Rise>)}
         </ScrollView>
       </TourTarget>}
 
-      <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+      <Rise i={4}><View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <TourTarget id="home-tabs"><UnderTabs<Tab> value={tab} onChange={setTab} items={[{ key: 'duels', label: 'Clash results' }, { key: 'calls', label: 'Calls' }]} /></TourTarget>
         {/* post a new call: opens the call drawer */}
         <TourTarget id="home-call">
@@ -200,21 +245,21 @@ export default function HomeScreen() {
           <Txt v="small" color={C.onBrand} style={{ ...FONT.semi, fontSize: 13 }}>Call</Txt>
         </Pressable>
         </TourTarget>
-      </View>
+      </View></Rise>
       {likeErr ? <ErrorLine msg={likeErr} /> : null}
 
       {tab === 'calls' ? (
-        board.status === 'loading' ? <SkeletonRows n={4} /> : board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} /> : top.length === 0 ? (
-          <Pending art={ART.chat} title="No calls yet" body="Post the first call: pick a stock, say why, and back it from your Stash so your position shows." />
+        board.status === 'loading' ? <SkeletonRows n={4} /> : board.status === 'error' ? <ErrorLine msg="Calls are offline right now." onRetry={board.reload} /> : top.length === 0 ? (
+          <Pending art={ART.chat} title="No calls yet" body="" />
         ) : top.map((p, i) => {
           const thread = <Thread key={p.seq} post={p} replies={repliesOf(p.seq)} profiles={profMap} holdings={holdMap} prices={px} me={myProfile}
             onReply={(x) => (myProfile ? openCall(x) : wallet.login?.())} onLike={like} liking={liking} />;
-          return i === 0 ? <TourTarget key={p.seq} id="home-feed">{thread}</TourTarget> : thread;
+          return i === 0 ? <TourTarget key={p.seq} id="home-feed"><RowIn i={i}>{thread}</RowIn></TourTarget> : <RowIn key={p.seq} i={i}>{thread}</RowIn>;
         })
-      ) : feed.status === 'loading' ? <SkeletonRows n={3} /> : feed.status === 'error' ? <ErrorLine msg={feed.error} /> : (
+      ) : feed.status === 'loading' ? <SkeletonRows n={3} /> : feed.status === 'error' ? <ErrorLine msg="Clashes are offline right now." /> : (
         <>
-          {f!.settled.length === 0 ? <Pending art={ART.duels} title="No clashes settled yet" body="Clash results show here, live from the Clashy program." action="Start a clash" onAction={() => router.push('/onchain')} />
-            : f!.settled.map((d) => <DuelResult key={d.key.toBase58()} d={d} name={nameOf} />)}
+          {f!.settled.length === 0 ? <Pending art={ART.duels} title="No clashes yet" body="" action="Start a clash" onAction={() => router.push('/onchain')} />
+            : f!.settled.map((d, i) => <RowIn key={d.key.toBase58()} i={i}><DuelResult d={d} name={nameOf} /></RowIn>)}
         </>
       )}
       </TourScroll>

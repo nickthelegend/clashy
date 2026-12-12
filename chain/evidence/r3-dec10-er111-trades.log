@@ -1,0 +1,40 @@
+  perp SOL 10x long: entry 60870000 exit 60830000 pnl -65 bps payout 4967500 fee 0 (magic action)
+▶ game trades
+  ✔ a 10x long perp: the house locks the stake as cover, P&L is 10x the oracle move, the edge is taken on profit only (16724.257084ms)
+  above-no SOL: strike 60830000 exit 60810000 payout 9700000 (magic action)
+  ✔ a yes/no on "ends above entry" pays 1.94x on a win, the stake back on an exact tie, nothing on a loss (15946.186042ms)
+crank: HYisc1… moves 282201267 → stepped to 281665299 (band 25 bps/s, cap 300)
+crank: HYisc1… moves 280792302 → stepped to 281495764 (band 25 bps/s, cap 300)
+  inside BTC ±10 bps: [48668412870, 48765847130] exit 48704020000 payout 7103500 (magic action)
+  ✔ a band prediction is priced from the coin volatility: inside ±1 sigma pays about 1.42x (19136.989417ms)
+  ✔ refused: over 100x, under 10 s, no fair odds, a coin with no volatility, more than the house can cover (1030.145042ms)
+  ✔ a trade opened but never handed to the rollup cannot be cancelled before 2 minutes (1371.280833ms)
+  attack C-1: 25 late check_trade calls; trade scored at 1 s after the bell, exit 60830000
+  ✔ attack (C-1): checking a trade after its bell cannot score it at a later price; the tick at the bell does (23578.048458ms)
+  attack C-1 (stale bell): voided at 6 s after the bell; stake refunded
+  ✔ attack (C-1): when no tick can price the bell (the feed went stale), the trade is refunded, never scored late (20719.112958ms)
+crank: rollup push failed for SOL: rollup rejected the transaction: Simulation failed. 
+crank: 23zLLi… moves 60820000 → stepped to 60077218 (band 25 bps/s, cap 300)
+  perp 100x: entry 60840000, pushed 59927400; knocked out 52 s before the bell
+  ✔ a perp at -100% is knocked out by the crank before the bell (no recovering by the bell) (13672.200875ms)
+crank: 23zLLi… moves 60820000 → stepped to 60227411 (band 25 bps/s, cap 300)
+crank: 23zLLi… moves 60820000 → stepped to 60377979 (band 25 bps/s, cap 300)
+crank: 23zLLi… moves 60820000 → stepped to 60528923 (band 25 bps/s, cap 300)
+crank: 23zLLi… moves 60820000 → stepped to 60680245 (band 25 bps/s, cap 300)
+  attack N-3: player ticks refused (NotScheduler, NotScheduler); scored by the scheduled tick 1 s after the bell
+  ✔ attack (N-3, round 2): the player's own tick_trade at the bell is refused; the scheduled tick scores it (14077.645625ms)
+crank: 9vJT6H… moves 347802510 → stepped to 347984554 (band 25 bps/s, cap 300)
+crank: HewkHv… moves 132530414 → stepped to 132646772 (band 25 bps/s, cap 300)
+  R3-6: start requested at 1796883090, entry 60800000 set by the tick at 1796883093
+  ✔ attack (R3-6, round 3): the starter cannot pick the entry price; it comes from a tick after the start request (16946.881708ms)
+  ✔ a settled trade is closed after a day by anyone, its rent back to the sponsor; not before (16973.619333ms)
+  ✔ the admin can take free USDC out of the house; nobody else can, and never more than it holds (1416.203708ms)
+✔ game trades (168342.964083ms)
+ℹ tests 12
+ℹ suites 1
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 169994.229584

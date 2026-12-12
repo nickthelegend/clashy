@@ -105,7 +105,7 @@ export function OrderBookView({ feed, base, onPick }: { feed: BookFeed; base: st
     return (
       <View style={{ height: 120, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <LiveDot color={C.brandSoft} />
-        <Txt v="small">{feed.error ?? 'Connecting to the live order book'}</Txt>
+        <Txt v="small">{feed.error ?? 'Connecting…'}</Txt>
       </View>
     );
   }

@@ -1,0 +1,18 @@
+# Dec 10 round 4: is the hosted crank's war-bell routine (R4-3, chain/scripts/crank.ts warBells) running? Read-only checks, 10:09-10:20 UTC.
+
+1. The running crank container (clashy-chain-services, started 2026-12-10T10:00:53Z, healthy) has the routine in its loop:
+     docker compose -f deploy/compose.vps.yml exec -T crank grep -n "acted += await warBells" /app/chain/scripts/crank.ts
+     80:  acted += await warBells(now);
+   The relay in the same deploy answers /health commit 2fb312d43d1dbe110846a4b58f703866b6b5fc5c.
+2. Wars on devnet (getProgramAccounts on FQKy8f… with the War discriminator, status byte at offset 160): 5 wars,
+   declared (0) × 1, settled (2) × 4, live (1) × 0 (state.rs war_status). With no live war past its end the routine has nothing to mark, so it
+   logs nothing: its log lines ("war … position(s) marked at the bell", "… voided", "… settled", "keeper: war …") appear
+   only when a live war reaches its end. None, and no "keeper: war" error, in the last 30 minutes.
+3. Crank log, last 30 minutes, without the price-push lines (docker compose … logs --since 30m crank):
+     crank up · treasury Csrpa8qRimY3E764C2JFCDW8H3bvXJFvYCJszN1Y5f1j · crank GJQkg2jqPj5wiwrXmusbA2uHfKhA8riV1Go9Y6qsfEty · 8 coins
+     keeper: MagicBlock cranks finish games (keeper TRpZrv…); this loop is the backup from the bell
+     3 × "crank error: Signature … has expired: block height exceeded." (10:05:34, 10:11:59, 10:14:24; Solana price pushes)
+     1 × "keeper: fetch failed" (10:11:10)
+     price pushes every ~34 s (rollup every 1 s, Solana every 5 s), stock band steps for HewkHv…
+Verdict: the routine is deployed and in the keeper loop; it could not be seen firing because no war is live (the one
+declared war is not accepted yet; e2e-war-dec10-r3.log's war can be accepted from Dec 11 07:04 UTC).

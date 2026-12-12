@@ -182,9 +182,13 @@ pub struct Member {
 }
 
 pub mod proposal_status {
+    /// Open, voted by chest shares (the squad's normal governance).
     pub const OPEN: u8 = 0;
     pub const EXECUTED: u8 = 1;
     pub const REJECTED: u8 = 2;
+    /// Round 4 (R4-1/R4-2): an open war trade, proposed during a live war and voted by war-ticket weight on the squad's
+    /// side. Its deadline is at most the war's end, so it can never be voted or executed outside that war.
+    pub const WAR_OPEN: u8 = 3;
 }
 
 #[account]
@@ -202,6 +206,9 @@ pub struct Proposal {
     pub deadline: i64,
     pub status: u8,
     pub bump: u8,
+    /// Round 5 (R3-9): paid the proposal's rent; gets it back when it is closed (close_proposal). Records made before
+    /// round 5 are 32 bytes shorter until migrate_record adds this field.
+    pub rent_payer: Pubkey,
 }
 
 #[account]
@@ -212,6 +219,8 @@ pub struct Vote {
     pub yes: bool,
     pub weight: u64,
     pub bump: u8,
+    /// Round 5 (R3-9): paid the vote's rent; gets it back when it is closed (close_vote).
+    pub rent_payer: Pubkey,
 }
 
 #[account]
@@ -230,7 +239,15 @@ pub struct ClanPosition {
     pub pnl: i64,
     pub open: bool,
     pub bump: u8,
+    /// Round 5 (R3-9): paid the position's rent; gets it back when it is closed (close_clan_position).
+    pub rent_payer: Pubkey,
 }
+
+/// Round 5 (R3-9): the account sizes of the three squad records before `rent_payer` was appended. migrate_record grows a
+/// record of this size to the current one.
+pub const OLD_PROPOSAL_LEN: usize = 8 + Proposal::INIT_SPACE - 32;
+pub const OLD_VOTE_LEN: usize = 8 + Vote::INIT_SPACE - 32;
+pub const OLD_POSITION_LEN: usize = 8 + ClanPosition::INIT_SPACE - 32;
 
 pub mod war_status {
     pub const DECLARED: u8 = 0;
@@ -544,3 +561,164 @@ pub struct GameTrade {
     pub vault_bump: u8,
     pub rent_payer: Pubkey,
 }
+
+// ------------------------------------------------------------------ admin timelock (Dec 9 audit, H-3)
+pub mod change_kind {
+    pub const NONE: u8 = 0;
+    /// `index` = coin, `key` = its new price account, `symbol` = its symbol.
+    pub const COIN_FEED: u8 = 1;
+    /// `index` = desk market, `key` = its new price account, `value` = its volatility.
+    pub const MARKET_FEED: u8 = 2;
+    /// `key` = the rollup validator new delegations go to.
+    pub const VALIDATOR: u8 = 3;
+    /// `value` = the new (higher) rake in bps.
+    pub const RAKE: u8 = 4;
+    /// `key` = the new treasury USDC account.
+    pub const TREASURY: u8 = 5;
+    /// Turning the VRF requirement off (commit-reveal rolls allowed again).
+    pub const VRF_OFF: u8 = 6;
+    /// `value` = the new timelock in seconds.
+    pub const DELAY: u8 = 7;
+    /// `value` = the desk's new (higher) edge in bps.
+    pub const EDGE: u8 = 8;
+    /// `key` = the new crank key (audit N-2/N-5, round 2: a crank swap waits out the timelock; pausing it is immediate).
+    pub const CRANK: u8 = 9;
+    /// `value` = (captain tenure secs << 32) | war notice secs, lowered (audit N-1, round 2).
+    pub const SQUAD_RULES: u8 = 10;
+    /// `index` = coin, `value` = (bps per second << 32) | cap bps: a looser crank band for that coin's feeds (round 3, R3-4).
+    pub const BAND: u8 = 11;
+}
+
+/// A queued admin change. It can be applied by anyone once `eta` has passed, or cancelled by the admin before that.
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Default, InitSpace)]
+pub struct Change {
+    pub kind: u8,
+    pub index: u8,
+    pub key: Pubkey,
+    pub value: u64,
+    pub symbol: [u8; 8],
+    pub queued_at: i64,
+    pub eta: i64,
+}
+
+/// The admin guard (seeds [GUARD_SEED]): the timelock queue and the two-step admin handover. A separate account so the
+/// live Config keeps its layout.
+#[account]
+#[derive(InitSpace)]
+pub struct Guard {
+    pub bump: u8,
+    /// Seconds a queued change waits (at least MIN_TIMELOCK_SECS; raising the rake waits RAKE_TIMELOCK_SECS).
+    pub delay: i64,
+    /// Set by the admin, accepted by that key (for example a Squads multisig vault).
+    pub pending_admin: Pubkey,
+    pub changes: [Change; MAX_CHANGES],
+    pub seq: u64,
+    /// Audit N-1 (round 2): squad rules. Until `squad_rules_set` the defaults apply (DEFAULT_CAPTAIN_TENURE_SECS,
+    /// DEFAULT_WAR_NOTICE_SECS); the admin may set them once, then raise them at once or lower them through the timelock.
+    pub squad_rules_set: bool,
+    pub captain_tenure_secs: i64,
+    pub war_notice_secs: i64,
+}
+
+impl Guard {
+    /// (captain tenure, war notice) in seconds.
+    pub fn squad_rules(&self) -> (i64, i64) {
+        if self.squad_rules_set {
+            (self.captain_tenure_secs, self.war_notice_secs)
+        } else {
+            (DEFAULT_CAPTAIN_TENURE_SECS, DEFAULT_WAR_NOTICE_SECS)
+        }
+    }
+}
+
+/// A squad's captaincy record (seeds [SQUAD_SEED, clan], audit N-1 round 2): written whenever the captaincy changes hands
+/// by claim or transfer. A squad without one is still led by its founder, whose tenure runs from the founding.
+#[account]
+#[derive(InitSpace)]
+pub struct SquadTerm {
+    pub clan: Pubkey,
+    pub captain: Pubkey,
+    /// When `captain` took the role.
+    pub since: i64,
+    pub bump: u8,
+    pub rent_payer: Pubkey,
+}
+
+/// A member's vote lock in one squad (seeds [VOTE_LOCK_SEED, clan, wallet]). Until `locked_until` that member's own
+/// shares can't be withdrawn (so one deposit can't vote twice); nobody else's are affected (audit H-1).
+#[account]
+#[derive(InitSpace)]
+pub struct VoteLock {
+    pub clan: Pubkey,
+    pub wallet: Pubkey,
+    /// The latest voting deadline among this member's votes. Votes can't be cast after a deadline, so once it has passed
+    /// the member's shares can't be counted twice and are free to withdraw.
+    pub locked_until: i64,
+    pub bump: u8,
+    pub rent_payer: Pubkey,
+}
+
+// ------------------------------------------------------------------ round 3 (Dec 10): opt-in wars, crank bands
+pub mod pool_state {
+    /// The war is declared: members of both squads may enlist or take their ticket back.
+    pub const OPEN: u8 = 0;
+    /// The war is live: tickets are locked until it settles (or is voided).
+    pub const LIVE: u8 = 1;
+    /// Settled: each side's tickets share that side's payout.
+    pub const SETTLED: u8 = 2;
+    /// Cancelled or voided: every ticket gets its own amount back.
+    pub const REFUND: u8 = 3;
+}
+
+/// A war's money (seeds [WAR_POOL_SEED, war], audit R3-1): only what members of each squad chose to enlist is at stake,
+/// never the rest of either chest. Self-contained so tickets can be claimed after the War record is closed.
+#[account]
+#[derive(InitSpace)]
+pub struct WarPool {
+    pub war: Pubkey,
+    pub state: u8,
+    /// USDC enlisted per side (0 = squad A, 1 = squad B). Fixed once the war is live.
+    pub enlisted: [u64; 2],
+    /// Tickets not yet claimed, per side.
+    pub tickets: [u32; 2],
+    /// After settlement: what each side's tickets share (the winner's pot minus rake, plus any amount over the stake).
+    pub payout: [u64; 2],
+    /// Paid out so far per side (the last ticket of a side takes the rest, so rounding never strands money).
+    pub paid: [u64; 2],
+    /// The stake each side actually put at risk: min of the two sides' enlisted amounts (set at acceptance).
+    pub stake: u64,
+    pub vault_bump: u8,
+    pub bump: u8,
+    /// Paid the pool's and the vault's rent; gets both back when the last ticket is claimed.
+    pub rent_payer: Pubkey,
+}
+
+/// One member's enlistment in a war (seeds [WAR_TICKET_SEED, war, wallet]): USDC they moved out of their squad's chest
+/// into the war vault by burning their own chest shares.
+#[account]
+#[derive(InitSpace)]
+pub struct WarTicket {
+    pub war: Pubkey,
+    pub wallet: Pubkey,
+    /// 0 = squad A, 1 = squad B.
+    pub side: u8,
+    pub amount: u64,
+    pub bump: u8,
+    pub rent_payer: Pubkey,
+}
+
+/// A looser move band for one coin's crank feeds (seeds [BAND_SEED, coin], audit R3-4). Without one, the crank may move
+/// a feed at most DEFAULT_BAND_BPS_PER_SEC a second (capped at DEFAULT_BAND_CAP_BPS); a band can only loosen that, up to
+/// the program's maximum, and loosening an existing feed waits out the timelock.
+#[account]
+#[derive(InitSpace)]
+pub struct FeedBand {
+    pub coin: u8,
+    pub bps_per_sec: u16,
+    pub cap_bps: u16,
+    pub bump: u8,
+}
+
+/// Round 5 (R3-9): where `Proposal.status` sits (discriminator, clan, id, proposer, coin, side, lev, size_bps, yes, no,
+/// deadline), the same in the old and the current layout.
+pub const PROPOSAL_STATUS_OFFSET: usize = 8 + 32 + 8 + 32 + 1 + 1 + 2 + 2 + 8 + 8 + 8;

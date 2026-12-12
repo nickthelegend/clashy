@@ -12,7 +12,7 @@ import { STOCKS } from './stocks';
 import {
   VENUES, isBookVenue, loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, readBook, type BookVenue, type Venue, type VenueMarket,
 } from './venues';
-import { settle, type PaperClash } from './clash-rules';
+import { cashOut, settle, type PaperClash } from './clash-rules';
 import { useWallet } from './walletCore';
 
 // Jupiter's public market data, read through the Clashy relay's shared cache (chain/scripts/sponsor.ts /jup/…) so every
@@ -79,16 +79,19 @@ const CRYPTO: { symbol: string; name: string; mint: string; art?: Market['art'] 
   { symbol: 'WIF', name: 'dogwifhat', mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
 ];
 
+/** Practice never offers more than 50x leverage, whatever the venue allows (real clashes follow venue and regional caps). */
+export const MAX_PRACTICE_LEV = 50;
 /** Jupiter Perps markets. The price is Jupiter's price of the pool's custody token. */
 export const PERPS: Market[] = [
-  { id: 'SOL-PERP', kind: 'perp', symbol: 'SOL-PERP', name: 'Solana', mint: MINT.SOL, art: 'SOL', maxLev: 100, venue: 'jupiter' },
-  { id: 'ETH-PERP', kind: 'perp', symbol: 'ETH-PERP', name: 'Ethereum', mint: MINT.ETH, art: 'ETH', maxLev: 100, venue: 'jupiter' },
-  { id: 'BTC-PERP', kind: 'perp', symbol: 'BTC-PERP', name: 'Bitcoin', mint: MINT.WBTC, art: 'BTC', maxLev: 100, venue: 'jupiter' },
+  { id: 'SOL-PERP', kind: 'perp', symbol: 'SOL-PERP', name: 'Solana', mint: MINT.SOL, art: 'SOL', maxLev: MAX_PRACTICE_LEV, venue: 'jupiter' },
+  { id: 'ETH-PERP', kind: 'perp', symbol: 'ETH-PERP', name: 'Ethereum', mint: MINT.ETH, art: 'ETH', maxLev: MAX_PRACTICE_LEV, venue: 'jupiter' },
+  { id: 'BTC-PERP', kind: 'perp', symbol: 'BTC-PERP', name: 'Bitcoin', mint: MINT.WBTC, art: 'BTC', maxLev: MAX_PRACTICE_LEV, venue: 'jupiter' },
 ];
-export const LEVERAGE = [2, 5, 10, 25, 50, 100] as const;
-/** The leverage chips for a market: the usual steps up to its cap, and the cap itself. */
-export function levSteps(max: number): number[] {
-  const s: number[] = [2, 3, 5, 10, 20, 25, 50, 100].filter((x) => x < max);
+export const LEVERAGE = [2, 5, 10, 25, 50] as const;
+/** The leverage chips for a market: the usual steps up to its cap (at most 50x), and the cap itself. */
+export function levSteps(max0: number): number[] {
+  const max = Math.min(max0, MAX_PRACTICE_LEV);
+  const s: number[] = [2, 3, 5, 10, 20, 25, 50].filter((x) => x < max);
   const out = [...s.slice(-5), max];
   return [...new Set(out)].filter((x) => x >= 1);
 }
@@ -112,7 +115,7 @@ function venueMarket(v: VenueMarket, phxBySym: Map<string, VenueMarket>): Market
   return {
     id: `${v.venue}-${v.sym}`, kind: 'perp', symbol: `${v.sym}-PERP`, name, mint: venueKey(v.venue, v.sym),
     icon: v.icon ?? twin?.icon, art: ART_OF[v.sym], stockSym: STOCK_SYMS.has(v.sym) ? v.sym : undefined, assetClass: v.assetClass ?? twin?.assetClass,
-    maxLev: v.maxLev, venue: v.venue, venueSym: v.sym, takerPct: v.takerPct, makerPct: v.makerPct, minUsd: v.minUsd,
+    maxLev: Math.min(v.maxLev, MAX_PRACTICE_LEV), venue: v.venue, venueSym: v.sym, takerPct: v.takerPct, makerPct: v.makerPct, minUsd: v.minUsd,
   };
 }
 
@@ -198,12 +201,20 @@ export const findIn = (c: Catalog, id: string) => [...c.perps, ...c.stocks, ...c
 export async function resolveMarket(id: string): Promise<Market | null> {
   const vm = /^(phoenix|pacifica)-(.+)$/.exec(id);
   if (vm) {
-    const c = await loadCatalog();
-    const hit = findIn(c, id);
-    if (hit) return hit;
-    const err = c.venueErrors[vm[1] as BookVenue];
-    if (err) throw new Error(`${err} ${VENUES[vm[1] as BookVenue].name}'s markets couldn't load.`);
-    return null;
+    const venue = vm[1] as BookVenue;
+    const c = await loadCatalog().catch(() => null);
+    if (c) {
+      const hit = findIn(c, id);
+      if (hit) return hit;
+      const err = c.venueErrors[venue];
+      if (err) throw new Error(`${err} ${VENUES[venue].name}'s markets couldn't load.`);
+      return null;
+    }
+    // the full catalog also needs Jupiter; a venue market needs only its own venue (its errors still surface)
+    const list = await (venue === 'phoenix' ? loadPhoenix() : loadPacifica());
+    const phx = venue === 'phoenix' ? list : await loadPhoenix().catch(() => [] as VenueMarket[]);
+    const v = list.find((x) => `${x.venue}-${x.sym}` === id);
+    return v ? venueMarket(v, new Map(phx.map((x) => [x.sym, x]))) : null;
   }
   const perp = PERPS.find((m) => m.id === id.toUpperCase());
   if (perp) {
@@ -263,6 +274,9 @@ export function usePrices(mints: string[], ms = 8000) {
     const ids = all.filter((k) => !keyVenue(k));
     const wantPhx = all.some((k) => keyVenue(k) === 'phoenix'), wantPac = all.some((k) => keyVenue(k) === 'pacifica');
     const wantJup = ids.length > 0;
+    // a failed read stays quiet while every price this screen shows is under 45 s old (the screen says how old it is);
+    // once any of them goes stale, the error shows
+    const oldest = () => Math.min(...all.map((k) => PX.get(k)?.t ?? 0));
     const run = async () => {
       // each source settles on its own: one venue being down never blanks another's prices
       const fail = (e: unknown) => (e instanceof Error ? e : new Error(String(e)));
@@ -298,7 +312,8 @@ export function usePrices(mints: string[], ms = 8000) {
         delay = Object.keys(next).length ? ms : Math.min(60_000, Math.max(ms * 2, delay * 2));
         const s = Math.round(delay / 1000);
         const e = errs[0] as Error & { status?: number };
-        setError(e.status === 429
+        if (t - oldest() < 45_000) setError(undefined);
+        else setError(e.status === 429
           ? `${e.message.split(' ')[0]} is rate limiting price reads. Trying again in ${s}s.`
           : `${e.message} Trying again in ${s}s.`);
       }
@@ -474,7 +489,7 @@ export function usePractice() {
   }, [k]);
 
   const open = useCallback((m: Market, a: OpenArgs) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       if (!isFresh(a.price)) throw new Error('Waiting for a fresh live price. Try again in a few seconds.');
       if (a.side === 'short' && m.kind !== 'perp') throw new Error('Only perps can go short');
@@ -498,7 +513,7 @@ export function usePractice() {
   /** Close at the live price (Jupiter), or at `fillPrice`: the average the size fills at on the order book. A
    *  liquidation settles at the mark price and hands nothing back. */
   const close = useCallback((id: string, price: Px, reason: Closed['reason'] = 'closed', fillPrice?: number) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     let done: Closed | undefined;
     return mutate(k, (b) => {
       const p = b.open.find((x) => x.id === id);
@@ -517,7 +532,7 @@ export function usePractice() {
 
   /** Rest a post-only limit order on an order-book perp: margin and maker fee are set aside now. */
   const place = useCallback((m: Market, a: PlaceArgs) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       if (!isBookVenue(m.venue) || m.takerPct === undefined || m.makerPct === undefined) throw new Error('Limit orders are for order-book markets');
       const venue = VENUES[m.venue].name;
@@ -540,7 +555,7 @@ export function usePractice() {
   }, [k]);
 
   const cancel = useCallback((id: string) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       const o = (b.orders ?? []).find((x) => x.id === id);
       if (!o) throw new Error('This order already filled or was cancelled');
@@ -550,7 +565,7 @@ export function usePractice() {
 
   /** The book traded through a resting order: it becomes a position at its limit price (a maker fill). */
   const fillOrder = useCallback((id: string) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     let made: Position | undefined;
     return mutate(k, (b) => {
       const o = (b.orders ?? []).find((x) => x.id === id);
@@ -566,7 +581,7 @@ export function usePractice() {
 
   /** Start a practice clash: the stake leaves the paper balance until the bell. */
   const startClash = useCallback((c: Omit<PaperClash, 'id'>) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       if (b.liveClash) throw new Error('Finish the clash in play first');
       if (!(c.stake >= 1)) throw new Error('At least $1');
@@ -575,22 +590,24 @@ export function usePractice() {
     }).then((b) => b.liveClash!);
   }, [k]);
 
-  /** The bell (or a knockout): settle at this live price; the stake comes back with what it won, or less what it lost. */
-  const finishClash = useCallback((id: string, exit: number, ko?: 'you' | 'bot') => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+  /** The bell (or a knockout): settle at this live price; the stake comes back with what it won, or less what it lost.
+   *  `early`: the player cashed out before the bell, at the moment `at` (ms) with the coin's volatility `sigma`: paid the
+   *  round's fair value then, less the cut (clash-rules.ts cashOut), the same offer the button showed. */
+  const finishClash = useCallback((id: string, exit: number, ko?: 'you' | 'bot', early?: { at: number; sigma: number }) => {
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     let done: PaperClash | undefined;
     return mutate(k, (b) => {
       const c = b.liveClash;
       if (!c || c.id !== id) { done = b.clashes?.find((x) => x.id === id); return b; }
-      const r = settle(c, exit);
-      done = { ...c, exit, endedAt: Date.now(), ...r, ko };
+      const r = early ? cashOut(c, exit, (c.endsAt - early.at) / 1000, early.sigma) : settle(c, exit);
+      done = { ...c, exit, endedAt: Date.now(), pnl: r.pnl, result: r.result, ko, ...(early ? { cashedOut: true } : {}) };
       return { ...b, balance: round2(b.balance + c.stake + r.pnl), liveClash: null, clashes: [done, ...(b.clashes ?? [])].slice(0, 100) };
     }).then(() => done!);
   }, [k]);
 
   /** The app was closed through the bell, so there is no price at the bell to settle on: the stake comes back. */
   const abandonClash = useCallback((id: string) => {
-    if (!k) return Promise.reject(new Error('Still loading your paper balance'));
+    if (!k) return Promise.reject(new Error('Still loading your practice balance'));
     return mutate(k, (b) => {
       const c = b.liveClash;
       if (!c || c.id !== id) return b;
@@ -638,7 +655,7 @@ export function usePractice() {
     });
   }, [k]);
 
-  const reset = useCallback(() => (k ? mutate(k, () => fresh()) : Promise.reject(new Error('Still loading your paper balance'))), [k]);
+  const reset = useCallback(() => (k ? mutate(k, () => fresh()) : Promise.reject(new Error('Still loading your practice balance'))), [k]);
 
   return { book, ready: !!book, signedIn: !!owner, open, close, place, cancel, fillOrder, startClash, finishClash, abandonClash, startGame, finishGame, abandonGame, reset };
 }

@@ -10,6 +10,7 @@ import { PublicKey } from '@solana/web3.js';
 import { useWallet } from '@/chain/wallet';
 import { readBoard, readChannel, readClanServer, readMyClan, readProfile, readStash, usePoll, useProfiles, ago } from '@/chain/social';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
+import { Stagger } from '@/ui/motion';
 import { ProfileAvatar } from '@/ui/feed';
 import { Lottie } from '@/ui/lottie';
 import { ART, BackBtn, Btn, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
@@ -32,16 +33,16 @@ async function readInbox(me: PublicKey) {
     const [server, chat] = await Promise.all([readClanServer(clan), readChannel(clan, 0)]);
     for (const msg of chat?.msgs ?? []) {
       if (msg.kind === 1 && !msg.author.equals(me) && Date.now() / 1000 - msg.ts < 3600) {
-        items.push({ key: `c${msg.i}`, ts: msg.ts, who: msg.author, title: 'wants a clash in your squad', body: msg.text, action: { label: 'Play', to: '/onchain' } });
+        items.push({ key: `c${msg.i}`, ts: msg.ts, who: msg.author, title: 'wants a clash', body: msg.text, action: { label: 'Play', to: '/onchain' } });
       }
     }
     if (server && server.openVotes > 0) {
-      items.push({ key: 'votes', ts: Date.now() / 1000, art: ART.stash, title: `${server.openVotes} squad vote${server.openVotes === 1 ? '' : 's'} open`, body: `${server.name}'s chest is waiting on your vote.`, action: { label: 'Vote', to: '/clans' } });
+      items.push({ key: 'votes', ts: Date.now() / 1000, art: ART.stash, title: `${server.openVotes} squad call${server.openVotes === 1 ? '' : 's'} live`, body: server.name, action: { label: 'Vote', to: '/clans' } });
     }
   }
   if (stash && stash.goal > 0) {
     const pct = Math.min(100, Math.round((stash.balance / stash.goal) * 100));
-    items.push({ key: 'goal', ts: 0, art: ART.goal, title: `${pct}% of your goal`, body: `${fmtUsd(stash.balance)} of ${fmtUsd(stash.goal)}${stash.goalName ? ` for ${stash.goalName}` : ''}.`, action: { label: 'Stash', to: '/stash' as Href } });
+    items.push({ key: 'goal', ts: 0, art: ART.goal, title: `${pct}% of your goal`, body: `${fmtUsd(stash.balance)} of ${fmtUsd(stash.goal)}${stash.goalName ? ` · ${stash.goalName}` : ''}`, action: { label: 'Stash', to: '/stash' as Href } });
   }
   return items.sort((a, b) => b.ts - a.ts);
 }
@@ -67,17 +68,19 @@ export default function Inbox() {
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 40 }}>
       <TourScroll value={ts.scroller}>
+      <Stagger>
       <Row style={{ gap: 10, marginBottom: 14 }}>
         <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
         <Txt v="title" style={{ flex: 1 }}>Inbox</Txt>
       </Row>
+      {!me ? <TourTarget id="inbox-signin"><Pending art={ART.bellArt} title="Sign in for your inbox" body="Replies and likes on your calls, squad votes, and your daily streak." action="Sign in" primary onAction={() => wallet.login?.()} /></TourTarget> : <>
       <TourTarget id="inbox-streak">
       <View style={{ borderRadius: 22, padding: 16, backgroundColor: '#F0468C' }}>
         <Row style={{ gap: 12 }}>
           <Lottie name="flame" size={58} loop />
           <View style={{ flex: 1 }}>
             <Txt v="title" color="#fff" style={{ fontSize: 26, ...FONT.display }}>{streak > 0 ? `${streak}-day streak` : 'Start a streak'}</Txt>
-            <Txt v="small" color="#FFE3EE">Save, invest or play once a day to keep it. {p?.bestDayStreak ? `Best ${p.bestDayStreak}.` : ''}</Txt>
+            <Txt v="small" color="#FFE3EE">{p?.bestDayStreak ? `Best ${p.bestDayStreak}` : 'Play daily'}</Txt>
           </View>
         </Row>
         <Row style={{ gap: 6, marginTop: 14 }}>
@@ -89,12 +92,11 @@ export default function Inbox() {
         </Row>
       </View>
       </TourTarget>
-      <Txt v="small" style={{ marginTop: 8 }}>{doneToday ? 'Today counts. Come back tomorrow to keep it going.' : streak > 0 ? 'Not yet today: save, invest or play to keep your streak.' : 'Save, invest or play today to start one.'}</Txt>
+      {doneToday || streak > 0 ? <Txt v="small" style={{ marginTop: 8 }}>{doneToday ? 'Today counts' : 'Not yet today'}</Txt> : null}
 
       <Txt v="small" style={{ ...FONT.semi, fontSize: 11, letterSpacing: 0.8, marginTop: 20, marginBottom: 6 }}>New</Txt>
-      {!me ? <TourTarget id="inbox-signin"><Pending art={ART.bellArt} title="Sign in" body="Replies, likes, squad challenges and votes show here." action="Sign in" onAction={() => wallet.login?.()} /></TourTarget>
-        : inbox.status === 'loading' ? <SkeletonRows n={4} /> : inbox.status === 'error' ? <Txt v="small">{inbox.error}</Txt> : inbox.data.length === 0 ? (
-          <TourTarget id="inbox-empty"><Pending art={ART.bellArt} title="All caught up" body="Post a call or join a squad: replies, likes, challenges and votes land here." /></TourTarget>
+      {inbox.status === 'loading' ? <SkeletonRows n={4} /> : inbox.status === 'error' ? <Txt v="small">Inbox is offline right now.</Txt> : inbox.data.length === 0 ? (
+          <TourTarget id="inbox-empty"><Pending art={ART.bellArt} title="All caught up" body="" /></TourTarget>
         ) : <TourTarget id="inbox-list">{inbox.data.map((it) => (
           <Row key={it.key} style={{ gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line }}>
             {it.who ? <ProfileAvatar p={names.get(it.who.toBase58())} size={40} /> : <Image source={it.art} style={{ width: 40, height: 40 }} contentFit="contain" />}
@@ -105,13 +107,15 @@ export default function Inbox() {
             {it.action ? <Btn title={it.action.label} h={32} onPress={() => router.push(it.action!.to)} /> : null}
           </Row>
         ))}</TourTarget>}
+      </>}
       <TourTarget id="inbox-cup" style={{ marginTop: 16 }}>
       <Pressable onPress={() => router.push('/cup' as Href)} style={{ backgroundColor: C.s1, borderRadius: 18, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <Image source={ART.cupBig} style={{ width: 44, height: 44 }} contentFit="contain" />
-        <View style={{ flex: 1 }}><Txt v="label">Weekly Cup</Txt><Txt v="small">See where you stand this week</Txt></View>
+        <View style={{ flex: 1 }}><Txt v="label">Weekly Cup</Txt></View>
         <Txt v="small" style={{ fontSize: 18 }}>›</Txt>
       </Pressable>
       </TourTarget>
+      </Stagger>
       </TourScroll>
     </ScrollView>
   );
