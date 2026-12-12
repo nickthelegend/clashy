@@ -29,6 +29,11 @@
  *   GET  /lite/squad-calls?squad=&wallet=     a squad's recent calls (or a wallet's), newest first
  *   GET  /lite/squad-call/<id>, GET .../leg-tx?wallet=&action=, POST .../leg, GET .../receipt-tx, POST .../receipt
  *   GET  /lite/leaderboard                    Elo and trophies from scored clashes
+ *
+ * Jupiter Perps clashes (POST /lite/clash { …, venue: "jupiter" }, mainnet only): leg-tx returns Jupiter's own
+ * transaction for the player's wallet (instant orders are co-signed by Jupiter's attester), POST .../jupiter-send
+ * { wallet, tx, action } forwards the player-signed instant order to Jupiter's relay, and POST .../leg reads the fill
+ * from the chain (the instant transaction, or the keeper's that executed the player's request): jupiter-legs.ts.
  */
 import http from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -39,6 +44,8 @@ import { ComputeBudgetProgram, Connection, PublicKey, Transaction, TransactionIn
 import bs58 from 'bs58';
 import { buildGameLeg, legPosition } from '../phoenix/game-leg.ts';
 import * as R from '../real/orders.ts';
+import * as JP from '../venues/jupiter-perps.ts';
+import { historyFrom, readJupiterFill } from './jupiter-legs.ts';
 import { COMPUTE_BUDGET, FLIGHT, LiteError, MAINNET_GENESIS, MEMO, PHOENIX, getTx, marketAccounts, memosSignedBy, readFill, signersOf, TRADER_BYTES, type Fill } from './legs.ts';
 import { NO_POT, acceptLeg, admit, checkCall, clashMemo, countVotes, isWallet, joinClash, newClash, rate, score, seatOf, seatReturn, squadMemo, tallyVotes,
   verifyVote, type Clash, type Rating, type Side, type SquadCallInput, type SquadVote } from './clash.ts';
@@ -77,12 +84,28 @@ export async function startLite(o: { rpc: string; allowFork?: boolean; dir: stri
     if (!marketsCache || Date.now() - marketsCache.at > 60_000) marketsCache = { at: Date.now(), v: await marketAccounts(o.rpc) };
     return marketsCache.v;
   };
-  const mainnetOnly = (what: string) => { if (cluster !== 'mainnet') throw new LiteError('setup', `Setup required: ${what} runs on Solana mainnet only (Phoenix's onboarder co-signs there; the fork proof registers with a throwaway onboarder)`, 503); };
+  const mainnetOnly = (what: string, why = "Phoenix's onboarder co-signs there; the fork proof registers with a throwaway onboarder") => {
+    if (cluster !== 'mainnet') throw new LiteError('setup', `Setup required: ${what} runs on Solana mainnet only (${why})`, 503);
+  };
+  const JUP_WHY = "Jupiter's keepers and attester don't run on a fork";
   const admitted = (b: any, recorded: string) => admit({ signature: b.signature, claimedGenesis: b.genesis, clashGenesis: recorded, serverGenesis: genesis, used: st.used });
   const scoreNow = (c: Clash) => {
     if (c.result) return;
     const r = score(c, now());
     if (r) { rate(st.ratings, r); save(); }
+  };
+  /** Jupiter Perps: the player's own order, built by Jupiter's API for their wallet (1x: the USDC collateral is the size). */
+  const jupiterLegTx = async (wallet: string, side: Side, usd: number, action: 'open' | 'close', position: string | undefined) => {
+    let order: JP.PerpsOrder;
+    if (action === 'open') order = await JP.increase(wallet, 'SOL', side, usd, usd);
+    else {
+      const pos = (await JP.positions(wallet)).find(x => x.positionPubkey === position);
+      if (!pos) throw new LiteError('state', 'Your Jupiter position from the open is already closed or not found');
+      order = await JP.decrease(wallet, pos);
+    }
+    return { tx: Buffer.from(order.tx.serialize()).toString('base64'), genesis, cluster, venue: 'jupiter', action: order.action,
+      position: order.position, request: order.request ?? null, quote: order.quote,
+      send: order.request ? 'wallet: a market request a Jupiter keeper executes' : "jupiter-send: Jupiter's relay co-signs and sends" };
   };
   const legTx = async (wallet: string, market: string, side: Side, usd: number, action: 'open' | 'close', lots: string | undefined, memo: string) => {
     const params = new URLSearchParams({ wallet, symbol: market, action, side, usd: String(usd), lots: lots ?? '0' });
@@ -133,7 +156,7 @@ export async function startLite(o: { rpc: string; allowFork?: boolean; dir: stri
 
   async function route(method: string, url: URL, b: any) {
     const p = url.pathname, q = url.searchParams;
-    if (p === '/lite/health') return { cluster, genesis, venue: 'phoenix', builder: o.builder ?? null, noPot: NO_POT, custody: 'none: every order is the player’s own, signed by their wallet' };
+    if (p === '/lite/health') return { cluster, genesis, venue: 'phoenix', venues: cluster === 'mainnet' ? ['phoenix', 'jupiter'] : ['phoenix'], builder: o.builder ?? null, noPot: NO_POT, custody: 'none: every order is the player’s own, signed by their wallet' };
     if (p === '/lite/leaderboard') return Object.entries(st.ratings).map(([wallet, r]) => ({ wallet, ...r })).sort((a, b) => b.elo - a.elo || b.trophies - a.trophies);
     if (p === '/lite/trader' && method === 'GET') {
       const wallet = q.get('wallet');
@@ -160,7 +183,9 @@ export async function startLite(o: { rpc: string; allowFork?: boolean; dir: stri
     }
 
     if (method === 'POST' && p === '/lite/clash') return serial(async () => {
-      const c = newClash({ id: id(), genesis, cluster, market: 'SOL', usd: Number(b.usd), windowSecs: Number(b.windowSecs), wallet: b.wallet, side: b.side, now: now() });
+      if (b.venue === 'jupiter') mainnetOnly('a Jupiter Perps clash', JUP_WHY);
+      const c = newClash({ id: id(), genesis, cluster, market: 'SOL', usd: Number(b.usd), windowSecs: Number(b.windowSecs), wallet: b.wallet, side: b.side, now: now(),
+        venue: b.venue ?? 'phoenix' });
       st.clashes[c.id] = c; save(); return c;
     });
     const cm = p.match(/^\/lite\/clash\/([1-9A-HJ-NP-Za-km-z]{4,16})(\/[a-z-]+)?$/);
@@ -177,16 +202,33 @@ export async function startLite(o: { rpc: string; allowFork?: boolean; dir: stri
         if (c.startsAt === null || c.endsAt === null) throw new LiteError('window', 'Waiting for a rival: the window starts when they join');
         if (action === 'open' && (now() > c.endsAt || seat.open)) throw new LiteError('window', seat.open ? 'Your open is already recorded' : 'The window closed before your open');
         if (action === 'close' && !seat.open) throw new LiteError('state', 'Record your open first');
+        if (c.venue === 'jupiter') { mainnetOnly('Jupiter Perps legs', JUP_WHY); return jupiterLegTx(wallet, seat.side, c.usd, action, seat.open?.position); }
         return legTx(wallet, c.market, seat.side, c.usd, action, seat.open?.baseLots, clashMemo(c.id));
+      }
+      if (method === 'POST' && sub === '/jupiter-send') {
+        mainnetOnly('Jupiter Perps legs', JUP_WHY);
+        if (c.venue !== 'jupiter') throw new LiteError('venue', 'This clash trades on Phoenix');
+        seatOf(c, b.wallet);
+        const action = b.action === 'increase-position' || b.action === 'decrease-position' ? b.action : null;
+        if (!action) throw new LiteError('input', 'action is increase-position or decrease-position');
+        const tx = VersionedTransaction.deserialize(Buffer.from(String(b.tx), 'base64'));
+        if (tx.message.staticAccountKeys[0].toBase58() !== b.wallet) throw new LiteError('signer', "The order's first signer is not your wallet");
+        // execute() checks the owner's signature over the message before Jupiter's relay adds its own and sends
+        return { signature: await JP.execute({ owner: b.wallet, tx, action } as JP.PerpsOrder) };
       }
       if (method === 'POST' && sub === '/leg') return serial(async () => {
         const action = b.action;
         if (action !== 'open' && action !== 'close') throw new LiteError('input', 'action is open or close');
         const sig = admitted(b, c.genesis);
         seatOf(c, b.wallet);
-        const fill = readFill(sig, await getTx(o.rpc, sig), { wallet: b.wallet, market: c.market, markets: await markets(), bind: clashMemo(c.id) });
+        const fill = c.venue === 'jupiter'
+          ? await readJupiterFill(sig, await getTx(o.rpc, sig, 1), { wallet: b.wallet, market: c.market, get: s => getTx(o.rpc, s, 1), history: historyFrom(o.rpc) })
+          : readFill(sig, await getTx(o.rpc, sig), { wallet: b.wallet, market: c.market, markets: await markets(), bind: clashMemo(c.id) });
+        // a keeper's fill counts once too: it can't be claimed again through another request transaction
+        if (fill.fillSignature && fill.fillSignature !== sig && st.used[fill.fillSignature]) throw new LiteError('replay', `Fill already used (${st.used[fill.fillSignature]})`);
         acceptLeg(c, action, fill);
         st.used[sig] = `clash ${c.id} ${action} by ${b.wallet.slice(0, 6)}…`;
+        if (fill.fillSignature && fill.fillSignature !== sig) st.used[fill.fillSignature] = `clash ${c.id} ${action} fill`;
         save(); scoreNow(c); return c;
       });
       if (method === 'GET' && sub === '/receipt-tx') {

@@ -18,12 +18,15 @@ export const GRACE_SECS = 120;
 export const WINDOWS = [60, 120, 300, 900] as const;
 
 export type Seat = { wallet: string; side: Side; open?: Fill; close?: Fill };
+/** Where both legs trade: Phoenix (default) or Jupiter Perps (mainnet only; jupiter-legs.ts). One venue per clash. */
+export type Venue = 'phoenix' | 'jupiter';
+export const VENUES: readonly Venue[] = ['phoenix', 'jupiter'];
 export type Result = {
   state: 'scored' | 'void'; at: number; winner: string | null; tie: boolean; why: string;
   returns: { wallet: string; side: Side; pnlQuoteLots: string | null; notionalQuoteLots: string | null; returnBps: number | null }[];
 };
 export type Clash = {
-  id: string; genesis: string; cluster: 'mainnet' | 'fork'; venue: 'phoenix'; market: string; usd: number;
+  id: string; genesis: string; cluster: 'mainnet' | 'fork'; venue: Venue; market: string; usd: number;
   windowSecs: number; graceSecs: number; createdAt: number; startsAt: number | null; endsAt: number | null;
   seats: Seat[]; result: Result | null; receipts: { wallet: string; signature: string; slot: number; memo: string }[];
 };
@@ -49,12 +52,14 @@ export function admit(o: { signature: unknown; claimedGenesis: unknown; clashGen
 export const isWallet = (w: unknown): w is string => { try { return typeof w === 'string' && new PublicKey(w).toBase58() === w; } catch { return false; } };
 const want = (side: Side, action: 'open' | 'close') => ((side === 'long') === (action === 'open') ? 'bought' : 'sold');
 
-export function newClash(o: { id: string; genesis: string; cluster: 'mainnet' | 'fork'; market: string; usd: number; windowSecs: number; wallet: string; side: Side; now: number }): Clash {
+export function newClash(o: { id: string; genesis: string; cluster: 'mainnet' | 'fork'; market: string; usd: number; windowSecs: number; wallet: string; side: Side; now: number; venue?: Venue }): Clash {
   if (!isWallet(o.wallet)) throw new LiteError('input', 'Not a Solana address');
+  const venue = o.venue ?? 'phoenix';
+  if (!VENUES.includes(venue)) throw new LiteError('venue', `Venue must be one of ${VENUES.join(', ')}`);
   if (o.side !== 'long' && o.side !== 'short') throw new LiteError('input', 'Pick long or short');
   if (!(WINDOWS as readonly number[]).includes(o.windowSecs)) throw new LiteError('input', `Window must be one of ${WINDOWS.join(', ')} seconds`);
   if (!(Number.isFinite(o.usd) && o.usd > 0 && o.usd <= 250)) throw new LiteError('input', 'Size must be above 0 and at most 250 USD');
-  return { id: o.id, genesis: o.genesis, cluster: o.cluster, venue: 'phoenix', market: o.market, usd: o.usd, windowSecs: o.windowSecs,
+  return { id: o.id, genesis: o.genesis, cluster: o.cluster, venue, market: o.market, usd: o.usd, windowSecs: o.windowSecs,
     graceSecs: GRACE_SECS, createdAt: o.now, startsAt: null, endsAt: null, seats: [{ wallet: o.wallet, side: o.side }], result: null, receipts: [] };
 }
 
@@ -78,26 +83,36 @@ export const seatOf = (c: Clash, wallet: string) => {
 export function acceptLeg(c: Clash, action: 'open' | 'close', fill: Fill) {
   const seat = seatOf(c, fill.wallet);
   if (c.result) throw new LiteError('state', 'This clash is already scored');
+  if ((fill.venue ?? 'phoenix') !== (c.venue ?? 'phoenix')) throw new LiteError('venue', `Wrong venue: this clash trades on ${c.venue === 'jupiter' ? 'Jupiter Perps' : 'Phoenix'}`);
   if (fill.market !== c.market) throw new LiteError('market', `Wrong market: the clash trades ${c.market}`);
   if (c.startsAt === null || c.endsAt === null) throw new LiteError('window', 'Leg opened outside the clash window: the clash has not started (no rival yet)');
   if (fill.direction !== want(seat.side, action)) throw new LiteError('side', `Wrong side: your call is ${seat.side}, so the ${action} must ${want(seat.side, action) === 'bought' ? 'buy' : 'sell'}`);
   if (action === 'open') {
     if (seat.open) throw new LiteError('state', 'Your open is already recorded');
     if (fill.blockTime < c.startsAt - SKEW_SECS || fill.blockTime > c.endsAt) throw new LiteError('window', 'Leg opened outside the clash window');
+    // a Jupiter close realises the whole position's P&L, so the open must start the position from zero
+    if (fill.venue === 'jupiter' && fill.positionSizeAfter !== fill.quoteLots) throw new LiteError('size', 'Open a new Jupiter position for the clash: this one already held size before the open');
     seat.open = fill;
   } else {
     if (!seat.open) throw new LiteError('state', 'Record your open first');
     if (seat.close) throw new LiteError('state', 'Your close is already recorded');
     if (fill.slot <= seat.open.slot || fill.blockTime > c.endsAt + c.graceSecs) throw new LiteError('window', 'Leg closed outside the clash window');
     if (fill.baseLots !== seat.open.baseLots) throw new LiteError('size', `The close must flatten the whole open (${seat.open.baseLots} lots), not ${fill.baseLots}`);
+    if (fill.venue === 'jupiter' && (fill.position !== seat.open.position || fill.positionSizeAfter !== '0')) throw new LiteError('size', 'The close must fully close the Jupiter position the open started');
     seat.close = fill;
   }
 }
 
-/** A seat's realised P&L and notional in quote lots (1e-6 USD), from its two fills only: the quote paid and received
- *  net of Phoenix's fee, less any Flight builder fee Flight logged on either leg. */
+/** A seat's realised P&L and notional in quote lots (1e-6 USD), from its two fills only. Phoenix: the quote paid and
+ *  received net of Phoenix's fee, less any Flight builder fee Flight logged on either leg. Jupiter: the close's realised
+ *  P&L less Jupiter's fee on each leg (what the position's collateral actually gained or lost: tests/jupiter-legs.test.ts
+ *  checks it against the collateral paid in and paid out). */
 export function seatReturn(s: Seat) {
   if (!s.open || !s.close) return null;
+  if (s.open.venue === 'jupiter') {
+    const fees = BigInt(s.open.venueFeeQuoteLots ?? '0') + BigInt(s.close.venueFeeQuoteLots ?? '0');
+    return { pnl: BigInt(s.close.pnlQuoteLots ?? '0') - fees, notional: BigInt(s.open.quoteLots) };
+  }
   const open = BigInt(s.open.quoteLots), close = BigInt(s.close.quoteLots);
   const fees = BigInt(s.open.builderFeeQuoteLots ?? '0') + BigInt(s.close.builderFeeQuoteLots ?? '0');
   const pnl = (s.side === 'long' ? close - open : open - close) - fees;

@@ -33,7 +33,7 @@ const LEG_PROGRAMS = new Set([COMPUTE_BUDGET, PHOENIX, FLIGHT, MEMO]);
 
 /** Why a leg or receipt was refused. `code` is stable for the app and the tests; `message` is for people. */
 export type Refusal = 'replay' | 'genesis' | 'window' | 'market' | 'side' | 'signer' | 'failed' | 'program' | 'binding'
-  | 'no-fill' | 'size' | 'not-found' | 'seat' | 'state' | 'vote' | 'input' | 'setup';
+  | 'no-fill' | 'size' | 'not-found' | 'seat' | 'state' | 'vote' | 'input' | 'setup' | 'venue';
 export class LiteError extends Error {
   constructor(readonly code: Refusal, message: string, readonly status = 400) { super(message); }
 }
@@ -42,7 +42,8 @@ export class LiteError extends Error {
 export type RawTx = {
   slot: number; blockTime: number | null;
   meta: { err: unknown; logMessages?: string[] | null; loadedAddresses?: { writable: string[]; readonly: string[] } | null;
-    returnData?: { programId: string; data: [string, string] } | null } | null;
+    returnData?: { programId: string; data: [string, string] } | null;
+    innerInstructions?: { index: number; instructions: { programIdIndex: number; accounts: number[]; data: string }[] }[] | null } | null;
   transaction: { signatures: string[]; message: { accountKeys: string[]; header: { numRequiredSignatures: number };
     instructions: { programIdIndex: number; accounts: number[]; data: string }[] } };
 };
@@ -50,18 +51,24 @@ export type RawTx = {
 /** Plain JSON-RPC: the raw shape is what the tests replay, and provider URLs never reach an error message. */
 export async function rpc<T>(url: string, method: string, params: unknown[]): Promise<T> {
   let r: Response;
-  try {
-    r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(20_000) });
-  } catch { throw new LiteError('setup', `RPC ${method} failed (connection error)`, 502); }
+  for (let attempt = 0; ; attempt++) {
+    try {
+      r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(20_000) });
+    } catch { throw new LiteError('setup', `RPC ${method} failed (connection error)`, 502); }
+    // a rate-limited RPC (HTTP 429) is asked again a little later, three times at most
+    if (r.status !== 429 || attempt >= 3) break;
+    await new Promise(ok => setTimeout(ok, 800 * (attempt + 1)));
+  }
   if (!r.ok) throw new LiteError('setup', `RPC ${method} failed (HTTP ${r.status})`, 502);
   const j = await r.json() as { result?: T; error?: { message?: string } };
   if (j.error) throw new LiteError('setup', `RPC ${method}: ${String(j.error.message ?? 'error').slice(0, 200)}`, 502);
   return j.result as T;
 }
 
-export const getTx = (url: string, sig: string) =>
-  rpc<RawTx | null>(url, 'getTransaction', [sig, { encoding: 'json', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }]);
+/** A transaction as the chain recorded it. Jupiter's own transactions may be version 1, so its reader asks for up to 1. */
+export const getTx = (url: string, sig: string, maxVersion: 0 | 1 = 0) =>
+  rpc<RawTx | null>(url, 'getTransaction', [sig, { encoding: 'json', maxSupportedTransactionVersion: maxVersion, commitment: 'confirmed' }]);
 
 /** The player's Phoenix trader account (trader PDA index 0, subaccount 0), as game-leg.ts derives it. */
 export const traderPda = (wallet: string) => PublicKey.findProgramAddressSync(
@@ -92,11 +99,16 @@ export function memosSignedBy(tx: RawTx, wallet: string): string[] {
 }
 
 export type Fill = {
-  signature: string; slot: number; blockTime: number; wallet: string; market: string; via: 'phoenix' | 'flight';
+  signature: string; slot: number; blockTime: number; wallet: string; market: string; via: 'phoenix' | 'flight' | 'jupiter-instant' | 'jupiter-keeper';
   /** bought = base lots received (a long open or a short's close), sold = base lots given (a short open or a long's close). */
   direction: 'bought' | 'sold'; baseLots: string; quoteLots: string; memo: string;
   /** Quote lots of Flight builder fee Phoenix collected from the player in this transaction (0 without a builder code). */
   builderFeeQuoteLots: string;
+  /** Jupiter Perps legs (jupiter-legs.ts): the position, its size after the fill, the realised P&L a close reports,
+   *  Jupiter's own fees (charged outside the size) and the fill price, all in micro-USD; the keeper's transaction if
+   *  a keeper filled the player's request. */
+  venue?: 'phoenix' | 'jupiter'; position?: string; positionSizeAfter?: string; pnlQuoteLots?: string; venueFeeQuoteLots?: string;
+  price?: string; fillSignature?: string;
 };
 
 /** A Phoenix trader account is 1,520 bytes (measured on the fork); its rent is the cluster's rate for that size. */

@@ -112,6 +112,9 @@ expect("the register copy states this cluster's live rent for a trader account",
 await setup('Clashy registers as a Flight builder', flows['builder-register-builder'], [builder]);
 const health = await ok('GET', '/lite/health');
 expect('server reads the fork, not mainnet', health.cluster === 'fork' && health.genesis === genesis, `${health.cluster} ${short(health.genesis)}; "${health.noPot}"`);
+const jup = await api('POST', '/lite/clash', { wallet: A.publicKey.toBase58(), side: 'long', usd: 10, windowSecs: 120, venue: 'jupiter' });
+expect("a Jupiter Perps clash on a fork says Setup required (Jupiter's keepers and attester run on mainnet only)",
+  jup.status === 503 && jup.json.code === 'setup' && /Jupiter/.test(jup.json.error) && !health.venues.includes('jupiter'), `${jup.status} ${jup.json.code}: ${jup.json.error}`);
 const markets = await marketAccounts(RPC);
 log(`markets read from the fork's chain: ${Object.keys(markets).length} (SOL ${short(markets.SOL)}, ETH ${short(markets.ETH)})`);
 const lotUsd = (await legPosition(conn, A.publicKey, 'SOL')).lotUsd;
