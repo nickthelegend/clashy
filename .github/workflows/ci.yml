@@ -88,6 +88,9 @@ jobs:
       - name: Committed IDL and IDL type in place of anchor build output
         run: mkdir -p target/idl target/types && cp ../app/src/chain/idl.json target/idl/clashy.json && cp ../app/src/chain/idl-types.ts target/types/clashy.ts
       - run: npx tsc -p .
+      # Mainnet Lite: the scoring and refusal rules replayed on real transactions recorded on the mainnet fork (offline)
+      - name: Mainnet Lite rules on the recorded fork transactions
+        run: npx tsx --test tests/mainnet-lite.test.ts
 
   bot-offline-tests:
     name: ClashyBot replies and scam filter (offline)

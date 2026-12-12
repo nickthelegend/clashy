@@ -1,0 +1,63 @@
+== 2026-12-12T05:30:29Z reading mainnet state (read-only) for the fork
+(Use `node --trace-deprecation ...` to show where the warning was created)
+read 37 mainnet accounts at slot 480488248 (4.1 MB); programs EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih, EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy, F1ightu9cujFYo34k9CabifLrJT8qzfDVM2Q7BqhJn2W; 17 created by the flows
+patched: global configuration restart slot -> 0; onboarder Permission 6UCimU… copied to a throwaway onboarder
+== fork up on :18990 (pid 4208)
+== Mainnet Lite server up on :18994 (pid 4270): [lite] Mainnet Lite on :18994 (fork, genesis J4F4PscF…, builder set)
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[+   0.0s] fork genesis J4F4PscF8nAxn5QSqBa98hd6wEvmAvkBZqCfXHhiJXi5, forked from mainnet slot 480488248; players A 9cY4oxiK… B GugVbJpa… C ADTmZot9… (throwaway keys)
+[+   1.3s] PASS unregistered wallet asks to register: Register your Phoenix trader (≈0.0115 SOL rent, paid by you)
+[+   1.5s] setup builder registers its Phoenix trader (fork onboarder co-signs): 5FrrcjRV…
+[+   1.5s]   builder: trader account rent 0.011470 SOL; wallet paid 0.011480 SOL in all (rent + fee)
+[+   1.8s] setup builder deposits its USDC into Phoenix margin: 5kED1z1a…
+[+   2.1s] setup maker registers its Phoenix trader (fork onboarder co-signs): 9ncL9jhU…
+[+   2.1s]   maker: trader account rent 0.011470 SOL; wallet paid 0.011480 SOL in all (rent + fee)
+[+   2.4s] setup maker deposits its USDC into Phoenix margin: 3B4J5BTE…
+[+   2.6s] setup a registers its Phoenix trader (fork onboarder co-signs): 55ESww3k…
+[+   2.6s]   a: trader account rent 0.011470 SOL; wallet paid 0.011480 SOL in all (rent + fee)
+[+   2.9s] setup a deposits its USDC into Phoenix margin: 4TbK3xya…
+[+   3.2s] setup b registers its Phoenix trader (fork onboarder co-signs): 4GAg27kY…
+[+   3.2s]   b: trader account rent 0.011470 SOL; wallet paid 0.011480 SOL in all (rent + fee)
+[+   3.5s] setup b deposits its USDC into Phoenix margin: 3PV4v1ib…
+[+   3.8s] setup c registers its Phoenix trader (fork onboarder co-signs): 2xujo1iW…
+[+   3.8s]   c: trader account rent 0.011470 SOL; wallet paid 0.011480 SOL in all (rent + fee)
+[+   4.1s] setup c deposits its USDC into Phoenix margin: 5k5kQmVb…
+[+   4.5s] Phoenix trader account: 1520 bytes; rent on this fork 0.011470 SOL, at mainnet's rate 0.004244 SOL (getMinimumBalanceForRentExemption on mainnet, read-only)
+[+   4.5s] PASS the register copy states this cluster's live rent for a trader account: server says ≈0.0115 SOL here; the account holds 0.011470 SOL
+[+   4.7s] setup Clashy registers as a Flight builder: 2dcpECv3…
+[+   4.7s] PASS server reads the fork, not mainnet: fork J4F4PscF…; "No pot on mainnet yet: you keep your own position; the win is Elo and trophies."
+[+   4.7s] markets read from the fork's chain: 116 (SOL 71Si24E4…, ETH 9u7aqptd…)
+[+   4.8s] SOL lot on the fork: 0.5814 USD
+[+   4.8s] A creates clash 2RoYVwNua: SOL, A long, 10 USD, 120 s window; waiting for a rival
+[+   6.2s] PASS a leg opened before the window is refused: 400 window: Leg opened outside the clash window: the clash has not started (no rival yet)
+[+  12.7s] B joins (short); window 2026-12-12T05:31:07.000Z -> 2026-12-12T05:33:07.000Z
+[+  12.7s] PASS a leg sent to another cluster is refused (genesis): 400 genesis: Genesis mismatch: the leg was sent to 5eykt4UsFv8P…, this clash runs on J4F4PscF8nAx…
+[+  13.6s] PASS a leg on the wrong side is refused: 400 side: Wrong side: your call is long, so the open must buy
+[+  15.1s] PASS a leg on the wrong market is refused: 400 market: Wrong market: this order is on ETH, the clash trades SOL
+[+  16.8s] PASS A's open is read from the chain and accepted: bought 17 lots for 9919571 quote lots via flight at 2026-12-12T05:31:11.000Z
+[+  17.1s] PASS B's open (sent through /lite/send) is read from the chain and accepted: sold 17 lots for 9880340 quote lots via flight
+[+  17.4s] PASS a leg not signed by the seat's wallet is refused: 400 signer: Not signed by the registered wallet
+[+  18.2s] PASS a replayed signature is refused: 400 replay: Signature already used (clash 2RoYVwNua open by 9cY4ox…)
+[+  18.2s] holding both positions until the bell (114 s)
+[+ 136.2s]   A long: P&L -49130 quote lots (1e-6 USD) on 9919571, -49.52 bps
+[+ 136.2s]   B short: P&L -49130 quote lots (1e-6 USD) on 9880340, -49.72 bps
+[+ 136.2s] PASS the server scored the clash from both chain fills: Better % return: A wins
+[+ 136.2s] PASS A's P&L (fills less builder fees) matches A's Phoenix collateral change: P&L -49130, collateral -49130 (difference 0)
+[+ 136.2s] PASS B's P&L (fills less builder fees) matches B's Phoenix collateral change: P&L -49130, collateral -49130 (difference 0)
+[+ 136.2s] Flight builder fee logged per clash leg: 4959, 4940, 4940, 4959 quote lots (Clashy's own 5 bps setting on this fork)
+[+ 136.2s] Clashy's Flight builder account gained 29697 quote lots meanwhile (the four legs plus C's probe order and its close)
+[+ 136.2s]   leaderboard A: Elo 1016, trophies 30, W1 L0 T0
+[+ 136.2s]   leaderboard B: Elo 984, trophies 0, W0 L1 T0
+[+ 136.2s] PASS Elo and trophies moved for a scored clash: A 1016, B 984
+[+ 136.5s] PASS the SPL Memo receipt links all four venue transactions: 43jwkZzJ… paid by A (fee 5000 lamports): "clashy-lite:receipt:2RoYVwNua:winner=9cY4oxiK7MvD1WMyVRyNheKK3fuBA9Kta…"
+[+ 136.5s] PASS a vote not signed by its member is refused: 400 vote: The vote from ADTmZot9i9qyM1QHEadU8PV9PyBCMt5tr35xhXYKT7Xm is not signed by that wallet
+[+ 136.5s] PASS a call without a majority is refused: 400 vote: The vote did not pass (1 of 3 members voted yes)
+[+ 137.8s] PASS a passed vote fans out to one unsigned order per member: call 2UNucbEfC: 2 yes / 1 no of 3; orders for A, B, C
+[+ 137.8s] PASS A's order needs only A's signature: 1 signer: 9cY4oxiK…
+[+ 137.9s] PASS B's order needs only B's signature: 1 signer: GugVbJpa…
+[+ 138.2s] PASS C's order needs only C's signature: 1 signer: ADTmZot9…
+[+ 138.5s] PASS a member's order submitted for another member is refused: 400 signer: Not signed by the registered wallet
+[+ 140.0s] PASS every member copied the call with their own signed order, read back from the chain: A -49.52 bps, B -49.52 bps, C -49.52 bps
+[+ 140.2s] PASS the squad receipt memo links every member order: 4k8kyFx5…: "clashy-lite:squad-receipt:2UNucbEfC:3 orders:2QGmkzJ8DNxvkH6…"
+[+ 140.2s] 25/25 checks pass; 17 fork transactions recorded to tests/fixtures/mainnet-lite-fork.json
+exit 0
