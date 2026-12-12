@@ -1,0 +1,285 @@
+// MIT · Copyright (c) 2026 Nivesh Gajengi
+/**
+ * Mainnet Lite, step 3 of 3: the HTTP service. Real-money play with no Clashy program and no house capital: each
+ * player's leg is their own Phoenix order from their own wallet, built here UNSIGNED, and the clash is scored from the
+ * fills the chain recorded. It holds no keys and never signs. No pot: the stakes are Elo, trophies and the leaderboard.
+ *
+ *   CLASHY_LITE_RPC=<mainnet RPC> [CLASHY_FLIGHT_BUILDER=<builder pubkey>] npx tsx scripts/mainnet-lite/server.ts
+ *   Local mainnet fork only: CLASHY_LITE_ALLOW_FORK=1 with a 127.0.0.1 RPC (scripts/mainnet-lite/fork-proof.sh).
+ *   CLASHY_LITE_PORT (default 8794), CLASHY_LITE_BIND (default 127.0.0.1), CLASHY_LITE_DIR (state; default chain/.lite)
+ *
+ *   GET  /lite/health                         cluster, genesis, builder, the no-pot rule
+ *   GET  /lite/trader?wallet=                 the wallet's Phoenix trader on this cluster (registered, margin, SOL position)
+ *   POST /lite/register { wallet }            mainnet: unsigned Phoenix registration (Phoenix co-signs on send)
+ *   POST /lite/register/send { wallet, tx }   mainnet: the signed registration, to Phoenix's onboarder
+ *   POST /lite/deposit { wallet, usd }        mainnet: unsigned USDC deposit into the player's Phoenix margin
+ *   POST /lite/send { tx }                    a fully signed leg, deposit or receipt, sent to this cluster (never signed here)
+ *   POST /lite/clash { wallet, side, windowSecs, usd }    a clash waiting for a rival
+ *   GET  /lite/clash/<id>                     the clash, scored once both legs are closed (or the window and grace are over)
+ *   POST /lite/clash/<id>/join { wallet }     the rival takes the other side; the window starts
+ *   GET  /lite/clash/<id>/leg-tx?wallet=&action=open|close   unsigned order + the clash memo, for the player's wallet
+ *   POST /lite/clash/<id>/leg { wallet, action, signature, genesis }   read the leg from the chain; accept or refuse
+ *   GET  /lite/clash/<id>/receipt-tx?wallet=  unsigned SPL Memo receipt linking the venue transactions (optional, player pays)
+ *   POST /lite/clash/<id>/receipt { wallet, signature, genesis }
+ *   POST /lite/squad-call { squad, market, side, usd, members, expires, votes }   a passed vote -> one unsigned order per member
+ *   GET  /lite/squad-call/<id>, GET .../leg-tx?wallet=&action=, POST .../leg, GET .../receipt-tx, POST .../receipt
+ *   GET  /lite/leaderboard                    Elo and trophies from scored clashes
+ */
+import http from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ComputeBudgetProgram, Connection, PublicKey, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
+import bs58 from 'bs58';
+import { buildGameLeg, legPosition } from '../phoenix/game-leg.ts';
+import * as R from '../real/orders.ts';
+import { COMPUTE_BUDGET, FLIGHT, LiteError, MAINNET_GENESIS, MEMO, PHOENIX, getTx, marketAccounts, memosSignedBy, readFill, signersOf, TRADER_BYTES, type Fill } from './legs.ts';
+import { NO_POT, acceptLeg, admit, clashMemo, isWallet, joinClash, newClash, rate, score, seatOf, seatReturn, squadMemo, tallyVotes,
+  type Clash, type Rating, type Side, type SquadCallInput } from './clash.ts';
+
+export type SquadCall = SquadCallInput & { id: string; genesis: string; createdAt: number; openUntil: number; tally: { yes: number; no: number; members: number };
+  legs: Record<string, { open?: Fill; close?: Fill }>; receipts: { wallet: string; signature: string; slot: number; memo: string }[] };
+type State = { clashes: Record<string, Clash>; squadCalls: Record<string, SquadCall>; used: Record<string, string>; ratings: Record<string, Rating> };
+
+const SEND_PROGRAMS = new Set([COMPUTE_BUDGET, PHOENIX, FLIGHT, MEMO, '11111111111111111111111111111111', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+  'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', 'EMBERpYNE6ehWmXymZZS2skiFmCa9V5dp14e1iduM5qy']);
+const SQUAD_OPEN_SECS = 300;
+const memoIx = (wallet: string, text: string) => new TransactionInstruction({ programId: new PublicKey(MEMO), keys: [{ pubkey: new PublicKey(wallet), isSigner: true, isWritable: false }], data: Buffer.from(text, 'utf8') });
+const scrub = (m: string) => m.replace(/(https?|wss?):\/\/\S+/g, '[endpoint omitted]').slice(0, 400);
+
+export async function startLite(o: { rpc: string; allowFork?: boolean; dir: string; port: number; bind?: string; builder?: string | null; now?: () => number }) {
+  const now = o.now ?? (() => Math.floor(Date.now() / 1000));
+  const conn = new Connection(o.rpc, 'confirmed');
+  let genesis: string;
+  try { genesis = await conn.getGenesisHash(); } catch { throw new LiteError('setup', 'Setup required: CLASHY_LITE_RPC is unreachable', 503); }
+  const local = ['127.0.0.1', 'localhost'].includes(new URL(o.rpc).hostname);
+  const cluster: 'mainnet' | 'fork' = genesis === MAINNET_GENESIS ? 'mainnet' : 'fork';
+  if (cluster === 'fork' && !(o.allowFork && local)) throw new LiteError('setup', 'Setup required: CLASHY_LITE_RPC is not Solana mainnet (a local fork needs CLASHY_LITE_ALLOW_FORK=1 and a 127.0.0.1 RPC)', 503);
+  if (cluster === 'mainnet' && o.allowFork) throw new LiteError('setup', 'CLASHY_LITE_ALLOW_FORK is for a local fork; this RPC is mainnet', 503);
+
+  mkdirSync(o.dir, { recursive: true });
+  const file = resolve(o.dir, 'lite.json');
+  const st: State = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { clashes: {}, squadCalls: {}, used: {}, ratings: {} };
+  const save = () => { writeFileSync(file + '.tmp', JSON.stringify(st, null, 1) + '\n'); renameSync(file + '.tmp', file); };
+  let lock: Promise<unknown> = Promise.resolve();
+  const serial = <T>(fn: () => Promise<T>): Promise<T> => { const p = lock.then(fn, fn); lock = p.catch(() => undefined); return p; };
+  let marketsCache: { at: number; v: Record<string, string> } | null = null;
+  const markets = async () => {
+    if (!marketsCache || Date.now() - marketsCache.at > 60_000) marketsCache = { at: Date.now(), v: await marketAccounts(o.rpc) };
+    return marketsCache.v;
+  };
+  const mainnetOnly = (what: string) => { if (cluster !== 'mainnet') throw new LiteError('setup', `Setup required: ${what} runs on Solana mainnet only (Phoenix's onboarder co-signs there; the fork proof registers with a throwaway onboarder)`, 503); };
+  const admitted = (b: any, recorded: string) => admit({ signature: b.signature, claimedGenesis: b.genesis, clashGenesis: recorded, serverGenesis: genesis, used: st.used });
+  const scoreNow = (c: Clash) => {
+    if (c.result) return;
+    const r = score(c, now());
+    if (r) { rate(st.ratings, r); save(); }
+  };
+  const legTx = async (wallet: string, market: string, side: Side, usd: number, action: 'open' | 'close', lots: string | undefined, memo: string) => {
+    const params = new URLSearchParams({ wallet, symbol: market, action, side, usd: String(usd), lots: lots ?? '0' });
+    const built: any = await buildGameLeg(conn, params, o.builder ?? undefined);
+    if (built.skipped) throw new LiteError('size', `${built.skipped}: raise the size`);
+    const tx = Transaction.from(Buffer.from(built.tx, 'base64')).add(memoIx(wallet, memo));
+    return { tx: tx.serialize({ requireAllSignatures: false }).toString('base64'), genesis, cluster, blockhash: built.blockhash,
+      lastValidBlockHeight: built.lastValidBlockHeight, lots: built.lots, memo, builder: o.builder ?? null };
+  };
+  const receiptTx = async (wallet: string, memo: string) => {
+    const latest = await conn.getLatestBlockhash('confirmed');
+    const tx = new Transaction({ feePayer: new PublicKey(wallet), ...latest }).add(ComputeBudgetProgram.setComputeUnitLimit({ units: 200_000 }), memoIx(wallet, memo));
+    return { tx: tx.serialize({ requireAllSignatures: false }).toString('base64'), genesis, cluster, memo, ...latest };
+  };
+  const readReceipt = async (sig: string, wallet: string, memo: string) => {
+    const tx = await getTx(o.rpc, sig);
+    if (!tx) throw new LiteError('not-found', 'Receipt not found on this cluster yet', 404);
+    if (!tx.meta || tx.meta.err) throw new LiteError('failed', 'The receipt failed on chain');
+    if (!signersOf(tx).includes(wallet)) throw new LiteError('signer', 'Not signed by the registered wallet');
+    const keys = tx.transaction.message.accountKeys;
+    if (tx.transaction.message.instructions.some(ix => ![COMPUTE_BUDGET, MEMO].includes(keys[ix.programIdIndex]))) throw new LiteError('program', 'A receipt is a Memo only');
+    if (!memosSignedBy(tx, wallet).includes(memo)) throw new LiteError('binding', 'The receipt memo differs from this result');
+    return { wallet, signature: sig, slot: tx.slot, memo };
+  };
+  const clashReceiptMemo = (c: Clash) => {
+    const sigs = c.seats.flatMap(s => [s.open?.signature, s.close?.signature]).filter(Boolean).join(',');
+    const outcome = c.result!.state === 'void' ? 'void' : c.result!.tie ? 'tie' : `winner=${c.result!.winner}`;
+    return `clashy-lite:receipt:${c.id}:${outcome}:${sigs}`;
+  };
+  const squadReceiptMemo = (s: SquadCall) => {
+    const sigs = Object.values(s.legs).flatMap(l => [l.open?.signature]).filter(Boolean);
+    return `clashy-lite:squad-receipt:${s.id}:${sigs.length} orders:${sigs.join(',')}`;
+  };
+  const id = () => bs58.encode(randomBytes(6));
+
+  async function route(method: string, url: URL, b: any) {
+    const p = url.pathname, q = url.searchParams;
+    if (p === '/lite/health') return { cluster, genesis, venue: 'phoenix', builder: o.builder ?? null, noPot: NO_POT, custody: 'none: every order is the player’s own, signed by their wallet' };
+    if (p === '/lite/leaderboard') return Object.entries(st.ratings).map(([wallet, r]) => ({ wallet, ...r })).sort((a, b) => b.elo - a.elo || b.trophies - a.trophies);
+    if (p === '/lite/trader' && method === 'GET') {
+      const wallet = q.get('wallet');
+      if (!isWallet(wallet)) throw new LiteError('input', 'Not a Solana address');
+      try { return { wallet, registered: true, ...(await legPosition(conn, new PublicKey(wallet), 'SOL')) }; }
+      catch (e) {
+        if (!/Register and fund/.test((e as Error).message)) throw e;
+        // the rent is this cluster's own rate for a trader account, read now (never a remembered number)
+        const rentSol = (await conn.getMinimumBalanceForRentExemption(TRADER_BYTES)) / 1e9;
+        return { wallet, registered: false, rentSol, register: `Register your Phoenix trader (≈${rentSol.toFixed(4)} SOL rent, paid by you)` };
+      }
+    }
+    if (method === 'POST' && p === '/lite/register') { mainnetOnly('registration'); return R.register(conn, b.wallet); }
+    if (method === 'POST' && p === '/lite/register/send') { mainnetOnly('registration'); return R.sendRegister(String(b.tx), b.wallet); }
+    if (method === 'POST' && p === '/lite/deposit') { mainnetOnly('the deposit builder'); return R.deposit(conn, b.wallet, Number(b.usd)); }
+    if (method === 'POST' && p === '/lite/send') {
+      let tx: VersionedTransaction;
+      try { tx = VersionedTransaction.deserialize(Buffer.from(String(b.tx), 'base64')); } catch { throw new LiteError('input', 'Not a serialized transaction'); }
+      const keys = tx.message.staticAccountKeys.map(k => k.toBase58());
+      const stray = tx.message.compiledInstructions.map(ix => keys[ix.programIdIndex]).find(k => !SEND_PROGRAMS.has(k));
+      if (stray) throw new LiteError('program', `Mainnet Lite only forwards Phoenix, Flight, deposit and Memo transactions (found ${stray})`);
+      if (tx.signatures.slice(0, tx.message.header.numRequiredSignatures).some(s => s.every(x => x === 0))) throw new LiteError('signer', 'The transaction is missing a signature');
+      return { signature: await conn.sendRawTransaction(tx.serialize(), { maxRetries: 2 }) };
+    }
+
+    if (method === 'POST' && p === '/lite/clash') return serial(async () => {
+      const c = newClash({ id: id(), genesis, cluster, market: 'SOL', usd: Number(b.usd), windowSecs: Number(b.windowSecs), wallet: b.wallet, side: b.side, now: now() });
+      st.clashes[c.id] = c; save(); return c;
+    });
+    const cm = p.match(/^\/lite\/clash\/([1-9A-HJ-NP-Za-km-z]{4,16})(\/[a-z-]+)?$/);
+    if (cm) {
+      const c = st.clashes[cm[1]];
+      if (!c) throw new LiteError('input', 'No such clash', 404);
+      const sub = cm[2] ?? '';
+      if (method === 'GET' && sub === '') { scoreNow(c); return c; }
+      if (method === 'POST' && sub === '/join') return serial(async () => { joinClash(c, b.wallet, now()); save(); return c; });
+      if (method === 'GET' && sub === '/leg-tx') {
+        const wallet = String(q.get('wallet')), action = q.get('action');
+        if (action !== 'open' && action !== 'close') throw new LiteError('input', 'action is open or close');
+        const seat = seatOf(c, wallet);
+        if (c.startsAt === null || c.endsAt === null) throw new LiteError('window', 'Waiting for a rival: the window starts when they join');
+        if (action === 'open' && (now() > c.endsAt || seat.open)) throw new LiteError('window', seat.open ? 'Your open is already recorded' : 'The window closed before your open');
+        if (action === 'close' && !seat.open) throw new LiteError('state', 'Record your open first');
+        return legTx(wallet, c.market, seat.side, c.usd, action, seat.open?.baseLots, clashMemo(c.id));
+      }
+      if (method === 'POST' && sub === '/leg') return serial(async () => {
+        const action = b.action;
+        if (action !== 'open' && action !== 'close') throw new LiteError('input', 'action is open or close');
+        const sig = admitted(b, c.genesis);
+        seatOf(c, b.wallet);
+        const fill = readFill(sig, await getTx(o.rpc, sig), { wallet: b.wallet, market: c.market, markets: await markets(), bind: clashMemo(c.id) });
+        acceptLeg(c, action, fill);
+        st.used[sig] = `clash ${c.id} ${action} by ${b.wallet.slice(0, 6)}…`;
+        save(); scoreNow(c); return c;
+      });
+      if (method === 'GET' && sub === '/receipt-tx') {
+        scoreNow(c);
+        const wallet = String(q.get('wallet'));
+        seatOf(c, wallet);
+        if (!c.result) throw new LiteError('state', 'The clash is not scored yet');
+        return receiptTx(wallet, clashReceiptMemo(c));
+      }
+      if (method === 'POST' && sub === '/receipt') return serial(async () => {
+        const sig = admitted(b, c.genesis);
+        seatOf(c, b.wallet);
+        if (!c.result) throw new LiteError('state', 'The clash is not scored yet');
+        const r = await readReceipt(sig, b.wallet, clashReceiptMemo(c));
+        c.receipts.push(r); st.used[sig] = `clash ${c.id} receipt`; save(); return c;
+      });
+    }
+
+    if (method === 'POST' && p === '/lite/squad-call') return serial(async () => {
+      const input: SquadCallInput = { squad: String(b.squad ?? ''), market: String(b.market ?? 'SOL'), side: b.side, usd: Number(b.usd), members: b.members, expires: Number(b.expires) };
+      if (input.market !== 'SOL') throw new LiteError('market', 'Mainnet Lite squad calls trade SOL');
+      if (input.side !== 'long' && input.side !== 'short') throw new LiteError('input', 'Pick long or short');
+      if (!(input.usd > 0 && input.usd <= 250)) throw new LiteError('input', 'Size must be above 0 and at most 250 USD per member');
+      if (!Array.isArray(b.members) || !Array.isArray(b.votes)) throw new LiteError('input', 'members and votes are lists');
+      const tally = tallyVotes(input, b.votes, now());
+      const s: SquadCall = { ...input, id: id(), genesis, createdAt: now(), openUntil: now() + SQUAD_OPEN_SECS, tally, legs: {}, receipts: [] };
+      st.squadCalls[s.id] = s; save();
+      // one order per member, each for that member's own wallet; a member who can't trade yet gets the reason instead
+      const orders = [];
+      for (const wallet of s.members) {
+        try { orders.push({ wallet, ...(await legTx(wallet, s.market, s.side, s.usd, 'open', undefined, squadMemo(s.id))) }); }
+        catch (e) { orders.push({ wallet, setupRequired: scrub((e as Error).message) }); }
+      }
+      return { call: s, orders };
+    });
+    const sm = p.match(/^\/lite\/squad-call\/([1-9A-HJ-NP-Za-km-z]{4,16})(\/[a-z-]+)?$/);
+    if (sm) {
+      const s = st.squadCalls[sm[1]];
+      if (!s) throw new LiteError('input', 'No such squad call', 404);
+      const sub = sm[2] ?? '';
+      const member = (w: unknown) => { if (typeof w !== 'string' || !s.members.includes(w)) throw new LiteError('seat', 'This wallet is not a member of the call'); return w; };
+      if (method === 'GET' && sub === '') {
+        const returns = Object.entries(s.legs).map(([wallet, l]) => ({ wallet, r: seatReturn({ wallet, side: s.side, ...l }) }))
+          .map(({ wallet, r }) => ({ wallet, returnBps: r ? Number((r.pnl * 1_000_000n) / r.notional) / 100 : null }));
+        return { ...s, returns };
+      }
+      if (method === 'GET' && sub === '/leg-tx') {
+        const wallet = member(q.get('wallet')), action = q.get('action');
+        if (action !== 'open' && action !== 'close') throw new LiteError('input', 'action is open or close');
+        const leg = s.legs[wallet];
+        if (action === 'open' && (leg?.open || now() > s.openUntil)) throw new LiteError('window', leg?.open ? 'Your copy is already recorded' : 'The call closed for new copies');
+        if (action === 'close' && !leg?.open) throw new LiteError('state', 'Record your copy first');
+        return legTx(wallet, s.market, s.side, s.usd, action, leg?.open?.baseLots, squadMemo(s.id));
+      }
+      if (method === 'POST' && sub === '/leg') return serial(async () => {
+        const action = b.action;
+        if (action !== 'open' && action !== 'close') throw new LiteError('input', 'action is open or close');
+        const sig = admitted(b, s.genesis);
+        const wallet = member(b.wallet);
+        const fill = readFill(sig, await getTx(o.rpc, sig), { wallet, market: s.market, markets: await markets(), bind: squadMemo(s.id) });
+        // the same rules as a clash seat, on a one-seat clash whose window is the call's copy window
+        const shadow: Clash = { id: s.id, genesis: s.genesis, cluster, venue: 'phoenix', market: s.market, usd: s.usd, windowSecs: SQUAD_OPEN_SECS, graceSecs: 365 * 86400,
+          createdAt: s.createdAt, startsAt: s.createdAt, endsAt: s.openUntil, seats: [{ wallet, side: s.side, ...s.legs[wallet] }], result: null, receipts: [] };
+        acceptLeg(shadow, action, fill);
+        s.legs[wallet] = { open: shadow.seats[0].open, close: shadow.seats[0].close };
+        st.used[sig] = `squad call ${s.id} ${action} by ${wallet.slice(0, 6)}…`;
+        save(); return s;
+      });
+      if (method === 'GET' && sub === '/receipt-tx') {
+        const wallet = member(q.get('wallet'));
+        if (!Object.values(s.legs).some(l => l.open)) throw new LiteError('state', 'No member order recorded yet');
+        return receiptTx(wallet, squadReceiptMemo(s));
+      }
+      if (method === 'POST' && sub === '/receipt') return serial(async () => {
+        const sig = admitted(b, s.genesis);
+        const wallet = member(b.wallet);
+        s.receipts.push(await readReceipt(sig, wallet, squadReceiptMemo(s)));
+        st.used[sig] = `squad call ${s.id} receipt`; save(); return s;
+      });
+    }
+    throw new LiteError('input', 'not found', 404);
+  }
+
+  const body = (req: http.IncomingMessage) => new Promise<any>((ok, bad) => {
+    let s = ''; req.on('data', (ch) => { s += ch; if (s.length > 64_000) { bad(new LiteError('input', 'Body too large', 413)); req.destroy(); } });
+    req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch { bad(new LiteError('input', 'Body must be JSON')); } });
+  });
+  const server = http.createServer(async (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'content-type');
+    res.setHeader('content-type', 'application/json');
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'OPTIONS') return res.end();
+    const send = (code: number, x: unknown) => { res.statusCode = code; res.end(JSON.stringify(x, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))); };
+    try {
+      const url = new URL(req.url ?? '/', 'http://x');
+      return send(200, await route(req.method ?? 'GET', url, req.method === 'POST' ? await body(req) : {}));
+    } catch (e) {
+      if (e instanceof LiteError) return send(e.status, { error: e.message, code: e.code });
+      if (e instanceof R.Refused) return send(400, { error: e.message, code: 'input' });
+      return send(502, { error: scrub((e as Error).message ?? String(e)), code: 'setup' });
+    }
+  });
+  await new Promise<void>((ok) => server.listen(o.port, o.bind ?? '127.0.0.1', ok));
+  return { server, cluster, genesis, close: () => new Promise<void>((ok) => server.close(() => ok())) };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const rpc = process.env.CLASHY_LITE_RPC;
+  if (!rpc) { console.error('Setup required: CLASHY_LITE_RPC (a Solana mainnet RPC; read and forward only, never signs)'); process.exit(1); }
+  const port = Number(process.env.CLASHY_LITE_PORT ?? 8794);
+  const dir = process.env.CLASHY_LITE_DIR ?? fileURLToPath(new URL('../../.lite/', import.meta.url));
+  try {
+    const lite = await startLite({ rpc, allowFork: process.env.CLASHY_LITE_ALLOW_FORK === '1', dir, port, bind: process.env.CLASHY_LITE_BIND, builder: process.env.CLASHY_FLIGHT_BUILDER ?? null });
+    console.log(`[lite] Mainnet Lite on :${port} (${lite.cluster}, genesis ${lite.genesis.slice(0, 8)}…, builder ${process.env.CLASHY_FLIGHT_BUILDER ? 'set' : 'none'})`);
+  } catch (e) { console.error(scrub((e as Error).message)); process.exit(1); }
+}

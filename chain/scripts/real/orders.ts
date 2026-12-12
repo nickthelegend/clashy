@@ -61,8 +61,8 @@ export async function account(w: string) {
     limits: { maxNotionalUsd: Math.min(MAX_USD, st.collateralUsd * MAX_LEV), maxLev: MAX_LEV }, builder: BUILDER ? { authority: BUILDER, bps: BUILDER_BPS } : null };
 }
 
-/** Step 1, once per player: Phoenix's no-referral onboarding (the trader account, about 0.0084 SOL of rent paid by the
- *  player). The player signs; then POST the signed transaction to /real/register/send and Phoenix co-signs and sends it. */
+/** Step 1, once per player: Phoenix's no-referral onboarding (the trader account, 1,520 bytes: about 0.0042 SOL of rent
+ *  at mainnet's rate on Dec 12, 2026, paid by the player). The player signs; then POST the signed transaction to /real/register/send and Phoenix co-signs and sends it. */
 export async function register(conn: Connection, w: string): Promise<Built> {
   const me = wallet(w);
   if ((await phx.traderStatus(me)).registered) throw new Refused('already registered on Phoenix');
