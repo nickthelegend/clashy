@@ -2,23 +2,27 @@
 
 **Track** Consumer Apps
 
-**Listing** [Long Tail on Superteam Earn](https://superteam.fun/earn/listing/long-tail-consumer-apps-with-coingecko-data/)
+**Listing** [Long Tail on Superteam Earn](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data/)
 
 ### Project name and one-line pitch
 
 Clashy Long Tail — Six short games on CoinGecko data: back a trending coin or a whole narrative (a CoinGecko category) against Clashy Bot, call the next candle on a Solana meme pool born today, pick which of three new pools pumps most, call whether a new pool survives a floor for ten minutes, or follow or fade a whale that just hit a trending pool. Every pool carries a rug check, every round leaves a receipt on Solana devnet, and committed calls rank on a daily leaderboard.
 
-### Live app or demo
+### Link to your submission
 
-NICK — paste the public URL of the deployed edition, ending in `/games`. BLOCKED until Nick deploys it; claim the Analyst key by 12 Dec 23:59 UTC first so the hosted proxy isn't on shared keyless limits. Before that, deploy the `coingecko` branch’s server (proxy with `COINGECKO_API_KEY` + `COINGECKO_PLAN`) and restart the devnet sponsor relay from this branch so it accepts round-receipt memos; the hosted relay refuses them until then. Check it in a signed-out browser.
+https://github.com/nickthelegend/clashy-longtail (the native Android app, its source and the install steps). The same edition also runs in the browser at https://clashy-longtail.vercel.app/games.
 
 ### Public GitHub repository
 
-NICK — paste the public repository URL for the submitted revision. The edition is pushed to https://github.com/nickthelegend/clashy-longtail (public); link that branch, since the default branch shows the original Clashy.
+https://github.com/nickthelegend/clashy-longtail
+
+### Installable APK
+
+https://github.com/nickthelegend/clashy-longtail/releases/tag/longtail-seeker (`clashy-longtail.apk`, release build signed for `fun.clashy.app`; its SHA-256 is in the release notes).
 
 ### Demo video
 
-NICK — paste the link-viewable YouTube, Loom or X recording after Claude films it. Maximum length is three minutes.
+The YouTube link to `clashy-longtail-v6.mp4` (3:00): the Android app signs in with Sign in with Solana and signs every transaction through Mobile Wallet Adapter, then the six games run on CoinGecko data.
 
 ### Screenshots
 
@@ -42,7 +46,11 @@ The daily leaderboard ranks Fresh Pool and Pick the Pump calls. Clashy's server 
 
 The server proxy runs on Analyst/Pro, Demo or keyless. Keyless, prices and trending come from CoinGecko’s public API and Solana pools from the public GeckoTerminal API (CoinGecko’s own product), credited as “GeckoTerminal by CoinGecko”. It caches, coalesces and rides out rate limits without altering any timestamp.
 
-### How does your project use Solana?
+### How does your app use Solana (Mobile Wallet Adapter or Seeker Connect)?
+
+Clashy is a native Android app (Expo / React Native) that talks to the phone's wallet through Mobile Wallet Adapter: Seed Vault on a Seeker, or Phantom and Solflare on any Android phone. Sign-in is Sign in with Solana over MWA for the domain play.clashy.fun, and the app's signing certificate is published at play.clashy.fun/.well-known/assetlinks.json so wallets can verify the app. After sign-in every on-chain step is a transaction the wallet signs over MWA (`signTransactions`): creating the player, the profile and the Stash on devnet, each committed call before its minute, and each round's receipt memo. Clashy's sponsor relay adds the fee payer's signature and pays the fee, so the wallet needs no SOL. The app also uses the phone's haptics and share sheet.
+
+### Receipts and committed calls on Solana (detail)
 
 After every round of the six edition games the player’s wallet signs an SPL Memo transaction on Solana devnet holding the round: the CoinGecko coin IDs, category IDs or pool address, the observation times and prices, the whale's own Solana transaction for Whale Call, the call and the result. Clashy’s sponsor relay pays the fee, so the wallet needs no SOL; it only accepts a Clashy receipt signed by the player alone and never runs on mainnet. The result card links the transaction on Solana Explorer, or says what setup is missing. Example receipts from 7 December: https://explorer.solana.com/tx/4JHKSSJoCbKzyEdQRPDwFZjJozTyV5PkN7RVqE1CXEbDnMH9E4GVhV9zvgVUWx36ZuGVFcQC3PSsoPRun8G9tTwH?cluster=devnet (Trending War) and https://explorer.solana.com/tx/4sPZWEE5nz8Bh9JXuM4pTKvVH45s75fN3huTkNm4iNtQVJfbjYw15qJGczBTroMFGBoAX7a4wykmJL9f6Rr2Vo16?cluster=devnet (Fresh Pool, played in the web app).
 
@@ -56,7 +64,7 @@ Clashy already had its Expo app, clay artwork, practice ledger, game engines, So
 
 ### Team members’ X handles
 
-NICK — paste each participating team member’s handle.
+@nickthelegend88
 
 ### Any feedback on building with CoinGecko API? (optional)
 
