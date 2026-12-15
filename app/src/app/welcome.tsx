@@ -38,6 +38,8 @@ function NameStep({ onDone, onGuest }: { onDone: () => void; onGuest: () => void
   const chain = useChain();
   const { wallet, me, hasProfile, busy, err, sponsor } = chain;
   const [name, setName] = useState('');
+  // the name the last Join was for: a "taken" error is about that name, so it goes once the name is edited
+  const [tried, setTried] = useState<string>();
   // the picture: the default Clashy pfp, or an NFT this wallet holds (saved on the social server, checked on chain)
   const nfts = useWalletNfts(me);
   const pfp = usePfp(me?.toBase58());
@@ -107,9 +109,9 @@ function NameStep({ onDone, onGuest }: { onDone: () => void; onGuest: () => void
         </>
       ) : null}
       {pfpErr ? <ErrorLine msg={pfpErr} /> : null}
-      {err ? <ErrorLine msg={err} /> : null}
+      {err && (tried === undefined || tried === name) ? <ErrorLine msg={err} /> : null}
       <Btn title={busy === 'join' ? 'Setting you up…' : !sponsor ? 'Connecting…' : name.length < 3 ? '3 letters or more' : `Join as @${name}`} h={60} style={{ marginTop: 20 }}
-        disabled={!!busy || name.length < 3 || !sponsor || !me} onPress={chain.join(name, 0)} />
+        disabled={!!busy || name.length < 3 || !sponsor || !me} onPress={() => { setTried(name); void chain.join(name, 0)(); }} />
     </ScrollView>
   );
 }
