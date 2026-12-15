@@ -1,0 +1,83 @@
+# The Long Tail edition's backend on the hackathon VPS, next to (not instead of) the main Clashy services:
+# the social server from this branch (with the CoinGecko proxy and the daily leaderboard) and a sponsor relay from this
+# branch (it accepts round-receipt memos). It reuses the main deployment's devnet sponsor and faucet keys, its Privy
+# settings and the crank's recorded prices, read only. Run from /opt/hk/clashy-cg:
+#   CLASHY_GIT_SHA=$(cat REVISION) docker compose -f deploy/compose.longtail.yml build social
+#   CLASHY_GIT_SHA=$(cat REVISION) docker compose -f deploy/compose.longtail.yml build relay
+#   CLASHY_GIT_SHA=$(cat REVISION) docker compose -f deploy/compose.longtail.yml up -d --no-build
+# env/cg.env (mode 600) holds COINGECKO_API_KEY and COINGECKO_PLAN; it never leaves the server.
+name: clashy-cg
+x-origins: &origins https://clashy-longtail.vercel.app,https://play.clashy.fun
+services:
+  social:
+    build: { context: .., dockerfile: server/Dockerfile, args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" } }
+    image: clashy-cg-social
+    environment:
+      CLASHY_ENV: devnet
+      CLASHY_TRUST_PROXY: "1"
+      CLASHY_RPC: https://api.devnet.solana.com
+      CLASHY_APP_ORIGIN: *origins
+    env_file: [../../clashy/env/social.env, ../env/cg.env]
+    volumes: [social-data:/data]
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 160m
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-cg-social.rule=Host(`clashy-cg-social.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-cg-social.entrypoints=https
+      - traefik.http.routers.hk-clashy-cg-social.tls=true
+      - traefik.http.routers.hk-clashy-cg-social.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-cg-social.loadbalancer.server.port=8791
+  relay:
+    build: { context: .., dockerfile: chain/Dockerfile, args: { GIT_SHA: "${CLASHY_GIT_SHA:-}" } }
+    image: clashy-cg-chain
+    command: ["npx", "tsx", "scripts/sponsor.ts"]
+    environment:
+      CLASHY_NET: devnet
+      CLASHY_ENV: devnet
+      CLASHY_LOCAL: "0"
+      CLASHY_BASE: https://rpc.magicblock.app/devnet
+      CLASHY_ER: https://devnet-tee.magicblock.app
+      CLASHY_ER_VALIDATOR: MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo
+      CLASHY_TREASURY: 6scuHRcpMBH2ayxvvu32iw1TStwPjEQwDegXxP9VHV3n
+      CLASHY_USDC_MINT: 8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN
+      CLASHY_APP_ORIGIN: *origins
+      CLASHY_SIWS_DOMAIN: clashy-longtail.vercel.app
+      CLASHY_ROLE: relay
+      CLASHY_TRUST_PROXY: "1"
+      CLASHY_RELAY_BIND: 0.0.0.0
+      CLASHY_SPONSOR: /keys/sponsor.json
+      CLASHY_FAUCET: /keys/faucet.json
+      CLASHY_RELAY_STATE: /app/chain/.relay/state.json
+    env_file: [../../clashy/env/relay.env]
+    volumes:
+      - ../../clashy/keys/sponsor.json:/keys/sponsor.json:ro
+      - ../../clashy/keys/faucet.json:/keys/faucet.json:ro
+      - price-history:/app/chain/.localnet:ro
+      - relay-state:/app/chain/.relay
+    networks: [default, coolify]
+    restart: unless-stopped
+    mem_limit: 320m
+    healthcheck:
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/health').then(r=>process.exit(r.status===200?0:1),()=>process.exit(1))"]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-clashy-cg-relay.rule=Host(`clashy-cg-relay.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-clashy-cg-relay.entrypoints=https
+      - traefik.http.routers.hk-clashy-cg-relay.tls=true
+      - traefik.http.routers.hk-clashy-cg-relay.tls.certresolver=letsencrypt
+      - traefik.http.services.hk-clashy-cg-relay.loadbalancer.server.port=8790
+volumes:
+  social-data:
+  relay-state:
+  price-history: { external: true, name: clashy_price-history }
+networks:
+  coolify:
+    external: true
