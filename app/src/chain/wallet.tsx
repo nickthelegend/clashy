@@ -47,7 +47,10 @@ export function mwaError(e: unknown): string {
   }
   if (code === 'ERROR_AUTHORIZATION_FAILED' || /declin|reject|cancel/i.test(msg)) return 'You cancelled in the wallet.';
   if (code === 'ERROR_SESSION_CLOSED' || /session.*(closed|terminated)/i.test(msg)) return 'The wallet closed before it answered. Try again.';
-  return msg.length > 180 ? `${msg.slice(0, 180)}…` : msg;
+  if (/TimeoutException|timed out waiting/i.test(msg)) return 'The wallet took too long to answer. Try again.';
+  // never show a raw Java or Kotlin exception class to a player
+  const plain = msg.replace(/^(?:[a-z]+\.)+[A-Za-z]*(?:Exception|Error):\s*/, '');
+  return plain.length > 180 ? `${plain.slice(0, 180)}…` : plain;
 }
 
 /** Authorize (reusing the cached token when the wallet still accepts it) inside an open MWA session. */

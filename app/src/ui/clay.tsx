@@ -38,6 +38,7 @@ const SRC = {
   journey: [require('../../assets/video/journey-hero-loop.mp4'), require('../../assets/video/journey-hero-loop.webp')],
 } as const;
 export type ClayName = keyof typeof SRC;
+// Android: a TextureView, because a SurfaceView inside a paged list or a rounded, clipped card draws black.
 // explicit size: on web the <video> otherwise keeps its intrinsic 960 px size despite inset 0
 const FILL = { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as const;
 
@@ -73,7 +74,7 @@ export function ClayLoop({ name, size, width, height, loop = true, cover, blend,
   }, [blend]);
   return (
     <View ref={el} style={[box, { backgroundColor: '#000', overflow: 'hidden' }, blend ? { mixBlendMode: 'screen' } : null, style]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {!reduce ? <VideoView player={player} style={FILL} contentFit={cover ? 'cover' : 'contain'} nativeControls={false} /> : null}
+      {!reduce ? <VideoView player={player} style={FILL} contentFit={cover ? 'cover' : 'contain'} nativeControls={false} surfaceType="textureView" /> : null}
       {reduce || !ready ? <Image source={poster} style={FILL} contentFit={cover ? 'cover' : 'contain'} /> : null}
     </View>
   );
