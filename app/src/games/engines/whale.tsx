@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { getPoolCandles, getWhales, type Whale } from '@/data/coingecko';
 import { GeckoCredit } from '@/ui/gecko-credit';
+import { RugCheckBadge } from '@/ui/rug-check';
 import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { TourTarget } from '@/tour';
 import { C, FONT } from '@/ui/tokens';
@@ -88,9 +89,10 @@ export default function WhaleCall({ g }: { g: GameApi }) {
         <Tag text={buy ? 'BUY' : 'SELL'} color={buy ? C.up : C.down} />
       </Row>
       <FactChips items={[whale.name, whale.dex, whale.liquidity !== null && `Liquidity ${fmtCompactUsd(whale.liquidity)}`]} />
+      <RugCheckBadge address={whale.pool} />
       <Row style={{ gap: 8, flexWrap: 'wrap' }}>
         {g.phase === 'setup' && fresh.length > 1 ? <MiniPill label={`Next whale · ${(skip % fresh.length) + 1}/${fresh.length}`} tint={g.def.tint} onPress={() => setSkip((n) => n + 1)} /> : null}
-        <MiniPill label={`Solscan ${whale.wallet.slice(0, 4)}…${whale.wallet.slice(-4)} ↗`} onPress={() => void Linking.openURL('https://solscan.io/tx/' + whale.tx)} />
+        <MiniPill label={`Whale tx ${whale.tx.slice(0, 4)}…${whale.tx.slice(-4)} · Solscan ↗`} onPress={() => void Linking.openURL('https://solscan.io/tx/' + whale.tx)} />
       </Row>
     </Panel></TourTarget>
     {tape.error ? <ErrorLine msg={tape.error} onRetry={tape.retry} /> : null}

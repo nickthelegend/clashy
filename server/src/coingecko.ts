@@ -165,6 +165,8 @@ const knownPools = new Map<string, number>();
 /** The last row each listed pool came with: its volume and trade counts feed the rug check without another call. */
 const poolStats = new Map<string, PoolRow['attributes']>();
 const poolAddress = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+/** Trending pools the whale feed listed: Whale Call shows their rug check too (kept 10 minutes, like knownPools). */
+const whalePools = new Map<string, { until: number; pool: ReturnType<typeof pool> }>();
 function pool(row: PoolRow) {
   const a = row.attributes;
   const dex = row.relationships.dex.data.id;
@@ -295,8 +297,9 @@ export async function poolCheck(address: string): Promise<Check> {
   if ((knownPools.get(address) ?? 0) < Date.now() || !poolStats.has(address)) await solanaPools();
   const stats = poolStats.get(address);
   if ((knownPools.get(address) ?? 0) < Date.now() || !stats) throw new HttpError(404, 'Pick a current Solana meme pool.');
-  const p = (await solanaPools()).fresh.find((x) => x.address === address);
-  if (!p) throw new HttpError(404, 'Rug check covers the fresh pools only.');
+  const w = whalePools.get(address);
+  const p = (await solanaPools()).fresh.find((x) => x.address === address) ?? (w && w.until >= Date.now() && poolAddress.test(w.pool.mint) ? w.pool : undefined);
+  if (!p) throw new HttpError(404, 'Rug check covers the fresh pools and the whale feed\'s pools only.');
   const config = planOf();
   // CoinGecko's keyless API has no token info; GeckoTerminal's public API serves the same record.
   const path = network + '/tokens/' + p.mint + '/info';
@@ -368,6 +371,8 @@ export async function whaleTrades() {
   const source = planOf().onchainSource;
   if (!Array.isArray(trending.data)) throw new HttpError(502, `${source} returned unreadable trending pools.`);
   const now = Date.now();
+  for (const row of trending.data) if (row?.attributes?.address) poolStats.set(row.attributes.address, row.attributes);
+  for (const [a, v] of whalePools) if (v.until < now) whalePools.delete(a);
   const pools = trending.data.map(pool).filter((p) => poolAddress.test(p.address) && !offensiveName(p.name) && (p.liquidity ?? 0) >= 10_000).slice(0, 6);
   const lists = await Promise.allSettled(pools.map((p) =>
     get<{ data: TradeRow[] }>('onchain', network + '/pools/' + p.address + '/trades?trade_volume_in_usd_greater_than=' + WHALE_USD, (t) => t.candles)));
@@ -375,6 +380,7 @@ export async function whaleTrades() {
     const r = lists[i]!;
     if (r.status !== 'fulfilled' || !Array.isArray(r.value.data)) return [];
     knownPools.set(p.address, now + 600_000);
+    whalePools.set(p.address, { until: now + 600_000, pool: p });
     return whalesOf(p, r.value.data, now);
   }).sort((a, b) => b.at - a.at).slice(0, 12);
   return { whales, pools: pools.length, minUsd: WHALE_USD, source };
