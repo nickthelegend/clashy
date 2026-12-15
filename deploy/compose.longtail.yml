@@ -38,7 +38,7 @@ services:
       CLASHY_NET: devnet
       CLASHY_ENV: devnet
       CLASHY_LOCAL: "0"
-      CLASHY_BASE: https://rpc.magicblock.app/devnet
+      CLASHY_BASE: https://api.devnet.solana.com
       CLASHY_ER: https://devnet-tee.magicblock.app
       CLASHY_ER_VALIDATOR: MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo
       CLASHY_TREASURY: 6scuHRcpMBH2ayxvvu32iw1TStwPjEQwDegXxP9VHV3n

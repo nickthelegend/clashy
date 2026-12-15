@@ -153,6 +153,21 @@ export class Quotas {
     if (this.byIp.size > 50_000) for (const [k, v] of this.byIp) if (v.day !== d) this.byIp.delete(k);
     this.onChange();
   }
+  /** Gives back what `take` counted for a transaction that then never landed (refused in simulation, expired), so a
+   *  player isn't locked out for the day by a failure that cost the sponsor nothing. */
+  give(who: string, ip: string, names: string[], now = Date.now()) {
+    const d = day(now);
+    const q = this.byWho.get(who);
+    let rent = 0;
+    for (const n of names) {
+      if (RENT_QUOTA[n] === undefined) continue;
+      rent += 1;
+      if (q && q.day === d && (q.n[n] ?? 0) > 0) q.n[n]! -= 1;
+    }
+    const ipq = this.byIp.get(ip);
+    if (ipq && ipq.day === d) ipq.rent = Math.max(0, ipq.rent - rent);
+    this.onChange();
+  }
   /** Today's counts (the per-minute transaction rate is not kept: it is over in a minute anyway). */
   snapshot(now = Date.now()): QuotasSnapshot {
     const d = day(now);
@@ -378,6 +393,13 @@ export class FaucetLimits {
     this.claims.set(owner, now);
     if (this.claims.size > 100_000) for (const [k, t] of this.claims) if (now - t >= 86_400_000) this.claims.delete(k);
     if (this.ips.size > 100_000) for (const [k, v] of this.ips) if (now - v.t >= 3_600_000) this.ips.delete(k);
+    this.onChange();
+  }
+  /** Gives back a claim whose mint never landed, so the wallet can try again. */
+  give(owner: string, ip: string) {
+    this.claims.delete(owner);
+    const h = this.ips.get(ip);
+    if (h && h.n > 0) h.n -= 1;
     this.onChange();
   }
   snapshot(now = Date.now()) {
