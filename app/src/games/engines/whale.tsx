@@ -30,7 +30,8 @@ function usePoll<T>(read: (() => Promise<T>) | undefined, period: number) {
     void run();
     return () => { alive = false; clearTimeout(timer); };
   }, [read, period, attempt]);
-  return { ...(state.read === read ? state : {}), retry: () => retry((n) => n + 1) };
+  // paused (no read): keep showing the last answer, e.g. the pool's credit and holder count through a round
+  return { ...(state.read === read || !read ? state : {}), retry: () => retry((n) => n + 1) };
 }
 
 export default function WhaleCall({ g }: { g: GameApi }) {
