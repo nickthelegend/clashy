@@ -2,7 +2,7 @@
 
 ## Long Tail edition for CoinGecko
 
-**Open Games: six games on CoinGecko data.** Back a trending coin against Clashy Bot for one minute (Trending War), call the next one-minute candle on a Solana meme pool that launched today (Fresh Pool), or pick which of the three busiest new pools pumps most in the next minute (Pick the Pump). Since 12 Dec: back a whole narrative, a CoinGecko category traded as a market-cap-weighted basket of its biggest coins, against Clashy Bot's for five minutes (**Category War**); call whether a pool launched today **holds or breaks** a floor over ten minutes, at odds measured from CoinGecko's own candles (**Survive Ten**); or **follow or fade** a $1,000+ trade that just hit a trending Solana pool (**Whale Call**). Every fresh pool carries a **rug check** (green, amber or red) before you pick it. Fresh Pool and Pick the Pump calls are committed on Solana devnet before their minute and ranked on a **daily leaderboard** that Clashy scores itself on CoinGecko candles. All six play on the device’s practice balance, so a newcomer needs no funded wallet. When a round ends, your wallet writes a receipt of the CoinGecko numbers that decided it to Solana devnet, and the result card links it on Solana Explorer. Direct routes are `/games`, `/games/trending-war`, `/games/fresh-pool`, `/games/pick-the-pump`, `/games/category-war`, `/games/survive-ten` and `/games/whale-call`. Consumer Apps track.
+**Open Games: six games on CoinGecko data.** Back a trending coin against Clashy Bot for one minute (Trending War), call the next one-minute candle on a Solana meme pool that launched today (Fresh Pool), or pick which of the three busiest new pools pumps most in the next minute (Pick the Pump). Since 12 Dec: back a whole narrative, a CoinGecko category traded as a market-cap-weighted basket of its biggest coins, against Clashy Bot's for five minutes (**Category War**); call whether a pool launched today **holds or breaks** a floor over ten minutes, at odds measured from CoinGecko's own candles (**Survive Ten**); or **follow or fade** a $1,000+ trade that just hit a trending Solana pool (**Whale Call**). Every fresh pool carries a **rug check** (green, amber or red) before you pick it. Fresh Pool and Pick the Pump calls are committed on Solana devnet before their minute and ranked on a **daily leaderboard** that Clashy scores itself on CoinGecko candles. All six play on the device’s practice balance, so a newcomer needs no funded wallet. When a round ends, your wallet writes a receipt of the CoinGecko numbers that decided it to Solana devnet, and the result card links it on Solana Explorer. Direct routes are `/games`, `/games/trending-war`, `/games/fresh-pool`, `/games/pick-the-pump`, `/games/category-war`, `/games/survive-ten` and `/games/whale-call`. **Seeker Mobile Apps track:** a native Android app (Expo / React Native) that connects and signs through Mobile Wallet Adapter.
 
 <p>
 <img src="docs/screens/longtail-games.jpg" width="200" alt="Games at 375 px: today's featured clash coins from CoinGecko trending, the three edition games and today's leaderboard">
@@ -12,6 +12,21 @@
 </p>
 
 *Production web build at 375 px, 10 Dec 2026, keyless CoinGecko. That build has no Privy app id, so the result card names the setup gap instead of a receipt; the devnet receipts below come from the same code path on 7 Dec.*
+
+### Install the Android app (Seeker, any Android phone or the emulator)
+
+1. Download **`clashy-longtail.apk`** from the [Long Tail release](https://github.com/nickthelegend/clashy/releases/tag/longtail-seeker) (arm64-v8a, release-signed; the sha256 is in the release notes) and install it (`adb install clashy-longtail.apk`, or open it on the phone).
+2. Have a Mobile Wallet Adapter wallet on the device: Seed Vault on a Seeker, Phantom or Solflare, or Solana Mobile's **Fake Wallet** on an emulator.
+3. Open Clashy → **Games**. The six CoinGecko games play at once on practice money; no wallet is needed to play.
+4. Tap **Connect wallet**. The wallet sheet opens through MWA: approve the connection, then sign the Sign-In-With-Solana message. From then on every round's receipt is a devnet transaction your wallet signs in the wallet sheet; Clashy's relay pays the fee, so the wallet needs no SOL.
+
+The APK talks to Clashy's own hosted backend (CoinGecko proxy and leaderboard at `clashy-cg-social`, receipt relay at `clashy-cg-relay`, both on Clashy's VPS). **No API key is in the APK**: the CoinGecko key lives only on that server. The same build also runs as a web app at [clashy-longtail.vercel.app](https://clashy-longtail.vercel.app/games).
+
+### How Solana Mobile is used
+
+- **Mobile Wallet Adapter for connect and sign** ([app/src/chain/wallet.tsx](app/src/chain/wallet.tsx)). `transact()` from `@solana-mobile/mobile-wallet-adapter-protocol-web3js` opens the phone's wallet. Clashy authorizes once per cluster (the auth token is kept in SecureStore and reused), signs a Sign-In-With-Solana message for the relay, and asks the wallet to sign each round receipt and each committed call with `signTransactions`. Clashy never holds a key.
+- **Phone-only touches:** haptics on every pick and stake, native share sheet for a round card, and the practice balance kept on the device.
+- **Seeker:** Seed Vault is an MWA wallet, so a Seeker signs with its built-in Seed Vault and no extra app.
 
 ### How CoinGecko API is used
 
