@@ -59,6 +59,9 @@ export function ClayLoop({ name, size, width, height, loop = true, cover, blend,
     // onboarding page) throws an unhandled AbortError. On web, start the element ourselves and let that case go.
     const v = Platform.OS === 'web' ? (el.current as unknown as HTMLElement | null)?.querySelector?.('video') : null;
     if (v) v.play().catch(() => {}); else player.play();
+    // web: ready once the player can play. Native: the poster stays until onFirstFrameRender below, because some
+    // decoders (the Android emulator's, for one) report readyToPlay and then draw nothing but black.
+    if (Platform.OS !== 'web') return;
     const sub = player.addListener('statusChange', ({ status }) => { if (status === 'readyToPlay') setReady(true); });
     return () => sub.remove();
   }, [player, reduce]);
@@ -74,7 +77,7 @@ export function ClayLoop({ name, size, width, height, loop = true, cover, blend,
   }, [blend]);
   return (
     <View ref={el} style={[box, { backgroundColor: '#000', overflow: 'hidden' }, blend ? { mixBlendMode: 'screen' } : null, style]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {!reduce ? <VideoView player={player} style={FILL} contentFit={cover ? 'cover' : 'contain'} nativeControls={false} surfaceType="textureView" /> : null}
+      {!reduce ? <VideoView player={player} style={FILL} contentFit={cover ? 'cover' : 'contain'} nativeControls={false} surfaceType="textureView" onFirstFrameRender={() => setReady(true)} /> : null}
       {reduce || !ready ? <Image source={poster} style={FILL} contentFit={cover ? 'cover' : 'contain'} /> : null}
     </View>
   );
