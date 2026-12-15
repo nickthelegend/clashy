@@ -14,7 +14,7 @@ NICK — paste the public URL of the deployed edition, ending in `/games`. BLOCK
 
 ### Public GitHub repository
 
-NICK — paste the public repository URL for the submitted revision. The edition is pushed to https://github.com/nickthelegend/clashy/tree/coingecko (public); link that branch, since the default branch shows the original Clashy.
+NICK — paste the public repository URL for the submitted revision. The edition is pushed to https://github.com/nickthelegend/clashy-longtail (public); link that branch, since the default branch shows the original Clashy.
 
 ### Demo video
 

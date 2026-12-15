@@ -15,7 +15,7 @@
 
 ### Install the Android app (Seeker, any Android phone or the emulator)
 
-1. Download **`clashy-longtail.apk`** from the [Long Tail release](https://github.com/nickthelegend/clashy/releases/tag/longtail-seeker) (arm64-v8a, release-signed; the sha256 is in the release notes) and install it (`adb install clashy-longtail.apk`, or open it on the phone).
+1. Download **`clashy-longtail.apk`** from the [Long Tail release](https://github.com/nickthelegend/clashy-longtail/releases/tag/longtail-seeker) (arm64-v8a, release-signed; the sha256 is in the release notes) and install it (`adb install clashy-longtail.apk`, or open it on the phone).
 2. Have a Mobile Wallet Adapter wallet on the device: Seed Vault on a Seeker, Phantom or Solflare, or Solana Mobile's **Fake Wallet** on an emulator.
 3. Open Clashy → **Games**. The six CoinGecko games play at once on practice money; no wallet is needed to play.
 4. Tap **Connect wallet**. The wallet sheet opens through MWA: approve the connection, then sign the Sign-In-With-Solana message. From then on every round's receipt is a devnet transaction your wallet signs in the wallet sheet; Clashy's relay pays the fee, so the wallet needs no SOL.
