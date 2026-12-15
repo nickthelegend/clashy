@@ -4,10 +4,10 @@ import { Linking, View } from 'react-native';
 import { getPoolCandles, getSolanaPools, type GeckoCandle, type GeckoPool, type PoolSource } from '@/data/coingecko';
 import { GeckoCredit } from '@/ui/gecko-credit';
 import { RugCheckBadge } from '@/ui/rug-check';
-import { Btn, ErrorLine, Txt } from '@/ui/kit';
+import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { TourTarget } from '@/tour';
-import { C } from '@/ui/tokens';
-import { CandleChart, Choice, Clock, Note, Panel, fmtCompactUsd, fmtPx, noTrade, type GameApi } from '../kit';
+import { C, FONT } from '@/ui/tokens';
+import { CandleChart, CardHead, Choice, Clock, FactChips, MiniPill, Note, Panel, fmtCompactUsd, fmtPx, noTrade, type GameApi } from '../kit';
 
 import { MINUTE as minute, nextMinute, scorePoolMinute } from '../pool-minute';
 import { COMMIT_LEAD } from '@/chain/round-receipt';
@@ -99,26 +99,25 @@ export default function FreshPool({ g }: { g: GameApi }) {
   if (!pool) return <Panel>{pools.error ? <ErrorLine msg={pools.error} onRetry={pools.retry} />
     : <Note>{candidates ? 'No new pump.fun meme pools in the current Solana lists. Checking again in a minute.' : 'Finding new Solana pools…'}</Note>}</Panel>;
   return <View style={{ gap: 12 }}>
-    <TourTarget id="g-pick"><Panel>
-      <Txt v="label">{pool.name}</Txt>
-      <View style={{ marginVertical: 6 }}><RugCheckBadge address={pool.address} /></View>
-      <Note>{pool.dex} · Created {new Date(pool.createdAt).toISOString().slice(0, 16).replace('T', ' ')} UTC</Note>
-      {pool.liquidity !== null ? <Note>Pool liquidity · {fmtCompactUsd(pool.liquidity)}</Note> : null}
-      <Btn kind="ghost" title="View Solana pool on GeckoTerminal" onPress={() => void Linking.openURL('https://www.geckoterminal.com/solana/pools/' + pool.address)} />
-      {g.phase === 'setup' && candidates && candidates.length > 1 ? <Btn kind="ghost" title="Next fresh pool" onPress={() => select(candidates[(candidates.indexOf(pool) + 1) % candidates.length]!.address)} /> : null}
-      {pools.data?.top[0] ? <Note>Leading Solana pool · {pools.data.top[0].name}</Note> : null}
-      {pools.data ? <GeckoCredit source={pools.data.source} /> : null}
+    <TourTarget id="g-pick"><Panel tint={g.def.tint} style={{ gap: 12 }}>
+      <CardHead caption="Born today on Solana" right={pools.data ? <GeckoCredit source={pools.data.source} /> : null} />
+      <Txt v="label" style={{ ...FONT.displayB, fontSize: 28, letterSpacing: -0.8, marginTop: -6 }}>{pool.name}</Txt>
+      <FactChips items={[pool.dex, `Born ${new Date(pool.createdAt).toISOString().slice(11, 16)} UTC`, pool.liquidity !== null && `Liquidity ${fmtCompactUsd(pool.liquidity)}`]} />
+      <RugCheckBadge address={pool.address} />
+      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+        {g.phase === 'setup' && candidates && candidates.length > 1 ? <MiniPill label="Next pool ›" tint={g.def.tint} onPress={() => select(candidates[(candidates.indexOf(pool) + 1) % candidates.length]!.address)} /> : null}
+        <MiniPill label="GeckoTerminal ↗" onPress={() => void Linking.openURL('https://www.geckoterminal.com/solana/pools/' + pool.address)} />
+      </Row>
     </Panel></TourTarget>
     {pools.error ? <ErrorLine msg={pools.error} onRetry={pools.retry} /> : null}
     {tape.error ? <ErrorLine msg={tape.error} onRetry={tape.retry} /> : null}
-    {tape.data?.length ? <View><CandleChart seen={tape.data.slice(-16)} w={g.width} h={155} /><Note>Closed one-minute candles · USD per base token · Data: {pools.data?.source ?? 'CoinGecko'}</Note></View>
+    {tape.data?.length ? <Panel><CardHead caption="1-minute candles · USD" right={<GeckoCredit source={pools.data?.source} />} /><CandleChart seen={tape.data.slice(-16)} w={g.width - 34} h={170} tint={g.def.tint} /></Panel>
       : !tape.error ? <Panel><Note>{tape.data ? 'This pool has no closed candles with trades yet.' : 'Loading trades for this pool…'}</Note></Panel> : null}
     {call ? <Panel><Clock left={left} total={120} label={left === 0 ? 'waiting for the closed candle' : 'to candle close'} />
       <Note>Your call is {call.side}. Scoring {utc(call.target)} to {utc(end!)}.</Note></Panel> :
-      <><Note>Will the next full minute close above or below its open? A flat or missing candle returns your stake.</Note>
-        {g.stakeRow}
-        <TourTarget id="g-go" style={{ gap: 8 }}><Choice title="Up" sub="Close above open" color={C.up} onPress={() => void go('up')} disabled={!available || g.busy} />
-        <Choice title="Down" sub="Close below open" color={C.down} onPress={() => void go('down')} disabled={!available || g.busy} />
+      <>{g.stakeRow}
+        <TourTarget id="g-go" style={{ gap: 8, flexDirection: 'row' }}><Choice title="Up" sub="Next minute closes higher" color={C.up} onPress={() => void go('up')} disabled={!available || g.busy} />
+        <Choice title="Down" sub="Next minute closes lower" color={C.down} onPress={() => void go('down')} disabled={!available || g.busy} />
         </TourTarget>
         {latest && !recent(latest, now) ? <Note>{candidates && candidates.length > 1 ? 'This pool hasn’t traded in the last few minutes. Tap Next fresh pool for a busier one, or wait for a trade.' : 'Waiting for this pool to trade again.'}</Note> : null}
       </>}

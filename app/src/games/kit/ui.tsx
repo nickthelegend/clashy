@@ -138,7 +138,7 @@ function HotSecs({ left, hot }: { left: number; hot: boolean }) {
 
 /** A dark rounded panel (outlined in a colour when `tint` is set). */
 export function Panel({ children, style, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: string }) {
-  return <View style={[{ backgroundColor: GT.panel, borderRadius: GS.radius.card, padding: 16, borderWidth: tint ? 1 : 0, borderColor: tint ? `${tint}55` : 'transparent' }, style]}>{children}</View>;
+  return <View style={[{ backgroundColor: GT.panel, borderRadius: GS.radius.card, padding: 16, borderWidth: 1, borderColor: tint ? `${tint}55` : '#1D1C26', borderTopColor: tint ? `${tint}77` : '#2A2836' }, style]}>{children}</View>;
 }
 
 /** A big choice button (UP / DOWN, STAY / BREAK, a market in a lineup). */
@@ -403,5 +403,38 @@ export function Ruler({ min, max, marks }: { min: number; max: number; marks: { 
         );
       }) : null}
     </View>
+  );
+}
+
+/** A card's header row: a caption on the left, something small on the right (the data credit). */
+export function CardHead({ caption, right }: { caption: string; right?: ReactNode }) {
+  return (
+    <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+      <Txt v="small" color={C.muted} style={{ ...FONT.semi, letterSpacing: 0.6, fontSize: 11.5 }}>{caption.toUpperCase()}</Txt>
+      {right}
+    </Row>
+  );
+}
+
+/** A row of small facts (DEX, age, liquidity) as chips. */
+export function FactChips({ items }: { items: (string | null | undefined | false)[] }) {
+  return (
+    <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+      {items.filter(Boolean).map((t) => (
+        <View key={t as string} style={{ backgroundColor: GT.chip, borderRadius: GS.radius.chip, paddingHorizontal: 9, paddingVertical: 5 }}>
+          <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12, fontVariant: ['tabular-nums'] }}>{t}</Txt>
+        </View>
+      ))}
+    </Row>
+  );
+}
+
+/** A small secondary action inside a card (Next pool, open on GeckoTerminal): 40 px, pill shaped. */
+export function MiniPill({ label, onPress, tint }: { label: string; onPress: () => void; tint?: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4}
+      style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', alignItems: 'center', backgroundColor: pressed ? GT.pillPressed : GT.pill, borderWidth: tint ? 1 : 0, borderColor: tint ? `${tint}66` : 'transparent' })}>
+      <Txt v="small" color={tint ?? C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{label}</Txt>
+    </Pressable>
   );
 }

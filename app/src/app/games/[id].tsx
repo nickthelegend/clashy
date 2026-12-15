@@ -42,7 +42,6 @@ const perpMode = REAL_MONEY || (!IS_MAINNET && process.env.EXPO_PUBLIC_CLASHY_PE
 const eligibleById: Record<string, string[]> = eligibility;
 /** The Long Tail edition's games: CoinGecko data decides them, and they never open a perp. */
 const GECKO_GAMES = new Set(['trending-war', 'fresh-pool', 'pick-the-pump', 'category-war', 'survive-ten', 'whale-call']);
-const GECKO_LABEL = 'Practice money. CoinGecko data decides this round.';
 /** Markets the desk cannot quote but Phoenix lists on cross margin: the call opens a player-signed directional leg. */
 const directById: Record<string, string[]> = directMarkets;
 const back = () => (router.canGoBack() ? router.back() : router.replace('/games' as Href));
@@ -57,8 +56,8 @@ export default function GameScreen() {
     return LEG_ENGINES.has(def.engine) ? realBoard(def, pool) ?? def : { ...def, pool };
   }, [def]);
   const insets = useSafeAreaInsets();
-  const col = useDeskColumn(720);
-  const column = useColumnWidth(720);
+  const col = useDeskColumn(560);
+  const column = useColumnWidth(560);
   const chartW = column - 2 * S.gutter;
   const pr = usePractice();
   const feed = useFeed();
@@ -188,7 +187,7 @@ export default function GameScreen() {
         return true;
       }
       const allowed = def && eligibleById[def.id];
-      const reason = isQuiz(def) ? QUIZ_LABEL : GECKO_GAMES.has(def.id) ? GECKO_LABEL : !allowed?.length ? 'No perp market · practice' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
+      const reason = isQuiz(def) ? QUIZ_LABEL : GECKO_GAMES.has(def.id) ? 'Practice money. CoinGecko data decides this round.' : !allowed?.length ? 'No perp market · practice' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
         ? 'No perp for this call · practice' : IS_MAINNET && !REAL_MONEY ? 'Practice round · no order sent' : null;
       gt.start(reason ? { kind: 'none', why: reason } : call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -272,10 +271,11 @@ export default function GameScreen() {
           <GameHero def={def} record={{ wins, played: history.length, net }} />
         </TourTarget>
 
-        <View style={{ marginTop: 8 }}>
+        {/* the edition games credit CoinGecko on their own data cards; the rest say where their prices come from here */}
+        {GECKO_GAMES.has(def.id) ? null : <View style={{ marginTop: 10, gap: 8 }}>
           <GeckoCredit />
-          {isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : GECKO_GAMES.has(def.id) ? <Txt v="small" style={{ marginTop: 8 }}>{GECKO_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>No perp market · practice</Txt> : null}
-        </View>
+          {isQuiz(def) ? <Txt v="small">{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small">No perp market · practice</Txt> : null}
+        </View>}
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
         <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 16 }}>
           {!pr.ready ? <Txt v="small">Loading…</Txt> : <Engine key={round} g={api} />}

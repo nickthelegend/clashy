@@ -2,13 +2,13 @@
 // FOLLOW the whale or FADE it over the next whole UTC minute; that minute's closed candle settles it
 // (../pool-minute.ts scorePoolMinute). The whale's own Solana transaction is one tap away, and it goes on the receipt.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { getPoolCandles, getWhales, type Whale } from '@/data/coingecko';
 import { GeckoCredit } from '@/ui/gecko-credit';
-import { Btn, ErrorLine, Row, Txt } from '@/ui/kit';
+import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { TourTarget } from '@/tour';
 import { C, FONT } from '@/ui/tokens';
-import { CandleChart, Choice, Clock, Note, Panel, Tag, fmtCompactUsd, fmtPx, noTrade, type GameApi } from '../kit';
+import { CandleChart, CardHead, Choice, Clock, FactChips, MiniPill, Note, Panel, Tag, fmtCompactUsd, fmtPx, noTrade, type GameApi } from '../kit';
 import { MINUTE, nextMinute, scorePoolMinute } from '../pool-minute';
 import { WHALE_FRESH_MS, whaleSide } from '../long-tail-rules';
 import { COMMIT_LEAD } from '@/chain/round-receipt';
@@ -80,30 +80,28 @@ export default function WhaleCall({ g }: { g: GameApi }) {
     : <Note>{feed.data ? `No trade of $${feed.data.minUsd.toLocaleString('en-US')} or more on CoinGecko’s ${feed.data.pools} trending Solana pools in the last five minutes. Checking every 15 s.` : 'Watching CoinGecko’s trending Solana pools for whales…'}</Note>}</Panel>;
   const buy = whale.kind === 'buy';
   return <View style={{ gap: 12 }}>
-    <TourTarget id="g-pick"><Panel style={{ gap: 6 }}>
-      <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-        <Tag text={buy ? 'WHALE BUY' : 'WHALE SELL'} color={buy ? C.up : C.down} />
-        <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{ago(now - whale.at)}</Txt>
+    <TourTarget id="g-pick"><Panel tint={buy ? C.up : C.down} style={{ gap: 10 }}>
+      <CardHead caption={`Whale ${buy ? 'buy' : 'sell'} · ${ago(now - whale.at)}`} right={<GeckoCredit source={source} />} />
+      <Row style={{ alignItems: 'center', gap: 10, marginTop: -6 }}>
+        <Txt v="label" color={buy ? C.up : C.down} style={{ ...FONT.displayB, fontSize: 40, letterSpacing: -1.2, fontVariant: ['tabular-nums'] }}>{fmtCompactUsd(whale.usd)}</Txt>
+        <Tag text={buy ? 'BUY' : 'SELL'} color={buy ? C.up : C.down} />
       </Row>
-      <Txt v="label" style={{ fontSize: 26, ...FONT.bold, fontVariant: ['tabular-nums'] }}>{fmtCompactUsd(whale.usd)}</Txt>
-      <Note>{whale.name} · {whale.dex}{whale.liquidity !== null ? ` · liquidity ${fmtCompactUsd(whale.liquidity)}` : ''}</Note>
-      <Pressable accessibilityRole="link" hitSlop={6} onPress={() => void Linking.openURL('https://solscan.io/tx/' + whale.tx)}>
-        <Txt v="small" color={C.brandSoft}>The whale’s transaction on Solscan ({whale.wallet.slice(0, 4)}…{whale.wallet.slice(-4)}) ›</Txt>
-      </Pressable>
-      {g.phase === 'setup' && fresh.length > 1 ? <Btn kind="ghost" title={`Next whale (${(skip % fresh.length) + 1} of ${fresh.length})`} onPress={() => setSkip((n) => n + 1)} /> : null}
-      <GeckoCredit source={source} />
+      <FactChips items={[whale.name, whale.dex, whale.liquidity !== null && `Liquidity ${fmtCompactUsd(whale.liquidity)}`]} />
+      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+        {g.phase === 'setup' && fresh.length > 1 ? <MiniPill label={`Next whale · ${(skip % fresh.length) + 1}/${fresh.length}`} tint={g.def.tint} onPress={() => setSkip((n) => n + 1)} /> : null}
+        <MiniPill label={`Solscan ${whale.wallet.slice(0, 4)}…${whale.wallet.slice(-4)} ↗`} onPress={() => void Linking.openURL('https://solscan.io/tx/' + whale.tx)} />
+      </Row>
     </Panel></TourTarget>
     {tape.error ? <ErrorLine msg={tape.error} onRetry={tape.retry} /> : null}
-    {tape.data?.length ? <View><CandleChart seen={tape.data.slice(-16)} w={g.width} h={150} /><Note>Closed one-minute candles · USD per base token</Note></View>
+    {tape.data?.length ? <Panel><CardHead caption="1-minute candles · USD" right={<GeckoCredit source={source} />} /><CandleChart seen={tape.data.slice(-16)} w={g.width - 34} h={160} tint={g.def.tint} /></Panel>
       : !tape.error ? <Panel><Note>{tape.data ? 'This pool has no closed candles with trades yet.' : 'Loading candles…'}</Note></Panel> : null}
     {call ? <Panel><Clock left={end ? Math.max(0, (end - now) / 1000) : null} total={120} label={end && now >= end ? 'waiting for the closed candle' : 'to candle close'} />
       <Note>You {call.call === 'follow' ? 'followed' : 'faded'} the whale: {call.side}. Scoring {utc(call.target)} to {utc(call.target + MINUTE)}.</Note></Panel>
       : <>
-        <Note>Does the next full minute go the whale’s way? A flat or missing candle returns your stake.</Note>
         {g.stakeRow}
-        <TourTarget id="g-go" style={{ gap: 8 }}>
-          <Choice title="Follow" sub={buy ? 'It keeps pumping: close above open' : 'It keeps dumping: close below open'} color={buy ? C.up : C.down} onPress={() => void go('follow')} disabled={!tape.data?.length || g.busy} />
-          <Choice title="Fade" sub={buy ? 'The buy fades: close below open' : 'The dip gets bought: close above open'} color={buy ? C.down : C.up} onPress={() => void go('fade')} disabled={!tape.data?.length || g.busy} />
+        <TourTarget id="g-go" style={{ gap: 8, flexDirection: 'row' }}>
+          <Choice title="Follow" sub={buy ? 'It keeps pumping' : 'It keeps dumping'} color={buy ? C.up : C.down} onPress={() => void go('follow')} disabled={!tape.data?.length || g.busy} />
+          <Choice title="Fade" sub={buy ? 'The pump fades' : 'The dip gets bought'} color={buy ? C.down : C.up} onPress={() => void go('fade')} disabled={!tape.data?.length || g.busy} />
         </TourTarget>
       </>}
   </View>;

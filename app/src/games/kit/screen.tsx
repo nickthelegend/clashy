@@ -134,9 +134,12 @@ export function GameHero({ def, record }: { def: GameDef; record?: { wins: numbe
   // a friend's game link (?ref=): count the open once per device
   useEffect(() => { countInviteOpen(); }, []);
   return (
-    <Animated.View entering={FadeInDown.duration(320)} style={{ borderRadius: GS.radius.hero, overflow: 'hidden', backgroundColor: GT.hero, borderWidth: 1.5, borderColor: `${def.tint}44`, padding: 16 }}>
+    <Animated.View entering={FadeInDown.duration(320)} style={{ borderRadius: GS.radius.hero, overflow: 'hidden', backgroundColor: GT.hero, borderWidth: 1.5, borderColor: `${def.tint}44`, padding: 18 }}>
+      {/* the game's own colour glowing behind its art */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: -60, top: -70, width: 260, height: 260, borderRadius: 130, backgroundColor: def.tint, opacity: 0.13 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: -10, top: -20, width: 150, height: 150, borderRadius: 75, backgroundColor: def.tint, opacity: 0.12 }} />
       <Row style={{ gap: 14, alignItems: 'center' }}>
-        <Image source={artOf(def)} style={{ width: 84, height: 84 }} contentFit="contain" />
+        <Image source={artOf(def)} style={{ width: 100, height: 100 }} contentFit="contain" />
         <View style={{ flex: 1, minWidth: 0 }}>
           {/* web ignores adjustsFontSizeToFit, so long names step down a size instead of being cut off */}
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: def.name.length > 14 ? 26 : 32, letterSpacing: -1, color: def.tint, lineHeight: 38 }}>{def.name}</Text>

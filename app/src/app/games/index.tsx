@@ -14,11 +14,13 @@ import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { GeckoCredit } from '@/ui/gecko-credit';
 import { geckoStreak } from '@/games/streak';
 import { TodayBoard } from '@/ui/leaderboard';
-import { BackBtn, Btn, Card, ErrorLine, Row, SearchBar, Txt } from '@/ui/kit';
+import { BackBtn, Card, ErrorLine, Row, SearchBar, Txt } from '@/ui/kit';
 import { C, FONT, S } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/arena' as Href));
 const HOT = GAMES.filter((g) => g.badge === 'Hot' && !isQuiz(g));
+/** The Long Tail edition: six games CoinGecko data decides. */
+const EDITION = ['trending-war', 'fresh-pool', 'pick-the-pump', 'whale-call', 'category-war', 'survive-ten'].map((id) => GAMES.find((g) => g.id === id)).filter((g): g is GameDef => !!g);
 /** How many games a category shelf shows before See all. */
 const SHELF = 10;
 /** A shelf's games: the ones not already in the Hot carousel first, and one per game type before any repeats, so a
@@ -53,6 +55,9 @@ export default function Games() {
   const gap = 10;
   const cardW = (maxW - S.gutter * 2 - gap * (cols - 1)) / cols;
   const shelfW = Math.min(170, (maxW - S.gutter * 2) / 2.3);
+  const edCols = maxW >= 700 ? 3 : 2;
+  // the card's own padding (12 a side) sits inside the gutter
+  const edW = (maxW - S.gutter * 2 - 24 - 10 * (edCols - 1)) / edCols;
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -89,25 +94,19 @@ export default function Games() {
         <View style={{ paddingHorizontal: S.gutter, marginTop: 14 }}>
           <TourTarget id="games-coingecko">
           <Card style={{ gap: 8 }}>
-            <Txt v="label">Today’s featured clash coins</Txt>
+            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <Txt v="label" style={{ fontSize: 20 }}>CoinGecko games</Txt>
+              <GeckoCredit />
+            </Row>
+            <Txt v="small" color={C.muted}>Trending now</Txt>
             {feed.featuredError() ? <ErrorLine msg={feed.featuredError()!} /> :
               <Txt v="small">{featured ? featured.slice(0, 5).map((c) => c.name + ' (' + c.symbol + ')').join(' · ') || 'No coins are trending right now.' : 'Loading today’s trending coins…'}</Txt>}
-            <Row style={{ gap: 8 }}>
-              <Btn title="Trending War" style={{ flex: 1 }} onPress={() => router.push('/games/trending-war')} />
-              <Btn title="Fresh Pool" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/fresh-pool')} />
-            </Row>
-            <Row style={{ gap: 8 }}>
-              <Btn title="Pick the Pump" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/pick-the-pump')} />
-              <Btn title="Whale Call" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/whale-call')} />
-            </Row>
-            <Row style={{ gap: 8 }}>
-              <Btn title="Category War" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/category-war')} />
-              <Btn title="Survive Ten" kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/games/survive-ten')} />
-            </Row>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
+              {EDITION.map((g) => <GameCard key={g.id} g={g} w={edW} />)}
+            </View>
             <Txt v="small" color={streak.streak ? C.ink : C.muted}>{streak.streak
               ? `🔥 ${streak.streak}-day streak · today ${streak.today.rounds} ${streak.today.rounds === 1 ? 'round' : 'rounds'}, ${streak.today.won} won${streak.playedToday ? '' : ' · play one today to keep it'}`
               : 'Finish one of these rounds today to start a daily streak.'}</Txt>
-            <GeckoCredit />
           </Card>
           </TourTarget>
           <Card style={{ marginTop: 10 }}><TodayBoard /></Card>
