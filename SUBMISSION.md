@@ -10,11 +10,11 @@ Clashy Long Tail — Six short games on CoinGecko data: back a trending coin or 
 
 ### Link to your submission
 
-https://github.com/nickthelegend/clashy-longtail (the native Android app, its source and the install steps). The same edition also runs in the browser at https://clashy-longtail.vercel.app/games.
+https://github.com/nickthelegend/clashy-longtail/tree/coingecko (the native Android app, its source and the install steps). The same edition also runs in the browser at https://clashy-longtail.vercel.app/games.
 
 ### Public GitHub repository
 
-https://github.com/nickthelegend/clashy-longtail
+https://github.com/nickthelegend/clashy-longtail/tree/coingecko (an exact copy of the Clashy repo; the Long Tail edition is the `coingecko` branch)
 
 ### Installable APK
 
