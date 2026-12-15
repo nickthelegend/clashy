@@ -24,7 +24,10 @@ export function errText(e: unknown): string {
   const hit = logs.find((l) => /Error Message:|failed:|insufficient/i.test(l));
   if (hit) return hit.replace(/^Program log: (AnchorError.*?Error Message: )?/, '');
   if (x?.transactionMessage) return x.transactionMessage;
-  return String(x?.message ?? e).split('\n')[0];
+  const first = String(x?.message ?? e).split('\n')[0];
+  // a wallet error from the phone (MWA) gets the same plain wording as sign-in
+  if (/TimeoutException|timed out waiting/i.test(first)) return 'The wallet took too long to answer. Try again.';
+  return first.replace(/^(?:[a-z]+\.)+[A-Za-z]*(?:Exception|Error):\s*/, '');
 }
 
 export function useChain(foldLabels: string[] = []) {
