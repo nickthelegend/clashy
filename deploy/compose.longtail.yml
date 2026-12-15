@@ -44,7 +44,7 @@ services:
       CLASHY_TREASURY: 6scuHRcpMBH2ayxvvu32iw1TStwPjEQwDegXxP9VHV3n
       CLASHY_USDC_MINT: 8Jb66CfujsctN5VuoqJWBjhQcz2G7MZAtszgAziJEXiN
       CLASHY_APP_ORIGIN: *origins
-      CLASHY_SIWS_DOMAIN: clashy-longtail.vercel.app
+      CLASHY_SIWS_DOMAIN: play.clashy.fun
       CLASHY_ROLE: relay
       CLASHY_TRUST_PROXY: "1"
       CLASHY_RELAY_BIND: 0.0.0.0
