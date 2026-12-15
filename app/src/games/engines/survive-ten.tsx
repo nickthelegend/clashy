@@ -7,10 +7,10 @@ import { Linking, Pressable, View } from 'react-native';
 import { getPoolCandles, getPoolHolders, getSolanaPools, type GeckoCandle, type GeckoPool, type PoolSource } from '@/data/coingecko';
 import { GeckoCredit } from '@/ui/gecko-credit';
 import { RugCheckBadge } from '@/ui/rug-check';
-import { Btn, ErrorLine, Row, Txt } from '@/ui/kit';
+import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { TourTarget } from '@/tour';
-import { C } from '@/ui/tokens';
-import { CandleChart, Choice, Clock, GS, GT, Note, Panel, fmtCompactUsd, fmtCount, fmtPx, fmtX, noTrade, type GameApi } from '../kit';
+import { C, FONT } from '@/ui/tokens';
+import { CandleChart, CardHead, Choice, Clock, FactChips, MiniPill, GS, GT, Note, Panel, fmtCompactUsd, fmtCount, fmtPx, fmtX, noTrade, type GameApi } from '../kit';
 import { MINUTE, nextMinute } from '../pool-minute';
 import { FLOORS, SURVIVE_MEASURED, SURVIVE_MS, floorPays, scoreFloor } from '../long-tail-rules';
 import { COMMIT_LEAD } from '@/chain/round-receipt';
@@ -103,20 +103,19 @@ export default function SurviveTen({ g }: { g: GameApi }) {
   const f = FLOORS.find((x) => x.pct === floor)!;
   const pays = floorPays(f.hit);
   return <View style={{ gap: 12 }}>
-    <TourTarget id="g-pick"><Panel>
-      <Txt v="label">{pool.name}</Txt>
-      <View style={{ marginVertical: 6 }}><RugCheckBadge address={pool.address} /></View>
-      <Note>{pool.dex} · {Math.max(1, Math.floor((now - pool.createdAt) / 3_600_000))} h old · {fmtCount(pool.trades1h ?? 0)} trades last hour{pool.liquidity !== null ? ` · liquidity ${fmtCompactUsd(pool.liquidity)}` : ''}</Note>
-      <Note>{holderLine ?? (holders.error ? `Holders: ${holders.error}` : 'Reading the holder count…')}</Note>
-      <Pressable accessibilityRole="link" hitSlop={6} onPress={() => void Linking.openURL('https://www.geckoterminal.com/solana/pools/' + pool.address)}>
-        <Txt v="small" color={C.brandSoft}>{pool.address.slice(0, 6)}…{pool.address.slice(-4)} on GeckoTerminal ›</Txt>
-      </Pressable>
-      {g.phase === 'setup' && quiet.length ? <Note>Skipped {quiet.map((q) => q.name).join(', ')}: no trades in the last few minutes.</Note> : null}
-      {g.phase === 'setup' && candidates && candidates.length > 1 ? <Btn kind="ghost" title="Next pool" onPress={() => select(candidates[(candidates.indexOf(pool) + 1) % candidates.length]!.address)} /> : null}
-      {pools.data ? <GeckoCredit source={pools.data.source} /> : null}
+    <TourTarget id="g-pick"><Panel tint={g.def.tint} style={{ gap: 12 }}>
+      <CardHead caption="Launched today on Solana" right={pools.data ? <GeckoCredit source={pools.data.source} /> : null} />
+      <Txt v="label" style={{ ...FONT.displayB, fontSize: 28, letterSpacing: -0.8, marginTop: -6 }}>{pool.name}</Txt>
+      <FactChips items={[pool.dex, `${Math.max(1, Math.floor((now - pool.createdAt) / 3_600_000))} h old`, `${fmtCount(pool.trades1h ?? 0)} trades / h`, pool.liquidity !== null && `Liquidity ${fmtCompactUsd(pool.liquidity)}`, holderLine ?? (holders.error ? 'Holders unavailable' : 'Reading holders…')]} />
+      <RugCheckBadge address={pool.address} />
+      <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+        {g.phase === 'setup' && candidates && candidates.length > 1 ? <MiniPill label="Next pool ›" tint={g.def.tint} onPress={() => select(candidates[(candidates.indexOf(pool) + 1) % candidates.length]!.address)} /> : null}
+        <MiniPill label="GeckoTerminal ↗" onPress={() => void Linking.openURL('https://www.geckoterminal.com/solana/pools/' + pool.address)} />
+      </Row>
+      {g.phase === 'setup' && quiet.length ? <Note>Skipped {quiet.map((q) => q.name).join(', ')}: no recent trades.</Note> : null}
     </Panel></TourTarget>
     {tape.error ? <ErrorLine msg={tape.error} onRetry={tape.retry} /> : null}
-    {tape.data?.length ? <View><CandleChart seen={tape.data.slice(-20)} w={g.width} h={150} /><Note>Closed one-minute candles · USD per token</Note></View>
+    {tape.data?.length ? <Panel><CardHead caption="1-minute candles · USD" right={<GeckoCredit source={pools.data?.source} />} /><CandleChart seen={tape.data.slice(-20)} w={g.width - 34} h={160} tint={g.def.tint} /></Panel>
       : !tape.error ? <Panel><Note>{tape.data ? 'No traded candles yet.' : 'Loading candles…'}</Note></Panel> : null}
     {call ? <Panel style={{ gap: 6 }}>
       <Clock left={end ? Math.max(0, (end - now) / 1000) : null} total={SURVIVE_MS / 1000} label={now < call.target ? `starts ${utc(call.target)}` : 'of the ten minutes left'} />
@@ -124,25 +123,24 @@ export default function SurviveTen({ g }: { g: GameApi }) {
       {status && 'entry' in status && status.entry !== undefined ? <Note>Entry {fmtPx(status.entry)} · floor {fmtPx(status.line)} · lowest close so far {fmtPx(status.low)}</Note>
         : <Note>Waiting for the first traded minute from {utc(call.target)}.</Note>}
     </Panel> : <>
-      <Txt v="label">How far can it fall?</Txt>
+      <CardHead caption="How far can it fall?" />
       <Row style={{ gap: 8 }}>
         {FLOORS.map((x) => {
           const on = x.pct === floor;
           return <Pressable key={x.pct} onPress={() => setFloor(x.pct)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Floor minus ${x.pct} percent`}
-            style={({ pressed }) => ({ flex: 1, minHeight: 64, borderRadius: GS.radius.card, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? GT.selected : pressed ? GT.panelPressed : GT.panel, borderWidth: 2, borderColor: on ? g.def.tint : 'transparent' })}>
-            <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>−{x.pct}%</Txt>
+            style={({ pressed }) => ({ flex: 1, minHeight: 76, borderRadius: GS.radius.card, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? GT.selected : pressed ? GT.panelPressed : GT.panel, borderWidth: 2, borderColor: on ? g.def.tint : 'transparent' })}>
+            <Txt v="label" color={on ? g.def.tint : C.ink} style={{ ...FONT.displayB, fontSize: 22, fontVariant: ['tabular-nums'] }}>−{x.pct}%</Txt>
             <Txt v="small">{Math.round(x.hit * 100)}% broke it</Txt>
           </Pressable>;
         })}
       </Row>
-      <Note>Over the ten minutes from {utc(nextMinute(now + COMMIT_LEAD))}: does any minute close {floor}% or more under the first open? Odds measured on {fmtCount(SURVIVE_MEASURED.windows)} ten-minute windows of {SURVIVE_MEASURED.pools} busy pools launched within a day ({SURVIVE_MEASURED.at}).</Note>
+      <Note>Ten minutes from {utc(nextMinute(now + COMMIT_LEAD))}. Odds from {fmtCount(SURVIVE_MEASURED.windows)} real windows on {SURVIVE_MEASURED.pools} new pools.</Note>
       {g.stakeRow}
-      <TourTarget id="g-go" style={{ gap: 8 }}>
-        <Choice title="Holds" sub={`Never closes −${floor}% · pays ${fmtX(pays.holds)}`} color={C.up} onPress={() => void go('holds')} disabled={!available || g.busy} />
-        <Choice title="Breaks" sub={`A close at −${floor}% · pays ${fmtX(pays.breaks)}`} color={C.down} onPress={() => void go('breaks')} disabled={!available || g.busy} />
+      <TourTarget id="g-go" style={{ gap: 8, flexDirection: 'row' }}>
+        <Choice title="Holds" sub={`Pays ${fmtX(pays.holds)}`} color={C.up} onPress={() => void go('holds')} disabled={!available || g.busy} />
+        <Choice title="Breaks" sub={`Pays ${fmtX(pays.breaks)}`} color={C.down} onPress={() => void go('breaks')} disabled={!available || g.busy} />
       </TourTarget>
       {!available && latest ? <Note>This pool hasn’t traded in the last few minutes. Tap Next pool for a busier one.</Note> : null}
     </>}
-    <Txt v="small" color={C.muted}>A pool that stops trading counts as holding. No trades at all in the ten minutes: stake back.</Txt>
   </View>;
 }
