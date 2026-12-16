@@ -7,9 +7,16 @@
 // from Uint8Array) returns a plain Uint8Array with no .equals(). Anchor's account decoder calls
 // data.subarray(0, 8).equals(discriminator), so every Anchor account read (open clashes, the fee) failed on iPhone with
 // "undefined is not a function". This keeps subarray returning a Buffer, as browsers already do.
+//
+// fetch with a deadline on Android (Dec 16). Android 15 firewalls an app a few seconds after it leaves the foreground
+// (opening the wallet for a signature is enough). React Native's OkHttp has no timeouts and runs at most 5 requests per
+// host, so requests caught by that firewall hung forever, filled the slots, and every later devnet read queued behind
+// them: the squad chest kept "Your share 0%" and screens sat on loading bones until the app was restarted. Every request
+// now has a deadline, and the ones still in flight when Clashy comes back to the front are cancelled; the polls that
+// sent them ask again. Installed here, before @solana/web3.js captures globalThis.fetch.
 import { Buffer } from 'buffer';
 import * as ExpoCrypto from 'expo-crypto';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 if (Platform.OS !== 'web') {
   const sub = Uint8Array.prototype.subarray;
@@ -32,4 +39,27 @@ if (Platform.OS !== 'web') {
       },
     };
   }
+}
+
+if (Platform.OS === 'android') {
+  const raw = globalThis.fetch.bind(globalThis);
+  const relay = process.env.EXPO_PUBLIC_CLASHY_SPONSOR || '\u0000';
+  const inFlight = new Set<AbortController>();
+  let away = false;
+  AppState.addEventListener('change', (st) => {
+    if (st === 'active') {
+      if (away) for (const c of [...inFlight]) c.abort();
+      away = false;
+    } else if (st === 'background') away = true;
+  });
+  globalThis.fetch = ((input: RequestInfo | URL, init: RequestInit = {}) => {
+    const c = new AbortController();
+    const outer = init.signal;
+    if (outer) { if (outer.aborted) c.abort(); else outer.addEventListener('abort', () => c.abort()); }
+    // the sponsor relay's POST /relay waits for Solana to confirm (often 10-20 s on devnet): give it longer
+    const ms = (init.method ?? 'GET').toUpperCase() === 'POST' && String(input).startsWith(relay) ? 90_000 : 30_000;
+    const t = setTimeout(() => c.abort(), ms);
+    inFlight.add(c);
+    return raw(input, { ...init, signal: c.signal }).finally(() => { clearTimeout(t); inFlight.delete(c); });
+  }) as typeof fetch;
 }
