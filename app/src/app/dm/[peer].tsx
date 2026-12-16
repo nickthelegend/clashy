@@ -6,7 +6,7 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
 import { useChain } from '@/chain/useChain';
@@ -97,7 +97,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
     : { name, avatar: <ProfileAvatar p={p} size={30} />, onPress: () => router.push(`/u/${id}` as Href) });
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior="padding">{/* Android too: the app is edge-to-edge (Expo 58), so adjustResize no longer lifts the composer above the keyboard */}
       <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 9, backgroundColor: C.bg }}>
         <Row style={[{ gap: 8 }, col]}>
           {embedded ? null : <BackBtn onPress={back} />}
