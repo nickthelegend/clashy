@@ -97,8 +97,8 @@ export function useChain(foldLabels: string[] = []) {
     const run = async () => {
       try {
         const [b, p, prof, st] = await Promise.all([usdcBalance(me), base.getAccountInfo(P.player(me)), base.getAccountInfo(P.profile(me)), base.getAccountInfo(P.stash(me))]);
-        if (alive) { setBal(b); setHasPlayer(!!p); setHasProfile(!!prof); setHasStash(!!st); }
-      } catch (e) { if (alive) setErr(`Cannot reach ${NET.label} (${NET.base}): ${(e as Error).message}`); }
+        if (alive) { setBal(b); setHasPlayer(!!p); setHasProfile(!!prof); setHasStash(!!st); setErr((x) => (x?.startsWith(REACH) ? undefined : x)); }
+      } catch (e) { if (alive) setErr(`${REACH} ${NET.label} right now (${plainNet((e as Error).message)}). Trying again…`); }
     };
     run();
     const h = setInterval(run, 3000);
@@ -227,4 +227,13 @@ export function TxStrip({ txs }: { txs: Tx[] }) {
       ))}
     </>
   );
+}
+
+const REACH = 'Cannot reach';
+/** The network failure in plain words, never a Java exception class. */
+function plainNet(m: string) {
+  if (/UnknownHost|resolve host/i.test(m)) return 'no DNS answer';
+  if (/abort/i.test(m)) return 'the request was cancelled';
+  if (/timeout|timed out/i.test(m)) return 'it timed out';
+  return m.replace(/^(?:[a-z]+\.)+[A-Za-z]*(?:Exception|Error):\s*/, '').slice(0, 80);
 }
