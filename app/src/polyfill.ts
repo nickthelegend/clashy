@@ -12,8 +12,8 @@
 // (opening the wallet for a signature is enough). React Native's OkHttp has no timeouts and runs at most 5 requests per
 // host, so requests caught by that firewall hung forever, filled the slots, and every later devnet read queued behind
 // them: the squad chest kept "Your share 0%" and screens sat on loading bones until the app was restarted. Every request
-// now has a deadline, and the ones still in flight when Clashy comes back to the front are cancelled; the polls that
-// sent them ask again. Installed here, before @solana/web3.js captures globalThis.fetch.
+// now has a deadline, and the ones still in flight when Clashy comes back to the front are cancelled and sent again
+// (once or twice), so the caller just sees a slower answer. Installed here, before @solana/web3.js captures globalThis.fetch.
 import { Buffer } from 'buffer';
 import * as ExpoCrypto from 'expo-crypto';
 import { AppState, Platform } from 'react-native';
@@ -44,22 +44,37 @@ if (Platform.OS !== 'web') {
 if (Platform.OS === 'android') {
   const raw = globalThis.fetch.bind(globalThis);
   const relay = process.env.EXPO_PUBLIC_CLASHY_SPONSOR || '\u0000';
-  const inFlight = new Set<AbortController>();
+  // requests in flight, each with the cancel that frees its OkHttp slot when Clashy comes back to the front
+  const inFlight = new Set<() => void>();
   let away = false;
   AppState.addEventListener('change', (st) => {
     if (st === 'active') {
-      if (away) for (const c of [...inFlight]) c.abort();
+      if (away) for (const cancel of [...inFlight]) cancel();
       away = false;
     } else if (st === 'background') away = true;
   });
-  globalThis.fetch = ((input: RequestInfo | URL, init: RequestInit = {}) => {
-    const c = new AbortController();
+  globalThis.fetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const outer = init.signal;
-    if (outer) { if (outer.aborted) c.abort(); else outer.addEventListener('abort', () => c.abort()); }
     // the sponsor relay's POST /relay waits for Solana to confirm (often 10-20 s on devnet): give it longer
     const ms = (init.method ?? 'GET').toUpperCase() === 'POST' && String(input).startsWith(relay) ? 90_000 : 30_000;
-    const t = setTimeout(() => c.abort(), ms);
-    inFlight.add(c);
-    return raw(input, { ...init, signal: c.signal }).finally(() => { clearTimeout(t); inFlight.delete(c); });
+    for (let attempt = 0; ; attempt++) {
+      const c = new AbortController();
+      let resumed = false;
+      const cancel = () => { resumed = true; c.abort(); };
+      const relayAbort = () => c.abort();
+      if (outer) { if (outer.aborted) c.abort(); else outer.addEventListener('abort', relayAbort); }
+      const t = setTimeout(() => c.abort(), ms);
+      inFlight.add(cancel);
+      try {
+        return await raw(input, { ...init, signal: c.signal });
+      } catch (e) {
+        // cancelled only because Clashy came back to the front: it may have been stuck behind the firewall, or have
+        // started a moment before the 'active' event. Send it again (JSON-RPC and relay bodies are plain strings).
+        if (resumed && !outer?.aborted && attempt < 2) continue;
+        throw e;
+      } finally {
+        clearTimeout(t); inFlight.delete(cancel); outer?.removeEventListener('abort', relayAbort);
+      }
+    }
   }) as typeof fetch;
 }
