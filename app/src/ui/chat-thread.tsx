@@ -266,7 +266,9 @@ function Message({ r, mine, tail, name, ticks, quote, onQuote, fresh, onLong, on
           {quote ? <Quote q={quote} mine={mine} onPress={onQuote} /> : null}
           <Text style={{ ...FONT.regular, fontSize: 15.5, lineHeight: 21, color: ink }}>
             {r.text}
-            <Text style={{ fontSize: 11, color: 'transparent' }}>{`   ${time}${ticks ? '  ✓✓' : ''}`}</Text>
+            {/* room for the time on the last line; painted in the bubble's own colour because Android draws a nested
+                'transparent' span in the parent's ink, which doubled the time */}
+            <Text style={{ fontSize: 11, color: mine ? BUBBLE_ME : BUBBLE_THEM }}>{`   ${time}${ticks ? '  ✓✓' : ''}`}</Text>
           </Text>
           <View style={{ position: 'absolute', right: 9, bottom: 5, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
             <Text style={{ ...FONT.medium, fontSize: 11, color: meta }}>{time}</Text>
