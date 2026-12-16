@@ -102,10 +102,23 @@ export function deviceSigner(kp: Keypair): WalletSigner {
     signMessage: async (message) => ed25519.sign(message, kp.secretKey.slice(0, 32)) };
 }
 
+/** fetch, tried again when no answer came back at all. Android can refuse DNS for a moment while the app comes back
+ *  from the wallet (Mobile Wallet Adapter), which surfaces as UnknownHostException. Only a missing response is retried:
+ *  an HTTP error is an answer. The relay's POSTs are safe to repeat (/relay sends a signed transaction, which Solana
+ *  dedupes by signature; /faucet is limited per wallet on the relay). */
+async function fetchRetry(url: string, init?: RequestInit, waits = [600, 1500, 3000]): Promise<Response> {
+  for (let i = 0; ; i++) {
+    try { return await fetch(url, init); } catch (e) {
+      if (i >= waits.length) throw e;
+      await new Promise((res) => setTimeout(res, waits[i]));
+    }
+  }
+}
+
 let sponsorInfo: Promise<{ sponsor: PublicKey; faucet: boolean }> | null = null;
 /** The relay's sponsor key and whether it runs a test-USDC faucet (local fork only). */
 export function getSponsor() {
-  sponsorInfo ??= fetch(`${NET.sponsor}/info`).then(async (r) => {
+  sponsorInfo ??= fetchRetry(`${NET.sponsor}/info`).then(async (r) => {
     if (!r.ok) throw new Error(`sponsor relay answered HTTP ${r.status}`);
     const j = (await r.json()) as { sponsor: string; faucet: boolean };
     return { sponsor: new PublicKey(j.sponsor), faucet: j.faucet };
@@ -123,7 +136,7 @@ async function post<T>(path: string, body: unknown, token?: string | null, geo?:
   if (token) headers.authorization = `Bearer ${token}`;
   // mainnet: the signed location answer the relay needs for money-opening instructions (chain/scripts/geo-gate.ts)
   if (geo) headers['x-clashy-geo'] = geo;
-  const r = await fetch(`${NET.sponsor}${path}`, { method: 'POST', headers, body: JSON.stringify(body) }).catch((e) => {
+  const r = await fetchRetry(`${NET.sponsor}${path}`, { method: 'POST', headers, body: JSON.stringify(body) }).catch((e) => {
     console.warn(`sponsor relay ${NET.sponsor} unreachable:`, e);
     throw new Error("Clashy's payment relay is offline, so nothing can be sent right now. Try again in a minute.");
   });
