@@ -67,7 +67,9 @@ export default function PickPump({ g }: { g: GameApi }) {
   const pools = usePools(g.phase === 'setup');
   // the busiest fresh pools by CoinGecko's last-hour trades; the lineup is frozen once the pick is in
   const lineup = useMemo(() => call?.pools ?? [...(pools.data?.fresh ?? [])]
-    .filter((p) => (p.trades1h ?? 0) > 0)
+    // a drained pool (rugged: liquidity gone) still ranks on last hour's trades but never trades again, which held
+    // the round on "Waiting for all three pools" forever; leave it out
+    .filter((p) => (p.trades1h ?? 0) > 0 && (p.liquidity === null || p.liquidity >= 1000))
     .sort((a, b) => (b.trades1h ?? 0) - (a.trades1h ?? 0)).slice(0, 3), [call, pools.data]);
   const addresses = lineup.map((p) => p.address);
   const { tapes, errors } = useTapes(addresses, g.phase !== 'done');
