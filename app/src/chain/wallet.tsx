@@ -10,7 +10,7 @@
 //   - EXPO_PUBLIC_CLASHY_DEV_WALLET=1 (local stack and devnet automated tests only) swaps in the device test key.
 //   - iOS has no Mobile Wallet Adapter: the iPhone build says so ("Setup required") instead of pretending.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Buffer } from 'buffer';
 import { PublicKey, Transaction, VersionedTransaction } from '@solana/web3.js';
@@ -32,7 +32,18 @@ type Stored = { address: string; authToken: string; label?: string; relay?: stri
 async function transact<T>(fn: (w: Web3MobileWallet) => Promise<T>): Promise<T> {
   // dynamic import: the native module exists only in the Android build
   const { transact: mwa } = await import('@solana-mobile/mobile-wallet-adapter-protocol-web3js');
-  return mwa(fn);
+  try { return await mwa(fn); } finally { await foreground(); }
+}
+
+/** The wallet answers while its own sheet is still on screen. Android 15 cuts network for an app a few seconds after
+ *  it leaves the foreground, so a relay call made the moment a signature comes back fails DNS
+ *  (UnknownHostException). Wait until Clashy is in front again (at most 8 s) before the caller goes online. */
+function foreground(): Promise<void> {
+  if (AppState.currentState === 'active') return Promise.resolve();
+  return new Promise((done) => {
+    const t = setTimeout(() => { sub.remove(); done(); }, 8000);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') { clearTimeout(t); sub.remove(); done(); } });
+  });
 }
 
 const fromB64 = (s: string) => new Uint8Array(Buffer.from(s, 'base64'));
