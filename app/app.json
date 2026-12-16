@@ -53,7 +53,8 @@
       "expo-secure-store",
       "./plugins/with-mwa-queries",
       "./plugins/with-release-signing",
-      "./plugins/with-build-stamp"
+      "./plugins/with-build-stamp",
+      "./plugins/with-okhttp-liveness"
     ],
     "experiments": {
       "typedRoutes": true,
