@@ -4,7 +4,7 @@
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share as RNShare, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -183,7 +183,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
           {soc.data?.private ? <Txt v="small" color={C.dim}>Private</Txt> : null}
         </Row>
         {isMe && prof.status === 'ready' && !p ? (
-          <Btn title="Pick your name" style={{ marginTop: 12 }} onPress={() => router.push('/welcome')} />
+          <Btn title="Pick your name" style={{ marginTop: 12 }} onPress={() => router.push('/welcome?step=name' as Href)} />
         ) : null}
         {toast ? <Txt v="small" color={C.brandSoft} style={{ marginTop: 8 }}>{toast}</Txt> : null}
         {readErr ? <ErrorLine msg="Profile is offline right now." /> : null}
