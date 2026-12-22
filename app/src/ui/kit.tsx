@@ -434,7 +434,7 @@ export const SearchBar = ({ value, onChange, placeholder }: { value: string; onC
 );
 
 /* ---------- live chart: smooth line, min range, glowing live dot, price tag ---------- */
-const smooth = (pts: [number, number][]) => {
+export const smooth = (pts: [number, number][]) => {
   if (pts.length < 3) return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {

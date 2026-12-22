@@ -13,7 +13,7 @@ How a frame is cut:
   1. Split the sheet into its 3 x 2 cells.
   2. Background: flood-fill near-white from the cell's border, so the cream belly and white highlights inside the
      character stay opaque; the edge is feathered by one pixel. Small slivers at the cell border (a prop from the
-     neighbouring frame) are dropped.
+     neighbouring frame) are dropped, and a grey shadow drawn on the white floor becomes a real translucent shadow.
   3. Size: a character is drawn at one size in all its animations. ChatGPT draws each sheet at its own size (up to
      30 % apart), so each sheet is measured by the area of the character's body colour, which barely changes with the
      pose, and one scale per character makes every frame of every animation fit.
@@ -32,7 +32,7 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent / 'assets' / 'sprites'
 SRC = ROOT / 'src'
-CELL = 320          # output frame size (px)
+CELL = 480          # output frame size (px): sharp at 240 pt on a 2x screen (the arena stage draws fighters that big)
 PAD = 0.06          # margin around the character inside a frame
 COLS, ROWS = 3, 2
 # each character's body colour as a PIL hue range (0-255): the mascot is indigo #5B6CFF, LASER is red
@@ -100,6 +100,31 @@ def alpha_from_border(rgb: np.ndarray, thresh: int = 26) -> np.ndarray:
     return np.array(img.filter(ImageFilter.GaussianBlur(0.8)))
 
 
+def floor_shadow(rgb: np.ndarray, a: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Some sheets draw a grey contact shadow on the white floor. Cut as opaque pixels it shows as a white smear on a dark
+    screen, so it becomes what it is: black at the opacity that gives that grey on white (alpha = 1 - grey / 255)."""
+    h, w, _ = rgb.shape
+    v = rgb.astype(np.int16)
+    grey = ((v.max(axis=2) - v.min(axis=2)) < 26) & (v.min(axis=2) > 90)
+    low = np.zeros((h, w), bool); low[int(h * 0.55):] = True
+    can = grey & low & (a > 0)
+    seen = np.zeros((h, w), bool)
+    q = deque()
+    ys, xs = np.nonzero(can)
+    for y, x in zip(ys, xs):
+        if any(0 <= ny < h and 0 <= nx < w and a[ny, nx] == 0 for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1))):
+            seen[y, x] = True; q.append((y, x))
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if 0 <= ny < h and 0 <= nx < w and can[ny, nx] and not seen[ny, nx]:
+                seen[ny, nx] = True; q.append((ny, nx))
+    rgb, a = rgb.copy(), a.copy()
+    a[seen] = np.minimum(120, 255 - v.min(axis=2)[seen]).astype(np.uint8)
+    rgb[seen] = 0
+    return rgb, a
+
+
 def drop_border_fragments(a: np.ndarray) -> np.ndarray:
     """A prop that crosses into a neighbouring cell leaves a sliver at this cell's edge: drop any opaque piece that
     touches the cell border and is under 3 % of the cell's opaque area (a flood that stops once a piece is big)."""
@@ -136,6 +161,7 @@ def measure(name: str) -> dict:
         for c in range(COLS):
             cell = np.array(sheet.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)))
             a = drop_border_fragments(alpha_from_border(cell))
+            cell, a = floor_shadow(cell, a)
             ys, xs = np.nonzero(a > 128)
             if len(ys) == 0:
                 raise SystemExit(f'{name}: cell {r},{c} is empty')

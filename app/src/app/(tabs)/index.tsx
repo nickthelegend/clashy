@@ -4,7 +4,7 @@
 // Posts live on the MagicBlock rollup; profiles, positions and prices are read from Solana. Nothing is invented.
 import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, P, FEED_BOARD, faucetUsdc, readPlayer } from '@/chain/client';
@@ -13,7 +13,7 @@ import { errText, useChain } from '@/chain/useChain';
 import { isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, useRakeBps, winnerTakes, type Post } from '@/chain/social';
 import { STOCKS } from '@/chain/stocks';
 import { GAMES } from '@/games/catalog';
-import { GameCard } from '@/games/kit';
+import { GamePoster } from '@/games/kit';
 import { ProfileAvatar, Thread } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
 import { DepositSheet } from '@/ui/deposit';
@@ -21,11 +21,11 @@ import { BalanceHero } from '@/ui/balance-hero';
 import { Rise, RowIn } from '@/ui/motion';
 import { PullSearchHint, usePullSearch } from '@/ui/pull-search';
 import { Bell, Jar, Plus, Search as SearchI } from '@/ui/icons';
-import { Avatar, Btn, Card, ErrorLine, Money, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART, rankFor } from '@/ui/kit';
-import { ClayLoop } from '@/ui/clay';
+import { Avatar, Btn, Card, ErrorLine, Money, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART } from '@/ui/kit';
+import { ClashHero } from '@/ui/clash-hero';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { usdcAmt } from '@/ui/money-copy';
 
 type Tab = 'calls' | 'duels';
@@ -178,28 +178,9 @@ export default function HomeScreen() {
         )}
       </Row>
 
-      {/* the hero: the fight. Find a rival, or clash Clashy Bot for free with no sign-in */}
-      <TourTarget id="home-clash" style={{ marginBottom: 16 }}>
-      <Rise i={0}>
-        <View style={{ borderRadius: 30, overflow: 'hidden', backgroundColor: '#14101C', borderWidth: 1.5, borderColor: '#3A2340' }}>
-          <View style={{ position: 'absolute', right: 6, top: 10 }}><ClayLoop name="duel" size={112} blend /></View>
-          <Pressable onPress={() => router.push('/clash' as Href)} accessibilityRole="button" accessibilityLabel="Clash. Find a rival" style={{ padding: 18, paddingBottom: 0 }}>
-            <Txt v="small" style={{ ...FONT.bold, letterSpacing: 0.6 }}>{rec && rec.wins + rec.losses > 0 ? `${rec.wins}W · ${rec.losses}L${rec.streak >= 2 ? ` · ${rec.streak} in a row` : ''} · ${rankFor(rec.rp).label}` : '1 V 1 · 60 SECONDS'}</Txt>
-            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: '#fff', marginTop: 4, lineHeight: 56 }}>Clash</Text>
-            <Txt v="small" color="#C9C3D6" style={{ marginTop: 2, lineHeight: 18, maxWidth: 220 }}>Call it higher or lower. Settle it in 60 seconds.</Txt>
-          </Pressable>
-          <View style={{ flexDirection: 'row', gap: 8, margin: 14, marginTop: 14 }}>
-            <Pressable onPress={() => router.push('/clash' as Href)} accessibilityRole="button"
-              style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 18, backgroundColor: C.opp, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-              <Text style={{ ...FONT.semi, fontSize: 17, letterSpacing: -0.3, color: '#fff' }}>Find a rival</Text>
-            </Pressable>
-            <Pressable onPress={() => router.push('/practice/clash' as Href)} accessibilityRole="button"
-              style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-              <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 16, letterSpacing: -0.3, color: '#fff' }}>vs Clashy Bot · free</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Rise>
+      {/* the fight: the live price over the arena, and the two calls. Edge to edge on a phone. */}
+      <TourTarget id="home-clash" style={{ marginHorizontal: -S.gutter, marginBottom: 24 }}>
+        <ClashHero name={myProfile?.name} record={rec && rec.wins + rec.losses > 0 ? `${rec.wins}–${rec.losses}` : undefined} />
       </TourTarget>
       {f && f.live.length ? (
         <TourTarget id="home-live" style={{ marginBottom: 12 }}>
@@ -228,12 +209,17 @@ export default function HomeScreen() {
       ) : null}
       <DepositSheet open={depositing} onClose={() => setDepositing(false)} me={me} onTestUsdc={faucet ? getTest : undefined} testBusy={busy === 'faucet'} />
 
-      {<TourTarget id="home-pitch" style={{ gap: 8, marginBottom: 14 }}>
-        <Rise i={2}><Txt v="h2">Featured games</Txt></Rise>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-          {GAMES.filter(g => g.badge === 'Hot').slice(0, 6).map((g, i) => <Rise key={g.id} i={3 + i}><GameCard g={g} w={164} /></Rise>)}
+      <TourTarget id="home-pitch" style={{ gap: 12, marginBottom: 26 }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Txt v="h2">Games</Txt>
+          <Pressable onPress={() => router.push('/games' as Href)} accessibilityRole="button" accessibilityLabel={`All ${GAMES.length} games`} hitSlop={10} style={{ height: 32, justifyContent: 'center' }}>
+            <Txt v="label" color={C.brandSoft} style={{ fontSize: 16 }}>All {GAMES.length}</Txt>
+          </Pressable>
+        </Row>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.gutter }} contentContainerStyle={{ gap: 10, paddingHorizontal: S.gutter }}>
+          {GAMES.filter((g) => g.badge === 'Hot').slice(0, 8).map((g) => <GamePoster key={g.id} g={g} />)}
         </ScrollView>
-      </TourTarget>}
+      </TourTarget>
 
       <Rise i={4}><View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <TourTarget id="home-tabs"><UnderTabs<Tab> value={tab} onChange={setTab} items={[{ key: 'duels', label: 'Clash results' }, { key: 'calls', label: 'Calls' }]} /></TourTarget>

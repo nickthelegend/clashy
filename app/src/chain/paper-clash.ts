@@ -18,7 +18,7 @@ export const PRACTICE_STAKES = [5, 10, 25, 100] as const;
 /** A price older than this can't start or settle a practice clash. */
 export const FEED_FRESH_S = 10;
 
-import type { Call } from './clash-rules';
+import { botCall, type Call, type PaperClash } from './clash-rules';
 export type { Call, PaperClash } from './clash-rules';
 export { CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, botCall, canCashOut, cashOut, cashOutIsMaxLoss, fairValue, knockout, koPrice, settle, sideReturns, sigmaPerSec } from './clash-rules';
 
@@ -34,14 +34,16 @@ export async function readFeedPrice(coin: PracticeCoin): Promise<FeedPrice | nul
 }
 export const feedFresh = (f?: FeedPrice | null) => !!f && Date.now() / 1000 - f.at <= FEED_FRESH_S;
 
-/** Live feed price for a coin, read once a second, with the prices seen so far (for the bot and the chart). */
-export function useFeedPrice(coin: PracticeCoin) {
+/** Live feed price for a coin, read once a second, with the prices seen so far (for the bot and the chart). `on` false
+ *  stops the reads (a screen that stays mounted behind another) and keeps what was seen. */
+export function useFeedPrice(coin: PracticeCoin, on = true) {
   const [last, setLast] = useState<FeedPrice | null>(null);
   const [seen, setSeen] = useState<{ t: number; p: number }[]>([]);
   const [error, setError] = useState<string>();
+  useEffect(() => { setLast(null); setSeen([]); }, [coin]);
   useEffect(() => {
+    if (!on) return;
     let alive = true;
-    setLast(null); setSeen([]);
     const run = async () => {
       try {
         const f = await readFeedPrice(coin);
@@ -54,6 +56,12 @@ export function useFeedPrice(coin: PracticeCoin) {
     run();
     const h = setInterval(run, 1000);
     return () => { alive = false; clearInterval(h); };
-  }, [coin]);
+  }, [coin, on]);
   return { last, seen, error, fresh: feedFresh(last) };
+}
+
+/** A new practice round at this live price: Clashy Bot takes the other side, the bell is 60 s from now. */
+export function newRound(a: { coin: PracticeCoin; stake: number; lev: number; call: Call; price: number; now: number }): Omit<PaperClash, 'id'> {
+  const bot = botCall(a.call);
+  return { coin: a.coin, stake: a.stake, lev: a.lev, call: a.call, botCall: bot.call, botWhy: bot.why, entry: a.price, startedAt: a.now, endsAt: a.now + CLASH_SECS * 1000 };
 }

@@ -10,7 +10,7 @@ import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-na
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  BOT_NAME, CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, CLASH_SECS, PRACTICE_COINS, PRACTICE_LEVERAGE, PRACTICE_STAKES, botCall, canCashOut, cashOut, cashOutIsMaxLoss, feedFresh, knockout, koPrice, sideReturns, sigmaPerSec, useFeedPrice,
+  BOT_NAME, CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, PRACTICE_COINS, PRACTICE_LEVERAGE, PRACTICE_STAKES, canCashOut, cashOut, cashOutIsMaxLoss, feedFresh, knockout, koPrice, newRound, sideReturns, sigmaPerSec, useFeedPrice,
   type Call, type PaperClash, type PracticeCoin,
 } from '@/chain/paper-clash';
 import { usePractice } from '@/chain/practice';
@@ -148,11 +148,9 @@ export default function PracticeClash() {
     setErr(undefined); setResult(null);
     const f = feed.last;
     if (!f || !feedFresh(f)) { setErr(`Waiting for a live ${coin} price. The crank pushes one every second; if this lasts, it is stopped.`); return; }
-    const bot = botCall(call);
     setBusy(true);
     try {
-      const t = Date.now();
-      await pr.startClash({ coin, stake, lev, call, botCall: bot.call, botWhy: bot.why, entry: f.price, startedAt: t, endsAt: t + CLASH_SECS * 1000 });
+      await pr.startClash(newRound({ coin, stake, lev, call, price: f.price, now: Date.now() }));
       settling.current = null;
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch (e) { setErr(errText(e)); } finally { setBusy(false); }

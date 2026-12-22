@@ -1,181 +1,181 @@
 {
   "bo-cashout": {
     "frames": 6,
-    "size": 368,
+    "size": 552,
     "fps": 10,
     "mode": "once"
   },
   "bo-dice": {
     "frames": 6,
-    "size": 408,
+    "size": 608,
     "fps": 10,
     "mode": "once"
   },
   "bo-flip": {
     "frames": 6,
-    "size": 336,
+    "size": 504,
     "fps": 8,
     "mode": "loop"
   },
   "bo-hit": {
     "frames": 6,
-    "size": 400,
+    "size": 600,
     "fps": 12,
     "mode": "once"
   },
   "bo-idle": {
     "frames": 6,
-    "size": 328,
+    "size": 480,
     "fps": 8,
     "mode": "pingpong"
   },
   "bo-ko": {
     "frames": 6,
-    "size": 440,
+    "size": 656,
     "fps": 10,
     "mode": "once"
   },
   "bo-long": {
     "frames": 6,
-    "size": 352,
+    "size": 528,
     "fps": 12,
     "mode": "once"
   },
   "bo-lose": {
     "frames": 6,
-    "size": 336,
+    "size": 504,
     "fps": 8,
     "mode": "once"
   },
   "bo-oops": {
     "frames": 6,
-    "size": 328,
+    "size": 488,
     "fps": 10,
     "mode": "once"
   },
   "bo-punch": {
     "frames": 6,
-    "size": 384,
+    "size": 576,
     "fps": 12,
     "mode": "once"
   },
   "bo-rocket": {
     "frames": 6,
-    "size": 376,
+    "size": 560,
     "fps": 8,
     "mode": "pingpong"
   },
   "bo-short": {
     "frames": 6,
-    "size": 320,
+    "size": 480,
     "fps": 12,
     "mode": "once"
   },
   "bo-shrug": {
     "frames": 6,
-    "size": 328,
+    "size": 488,
     "fps": 8,
     "mode": "once"
   },
   "bo-streak": {
     "frames": 6,
-    "size": 336,
+    "size": 504,
     "fps": 8,
     "mode": "pingpong"
   },
   "bo-think": {
     "frames": 6,
-    "size": 336,
+    "size": 504,
     "fps": 6,
     "mode": "pingpong"
   },
   "bo-trophy": {
     "frames": 6,
-    "size": 352,
+    "size": 528,
     "fps": 8,
     "mode": "loop"
   },
   "bo-wave": {
     "frames": 6,
-    "size": 328,
+    "size": 488,
     "fps": 8,
     "mode": "pingpong"
   },
   "bo-win": {
     "frames": 6,
-    "size": 368,
+    "size": 544,
     "fps": 10,
     "mode": "loop"
   },
   "laser-attack": {
     "frames": 6,
-    "size": 408,
+    "size": 608,
     "fps": 12,
     "mode": "once"
   },
   "laser-bored": {
     "frames": 6,
-    "size": 320,
+    "size": 480,
     "fps": 5,
     "mode": "loop"
   },
   "laser-faceoff": {
     "frames": 6,
-    "size": 320,
+    "size": 480,
     "fps": 8,
     "mode": "once"
   },
   "laser-hit": {
     "frames": 6,
-    "size": 344,
+    "size": 512,
     "fps": 12,
     "mode": "once"
   },
   "laser-idle": {
     "frames": 6,
-    "size": 320,
+    "size": 480,
     "fps": 8,
     "mode": "pingpong"
   },
   "laser-ko": {
     "frames": 6,
-    "size": 376,
+    "size": 560,
     "fps": 10,
     "mode": "once"
   },
   "laser-lose": {
     "frames": 6,
-    "size": 320,
+    "size": 480,
     "fps": 8,
     "mode": "once"
   },
   "laser-melt": {
     "frames": 6,
-    "size": 344,
+    "size": 512,
     "fps": 8,
     "mode": "once"
   },
   "laser-panic": {
     "frames": 6,
-    "size": 320,
+    "size": 480,
     "fps": 8,
     "mode": "pingpong"
   },
   "laser-rage": {
     "frames": 6,
-    "size": 320,
+    "size": 480,
     "fps": 10,
     "mode": "once"
   },
   "laser-taunt": {
     "frames": 6,
-    "size": 320,
+    "size": 480,
     "fps": 8,
     "mode": "pingpong"
   },
   "laser-win": {
     "frames": 6,
-    "size": 320,
+    "size": 480,
     "fps": 10,
     "mode": "loop"
   }

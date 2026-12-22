@@ -87,6 +87,17 @@ export function GameCard({ g, w, onPress = () => openGame(g) }: { g: GameDef; w:
   );
 }
 
+/** A game as a poster: its own colour, the clay art large, and its name. For rows that sell the games, not list them. */
+export function GamePoster({ g, w = 142, onPress = () => openGame(g) }: { g: GameDef; w?: number; onPress?: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${g.name}. ${g.hook}`}
+      style={({ pressed }) => ({ width: w, height: Math.round(w * 1.24), borderRadius: 24, overflow: 'hidden', backgroundColor: g.tint, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      <Image source={artOf(g)} style={{ position: 'absolute', top: 8, left: (w - w * 0.8) / 2, width: w * 0.8, height: w * 0.8 }} contentFit="contain" />
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: 12, right: 12, bottom: 12, ...FONT.bold, fontSize: 18, letterSpacing: -0.5, color: '#150A1E', textAlign: 'center' }}>{g.name}</Text>
+    </Pressable>
+  );
+}
+
 /** A round chip with the art and the name ("Jump back in"). */
 export function GameChip({ g, onPress = () => openGame(g) }: { g: GameDef; onPress?: () => void }) {
   return (
