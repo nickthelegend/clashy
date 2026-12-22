@@ -16,12 +16,12 @@ money** exists only in a mainnet build that sets a flag by hand, and no such bui
 | Where it lives | on your device | your Privy wallet, the program's escrow accounts | same, on mainnet |
 | Value | none | none | real |
 | On chain | nothing is sent | every stake, move and payout | every stake, move and payout |
-| Used by | 151 games, Practice trading, the bot clash | duels, Royale, squads, wars, game trades | nothing yet |
+| Used by | 165 games, Practice trading, the bot clash | duels, Royale, squads, wars, game trades | nothing yet |
 | Status | live | live at play.clashy.fun | **off** |
 
 ## Practice: live prices, paper money
 
-- **The 151 games** run against Clashy Bot, seven bots or solo, on one shared stream of Phoenix and Pacifica mark
+- **The 165 games** run against Clashy Bot, seven bots or solo, on one shared stream of Phoenix and Pacifica mark
   prices plus Jupiter data for pump.fun coins ([The game kit](/game/game-kit/)).
 - **vs Clashy Bot** (`/practice/clash`) is the real 60-second clash with practice money: SOL, BTC or ETH, a classic
   clash or perps at 5x to 50x, stakes of 5 to 100. Its live price is the same rollup feed real clashes settle on, and the
@@ -44,10 +44,11 @@ The on-chain modes use a test SPL token on devnet, mint `8Jb66CfujsctN5VuoqJWBjh
 - Everything else is real: the escrow, the VRF roll, the TEE picks, the crank, the Magic Action payout and the rake all
   run exactly as they would on mainnet.
 
-<Aside type="note" title="A game round can do both">
-In a mini-game, the round's own result uses practice money. If you are signed in with a name and hold enough test USDC,
-the game screen also opens a matching **game trade** on devnet with the same stake, shown in the real-trade strip
-under the game. It counts toward your daily stake limit. See [Game trades](/game/game-trades/).
+<Aside type="note" title="One round, one kind of money">
+In 65 of the 165 games, a signed-in player with a name and enough test USDC picks the money before the round: **Practice**
+or their wallet's **test USDC**. The screen names it all the way through, and the result shows that money only. A test USDC
+round opens a [game trade](/game/game-trades/) on devnet and counts toward the daily stake limit, 50 USDC a day unless you
+change it in Settings. Once that is used up, the game says so and plays on practice money.
 </Aside>
 
 ## How real money is gated
@@ -83,7 +84,7 @@ small duel's 3% rake does not cover its SOL costs).
 
 <Steps>
 
-1. **Public beta on practice money.** All 151 games, Practice trading, chats, squads and the bot clash. Live.
+1. **Public beta on practice money.** All 165 games, Practice trading, chats, squads and the bot clash. Live.
 
 2. **Devnet on-chain showcase.** Duels, Royale, squads, squad wars and game trades on the real program with test USDC
    and MagicBlock's devnet TEE rollup. Live at play.clashy.fun.

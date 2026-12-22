@@ -1,24 +1,24 @@
 ---
 title: The game kit
-description: How Clashy's 151 short games are built - 33 engines on one reusable kit, a one-line catalog entry per game, the round API every engine uses, and which games can open a real trade.
+description: How Clashy's 165 short games are built - 33 engines on one reusable kit, a one-line catalog entry per game, the round API every engine uses, and which games can open a real trade.
 sidebar:
   order: 2
 ---
 
 import { Aside, FileTree } from '@astrojs/starlight/components';
 
-Clashy has **151 short games on 33 engines**, counted from `app/src/games/catalog.ts` and `app/src/games/engines/`.
+Clashy has **165 short games on 33 engines**, counted from `app/src/games/catalog.ts` and `app/src/games/engines/`.
 An *engine* is a way to play (call up or down, race a lineup, cash out a multiplier, tap a price grid). A *game* is one
 engine plus its markets, clock and settings, written as one line in the catalog. Every game runs in the app with
-**practice money on live prices**; on devnet a round can also open a matching on-chain trade
-([Game trades](/game/game-trades/)).
+**practice money on live prices**; on devnet, 65 of them can use the wallet's test USDC instead, with an on-chain trade
+behind the round ([Game trades](/game/game-trades/)).
 
 ## Where the code is
 
 <FileTree>
 - app/src/games/
   - types.ts `GameDef`, `EngineId`, categories
-  - catalog.ts the 151 games (`SPECS`)
+  - catalog.ts the 165 games (`SPECS`)
   - feed.ts one shared live price feed, pools, names, logos
   - odds.ts volatility from ticks, touch and stay odds, `payoutFor`
   - engines/
@@ -123,19 +123,21 @@ Some examples from the 33 (full settings table in `docs/GAMES.md`):
 
 ## Which games can take a real trade
 
-A round opens a real position only when **both** hold: its engine has a matching position (a perp or a yes/no call),
-and its market is one of the desk's 36 markets. Computed from the catalog on Nov 27 (`docs/GAME-TRADES.md`):
+A round can use the wallet's test USDC only when its engine has a matching position (a perp or a yes/no call) and its pool
+holds at least one of the desk's 36 markets. A wallet round then rolls only those markets, so it always has its trade.
+Counted from the catalog by `app/tests/game-count.test.ts`:
 
-| | Games |
+| The trade behind the round | Games |
 |---|---|
-| Trade on every round | 36 |
-| Trade on some rounds (the pool mixes covered and uncovered markets) | 34 |
-| Engine matches, but no covered market | 1 |
-| No single matching position (rankings, several markets, past data, touches within a window) | 80 |
-| **Total** | **151** |
+| Asks the game's own question at the bell (`updown`, `guess`, `range`) | 12 |
+| Settles at the bell, while the game also scores the way there (`ko`, `touch`, `path`, `survive`, `roulette`) | 24 |
+| Stays open until the bell, even if you leave the game early (`cashout`, `timer`, `addonce`, `flip`) | 16 |
+| Covers the first call only (`streak`, `tower`) | 13 |
+| **Can use test USDC** | **65** |
+| Practice money only | 100 |
 
-Engines with no matching position include `race`, `podium`, `draft`, `bracket`, `bingo`, `mines`, `rewind`,
-`whochart`, `candle`, `snipe`, `royale` and `drawline`. Their result screen says why the round has no trade.
+The stake row says which of these applies before the tap. Practice-only engines include `race`, `podium`, `draft`,
+`bracket`, `bingo`, `mines`, `rewind`, `whochart`, `candle`, `snipe`, `royale` and `drawline`.
 
 <Aside type="note">
 Some trades only approximate the game (a touch before the bell, an early cash-out, a flip, or leverage over 100x that

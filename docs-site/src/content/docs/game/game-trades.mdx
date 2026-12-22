@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside, LinkCard } from '@astrojs/starlight/components';
 
-Every mini-game round can open a real position that matches the player's call: a leveraged **perp**, or a **yes/no**
+When a player picks test USDC over practice money, the round opens a real position that matches the call: a leveraged **perp**, or a **yes/no**
 call on where the price ends. Clashy's house **desk** takes the other side and locks the trade's maximum win up front,
 so every payout is fully backed. The trade is scored on the MagicBlock rollup against MagicBlock's oracle and settles on
 Solana by a Magic Action. Code: the game-trade section of `chain/programs/clashy/src/lib.rs`, `math.rs` and
@@ -40,7 +40,9 @@ On devnet the desk is `9KMvJYYvbCixTwVDjcrFk5MX7RkxDdFMhrna9Hibcav3` with 36 mar
 | `ABOVE` | 1 | yes or no: "the price ends above entry + offset" | a win pays the fixed multiplier; ending exactly on the strike is a push |
 | `INSIDE` | 2 | yes or no: "the price ends within entry plus or minus a band" | a win pays the fixed multiplier |
 
-In the app, an engine passes its call to `g.begin(endsAt, call)`. For example, `updown` sends an `ABOVE` call with a
+In the app, an engine passes its call to `g.begin(endsAt, call)`. With test USDC, the trade opens first and the round starts from
+its entry price and bell; if it can't open, no round starts. The game also shows the oracle price the trade settles at,
+instead of the venue marks practice rounds use. For example, `updown` sends an `ABOVE` call with a
 zero offset: "SOL ends up from the entry". Rounds run 10 s to 1 hour (`MIN_TRADE_SECS`, `MAX_TRADE_SECS`).
 
 ## The life of a trade
