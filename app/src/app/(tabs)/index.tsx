@@ -10,7 +10,7 @@ import { PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, P, FEED_BOARD, faucetUsdc, readPlayer } from '@/chain/client';
 import { useFeed, type FeedDuel } from '@/chain/reads';
 import { errText, useChain } from '@/chain/useChain';
-import { isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, useRakeBps, winnerTakes, type Post } from '@/chain/social';
+import { isTestAccount, publicPosts, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, useRakeBps, winnerTakes, type Post } from '@/chain/social';
 import { STOCKS } from '@/chain/stocks';
 import { GAMES } from '@/games/catalog';
 import { GamePoster } from '@/games/kit';
@@ -83,8 +83,9 @@ export default function HomeScreen() {
   const profiles = useProfiles();
   const prices = usePrices();
   const feed = useFeed();
-  const posts = board.status === 'ready' ? board.data : [];
   const profMap = profiles.status === 'ready' ? profiles.data : new Map();
+  // no names yet: no calls either, so a test account's call never flashes up
+  const posts = board.status === 'ready' && profiles.status === 'ready' ? publicPosts(board.data, profMap, me) : [];
   const myProfile = me ? profMap.get(me.toBase58()) : undefined;
 
   // every (author, stock) on a call, plus my own positions for the composer

@@ -85,6 +85,10 @@ export async function readBoard(): Promise<Post[]> {
   })).sort((a, b) => b.seq - a.seq);
 }
 export const useBoard = () => usePoll(readBoard, 2500);
+/** The calls a person should see: posts can't be deleted on chain, so calls and replies by the test suites' accounts stay
+ *  hidden from everyone except those accounts themselves. */
+export const publicPosts = (posts: Post[], names: Map<string, Profile>, me?: PublicKey | null): Post[] =>
+  (me && isTestAccount(names.get(me.toBase58())) ? posts : posts.filter((p) => !isTestAccount(names.get(p.author.toBase58()))));
 export const likedBy = (post: Post, number: number) => number < post.liked.length * 8 && !!(post.liked[number >> 3] & (1 << (number & 7)));
 
 export type Holding = { owner: PublicKey; stock: Stock; shares: number; cost: number; realized: number; soldUsdc: number };

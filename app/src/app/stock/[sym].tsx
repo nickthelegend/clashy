@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComputeBudgetProgram, PublicKey } from '@solana/web3.js';
 import { BN, FEED_BOARD, P, STASH_FEE_BPS, USDC, treasuryOf, usdcAta } from '@/chain/client';
 import { errText, useChain } from '@/chain/useChain';
-import { isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Holding, type Post, type Profile } from '@/chain/social';
+import { isTestAccount, publicPosts, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Holding, type Post, type Profile } from '@/chain/social';
 import { SHARE, STOCKS, createStockAtaIx, minSharesFor, minUsdcFor, stockBySymbol, swapAccounts, type Stock } from '@/chain/stocks';
 import { AmountSheet } from '@/ui/amount';
 import { PostItem, ProfileAvatar, STOCK_ART } from '@/ui/feed';
@@ -96,7 +96,7 @@ function StockPage({ st }: { st: Stock }) {
   }, [priceData, st.symbol]);
 
   // calls on this stock: top-level posts that carry this stock
-  const posts = board.status === 'ready' ? board.data : [];
+  const posts = board.status === 'ready' && profiles.status === 'ready' ? publicPosts(board.data, profMap, me) : [];
   const calls = posts.filter((p) => p.kind === 1 && p.refkey.equals(mint));
 
   // every real player (and every caller) × this stock → their Holding

@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, FEED_BOARD, P, USDC, readDuel } from '@/chain/client';
 import { errText, useChain } from '@/chain/useChain';
-import { holdingKey, likedBy, reader, readHoldings, useBoard, usePoll, usePrices, useProfiles, useRakeBps, winnerTakes, type Holding, type Post, type Profile } from '@/chain/social';
+import { holdingKey, likedBy, publicPosts, reader, readHoldings, useBoard, usePoll, usePrices, useProfiles, useRakeBps, winnerTakes, type Holding, type Post, type Profile } from '@/chain/social';
 import { stockByMint } from '@/chain/stocks';
 import { CoinToken, coinName } from '@/ui/clash';
 import { useCreate } from '@/ui/create';
@@ -177,7 +177,7 @@ export default function CallThread() {
   const arch = useArchivedPost(board.status === 'ready' && !live && valid ? seq : null);
   const post = live ?? arch.post ?? undefined;
   const parent = post && post.replyTo !== null ? posts.find((p) => p.seq === post.replyTo) : undefined;
-  const replies = post ? (live ? posts.filter((p) => p.replyTo === post.seq).sort((a, b) => a.seq - b.seq) : arch.replies) : [];
+  const replies = post ? (live ? publicPosts(posts, profMap, me).filter((p) => p.replyTo === post.seq).sort((a, b) => a.seq - b.seq) : arch.replies) : [];
 
   // the author's live position on every stock call in this thread
   const shown = [post, parent, ...replies].filter((p): p is Post => !!p && p.kind === 1);
