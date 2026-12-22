@@ -10,8 +10,10 @@ import { IS_LOCAL_NET, IS_MAINNET, NET, PROGRAM_ID, USDC, base, faucetUsdc, usdc
 import { SendUsdc, WalletCard, useChain } from '@/chain/useChain';
 import { GlideMoney, Stagger } from '@/ui/motion';
 import { useDeskColumn } from '@/ui/layout';
+import { EmptyCard } from '@/ui/practice-kit';
+import { SignInStage } from '@/ui/stage';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { ART, BackBtn, ErrorLine, Row, SkeletonRows, Txt } from '@/ui/kit';
+import { ART, BackBtn, Bone, ErrorLine, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { prepareCaptureWallet } from '@/games/kit/venue-round';
 import { ArrowDown, ArrowUp, Plus } from '@/ui/icons';
 import { Sheet } from '@/ui/sheet';
@@ -43,17 +45,16 @@ async function history(owner: import('@solana/web3.js').PublicKey): Promise<Move
 function Action({ label, icon, onPress, disabled, tint = C.s2 }: { label: string; icon: React.ReactNode; onPress: () => void; disabled?: boolean; tint?: string }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 8, opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-      <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
-      <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{label}</Txt>
+      <View style={{ width: 68, height: 68, borderRadius: 24, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+      <Txt v="label">{label}</Txt>
     </Pressable>
   );
 }
 
 function SettingRow({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, height: 54, borderBottomWidth: 1, borderBottomColor: '#1A1A1F', backgroundColor: pressed ? C.s2 : 'transparent' })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', height: 58, opacity: pressed ? 0.6 : 1 })}>
       <Txt v="label" color={danger ? C.down : C.ink} style={{ flex: 1 }}>{label}</Txt>
-      <Txt v="label" color={C.dim}>›</Txt>
     </Pressable>
   );
 }
@@ -91,28 +92,16 @@ export default function Wallet() {
       <Row style={{ gap: 10 }}><BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></Row>
 
       {!me ? (
-        <View style={{ marginTop: 8 }}>
-          {/* signed out: what this screen is, then the sign-in card */}
-          <View style={{ alignItems: 'center', marginBottom: 18 }}>
-            <Image source={ART.coinsPile} style={{ width: 150, height: 150 }} contentFit="contain" accessibilityIgnoresInvertColors />
-            <Txt v="title" style={{ marginTop: 4 }}>Wallet</Txt>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, backgroundColor: C.s1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
-              <Image source={ART.logoUSDC} style={{ width: 18, height: 18, borderRadius: 9 }} contentFit="cover" />
-              <Txt v="small" color={C.ink}>USDC{IS_MAINNET ? '' : ' · testnet'} · no gas</Txt>
-            </View>
-          </View>
-          <WalletCard chain={chain} need={0} />
-        </View>
+        <SignInStage loop="spend" title="Your wallet" note={IS_MAINNET ? undefined : 'Test USDC'} reserve={390}><WalletCard chain={chain} need={0} /></SignInStage>
       ) : (
         <>
           <TourTarget id="wallet-balance" style={{ marginTop: 8 }}>
           <View style={{ alignItems: 'center' }}>
-            <Txt v="small">{wallet.signer?.kind === 'privy' ? wallet.signer.label : 'Your wallet'}</Txt>
-            <View style={{ marginTop: 4 }}>{bal == null ? <Txt v="title">…</Txt> : <GlideMoney value={bal} size={56} color={C.ink} centsColor={C.dim} style={FONT.semi} />}</View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, backgroundColor: C.s1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 }}>
-              <Image source={ART.logoUSDC} style={{ width: 18, height: 18, borderRadius: 9 }} contentFit="cover" />
-              <Txt v="small" color={C.ink}>USDC{IS_MAINNET ? '' : ' · testnet'} · no gas</Txt>
-            </View>
+            {bal == null ? <Bone w={220} h={72} r={18} /> : <GlideMoney value={bal} size={72} color={C.ink} centsColor={C.dim} style={FONT.bold} />}
+            <Row style={{ gap: 8, marginTop: 8 }}>
+              <Image source={ART.logoUSDC} style={{ width: 22, height: 22, borderRadius: 11 }} contentFit="cover" />
+              <Txt v="label" color={C.muted}>{IS_MAINNET ? 'USDC' : 'Test USDC'}</Txt>
+            </Row>
           </View>
           </TourTarget>
 
@@ -132,15 +121,12 @@ export default function Wallet() {
           {err ? <ErrorLine msg={err} /> : null}
 
           <TourTarget id="wallet-activity" style={{ marginTop: 26 }}>
-          <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginBottom: 6 }}>Activity</Text>
+          {moves && !moves.length ? null : <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.95, color: C.ink, marginBottom: 6 }}>Activity</Text>}
           {moves === null ? <SkeletonRows n={3} /> : moves.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingVertical: 24 }}>
-              <Image source={ART.coinsPile} style={{ width: 90, height: 90 }} contentFit="contain" />
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>No activity yet</Txt>
-            </View>
+            <EmptyCard art={ART.coinsPile} title="No activity yet" />
           ) : moves.map((m) => (
-            <Pressable key={m.sig} onPress={() => Linking.openURL(explorerTx(m.sig))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, opacity: pressed ? 0.6 : 1 })}>
-              <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: m.delta >= 0 ? C.upBg : C.s2, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable key={m.sig} onPress={() => Linking.openURL(explorerTx(m.sig))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, opacity: pressed ? 0.6 : 1 })}>
+              <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: m.delta >= 0 ? C.upBg : C.s2, alignItems: 'center', justifyContent: 'center' }}>
                 {m.delta >= 0 ? <ArrowDown size={18} color={C.up} /> : <ArrowUp size={18} color={C.ink} />}
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
@@ -152,8 +138,8 @@ export default function Wallet() {
           ))}
           </TourTarget>
 
-          <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 26, marginBottom: 8 }}>Account</Text>
-          <View style={{ backgroundColor: C.s1, borderRadius: 20, overflow: 'hidden' }}>
+          <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.95, color: C.ink, marginTop: 30, marginBottom: 4 }}>Account</Text>
+          <View>
             <SettingRow label="View on Explorer" onPress={explorer} />
             {wallet.exportKey ? <SettingRow label="Export key" onPress={wallet.exportKey} /> : null}
             {wallet.logout ? <SettingRow label="Sign out" danger onPress={wallet.logout} /> : null}
@@ -162,7 +148,7 @@ export default function Wallet() {
       )}
 
       <Sheet open={sending} onClose={() => setSending(false)} title="Send USDC">
-        <Txt v="small">Any Solana address{bal != null ? ` · $${bal.toFixed(2)} available` : ''}</Txt>
+        {bal != null ? <Txt v="small">You have ${bal.toFixed(2)}</Txt> : null}
         <SendUsdc chain={chain} onDone={() => setSending(false)} />
       </Sheet>
       <DepositSheet open={receiving} onClose={() => setReceiving(false)} me={me} onTestUsdc={faucet && !wallet.addFunds ? getTest : undefined} testBusy={busy === 'faucet'} />

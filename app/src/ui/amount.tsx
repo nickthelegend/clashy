@@ -8,7 +8,7 @@ import { Sheet } from './sheet';
 import { errText } from '@/chain/useChain';
 import { Keypad, editAmount, type Key } from './keypad';
 import { ErrorLine, Txt } from './kit';
-import { C, F, FONT } from './tokens';
+import { C, FONT } from './tokens';
 
 export type AmountProps = {
   open: boolean; onClose: () => void; title: string; sub?: string; art?: ReactNode; presets?: number[]; max?: number; min?: number;
@@ -41,25 +41,25 @@ export function AmountSheet({ open, onClose, title, sub, art, presets = [5, 10, 
           <Animated.Text entering={FadeIn.delay(150)} style={{ ...FONT.semi, fontSize: 22, color: C.ink, marginTop: 18 }}>{success}</Animated.Text>
           <Animated.Text entering={FadeIn.delay(220)} style={{ ...FONT.semi, fontSize: 52, color: C.ink, letterSpacing: -2, marginTop: 2 }}>${done.toFixed(2)}</Animated.Text>
           {successSub ? <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>{successSub}</Txt> : null}
-          <Pressable onPress={onClose} style={({ pressed }) => ({ alignSelf: 'stretch', marginTop: 26, height: 58, borderRadius: 29, backgroundColor: C.up, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <Text style={{ ...FONT.bold, fontSize: 17, color: '#04120A' }}>Done ✓</Text>
+          <Pressable onPress={onClose} style={({ pressed }) => ({ alignSelf: 'stretch', marginTop: 26, height: 60, borderRadius: 20, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <Text style={{ ...FONT.bold, fontSize: 18, letterSpacing: -0.35, color: C.onBrand }}>Done</Text>
           </Pressable>
         </View>
       ) : (
         <View>
           {art ? <View style={{ alignItems: 'center', marginBottom: 2 }}>{art}</View> : null}
           {sub ? <Txt v="small" style={{ textAlign: 'center' }}>{sub}</Txt> : null}
-          <Text style={{ ...FONT.semi, fontSize: 64, color: v ? C.ink : C.dim, letterSpacing: -3, textAlign: 'center', marginTop: 6 }}>
+          <Text style={{ ...FONT.bold, fontSize: 72, color: v ? C.ink : C.dim, letterSpacing: -3, textAlign: 'center', marginTop: 6 }}>
             ${whole}<Text style={{ color: C.dim }}>{v.includes('.') ? `.${cents ?? ''}` : ''}</Text>
           </Text>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
             {presets.map((p) => (
-              <Pressable key={p} onPress={() => { Haptics.selectionAsync(); setV(String(p)); setErr(undefined); }} style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, backgroundColor: Number(v) === p ? C.ink : '#1F1F26', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+              <Pressable key={p} onPress={() => { Haptics.selectionAsync(); setV(String(p)); setErr(undefined); }} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 23, backgroundColor: Number(v) === p ? C.ink : C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                 <Txt v="label" color={Number(v) === p ? '#000' : C.ink}>${p}</Txt>
               </Pressable>
             ))}
             {max !== undefined ? (
-              <Pressable onPress={() => { setV(String(Math.floor(max * 100) / 100)); setErr(undefined); }} style={{ flex: 1, height: 40, borderRadius: 20, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={() => { setV(String(Math.floor(max * 100) / 100)); setErr(undefined); }} style={{ flex: 1, height: 46, borderRadius: 23, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center' }}>
                 <Txt v="label">Max</Txt>
               </Pressable>
             ) : null}
@@ -68,8 +68,8 @@ export function AmountSheet({ open, onClose, title, sub, art, presets = [5, 10, 
             <Keypad onKey={tap} onClear={() => setV('')} onEnter={() => { if (v && !busy) go(); }} active={open && done === null} />
           </View>
           {err ? <ErrorLine msg={err} /> : null}
-          <Pressable onPress={go} disabled={busy || !v} style={({ pressed }) => ({ marginTop: 14, height: 58, borderRadius: 29, backgroundColor: v ? C.ink : '#2A2A31', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <Text style={{ ...FONT.bold, fontSize: 17, color: v ? '#000' : C.muted }}>{busy ? 'Confirming…' : v ? confirm(n) : 'Enter an amount'}</Text>
+          <Pressable onPress={go} disabled={busy || !v} style={({ pressed }) => ({ marginTop: 14, height: 60, borderRadius: 20, backgroundColor: v ? C.brand : C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+            <Text style={{ ...FONT.bold, fontSize: 18, letterSpacing: -0.35, color: v ? C.onBrand : C.muted }}>{busy ? 'Confirming…' : v ? confirm(n) : 'Enter an amount'}</Text>
           </Pressable>
         </View>
       )}

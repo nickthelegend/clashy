@@ -13,7 +13,9 @@ import type { SpriteName } from '@/ui/sprite';
 import { ArenaStage, type Plate } from './arena-stage';
 import { ClayLoop, type ClayName } from './clay';
 import { useFight, type Fight } from './fight';
+import { Row, Txt } from './kit';
 import { useDeskColumn, useLayout } from './layout';
+import { TourTarget } from '@/tour';
 import { C, FONT, S, fmtUsd } from './tokens';
 
 const num = { fontVariant: ['tabular-nums'] as 'tabular-nums'[] };
@@ -217,5 +219,25 @@ export function ResultStage({ title, amount, amountColor, end, line, entry, you,
         </ArenaStage>
       )}
     </Wide>
+  );
+}
+
+/** A page that needs a sign-in (or has nothing yet): the clay scene from edge to edge, one line, one button under the
+ *  thumb. `reserve` is what the page itself takes above and below (header, tab bar). */
+export function SignInStage({ loop, title, action = 'Sign in', onPress, reserve = 330, note, children, target }: { loop: ClayName; title: string; action?: string; onPress?: () => void; reserve?: number; note?: string; children?: ReactNode; target?: string }) {
+  const { height } = useWindowDimensions();
+  const { desk } = useLayout();
+  const button = children ?? (onPress ? <Row><BigBtn title={action} onPress={onPress} /></Row> : null);
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <View style={{ alignSelf: 'stretch', marginHorizontal: desk ? 0 : -S.gutter }}>
+        <Scene loop={loop} h={Math.max(240, Math.min(600, height - reserve))} soft={desk ? 0.16 : undefined} />
+      </View>
+      <Big center size={desk ? 60 : 46} style={{ marginTop: 10 }}>{title}</Big>
+      {note ? <Txt v="body" color={C.muted} style={{ textAlign: 'center', marginTop: 6 }}>{note}</Txt> : null}
+      <View style={{ alignSelf: 'stretch', maxWidth: 460, width: '100%', marginHorizontal: 'auto', marginTop: 20 }}>
+        {target ? <TourTarget id={target}>{button}</TourTarget> : button}
+      </View>
+    </View>
   );
 }

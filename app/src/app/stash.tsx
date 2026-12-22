@@ -15,10 +15,12 @@ import { GlideMoney, Stagger } from '@/ui/motion';
 import { ClayLoop } from '@/ui/clay';
 import { Lottie } from '@/ui/lottie';
 import { STOCK_ART } from '@/ui/feed';
-import { ART, BackBtn, Btn, Card, ErrorLine, Money, Row, Txt } from '@/ui/kit';
+import { ART, BackBtn, Btn, ErrorLine, Money, Row, Txt } from '@/ui/kit';
 import { AmountSheet } from '@/ui/amount';
 import { Sheet, SheetTile } from '@/ui/sheet';
 import { useDeskColumn } from '@/ui/layout';
+import { Head, Stat } from '@/ui/practice-kit';
+import { BigBtn, SignInStage } from '@/ui/stage';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 
@@ -26,22 +28,21 @@ const field = { color: C.ink, ...FONT.medium, fontSize: 16, backgroundColor: C.s
 
 /** One row of a settings group: art, title, the current value, a chevron; opens that setting's drawer. */
 const SetRow = ({ art, title, value, onPress }: { art: number; title: string; value: string; onPress: () => void }) => (
-  <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#1A1A1F', backgroundColor: pressed ? C.s2 : 'transparent' })}>
-    <Image source={art} style={{ width: 40, height: 40 }} contentFit="contain" />
+  <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, opacity: pressed ? 0.7 : 1 })}>
+    <Image source={art} style={{ width: 52, height: 52 }} contentFit="contain" />
     <Txt v="label" style={{ flex: 1 }}>{title}</Txt>
-    <Txt v="small" color={C.muted}>{value}</Txt>
-    <Txt v="label" color={C.dim}>›</Txt>
+    <Txt v="label" color={value === 'Off' ? C.muted : C.brandSoft}>{value}</Txt>
   </Pressable>
 );
 /** A selectable option row inside a drawer, with a check on the current choice. */
 const Choice = ({ title, line, on, busy, onPress }: { title: string; line: string; on: boolean; busy?: boolean; onPress: () => void }) => (
-  <Pressable onPress={onPress} disabled={busy} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, marginBottom: 8, backgroundColor: on ? 'rgba(48,209,88,0.12)' : pressed ? '#22222A' : '#1B1B21', borderWidth: 1.5, borderColor: on ? C.up : 'transparent', opacity: busy ? 0.6 : 1 })}>
+  <Pressable onPress={onPress} disabled={busy} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, marginBottom: 8, backgroundColor: on ? '#2B2640' : pressed ? '#2A2A33' : C.s2, opacity: busy ? 0.6 : 1 })}>
     <View style={{ flex: 1 }}><Txt v="label">{title}</Txt><Txt v="small">{line}</Txt></View>
-    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? C.up : '#3A3A44', backgroundColor: on ? C.up : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Text style={{ color: '#04120A', ...FONT.bold, fontSize: 13 }}>✓</Text> : null}</View>
+    <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? C.brand : '#4A4A56', backgroundColor: on ? C.brand : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Text style={{ color: C.onBrand, ...FONT.bold, fontSize: 14 }}>✓</Text> : null}</View>
   </Pressable>
 );
 const Opt = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
-  <Pressable onPress={onPress} style={{ flex: 1, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : C.s2 }}><Txt v="small" color={on ? '#000' : C.ink} style={{ ...FONT.semi }}>{label}</Txt></Pressable>
+  <Pressable onPress={onPress} style={{ flex: 1, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : C.s2 }}><Txt v="label" color={on ? '#000' : C.ink}>{label}</Txt></Pressable>
 );
 
 export default function StashScreen() {
@@ -146,80 +147,53 @@ export default function StashScreen() {
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <TourScroll value={ts.scroller}>
       <Stagger>
-      <Row style={{ gap: 10, marginBottom: 12 }}>
+      <Row style={{ height: 48 }}>
         <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <Txt v="title">Stash</Txt>
       </Row>
 
       {!me || hasProfile === false ? (
-        <>
-        <Image source={ART.stash} style={{ width: 150, height: 150, alignSelf: 'center', marginBottom: 12 }} contentFit="contain" accessibilityIgnoresInvertColors />
-        <Card style={{ padding: 16 }}>
-          <Txt v="label">{wallet.status === 'out' ? 'Sign in to open your Stash' : 'Pick your name on Home first'}</Txt>
-          <Btn title={wallet.status === 'out' ? 'Sign in' : 'Go to Home'} kind="white" style={{ marginTop: 12 }} onPress={() => (wallet.status === 'out' ? wallet.login?.() : router.replace('/'))} />
-        </Card>
-        </>
+        <SignInStage loop="stash" title={wallet.status === 'out' ? 'Feed your Stash' : 'Name first'} action={wallet.status === 'out' ? 'Sign in' : 'Go to Home'} onPress={() => (wallet.status === 'out' ? wallet.login?.() : router.replace('/'))} />
       ) : (
         <>
           {/* the total, the way the best money apps lead: one big number, cents dimmed */}
-          <Row style={{ alignItems: 'center', gap: 14 }}>
-            <View style={{ flex: 1 }}>
-              <Txt v="small">Stash + stocks</Txt>
-              <GlideMoney value={(s?.balance ?? 0) + invested} size={46} color={C.ink} centsColor={C.dim} style={FONT.semi} />
-              <Row style={{ gap: 8, marginTop: 2 }}>
-                <View style={{ backgroundColor: stockProfit >= 0 ? C.upBg : C.downBg, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
-                  <Txt v="small" color={stockProfit >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{stockProfit >= 0 ? '+' : '−'}${Math.abs(stockProfit).toFixed(2)}</Txt>
-                </View>
-                <Txt v="small">on stocks · ${(s?.balance ?? 0).toFixed(2)} cash</Txt>
-              </Row>
-            </View>
-            {dropping ? <View style={{ width: 96, height: 96, borderRadius: 20, backgroundColor: '#000' }}><Lottie key={coin} name="coin" size={96} onDone={() => setDropping(false)} /></View>
-              : <ClayLoop name="stash" size={96} style={{ borderRadius: 20 }} />}
-          </Row>
-          {goal > 0 ? (
-            <View style={{ marginTop: 12 }}>
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: C.s2, overflow: 'hidden' }}><View style={{ width: `${pct * 100}%`, height: 8, backgroundColor: C.up }} /></View>
-              <Txt v="small" style={{ marginTop: 4 }}>{Math.round(pct * 100)}% of {fmtUsd(goal)}{s?.goalName ? ` · ${s.goalName}` : ''}</Txt>
-            </View>
-          ) : null}
+          <View style={{ alignItems: 'center' }}>
+            {dropping ? <View style={{ width: 220, height: 220, alignItems: 'center', justifyContent: 'center' }}><Lottie key={coin} name="coin" size={150} onDone={() => setDropping(false)} /></View>
+              : <ClayLoop name="stash" size={220} />}
+            <GlideMoney value={(s?.balance ?? 0) + invested} size={64} color={C.ink} centsColor={C.dim} style={FONT.bold} />
+            {invested > 0 ? <Txt v="label" color={stockProfit >= 0 ? C.up : C.down} style={{ marginTop: 2 }}>{stockProfit >= 0 ? '+' : '−'}${Math.abs(stockProfit).toFixed(2)} on stocks</Txt> : null}
+          </View>
           <TourTarget id="stash-actions" style={{ marginTop: 16 }}>
           <Row style={{ gap: 8 }}>
-            <Pressable onPress={() => setAmt({ kind: 'add' })} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 26, backgroundColor: C.up, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}><Txt v="label" color="#04120A">Add</Txt></Pressable>
-            <Pressable onPress={() => setAmt({ kind: 'out' })} disabled={!s || s.balance <= 0} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 26, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center', opacity: !s || s.balance <= 0 ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}><Txt v="label">Take out</Txt></Pressable>
-            <Pressable onPress={() => setPickStock(true)} style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 26, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}><Txt v="label" color="#000">Invest</Txt></Pressable>
+            <BigBtn title="Add" onPress={() => setAmt({ kind: 'add' })} />
+            <BigBtn title="Take out" bg={C.s2} fg={C.ink} disabled={!s || s.balance <= 0} onPress={() => setAmt({ kind: 'out' })} />
+            <BigBtn title="Invest" bg={C.s2} fg={C.ink} onPress={() => setPickStock(true)} />
           </Row>
           </TourTarget>
           {s ? (
-            <Row style={{ gap: 8, marginTop: 10 }}>
-              {[['Put in', s.savedManual], ['Round-ups', s.savedRoundup], ['From wins', s.savedWins]].map(([k, v]) => (
-                <Card key={k as string} style={{ flex: 1, padding: 10 }}><Txt v="small" style={{ fontSize: 13 }}>{k}</Txt><Txt v="label">{fmtUsd(v as number)}</Txt></Card>
-              ))}
+            <Row style={{ gap: 8, marginTop: 24 }}>
+              {[['Put in', s.savedManual], ['Round-ups', s.savedRoundup], ['From wins', s.savedWins]].map(([k, v]) => <Stat key={k as string} label={k as string} value={fmtUsd(v as number)} />)}
             </Row>
           ) : null}
           {err ? <ErrorLine msg={err} /> : null}
 
           {/* the goal */}
           <TourTarget id="stash-goal" style={{ marginTop: 22 }}>
-          <Pressable onPress={() => setPanel('goal')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 24, padding: 14, backgroundColor: '#0F1A12', borderWidth: 1, borderColor: '#1F3A26', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <Image source={ART.goal} style={{ width: 64, height: 64 }} contentFit="contain" />
+          <Pressable onPress={() => setPanel('goal')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 28, padding: 18, minHeight: 116, backgroundColor: '#7BE495', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="small" color="#8FD8A4" style={{ ...FONT.bold, letterSpacing: 0.6, fontSize: 13 }}>{goal > 0 ? 'Your goal' : 'Save for something'}</Txt>
-              <Text style={{ ...FONT.semi, fontSize: 20, color: C.ink, marginTop: 2 }} numberOfLines={1}>{goal > 0 ? (s?.goalName || 'My goal') : 'Set a goal'}</Text>
+              <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -1, color: '#06230F' }} numberOfLines={1}>{goal > 0 ? (s?.goalName || 'My goal') : 'Set a goal'}</Text>
               {goal > 0 ? (
                 <>
-                  <View style={{ height: 8, borderRadius: 4, backgroundColor: '#1D2B21', overflow: 'hidden', marginTop: 8 }}><View style={{ width: `${pct * 100}%`, height: 8, backgroundColor: C.up, borderRadius: 4 }} /></View>
-                  <Txt v="small" style={{ marginTop: 4 }}>{fmtUsd(s?.balance ?? 0)} of {fmtUsd(goal)} · {Math.round(pct * 100)}%</Txt>
+                  <View style={{ height: 14, borderRadius: 7, backgroundColor: 'rgba(6,35,15,0.18)', overflow: 'hidden', marginTop: 10 }}><View style={{ width: `${pct * 100}%`, height: 14, backgroundColor: '#06230F', borderRadius: 7 }} /></View>
+                  <Text style={{ ...FONT.semi, fontSize: 15, color: '#06230F', marginTop: 6, fontVariant: ['tabular-nums'] }}>{fmtUsd(s?.balance ?? 0)} of {fmtUsd(goal)}</Text>
                 </>
               ) : null}
             </View>
-            <Txt v="label" color={C.muted}>›</Txt>
+            <Image source={ART.goal} style={{ width: 92, height: 92 }} contentFit="contain" />
           </Pressable>
           </TourTarget>
 
           {/* stocks */}
-          <Row style={{ justifyContent: 'space-between', marginTop: 28, marginBottom: 4 }}>
-            <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink }}>Stocks</Text>
-          </Row>
+          <Head title="Stocks" />
           {STOCKS.map((st) => {
             const pos = port.status === 'ready' ? port.data.find((x) => x.stock.symbol === st.symbol) : undefined;
             const price = px[st.symbol];
@@ -227,12 +201,12 @@ export default function StashScreen() {
             const value = held && price ? pos!.shares * price : 0;
             const profit = held && pos!.cost > 0 ? value - pos!.cost : 0;
             return (
-              <Row key={st.symbol} style={{ gap: 12, paddingVertical: 10 }}>
-                <Pressable onPress={() => router.push(`/stock/${st.symbol}` as never)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Image source={STOCK_ART[st.symbol]} style={{ width: 44, height: 44 }} contentFit="contain" />
+              <Row key={st.symbol} style={{ gap: 14, minHeight: 74 }}>
+                <Pressable onPress={() => router.push(`/stock/${st.symbol}` as never)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <Image source={STOCK_ART[st.symbol]} style={{ width: 52, height: 52 }} contentFit="contain" />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Txt v="label" lines={1}>{st.name}</Txt>
-                  <Txt v="small" lines={1}>{held ? `${pos!.shares.toFixed(4)} ${st.symbol}` : st.symbol} · {price ? fmtUsd(price) : '…'}</Txt>
+                  <Txt v="small" lines={1}>{held ? `${pos!.shares.toFixed(4)} shares` : price ? fmtUsd(price) : '…'}</Txt>
                 </View>
                 </Pressable>
                 {held ? (
@@ -241,35 +215,35 @@ export default function StashScreen() {
                     <Txt v="small" color={profit >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{profit >= 0 ? '+' : '−'}{fmtUsd(Math.abs(profit))}</Txt>
                   </Pressable>
                 ) : null}
-                <Pressable onPress={() => setAmt({ kind: 'buy', st })} disabled={!!busy} style={({ pressed }) => ({ paddingHorizontal: 16, height: 36, borderRadius: 18, justifyContent: 'center', backgroundColor: held ? C.s2 : C.ink, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                  <Txt v="small" color={held ? C.ink : '#000'} style={{ ...FONT.bold }}>Buy</Txt>
+                <Pressable onPress={() => setAmt({ kind: 'buy', st })} disabled={!!busy} style={({ pressed }) => ({ paddingHorizontal: 20, height: 44, borderRadius: 22, justifyContent: 'center', backgroundColor: C.s2, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+                  <Txt v="label">Buy</Txt>
                 </Pressable>
               </Row>
             );
           })}
 
           {/* automatic saving and your limits */}
-          <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 28, marginBottom: 10 }}>Autopilot</Text>
+          <Head title="Autopilot" />
           <TourTarget id="stash-autopilot">
-          <View style={{ backgroundColor: C.s1, borderRadius: 22, overflow: 'hidden' }}>
+          <View>
             <SetRow art={ART.roundup} title="Round-ups" value={(prof?.roundupStep ?? 0) > 0 ? `To next $${prof!.roundupStep}` : 'Off'} onPress={() => setPanel('roundup')} />
-            <SetRow art={ART.spend} title="Pay someone" value="Rounds up" onPress={() => setPanel('pay')} />
+            <SetRow art={ART.spend} title="Pay someone" value="Pay" onPress={() => setPanel('pay')} />
             <SetRow art={ART.gift} title="Save from wins" value={(prof?.saveBps ?? 0) > 0 ? `${prof!.saveBps / 100}%` : 'Off'} onPress={() => setPanel('wins')} />
           </View>
           </TourTarget>
-          <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink, marginTop: 28, marginBottom: 10 }}>Your limits</Text>
+          <Head title="Your limits" />
           <TourTarget id="stash-limits">
-          <View style={{ backgroundColor: C.s1, borderRadius: 22, overflow: 'hidden' }}>
-            <SetRow art={ART.limits} title="Daily stake limit" value={prof ? `${fmtUsd(prof.dailyLimit)} · ${fmtUsd(stakedToday)} used` : '…'} onPress={() => setPanel('limit')} />
+          <View>
+            <SetRow art={ART.limits} title="Daily limit" value={prof ? `${fmtUsd(stakedToday)} of ${fmtUsd(prof.dailyLimit)}` : '…'} onPress={() => setPanel('limit')} />
             <SetRow art={ART.breakMoon} title="Take a break" value={prof && prof.breakUntil > now ? `Until ${new Date(prof.breakUntil * 1000).toLocaleDateString()}` : 'Off'} onPress={() => setPanel('break')} />
           </View>
           </TourTarget>
         </>
       )}
-      <AmountSheet open={amt?.kind === 'add'} onClose={() => setAmt(null)} title="Add to your Stash" sub={`From your wallet · ${(bal ?? 0).toFixed(2)} USDC`} max={bal ?? 0} presets={[5, 10, 25]}
+      <AmountSheet open={amt?.kind === 'add'} onClose={() => setAmt(null)} title="Add to your Stash" sub={`You have $${(bal ?? 0).toFixed(2)}`} max={bal ?? 0} presets={[5, 10, 25]}
         confirm={(n) => `Save $${n.toFixed(2)}`} success="Saved to your Stash"
         onConfirm={async (n) => { await onBase(`Save ${n} USDC`, () => progs!.base.methods.stashSave(new BN(Math.round(n * USDC)), 0).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).rpc()); after(); }} />
-      <AmountSheet open={amt?.kind === 'out'} onClose={() => setAmt(null)} title="Take out" sub={`${(s?.balance ?? 0).toFixed(2)} USDC available`} max={s?.balance ?? 0} presets={[5, 10]}
+      <AmountSheet open={amt?.kind === 'out'} onClose={() => setAmt(null)} title="Take out" sub={`You have $${(s?.balance ?? 0).toFixed(2)}`} max={s?.balance ?? 0} presets={[5, 10]}
         confirm={(n) => `Take out $${n.toFixed(2)}`} success="Back in your wallet"
         onConfirm={async (n) => { await onBase(`Take ${n} USDC out`, () => progs!.base.methods.stashWithdraw(new BN(Math.round(n * USDC))).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).rpc()); after(); }} />
       <AmountSheet open={amt?.kind === 'buy'} onClose={() => setAmt(null)} title={amt?.st ? `Buy ${amt.st.name}` : 'Buy'} sub={amt?.st ? `${amt.st.symbol} at ${px[amt.st.symbol] ? fmtUsd(px[amt.st.symbol]) : '…'}` : undefined}
@@ -315,17 +289,17 @@ export default function StashScreen() {
               <View style={{ alignItems: 'center' }}>
                 <Image source={STOCK_ART[sell.symbol]} style={{ width: 80, height: 80 }} contentFit="contain" />
                 <Money value={value} size={40} />
-                <Txt v="small">{pos?.shares.toFixed(4)} {sell.symbol} · paid {fmtUsd(pos?.cost ?? 0)}</Txt>
+                <Txt v="small">You paid {fmtUsd(pos?.cost ?? 0)}</Txt>
               </View>
               {err ? <ErrorLine msg={err} /> : null}
-              <Btn title={busy === `sell${sell.symbol}` ? 'Selling…' : 'Sell to Stash'} kind="white" style={{ marginTop: 16 }} disabled={!!busy || !pos} onPress={async () => { if (pos) { await sellAll(sell, pos.shares)(); setSell(null); } }} />
+              <Btn title={busy === `sell${sell.symbol}` ? 'Selling…' : 'Sell to Stash'} h={60} style={{ marginTop: 16 }} disabled={!!busy || !pos} onPress={async () => { if (pos) { await sellAll(sell, pos.shares)(); setSell(null); } }} />
             </>
           );
         })() : null}
       </Sheet>
       <Sheet open={pickStock} onClose={() => setPickStock(false)} title="Invest in">
         {STOCKS.map((st) => (
-          <SheetTile key={st.symbol} art={<Image source={STOCK_ART[st.symbol]} style={{ width: 50, height: 50 }} contentFit="contain" />} title={st.name} line={`${st.symbol} · ${px[st.symbol] ? fmtUsd(px[st.symbol]) : '…'}`}
+          <SheetTile key={st.symbol} art={<Image source={STOCK_ART[st.symbol]} style={{ width: 50, height: 50 }} contentFit="contain" />} title={st.name} line={px[st.symbol] ? fmtUsd(px[st.symbol]) : '…'}
             onPress={() => { setPickStock(false); setTimeout(() => setAmt({ kind: 'buy', st }), 260); }} />
         ))}
       </Sheet>
