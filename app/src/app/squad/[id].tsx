@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
 import { P, base, clanName } from '@/chain/client';
 import { ago, clanLevel, readChannel, reader, usePoll, usePrices, useProfiles, type Profile } from '@/chain/social';
-import { fmtPnl, pnlColor, readStockPnl, saveSelected } from '@/chain/squads';
+import { fmtSquadScore, pnlColor, readStockPnl, saveSelected } from '@/chain/squads';
 import { errText, short, useChain } from '@/chain/useChain';
 import { previewText } from '@/stickers';
 import { ProfileAvatar } from '@/ui/feed';
@@ -183,7 +183,7 @@ export default function SquadPublic() {
             </TourTarget>
             <TourTarget id="squad-stats" style={{ marginTop: 22 }}>
               <Facts items={[
-                { k: 'Profit', v: pnl === null || !priced ? '…' : fmtPnl(pnl), color: pnl === null || !priced ? C.muted : pnlColor(pnl, C.up, C.down, C.ink) },
+                { k: 'Score', v: pnl === null || !priced ? '…' : fmtSquadScore(pnl), color: pnl === null || !priced ? C.muted : pnlColor(pnl, C.up, C.down, C.ink) },
                 { k: 'Chest', v: `$${s.chest.toFixed(2)}` },
                 { k: 'Wars', v: s.wins + s.losses ? `${s.wins} – ${s.losses}` : 'None' },
               ]} />

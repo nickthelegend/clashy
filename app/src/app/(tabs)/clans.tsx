@@ -14,7 +14,7 @@ import { COIN_SYMBOLS, P } from '@/chain/client';
 import { useClansOnchain, useFeed } from '@/chain/reads';
 import { readClanServer, reader, usePoll, usePrices, useProfiles, isTestAccount, isTestSquad } from '@/chain/social';
 import {
-  CHANNELS, fmtPnl, loadSelected, metaOf, pnlColor, readChannelMetas, readMySquads, readSeen, readStockPnl, saveSelected, seenOf,
+  CHANNELS, fmtSquadScore, loadSelected, metaOf, pnlColor, readChannelMetas, readMySquads, readSeen, readStockPnl, saveSelected, seenOf,
 } from '@/chain/squads';
 import { errText, short, useChain } from '@/chain/useChain';
 import { Rise } from '@/ui/motion';
@@ -160,8 +160,8 @@ export default function Squads() {
                 <View style={{ marginTop: 14 }}><LevelBar level={current.level} xp={current.xp} floor={current.levelFloor} next={current.levelNext} /></View>
                 <Row style={{ marginTop: 18, gap: 12 }}>
                   <View style={{ flex: 1 }}>
-                    <Txt v="label" color={C.muted}>Profit</Txt>
-                    <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 34, letterSpacing: -1.3, fontVariant: ['tabular-nums'], color: squadPnl === null ? C.muted : pnlColor(squadPnl, C.up, C.down, C.ink) }}>{squadPnl === null ? '…' : fmtPnl(squadPnl)}</Text>
+                    <Txt v="label" color={C.muted}>Score</Txt>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 34, letterSpacing: -1.3, fontVariant: ['tabular-nums'], color: squadPnl === null ? C.muted : pnlColor(squadPnl, C.up, C.down, C.ink) }}>{squadPnl === null ? '…' : fmtSquadScore(squadPnl)}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
                     <Txt v="label" color={C.muted}>Chest</Txt>

@@ -9,7 +9,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PublicKey } from '@solana/web3.js';
 import { isTestAccount, isTestSquad, usePoll, usePrices, useProfiles } from '@/chain/social';
-import { fmtPnl, pnlColor, readMySquads, readSquadBoard, saveSelected, type SquadRank } from '@/chain/squads';
+import { fmtSquadScore, pnlColor, readMySquads, readSquadBoard, saveSelected, type SquadRank } from '@/chain/squads';
 import { useChain } from '@/chain/useChain';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { ART, BackBtn, Bone, ErrorLine, Pending, Row, SearchBar, SkeletonRows, Txt } from '@/ui/kit';
@@ -70,7 +70,7 @@ export default function DiscoverSquads() {
             <Text style={{ ...FONT.bold, fontSize: desk ? 56 : 42, letterSpacing: desk ? -2.2 : -1.7, color: C.ink, textAlign: 'center' }}>Top squads</Text>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 14, gap: 8, paddingHorizontal: S.gutter }}>
               {[1, 0, 2].map((i) => { const s = top[i]; return (
-                <Step key={i} place={i} name={s?.name} value={s ? fmtPnl(s.pnl) : undefined} color={s ? pnlColor(s.pnl, C.up, C.down, C.muted) : undefined}
+                <Step key={i} place={i} name={s?.name} value={s ? fmtSquadScore(s.pnl) : undefined} color={s ? pnlColor(s.pnl, C.up, C.down, C.muted) : undefined}
                   face={s ? (size) => <Image source={crestSrc(s.crest)} style={{ width: size, height: size, borderRadius: size * 0.26 }} contentFit="cover" /> : undefined}
                   onPress={() => (s ? setOpen(s) : me ? setCreating(true) : chain.wallet.login?.())} />
               ); })}
@@ -109,14 +109,14 @@ export default function DiscoverSquads() {
 
 function RankRow({ s, rank, mine, onPress }: { s: SquadRank; rank: number; mine: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${rank}. ${s.name}, ${fmtPnl(s.pnl)}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${rank}. ${s.name}, ${fmtSquadScore(s.pnl)}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, opacity: pressed ? 0.7 : 1 })}>
       <Txt v="label" color={rank <= 3 ? GOLD : C.muted} style={{ width: 22, textAlign: 'center' }}>{rank}</Txt>
       <Image source={crestSrc(s.crest)} style={{ width: 52, height: 52, borderRadius: 15 }} contentFit="cover" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} color={mine ? C.brandSoft : C.ink}>{s.name}</Txt>
         <Txt v="small" lines={1}>{s.atWar ? 'At war' : `${s.members} member${s.members === 1 ? '' : 's'}`}</Txt>
       </View>
-      <Txt v="label" color={pnlColor(s.pnl, C.up, C.down, C.muted)} style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{fmtPnl(s.pnl)}</Txt>
+      <Txt v="label" color={pnlColor(s.pnl, C.up, C.down, C.muted)} style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{fmtSquadScore(s.pnl)}</Txt>
     </Pressable>
   );
 }

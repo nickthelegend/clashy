@@ -12,7 +12,8 @@ import { useProfiles } from '@/chain/social';
 import { errText, short } from '@/chain/useChain';
 import { WAR_STATUS, accountLink, readWar, txLink, type WarPage, type WarSide, type WarTrade } from '@/chain/war-view';
 import { CoinToken } from '@/ui/clash';
-import { SectionHead, SquadVersus, fmtLeft, fmtSigned } from '@/ui/chest';
+import { fmtSquadScore } from '@/chain/squads';
+import { SectionHead, SquadVersus, fmtLeft } from '@/ui/chest';
 import { Sheet } from '@/ui/sheet';
 import { Big, BigBtn } from '@/ui/stage';
 import { ART, BackBtn, Bone, ErrorLine, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
@@ -124,7 +125,7 @@ function WarBody({ w, now, nameOf }: { w: WarPage; now: number; nameOf: (k: Publ
                 {side.payout !== null ? <Txt v="small" style={{ fontVariant: ['tabular-nums'], minWidth: 88, textAlign: 'right' }}>paid {fmtUsd(usd(side.payout))}</Txt> : null}
               </Row>
             ))}
-            <Txt v="small" style={{ marginTop: 4 }}>Return is booked profit over the squad’s chest at the start. {legacy ? `Each captain staked ${fmtUsd(stake)} from the chest.` : 'Only enlisted members staked.'}</Txt>
+            <Txt v="small" style={{ marginTop: 4 }}>Return is the trade score over the squad’s chest at the start. {legacy ? `Each captain staked ${fmtUsd(stake)} from the chest.` : 'Only enlisted members staked.'}</Txt>
           </View>
         ) : null}
         {w.trail.map((st, i) => (
@@ -172,7 +173,7 @@ function TradeRow({ t, squad }: { t: WarTrade; squad: string }) {
         <Txt v="label" lines={1}>{t.dir === null ? t.coin : `${up ? 'Long' : 'Short'} ${t.coin}`}{t.lev ? ` ${t.lev}×` : ''}</Txt>
         <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{squad}{t.onRecord && t.entry !== null ? ` · ${fmtUsd(t.entry)}${t.exit !== null ? ` → ${fmtUsd(t.exit)}` : ''}` : ''}</Txt>
       </View>
-      {t.pnl !== null && !pending ? <Txt v="h2" color={t.pnl > 0 ? C.up : t.pnl < 0 ? C.down : C.ink} style={{ fontVariant: ['tabular-nums'] }}>{fmtSigned(usd(t.pnl))}</Txt>
+      {t.pnl !== null && !pending ? <Txt v="h2" color={t.pnl > 0 ? C.up : t.pnl < 0 ? C.down : C.ink} style={{ fontVariant: ['tabular-nums'] }}>{fmtSquadScore(usd(t.pnl))}</Txt>
         : <Txt v="small">{pending ? 'Next price' : t.open ? 'Live' : 'Closed'}</Txt>}
     </Pressable>
   );

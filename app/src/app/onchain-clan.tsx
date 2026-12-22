@@ -17,11 +17,12 @@ import {
 } from '@/chain/client';
 import { reader } from '@/chain/reads';
 import { clanLevel, readClanServer, usePoll, useProfiles, type Profile } from '@/chain/social';
+import { fmtSquadScore } from '@/chain/squads';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { AmountSheet } from '@/ui/amount';
 import {
-  BigGo, CoinTile, DirPick, HeadAction, MemberRow, PastWar, Pills, PositionCard, RivalRow, SectionHead, SquadVersus, TradeCard, fmtLeft, fmtSigned,
+  BigGo, CoinTile, DirPick, HeadAction, MemberRow, PastWar, Pills, PositionCard, RivalRow, SectionHead, SquadVersus, TradeCard, fmtLeft,
 } from '@/ui/chest';
 import { ClayLoop } from '@/ui/clay';
 import { ART, BackBtn, Btn, ErrorLine, Money, Pending, Row, SearchBar, SkeletonRows, Bone, Txt } from '@/ui/kit';
@@ -210,6 +211,11 @@ export default function OnchainClan() {
   const ro = (pubkey: PublicKey) => ({ pubkey, isSigner: false, isWritable: false });
   const seat = () => [ro(mine!.war), ro(P.warTicket(mine!.war, wallet!))];
 
+  // what this player just did, by account: the next read of the chain can still be from before it, and showing the old
+  // button again invites a second tap
+  const [did, setDid] = useState<Record<string, true>>({});
+  const done = (k: PublicKey) => setDid((d) => ({ ...d, [k.toBase58()]: true }));
+
   /** Runs a guarded action and remembers where its error belongs. */
   const at = (s: Spot, fn: () => Promise<void>) => { setSpot(s); return fn(); };
 
@@ -220,7 +226,7 @@ export default function OnchainClan() {
     await onBase(`Propose ${what}`, () => progs!.base.methods.propose(+coin, dir, +lev, +size, new BN(VOTE_SECS)).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: prop }).remainingAccounts(warLocked ? seat() : []).rpc());
     setProposing(false);
   });
-  const vote = (p: PropView, yes: boolean) => guard(`vote-${p.id}`, () => onBase(`Vote ${yes ? 'yes' : 'no'} on #${p.id}`, () => progs!.base.methods.vote(yes).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: p.key, vote: P.vote(p.key, wallet!) }).remainingAccounts(p.status === WAR_OPEN && warLocked ? [...seat(), ro(P.warPool(mine!.war))] : []).rpc()))();
+  const vote = (p: PropView, yes: boolean) => guard(`vote-${p.id}`, async () => { await onBase(`Vote ${yes ? 'yes' : 'no'} on #${p.id}`, () => progs!.base.methods.vote(yes).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: p.key, vote: P.vote(p.key, wallet!) }).remainingAccounts(p.status === WAR_OPEN && warLocked ? [...seat(), ro(P.warPool(mine!.war))] : []).rpc()); done(P.vote(p.key, wallet!)); })();
   /** Round 5 (R5-1/R5-2): a war trade also carries every open position of the squad (one direction per coin, at most a
    *  full-size 20× trade in all) and two members' yes votes; its entry is set by the crank's next price push. */
   const execute = (p: PropView) => guard(`exec-${p.id}`, async () => {
@@ -232,9 +238,10 @@ export default function OnchainClan() {
     ] : [];
     await onBase(war ? `Fire war trade #${p.id} (entry at the next price)` : `Execute #${p.id} at the oracle price`, () => progs!.base.methods.executeProposal().accountsPartial({ captain: wallet!, payer: sponsor!, clan: mine!.key, proposal: p.key, position: P.position(mine!.key, p.id), price: P.baseFeed(p.coin), war: warLocked ? mine!.war : null })
       .remainingAccounts(extra).rpc());
+    done(p.key);
   })();
-  const reject = (p: PropView) => guard(`rej-${p.id}`, () => onBase(`Close failed vote #${p.id}`, () => progs!.base.methods.rejectProposal().accountsPartial({ clan: mine!.key, proposal: p.key }).rpc()))();
-  const closePos = (p: PosView) => guard(`close-${p.id}`, () => onBase(`Close position #${p.id}`, () => progs!.base.methods.closePosition().accountsPartial({ closer: wallet!, clan: mine!.key, position: p.key, price: P.baseFeed(p.coin), war: warLocked ? mine!.war : null }).rpc()))();
+  const reject = (p: PropView) => guard(`rej-${p.id}`, async () => { await onBase(`Close failed vote #${p.id}`, () => progs!.base.methods.rejectProposal().accountsPartial({ clan: mine!.key, proposal: p.key }).rpc()); done(p.key); })();
+  const closePos = (p: PosView) => guard(`close-${p.id}`, async () => { await onBase(`Close position #${p.id}`, () => progs!.base.methods.closePosition().accountsPartial({ closer: wallet!, clan: mine!.key, position: p.key, price: P.baseFeed(p.coin), war: warLocked ? mine!.war : null }).rpc()); done(p.key); })();
 
   const byKey = (k: PublicKey) => clans.find((c) => c.key.equals(k));
   const declare = guard('declare', async () => {
@@ -301,8 +308,9 @@ export default function OnchainClan() {
   const toClaim = wars.filter((w) => w.myTicket && w.pool && w.pool.state >= 2);
   const rivals = clans.filter((c) => mine && !c.key.equals(mine.key) && c.war.equals(PublicKey.default) && (!rivalQ.trim() || c.name.toLowerCase().includes(rivalQ.trim().toLowerCase()))).slice(0, 8);
 
-  const openProps = props.filter((p) => p.status === 0 || p.status === WAR_OPEN);
-  const pastProps = props.filter((p) => p.status !== 0 && p.status !== WAR_OPEN).slice(0, 4);
+  const openProps = props.filter((p) => (p.status === 0 || p.status === WAR_OPEN) && !did[p.key.toBase58()])
+    .map((p) => (wallet && did[P.vote(p.key, wallet).toBase58()] ? { ...p, myVote: true } : p));
+  const pastProps = props.filter((p) => p.status !== 0 && p.status !== WAR_OPEN && p.status !== 1).slice(0, 4);
   const nameOf = (k: PublicKey) => (wallet && k.equals(wallet) ? 'you' : names.get(k.toBase58())?.name ?? short(k.toBase58()));
 
   const status = chain.wallet.status;
@@ -319,7 +327,7 @@ export default function OnchainClan() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} contentContainerStyle={{ ...col, paddingTop: insets.top + 6, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
         <TourScroll value={ts.scroller}>
-        <Row style={{ gap: 10, height: 48 }}>
+        <Row style={{ gap: 10, height: 48, zIndex: 2 }}>
           <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/clans' as Href))} />
           <Txt v="h2" lines={1} style={{ flex: 1 }}>{mine?.name ?? ''}</Txt>
           {warLocked ? <Badge text="At war" color={C.opp} /> : null}
@@ -362,7 +370,7 @@ export default function OnchainClan() {
               <View style={{ alignItems: 'center' }}>
                 <View style={{ height: desk ? 230 : 190, justifyContent: 'center' }}><ClayLoop name="stash" size={desk ? 380 : 310} /></View>
                 <Money value={usd(mine.chest)} size={desk ? 92 : 72} />
-                <Txt v="label" color={usd(mine.score) > 0.004 ? C.up : usd(mine.score) < -0.004 ? C.down : C.muted} style={{ fontVariant: ['tabular-nums'] }}>{fmtSigned(usd(mine.score))} from trades</Txt>
+                <Txt v="label" color={usd(mine.score) > 0.004 ? C.up : usd(mine.score) < -0.004 ? C.down : C.muted} style={{ fontVariant: ['tabular-nums'] }}>Score {fmtSquadScore(usd(mine.score))}</Txt>
               </View>
               <View style={{ marginTop: 20 }}>
                 <Facts size={24} items={[
@@ -427,21 +435,21 @@ export default function OnchainClan() {
 
             {positions.length ? (
               <>
-                <SectionHead title="Open trades" />
+                <SectionHead title={positions.some((p) => p.open) ? 'Open trades' : 'Past trades'} />
                 {positions.slice(0, 8).map((p) => {
                   const px = prices[p.coin] ?? null;
                   // a war trade's entry is 0 until the crank prices it from the next push (round 5, R5-1)
                   const live = p.open && px && p.entry > 0 ? (p.notional * pnlBps(p.entry, px, p.side, p.lev)) / 10_000 : p.open ? 0 : p.pnl;
                   return (
                     <PositionCard key={p.key.toBase58()} sym={COIN_SYMBOLS[p.coin] ?? '…'} side={p.side} lev={p.lev} notional={usd(p.notional)} entry={p.entry} now={p.open ? px : p.exit} open={p.open} pnl={usd(Math.round(live))}
-                      action={p.open && captain && (!warLocked || myWar?.status === 0) ? <Btn title={busy === `close-${p.id}` ? 'Closing…' : 'Close now'} kind="ghost" h={50} disabled={!!busy} onPress={() => at('trades', () => closePos(p))} /> : undefined} />
+                      action={p.open && captain && !did[p.key.toBase58()] && (!warLocked || myWar?.status === 0) ? <Btn title={busy === `close-${p.id}` ? 'Closing…' : 'Close now'} kind="ghost" h={50} disabled={!!busy} onPress={() => at('trades', () => closePos(p))} /> : undefined} />
                   );
                 })}
               </>
             ) : null}
             {pastProps.length ? (
               <Row style={{ gap: 16, flexWrap: 'wrap', marginTop: 10 }}>
-                {pastProps.map((p) => <Txt key={p.key.toBase58()} v="small">{p.side === 1 ? '▲' : '▼'} {COIN_SYMBOLS[p.coin] ?? '…'} {p.status === 1 ? 'placed' : 'voted down'}</Txt>)}
+                {pastProps.map((p) => <Txt key={p.key.toBase58()} v="small">{p.side === 1 ? '▲' : '▼'} {COIN_SYMBOLS[p.coin] ?? '…'} voted down</Txt>)}
               </Row>
             ) : null}
 
@@ -551,7 +559,7 @@ export default function OnchainClan() {
             {/* quiet destructive row */}
             {!captain ? (
               <View style={{ marginTop: 30 }}>
-                <Pressable onPress={() => at('leave', leave)} disabled={!!busy || myShares > 0} style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, opacity: myShares > 0 ? 0.5 : pressed ? 0.7 : 1 })}>
+                <Pressable accessibilityRole="button" onPress={() => at('leave', leave)} disabled={!!busy || myShares > 0} style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, opacity: myShares > 0 ? 0.5 : pressed ? 0.7 : 1 })}>
                   <Txt v="label" color={C.down}>{busy === 'leave' ? 'Leaving…' : `Leave ${mine.name}`}</Txt>
                   {myShares > 0 ? <Txt v="small">Take out your share first</Txt> : null}
                 </Pressable>
@@ -572,11 +580,11 @@ export default function OnchainClan() {
 
       {/* chest number pads */}
       <AmountSheet open={amt === 'add'} onClose={() => setAmt(null)} title="Add to the chest" sub={`From your wallet · ${(bal ?? 0).toFixed(2)} USDC`} max={bal ?? 0} presets={[5, 10, 25]}
-        art={<ClayLoop name="stash" size={84} style={{ borderRadius: 20 }} />}
+        art={<Image source={ART.stash} style={{ width: 92, height: 92 }} contentFit="contain" />}
         confirm={(n) => `Add $${n.toFixed(2)}`} success="Added to the chest" 
         onConfirm={addToChest} />
       <AmountSheet open={amt === 'out'} onClose={() => setAmt(null)} title="Take out" sub={`To your wallet · your share is worth ${fmtUsd(usd(myWorth))}`} max={usd(myWorth)} presets={[5, 10]}
-        confirm={(n) => `Take out $${n.toFixed(2)}`} success="Back in your wallet" successSub="Paid by your share"
+        confirm={(n) => `Take out $${n.toFixed(2)}`} success="Back in your wallet"
         onConfirm={takeOut} />
 
       {/* propose a trade */}
@@ -595,6 +603,8 @@ export default function OnchainClan() {
             disabled={!!busy || !mine || mine.chest === 0} onPress={() => at('trades', propose)} />
         </View>
         <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>{mine && mine.chest === 0 ? 'Fill the chest first' : warLive ? `Enlisted members vote for ${VOTE_SECS} s. Two must back it.` : `The squad votes for ${VOTE_SECS} s. The captain places it.`}</Txt>
+        {/* the program scores a squad trade (Clan.score_pnl); no money moves in or out of the chest */}
+        <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>Trades move the score, not the money.</Txt>
       </Sheet>
 
       {/* challenge a rival squad */}

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { Profile } from '@/chain/social';
+import { fmtSquadScore } from '@/chain/squads';
 import { CoinToken, coinName } from '@/ui/clash';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, Row, Txt } from '@/ui/kit';
@@ -21,8 +22,6 @@ export const fmtLeft = (s: number) => {
   if (t >= 60) return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   return `${t}s`;
 };
-/** Dollars with a sign: "+$1.20", "−$0.40", "$0.00". */
-export const fmtSigned = (usd: number) => `${usd > 0.004 ? '+' : usd < -0.004 ? '−' : ''}${fmtUsd(Math.abs(usd))}`;
 const tone = (n: number) => (n > 0.004 ? C.up : n < -0.004 ? C.down : C.ink);
 
 /** Section header, with an optional action on the right. */
@@ -81,7 +80,7 @@ export function TradeCard({ sym, side, lev = 1, sizePct, notional, proposer, pro
       </Row>
       <Row style={{ gap: 8, marginTop: 14 }}>
         <ProfileAvatar p={proposer} wallet={proposerKey} size={28} />
-        <Txt v="small" lines={1} style={{ flex: 1 }}>{proposerName}’s call</Txt>
+        <Txt v="small" lines={1} style={{ flex: 1 }}>{proposerName === 'you' ? 'Your call' : `${proposerName}’s call`}</Txt>
         <Txt v="label" color={C.up} style={{ fontVariant: ['tabular-nums'] }}>{Math.round(yes * 100)}%</Txt>
         <Txt v="label" color={C.down} style={{ fontVariant: ['tabular-nums'] }}>{Math.round(no * 100)}%</Txt>
       </Row>
@@ -103,12 +102,12 @@ export function PositionCard({ sym, side, lev = 1, notional, entry, now, open, p
       <Row style={{ gap: 12, minHeight: 72, opacity: open ? 1 : 0.7 }}>
         <CoinToken sym={sym} size={48} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="label" lines={1}>{up ? 'Long' : 'Short'} {sym} {lev}×</Txt>
+          <Txt v="label" lines={1}>{up ? 'Long' : 'Short'} {sym} {lev}× · {fmtUsd(notional)}</Txt>
           <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{pending ? 'Fills at the next price' : `${fmtUsd(entry)} → ${now !== null ? fmtUsd(now) : '…'}`}</Txt>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ ...FONT.bold, fontSize: 20, letterSpacing: -0.6, color: pending ? C.muted : tone(pnl), fontVariant: ['tabular-nums'] }}>{pending ? '…' : fmtSigned(pnl)}</Text>
-          <Txt v="small">{open ? fmtUsd(notional) : 'Closed'}</Txt>
+          <Text style={{ ...FONT.bold, fontSize: 20, letterSpacing: -0.6, color: pending ? C.muted : tone(pnl), fontVariant: ['tabular-nums'] }}>{pending ? '…' : fmtSquadScore(pnl)}</Text>
+          <Txt v="small">{open ? 'Score' : 'Closed'}</Txt>
         </View>
       </Row>
       {action ? <View style={{ marginBottom: 10 }}>{action}</View> : null}

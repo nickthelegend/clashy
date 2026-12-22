@@ -124,5 +124,7 @@ export async function isMember(clan: PublicKey, me: PublicKey) {
 }
 
 /** "+$12.40" / "−$3.10" / "$0.00". */
-export const fmtPnl = (n: number) => `${n > 0.004 ? '+' : n < -0.004 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** A squad's score: the P&L of its voted trades (scored at the oracle price; no money moves in or out of the chest) plus
+ *  its members' stock positions. Shown as points, never as dollars: it is not money the squad holds. */
+export const fmtSquadScore = (n: number) => `${n > 0.004 ? '+' : n < -0.004 ? '−' : ''}${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const pnlColor = (n: number, up: string, down: string, flat: string) => (n > 0.004 ? up : n < -0.004 ? down : flat);

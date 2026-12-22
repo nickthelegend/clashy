@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { PublicKey } from '@solana/web3.js';
 import { P, USDC_MINT, base } from '@/chain/client';
-import { saveSelected, fmtPnl, pnlColor, type SquadRank } from '@/chain/squads';
+import { saveSelected, fmtSquadScore, pnlColor, type SquadRank } from '@/chain/squads';
 import type { Profile } from '@/chain/social';
 import { errText, short, type useChain } from '@/chain/useChain';
 import { ART, Btn, CRESTS, ErrorLine, Row, Txt } from '@/ui/kit';
@@ -117,7 +117,7 @@ export function SquadSheet({ squad, rank, mine, profiles, chain, onClose, onOpen
           <View style={{ marginTop: 18 }}><LevelBar level={s.level} xp={s.xp} floor={s.levelFloor} next={s.levelNext} /></View>
           <View style={{ marginTop: 18 }}>
             <Facts size={24} items={[
-              { k: 'Profit', v: s.priced ? fmtPnl(s.pnl) : '…', color: pnlColor(s.pnl, C.up, C.down, C.ink) },
+              { k: 'Score', v: s.priced ? fmtSquadScore(s.pnl) : '…', color: pnlColor(s.pnl, C.up, C.down, C.ink) },
               { k: 'Chest', v: `$${s.chest.toFixed(2)}` },
               { k: 'Wars', v: s.wins + s.losses ? `${s.wins} – ${s.losses}` : 'None' },
             ]} />
