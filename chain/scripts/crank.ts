@@ -130,11 +130,11 @@ async function keepTrades(now: number) {
   return acted;
 }
 
-/** Round 4 (R4-3): squad wars' open positions are marked at the bell and the war settled (or voided after the bell
- *  window) by this crank: scripts/war-bells.ts, tested in tests/crank-warbell.test.ts. Round 5 (R5-1): it also prices
+/** Round 4 (R4-3): squad wars' open positions are marked at the bell and the war settled (or voided when no coin
+ *  had a price at the bell) by this crank: scripts/war-bells.ts, tested in tests/crank-warbell.test.ts. Round 5 (R5-1): it also prices
  *  each war trade's entry from a push published after the execution. */
 const warBells = makeWarBells({
-  program: baseProgram, base, crank, treasury: cfg.treasury, P, pushBasePrices, voidGraceSecs: VOID_GRACE_SECS,
+  program: baseProgram, base, crank, treasury: cfg.treasury, P, pushBasePrices, voidGraceSecs: VOID_GRACE_SECS, coinCount: cfg.coinCount,
   onPush: () => { health.lastBasePushAt = Date.now(); },
 });
 
