@@ -67,7 +67,9 @@ export default function PracticeClash() {
 
   const live = pr.book?.liveClash ?? null;
   // a friend's link (?coin=ETH) lands the first roll on the coin they played
-  const { coin: linkCoin } = useLocalSearchParams<{ coin?: string }>();
+  const { coin: linkCoin, call: linkCall } = useLocalSearchParams<{ coin?: string; call?: string }>();
+  // clashy.fun's Higher and Lower (?coin=SOL&call=up): that call is made once, on the first fresh price, with no lobby
+  const [pending, setPending] = useState<Call | null>(linkCall === 'up' || linkCall === 'down' ? linkCall : null);
   const firstCoin = useRef<PracticeCoin | null>((PRACTICE_COINS as readonly string[]).includes(linkCoin ?? '') ? linkCoin as PracticeCoin : null);
   const [coin, setCoin] = useState<PracticeCoin>(live?.coin ?? 'SOL');
   const [lev, setLev] = useState<number>(1);
@@ -85,6 +87,7 @@ export default function PracticeClash() {
     if (live || result || !pr.ready) return;
     const final = firstCoin.current ?? PRACTICE_COINS[Math.floor(Math.random() * PRACTICE_COINS.length)]!;
     firstCoin.current = null;
+    if (pending) { setCoin(final); return; }
     let n = 0;
     setSpin(0);
     const h = setInterval(() => {
@@ -156,6 +159,16 @@ export default function PracticeClash() {
     } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
 
+  useEffect(() => {
+    if (!pending || !pr.ready) return;
+    if (live || result) { setPending(null); return; }              // a round is already on: it stays as it is
+    const wanted = (PRACTICE_COINS as readonly string[]).includes(linkCoin ?? '') ? linkCoin : coin;
+    if (coin !== wanted || !feed.last || !feed.fresh) return;
+    setPending(null);
+    router.setParams({ call: undefined });                         // a reload opens the lobby, not another round
+    void start(pending);
+  }, [pending, pr.ready, live?.id, result, coin, feed.last, feed.fresh]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const cash = pr.book?.balance ?? 0;
   /** Share this round (or, with null, just a practice challenge). The link unfurls as a card for this round and carries
    *  the player's code: their handle when signed in, else a stable guest code, so every share can be credited. */
@@ -178,7 +191,7 @@ export default function PracticeClash() {
   const ret = live && price !== null ? sideReturns(live, price) : null;
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
   // the tour lights the lobby's pickers, so it waits for the paper book and plays outside a round
-  useScreenTour('practiceclash', pr.ready && !live && !result);
+  useScreenTour('practiceclash', pr.ready && !live && !result && !pending);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
