@@ -28,6 +28,14 @@ DIR="$HERE/.localnet"
 RUN_DIR=${CLASHY_LOCALNET_RUN_DIR:-$DIR}
 mkdir -p "$DIR" "$RUN_DIR"
 up() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t >/dev/null 2>&1; }
+# Other projects run chains on this machine too (Dec 23: a mainnet fork took :8999 in the middle of a test). A port held by
+# anything but our own kind of validator is refused, never used as ours and never killed.
+for p in "$BASE_PORT" "$ER_PORT"; do
+  for pid in $(lsof -nP -iTCP:"$p" -sTCP:LISTEN -t 2>/dev/null | sort -u); do
+    ps -o command= -p "$pid" | grep -qE 'solana-test-validator|ephemeral-validator' \
+      || { echo "!! :$p is taken by another program ($(ps -o comm= -p "$pid")); pick other ports with CLASHY_BASE_PORT and CLASHY_ER_PORT" >&2; exit 1; }
+  done
+done
 wait_rpc() {
   for _ in $(seq 1 120); do
     curl -fsS "http://$HOST:$1" -X POST -H 'content-type: application/json' \
