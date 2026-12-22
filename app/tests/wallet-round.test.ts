@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { GAMES } from '../src/games/catalog.ts';
-import { WALLET_NOTE, finePx, needWords, needsOdds, settledWords, walletKind, walletNote, walletPool } from '../src/games/kit/wallet-round.ts';
+import { WALLET_NOTE, finePx, needWords, needsOdds, settledWords, startOf, walletKind, walletNote, walletPool } from '../src/games/kit/wallet-round.ts';
 import { TRADE_COINS } from '../src/games/kit/trade-call.ts';
 
 const engine = (e: string) => readFileSync(new URL(`../src/games/engines/${e}.tsx`, import.meta.url), 'utf8');
@@ -65,4 +65,10 @@ test('a game above 100x says what the trade runs at', () => {
   assert.equal(walletNote({ engine: 'cashout', p: { lev: 500 } }), 'Your USDC trades at 100× until the bell.');
   assert.equal(walletNote({ engine: 'cashout', p: { lev: 100 } }), WALLET_NOTE.open);
   assert.equal(walletNote({ engine: 'race' }), undefined);
+});
+
+test("a round starts at its trade's entry and bell; without one, where the player tapped", () => {
+  assert.deepEqual(startOf(true, 10, 1_000, 60), { p: 10, t: 1_000, t0: 1_000, endsAt: 61_000 });
+  // tapped at 1 s at a price of 10; the trade was entered at 11 and its bell is at 66 s
+  assert.deepEqual(startOf({ entry: 11, endsAt: 66_000 }, 10, 1_000, 60, 7_000), { p: 11, t: 7_000, t0: 6_000, endsAt: 66_000 });
 });

@@ -1,7 +1,7 @@
 # Game trades: every round's call as a real position
 
 > **Dec 23:** a round now uses one kind of money, picked before the tap, and a wallet round rolls only markets its trade can
-> open on. By the current catalog, 53 of 165 games can use test USDC; the table and the reasons are in the docs site's Game
+> open on. By the current catalog, 48 of 165 games can use test USDC; the table and the reasons are in the docs site's Game
 > kit page and are counted by `app/tests/game-count.test.ts`. The Nov 27 coverage tables below are kept as they were.
 
 > **Status (Nov 27, 2026):** program, app, engine mappings and tests are written and committed locally. The devnet

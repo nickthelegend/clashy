@@ -9,6 +9,7 @@ import { GAME_COUNT } from '../../landing/src/facts.ts';
 import { TRADE_MARKETS } from '../src/games/kit/trade-call.ts';
 import { needsOdds, walletKind, walletPool } from '../src/games/kit/wallet-round.ts';
 import { poolOf } from '../src/games/pools.ts';
+import { isQuiz } from '../src/games/types.ts';
 
 test('the landing states the same game count as the catalog', () => {
   assert.equal(GAME_COUNT, GAMES.length);
@@ -26,7 +27,7 @@ test('the docs say how many games can use test USDC, by what the trade behind th
   const vol = TRADE_MARKETS.map((m) => (['AAPL', 'NVDA', 'TSLA', 'XAU', 'XAG', 'SPY', 'GOOGL'].includes(m.sym) ? 0 : 1));
   const n = { bell: 0, ends: 0, open: 0, first: 0 };
   for (const g of GAMES) {
-    const kind = walletKind(g);
+    const kind = isQuiz(g) ? null : walletKind(g); // the Quiz shelf is practice only
     if (kind && walletPool(poolOf(g.pool), vol, ticker, needsOdds(g)).length) n[kind]++;
   }
   const all = n.bell + n.ends + n.open + n.first;
