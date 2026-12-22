@@ -87,7 +87,7 @@ export default function UpDown({ g }: { g: GameApi }) {
               <Txt v="title" style={{ fontSize: 24 }}>{blind ? 'Mystery market' : sym ? nameOf(g.info, shown(0) || sym) : 'Rolling…'}</Txt>
               <Note center>{blind ? 'Hidden until the bell' : sym ? `${tickerOf(sym)} · ${fmtPx(m?.p)} · ${def.secs} s round` : 'Finding a market with a live price…'}</Note>
               {!blind && sym ? (
-                <Pressable onPress={() => setSym(pick(live.filter((s) => s !== sym)) ?? sym)} accessibilityRole="button" hitSlop={8} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
+                <Pressable onPress={() => setSym(pick(live.filter((s) => s !== sym)) ?? sym)} accessibilityRole="button" style={{ paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
                   <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
                 </Pressable>
               ) : null}

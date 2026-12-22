@@ -87,7 +87,7 @@ export default function Race({ g }: { g: GameApi }) {
       <View style={{ gap: 14 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt v="label" style={{ fontSize: 17 }}>{ASK[metric]}</Txt>
-          <Pressable onPress={roll} accessibilityRole="button" hitSlop={8} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
+          <Pressable onPress={roll} accessibilityRole="button" style={{ paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
             <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
           </Pressable>
         </Row>
