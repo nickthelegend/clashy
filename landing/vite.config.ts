@@ -54,6 +54,8 @@ function pages(): Plugin {
         mkdirSync(dir, { recursive: true })
         writeFileSync(new URL('index.html', dir), html)
       }
+      // unknown addresses: Vercel serves 404.html with a real 404 status, and App.tsx shows the not-found page
+      writeFileSync(new URL('404.html', dist), home.replace(/<title>[^<]*<\/title>/, '<title>No clash here · Clashy</title><meta name="robots" content="noindex" />'))
     },
   }
 }

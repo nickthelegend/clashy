@@ -5,6 +5,7 @@ import { ArenaSection, Games, Join, Footer } from './sections/Bottom'
 import { DownloadPage } from './sections/Download'
 import { Waitlist } from './sections/Waitlist'
 import { CreatorsPage, PressPage, SponsorsPage } from './sections/Partners'
+import { NotFound } from './sections/NotFound'
 import { PAGES } from './pages'
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
   if (path === '/sponsors') return <SponsorsPage />
   if (path === '/creators') return <CreatorsPage />
   if (path === '/press') return <PressPage />
+  if (path !== '' && path !== '/index.html') return <NotFound />
   return (
     <>
       <a className="skip" href="#main">

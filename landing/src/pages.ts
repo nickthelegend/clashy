@@ -7,7 +7,7 @@ export const PAGES: Record<string, { title: string; desc: string }> = {
     desc: 'A squad-war league for your community: squads clash rival squads on live prices for two to four weeks and the top squads split a prize pool you fund. Entry is always free.',
   },
   '/creators': {
-    title: 'Host a Clash Night on Clashy · for traders and streamers',
+    title: 'Fight your followers on Clashy · host a Clash Night',
     desc: 'Clash your audience 1v1 or squad against squad on live prices, on stream or in your group chat. Every round is 60 seconds; when no clash is open, your audience warms up free against Clashy Bot.',
   },
   '/press': {

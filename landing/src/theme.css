@@ -143,11 +143,12 @@ h3 {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--you);
+  /* the brand indigo a touch deeper, so white text on it passes 4.5:1 */
+  background: #4f5ff2;
   color: #fff;
 }
 .btn-primary:hover {
-  background: #6b7bff;
+  background: #4353e4;
 }
 .btn-primary .arrow {
   width: 38px;

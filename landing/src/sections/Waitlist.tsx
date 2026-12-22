@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react'
+import { call } from '../social'
 
 // The mainnet waitlist, Dropbox-style: watch the film, leave an email, get a place in line and an invite link.
 // Every friend who joins with your link moves you up 25 places. Stored by Clashy's social server
 // (server/src/db.ts, /v1/waitlist); emails are never shown back, only a masked one.
-const DIRECT = (import.meta.env.VITE_CLASHY_SOCIAL as string | undefined) ?? 'https://clashy-social.201-18-198-162.sslip.io'
-// Some networks can't route to that server (seen Dec 22): one probe a visit, and if it can't connect every call goes
-// through this site's own /x/social, which Vercel forwards to it (vercel.json). A sign-up is never sent twice.
-let way: Promise<string> | undefined
-const api = () => (way ??= fetch(`${DIRECT}/health`, { signal: AbortSignal.timeout(2500) }).then(() => DIRECT, () => '/x/social'))
-const call = async (path: string, init?: RequestInit) => fetch((await api()) + path, init)
 const KEY = 'clashy:waitlist'
 type Spot = { code: string; place: number; total: number; referrals: number; boostPerReferral: number; email: string; already?: boolean }
 
