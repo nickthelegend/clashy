@@ -48,7 +48,7 @@ function NotFound({ sym }: { sym: string }) {
       <Pending art={ART.emptySearch} title={`No stock called ${sym || '…'}`} body="Pick one of these five." />
       <View style={{ marginTop: 12, gap: 8 }}>
         {STOCKS.map((st) => (
-          <Pressable key={st.symbol} onPress={() => router.replace(`/stock/${st.symbol}` as Href)}
+          <Pressable accessibilityRole="button" key={st.symbol} onPress={() => router.replace(`/stock/${st.symbol}` as Href)}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: CARD, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
             <Image source={STOCK_ART[st.symbol]} style={{ width: 40, height: 40 }} contentFit="contain" />
             <View style={{ flex: 1 }}><Txt v="label">{st.name}</Txt><Txt v="small">{st.symbol}</Txt></View>
@@ -257,7 +257,7 @@ function StockPage({ st }: { st: Stock }) {
               const p = profMap.get(h.owner.toBase58());
               const isMe = !!me && h.owner.equals(me);
               return (
-                <Pressable key={h.owner.toBase58()} onPress={() => router.push(`/u/${h.owner.toBase58()}` as Href)}
+                <Pressable accessibilityRole="button" key={h.owner.toBase58()} onPress={() => router.push(`/u/${h.owner.toBase58()}` as Href)}
                   style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, opacity: pressed ? 0.7 : 1 })}>
                   <Txt v="label" color={i === 0 ? '#FFC94A' : C.muted} style={{ width: 20, fontVariant: ['tabular-nums'] }}>{i + 1}</Txt>
                   <ProfileAvatar p={p} size={50} />
@@ -286,7 +286,7 @@ function StockPage({ st }: { st: Stock }) {
         {board.status === 'loading' ? <SkeletonRows n={2} /> : board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} /> : calls.length === 0 ? null : (
           <View>
             {calls.slice(0, 20).map((p) => (
-              <Pressable key={p.seq} onPress={() => router.push(`/post/${p.seq}` as Href)} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+              <Pressable accessibilityRole="button" key={p.seq} onPress={() => router.push(`/post/${p.seq}` as Href)} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
                 <PostItem post={p} profiles={profMap} holdings={holdMap} prices={px} me={myProfile}
                   onReply={(x) => router.push(`/post/${x.seq}` as Href)} onLike={like} liking={liking} />
               </Pressable>

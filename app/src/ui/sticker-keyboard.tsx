@@ -84,7 +84,7 @@ function SearchBox({ value, onChange, placeholder }: { value: string; onChange: 
       <Search size={16} color={C.dim} />
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.dim} autoCorrect={false} autoCapitalize="none" accessibilityLabel={placeholder}
         style={{ flex: 1, minWidth: 0, color: C.ink, fontFamily: F.regular, fontSize: 14.5, height: 36, outlineStyle: 'none' } as object} />
-      {value ? <Pressable onPress={() => onChange('')} accessibilityLabel="Clear search" hitSlop={8}><Txt v="small" color={C.muted} style={{ fontSize: 13 }}>Clear</Txt></Pressable> : null}
+      {value ? <Pressable accessibilityRole="button" onPress={() => onChange('')} accessibilityLabel="Clear search" hitSlop={8}><Txt v="small" color={C.muted} style={{ fontSize: 13 }}>Clear</Txt></Pressable> : null}
     </View>
   );
 }

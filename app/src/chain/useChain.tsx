@@ -219,7 +219,7 @@ export function TxStrip({ txs }: { txs: Tx[] }) {
     <>
       <Txt v="h2" style={{ marginTop: 22, marginBottom: 8 }}>Transactions</Txt>
       {txs.length === 0 ? <Txt v="small">Your moves show up here.</Txt> : txs.map((t) => (
-        <Pressable key={t.sig} onPress={() => Linking.openURL(explorer(t.sig, t.layer))} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line }}>
+        <Pressable accessibilityRole="button" key={t.sig} onPress={() => Linking.openURL(explorer(t.sig, t.layer))} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line }}>
           <View style={{ backgroundColor: t.layer === 'Rollup' ? 'rgba(171,159,242,0.18)' : C.s2, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" color={t.layer === 'Rollup' ? C.brandSoft : C.ink} style={{ fontSize: 13 }}>{t.layer}</Txt></View>
           <View style={{ flex: 1 }}><Txt v="small" color={C.ink}>{t.label}{t.n ? ` ×${t.n}` : ''}</Txt><Txt v="small" style={{ fontSize: 13 }}>{short(t.sig)}</Txt></View>
           <Txt v="small" color={t.ms < 200 ? C.up : C.muted}>{t.n ? 'avg ' : ''}{t.ms} ms</Txt>

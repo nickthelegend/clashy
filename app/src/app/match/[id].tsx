@@ -83,7 +83,7 @@ function Side({ owner, p, label, side, lev, bps, tag }: { owner: PublicKey | nul
   const up = side === 1;
   const call = side === 1 || side === 2;
   return (
-    <Pressable onPress={() => owner && go(`/u/${owner.toBase58()}`)} disabled={!owner} accessibilityLabel={owner ? `Open ${label}'s profile` : label}
+    <Pressable accessibilityRole="button" onPress={() => owner && go(`/u/${owner.toBase58()}`)} disabled={!owner} accessibilityLabel={owner ? `Open ${label}'s profile` : label}
       style={({ pressed }) => ({ flex: 1, minWidth: 0, alignItems: 'center', gap: 4, opacity: tag === 'lose' || tag === 'ko' ? 0.62 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       {owner ? <ProfileAvatar p={p} size={92} /> : (
         <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center' }}><Big color={C.dim} size={40}>?</Big></View>
@@ -138,7 +138,7 @@ function Proof({ open, onClose, m }: { open: boolean; onClose: () => void; m: Ma
         : sigs.status === 'error' ? <ErrorLine msg={sigs.error} onRetry={sigs.reload} />
         : !sigs.data || sigs.data.length === 0 ? <Txt v="small" style={{ marginTop: 6 }}>No transactions on {NET.label}.</Txt>
         : sigs.data.map((s) => (
-          <Pressable key={s.signature} onPress={() => Linking.openURL(explorer(s.signature, 'Solana'))}
+          <Pressable accessibilityRole="button" key={s.signature} onPress={() => Linking.openURL(explorer(s.signature, 'Solana'))}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderBottomWidth: 1, borderBottomColor: C.line, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: s.err ? C.down : C.up }} />
             <Txt v="label" style={{ flex: 1 }} lines={1}>{short(s.signature)}{s.err ? ', failed' : ''}</Txt>
@@ -312,7 +312,7 @@ export default function MatchReplay() {
           <TourTarget id="match-next">
           <Row style={{ gap: 10 }}>
             <BigBtn title={settled ? 'Rematch' : m.status === 0 && !expired ? 'Take it on' : 'Start a clash'} onPress={() => go('/clash')} />
-            <Pressable onPress={share} accessibilityLabel="Share this clash" style={({ pressed }) => ({ width: 60, height: 60, borderRadius: 20, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            <Pressable accessibilityRole="button" onPress={share} accessibilityLabel="Share this clash" style={({ pressed }) => ({ width: 60, height: 60, borderRadius: 20, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
               <Share size={22} color={C.ink} />
             </Pressable>
           </Row>

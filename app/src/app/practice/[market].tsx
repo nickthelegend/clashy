@@ -358,12 +358,12 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
 
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             {PRESETS.map((p) => (
-              <Pressable key={p} onPress={() => { Haptics.selectionAsync(); setV(String(p)); setErr(undefined); }}
+              <Pressable accessibilityRole="button" key={p} onPress={() => { Haptics.selectionAsync(); setV(String(p)); setErr(undefined); }}
                 style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: Number(v) === p ? C.ink : C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                 <Txt v="label" color={Number(v) === p ? '#000' : C.ink}>${p.toLocaleString('en-US')}</Txt>
               </Pressable>
             ))}
-            <Pressable onPress={() => { Haptics.selectionAsync(); setV(String(Math.max(0, max))); setErr(undefined); }} disabled={waitingPool}
+            <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync(); setV(String(Math.max(0, max))); setErr(undefined); }} disabled={waitingPool}
               style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', opacity: waitingPool ? 0.4 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
               <Txt v="label">Max</Txt>
             </Pressable>

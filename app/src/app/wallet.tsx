@@ -44,7 +44,7 @@ async function history(owner: import('@solana/web3.js').PublicKey): Promise<Move
 
 function Action({ label, icon, onPress, disabled, tint = C.s2 }: { label: string; icon: React.ReactNode; onPress: () => void; disabled?: boolean; tint?: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 8, opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 8, opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
       <View style={{ width: 68, height: 68, borderRadius: 24, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
       <Txt v="label">{label}</Txt>
     </Pressable>
@@ -53,7 +53,7 @@ function Action({ label, icon, onPress, disabled, tint = C.s2 }: { label: string
 
 function SettingRow({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', height: 58, opacity: pressed ? 0.6 : 1 })}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', height: 58, opacity: pressed ? 0.6 : 1 })}>
       <Txt v="label" color={danger ? C.down : C.ink} style={{ flex: 1 }}>{label}</Txt>
     </Pressable>
   );
@@ -125,7 +125,7 @@ export default function Wallet() {
           {moves === null ? <SkeletonRows n={3} /> : moves.length === 0 ? (
             <EmptyCard art={ART.coinsPile} title="No activity yet" />
           ) : moves.map((m) => (
-            <Pressable key={m.sig} onPress={() => Linking.openURL(explorerTx(m.sig))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, opacity: pressed ? 0.6 : 1 })}>
+            <Pressable accessibilityRole="button" key={m.sig} onPress={() => Linking.openURL(explorerTx(m.sig))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, opacity: pressed ? 0.6 : 1 })}>
               <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: m.delta >= 0 ? C.upBg : C.s2, alignItems: 'center', justifyContent: 'center' }}>
                 {m.delta >= 0 ? <ArrowDown size={18} color={C.up} /> : <ArrowUp size={18} color={C.ink} />}
               </View>

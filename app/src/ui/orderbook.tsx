@@ -80,7 +80,7 @@ function Side({ rows, kind, max, d, onPick }: { rows: [number, number, number][]
   return (
     <View>
       {rows.map(([p, a, cum]) => (
-        <Pressable key={`${kind}${p}`} onPress={onPick ? () => onPick(p) : undefined} disabled={!onPick} accessibilityLabel={`${kind === 'bid' ? 'Bid' : 'Ask'} ${p}`}
+        <Pressable accessibilityRole="button" key={`${kind}${p}`} onPress={onPick ? () => onPick(p) : undefined} disabled={!onPick} accessibilityLabel={`${kind === 'bid' ? 'Bid' : 'Ask'} ${p}`}
           style={({ pressed }) => ({ height: 24, flexDirection: 'row', alignItems: 'center', backgroundColor: pressed ? '#1A1A21' : 'transparent' })}>
           <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 2, bottom: 2, width: `${Math.min(100, (cum / max) * 100)}%`, backgroundColor: kind === 'bid' ? 'rgba(48,209,88,0.11)' : 'rgba(255,69,58,0.11)', borderRadius: 3 }} />
           <Txt v="small" color={col} style={{ flex: 1, fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtP(p, d)}</Txt>

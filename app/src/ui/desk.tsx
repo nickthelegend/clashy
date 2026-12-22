@@ -63,14 +63,14 @@ export function Sidebar({ collapsed, onToggle, standalone }: { standalone?: bool
           <Image source={ART.tileRoyale} style={{ width: 26, height: 26 }} contentFit="contain" />
           {collapsed ? null : <Text style={{ ...FONT.semi, fontSize: 15, color: C.muted }}>Games</Text>}
         </Pressable>
-        <Pressable onPress={() => router.push('/wallet')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 44, borderRadius: R.md, paddingHorizontal: collapsed ? 0 : 12, justifyContent: collapsed ? 'center' : 'flex-start' }}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/wallet')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 44, borderRadius: R.md, paddingHorizontal: collapsed ? 0 : 12, justifyContent: collapsed ? 'center' : 'flex-start' }}>
           <TabIcon name="wallet" on={false} size={26} />
           {collapsed ? null : <Text style={{ ...FONT.semi, fontSize: 15, color: C.muted }}>Wallet</Text>}
         </Pressable>
       </View>
       <View style={{ flex: 1 }} />
       {collapsed ? (
-        <Pressable onPress={() => router.push('/arena')} style={{ height: 52, borderRadius: 14, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/arena')} style={{ height: 52, borderRadius: 14, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
           <Image source={ART.sidebarBattle} style={{ width: 30, height: 30 }} contentFit="contain" />
         </Pressable>
       ) : (

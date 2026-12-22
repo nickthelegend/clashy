@@ -42,7 +42,7 @@ function Head({ title, right, onRight }: { title: string; right?: string; onRigh
     <Row style={{ justifyContent: 'space-between', marginTop: 24, marginBottom: 10 }}>
       <Txt v="h2" lines={1} style={{ flexShrink: 1 }}>{title}</Txt>
       {right ? (
-        <Pressable onPress={onRight} hitSlop={12} style={{ minHeight: 32, justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" onPress={onRight} hitSlop={12} style={{ minHeight: 32, justifyContent: 'center' }}>
           <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>{right} ›</Txt>
         </Pressable>
       ) : null}
@@ -183,7 +183,7 @@ export default function SearchScreen() {
               autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search"
               style={{ flex: 1, minWidth: 0, height: 52, color: C.ink, ...FONT.medium, fontSize: 17 }} />
             {q ? (
-              <Pressable onPress={() => setQ('')} accessibilityLabel="Clear search" style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#2A2A33' : C.s2, alignItems: 'center', justifyContent: 'center' })}>
+              <Pressable accessibilityRole="button" onPress={() => setQ('')} accessibilityLabel="Clear search" style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#2A2A33' : C.s2, alignItems: 'center', justifyContent: 'center' })}>
                 <Text style={{ color: C.ink, ...FONT.bold, fontSize: 13 }}>✕</Text>
               </Pressable>
             ) : null}
@@ -201,7 +201,7 @@ export default function SearchScreen() {
             <Image source={ART.emptySearch} style={{ width: 200, height: 200 }} contentFit="contain" />
             <Big center size={36} style={{ marginTop: 8 }}>No match</Big>
             {tab !== 'all' ? (
-              <Pressable onPress={() => setTab('all')} style={({ pressed }) => ({ marginTop: 16, height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: C.s2, justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+              <Pressable accessibilityRole="button" onPress={() => setTab('all')} style={({ pressed }) => ({ marginTop: 16, height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: C.s2, justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                 <Txt v="label">Search everything</Txt>
               </Pressable>
             ) : null}
@@ -215,7 +215,7 @@ export default function SearchScreen() {
                 {topPlayers.map((r, i) => {
                   const p = names.get(r.owner.toBase58());
                   return (
-                    <Pressable key={r.owner.toBase58()} onPress={go(`/u/${r.owner.toBase58()}`)}
+                    <Pressable accessibilityRole="button" key={r.owner.toBase58()} onPress={go(`/u/${r.owner.toBase58()}`)}
                       style={({ pressed }) => ({ width: 100, alignItems: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
                       <ProfileAvatar p={p} size={84} />
                       <Txt v="label" lines={1} style={{ marginTop: 8, maxWidth: '100%' }}>{p?.name}</Txt>

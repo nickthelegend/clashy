@@ -214,7 +214,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
       </Row>
       </TourTarget>
       <TourTarget id="you-rank">
-      <Pressable onPress={() => router.push('/leaderboard')} style={({ pressed }) => ({ marginTop: 22, opacity: pressed ? 0.7 : 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14 })}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/leaderboard')} style={({ pressed }) => ({ marginTop: 22, opacity: pressed ? 0.7 : 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14 })}>
         <Image source={rank.src} style={{ width: 60, height: 60 }} contentFit="contain" />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -239,7 +239,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
         ] as [Tab, string, number][]).map(([k, label, n]) => {
           const on = tab === k;
           return (
-            <Pressable key={k} onPress={() => { Haptics.selectionAsync(); setTab(k); }} style={{ flex: 1, alignItems: 'center', paddingTop: 6, minHeight: 48, justifyContent: 'flex-end' }}>
+            <Pressable accessibilityRole="button" key={k} onPress={() => { Haptics.selectionAsync(); setTab(k); }} style={{ flex: 1, alignItems: 'center', paddingTop: 6, minHeight: 48, justifyContent: 'flex-end' }}>
               <Row style={{ gap: 4, paddingBottom: 9 }}>
                 <Txt v="label" color={on ? C.ink : C.muted}>{label}</Txt>
                 
@@ -316,7 +316,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
 /* ---------- pieces ---------- */
 function RoundBtn({ children, onPress, size = 44, label }: { children: React.ReactNode; onPress: () => void; size?: number; label: string }) {
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, backgroundColor: pressed ? '#2A2A33' : 'rgba(28,28,34,0.92)', alignItems: 'center', justifyContent: 'center' })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, backgroundColor: pressed ? '#2A2A33' : 'rgba(28,28,34,0.92)', alignItems: 'center', justifyContent: 'center' })}>
       {children}
     </Pressable>
   );
@@ -325,7 +325,7 @@ function RoundBtn({ children, onPress, size = 44, label }: { children: React.Rea
 function Pill({ title, kind, onPress, icon, disabled }: { title: string; kind: 'white' | 'brand'; onPress: () => void; icon?: React.ReactNode; disabled?: boolean }) {
   const bg = kind === 'white' ? C.white : C.brand;
   return (
-    <Pressable onPress={() => { Haptics.selectionAsync(); onPress(); }} disabled={disabled} style={({ pressed }) => ({
+    <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync(); onPress(); }} disabled={disabled} style={({ pressed }) => ({
       height: 44, borderRadius: 22, paddingHorizontal: 20, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 7, opacity: disabled ? 0.4 : 1,
       transform: [{ scale: pressed ? 0.97 : 1 }],
     })}>
@@ -414,7 +414,7 @@ function ClashRow({ d, rival }: { d: DuelRow; rival?: Profile }) {
   const res = d.won === null ? 'Dead heat' : d.won ? (d.koRival ? 'Won by KO' : 'Won') : 'Lost';
   const col = d.won === null ? C.muted : d.won ? C.up : C.down;
   return (
-    <Pressable onPress={() => router.push(`/u/${d.rival.toBase58()}` as never)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/u/${d.rival.toBase58()}` as never)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: C.line, opacity: pressed ? 0.7 : 1 })}>
       <View>
         <ProfileAvatar p={rival} size={44} />
         <View style={{ position: 'absolute', right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, backgroundColor: col, borderWidth: 2.5, borderColor: C.bg }} />

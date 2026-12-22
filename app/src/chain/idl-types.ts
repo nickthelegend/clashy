@@ -2330,6 +2330,84 @@ export type Clashy = {
       "args": []
     },
     {
+      "name": "closeUnmarked",
+      "docs": [
+        "Round 6 (R6-1): once the marking window is over, anyone closes the positions the crank couldn't mark, each at the",
+        "last price its coin's base feed has (pairs as in mark_war_bell). So a coin whose feed died near the end keeps the",
+        "profit or loss it last had: it can't erase its own side's loss, wipe out the other side's gain, or void the war. The",
+        "crank calls this in the first seconds after the window, so a feed that came back is not a price anyone waited for."
+      ],
+      "discriminator": [
+        146,
+        53,
+        11,
+        153,
+        24,
+        62,
+        56,
+        29
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "war",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "clanA",
+          "writable": true
+        },
+        {
+          "name": "clanB",
+          "writable": true
+        }
+      ],
+      "args": []
+    },
+    {
       "name": "closeVote",
       "docs": [
         "Round 5 (R3-9): anyone closes a vote once its proposal is over (executed or rejected) or closed; the rent goes back",
@@ -7125,7 +7203,8 @@ export type Clashy = {
         "Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed]; a position already marked is skipped, so the crank",
         "sends slices until none is open and a retry is harmless. Round 4's crank put every position in one transaction,",
         "which stopped fitting at about 19 positions, and the side that was behind could then let the war void (PoC-T).",
-        "A position whose entry was never priced closes flat."
+        "Round 6 (R6-1): a position whose coin has no bell price is skipped too, so it can't keep the others unmarked; a slice",
+        "with nothing to mark is refused. A position whose entry was never priced closes flat, with or without a price."
       ],
       "discriminator": [
         50,
@@ -7207,8 +7286,9 @@ export type Clashy = {
         "Round 5 (R5-1): the crank prices the entry of war trades still waiting for one, from each coin's base feed: a price",
         "published at least ENTRY_DELAY_SECS and at most WAR_ENTRY_PRICE_SECS after the trade's execution, before the war's",
         "end (`war_entry_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed] after the listed accounts.",
-        "A position already priced or closed is skipped, so a retry is harmless. One the crank never prices closes flat at",
-        "the bell."
+        "A position already priced or closed is skipped, so a retry is harmless. Round 6 (R6-4): so is one outside its window,",
+        "so one bad pair no longer keeps the rest of the slice unpriced; a slice with nothing to price is refused. One the",
+        "crank never prices closes flat at the bell."
       ],
       "discriminator": [
         115,
@@ -9120,6 +9200,85 @@ export type Clashy = {
               32
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "ringWarBell",
+      "docs": [
+        "Round 6 (R6-1): anyone shows a war that is over one coin's base price published in the bell window (`war_bell_ok`).",
+        "It proves the crank was up at the bell, so from here on the war is scored, never voided. Any configured coin does:",
+        "before this, one position whose coin had no price at the bell voided the whole war, and the side that was behind",
+        "could open such a position on purpose and turn its loss into a refund (the judge's PoC-V)."
+      ],
+      "discriminator": [
+        129,
+        227,
+        126,
+        81,
+        9,
+        213,
+        146,
+        80
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "war",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  119,
+                  97,
+                  114
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_a",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.clan_b",
+                "account": "war"
+              },
+              {
+                "kind": "account",
+                "path": "war.nonce",
+                "account": "war"
+              }
+            ]
+          }
+        },
+        {
+          "name": "baseFeed"
+        }
+      ],
+      "args": [
+        {
+          "name": "coin",
+          "type": "u8"
         }
       ]
     },
@@ -14802,6 +14961,11 @@ export type Clashy = {
       "code": 6125,
       "name": "notMigratable",
       "msg": "Only an old-layout record can be migrated"
+    },
+    {
+      "code": 6126,
+      "name": "warBellRung",
+      "msg": "This war has its bell price, so it can't be voided: close what is left (close_unmarked) and settle it"
     }
   ],
   "types": [
@@ -17033,7 +17197,7 @@ export type Clashy = {
           {
             "name": "winner",
             "docs": [
-              "0 none, 1 clan A, 2 clan B, 3 tie."
+              "0 none, 1 clan A, 2 clan B, 3 tie. While the war is live: WAR_BELL_RUNG once a price from its bell window was shown."
             ],
             "type": "u8"
           },

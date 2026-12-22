@@ -245,7 +245,7 @@ function Notifications({ notes, names, nameOf, onChange }: { notes: Note[]; name
       </Pressable>
       {notes.length === 0 ? null : notes.map((n) => (
         <Row key={n.id} style={{ gap: 12, paddingVertical: 10 }}>
-          <Pressable onPress={() => router.push(`/u/${n.actor}` as Href)} accessibilityLabel={`${nameOf(n.actor)}'s profile`}><ProfileAvatar p={names?.get(n.actor)} size={58} /></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/u/${n.actor}` as Href)} accessibilityLabel={`${nameOf(n.actor)}'s profile`}><ProfileAvatar p={names?.get(n.actor)} size={58} /></Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Txt v="label" lines={1}>{nameOf(n.actor)}</Txt>
             <Txt v="small" lines={1}>{NOTE_TEXT[n.kind]} {when(n.at)}</Txt>
@@ -272,7 +272,7 @@ function Requests({ follow, msgs, names, nameOf, me, onChange }: { follow: { who
       {follow.length ? <Txt v="h2" style={{ marginTop: 6, marginBottom: 4 }}>Followers</Txt> : null}
       {follow.map((r) => (
         <Row key={r.who} style={{ gap: 12, paddingVertical: 10 }}>
-          <Pressable onPress={() => router.push(`/u/${r.who}` as Href)}><ProfileAvatar p={names?.get(r.who)} size={58} /></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/u/${r.who}` as Href)}><ProfileAvatar p={names?.get(r.who)} size={58} /></Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Txt v="label" lines={1}>{nameOf(r.who)}</Txt>
             <Txt v="small">{when(r.at)}</Txt>

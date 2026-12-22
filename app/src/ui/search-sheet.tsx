@@ -255,7 +255,7 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
           onSubmitEditing={() => { if (hits[0]) open(hits[0]); }}
           style={{ flex: 1, minWidth: 0, height: 50, color: C.ink, ...FONT.medium, fontSize: 16.5 }} />
         {q ? (
-          <Pressable onPress={() => setQ('')} accessibilityLabel="Clear search" hitSlop={8} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: pressed ? '#2A2A33' : C.s2, alignItems: 'center', justifyContent: 'center' })}>
+          <Pressable accessibilityRole="button" onPress={() => setQ('')} accessibilityLabel="Clear search" hitSlop={8} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: pressed ? '#2A2A33' : C.s2, alignItems: 'center', justifyContent: 'center' })}>
             <Text style={{ color: C.ink, ...FONT.bold, fontSize: 13 }}>✕</Text>
           </Pressable>
         ) : null}
@@ -283,8 +283,8 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
             <View style={{ flex: 1 }} />
             {web ? (
               <>
-                <Pressable onPress={() => step(-1)} accessibilityLabel="Previous" hitSlop={6} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#24242B' : 'transparent' })}><Txt v="label" color={C.muted}>‹</Txt></Pressable>
-                <Pressable onPress={() => step(1)} accessibilityLabel="Next" hitSlop={6} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#24242B' : 'transparent' })}><Txt v="label" color={C.muted}>›</Txt></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => step(-1)} accessibilityLabel="Previous" hitSlop={6} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#24242B' : 'transparent' })}><Txt v="label" color={C.muted}>‹</Txt></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => step(1)} accessibilityLabel="Next" hitSlop={6} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? '#24242B' : 'transparent' })}><Txt v="label" color={C.muted}>›</Txt></Pressable>
               </>
             ) : null}
           </Row>
@@ -356,7 +356,7 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
             {recent.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {recent.map((r) => (
-                  <Pressable key={r} onPress={() => setQ(r)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: pressed ? '#26262E' : '#1C1C22', justifyContent: 'center' })}>
+                  <Pressable accessibilityRole="button" key={r} onPress={() => setQ(r)} style={({ pressed }) => ({ height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: pressed ? '#26262E' : '#1C1C22', justifyContent: 'center' })}>
                     <Txt v="small" color={C.ink}>{r}</Txt>
                   </Pressable>
                 ))}

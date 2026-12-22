@@ -33,7 +33,7 @@ const short = (s: string) => `${s.slice(0, 4)}…${s.slice(-4)}`;
 
 /** A story bubble: one duel live on the rollup right now. */
 const Story = ({ d }: { d: FeedDuel }) => (
-  <Pressable onPress={() => router.push('/onchain')} style={{ width: 62, alignItems: 'center' }}>
+  <Pressable accessibilityRole="button" onPress={() => router.push('/onchain')} style={{ width: 62, alignItems: 'center' }}>
     <View style={{ width: 58, height: 58, borderRadius: 29, padding: 2.5, backgroundColor: C.brand }}>
       <View style={{ flex: 1, borderRadius: 27, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
         <Txt v="label" color="#fff" style={{ fontSize: 13 }}>{COIN_SYMBOLS[d.coin] ?? '…'}</Txt>
@@ -50,7 +50,7 @@ function DuelResult({ d, name }: { d: FeedDuel; name: (k: PublicKey) => string }
   const wi = d.winner === 1 ? 0 : 1;
   const koed = !tie && !!(d.ko & (1 << (1 - wi)));
   return (
-    <Pressable onPress={() => router.push(`/match/${d.key.toBase58()}` as Href)}><Card style={{ padding: 14, marginBottom: 8 }}>
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/match/${d.key.toBase58()}` as Href)}><Card style={{ padding: 14, marginBottom: 8 }}>
       <Row style={{ gap: 10 }}>
         <Avatar name={(tie ? d.creator : w).toBase58()} size={38} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -144,7 +144,7 @@ export default function HomeScreen() {
       <TourScroll value={tourScroll.scroller}>
       <Row style={{ justifyContent: 'space-between', marginBottom: 14 }}>
         {myProfile ? (
-          <Pressable onPress={() => router.push('/profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <ProfileAvatar p={myProfile} size={38} />
             <View><Txt v="small" style={{ fontSize: 13 }}>gm,</Txt><Txt v="label">@{myProfile.name}</Txt></View>
           </Pressable>
@@ -166,12 +166,12 @@ export default function HomeScreen() {
             </Pressable>
             </TourTarget>
             <TourTarget id="home-bell">
-            <Pressable onPress={() => router.push('/inbox' as Href)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/inbox' as Href)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
               <Bell size={18} color={C.ink} />
             </Pressable>
             </TourTarget>
             <TourTarget id="home-add">
-            <Pressable onPress={openSave} style={({ pressed }) => ({ height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: C.up, justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            <Pressable accessibilityRole="button" onPress={openSave} style={({ pressed }) => ({ height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: C.up, justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               <Txt v="label" color="#04120A">Add</Txt>
             </Pressable>
             </TourTarget>

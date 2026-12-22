@@ -56,7 +56,7 @@ const EXEC_POSITION = at('execute_proposal', 'position');
 const LABEL: Record<string, string> = {
   declare_war: 'War declared', enlist_war: 'Member enlisted', accept_war: 'War accepted · live', propose: 'War trade called', vote: 'Vote',
   execute_proposal: 'War trade fired', mark_war_entries: 'Entries priced (crank)', close_position: 'Trade closed', mark_war_bell: 'Marked at the bell (crank)',
-  settle_war: 'War settled', claim_war: 'Payout claimed', cancel_war: 'Declaration withdrawn', void_war: 'War voided', reject_proposal: 'War trade expired',
+  settle_war: 'War settled', claim_war: 'Payout claimed', cancel_war: 'Declaration withdrawn', void_war: 'War voided', ring_war_bell: 'Bell rung', close_unmarked: 'Closed at the last price', reject_proposal: 'War trade expired',
   cancel_proposal: 'War trade withdrawn', close_war: 'War record closed',
 };
 

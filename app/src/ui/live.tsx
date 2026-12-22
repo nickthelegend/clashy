@@ -200,11 +200,11 @@ function FundsSheet({ mode, max, onClose, onGo }: { mode: 'deposit' | 'withdraw'
       <Txt v="hero" color={v ? C.ink : C.dim} style={{ textAlign: 'center', fontSize: 52, letterSpacing: -2 }} lines={1}>${v || '0'}</Txt>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
         {[10, 25, 50].map((x) => (
-          <Pressable key={x} onPress={() => { setV(String(x)); setErr(undefined); }} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: Number(v) === x ? C.ink : '#1F1F26', alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" key={x} onPress={() => { setV(String(x)); setErr(undefined); }} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: Number(v) === x ? C.ink : '#1F1F26', alignItems: 'center', justifyContent: 'center' }}>
             <Txt v="label" color={Number(v) === x ? '#000' : C.ink}>${x}</Txt>
           </Pressable>
         ))}
-        <Pressable onPress={() => { setV(String(Math.floor(max * 100) / 100)); setErr(undefined); }} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" onPress={() => { setV(String(Math.floor(max * 100) / 100)); setErr(undefined); }} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center' }}>
           <Txt v="label">Max</Txt>
         </Pressable>
       </View>
@@ -280,7 +280,7 @@ export function LiveOrderSheet({ open, side: side0, onClose, m, venue, symbol, a
       <Txt v="hero" color={v ? C.ink : C.dim} style={{ textAlign: 'center', fontSize: 52, letterSpacing: -2 }} lines={1}>${v || '0'}</Txt>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
         {(venue === 'jupiter' ? [10, 15, 25] : [5, 10, 25]).map((x) => (
-          <Pressable key={x} onPress={() => { setV(String(x)); setErr(undefined); }} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: Number(v) === x ? C.ink : '#1F1F26', alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityRole="button" key={x} onPress={() => { setV(String(x)); setErr(undefined); }} style={{ flex: 1, height: 44, borderRadius: 22, backgroundColor: Number(v) === x ? C.ink : '#1F1F26', alignItems: 'center', justifyContent: 'center' }}>
             <Txt v="label" color={Number(v) === x ? '#000' : C.ink}>${x}</Txt>
           </Pressable>
         ))}

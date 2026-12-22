@@ -28,7 +28,7 @@ const field = { color: C.ink, ...FONT.medium, fontSize: 16, backgroundColor: C.s
 
 /** One row of a settings group: art, title, the current value, a chevron; opens that setting's drawer. */
 const SetRow = ({ art, title, value, onPress }: { art: number; title: string; value: string; onPress: () => void }) => (
-  <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, opacity: pressed ? 0.7 : 1 })}>
+  <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, opacity: pressed ? 0.7 : 1 })}>
     <Image source={art} style={{ width: 52, height: 52 }} contentFit="contain" />
     <Txt v="label" style={{ flex: 1 }}>{title}</Txt>
     <Txt v="label" color={value === 'Off' ? C.muted : C.brandSoft}>{value}</Txt>
@@ -36,13 +36,13 @@ const SetRow = ({ art, title, value, onPress }: { art: number; title: string; va
 );
 /** A selectable option row inside a drawer, with a check on the current choice. */
 const Choice = ({ title, line, on, busy, onPress }: { title: string; line: string; on: boolean; busy?: boolean; onPress: () => void }) => (
-  <Pressable onPress={onPress} disabled={busy} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, marginBottom: 8, backgroundColor: on ? '#2B2640' : pressed ? '#2A2A33' : C.s2, opacity: busy ? 0.6 : 1 })}>
+  <Pressable accessibilityRole="button" onPress={onPress} disabled={busy} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, marginBottom: 8, backgroundColor: on ? '#2B2640' : pressed ? '#2A2A33' : C.s2, opacity: busy ? 0.6 : 1 })}>
     <View style={{ flex: 1 }}><Txt v="label">{title}</Txt><Txt v="small">{line}</Txt></View>
     <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? C.brand : '#4A4A56', backgroundColor: on ? C.brand : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Text style={{ color: C.onBrand, ...FONT.bold, fontSize: 14 }}>✓</Text> : null}</View>
   </Pressable>
 );
 const Opt = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
-  <Pressable onPress={onPress} style={{ flex: 1, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : C.s2 }}><Txt v="label" color={on ? '#000' : C.ink}>{label}</Txt></Pressable>
+  <Pressable accessibilityRole="button" onPress={onPress} style={{ flex: 1, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : C.s2 }}><Txt v="label" color={on ? '#000' : C.ink}>{label}</Txt></Pressable>
 );
 
 export default function StashScreen() {
@@ -178,7 +178,7 @@ export default function StashScreen() {
 
           {/* the goal */}
           <TourTarget id="stash-goal" style={{ marginTop: 22 }}>
-          <Pressable onPress={() => setPanel('goal')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 28, padding: 18, minHeight: 116, backgroundColor: '#7BE495', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <Pressable accessibilityRole="button" onPress={() => setPanel('goal')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 28, padding: 18, minHeight: 116, backgroundColor: '#7BE495', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -1, color: '#06230F' }} numberOfLines={1}>{goal > 0 ? (s?.goalName || 'My goal') : 'Set a goal'}</Text>
               {goal > 0 ? (
@@ -202,7 +202,7 @@ export default function StashScreen() {
             const profit = held && pos!.cost > 0 ? value - pos!.cost : 0;
             return (
               <Row key={st.symbol} style={{ gap: 14, minHeight: 74 }}>
-                <Pressable onPress={() => router.push(`/stock/${st.symbol}` as never)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <Pressable accessibilityRole="button" onPress={() => router.push(`/stock/${st.symbol}` as never)} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <Image source={STOCK_ART[st.symbol]} style={{ width: 52, height: 52 }} contentFit="contain" />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Txt v="label" lines={1}>{st.name}</Txt>
@@ -210,12 +210,12 @@ export default function StashScreen() {
                 </View>
                 </Pressable>
                 {held ? (
-                  <Pressable onPress={() => setSell(st)} style={{ alignItems: 'flex-end', marginRight: 4 }}>
+                  <Pressable accessibilityRole="button" onPress={() => setSell(st)} style={{ alignItems: 'flex-end', marginRight: 4 }}>
                     <Txt v="label">{fmtUsd(value)}</Txt>
                     <Txt v="small" color={profit >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{profit >= 0 ? '+' : '−'}{fmtUsd(Math.abs(profit))}</Txt>
                   </Pressable>
                 ) : null}
-                <Pressable onPress={() => setAmt({ kind: 'buy', st })} disabled={!!busy} style={({ pressed }) => ({ paddingHorizontal: 20, height: 44, borderRadius: 22, justifyContent: 'center', backgroundColor: C.s2, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+                <Pressable accessibilityRole="button" onPress={() => setAmt({ kind: 'buy', st })} disabled={!!busy} style={({ pressed }) => ({ paddingHorizontal: 20, height: 44, borderRadius: 22, justifyContent: 'center', backgroundColor: C.s2, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                   <Txt v="label">Buy</Txt>
                 </Pressable>
               </Row>

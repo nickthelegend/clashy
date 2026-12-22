@@ -16,7 +16,7 @@ export const crestSrc = (n: number) => CRESTS[n % CRESTS.length];
 /** A squad icon in the rail: squircle when selected, white pill on the left edge (tall = selected, short = unread). */
 export function RailIcon({ crest, selected, unread, label, onPress }: { crest: number; selected: boolean; unread: number; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityLabel={label} style={{ width: '100%', alignItems: 'center', justifyContent: 'center', height: 54 }}>
+    <Pressable accessibilityRole="button" onPress={onPress} accessibilityLabel={label} style={{ width: '100%', alignItems: 'center', justifyContent: 'center', height: 54 }}>
       {selected || unread ? (
         <View style={{ position: 'absolute', left: 0, width: 4, height: selected ? 38 : 9, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: C.ink }} />
       ) : null}

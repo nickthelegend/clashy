@@ -20,7 +20,7 @@ const CAST: { who: string; names: [SpriteName, string][] }[] = [
 function Tile({ name, label }: { name: SpriteName; label: string }) {
   const [n, setN] = useState(0);
   return (
-    <Pressable onPress={() => setN((x) => x + 1)} accessibilityLabel={`Replay ${label}`} style={{ width: '31%', minWidth: 100, alignItems: 'center', backgroundColor: '#0E0E13', borderRadius: 20, paddingTop: 10, paddingBottom: 8 }}>
+    <Pressable accessibilityRole="button" onPress={() => setN((x) => x + 1)} accessibilityLabel={`Replay ${label}`} style={{ width: '31%', minWidth: 100, alignItems: 'center', backgroundColor: '#0E0E13', borderRadius: 20, paddingTop: 10, paddingBottom: 8 }}>
       <Sprite key={n} name={name} size={96} onDone={() => setTimeout(() => setN((x) => x + 1), 1400)} />
       <Text style={{ ...FONT.semi, fontSize: 13, color: C.ink, marginTop: 6 }}>{label}</Text>
     </Pressable>
@@ -32,7 +32,7 @@ export default function Sprites() {
   const col = useDeskColumn(720);
   const [score, setScore] = useState({ me: 0, them: 0, over: false, ko: '' as '' | 'me' | 'them' });
   const btn = (label: string, on: () => void) => (
-    <Pressable onPress={on} style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, backgroundColor: pressed ? '#24232C' : '#1A1A20' })}>
+    <Pressable accessibilityRole="button" onPress={on} style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 16, backgroundColor: pressed ? '#24232C' : '#1A1A20' })}>
       <Text style={{ ...FONT.semi, fontSize: 14, color: C.ink }}>{label}</Text>
     </Pressable>
   );

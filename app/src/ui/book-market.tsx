@@ -98,7 +98,7 @@ function TermTable({ head, rows, empty }: { head: string[]; rows: { key: string;
     <View>
       <Row style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: HAIR }}>{head.map((h, i) => cell(<Txt key={i} v="small" style={{ fontSize: 13 }}>{h}</Txt>, i))}</Row>
       {rows.map((r) => (
-        <Pressable key={r.key} onPress={r.onPress} disabled={!r.onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: 46, borderBottomWidth: 1, borderBottomColor: '#17171D', backgroundColor: pressed ? '#16161C' : 'transparent' })}>
+        <Pressable accessibilityRole="button" key={r.key} onPress={r.onPress} disabled={!r.onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: 46, borderBottomWidth: 1, borderBottomColor: '#17171D', backgroundColor: pressed ? '#16161C' : 'transparent' })}>
           {r.cells.map(cell)}
         </Pressable>
       ))}
@@ -367,7 +367,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
               <Txt v="label" color={C.up}>Limit order filled</Txt>
               <Txt v="small" style={{ marginTop: 2 }}>{fills.last.symbol} {fills.last.side} {fills.last.lev}x at {fmtPrice(fills.last.entry)}</Txt>
             </View>
-            <Pressable onPress={fills.dismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
+            <Pressable accessibilityRole="button" onPress={fills.dismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
           </Animated.View>
         ) : null}
 
@@ -597,7 +597,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             {type === 'limit' && field === 'price' ? (
               ([['Best bid', bestBid], ['Mid', m0], ['Best ask', bestAsk]] as [string, number | undefined][]).map(([k, p]) => (
-                <Pressable key={k} onPress={() => { if (p) { Haptics.selectionAsync(); setLim(fmtP(p, d).replace(/,/g, '')); setErr(undefined); } }} disabled={!p}
+                <Pressable accessibilityRole="button" key={k} onPress={() => { if (p) { Haptics.selectionAsync(); setLim(fmtP(p, d).replace(/,/g, '')); setErr(undefined); } }} disabled={!p}
                   style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center', opacity: p ? 1 : 0.4, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                   <Txt v="small" color={C.ink}>{k}</Txt>
                 </Pressable>
@@ -605,12 +605,12 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
             ) : (
               <>
                 {PRESETS.map((p) => (
-                  <Pressable key={p} onPress={() => { Haptics.selectionAsync(); setV(String(p)); setErr(undefined); }}
+                  <Pressable accessibilityRole="button" key={p} onPress={() => { Haptics.selectionAsync(); setV(String(p)); setErr(undefined); }}
                     style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, backgroundColor: Number(v) === p ? C.ink : '#1F1F26', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                     <Txt v="small" color={Number(v) === p ? '#000' : C.ink}>${p.toLocaleString('en-US')}</Txt>
                   </Pressable>
                 ))}
-                <Pressable onPress={() => { Haptics.selectionAsync(); setV(String(Math.max(0, max))); setErr(undefined); }}
+                <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync(); setV(String(Math.max(0, max))); setErr(undefined); }}
                   style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                   <Txt v="small" color={C.ink}>Max</Txt>
                 </Pressable>

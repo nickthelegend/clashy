@@ -297,7 +297,7 @@ export function OpenTrade({ p, px, onClose, onPress }: { p: Position; px?: Px; o
  *  button inside it disabled for assistive tech). */
 function Card({ onPress, style, children }: { onPress?: () => void; style: object; children: ReactNode }) {
   if (!onPress) return <View style={style}>{children}</View>;
-  return <Pressable onPress={onPress} style={({ pressed }) => [style, pressed ? { backgroundColor: '#15151B' } : null]}>{children}</Pressable>;
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [style, pressed ? { backgroundColor: '#15151B' } : null]}>{children}</Pressable>;
 }
 const fmtUsdSmall = (n: number) => `$${n < 0.01 && n > 0 ? '<0.01' : n.toFixed(2)}`;
 /** Funding so far: what this position has paid (or been paid). */
@@ -401,7 +401,7 @@ export function LiquidatedNotice({ c, onDismiss }: { c: Closed; onDismiss: () =>
         <Txt v="label" color={C.down}>{c.symbol} {c.side} {c.lev}x was liquidated</Txt>
         <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>Hit {fmtPrice(c.exit)}. You lost ${c.margin.toFixed(2)}.</Txt>
       </View>
-      <Pressable onPress={onDismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
+      <Pressable accessibilityRole="button" onPress={onDismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
     </Animated.View>
   );
 }

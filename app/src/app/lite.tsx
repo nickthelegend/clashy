@@ -33,7 +33,7 @@ function Card({ title, children, delay = 0 }: { title: string; children: React.R
 }
 function Line({ k, v, href }: { k: string; v: string; href?: string }) {
   return (
-    <Pressable disabled={!href} onPress={() => href && Linking.openURL(href)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, gap: 12 }}>
+    <Pressable accessibilityRole="button" disabled={!href} onPress={() => href && Linking.openURL(href)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, gap: 12 }}>
       <Txt v="body" color={C.muted} style={{ flexShrink: 1 }}>{k}</Txt>
       <Text style={{ ...FONT.semi, fontSize: 17, color: href ? C.brandSoft : C.ink, fontVariant: ['tabular-nums'], flexShrink: 1 }} numberOfLines={1}>{v}</Text>
     </Pressable>
@@ -180,7 +180,7 @@ export default function MainnetLite() {
                 </>
               ) : null}
               {clash.receipts.map((r) => <Line key={r.signature} k={`Receipt by ${mine(r.wallet)}`} v={short(r.signature)} />)}
-              <Pressable onPress={() => void leave()} style={{ alignItems: 'center', paddingTop: 12 }}><Txt v="small" color={C.brandSoft}>{clash.result ? 'New clash' : 'Leave this screen’s clash'}</Txt></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => void leave()} style={{ alignItems: 'center', paddingTop: 12 }}><Txt v="small" color={C.brandSoft}>{clash.result ? 'New clash' : 'Leave this screen’s clash'}</Txt></Pressable>
             </>
           )}
         </Card>

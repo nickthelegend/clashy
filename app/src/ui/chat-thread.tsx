@@ -160,7 +160,7 @@ export function ChatThread({ msgs, me, group, who, seenUpTo, special, top, foote
                   <SwipeToReply onReply={() => reply(r)} enabled={!!onReply}>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: mine ? 'flex-end' : 'flex-start', gap: 6 }}>
                       {group && !mine && !r.trade ? (
-                        <View style={{ width: 32 }}>{lastOfRun && w ? <Pressable onPress={w.onPress} accessibilityLabel={`${w.name}'s profile`}>{w.avatar}</Pressable> : null}</View>
+                        <View style={{ width: 32 }}>{lastOfRun && w ? <Pressable accessibilityRole="button" onPress={w.onPress} accessibilityLabel={`${w.name}'s profile`}>{w.avatar}</Pressable> : null}</View>
                       ) : null}
                       <Message r={r} mine={mine} tail={firstOfRun} name={firstOfRun && w ? w : null} ticks={ticks}
                         quote={r.replyTo !== undefined ? quoteOf(r.replyTo, byId, me, who) : null} onQuote={() => r.replyTo !== undefined && jump(r.replyTo)}
@@ -259,7 +259,7 @@ function Message({ r, mine, tail, name, ticks, quote, onQuote, fresh, onLong, on
         <View style={{ backgroundColor: mine ? BUBBLE_ME : BUBBLE_THEM, borderRadius: 18, borderTopRightRadius: mine && tail ? 5 : 18, borderTopLeftRadius: !mine && tail ? 5 : 18, paddingHorizontal: 11, paddingTop: name ? 6 : 7, paddingBottom: 7, minWidth: 64 }}>
           {tail ? <Tail mine={mine} /> : null}
           {name ? (
-            <Pressable onPress={name.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}>
+            <Pressable accessibilityRole="button" onPress={name.onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 }}>
               <Text style={{ ...FONT.semi, fontSize: 13, color: nameColor(r.author) }} numberOfLines={1}>{name.name}</Text>{name.badge}
             </Pressable>
           ) : null}

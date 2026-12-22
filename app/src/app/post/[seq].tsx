@@ -67,7 +67,7 @@ function ClashLink({ duel, author }: { duel: PublicKey; author: PublicKey }) {
   const pot = v.stake * 2;
   const payout = rake.status === 'ready' ? winnerTakes(v.stake / USDC, rake.data) : null;
   return (
-    <Pressable onPress={() => go(`/match/${duel.toBase58()}`)} style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.s1, borderRadius: 24, padding: 16, minHeight: 84, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+    <Pressable accessibilityRole="button" onPress={() => go(`/match/${duel.toBase58()}`)} style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.s1, borderRadius: 24, padding: 16, minHeight: 84, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <CoinToken sym={sym} size={46} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>Clash on {coinName(sym)}</Txt>
@@ -85,7 +85,7 @@ function ClashLink({ duel, author }: { duel: PublicKey; author: PublicKey }) {
 /** One big round action under the focused call (X's reply / like / share row). */
 function Action({ onPress, disabled, label, children }: { onPress: () => void; disabled?: boolean; label: string; children: ReactNode }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityLabel={label} hitSlop={6}
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} accessibilityLabel={label} hitSlop={6}
       style={({ pressed }) => ({ minWidth: 64, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7, paddingHorizontal: 14, backgroundColor: pressed ? '#17171D' : 'transparent', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
       {children}
     </Pressable>
@@ -102,7 +102,7 @@ function Focus({ post, author, holding, price, liked, liking, onLike, onReply, o
   return (
     <View style={{ paddingTop: 12 }}>
       <TourTarget id="post-author">
-      <Pressable onPress={() => go(`/u/${post.author.toBase58()}`)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, opacity: pressed ? 0.7 : 1 })}>
+      <Pressable accessibilityRole="button" onPress={() => go(`/u/${post.author.toBase58()}`)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, opacity: pressed ? 0.7 : 1 })}>
         <ProfileAvatar p={author} size={52} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="h2" lines={1}>{nameOf(author, post.author)}</Txt>
@@ -116,7 +116,7 @@ function Focus({ post, author, holding, price, liked, liking, onLike, onReply, o
       <Txt v="body" style={{ fontSize: 26, lineHeight: 33, letterSpacing: -0.7 }}>{post.text}</Txt>
 
       {stock ? (
-        <Pressable onPress={() => go(`/stock/${stock.symbol}`)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+        <Pressable accessibilityRole="button" onPress={() => go(`/stock/${stock.symbol}`)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <PositionCard stock={stock} holding={holding} price={price} />
         </Pressable>
       ) : null}
@@ -239,7 +239,7 @@ export default function CallThread() {
         ) : post ? (
           <>
             {parent ? (
-              <Pressable onPress={() => go(`/post/${parent.seq}`)} accessibilityLabel="Open the call this replies to">
+              <Pressable accessibilityRole="button" onPress={() => go(`/post/${parent.seq}`)} accessibilityLabel="Open the call this replies to">
                 <PostItem post={parent} profiles={profMap} holdings={holdMap} prices={px} me={myProfile} onReply={reply} onLike={like} liking={liking} threadBelow />
               </Pressable>
             ) : post.replyTo !== null ? (
@@ -259,7 +259,7 @@ export default function CallThread() {
                 <TourTarget id="post-replies" style={{ marginTop: 18 }}>
                 <Txt v="h2">Replies</Txt>
                 {replies.map((r) => (
-                  <Pressable key={r.seq} onPress={() => go(`/post/${r.seq}`)} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
+                  <Pressable accessibilityRole="button" key={r.seq} onPress={() => go(`/post/${r.seq}`)} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
                     <PostItem post={r} profiles={profMap} holdings={holdMap} prices={px} me={myProfile} onReply={reply} onLike={like} liking={liking} />
                   </Pressable>
                 ))}
@@ -283,7 +283,7 @@ export default function CallThread() {
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', paddingTop: 10, paddingBottom: insets.bottom + 10 }}>
           <View style={{ ...col, paddingHorizontal: S.gutter }}>
             <TourTarget id="post-replybar">
-            <Pressable onPress={() => reply(post)} accessibilityLabel="Post your reply"
+            <Pressable accessibilityRole="button" onPress={() => reply(post)} accessibilityLabel="Post your reply"
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, borderRadius: 30, paddingLeft: 9, paddingRight: 8, backgroundColor: pressed ? '#2A2A33' : C.s1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
               {myProfile ? <ProfileAvatar p={myProfile} size={42} /> : <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.s2 }} />}
               <Txt v="body" color={C.muted} style={{ flex: 1, fontSize: 15 }} lines={1}>{myProfile || wallet.status !== 'out' ? 'Your reply' : 'Sign in to reply'}</Txt>
