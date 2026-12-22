@@ -201,7 +201,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
   const stock = sym ? STOCKS.find((s) => s.symbol === sym)! : null;
   const held = useMemo(() => (stock && chain.me ? myHoldings.get(holdingKey(chain.me, new PublicKey(stock.mint))) : undefined), [stock, chain.me, myHoldings]);
   const post = async () => {
-    const { me: owner, progs, sponsor, onBase, onEr } = chain;
+    const { me: owner, progs, sponsor, onBase, onEr, openStash } = chain;
     if (!owner || !progs || !sponsor) return;
     setErr(undefined);
     try {
@@ -211,6 +211,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
       if (new TextEncoder().encode(body).length > 140) throw new Error('Too long (140 bytes max)');
       if (stock && back > 0) {
         setStep(`Buying ${back} USDC of ${stock.symbol}…`);
+        await openStash();
         const raw = back * USDC;
         const need = Math.max(0, raw - Math.round((stashBalance ?? 0) * USDC));
         const pre = [ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }), createStockAtaIx(sponsor, owner, stock)];

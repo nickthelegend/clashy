@@ -49,7 +49,7 @@ export default function StashScreen() {
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
   const chain = useChain();
-  const { me, progs, sponsor, bal, onBase, signer, wallet, hasProfile } = chain;
+  const { me, progs, sponsor, bal, onBase, openStash, signer, wallet, hasProfile } = chain;
   const stash = usePoll(() => (me ? readStash(me) : Promise.resolve(null)), 4000, [me?.toBase58(), chain.tick]);
   const profile = usePoll(() => (me ? readProfile(me) : Promise.resolve(null)), 5000, [me?.toBase58(), chain.tick]);
   const port = usePoll(() => (me ? readPortfolio(me) : Promise.resolve([])), 5000, [me?.toBase58(), chain.tick]);
@@ -77,12 +77,14 @@ export default function StashScreen() {
   };
   const save = (usdc: number) => run(`save${usdc}`, async () => {
     if ((bal ?? 0) < usdc) throw new Error(`Your wallet has ${(bal ?? 0).toFixed(2)} USDC`);
+    await openStash();
     await onBase(`Save ${usdc} USDC`, () => progs!.base.methods.stashSave(new BN(usdc * USDC), 0).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).rpc());
   });
   const takeOut = (usdc: number) => run(`out${usdc}`, async () => {
     await onBase(`Take ${usdc.toFixed(2)} USDC out`, () => progs!.base.methods.stashWithdraw(new BN(Math.round(usdc * USDC))).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).rpc());
   });
   const buyNow = async (st: Stock, usdc: number) => {
+    await openStash();
     const raw = Math.round(usdc * USDC);
     const pre = [ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }), createStockAtaIx(sponsor!, me!, st)];
     const inStash = Math.round((s?.balance ?? 0) * USDC);
@@ -106,6 +108,7 @@ export default function StashScreen() {
       .preInstructions([ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 })]).rpc());
   });
   const setControls = (patch: { limit?: number; saveBps?: number; roundup?: number }) => run('limits', async () => {
+    if (patch.saveBps || patch.roundup) await openStash();
     await onBase('Update your limits', () => progs!.base.methods.setLimits(new BN(Math.round((patch.limit ?? (prof!.pendingAt ? prof!.pendingLimit : prof!.dailyLimit)) * USDC)), patch.saveBps ?? prof!.saveBps, new BN(Math.round((patch.roundup ?? prof!.roundupStep) * USDC)))
       .accountsPartial({ owner: me! }).rpc());
   });
@@ -115,6 +118,7 @@ export default function StashScreen() {
   const setGoal = run('goal', async () => {
     const g = Number(goalAmt);
     if (!(g > 0)) throw new Error('Enter a goal in USDC');
+    await openStash();
     await onBase('Set your goal', () => progs!.base.methods.setGoal(new BN(Math.round(g * USDC)), goalName.trim().slice(0, 24)).accountsPartial({ owner: me! }).rpc());
     setGoalAmt(''); setGoalName(''); setPanel(null);
   });
@@ -128,6 +132,7 @@ export default function StashScreen() {
     const step = Math.round((prof?.roundupStep ?? 0) * USDC);
     const roundup = step > 0 && units % step !== 0 ? step - (units % step) : 0;
     if ((units + roundup) / USDC > (bal ?? 0)) throw new Error(`You have ${(bal ?? 0).toFixed(2)} USDC`);
+    if (roundup > 0) await openStash();
     const tx = new Transaction().add(...usdcPayIxs(sponsor!, me!, to, units));
     if (roundup > 0) tx.add(await progs!.base.methods.stashSave(new BN(roundup), 1).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).instruction());
     await onBase(`Pay ${amt} USDC to ${short(to.toBase58())}${roundup ? ` · ${(roundup / USDC).toFixed(2)} round-up saved` : ''}`, () => sendSponsored(tx, 'base', signer!));
@@ -242,7 +247,7 @@ export default function StashScreen() {
       )}
       <AmountSheet open={amt?.kind === 'add'} onClose={() => setAmt(null)} title="Add to your Stash" sub={`You have $${(bal ?? 0).toFixed(2)}`} max={bal ?? 0} presets={[5, 10, 25]}
         confirm={(n) => `Save $${n.toFixed(2)}`} success="Saved to your Stash"
-        onConfirm={async (n) => { await onBase(`Save ${n} USDC`, () => progs!.base.methods.stashSave(new BN(Math.round(n * USDC)), 0).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).rpc()); after(); }} />
+        onConfirm={async (n) => { await openStash(); await onBase(`Save ${n} USDC`, () => progs!.base.methods.stashSave(new BN(Math.round(n * USDC)), 0).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).rpc()); after(); }} />
       <AmountSheet open={amt?.kind === 'out'} onClose={() => setAmt(null)} title="Take out" sub={`You have $${(s?.balance ?? 0).toFixed(2)}`} max={s?.balance ?? 0} presets={[5, 10]}
         confirm={(n) => `Take out $${n.toFixed(2)}`} success="Back in your wallet"
         onConfirm={async (n) => { await onBase(`Take ${n} USDC out`, () => progs!.base.methods.stashWithdraw(new BN(Math.round(n * USDC))).accountsPartial({ owner: me!, ownerUsdc: usdcAta(me!) }).rpc()); after(); }} />

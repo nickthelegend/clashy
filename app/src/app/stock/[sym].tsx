@@ -72,7 +72,7 @@ function StockPage({ st }: { st: Stock }) {
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
   const chain = useChain();
-  const { me, progs, sponsor, bal, onBase, onEr, wallet, hasProfile } = chain;
+  const { me, progs, sponsor, bal, onBase, onEr, openStash, wallet, hasProfile } = chain;
   const mint = useMemo(() => new PublicKey(st.mint), [st.mint]);
 
   const prices = usePrices();
@@ -143,6 +143,7 @@ function StockPage({ st }: { st: Stock }) {
   // the same buy as the Stash: top the Stash up from the wallet if needed, then stash_invest through the Orca pool
   const buyNow = async (usdc: number) => {
     if (!me || !progs || !sponsor) throw new Error('The relay is offline; try again in a minute');
+    await openStash();
     const raw = Math.round(usdc * USDC);
     const pre = [ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }), createStockAtaIx(sponsor, me, st)];
     const inStash = Math.round((s?.balance ?? 0) * USDC);

@@ -32,7 +32,7 @@ async function clanStanding(me: PublicKey) {
 }
 
 export function WinExtras({ chain, duel, winnings }: { chain: Chain; duel: PublicKey; winnings: number }) {
-  const { me, progs, onBase, onEr } = chain;
+  const { me, progs, onBase, onEr, openStash } = chain;
   const prof = usePoll(() => (me ? readProfile(me) : Promise.resolve(null)), 15000, [me?.toBase58()]);
   const standing = usePoll(() => (me ? clanStanding(me) : Promise.resolve(null)), 15000, [me?.toBase58(), duel.toBase58()]);
   const profiles = useProfiles();
@@ -48,6 +48,7 @@ export function WinExtras({ chain, duel, winnings }: { chain: Chain; duel: Publi
     if (amt <= 0) return;
     setBusy('save'); setErr(undefined);
     try {
+      await openStash();
       await onBase(`Save ${(amt / USDC).toFixed(2)} USDC of the win`, () => progs.base.methods.stashSave(new BN(amt), 2).accountsPartial({ owner: me, ownerUsdc: usdcAta(me) }).rpc());
       await AsyncStorage.setItem(flag, String(amt / USDC));
       setSaved(amt / USDC);

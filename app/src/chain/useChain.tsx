@@ -2,7 +2,7 @@
 // account, sponsored Solana and rollup sends with latency, readable errors, and the transaction strip.
 // Players hold USDC only; the sponsor relay pays every fee and rent.
 import idl from './idl.json';
-import { ALREADY_DONE, programCode, programErrorText } from './program-error';
+import { ALREADY_DONE, programCode, programErrorText, stashWait } from './program-error';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
@@ -125,7 +125,18 @@ export function useChain(foldLabels: string[] = []) {
     setTick((n) => n + 1);
   });
 
-  /** Joining Clashy: test USDC (local fork), then the player account, the name and avatar, and the Stash. Sponsored. */
+  /** The Stash account, opened the first time it is needed: the relay doesn't pay for one in a player's first 10 minutes, so
+   *  it can't be part of joining. Call before anything that saves, sets a goal or buys a stock. */
+  const openStash = async () => {
+    if (!me || !progs || !sponsor) throw new Error('The relay is offline; try again in a minute');
+    if (hasStash || await base.getAccountInfo(P.stash(me))) return;
+    try {
+      await onBase('Open your Stash', () => progs.base.methods.openStash(new BN(0), '').accountsPartial({ owner: me, payer: sponsor.sponsor, usdcMint: USDC_MINT }).rpc());
+    } catch (e) { throw new Error(stashWait((e as Error).message) ?? (e as Error).message); }
+    setHasStash(true);
+  };
+
+  /** Joining Clashy: test USDC (local fork), then the player account, and the name and avatar. Sponsored. */
   const join = (name: string, avatar: number) => guard('join', async () => {
     if (!me || !progs || !sponsor) throw new Error('The relay is offline; try again in a minute');
     const handle = name.trim().toLowerCase();
@@ -135,13 +146,12 @@ export function useChain(foldLabels: string[] = []) {
     const pay = { payer: sponsor.sponsor };
     if (!hasPlayer) await onBase('Create player account', () => progs.base.methods.initPlayer().accountsPartial({ owner: me, ...pay }).rpc());
     if (!hasProfile) await onBase(`Claim @${handle}`, () => progs.base.methods.createProfile(handle, avatar).accountsPartial({ owner: me, ...pay, handle: P.handle(handle) }).rpc());
-    if (!hasStash) await onBase('Open your Stash', () => progs.base.methods.openStash(new BN(0), '').accountsPartial({ owner: me, ...pay, usdcMint: USDC_MINT }).rpc());
     setTick((n) => n + 1);
   });
 
   return {
     wallet, me, signer, sponsor: sponsor?.sponsor ?? null, faucet: !!sponsor?.faucet, progs, bal, hasPlayer, hasProfile, hasStash, txs, err, setErr, busy, guard,
-    onBase, onEr, setup, join, tick, refresh: () => setTick((n) => n + 1),
+    onBase, onEr, setup, join, openStash, tick, refresh: () => setTick((n) => n + 1),
   };
 }
 

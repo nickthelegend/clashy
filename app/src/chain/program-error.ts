@@ -20,6 +20,13 @@ const SAY: Record<number, string> = {
   6056: 'That’s over your daily limit. Change it in Settings.',
 };
 
+/** The relay pays for a new player's Stash only once their account is 10 minutes old. Its refusal lists "squads, channels and
+ *  tournaments"; someone saving their first $5 needs to hear about the Stash. Null when it isn't that refusal. */
+export function stashWait(raw: string): string | null {
+  const m = raw.match(/new players can create .*? (\d+) min from now/);
+  return m ? `Your Stash opens in ${m[1]} min.` : null;
+}
+
 /** The program's own words for a raw failure, a plain line for one it has no words for, or null when it isn't one. */
 export function programErrorText(raw: string, errors: IdlError[]): string | null {
   const code = programCode(raw);

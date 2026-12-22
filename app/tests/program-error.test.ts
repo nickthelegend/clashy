@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ALREADY_DONE, programCode, programErrorText } from '../src/chain/program-error.ts';
+import { ALREADY_DONE, programCode, programErrorText, stashWait } from '../src/chain/program-error.ts';
 
 const { errors } = JSON.parse(readFileSync(new URL('../src/chain/idl.json', import.meta.url), 'utf8')) as { errors: { code: number; name: string; msg: string }[] };
 
@@ -26,4 +26,13 @@ test('the daily limit is never called one the player set: everyone starts with i
 
 test('the "already done" code is the one in the program', () => {
   assert.equal(errors.find((e) => e.name === 'AlreadyDone')?.code, ALREADY_DONE);
+});
+
+test("a new player hears when their Stash opens, not the relay's list of other things", () => {
+  // the relay's own sentence, so a change of wording there fails here
+  const relay = readFileSync(new URL('../../chain/scripts/relay-guard.ts', import.meta.url), 'utf8');
+  const said = relay.match(/`(new players can create [^`]*)`/)?.[1]?.replace(/\$\{.*?\}(?= min)/, '7');
+  assert.ok(said);
+  assert.equal(stashWait(said), 'Your Stash opens in 7 min.');
+  assert.equal(stashWait('daily limit reached for open stash (1 a day)'), null);
 });

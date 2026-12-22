@@ -52,13 +52,14 @@ function CallDrawer({ open, onClose, replyTo, share }: { open: boolean; onClose:
 
 function SaveDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const chain = useChain();
-  const { me, progs, bal, onBase } = chain;
+  const { me, progs, bal, onBase, openStash } = chain;
   return (
     <AmountSheet open={open} onClose={onClose} title="Add to your Stash" sub={`From your wallet · ${(bal ?? 0).toFixed(2)} USDC available`}
       art={<Image source={ART.stash} style={{ width: 84, height: 84 }} contentFit="contain" />} max={bal ?? 0} presets={[5, 10, 25]}
       confirm={(n) => `Save $${n.toFixed(2)}`} success="Saved to your Stash" successSub="Out any time · can't be staked"
       onConfirm={async (n) => {
         if (!me || !progs) throw new Error('Sign in first');
+        await openStash();
         await onBase(`Save ${n} USDC`, () => progs.base.methods.stashSave(new BN(Math.round(n * USDC)), 0).accountsPartial({ owner: me, ownerUsdc: usdcAta(me) }).rpc());
       }} />
   );
