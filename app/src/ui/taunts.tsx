@@ -65,8 +65,7 @@ export function Taunts({ rival, since, rivalName }: { rival: PublicKey | null; s
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 40, height: 1, zIndex: 30 }}>
         {float.map((f) => <Floater key={f.k} s={f.s} mine={f.mine} x={f.x} />)}
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#0E0E13', borderRadius: 22, paddingLeft: 12, paddingRight: 6, paddingVertical: 6, gap: 4 }}>
-        <Txt v="small" color={C.muted} style={{ ...FONT.semi, fontSize: 12, marginRight: 2 }}>Taunt</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#141418', borderRadius: 30, paddingLeft: 8, paddingRight: 8, paddingVertical: 5, gap: 4 }}>
         <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-around' }}>
           {quick.map((s) => (
             <Pressable key={s.id} onPress={() => taunt(s)} accessibilityRole="button" accessibilityLabel={`Taunt ${rivalName}: ${s.word}`}
@@ -76,14 +75,12 @@ export function Taunts({ rival, since, rivalName }: { rival: PublicKey | null; s
           ))}
         </View>
         <Pressable onPress={() => setMore(true)} accessibilityRole="button" accessibilityLabel="All stickers"
-          style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: pressed ? '#2A2933' : '#1C1B24', alignItems: 'center', justifyContent: 'center' })}>
+          style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#2A2933' : '#24232C', alignItems: 'center', justifyContent: 'center' })}>
           <Plus size={18} color={C.ink} />
         </Pressable>
       </View>
-      {err ? <Txt v="small" color={C.down} style={{ marginTop: 6, textAlign: 'center' }}>{err}</Txt> : (
-        <Txt v="small" style={{ marginTop: 6, textAlign: 'center', fontSize: 11.5 }}>Also saved in your DMs</Txt>
-      )}
-      <Sheet open={more} onClose={() => setMore(false)} title="Taunt" sub={`${rivalName} sees it live`}>
+      {err ? <Txt v="small" color={C.down} style={{ marginTop: 6, textAlign: 'center' }}>{err}</Txt> : null}
+      <Sheet open={more} onClose={() => setMore(false)} title="Taunt" sub="Saved in your chat too">
         <TauntPicker onPick={taunt} />
       </Sheet>
     </View>
@@ -123,7 +120,7 @@ function TauntPicker({ onPick }: { onPick: (s: Sticker) => void }) {
           </Pressable>
         ))}
       </ScrollView>
-      <Txt v="small" color={C.muted} style={{ ...FONT.semi, fontSize: 12, marginBottom: 2 }}>{p?.name}</Txt>
+      <Txt v="small" color={C.muted} style={{ ...FONT.semi, fontSize: 13, marginBottom: 2 }}>{p?.name}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {p?.stickers.map((s) => (
           <Pressable key={s.id} onPress={() => onPick(s)} accessibilityRole="button" accessibilityLabel={`Taunt: ${s.word}`}

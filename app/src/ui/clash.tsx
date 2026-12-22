@@ -1,15 +1,16 @@
 // Clash: the look of a real on-chain duel. Big faces, a slot-machine coin roll, giant UP / DOWN calls, a live
 // tug-of-war, and the result. The chain plumbing stays in app/onchain.tsx; this file is only how it looks.
 import { Image } from 'expo-image';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeInDown, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import type { Profile } from '@/chain/social';
 import { COIN_SYMBOLS } from '@/chain/client';
-import { FightStage } from './fight';
 import { ProfileAvatar, STOCK_ART } from './feed';
 import { ART, Txt } from './kit';
-import { C, F, FONT, fmtUsd } from './tokens';
+import { RoundStage, fmtScorePct } from './stage';
+import { stakeAmt } from './money-copy';
+import { C, FONT, fmtUsd } from './tokens';
 
 const COIN_NAME: Record<string, string> = { SOL: 'Solana', BTC: 'Bitcoin', ETH: 'Ethereum', NVDA: 'NVIDIA', TSLA: 'Tesla', AAPL: 'Apple', SPY: 'S&P 500', GOOGL: 'Alphabet' };
 const COIN_COLOR: Record<string, string> = { SOL: '#9B6BFF', BTC: '#F7931A', ETH: '#7C8CFF', NVDA: '#5B6CFF', TSLA: '#F0468C', AAPL: '#E8E2D4', SPY: '#FFC94A', GOOGL: '#3DDC97' };
@@ -56,7 +57,7 @@ export function FaceOff({ me, rival, meLabel = 'You', rivalLabel, size = 92 }: {
         <Txt v="label" style={{ marginTop: 8, ...FONT.semi, fontSize: 16 }} lines={1}>{meLabel}</Txt>
       </Animated.View>
       <Animated.View style={vs}>
-        <Text style={{ ...FONT.bold, fontSize: 38, letterSpacing: -1.2, color: '#FFC94A', textShadowColor: C.opp, textShadowRadius: 12 }}>VS</Text>
+        <Text style={{ ...FONT.bold, fontSize: 38, letterSpacing: -1.2, color: '#FFC94A', }}>VS</Text>
       </Animated.View>
       <Animated.View entering={FadeInDown.delay(120).springify()} style={{ alignItems: 'center', width: size + 30 }}>
         <View style={{ borderRadius: size, borderWidth: 4, borderColor: rival ? C.opp : '#2A2A33', padding: 3 }}>
@@ -85,169 +86,64 @@ export function CoinRoll({ pool, landed, size = 150 }: { pool: string[]; landed?
   const sym = landed ?? pool[i] ?? '…';
   return (
     <View style={{ alignItems: 'center' }}>
-      <View style={{ width: size + 40, height: size + 40, borderRadius: 36, backgroundColor: '#101015', borderWidth: 2, borderColor: landed ? '#FFC94A' : 'transparent', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-        <Animated.View key={landed ? `l-${sym}` : `s-${i}`} entering={landed ? ZoomIn.springify().damping(9) : FadeIn.duration(80)}>
-          <CoinToken sym={sym} size={size} />
-        </Animated.View>
-      </View>
-      <Text style={{ ...FONT.display, fontSize: 34, color: C.ink, marginTop: 12, letterSpacing: -0.5 }}>{landed ? coinName(sym) : 'Rolling…'}</Text>
-      <Txt v="small" color={landed ? '#FFC94A' : C.muted}>{landed ? 'Rolled by MagicBlock VRF' : 'Rolling with MagicBlock VRF'}</Txt>
+      <Animated.View key={landed ? `l-${sym}` : `s-${i}`} entering={landed ? ZoomIn.springify().damping(9) : FadeIn.duration(80)}>
+        <CoinToken sym={sym} size={size} />
+      </Animated.View>
+      <Text style={{ ...FONT.bold, fontSize: 34, color: C.ink, marginTop: 10, letterSpacing: -1.2 }}>{landed ? coinName(sym) : 'Rolling'}</Text>
     </View>
   );
 }
 
 /** The two giant calls. */
-export function CallButtons({ onUp, onDown, disabled, upLabel = 'UP', downLabel = 'DOWN' }: { onUp: () => void; onDown: () => void; disabled?: boolean; upLabel?: string; downLabel?: string }) {
-  const big = (label: string, arrow: string, color: string, on: () => void) => (
-    <Pressable onPress={on} disabled={disabled} style={({ pressed }) => ({ flex: 1, height: 132, borderRadius: 28, backgroundColor: color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }], opacity: disabled ? 0.5 : 1, shadowColor: color, shadowOpacity: 0.6, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } })}>
-      <Text style={{ ...FONT.bold, fontSize: 38, letterSpacing: -1.2, color: '#0A0A0D', lineHeight: 46 }}>{arrow}</Text>
-      <Text style={{ ...FONT.display, fontSize: 34, color: '#0A0A0D' }}>{label}</Text>
+export function CallButtons({ onUp, onDown, disabled, upLabel = 'Higher', downLabel = 'Lower' }: { onUp: () => void; onDown: () => void; disabled?: boolean; upLabel?: string; downLabel?: string }) {
+  const big = (label: string, up: boolean, on: () => void) => (
+    <Pressable onPress={on} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
+      style={({ pressed }) => ({ flex: 1, height: 116, borderRadius: 28, gap: 12, backgroundColor: up ? C.up : C.down, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }], opacity: disabled ? 0.45 : 1 })}>
+      <View style={{ width: 0, height: 0, borderLeftWidth: 16, borderRightWidth: 16, borderLeftColor: 'transparent', borderRightColor: 'transparent', ...(up ? { borderBottomWidth: 24, borderBottomColor: '#04120A' } : { borderTopWidth: 24, borderTopColor: '#1F0402' }) }} />
+      <Text style={{ ...FONT.bold, fontSize: 28, letterSpacing: -0.8, color: up ? '#04120A' : '#1F0402' }}>{label}</Text>
     </Pressable>
   );
-  return (
-    <View style={{ flexDirection: 'row', gap: 12 }}>
-      {big(upLabel, '▲', C.up, onUp)}
-      {big(downLabel, '▼', C.down, onDown)}
-    </View>
-  );
+  return <View style={{ flexDirection: 'row', gap: 12 }}>{big(upLabel, true, onUp)}{big(downLabel, false, onDown)}</View>;
 }
 
-/** Live tug-of-war: the clock, the clay fight stage acting out the scores, a bar that leans to whoever is ahead, both scores. */
-export function LiveBoard({ me, rival, rivalPic, myPnl, theirPnl, myCall, theirCall, sym, price, entry, left, onRollup, perps }: {
-  me?: Profile; rival?: Profile; /** A picture for the rival instead of a player avatar (Clashy Bot). */ rivalPic?: ReactNode; myPnl: number; theirPnl: number; myCall: number; theirCall: number; sym: string; price: number | null; entry: number; left: number | null; onRollup: boolean;
+/** A live clash on the arena: the clock, the price line since the start, both fighters, who is ahead and both scores. */
+export function LiveBoard({ rival, myPnl, theirPnl, myCall, theirCall, sym, price, entry, left, onRollup, perps, line = [] }: {
+  me?: Profile; rival?: Profile; myPnl: number; theirPnl: number; myCall: number; theirCall: number; sym: string; price: number | null; entry: number; left: number | null; onRollup: boolean;
+  /** Prices since the round started, oldest first. */
+  line?: number[];
   /** A perps clash: each side's leverage and whether the chain knocked it out. With `onSize` (the practice perps clash),
    *  myPnl/theirPnl are the SCORE (net ÷ size) that decides the round, and each side's return on margin is shown only
    *  as context under it, so the big numbers and the bar always lead with the side the bell would pick. */
   perps?: { myLev: number; theirLev: number; myKo: boolean; theirKo: boolean; onSize?: { myRoi: number; theirRoi: number } };
 }) {
-  const lead = Math.max(-1, Math.min(1, (myPnl - theirPnl) * 40));
-  const pct = 50 + lead * 45;
-  // a 60-second clash moves hundredths of a percent, so small scores keep three decimals (two hide every swing)
-  const fmt = (p: number) => `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(Math.abs(p) < 10 ? 3 : 2)}%`;
-  const tone = (p: number) => (p > 0 ? C.up : p < 0 ? C.down : C.ink);
-  const move = price && entry ? ((price - entry) / entry) * 100 : 0;
   // knocked out: the chain says so, or the loss on margin reached the whole stake
   const myOut = !!perps && (perps.myKo || (perps.onSize ? perps.onSize.myRoi : myPnl) <= -100);
   const theirOut = !!perps && (perps.theirKo || (perps.onSize ? perps.onSize.theirRoi : theirPnl) <= -100);
+  const note = (out: boolean, call: number, lev?: number, roi?: number) => out ? 'Lost the whole stake'
+    : roi !== undefined ? `${fmtScorePct(roi)} on margin` : lev && lev > 1 ? `KO at ${entry ? fmtUsd(liqPrice(entry, call, lev)) : '…'}` : undefined;
   return (
-    <View>
-      <View style={{ alignItems: 'center', marginBottom: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: onRollup ? 'rgba(240,70,140,0.16)' : '#1A1A20', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.opp }} />
-          <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12 }}>{onRollup ? 'LIVE' : 'Final bell · settling'}</Txt>
-        </View>
-        <Text style={{ ...FONT.display, fontSize: 64, color: C.ink, marginTop: 10, letterSpacing: -1 }}>{left !== null ? (left >= 60 ? `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}` : `${Math.ceil(left)}`) : '…'}</Text>
-        <Txt v="small">{coinName(sym)} {price ? fmtUsd(price) : '…'} · {move >= 0 ? '+' : ''}{move.toFixed(3)}% since the start</Txt>
-      </View>
-      <FightStage myPnl={myPnl} theirPnl={theirPnl} over={!onRollup} myKo={myOut} theirKo={theirOut} size={128} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <ProfileAvatar p={me} size={46} />
-        <View style={{ flex: 1, height: 22, borderRadius: 11, backgroundColor: C.opp, overflow: 'hidden' }}>
-          <View style={{ width: `${pct}%`, height: 22, backgroundColor: C.brand }} />
-          <View style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 2, backgroundColor: 'rgba(255,255,255,0.7)' }} />
-        </View>
-        {rivalPic ?? <ProfileAvatar p={rival} size={46} />}
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
-        {perps ? (
-          <>
-            <PerpsSide pnl={myPnl} call={myCall} lev={perps.myLev} ko={myOut} entry={entry} who="You" roi={perps.onSize?.myRoi} />
-            <PerpsSide pnl={theirPnl} call={theirCall} lev={perps.theirLev} ko={theirOut} entry={entry} who={rival?.name ?? 'Rival'} roi={perps.onSize?.theirRoi} right />
-          </>
-        ) : (
-          <>
-            <View>
-              <Text style={{ ...FONT.display, fontSize: 30, color: tone(myPnl) }}>{fmt(myPnl)}</Text>
-              <Txt v="small">You called {myCall === 1 ? 'UP ▲' : 'DOWN ▼'}</Txt>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ ...FONT.display, fontSize: 30, color: tone(theirPnl) }}>{fmt(theirPnl)}</Text>
-              <Txt v="small">{rival?.name ?? 'Rival'} called {theirCall === 1 ? 'UP ▲' : 'DOWN ▼'}</Txt>
-            </View>
-          </>
-        )}
-      </View>
-    </View>
+    <RoundStage sym={sym} price={price} entry={entry} left={left} over={!onRollup} line={price === null ? line : [entry, ...line, price]}
+      you={{ name: 'You', call: myCall, lev: perps?.myLev, score: myPnl, out: myOut, note: note(myOut, myCall, perps?.myLev, perps?.onSize?.myRoi) }}
+      them={{ name: rival?.name ?? 'Rival', call: theirCall, lev: perps?.theirLev, score: theirPnl, out: theirOut, note: note(theirOut, theirCall, perps?.theirLev, perps?.onSize?.theirRoi) }} />
   );
 }
 
-/** One side of a perps clash: its return, position, liquidation price, and "Liquidated" once knocked out. With `roi`
- *  (scored on size) the big number is the score and the return on margin is the small context line. */
-function PerpsSide({ pnl, call, lev, ko, entry, who, right, roi }: { pnl: number; call: number; lev: number; ko: boolean; entry: number; who: string; right?: boolean; roi?: number }) {
-  const out = ko || (roi === undefined && pnl <= -100);
-  const big = roi !== undefined ? `${pnl > 0 ? '+' : pnl < 0 ? '−' : ''}${Math.abs(pnl).toFixed(Math.abs(pnl) < 1 ? 3 : 2)}%` : `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}%`;
-  const align = { textAlign: right ? 'right' : 'left' } as const;
-  return (
-    <View style={{ flex: 1, alignItems: right ? 'flex-end' : 'flex-start' }}>
-      <Txt v="title" color={out ? C.down : pnl >= 0 ? C.up : C.down} style={{ ...FONT.bold, fontVariant: ['tabular-nums'] }}>{out ? 'Liquidated' : big}</Txt>
-      {roi !== undefined && !out ? <Txt v="small" style={align}>score on size</Txt> : null}
-      <Txt v="small" color={C.ink} style={align}>{who} · {call === 2 ? 'Short' : 'Long'} {lev}×</Txt>
-      <Txt v="small" style={align}>{out ? 'Lost the whole stake' : roi !== undefined ? `on margin ${roi >= 0 ? '+' : '−'}${Math.abs(roi).toFixed(2)}%` : `Liquidation at ${entry ? fmtUsd(liqPrice(entry, call, lev)) : '…'}`}</Txt>
-    </View>
-  );
-}
-
-/** Lobby mode card. */
-/** One game mode in the lobby's picker: art, name, the rules in one line, and a radio. */
-export function ModeRow({ title, sub, art, on, onPress, tag, index = 0 }: {
-  title: string; sub: string; art: ReactNode; on: boolean; onPress: () => void; tag?: string; index?: number;
-}) {
-  return (
-    <Animated.View entering={FadeInDown.delay(60 + index * 50).duration(340)}>
-      <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${title}: ${sub}`}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 22, backgroundColor: on ? '#1C1A26' : pressed ? '#141419' : '#0F0F13', transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-        <View style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: '#17161E', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{art}</View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ ...FONT.bold, fontSize: 18, color: C.ink }}>{title}</Text>
-            {tag ? <View style={{ borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: 'rgba(240,70,140,0.16)' }}><Text style={{ ...FONT.bold, fontSize: 11.5, color: C.opp }}>{tag}</Text></View> : null}
-          </View>
-          <Txt v="small" lines={2} style={{ marginTop: 2, lineHeight: 18 }}>{sub}</Txt>
-        </View>
-        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: on ? C.brand : '#24232C', alignItems: 'center', justifyContent: 'center' }}>
-          {on ? <Animated.View entering={ZoomIn.duration(180)} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: C.onBrand }} /> : null}
-        </View>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-/** One open clash on the board. */
+/** One open clash on the board: who, how much, and the button to take it. */
 export function OpenClash({ who, stake, secs, mask, lev = 1, onJoin, disabled }: { who?: Profile; stake: number; secs: number; mask: number; lev?: number; onJoin: () => void; disabled?: boolean }) {
   const stocks = (mask & 0b1111_1000) !== 0 && (mask & 0b111) === 0;
   return (
-    <Animated.View entering={FadeInDown.springify()} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#15151B', borderRadius: 22, padding: 12, marginBottom: 10 }}>
-      <ProfileAvatar p={who} size={46} />
+    <Animated.View entering={FadeInDown.springify()} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72 }}>
+      <ProfileAvatar p={who} size={50} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt v="label" lines={1}>{who?.name ?? 'Someone'} wants a clash</Txt>
-        <Row2>
-          {lev > 1
-            ? <Badge text={`${lev}× perps`} color={C.opp} />
-            : <Badge text={stocks ? 'Stocks · 1h' : secs >= 3600 ? '1 hour' : `Crypto · ${secs}s`} color={stocks ? '#FFC94A' : C.brandSoft} />}
-          <Txt v="small">{fmtUsd(stake)} each</Txt>
-        </Row2>
+        <Txt v="label" lines={1}>{who?.name ?? 'Someone'}</Txt>
+        <Txt v="small" lines={1}>{stakeAmt(stake)} · {lev > 1 ? `${lev}×` : stocks ? 'stocks, 1 h' : secs >= 3600 ? '1 h' : `${secs} s`}</Txt>
       </View>
-      <Pressable onPress={onJoin} disabled={disabled} style={({ pressed }) => ({ backgroundColor: C.opp, borderRadius: 16, paddingHorizontal: 16, height: 42, justifyContent: 'center', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-        <Text style={{ ...FONT.semi, fontSize: 17, color: '#fff' }}>Clash</Text>
+      <Pressable onPress={onJoin} disabled={disabled} accessibilityRole="button" accessibilityLabel={`Clash ${who?.name ?? 'this player'} for ${stakeAmt(stake)}`} style={({ pressed }) => ({ backgroundColor: C.brand, borderRadius: 24, paddingHorizontal: 22, height: 48, justifyContent: 'center', opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+        <Text style={{ ...FONT.bold, fontSize: 17, letterSpacing: -0.3, color: C.onBrand }}>Clash</Text>
       </Pressable>
     </Animated.View>
   );
 }
-const Row2 = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 }}>{children}</View>;
 export const Badge = ({ text, color }: { text: string; color: string }) => (
-  <View style={{ borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: color + '26' }}><Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 10 }}>{text}</Txt></View>
+  <View style={{ borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: color + '26' }}><Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 13 }}>{text}</Txt></View>
 );
-
-/** A soft pulsing halo for "waiting" moments. */
-export function Searching({ children }: { children: React.ReactNode }) {
-  const s = useSharedValue(1);
-  useEffect(() => { s.value = withRepeat(withTiming(1.35, { duration: 1300, easing: Easing.out(Easing.quad) }), -1, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const ring = useAnimatedStyle(() => ({ transform: [{ scale: s.value }], opacity: 1.35 - s.value }));
-  return (
-    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View style={[{ position: 'absolute', width: 180, height: 180, borderRadius: 90, borderWidth: 3, borderColor: C.brand }, ring]} />
-      {children}
-    </View>
-  );
-}
-

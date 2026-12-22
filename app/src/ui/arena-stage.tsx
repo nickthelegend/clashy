@@ -71,7 +71,7 @@ export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-id
   w: number; h: number;
   /** Prices, oldest first. */
   line: number[]; entry?: number;
-  me?: SpriteName; them?: SpriteName;
+  me?: SpriteName; /** null: nobody there yet. */ them?: SpriteName | null;
   /** Change a key to replay the same animation. */
   meKey?: string; themKey?: string; onMeDone?: () => void;
   /** Who is fighting: a name (and a record, or "Free") over each head. */
@@ -95,11 +95,11 @@ export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-id
       <View style={{ position: 'absolute', left: 0, top: sky }}><SkyLine data={line} w={w} h={Math.max(60, horizon - sky)} entry={entry} /></View>
       <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: imgH * 0.16 }} pointerEvents="none" />
       <Shadow w={size * 0.72} x={meX} y={feet - 2} />
-      <Shadow w={size * 0.52} x={themX} y={feet - 2} />
+      {them ? <Shadow w={size * 0.52} x={themX} y={feet - 2} /> : null}
       <Sprite key={`me-${meKey ?? ''}-${me}`} name={me} size={size} onDone={onMeDone} style={{ position: 'absolute', left: meX - size / 2, top: feet - size * (1 - FEET_PAD) }} />
-      <Sprite key={`them-${themKey ?? ''}-${them}`} name={them} size={size} style={{ position: 'absolute', left: themX - size / 2, top: feet - size * (1 - FEET_PAD) }} />
+      {them ? <Sprite key={`them-${themKey ?? ''}-${them}`} name={them} size={size} style={{ position: 'absolute', left: themX - size / 2, top: feet - size * (1 - FEET_PAD) }} /> : null}
       {mePlate ? <NamePlate p={mePlate} x={meX} w={w} bottom={plateAt(headOf(me))} color="#4A57E8" /> : null}
-      {themPlate ? <NamePlate p={themPlate} x={themX} w={w} bottom={plateAt(headOf(them))} color="#C2255F" /> : null}
+      {themPlate ? <NamePlate p={themPlate} x={themX} w={w} bottom={plateAt(them ? headOf(them) : 0.42)} color="#C2255F" /> : null}
       {children}
     </View>
   );

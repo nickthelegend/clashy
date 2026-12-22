@@ -45,7 +45,7 @@ export function geoVerdict(answer: GeoAnswer | null, build: GateBuild, why?: str
   if (!answer) {
     return failsClosed(build)
       ? { money: 'blocked', country: null, notice: null, reason: `We couldn't check where you are${why ? ` (${why})` : ''}, so money play is off for now.` }
-      : { money: 'allowed', country: null, reason: 'Location not checked', notice: "Couldn't check your location · devnet test USDC only, no real money" };
+      : { money: 'allowed', country: null, reason: 'Location not checked', notice: 'Location not checked. Only test USDC here.' };
   }
   if (answer.money === 'blocked') return { money: 'blocked', country: answer.country, notice: null, reason: answer.reason };
   if (failsClosed(build) && !answer.token) {

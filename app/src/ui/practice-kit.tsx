@@ -78,7 +78,7 @@ export function BotPic({ size = 46 }: { size?: number }) {
 export function BotTag() {
   return (
     <View style={{ backgroundColor: 'rgba(171,159,242,0.18)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-      <Txt v="small" color={C.brandSoft} style={{ fontSize: 10.5, letterSpacing: 0.4 }}>BOT</Txt>
+      <Txt v="small" color={C.brandSoft} style={{ fontSize: 13, letterSpacing: 0.4 }}>BOT</Txt>
     </View>
   );
 }
@@ -86,7 +86,7 @@ export function BotTag() {
 export function PaperBadge() {
   return (
     <View style={{ backgroundColor: 'rgba(171,159,242,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-      <Txt v="small" color={C.brandSoft} style={{ fontSize: 11.5 }}>Practice money</Txt>
+      <Txt v="small" color={C.brandSoft} style={{ fontSize: 13 }}>Practice money</Txt>
     </View>
   );
 }
@@ -96,7 +96,7 @@ export function SideTag({ p }: { p: Pick<Position, 'kind' | 'side' | 'lev'> }) {
   const text = p.kind === 'perp' ? `${long ? 'Long' : 'Short'} ${p.lev}x` : 'Spot';
   return (
     <View style={{ backgroundColor: p.kind === 'perp' ? (long ? C.upBg : C.downBg) : C.s2, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-      <Txt v="small" color={p.kind === 'perp' ? (long ? C.up : C.down) : C.muted} style={{ fontSize: 11 }}>{text}</Txt>
+      <Txt v="small" color={p.kind === 'perp' ? (long ? C.up : C.down) : C.muted} style={{ fontSize: 13 }}>{text}</Txt>
     </View>
   );
 }
@@ -104,9 +104,9 @@ export function SideTag({ p }: { p: Pick<Position, 'kind' | 'side' | 'lev'> }) {
 export function Stat({ label, value, color, sub }: { label: string; value: string; color?: string; sub?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 12 }}>
-      <Txt v="small" style={{ fontSize: 11.5 }} lines={1}>{label}</Txt>
+      <Txt v="small" style={{ fontSize: 13 }} lines={1}>{label}</Txt>
       <Txt v="h2" color={color} lines={1} style={{ marginTop: 3, fontVariant: ['tabular-nums'] }}>{value}</Txt>
-      {sub ? <Txt v="small" style={{ fontSize: 11, marginTop: 1 }} lines={1}>{sub}</Txt> : null}
+      {sub ? <Txt v="small" style={{ fontSize: 13, marginTop: 1 }} lines={1}>{sub}</Txt> : null}
     </View>
   );
 }
@@ -114,7 +114,7 @@ export function Stat({ label, value, color, sub }: { label: string; value: strin
 export function Cell({ label, value, color, align = 'left' }: { label: string; value: string; color?: string; align?: 'left' | 'center' | 'right' }) {
   return (
     <View style={{ flex: 1, minWidth: 0, alignItems: align === 'right' ? 'flex-end' : align === 'center' ? 'center' : 'flex-start' }}>
-      <Txt v="small" style={{ fontSize: 11.5 }}>{label}</Txt>
+      <Txt v="small" style={{ fontSize: 13 }}>{label}</Txt>
       <Txt v="label" color={color} lines={1} style={{ marginTop: 2, fontVariant: ['tabular-nums'] }}>{value}</Txt>
     </View>
   );
@@ -201,8 +201,8 @@ export function CopyBanner({ c, m, now, onPress }: { c: CopyArgs; m: Pick<Market
       {c.by ? <ProfileAvatar wallet={c.by} size={34} /> : <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(171,159,242,0.22)', alignItems: 'center', justifyContent: 'center' }}><ShareIcon size={15} color={C.brandSoft} /></View>}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} style={{ fontSize: 14.5 }}>{verb} {who}</Txt>
-        <Txt v="small" lines={1} style={{ fontSize: 12.5, fontVariant: ['tabular-nums'] }}>
-          <Txt v="small" color={col} style={{ ...FONT.semi, fontSize: 12.5 }}>{target}</Txt>
+        <Txt v="small" lines={1} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>
+          <Txt v="small" color={col} style={{ ...FONT.semi, fontSize: 13 }}>{target}</Txt>
           {c.at !== undefined ? ` · ${fmtPrice(c.at)} → ${now !== undefined ? fmtPrice(now) : '…'}` : ''}
         </Txt>
       </View>
@@ -283,7 +283,7 @@ export function OpenTrade({ p, px, onClose, onPress }: { p: Position; px?: Px; o
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Txt v="label" color={color} style={{ fontVariant: ['tabular-nums'] }}>{pnl === undefined ? '…' : signedUsd(pnl)}</Txt>
-          <Txt v="small" color={color} style={{ fontSize: 11.5, fontVariant: ['tabular-nums'] }}>{pct === undefined ? 'waiting for price' : signedPct(pct)}</Txt>
+          <Txt v="small" color={color} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{pct === undefined ? 'waiting for price' : signedPct(pct)}</Txt>
         </View>
       </Row>
       <View style={{ height: 1, backgroundColor: HAIR, marginVertical: 12 }} />
@@ -293,7 +293,7 @@ export function OpenTrade({ p, px, onClose, onPress }: { p: Position; px?: Px; o
         <Cell label="Liquidation" value={liq === null ? 'None' : fmtPrice(liq)} color={liq === null ? C.muted : C.down} align="right" />
       </Row>
       <Row style={{ gap: 10, marginTop: 12 }}>
-        <Txt v="small" lines={2} style={{ flex: 1, fontSize: 11.5, lineHeight: 16 }}>
+        <Txt v="small" lines={2} style={{ flex: 1, fontSize: 13, lineHeight: 16 }}>
           {p.kind !== 'perp' ? 'Practice spot has no fee'
             : isBookVenue(p.venue) ? `${VENUES[p.venue].name} · fee ${fmtUsdSmall(p.openFee)} · funding ${fundingText(borrowCost(p))}`
               : `Fee ${fmtUsdSmall(p.openFee)} · borrow ${fmtUsdSmall(borrowCost(p))} so far`}

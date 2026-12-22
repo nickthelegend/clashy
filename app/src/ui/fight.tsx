@@ -15,12 +15,14 @@ const SWING = 0.004;
 /** At most one exchange of blows this often. */
 const GAP_MS = 1600;
 
-export function FightStage({ myPnl, theirPnl, over, myKo = false, theirKo = false, size = 104 }: {
+export type Fight = {
   myPnl: number; theirPnl: number;
   /** The clash has ended (bell or knockout). */
   over: boolean;
-  myKo?: boolean; theirKo?: boolean; size?: number;
-}) {
+  myKo?: boolean; theirKo?: boolean;
+};
+/** What each fighter does right now, for ArenaStage or FightStage. */
+export function useFight({ myPnl, theirPnl, over, myKo = false, theirKo = false }: Fight): { me: SpriteName; them: SpriteName; meKey: string; themKey: string; onMeDone?: () => void } {
   const [poses, setPoses] = useState<{ me: Pose; them: Pose; n: number }>({ me: 'idle', them: 'idle', n: 0 });
   const last = useRef({ lead: myPnl - theirPnl, at: 0 });
 
@@ -49,10 +51,19 @@ export function FightStage({ myPnl, theirPnl, over, myKo = false, theirKo = fals
   const laser: SpriteName = poses.them === 'idle' && !over ? (lead > SWING ? 'laser-panic' : lead < -SWING ? 'laser-taunt' : 'laser-idle') : LASER[poses.them];
   // a blow plays once, then both go back to their stance
   const settle = () => { if (!over) setPoses((p) => (p.me === 'idle' && p.them === 'idle' ? p : { me: 'idle', them: 'idle', n: p.n })); };
+  return {
+    me: BO[poses.me], them: laser, meKey: `${poses.n}-${poses.me}`, themKey: `${poses.n}-${laser}`,
+    onMeDone: poses.me === 'attack' || poses.me === 'hit' ? settle : undefined,
+  };
+}
+
+/** The two fighters on their own, with no arena under them. */
+export function FightStage({ size = 104, ...fight }: Fight & { size?: number }) {
+  const f = useFight(fight);
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: size, marginBottom: 6 }}>
-      <Sprite key={`me-${poses.n}-${poses.me}`} name={BO[poses.me]} size={size} onDone={poses.me === 'attack' || poses.me === 'hit' ? settle : undefined} />
-      <Sprite key={`them-${poses.n}-${laser}`} name={laser} size={size} />
+      <Sprite key={`me-${f.meKey}`} name={f.me} size={size} onDone={f.onMeDone} />
+      <Sprite key={`them-${f.themKey}`} name={f.them} size={size} />
     </View>
   );
 }

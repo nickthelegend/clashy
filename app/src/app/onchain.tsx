@@ -6,33 +6,29 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  BN, COIN_SYMBOLS, DUEL_STATUS, MB, NET, P, USDC, USDC_MINT, base, ensureSession, er, feeVault, feedOf, hasKeeper, REAL_MONEY, openDuels, permissionOf, priceOf, random32, readDuel, sha256, usdcAta, type DuelView, PublicKey,
-} from '@/chain/client';
+import { BN, COIN_SYMBOLS, MB, NET, P, USDC, USDC_MINT, base, ensureSession, er, feeVault, feedOf, hasKeeper, REAL_MONEY, openDuels, permissionOf, priceOf, random32, readDuel, sha256, usdcAta, type DuelView, PublicKey } from '@/chain/client';
 import { ComputeBudgetProgram } from '@solana/web3.js';
 import { reader } from '@/chain/reads';
-import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
-import { ClayLoop } from '@/ui/clay';
-import { FX, Fill, Hit } from '@/ui/fx';
+import { TxStrip, WalletCard, errText, useChain } from '@/chain/useChain';
+import { FX, Hit } from '@/ui/fx';
 import { WinExtras, shareKo } from '@/ui/result';
 import { DuelVenues } from '@/games/kit/useGameTrade';
 import { Sheet } from '@/ui/sheet';
 import { ProfileAvatar } from '@/ui/feed';
 import { isTestAccount, useProfiles, useRakeBps, winnerTakes } from '@/chain/social';
 import { shareChallenge } from '@/ui/challenge';
-import { BotPic } from '@/ui/practice-kit';
 import { Taunts } from '@/ui/taunts';
-import { CallButtons, CoinRoll, CoinToken, FaceOff, LiveBoard, ModeRow, OpenClash, PERPS_LEVERAGE, Searching, clashLev, coinName, perpsNonce, symbolsIn } from '@/ui/clash';
-import { Lottie } from '@/ui/lottie';
-import { CrankBeat, MagicBlockTrack, SealedPick, type MbStep } from '@/ui/magicblock';
-import { ART, BackBtn, Btn, ErrorLine, LiveChart, LiveDot, Row, Txt } from '@/ui/kit';
+import { ArenaStage } from '@/ui/arena-stage';
+import { CallButtons, CoinRoll, CoinToken, LiveBoard, OpenClash, PERPS_LEVERAGE, clashLev, coinName, perpsNonce, symbolsIn } from '@/ui/clash';
+import { CrankBeat, MagicBlockTrack, type MbStep } from '@/ui/magicblock';
+import { ART, BackBtn, Btn, ErrorLine, Row, Txt } from '@/ui/kit';
+import { Big, BigBtn, Dock, ResultStage, Scene, Segs, Wide, dockSpace, fmtScorePct, useSceneH } from '@/ui/stage';
 import { PriceChart } from '@/ui/price-chart';
-import { useDeskColumn } from '@/ui/layout';
-import { C, F, FONT, S } from '@/ui/tokens';
+import { useDeskColumn, useLayout } from '@/ui/layout';
+import { C, FONT, S } from '@/ui/tokens';
 import { TourChip, TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { Sprite } from '@/ui/sprite';
 import { MONEY, stakeAmt, stakeChip, usdcAmt } from '@/ui/money-copy';
 import { MoneyGateBanner, useMoneyGate } from '@/ui/money-gate';
 
@@ -57,7 +53,7 @@ const secretKey = (duel: PublicKey) => `clashy:chain:secret:${duel.toBase58()}`;
 
 export default function OnChainDuel() {
   const insets = useSafeAreaInsets();
-  const col = useDeskColumn(820);
+  const col = useDeskColumn(720);
   const chain = useChain(['Check duel']);
   // the Arena drawer links here as /clash?mode=perps (or stocks / crypto)
   const params = useLocalSearchParams<{ mode?: string; join?: string; from?: string }>();
@@ -90,7 +86,7 @@ export default function OnChainDuel() {
   const [proof, setProof] = useState(false);
   /** Prices seen while the clash is live, for the chart. */
   const [hist, setHist] = useState<number[]>([]);
-  const { width: winW } = useWindowDimensions();
+  const { height: winH } = useWindowDimensions();
   const profiles = useProfiles();
   const names = profiles.status === 'ready' ? profiles.data : new Map();
   /** The roll lands for a beat before the call buttons take over. */
@@ -362,13 +358,11 @@ export default function OnChainDuel() {
   // +3 s: the program needs its own clock strictly past the window, and the chain's clock can trail this device's by a second or two
   const setupLeft = duel && (duel.status === 1 || duel.status === 2) && !duel.onEr ? duel.matchedAt + DUEL_SETUP_SECS + 3 - Date.now() / 1000 : null;
   const me = duel && wallet ? (duel.creator.equals(wallet) ? 0 : duel.joiner.equals(wallet) ? 1 : -1) : -1;
-  const sym = duel && duel.coin < COIN_SYMBOLS.length ? COIN_SYMBOLS[duel.coin] : '…';
   const ready = hasPlayer && (bal ?? 0) >= stake;
   const myPnl = duel && me >= 0 ? duel.pnlBps[me] / 100 : 0;
   const theirPnl = duel && me >= 0 ? duel.pnlBps[1 - me] / 100 : 0;
 
   const sym2 = duel ? (COIN_SYMBOLS[duel.coin] ?? '…') : '…';
-  const meProf = wallet ? names.get(wallet.toBase58()) : undefined;
   const rivalKey = duel && me >= 0 ? (me === 0 ? duel.joiner : duel.creator) : null;
   const rivalProf = rivalKey && !rivalKey.equals(PublicKey.default) ? names.get(rivalKey.toBase58()) : undefined;
   const left = duel && duel.status === 3 && duel.startTs ? Math.max(0, duel.startTs + duel.lenSecs - Date.now() / 1000) : duel && duel.status === 4 ? 0 : null;
@@ -413,277 +407,229 @@ export default function OnChainDuel() {
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   useScreenTour('clash', !duel || duel.status === 6 || !active);
 
+  const { desk } = useLayout();
+  const lobby = !active || !duel || duel.status >= 5;
+  const picking = !!duel && !lobby && duel.status === 2 && rolledSeen;
+  const canPick = picking && me >= 0 && !(duel.picksCommitted & (1 << me)) && !(mbMode.private && myLock);
+  const rivalName = rivalProf?.name ?? 'Rival';
+  const plate = (side: number, l: number) => (l > 1 ? `${side === 2 ? 'Short' : 'Long'} ${l}×` : side === 2 ? '▼ Lower' : '▲ Higher');
+  const sceneH = useSceneH(picking ? 470 : 300);
+  const levels = [...PERPS_LEVERAGE];
+  const goBot = () => router.push('/practice/clash' as Href);
+  const clashRow = (d: DuelView, who = names.get(d.creator.toBase58())) => <OpenClash key={d.key.toBase58()} who={who} stake={d.stake / USDC} secs={d.lenSecs} mask={d.poolMask ?? 0b111} lev={clashLev(d.nonce)} disabled={!!busy} onJoin={() => take(d)} />;
+
   return (
-    <View style={{ flex: 1, backgroundColor: '#07070A' }}>
-      <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} contentContainerStyle={{ ...col, paddingTop: insets.top + 6, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 40 }}>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} contentContainerStyle={{ ...col, paddingTop: insets.top + 4, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + dockSpace + 40 }}>
         <TourScroll value={ts.scroller}>
-        <Row style={{ gap: 10, marginBottom: 6 }}>
+        <Row style={{ gap: 10, height: 48 }}>
           <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           <View style={{ flex: 1 }} />
-          {!active || !duel || duel.status >= 5 ? <TourChip id="clash" /> : null}
+          {lobby ? <TourChip id="clash" /> : null}
           <TourTarget id="clash-wallet">
-          {/* a guest has no wallet yet: a grey dot and "Sign in", never a green "connected" look (as on the Play tab) */}
-          <Pressable onPress={() => (chain.wallet.status === 'out' ? chain.wallet.login?.() : setProof(true))} accessibilityRole="button" accessibilityLabel={chain.wallet.status === 'out' ? 'Sign in' : 'Wallet and transactions'}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#15151B', borderRadius: 14, paddingHorizontal: 12, height: 34 }}>
-            {chain.wallet.status === 'out' ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.dim }} /> : <LiveDot color={C.up} />}
-            <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{chain.wallet.status === 'out' ? 'Sign in' : bal === null ? '…' : usdcAmt(bal)}</Txt>
+          {/* a guest has no wallet yet: "Sign in", never a connected look */}
+          <Pressable onPress={() => (signedOut ? chain.wallet.login?.() : setProof(true))} accessibilityRole="button" accessibilityLabel={signedOut ? 'Sign in' : 'Wallet and transactions'}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.s2, borderRadius: 22, paddingHorizontal: 16, height: 44 }}>
+            {signedOut ? null : <Image source={ART.logoUSDC} style={{ width: 20, height: 20 }} />}
+            <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{signedOut ? 'Sign in' : bal === null ? '…' : usdcAmt(bal)}</Txt>
           </Pressable>
           </TourTarget>
         </Row>
         {err ? <ErrorLine msg={err} /> : null}
-        {!active || !duel || duel.status >= 5 ? <MoneyGateBanner /> : null}
+        {lobby ? <MoneyGateBanner /> : null}
 
-        {!active || !duel || duel.status >= 5 ? (
-          <>
-            {duel && duel.status === 5 ? (
-              <Animated.View entering={FadeInDown.springify()} style={{ alignItems: 'center', paddingTop: 6 }}>
-                <View>
-                  <ClayLoop name={won ? 'win' : tie ? 'duel' : 'ko'} size={170} loop={!!won} style={{ borderRadius: 36 }} />
-                  <Lottie name={won ? 'win' : koMe && !koThem ? 'knockout' : tie ? 'deadHeat' : 'lose'} size={300} style={{ position: 'absolute', left: -65, top: -70 }} />
-                  {/* the clay fighters act out the result: you (the mascot) on the left, the rival (LASER) on the right */}
-                  <Sprite name={won ? 'bo-win' : koMe && !koThem ? 'bo-ko' : tie ? 'bo-idle' : 'bo-lose'} size={96} style={{ position: 'absolute', left: -104, bottom: -6 }} />
-                  <Sprite name={won ? (koThem ? 'laser-ko' : 'laser-lose') : tie ? 'laser-idle' : 'laser-win'} size={96} style={{ position: 'absolute', right: -104, bottom: -6 }} />
+        {duel && active && duel.status === 5 ? (
+          /* ---------- the result ---------- */
+          <Animated.View entering={FadeIn.duration(240)}>
+            <ResultStage end={won ? 'won' : tie ? 'tie' : 'lost'}
+              title={won ? (koThem ? 'Knockout!' : 'You win!') : tie ? 'Dead heat' : koMe ? 'Liquidated' : `${rivalName} wins`}
+              amount={won ? (bps === null ? '…' : `+${winnerTakes(duel.stake / USDC, bps).toFixed(2)}`) : tie ? (duel.stake / USDC).toFixed(2) : `−${(duel.stake / USDC).toFixed(2)}`}
+              sub={`${tie ? `${MONEY.usdc} back` : MONEY.usdc} · ${sym2} ${duel.entryPrice.toFixed(2)} → ${duel.exitPrice.toFixed(2)}`}
+              line={[duel.entryPrice, ...hist, duel.exitPrice]} entry={duel.entryPrice}
+              you={{ text: 'You', chip: koMe ? 'Liquidated' : fmtScorePct(myPnl) }} them={{ text: rivalName, chip: koThem ? 'Liquidated' : fmtScorePct(theirPnl) }} />
+            {won && bps !== null ? <WinExtras chain={chain} duel={active} winnings={winnerTakes(duel.stake / USDC, bps)} /> : null}
+            {mbSteps.length ? <View style={{ marginTop: 16 }}><MagicBlockTrack steps={mbSteps} title="How this clash ran" /></View> : null}
+          </Animated.View>
+        ) : lobby ? (
+          /* ---------- the lobby: the prize, the terms, the go ---------- */
+          <Animated.View entering={FadeIn.duration(240)}>
+            {duel && duel.status === 6 ? (
+              <Row style={{ gap: 12, backgroundColor: '#141418', borderRadius: 24, padding: 12, marginTop: 8 }}>
+                <Image source={ART.stash} style={{ width: 52, height: 52 }} contentFit="contain" />
+                <View style={{ flex: 1 }}>
+                  <Txt v="label">{fmtUsdc(duel.stake)} is back</Txt>
+                  <Txt v="small">{duel.joiner.equals(PublicKey.default) ? 'No rival came in time' : 'The clash never started'}</Txt>
                 </View>
-                <Text style={{ ...FONT.bold, fontSize: 38, letterSpacing: -1.2, color: won ? C.up : tie ? C.ink : C.down, marginTop: 8 }}>{won ? 'You won' : koMe && !koThem ? 'Liquidated' : tie ? 'Dead heat' : 'You lost'}</Text>
-                {duel.ko ? <Txt v="label" color={koMe && !koThem ? C.down : koThem && !koMe ? C.up : C.ink} style={{ textAlign: 'center' }}>{koMe && koThem ? 'Both sides liquidated' : koMe ? `Liquidated at ${duel.lev[me]}×` : `${rivalProf?.name ?? 'Rival'} liquidated at ${duel.lev[1 - me]}×`}</Txt> : null}
-                <Text style={{ ...FONT.display, fontSize: 30, color: C.ink }}>{won ? `+${bps === null ? '…' : usdcAmt(winnerTakes(duel.stake / USDC, bps))}` : tie ? `${fmtUsdc(duel.stake)} back` : `−${fmtUsdc(duel.stake)}`}</Text>
-                <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>{coinName(sym2)} {duel.entryPrice.toFixed(2)} → {duel.exitPrice.toFixed(2)} · you {koMe ? 'liquidated' : `${myPnl >= 0 ? '+' : ''}${myPnl.toFixed(2)}%`}{duel.lev[me] > 1 ? ` at ${duel.lev[me]}×` : ''} · {rivalProf?.name ?? 'rival'} {koThem ? 'liquidated' : `${theirPnl >= 0 ? '+' : ''}${theirPnl.toFixed(2)}%`}{duel.lev[1 - me] > 1 ? ` at ${duel.lev[1 - me]}×` : ''}</Txt>
-                {won && active && bps !== null ? <WinExtras chain={chain} duel={active} winnings={winnerTakes(duel.stake / USDC, bps)} /> : null}
-                <Btn title="Clash again" kind="white" h={56} style={{ marginTop: 14, alignSelf: 'stretch', borderRadius: 20 }} onPress={() => setActiveDuel(null)} />
-                {active ? <Btn title={won ? 'Share KO card' : 'Share result'} kind="ghost" h={48} style={{ marginTop: 8, alignSelf: 'stretch', borderRadius: 20 }}
-                  onPress={() => shareKo(active, won ? (koThem ? `I just knocked out ${rivalProf?.name ?? 'my rival'} on ${coinName(sym2)} in Clashy ⚔️` : `I beat ${rivalProf?.name ?? 'my rival'} on ${coinName(sym2)} in Clashy ⚔️`) : `Clash on ${coinName(sym2)} in Clashy ⚔️ Rematch me`)} /> : null}
-                {mbSteps.length ? <View style={{ alignSelf: 'stretch', marginTop: 16 }}><MagicBlockTrack steps={mbSteps} title="How this clash ran" /></View> : null}
-              </Animated.View>
-            ) : duel && duel.status === 6 ? (
-              <Animated.View entering={FadeInDown.springify()} style={{ alignItems: 'center', backgroundColor: '#15151B', borderRadius: 26, padding: 18, marginBottom: 6 }}>
-                <Image source={ART.stash} style={{ width: 90, height: 90 }} contentFit="contain" />
-                <Text style={{ ...FONT.display, fontSize: 26, color: C.ink, marginTop: 6 }}>{fmtUsdc(duel.stake)} IS BACK</Text>
-                <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>{duel.joiner.equals(PublicKey.default) ? 'No rival joined in time' : 'Never started · both refunded'}</Txt>
-                <Btn title="Find a rival" kind="white" style={{ marginTop: 12, alignSelf: 'stretch' }} onPress={() => setActiveDuel(null)} />
-              </Animated.View>
+              </Row>
             ) : null}
 
-            {!duel || duel.status === 6 || !active ? (
-              <>
-                {joinKey || fromName ? (
-                  <View style={{ backgroundColor: '#14101C', borderRadius: 26, borderWidth: 1.5, borderColor: '#3A2340', padding: 14, marginBottom: 18 }}>
-                    <Txt v="small" color={C.opp} style={{ ...FONT.bold, letterSpacing: 0.6 }}>CHALLENGE LINK</Txt>
-                    {!boardReady ? <Txt v="small" style={{ marginTop: 8 }}>Reading the challenge…</Txt>
-                      : challenged && wallet && challenged.creator.equals(wallet) ? (
-                        <>
-                          <Txt v="label" style={{ marginTop: 6 }}>This is your own challenge</Txt>
-                          <Txt v="small" style={{ marginTop: 2 }}>Send the link to a friend so they can take it.</Txt>
-                          <Btn title="Send the link" kind="white" h={46} style={{ marginTop: 12 }} onPress={() => share(challenged)} />
-                        </>
-                      ) : challenged ? (
-                        <View style={{ marginTop: 10 }}>
-                          <OpenClash who={names.get(challenged.creator.toBase58())} stake={challenged.stake / USDC} secs={challenged.lenSecs} mask={challenged.poolMask ?? 0b111} lev={clashLev(challenged.nonce)} disabled={!!busy} onJoin={() => take(challenged)} />
-                          <Txt v="small" style={{ lineHeight: 18 }}>{signedOut ? 'Sign in to accept. ' : ''}You each put in {fmtUsdc(challenged.stake)}; the coin is rolled for both of you and the best call takes the pot.</Txt>
-                        </View>
-                      ) : fromName && fromClashes.length ? (
-                        <View style={{ marginTop: 10 }}>
-                          {fromClashes.map((d) => <OpenClash key={d.key.toBase58()} who={fromProf} stake={d.stake / USDC} secs={d.lenSecs} mask={d.poolMask ?? 0b111} lev={clashLev(d.nonce)} disabled={!!busy} onJoin={() => take(d)} />)}
-                        </View>
-                      ) : (
-                        <>
-                          <Txt v="label" style={{ marginTop: 6 }}>{fromName ? `@${fromName} has no open clash right now` : 'This challenge was taken or closed'}</Txt>
-                          <Txt v="small" style={{ marginTop: 2 }}>Open your own below and send the link back, or warm up against Clashy Bot.</Txt>
-                          <Btn title="Clash Clashy Bot now" kind="ghost" h={44} style={{ marginTop: 12 }} onPress={() => router.push('/practice/clash' as Href)} />
-                        </>
-                      )}
-                  </View>
-                ) : null}
-                <Animated.View entering={FadeInDown.duration(320)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 2 }}>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ ...FONT.bold, fontSize: 34, letterSpacing: -1, color: C.ink }}>Clash</Text>
-                    <Txt v="small" style={{ marginTop: 2, lineHeight: 19 }}>Sealed calls. Best call wins.</Txt>
-                  </View>
-                  <ClayLoop name="duel" size={92} style={{ borderRadius: 26 }} />
-                </Animated.View>
-
-                <Txt v="small" style={{ ...FONT.semi, color: C.dim, marginTop: 22, marginBottom: 8 }}>Pick a game</Txt>
-                <TourTarget id="clash-modes" style={{ gap: 8 }}>
-                  <ModeRow index={0} title="Crypto" sub="60 s · SOL, BTC, ETH" on={mode === 'crypto'} onPress={() => setMode('crypto')}
-                    art={<Row style={{ gap: -14 }}><CoinToken sym="SOL" size={30} /><CoinToken sym="BTC" size={30} /></Row>} />
-                  <ModeRow index={1} title="USDC duel" tag="Up to 50×" sub="60 s · devnet showcase" on={mode === 'perps'} onPress={() => setMode('perps')}
-                    art={<Row style={{ gap: -14 }}><CoinToken sym="ETH" size={30} /><CoinToken sym="SOL" size={30} /></Row>} />
-                  <ModeRow index={2} title="Stocks" sub="1 hour · stocks move slower" on={mode === 'stocks'} onPress={() => setMode('stocks')}
-                    art={<ClayLoop name="stocks" size={60} />} />
-                </TourTarget>
-
-                {mode === 'perps' ? (
-                  <Animated.View entering={FadeInDown.duration(260)}>
-                    <Row style={{ justifyContent: 'space-between', marginTop: 20, marginBottom: 8, gap: 10 }}>
-                      <Txt v="small" style={{ ...FONT.semi, color: C.dim }}>Leverage</Txt>
-                      <Txt v="small" lines={1} style={{ flexShrink: 1 }}>Liquidated at −{(100 / lev).toFixed(lev >= 25 ? 1 : 0)}%</Txt>
-                    </Row>
-                    <View style={{ flexDirection: 'row', backgroundColor: '#0F0F13', borderRadius: 18, padding: 4, gap: 4 }}>
-                      {PERPS_LEVERAGE.map((n) => (
-                        <Pressable key={n} onPress={() => setLev(n)} accessibilityRole="button" accessibilityState={{ selected: lev === n }}
-                          style={({ pressed }) => ({ flex: 1, height: 42, borderRadius: 14, backgroundColor: lev === n ? C.ink : 'transparent', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                          <Text style={{ ...FONT.semi, fontSize: 15.5, color: lev === n ? '#000' : C.ink }}>{`${n}×`}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  </Animated.View>
-                ) : null}
-
-                <TourTarget id="clash-stake">
-                <Row style={{ justifyContent: 'space-between', marginTop: 20, marginBottom: 8, gap: 10 }}>
-                  <Txt v="small" style={{ ...FONT.semi, color: C.dim }}>Stake · {MONEY.usdc}</Txt>
-                  <Txt v="small" lines={1} style={{ flexShrink: 1 }}>{bal === null ? ' ' : `${usdcAmt(bal)} in wallet`}</Txt>
-                </Row>
-                <View style={{ flexDirection: 'row', backgroundColor: '#0F0F13', borderRadius: 18, padding: 4, gap: 4 }}>
-                  {[5, 10, 25].map((n) => (
-                    <Pressable key={n} onPress={() => setStake(n)} accessibilityRole="button" accessibilityState={{ selected: stake === n }}
-                      style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 14, backgroundColor: stake === n ? C.ink : 'transparent', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                      <Text style={{ ...FONT.semi, fontSize: 18, color: stake === n ? '#000' : C.ink }}>{stakeChip(n)}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-
-                <View style={{ marginTop: 12, backgroundColor: '#0F0F13', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, gap: 8 }}>
-                  <Row style={{ justifyContent: 'space-between' }}><Txt v="small">You put in</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{usdcAmt(stake)}</Txt></Row>
-                  <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Winner takes</Txt><Txt v="label" color={C.up} style={{ fontVariant: ['tabular-nums'] }}>{pot === null ? (rake.status === 'error' ? 'Fee unreadable' : '…') : usdcAmt(pot)}</Txt></Row>
-                  <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Tie or no rival</Txt><Txt v="small" color={C.ink}>Refunded</Txt></Row>
-                </View>
-                </TourTarget>
-
-                <TourTarget id="clash-go">
-                <Pressable onPress={ready ? open : signedOut ? () => chain.wallet.login?.() : () => setProof(true)} disabled={!!busy} accessibilityRole="button"
-                  style={({ pressed }) => ({ marginTop: 14, height: 62, borderRadius: 31, backgroundColor: C.opp, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: C.opp, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } })}>
-                  <Text style={{ ...FONT.bold, fontSize: 20, color: '#fff' }}>{busy === 'open' ? 'Opening…' : ready ? (mode === 'perps' ? `Find a rival · ${stakeAmt(stake)} at ${lev}×` : `Find a rival · ${stakeAmt(stake)}`) : signedOut ? 'Sign in to find a rival' : 'Set up wallet'}</Text>
-                </Pressable>
-                </TourTarget>
-
-                <TourTarget id="clash-open">
-                <Row style={{ justifyContent: 'space-between', marginTop: 28, marginBottom: 10 }}>
-                  <Text style={{ ...FONT.bold, fontSize: 20, color: C.ink }}>Open clashes</Text>
-                  <Txt v="small">{others.length} waiting</Txt>
-                </Row>
-                {boardErr ? <ErrorLine msg={boardErr} /> : null}
-                {others.length === 0 ? (
-                  <View style={{ backgroundColor: '#15151B', borderRadius: 22, padding: 16 }}>
-                    <Row style={{ gap: 12 }}>
-                      <BotPic size={48} />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Txt v="label">Nobody is waiting right now</Txt>
-                        <Txt v="small" style={{ marginTop: 2, lineHeight: 18 }}>Warm up against Clashy Bot, or send a friend a challenge link.</Txt>
-                      </View>
-                    </Row>
-                    <View style={{ gap: 8, marginTop: 14 }}>
-                      <Btn title="Clash Clashy Bot now" kind="white" h={46} onPress={() => router.push('/practice/clash' as Href)} />
-                      <Btn title={signedOut ? 'Challenge a friend' : `Challenge a friend · ${stakeAmt(stake)}`} kind="ghost" h={46} disabled={!!busy} onPress={challengeFriend} />
-                    </View>
-                  </View>
-                ) : others.map((d) => (
-                  <OpenClash key={d.key.toBase58()} who={names.get(d.creator.toBase58())} stake={d.stake / USDC} secs={d.lenSecs} mask={d.poolMask ?? 0b111} lev={clashLev(d.nonce)} disabled={!!busy} onJoin={() => take(d)} />
-                ))}
-                </TourTarget>
-              </>
-            ) : null}
-          </>
-        ) : (
-          <Animated.View entering={FadeInDown.springify()} style={{ marginTop: 6 }}>
-            {duel.status === 0 ? (
-              <View style={{ alignItems: 'center' }}>
-                <View>
-                  <Searching><View style={{ borderRadius: 70, borderWidth: 4, borderColor: C.brand, padding: 3 }}><ProfileAvatar p={meProf} size={110} /></View></Searching>
-                  <Sprite name="bo-idle" size={84} style={{ position: 'absolute', left: -96, bottom: -4 }} />
-                  <Sprite name="laser-idle" size={84} style={{ position: 'absolute', right: -96, bottom: -4 }} />
-                </View>
-                <Text style={{ ...FONT.display, fontSize: 36, color: C.ink, marginTop: 34 }}>Finding a rival</Text>
-                <Txt v="small" style={{ textAlign: 'center' }}>{fmtUsdc(duel.stake)} in escrow</Txt>
-                {me === 0 ? (
-                  <View style={{ alignSelf: 'stretch', marginTop: 20, gap: 8 }}>
-                    <Btn title="Challenge a friend · send the link" kind="white" h={52} onPress={() => share(duel)} />
-                    {shared ? <Txt v="small" color={C.up} style={{ textAlign: 'center' }}>{shared}</Txt> : null}
-                    <Btn title="Warm up vs Clashy Bot while you wait" kind="ghost" h={46} onPress={() => router.push('/practice/clash' as Href)} />
-                  </View>
-                ) : null}
-                {me === 0 ? <Pressable onPress={cancel} disabled={!!busy} style={{ marginTop: 18 }}><Txt v="label" color={C.muted}>{busy === 'cancel' ? 'Cancelling…' : 'Cancel · refund'}</Txt></Pressable> : null}
-              </View>
-            ) : duel.status === 1 || (duel.status === 2 && !rolledSeen) ? (
-              <View style={{ alignItems: 'center' }}>
-                <FaceOff me={meProf} rival={rivalProf ?? undefined} meLabel={meProf?.name ?? 'You'} rivalLabel={rivalProf?.name ?? 'Rival'} />
-                <Row style={{ alignSelf: 'stretch', justifyContent: 'space-between', marginTop: 6 }}>
-                  <Sprite name="bo-flip" size={84} />
-                  <Sprite name="laser-faceoff" size={84} />
-                </Row>
-                <View style={{ height: 10 }} />
-                <CoinRoll pool={symbolsIn(duel.poolMask ?? 0b111)} landed={duel.status === 2 ? sym2 : null} />
-              </View>
-            ) : duel.status === 2 ? (
-              <View style={{ alignItems: 'center' }}>
-                <Row style={{ alignSelf: 'stretch', gap: 14 }}>
-                  <CoinToken sym={sym2} size={64} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ ...FONT.bold, fontSize: 30, letterSpacing: -1, color: C.ink }}>{coinName(sym2)}</Text>
-                    <Text style={{ ...FONT.semi, fontSize: 17, color: C.muted, fontVariant: ['tabular-nums'] }}>{price !== null ? '$' + price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: price < 10 ? 4 : 2 }) : 'Loading…'}</Text>
-                  </View>
-                </Row>
-                {/* read the chart first, then call it */}
-                {me >= 0 && !(duel.picksCommitted & (1 << me)) && !(mbMode.private && myLock) ? (
-                  <View style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: '#0E0E13', borderRadius: 24, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 10 }}>
-                    <PriceChart sym={sym2} samples={pickSeen} price={price ?? undefined} h={150} start="1h" source="On-chain feed" />
-                  </View>
-                ) : null}
-                <Txt v="small" style={{ textAlign: 'center', marginTop: 12 }}>{perps ? `${duelLev}× · ${duel.lenSecs} s · liquidated at −${(100 / duelLev).toFixed(duelLev >= 25 ? 1 : 0)}%` : duel.lenSecs >= 3600 ? 'Where is it in 1 hour?' : `Where is it in ${duel.lenSecs} seconds?`}</Txt>
-                {!perps ? <Txt v="small" color={C.dim} style={{ textAlign: 'center', marginTop: 2, fontSize: 12.5 }}>Same call = tie, full refund</Txt> : null}
-                <View style={{ alignSelf: 'stretch', marginTop: 14 }}>
-                  {me >= 0 && !(duel.picksCommitted & (1 << me)) && !(mbMode.private && myLock) ? <CallButtons onUp={() => pick(1, duelLev)} onDown={() => pick(2, duelLev)} disabled={!!busy} {...(perps ? { upLabel: 'Long', downLabel: 'Short' } : {})} /> : mbMode.private ? (
-                    <View>
-                      <SealedPick label={`${myLock?.side === 1 ? (perps ? 'Long' : 'Up') : (perps ? 'Short' : 'Down')} · ${myLock?.sent ? 'sealed' : 'sealing…'}`}
-                        note={myLock?.sent ? 'Only you can read it' : 'Sending to the TEE…'} />
-                      {myLock?.sent ? <Sprite name="laser-bored" size={76} style={{ position: 'absolute', right: 8, top: 6 }} /> : null}
-                    </View>
-                  ) : (
-                    <View style={{ alignItems: 'center', backgroundColor: '#15151B', borderRadius: 24, padding: 18 }}>
-                      <Text style={{ ...FONT.display, fontSize: 28, color: C.ink }}>🔒 Locked</Text>
-                      <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>{duel.picksCommitted === 0b11 ? (duel.picksRevealed === 0b11 ? 'Both calls in. Going live…' : 'Both calls in. Revealing…') : `Waiting for ${rivalProf?.name ?? 'your rival'}…`}</Txt>
-                    </View>
-                  )}
-                </View>
-                <View style={{ alignSelf: 'stretch', marginTop: 26, backgroundColor: '#0E0E13', borderRadius: 26, paddingVertical: 18 }}>
-                  <FaceOff me={meProf} rival={rivalProf} meLabel={meProf?.name ?? 'You'} rivalLabel={rivalProf?.name ?? 'Rival'} size={60} />
-                  <Txt v="small" style={{ textAlign: 'center', marginTop: 12 }}>Winner takes {bps === null ? '…' : usdcAmt(winnerTakes(duel.stake / USDC, bps))}</Txt>
-                </View>
+            {joinKey || fromName ? (
+              <View style={{ backgroundColor: '#1A1430', borderRadius: 28, padding: 16, marginTop: 10, gap: 12 }}>
+                {!boardReady ? <Txt v="label">Reading the challenge…</Txt>
+                  : challenged && wallet && challenged.creator.equals(wallet) ? (
+                    <><Txt v="h2">Your challenge is open</Txt><Btn title="Send the link" kind="white" h={52} onPress={() => share(challenged)} /></>
+                  ) : challenged ? <><Txt v="h2">You’ve been challenged</Txt>{clashRow(challenged)}</>
+                  : fromName && fromClashes.length ? <><Txt v="h2">@{fromName} wants a clash</Txt>{fromClashes.map((d) => clashRow(d, fromProf))}</>
+                  : <><Txt v="h2">{fromName ? `@${fromName} isn’t waiting now` : 'That clash is gone'}</Txt><Btn title="Play the bot" kind="white" h={52} onPress={goBot} /></>}
               </View>
             ) : (
-              <>
-                <LiveBoard me={meProf} rival={rivalProf} myPnl={myPnl} theirPnl={theirPnl} myCall={duel.side[me]} theirCall={duel.side[1 - me]} sym={sym2} price={price} entry={duel.entryPrice} left={left} onRollup={duel.status === 3}
-                  perps={perps || duel.lev.some((l) => l > 1) ? { myLev: duel.lev[me] || duelLev, theirLev: duel.lev[1 - me] || duelLev, myKo: koMe, theirKo: koThem } : undefined} />
-                {(duel.status === 3 || duel.status === 4) && active && me >= 0 ? <DuelVenues duel={active} me={me as 0 | 1} done={duel.status === 4} /> : null}
-                {duel.status === 3 || duel.status === 4 ? <Taunts rival={rivalKey && !rivalKey.equals(PublicKey.default) ? rivalKey : null} since={duel.startTs || duel.matchedAt} rivalName={rivalProf?.name ?? 'your rival'} /> : null}
-                {price !== null ? (
-                  <View style={{ marginTop: 18, backgroundColor: '#0E0E13', borderRadius: 24, paddingVertical: 10, overflow: 'hidden' }}>
-                    <LiveChart data={[duel.entryPrice, ...hist, price]} w={Math.min(winW, 820) - 2 * S.gutter} h={230} refLine={duel.entryPrice} refLabel="start" color={myPnl >= theirPnl ? C.brand : C.opp} />
-                  </View>
-                ) : null}
-              </>
+              <Scene loop="hero" soft={0.24} h={desk ? 330 : Math.min(270, Math.max(160, winH * 0.27))} />
             )}
+
+            <View style={{ alignItems: 'center', marginTop: joinKey || fromName ? 20 : desk ? -34 : -18 }} accessible accessibilityLabel={pot === null ? 'Reading the prize' : `The winner takes ${usdcAmt(pot)}`}>
+              <Txt v="label">Winner takes</Txt>
+              <Big size={desk ? 100 : 78} center style={{ fontVariant: ['tabular-nums'] }}>{pot === null ? (rake.status === 'error' ? '?' : '…') : pot.toFixed(2)}</Big>
+              <Txt v="label" color={C.muted}>{rake.status === 'error' ? 'Couldn’t read the fee' : MONEY.usdc}</Txt>
+            </View>
+
+            <TourTarget id="clash-modes" style={{ marginTop: 18 }}>
+              <Segs items={['crypto', 'perps', 'stocks'] as const} value={mode} onChange={setMode} h={60} name="Game"
+                label={(m) => (
+                  <Row style={{ gap: 7 }}>
+                    <Row>{(m === 'stocks' ? ['NVDA', 'TSLA'] : m === 'perps' ? ['BTC'] : ['SOL', 'ETH']).map((x, i) => <View key={x} style={{ marginLeft: i ? -9 : 0 }}><CoinToken sym={x} size={24} /></View>)}</Row>
+                    <Text style={{ ...FONT.semi, fontSize: 16, letterSpacing: -0.25, color: mode === m ? '#000' : C.ink }}>{m === 'crypto' ? 'Crypto' : m === 'perps' ? '50×' : 'Stocks'}</Text>
+                  </Row>
+                )} />
+            </TourTarget>
+            {mode === 'perps' ? (
+              <Animated.View entering={FadeIn.duration(200)} style={{ marginTop: 10 }}>
+                <Segs items={levels} value={lev as (typeof levels)[number]} onChange={setLev} label={(n) => `${n}×`} name="Leverage" />
+              </Animated.View>
+            ) : null}
+            <TourTarget id="clash-stake" style={{ marginTop: 10 }}>
+              <Segs items={[5, 10, 25] as const} value={stake as 5 | 10 | 25} onChange={setStake} label={(n) => stakeChip(n)} name={`Stake in ${MONEY.usdc}`} />
+              <Row style={{ justifyContent: 'space-between', gap: 10, marginTop: 10, paddingHorizontal: 6 }}>
+                <Txt v="small">{mode === 'stocks' ? '1 hour' : '60 seconds'} · tie pays you back</Txt>
+                {mode === 'perps' ? <Txt v="small" color={C.ink}>−{(100 / lev).toFixed(lev >= 25 ? 1 : 0)}% = liquidated</Txt> : null}
+              </Row>
+            </TourTarget>
+
+            <TourTarget id="clash-open" style={{ marginTop: 26 }}>
+              {boardErr ? <ErrorLine msg={boardErr} /> : null}
+              {others.length ? <><Txt v="h2" style={{ marginBottom: 4 }}>Waiting for you</Txt>{others.map((d) => clashRow(d))}</> : (
+                <Row style={{ gap: 10 }}>
+                  <BigBtn title="Play the bot" bg="#17171C" fg={C.ink} h={54} onPress={goBot} />
+                  <BigBtn title="Invite a friend" bg="#17171C" fg={C.ink} h={54} disabled={!!busy} onPress={challengeFriend} />
+                </Row>
+              )}
+            </TourTarget>
+          </Animated.View>
+        ) : duel.status === 0 ? (
+          /* ---------- waiting for a rival ---------- */
+          <Animated.View entering={FadeIn.duration(240)}>
+            <Wide>
+              {(w) => (
+                <ArenaStage w={w} h={sceneH} line={[]} sky={desk ? 160 : 130} me="bo-think" them={null} mePlate={{ text: 'You' }} themPlate={{ text: 'Rival?' }}>
+                  <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }}>
+                    <Big center>Finding{'\n'}a rival</Big>
+                  </View>
+                </ArenaStage>
+              )}
+            </Wide>
+            <Txt v="label" color={C.muted} style={{ textAlign: 'center', marginTop: 12 }}>{fmtUsdc(duel.stake)} locked in</Txt>
+            {shared ? <Txt v="label" color={C.up} style={{ textAlign: 'center', marginTop: 8 }}>{shared}</Txt> : null}
+            {me === 0 ? (
+              <Row style={{ gap: 10, marginTop: 18 }}>
+                <BigBtn title="Play the bot" bg="#17171C" fg={C.ink} h={54} onPress={goBot} />
+                <BigBtn title={busy === 'cancel' ? 'Cancelling…' : 'Cancel'} bg="#17171C" fg={C.ink} h={54} disabled={!!busy} onPress={cancel} hint="your stake comes back" />
+              </Row>
+            ) : null}
+          </Animated.View>
+        ) : duel.status === 1 || (duel.status === 2 && !rolledSeen) ? (
+          /* ---------- the roll ---------- */
+          <Wide>
+            {(w) => (
+              <ArenaStage w={w} h={sceneH + 90} line={[]} sky={desk ? 200 : 200} me="bo-flip" them="laser-faceoff" mePlate={{ text: 'You' }} themPlate={{ text: rivalName }}>
+                <View style={{ position: 'absolute', top: 8, left: 0, right: 0, alignItems: 'center' }}>
+                  <CoinRoll pool={symbolsIn(duel.poolMask ?? 0b111)} landed={duel.status === 2 ? sym2 : null} size={desk ? 124 : 112} />
+                </View>
+              </ArenaStage>
+            )}
+          </Wide>
+        ) : duel.status === 2 ? (
+          canPick ? (
+            /* ---------- read the chart, then call it ---------- */
+            <Animated.View entering={FadeIn.duration(240)}>
+              <Row style={{ gap: 12, marginTop: 8 }}>
+                <CoinToken sym={sym2} size={56} />
+                <View style={{ flex: 1 }}>
+                  <Txt v="label">{sym2} in {duel.lenSecs >= 3600 ? '1 hour' : `${duel.lenSecs} seconds`}?</Txt>
+                  <Text style={{ ...FONT.bold, fontSize: 38, lineHeight: 44, letterSpacing: -1.5, color: C.ink, fontVariant: ['tabular-nums'] }}>{price !== null ? '$' + price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: price < 10 ? 4 : 2 }) : '…'}</Text>
+                </View>
+              </Row>
+              <View style={{ marginTop: 12 }}><PriceChart sym={sym2} samples={pickSeen} price={price ?? undefined} h={Math.max(150, Math.min(320, winH - 470))} start="1h" source="On-chain feed" /></View>
+              <Row style={{ justifyContent: 'space-between', marginTop: 14, gap: 10 }}>
+                <Row style={{ gap: 9, flexShrink: 1 }}><ProfileAvatar p={rivalProf} size={34} /><Txt v="label" lines={1}>vs {rivalName}</Txt></Row>
+                <Txt v="label" color={C.muted}>{perps ? `${duelLev}× · −${(100 / duelLev).toFixed(duelLev >= 25 ? 1 : 0)}% = liquidated` : 'Same call = tie'}</Txt>
+              </Row>
+            </Animated.View>
+          ) : (
+            /* ---------- sealed: waiting for the other call ---------- */
+            <Wide>
+              {(w) => (
+                <ArenaStage w={w} h={sceneH + 120} line={pickSeen.map((x) => x.p)} sky={desk ? 160 : 130} me="bo-streak" them={duel.picksCommitted === 0b11 ? 'laser-faceoff' : 'laser-bored'}
+                  mePlate={{ text: 'You', chip: myLock ? plate(myLock.side, duelLev) : 'Sealed' }} themPlate={{ text: rivalName, chip: duel.picksCommitted & (1 << (1 - me)) ? 'Sealed' : 'Thinking' }}>
+                  <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }}>
+                    <Big center>{mbMode.private && myLock && !myLock.sent ? 'Sealing' : 'Sealed'}</Big>
+                    <Txt v="label" color={C.muted} style={{ marginTop: 4 }}>{duel.picksCommitted === 0b11 ? 'Opening both calls…' : 'Nobody can see it'}</Txt>
+                  </View>
+                </ArenaStage>
+              )}
+            </Wide>
+          )
+        ) : (
+          /* ---------- live ---------- */
+          <>
+            <LiveBoard line={hist} rival={rivalProf} myPnl={myPnl} theirPnl={theirPnl} myCall={duel.side[me]} theirCall={duel.side[1 - me]} sym={sym2} price={price} entry={duel.entryPrice} left={left} onRollup={duel.status === 3}
+              perps={perps || duel.lev.some((l) => l > 1) ? { myLev: duel.lev[me] || duelLev, theirLev: duel.lev[1 - me] || duelLev, myKo: koMe, theirKo: koThem } : undefined} />
+            <Taunts rival={rivalKey && !rivalKey.equals(PublicKey.default) ? rivalKey : null} since={duel.startTs || duel.matchedAt} rivalName={rivalName} />
+            {active && me >= 0 ? <DuelVenues duel={active} me={me as 0 | 1} done={duel.status === 4} /> : null}
+          </>
+        )}
+        {!lobby ? (
+          <>
             {setupLeft !== null && setupLeft < DUEL_SETUP_SECS - 30 ? (
               setupLeft <= 0
-                ? <Btn title={busy === 'abort' ? 'Refunding…' : `Refund ${usdcAmt(STAKE_USDC, 0)}`} kind="white" style={{ marginTop: 18 }} disabled={!!busy} onPress={abort} />
-                : <Txt v="small" style={{ marginTop: 14, textAlign: 'center' }}>Refund unlocks in {Math.floor(setupLeft / 60)}:{String(Math.floor(setupLeft % 60)).padStart(2, '0')}</Txt>
+                ? <Btn title={busy === 'abort' ? 'Refunding…' : `Refund ${fmtUsdc(duel.stake)}`} kind="white" h={56} style={{ marginTop: 18 }} disabled={!!busy} onPress={abort} />
+                : <Txt v="small" style={{ marginTop: 14, textAlign: 'center', fontVariant: ['tabular-nums'] }}>Refund opens in {Math.floor(setupLeft / 60)}:{String(Math.floor(setupLeft % 60)).padStart(2, '0')}</Txt>
             ) : null}
             {mbSteps.length ? (
-              <View style={{ marginTop: 18 }}>
+              <View style={{ marginTop: 16 }}>
                 <MagicBlockTrack steps={mbSteps} />
-                {duel.status === 3 && ticks && ticks.now > ticks.start ? <View style={{ marginTop: 10, alignItems: 'center' }}><CrankBeat ticks={ticks.now - ticks.start} /></View> : null}
+                {duel.status === 3 && ticks && ticks.now > ticks.start ? <CrankBeat ticks={ticks.now - ticks.start} /> : null}
               </View>
             ) : null}
             <Hit k={duel.status === 4 && duel.ko ? 1 : 0} src={FX.ko} />
-          </Animated.View>
-        )}
+          </>
+        ) : null}
         </TourScroll>
       </ScrollView>
 
-      <Sheet open={proof} onClose={() => setProof(false)} title="On-chain proof">
+      {duel && active && duel.status === 5 ? (
+        <Dock>
+          <Row style={{ gap: 10 }}>
+            <BigBtn title="Share" bg={C.s2} fg={C.ink}
+              onPress={() => shareKo(active, won ? (koThem ? `I just knocked out ${rivalProf?.name ?? 'my rival'} on ${coinName(sym2)} in Clashy ⚔️` : `I beat ${rivalProf?.name ?? 'my rival'} on ${coinName(sym2)} in Clashy ⚔️`) : `Clash on ${coinName(sym2)} in Clashy ⚔️ Rematch me`)} />
+            <BigBtn title="Clash again" onPress={() => setActiveDuel(null)} />
+          </Row>
+        </Dock>
+      ) : lobby ? (
+        <Dock>
+          <TourTarget id="clash-go">
+            <Row><BigBtn title={busy === 'open' ? 'Opening…' : ready ? `Find a rival · ${stakeAmt(stake)}` : signedOut ? 'Sign in to find a rival' : 'Add funds to play'} disabled={!!busy} onPress={ready ? open : signedOut ? () => chain.wallet.login?.() : () => setProof(true)} /></Row>
+          </TourTarget>
+        </Dock>
+      ) : duel.status === 0 && me === 0 ? (
+        <Dock><Row><BigBtn title="Send a friend the link" onPress={() => share(duel)} /></Row></Dock>
+      ) : canPick ? (
+        <Dock><CallButtons onUp={() => pick(1, duelLev)} onDown={() => pick(2, duelLev)} disabled={!!busy} {...(perps ? { upLabel: 'Long', downLabel: 'Short' } : {})} /></Dock>
+      ) : null}
+
+      <Sheet open={proof} onClose={() => setProof(false)} title="Wallet">
         <WalletCard chain={chain} note={REAL_MONEY ? `${STAKE_USDC} USDC each · ${bps === null ? '…' : `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}%`} fee` : `${usdcAmt(STAKE_USDC, 0)} each · devnet showcase`} need={STAKE_USDC} />
         <TxStrip txs={txs} />
-        <Pressable onPress={() => { setProof(false); router.push('/magicblock' as Href); }} style={{ marginTop: 12, alignItems: 'center', paddingVertical: 10 }}>
-          <Txt v="label" color={C.brandSoft}>Live on MagicBlock →</Txt>
+        <Pressable onPress={() => { setProof(false); router.push('/magicblock' as Href); }} accessibilityRole="link" style={{ marginTop: 8, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt v="label" color={C.brandSoft}>Live on MagicBlock</Txt>
         </Pressable>
       </Sheet>
     </View>

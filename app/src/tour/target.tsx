@@ -33,7 +33,7 @@ export function useTourScroll<T>(ref?: RefObject<T | null>) {
 export function TourChip({ id, label = 'Show me how' }: { id: string; label?: string }) {
   return (
     <Pressable onPress={() => { if (!tourState().tour) startTour(id); }} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
-      style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? '#24242C' : '#15151B', alignItems: 'center', justifyContent: 'center' })}>
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#24242C' : '#15151B', alignItems: 'center', justifyContent: 'center' })}>
       <Text style={{ color: '#F5F5F7', fontSize: 16, fontWeight: '600' }}>?</Text>
     </Pressable>
   );

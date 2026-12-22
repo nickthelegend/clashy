@@ -20,7 +20,7 @@ import { AGE_ATTEST, ageConfirmed, gateStatus, geoVerdict, type AgeRecord, type 
 import { ART, Btn, Pending, Row, Txt } from './kit';
 import { MONEY } from './money-copy';
 import { Sheet } from './sheet';
-import { C, FONT } from './tokens';
+import { C } from './tokens';
 
 const AGE_KEY = 'clashy:age18:v1';
 const BUILD = { mainnet: IS_MAINNET, realMoney: REAL_MONEY };
@@ -171,10 +171,7 @@ export function MoneyGateBanner() {
   }
   if (g.verdict?.notice) {
     return (
-      <Row style={{ gap: 8, paddingVertical: 6, marginBottom: 6 }}>
-        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.dim }} />
-        <Txt v="small" style={{ flex: 1, ...FONT.semi, fontSize: 12.5 }}>{g.verdict.notice}</Txt>
-      </Row>
+      <Txt v="small" style={{ textAlign: 'center', paddingVertical: 4 }}>{g.verdict.notice}</Txt>
     );
   }
   return null;

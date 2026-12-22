@@ -6,8 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BN, COIN_SYMBOLS, NET, P, PublicKey, USDC, USDC_MINT, priceOf, random32, readTour, usdcAta, type TourView, ensureSession, feedOf, feeVault, hasKeeper,
@@ -15,18 +15,18 @@ import {
 import { reader } from '@/chain/reads';
 import { isTestAccount, useProfiles, useRakeBps, type Profile } from '@/chain/social';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
-import { CallButtons, coinName } from '@/ui/clash';
-import { ClayLoop } from '@/ui/clay';
+import { CallButtons } from '@/ui/clash';
 import { FX, Hit, RoundBanner } from '@/ui/fx';
-import { ART, BackBtn, ErrorLine, LiveChart, LiveDot, Row, Txt } from '@/ui/kit';
-import { useDeskColumn } from '@/ui/layout';
+import { ART, BackBtn, ErrorLine, LiveChart, Pending, Row, Txt } from '@/ui/kit';
+import { useDeskColumn, useLayout } from '@/ui/layout';
+import { Big, BigBtn, Dock, Scene, Segs, dockSpace, fmtScorePct } from '@/ui/stage';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { Lottie } from '@/ui/lottie';
-import { BigCta, EDGE, GOLD, Hearts, HowItWorks, OpenRoyale, RoundRing, SURFACE, Segmented, StatusPill, Table, TableRoll, type Seat } from '@/ui/royale';
+import { GOLD, HeartPicker, Hearts, OpenRoyale, RoundRing, Table, TableRoll, type Seat } from '@/ui/royale';
 import { Sheet } from '@/ui/sheet';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { Sprite } from '@/ui/sprite';
-import { usdcAmt } from '@/ui/money-copy';
+import { MONEY, usdcAmt } from '@/ui/money-copy';
 import { MoneyGateBanner, useMoneyGate } from '@/ui/money-gate';
 import { REAL_MONEY } from '@/chain/client';
 
@@ -55,7 +55,7 @@ const potAfterRake = (entryBase: number, n: number, bps: number) => (entryBase *
 
 export default function OnchainRoyale() {
   const insets = useSafeAreaInsets();
-  const col = useDeskColumn(820);
+  const col = useDeskColumn(720);
   const chain = useChain(['Resolve round']);
   const { me: wallet, sponsor, progs, hasPlayer, bal, busy, guard, onBase, onEr, err, setErr } = chain;
   const gate = useMoneyGate();
@@ -246,17 +246,23 @@ export default function OnchainRoyale() {
   // the lobby only: no tour while a Royale is open on this device (or still being looked up)
   useScreenTour('royale', !active);
 
+  const { desk } = useLayout();
+  const { height: winH } = useWindowDimensions();
+  const fullPays = potAfterRake(ENTRY_USDC * USDC, +seats, bps);
+  const facts = (items: string[]) => <Row style={{ justifyContent: 'space-between', height: 44 }}>{items.map((x) => <Txt key={x} v="label" style={{ fontVariant: ['tabular-nums'] }}>{x}</Txt>)}</Row>;
+
   return (
-    <View style={{ flex: 1, backgroundColor: '#07070A' }}>
-      <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} contentContainerStyle={{ ...col, paddingTop: insets.top + 6, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 40 }}>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} contentContainerStyle={{ ...col, paddingTop: insets.top + 4, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + dockSpace + 60 }}>
         <TourScroll value={ts.scroller}>
-        <Row style={{ gap: 10, marginBottom: 6 }}>
+        <Row style={{ gap: 10, height: 48 }}>
           <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
           <View style={{ flex: 1 }} />
           <TourTarget id="royale-wallet">
-          <Pressable onPress={() => setProof(true)} accessibilityRole="button" accessibilityLabel="Wallet and on-chain proof"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: SURFACE, borderRadius: 16, paddingHorizontal: 12, height: 44 }}>
-            <LiveDot color={C.up} /><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{bal === null ? 'Wallet' : usdcAmt(bal)}</Txt>
+          <Pressable onPress={() => setProof(true)} accessibilityRole="button" accessibilityLabel="Wallet and transactions"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.s2, borderRadius: 22, paddingHorizontal: 16, height: 44 }}>
+            {bal === null ? null : <Image source={ART.logoUSDC} style={{ width: 20, height: 20 }} />}
+            <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{bal === null ? 'Wallet' : usdcAmt(bal)}</Txt>
           </Pressable>
           </TourTarget>
         </Row>
@@ -266,190 +272,135 @@ export default function OnchainRoyale() {
         {over && tour ? (
           tour.status === 3 ? (
             /* ---------- results ---------- */
-            <Animated.View entering={FadeInDown.springify()} style={{ alignItems: 'center', paddingTop: 6 }}>
-              <View>
-                <ClayLoop name={survived ? 'win' : me >= 0 ? 'ko' : 'royale'} size={170} loop={survived} style={{ borderRadius: 36 }} />
-                {me >= 0 ? <Lottie name={survived ? 'win' : 'knockout'} size={300} style={{ position: 'absolute', left: -65, top: -70 }} /> : null}
-                {me >= 0 ? <Sprite name={survived ? 'bo-trophy' : 'bo-ko'} size={96} style={{ position: 'absolute', left: -104, bottom: -6 }} /> : null}
+            <Animated.View entering={FadeIn.duration(240)} style={{ alignItems: 'center' }}>
+              <View style={{ marginTop: 8 }}>
+                {me >= 0 ? <Sprite name={survived ? 'bo-trophy' : 'bo-ko'} size={desk ? 260 : 220} /> : <Image source={ART.tileRoyale} style={{ width: 200, height: 200 }} contentFit="contain" />}
+                {survived ? <Lottie name="win" size={340} style={{ position: 'absolute', left: -60, top: -70 }} /> : null}
               </View>
-              <Text style={{ ...FONT.display, fontSize: 38, color: me < 0 ? C.ink : survived ? C.up : C.down, marginTop: 8, letterSpacing: -1, textAlign: 'center' }}>
-                {me < 0 ? 'Royale over' : survived ? 'You survived' : 'Knocked out'}
-              </Text>
-              {me >= 0 ? (
-                <Text style={{ ...FONT.display, fontSize: 30, color: survived ? GOLD : C.ink }}>{survived ? `+${usdcAmt(share)}` : `−${usdcAmt(tour.entry / USDC)}`}</Text>
-              ) : null}
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>
-                {survivors === 0 ? 'No survivors' : survivors === 1 ? 'Last one standing' : `${survivors} split ${usdcAmt(payout)}`}
-                {' · '}{tour.round} round{tour.round === 1 ? '' : 's'} · {sym ? coinName(sym) : 'the coin'}
-              </Txt>
-              <View style={{ alignSelf: 'stretch', marginTop: 20, backgroundColor: '#0E0E13', borderRadius: 26, paddingVertical: 18, paddingHorizontal: 10 }}>
-                <Text style={{ ...FONT.semi, fontSize: 18, color: C.ink, textAlign: 'center', marginBottom: 14 }}>The table</Text>
-                <Table seats={seatsOf(tour, true)} startLives={tour.startLives} />
-              </View>
-              <BigCta title="Back to lobby" color={C.ink} onPress={() => setActiveTour(null)} />
+              <Txt v="h2">{me < 0 ? 'Royale over' : survived ? 'You survived!' : 'Knocked out'}</Txt>
+              {me >= 0 ? <Big size={desk ? 92 : 68} center color={survived ? GOLD : C.ink} style={{ fontVariant: ['tabular-nums'] }}>{survived ? `+${share.toFixed(2)}` : `−${(tour.entry / USDC).toFixed(2)}`}</Big> : null}
+              <Txt v="label" color={C.muted} style={{ textAlign: 'center' }}>{usdcAmt(payout)} pot · {survivors} left standing</Txt>
+              <View style={{ alignSelf: 'stretch', marginTop: 30 }}><Table seats={seatsOf(tour, true)} startLives={tour.startLives} /></View>
             </Animated.View>
           ) : (
             /* ---------- cancelled ---------- */
-            <Animated.View entering={FadeInDown.springify()} style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 26, padding: 18, marginTop: 6 }}>
-              <Image source={ART.stash} style={{ width: 90, height: 90 }} contentFit="contain" />
-              <Text style={{ ...FONT.display, fontSize: 26, color: C.ink, marginTop: 6, textAlign: 'center' }}>{usdcAmt(tour.entry / USDC).toUpperCase()} IS BACK</Text>
-              <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>Cancelled · every entry refunded</Txt>
-              <BigCta title="Back to lobby" color={C.ink} onPress={() => setActiveTour(null)} />
-            </Animated.View>
+            <Pending art={ART.stash} title={`${usdcAmt(tour.entry / USDC)} is back`} body="The table was cancelled." />
           )
         ) : inGame && tour ? (
-          <Animated.View entering={FadeInDown.springify()} style={{ marginTop: 6 }}>
+          <Animated.View entering={FadeIn.duration(240)}>
             {tour.status === 0 ? (
               /* ---------- waiting room ---------- */
-              <View style={{ alignItems: 'center' }}>
-                <TableRoll pool={POOL} landed={sym} />
-                <View style={{ flexDirection: 'row', gap: 10, marginTop: 20, alignSelf: 'stretch' }}>
-                  {[['Pot', fmtUsd(pot)], ['Seats', `${tour.count}/${tour.maxPlayers}`], ['Hearts', `${tour.startLives}`]].map(([k, v]) => (
-                    <View key={k} style={{ flex: 1, backgroundColor: SURFACE, borderRadius: 20, paddingVertical: 12, alignItems: 'center' }}>
-                      <Text style={{ ...FONT.bold, fontSize: 10.5, color: C.muted, letterSpacing: 1 }}>{k}</Text>
-                      <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: k === 'Pot' ? GOLD : C.ink, marginTop: 2 }} numberOfLines={1}>{v}</Text>
-                    </View>
-                  ))}
-                </View>
-                <View style={{ alignSelf: 'stretch', marginTop: 14, backgroundColor: '#0E0E13', borderRadius: 26, paddingVertical: 18, paddingHorizontal: 10 }}>
-                  <Table seats={seatsOf(tour)} startLives={tour.startLives} empty={Math.max(0, tour.maxPlayers - tour.count)} />
-                </View>
+              <View>
+                <View style={{ marginTop: 10 }}><TableRoll pool={POOL} landed={sym} size={desk ? 140 : 120} /></View>
+                <Row style={{ justifyContent: 'center', gap: 14, marginTop: 14 }}>
+                  <Txt v="label" color={GOLD} style={{ fontVariant: ['tabular-nums'] }}>{usdcAmt(pot)} pot</Txt>
+                  <Txt v="label">{tour.count} of {tour.maxPlayers} in</Txt>
+                </Row>
+                <View style={{ marginTop: 30 }}><Table seats={seatsOf(tour)} startLives={tour.startLives} empty={Math.max(0, tour.maxPlayers - tour.count)} /></View>
                 {isHost && !tour.onEr ? (
-                  <View style={{ alignSelf: 'stretch' }}>
-                    <BigCta
-                      title={busy === 'live' ? 'Starting…' : tour.count < 2 ? 'Waiting for players' : !rolled(tour.coin) ? 'Rolling the coin…' : `Start · ${tour.count} Players`}
-                      disabled={!!busy || tour.count < 2 || !rolled(tour.coin)} onPress={goLive} />
-                    <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>{tour.count < 2 ? 'Share the table' : 'Empty seats stay empty'}</Txt>
-                    <Pressable onPress={cancel} disabled={!!busy} style={{ marginTop: 10, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                      <Txt v="label" color={C.muted}>{busy === 'cancel' ? 'Refunding…' : 'Cancel · refund all'}</Txt>
-                    </Pressable>
-                  </View>
-                ) : (
-                  <View style={{ alignItems: 'center', marginTop: 18 }}>
-                    <Text style={{ ...FONT.display, fontSize: 24, color: C.ink, textAlign: 'center' }}>{tour.onEr ? 'Starting round 1…' : 'Waiting for the host'}</Text>
-                    <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>{tour.onEr ? 'Get ready' : `${usdcAmt(tour.entry / USDC)} in escrow`}</Txt>
-                  </View>
-                )}
+                  <Pressable onPress={cancel} disabled={!!busy} accessibilityRole="button" style={{ marginTop: 20, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+                    <Txt v="label" color={C.muted}>{busy === 'cancel' ? 'Refunding…' : 'Cancel and refund all'}</Txt>
+                  </Pressable>
+                ) : null}
               </View>
             ) : tour.status === 1 ? (
               /* ---------- live round ---------- */
-              <View style={{ alignItems: 'center' }}>
+              <View>
                 <RoundBanner round={tour.round} />
-                <Row style={{ gap: 8 }}>
-                  <StatusPill text={`Round ${tour.round} / ${tour.maxRounds}`} color={GOLD} dot={false} />
-                  <StatusPill text={`${aliveNow} Left`} color={C.opp} />
+                {facts([`Round ${tour.round} of ${tour.maxRounds}`, `${aliveNow} left`])}
+                <Row style={{ gap: 18, marginTop: 6 }}>
+                  <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+                    <RoundRing sym={sym ?? 'SOL'} left={left} total={tour.roundSecs} size={desk ? 170 : 128} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text accessibilityLabel={`${Math.ceil(left)} seconds to call`} style={{ ...FONT.bold, fontSize: desk ? 88 : 68, lineHeight: desk ? 92 : 72, letterSpacing: -3.4, color: left > 0 && left < 3 ? C.opp : C.ink, fontVariant: ['tabular-nums'] }}>{left > 0 ? Math.ceil(left) : '…'}</Text>
+                    <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.4, color: C.ink, fontVariant: ['tabular-nums'] }}>{price ? fmtUsd(price) : '…'} <Text style={{ color: move > 0 ? C.up : move < 0 ? C.down : C.muted }}>{fmtScorePct(movePct)}</Text></Text>
+                  </View>
                 </Row>
-                <View style={{ marginTop: 16, alignSelf: 'stretch', alignItems: 'center' }}>
-                  <RoundRing sym={sym ?? 'SOL'} left={left} total={tour.roundSecs} />
-                  {/* your clay fighter: takes a hit when a round costs you a heart, knocked out when you're out */}
-                  {me >= 0 ? <Sprite key={`me-${lostK}-${tour.lives[me] > 0}`} name={tour.lives[me] === 0 ? 'bo-ko' : lostK > 0 ? 'bo-hit' : 'bo-idle'} size={84} style={{ position: 'absolute', left: 0, bottom: 0 }} /> : null}
-                </View>
-                <Text style={{ ...FONT.bold, fontSize: 38, letterSpacing: -1.2, color: move > 0 ? C.up : move < 0 ? C.down : C.ink, marginTop: 10 }}>{price ? fmtUsd(price) : '…'}</Text>
-                <Txt v="small">{sym ? coinName(sym) : 'Coin'} from {fmtUsd(tour.roundPrice)} · {movePct >= 0 ? '+' : ''}{movePct.toFixed(3)}%</Txt>
-                <View onLayout={(e) => setLineW(Math.floor(e.nativeEvent.layout.width))} style={{ alignSelf: 'stretch', marginTop: 12, backgroundColor: SURFACE, borderRadius: 22, paddingVertical: 6, overflow: 'hidden' }}>
+                <View onLayout={(e) => setLineW(Math.floor(e.nativeEvent.layout.width))} style={{ marginTop: 12, height: Math.max(110, Math.min(220, winH - 620)) }}>
                   {lineW > 0 && roundLine.round === tour.round && roundLine.p.length > 1
-                    ? <LiveChart data={roundLine.p} w={lineW} h={110} refLine={tour.roundPrice} refLabel="round start" color={move >= 0 ? C.up : C.down} minSpan={0.0004} />
-                    : <View style={{ height: 110, alignItems: 'center', justifyContent: 'center' }}><LiveDot color={C.brandSoft} /><Txt v="small" style={{ marginTop: 6 }}>Loading price…</Txt></View>}
-                </View>
-                <Text style={{ ...FONT.semi, fontSize: 20, color: left > 0 && left < 3 ? C.opp : C.muted, marginTop: 8 }}>{left > 0 ? `${Math.ceil(left)} S to call` : 'Calling it…'}</Text>
-                <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
-                  {me >= 0 && tour.lives[me] > 0 ? (
-                    tour.calls[me] ? (
-                      <View style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 24, padding: 18, borderWidth: 2, borderColor: tour.calls[me] === 1 ? C.up : C.down }}>
-                        <Text style={{ ...FONT.display, fontSize: 24, color: tour.calls[me] === 1 ? C.up : C.down, textAlign: 'center' }}>{tour.calls[me] === 1 ? '▲ You called up' : '▼ You called down'}</Text>
-                        <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>Locked in</Txt>
-                      </View>
-                    ) : <CallButtons onUp={() => call(1)} onDown={() => call(2)} disabled={!!busy || left <= 0} />
-                  ) : me >= 0 ? (
-                    <View style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 24, padding: 18 }}>
-                      <Text style={{ ...FONT.display, fontSize: 30, color: C.down }}>You're out</Text>
-                      <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>No hearts left</Txt>
-                    </View>
-                  ) : null}
+                    ? <LiveChart data={roundLine.p} w={lineW} h={Math.max(110, Math.min(220, winH - 620))} refLine={tour.roundPrice} color={move >= 0 ? C.up : C.down} minSpan={0.0004} hidden />
+                    : null}
                 </View>
                 {me >= 0 && tour.lives[me] > 0 ? (
-                  <Row style={{ gap: 8, marginTop: 14 }}><Txt v="small">Your hearts</Txt><Hearts lives={tour.lives[me]} max={tour.startLives} size={22} /></Row>
+                  <Row style={{ justifyContent: 'center', gap: 14, marginTop: 6 }}>
+                    <Sprite key={`me-${lostK}`} name={lostK > 0 ? 'bo-hit' : 'bo-idle'} size={96} />
+                    <Hearts lives={tour.lives[me]} max={tour.startLives} size={44} gap={4} />
+                  </Row>
+                ) : me >= 0 ? (
+                  <Row style={{ justifyContent: 'center', gap: 14, marginTop: 6 }}><Sprite name="bo-ko" size={96} /><Txt v="h2" color={C.down}>You’re out</Txt></Row>
                 ) : null}
-                <View style={{ alignSelf: 'stretch', marginTop: 20, backgroundColor: '#0E0E13', borderRadius: 26, paddingVertical: 18, paddingHorizontal: 10 }}>
-                  <Text style={{ ...FONT.semi, fontSize: 18, color: C.ink, textAlign: 'center', marginBottom: 14 }}>STILL STANDING · {aliveNow}</Text>
-                  <Table seats={seatsOf(tour)} startLives={tour.startLives} showCalls />
-                </View>
+                <View style={{ marginTop: 26 }}><Table seats={seatsOf(tour)} startLives={tour.startLives} showCalls /></View>
               </View>
             ) : (
               /* ---------- final round resolved, paying out ---------- */
               <View style={{ alignItems: 'center' }}>
-                <ClayLoop name="royale" size={150} style={{ borderRadius: 34 }} />
-                <Text style={{ ...FONT.display, fontSize: 34, color: C.ink, marginTop: 8, textAlign: 'center' }}>Final bell</Text>
-                <Txt v="small" style={{ textAlign: 'center' }}>{tour.onEr ? 'Locking in the last round…' : `Paying ${fmtUsd(payout)} to the survivors…`}</Txt>
-                <View style={{ alignSelf: 'stretch', marginTop: 20, backgroundColor: '#0E0E13', borderRadius: 26, paddingVertical: 18, paddingHorizontal: 10 }}>
-                  <Table seats={seatsOf(tour, true)} startLives={tour.startLives} />
-                </View>
+                <Image source={ART.tileRoyale} style={{ width: 200, height: 200, marginTop: 10 }} contentFit="contain" />
+                <Big center>Final bell</Big>
+                <Txt v="label" color={C.muted} style={{ marginTop: 6 }}>Paying the survivors…</Txt>
+                <View style={{ alignSelf: 'stretch', marginTop: 30 }}><Table seats={seatsOf(tour, true)} startLives={tour.startLives} /></View>
               </View>
             )}
             <Hit k={lostK} src={FX.heartBroken} />
           </Animated.View>
         ) : (
           /* ---------- lobby ---------- */
-          <>
-            <TourTarget id="royale-intro" style={{ marginTop: 4 }}>
-            <View style={{ alignItems: 'center' }}>
-              <ClayLoop name="royale" size={150} style={{ borderRadius: 34 }} />
-              <Text style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: C.ink, marginTop: -4 }}>Royale</Text>
-              <Txt v="small" style={{ textAlign: 'center' }}>{usdcAmt(ENTRY_USDC, 0)} in. Most hearts wins.</Txt>
-            </View>
-            <HowItWorks secs={ROUND_SECS} />
-            </TourTarget>
-            <Segmented label="Seats" value={seats} onChange={setSeats} items={(['2', '4', '8', '16'] as const).map((k) => ({ key: k, label: k }))} />
-            <Segmented label="Hearts each" value={lives} onChange={setLives} items={(['1', '2', '3'] as const).map((k) => ({
-              key: k,
-              label: (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Text style={{ ...FONT.semi, fontSize: 18, color: lives === k ? '#000' : C.ink }}>{k}</Text>
-                  <Image source={FX.heart} style={{ width: 18, height: 18 }} contentFit="contain" />
-                </View>
-              ),
-            }))} />
-            <TourTarget id="royale-host" style={{ marginTop: 12 }}>
-            <Txt v="small" style={{ textAlign: 'center' }}>
-              Full table pays <Text style={{ ...FONT.bold, color: GOLD }}>{usdcAmt(potAfterRake(ENTRY_USDC * USDC, +seats, bps))}</Text>
-            </Txt>
-            <BigCta title={busy === 'host' ? 'Hosting…' : ready ? `Host · ${usdcAmt(ENTRY_USDC, 0)}` : 'Set up wallet'} disabled={!!busy} onPress={ready ? host : () => setProof(true)} />
-            </TourTarget>
-
-            <TourTarget id="royale-open" style={{ marginTop: 28 }}>
-            <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-              <Text style={{ ...FONT.display, fontSize: 24, color: C.ink }}>Open royales</Text>
-              <Txt v="small">{fresh.length} open</Txt>
-            </Row>
-            {lobbyErr ? <ErrorLine msg={lobbyErr} /> : null}
-            {fresh.length === 0 ? (
-              <View style={{ alignItems: 'center', backgroundColor: SURFACE, borderRadius: 22, padding: 18 }}>
-                <Image source={ART.bellArt} style={{ width: 70, height: 70 }} contentFit="contain" />
-                <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>No open tables</Txt>
+          <Animated.View entering={FadeIn.duration(240)}>
+            <TourTarget id="royale-intro">
+              <Scene art={ART.bannerRoyale} focus="top" h={desk ? 400 : Math.min(330, Math.max(190, winH * 0.34))} />
+              <View accessible accessibilityLabel={`Royale. A full table pays ${usdcAmt(fullPays)}. A wrong call costs a heart.`} style={{ alignItems: 'center', marginTop: desk ? -44 : -20 }}>
+                <Txt v="label">Last one standing wins</Txt>
+                <Big size={desk ? 104 : 80} center color={GOLD} style={{ fontVariant: ['tabular-nums'] }}>{rake.status === 'ready' ? fullPays.toFixed(2) : '…'}</Big>
+                <Txt v="label" color={C.muted}>{MONEY.usdc}</Txt>
               </View>
-            ) : fresh.map((t) => lobbyCard(t, false))}
             </TourTarget>
+            <View style={{ marginTop: 20 }}>
+              <Segs items={['2', '4', '8', '16'] as const} value={seats} onChange={setSeats} label={(n) => (seats === n ? `${n} players` : n)} name="Players" />
+            </View>
+            <Row style={{ justifyContent: 'space-between', marginTop: 12, paddingLeft: 6, gap: 8 }}>
+              <Txt v="small" style={{ flexShrink: 1 }}>Wrong call, lose a heart</Txt>
+              <HeartPicker value={+lives} onChange={(n) => setLives(String(n) as '1' | '2' | '3')} size={38} />
+            </Row>
 
+            <TourTarget id="royale-open" style={{ marginTop: 18 }}>
+              {lobbyErr ? <ErrorLine msg={lobbyErr} /> : null}
+              {fresh.length ? <><Txt v="h2" style={{ marginBottom: 4 }}>Open tables</Txt>{fresh.map((t) => lobbyCard(t, false))}</> : null}
+            </TourTarget>
             {older.length ? (
               <>
-                <Pressable onPress={() => setShowOld((s) => !s)} accessibilityRole="button" style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-                  <Txt v="label" color={C.muted}>Older tables · {older.length}</Txt>
-                  <Txt v="small" color={C.muted}>{showOld ? 'Hide ▲' : 'Show ▼'}</Txt>
+                <Pressable onPress={() => setShowOld((s) => !s)} accessibilityRole="button" accessibilityState={{ expanded: showOld }} style={{ height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Txt v="label" color={C.muted}>{older.length} older {older.length === 1 ? 'table' : 'tables'}</Txt>
+                  <Txt v="label" color={C.brandSoft}>{showOld ? 'Hide' : 'Show'}</Txt>
                 </Pressable>
-                {showOld ? (
-                  <>
-                    <Txt v="small" style={{ marginBottom: 8 }}>Over {STALE_MIN} min old · host may be gone</Txt>
-                    {older.map((t) => lobbyCard(t, true))}
-                  </>
-                ) : null}
+                {showOld ? <><Txt v="small">The host may be gone.</Txt>{older.map((t) => lobbyCard(t, true))}</> : null}
               </>
             ) : null}
-          </>
+          </Animated.View>
         )}
         </TourScroll>
       </ScrollView>
 
-      <Sheet open={proof} onClose={() => setProof(false)} title="On-chain proof">
+      {over ? (
+        <Dock><Row><BigBtn title="Back to Royale" onPress={() => setActiveTour(null)} /></Row></Dock>
+      ) : inGame && tour ? (
+        tour.status === 0 ? (
+          <Dock><Row><BigBtn bg={GOLD} fg="#1A1206"
+            title={!isHost || tour.onEr ? (tour.onEr ? 'Starting…' : 'Waiting for the host') : busy === 'live' ? 'Starting…' : tour.count < 2 ? 'Waiting for players' : !rolled(tour.coin) ? 'Rolling the coin…' : `Start with ${tour.count}`}
+            disabled={!isHost || tour.onEr || !!busy || tour.count < 2 || !rolled(tour.coin)} onPress={goLive} /></Row></Dock>
+        ) : tour.status === 1 && me >= 0 && tour.lives[me] > 0 ? (
+          <Dock>{tour.calls[me]
+            ? <Row><BigBtn title={tour.calls[me] === 1 ? '▲ You called higher' : '▼ You called lower'} bg="#17171C" fg={tour.calls[me] === 1 ? C.up : C.down} h={84} disabled={false} onPress={() => {}} /></Row>
+            : <CallButtons onUp={() => call(1)} onDown={() => call(2)} disabled={!!busy || left <= 0} />}</Dock>
+        ) : null
+      ) : (
+        <Dock>
+          <TourTarget id="royale-host">
+            <Row><BigBtn title={busy === 'host' ? 'Hosting…' : ready ? `Host for ${usdcAmt(ENTRY_USDC, 0)}` : chain.wallet.status === 'out' ? 'Sign in to play' : 'Add funds to play'} bg={GOLD} fg="#1A1206" disabled={!!busy} onPress={ready ? host : () => setProof(true)} /></Row>
+          </TourTarget>
+        </Dock>
+      )}
+
+      <Sheet open={proof} onClose={() => setProof(false)} title="Wallet">
         <WalletCard chain={chain} note={`${usdcAmt(ENTRY_USDC, 0)} entry · ${ROUND_SECS} s rounds · ${REAL_MONEY ? feeTxt : 'devnet showcase'}`} need={ENTRY_USDC} />
         {active ? <Txt v="small" style={{ marginTop: 10 }}>Royale {short(active.toBase58())} · {NET.label}</Txt> : null}
         <TxStrip txs={chain.txs} />
