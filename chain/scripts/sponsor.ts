@@ -399,9 +399,18 @@ async function relay(body: { tx?: string; layer?: Layer }, token: string | undef
   if (!tx.verifySignatures(true)) throw new Refused('a required signature is missing or invalid');
   const conn = layer === 'er' ? er : base;
   const raw = tx.serialize();
-  const sig = await conn.sendRawTransaction(raw, { skipPreflight: layer === 'er' });
-  if (layer === 'base') budget.touch();
-  await confirm(conn, sig, raw, tx.recentBlockhash ?? undefined);
+  let sig: string;
+  try {
+    sig = await conn.sendRawTransaction(raw, { skipPreflight: layer === 'er' });
+    if (layer === 'base') budget.touch();
+    await confirm(conn, sig, raw, tx.recentBlockhash ?? undefined);
+  } catch (e) {
+    // it never landed: give the quota back, and say why in the relay's log (the caller gets the logs too)
+    quotas.give(user ?? signers[0] ?? '(none)', ip, creates);
+    const err = e as Error & { logs?: string[]; transactionLogs?: string[] };
+    console.error(`relay ${layer} refused by the chain: ${err.message.split('\n')[0]}`, (err.logs ?? err.transactionLogs ?? []).slice(-6).join(' | '));
+    throw e;
+  }
   // charge what the sponsor actually paid (fee + rent) against the IP's and network's share of the rent budget
   if (makesRent) {
     // a legacy transaction (Transaction.from), so version 0 is enough to read it back
@@ -425,7 +434,11 @@ async function faucet(body: { owner?: string }, token: string | undefined, ip: s
     try { faucetLimits.take(owner.toBase58(), ip); } catch (e) { throw Object.assign(new Refused((e as Error).message), { status: (e as { status?: number }).status ?? 429 }); }
   }
   if ((await tokenBalance(usdcAta(owner))) >= 500 * USDC) throw new Refused('this wallet already has 500+ test USDC');
-  await giveUsdc(owner, 100 * USDC);
+  try { await giveUsdc(owner, 100 * USDC); } catch (e) {
+    if (!IS_LOCAL) faucetLimits.give(owner.toBase58(), ip);   // the mint never landed: let the wallet try again
+    console.error(`faucet mint for ${owner.toBase58()} failed: ${(e as Error).message.split('\n')[0]}`);
+    throw e;
+  }
   return { usdc: (await tokenBalance(usdcAta(owner))) / USDC };
 }
 
