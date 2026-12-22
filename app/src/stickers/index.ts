@@ -5,6 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { PACKS, type Pack, type Sticker } from './packs.gen';
+import { challengeIn } from '@/chain/challenge-msg';
 import { cardPreview, tradeCardOf } from '@/chain/trade-card';
 import EMOJI from './emoji.json';
 
@@ -49,6 +50,7 @@ export const previewText = (body: string): string => {
   if (p.react) return p.react.emoji ? `Reacted ${p.react.emoji} to a message` : 'Removed a reaction';
   const card = tradeCardOf(p.text);
   if (card) return cardPreview(card);
+  if (challengeIn(p.text)) return '⚔️ Clash challenge';
   if (!isStickerBody(p.text)) return p.text;
   const s = stickerOf(p.text);
   return s ? `${s.emoji} Sticker` : 'Sticker';

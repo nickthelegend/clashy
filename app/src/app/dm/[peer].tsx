@@ -16,6 +16,8 @@ import { reactBody, replyBody, stickerBody, type Sticker } from '@/stickers';
 import { PackSheet } from '@/ui/chat-bits';
 import { ChatComposer } from '@/ui/chat-composer';
 import { ChatThread, type CMsg, type ReplyTo } from '@/ui/chat-thread';
+import { challengeIn } from '@/chain/challenge-msg';
+import { ChallengeCard } from '@/ui/challenge-card';
 import { ProfileAvatar } from '@/ui/feed';
 import { Swords, TrendUp, User } from '@/ui/icons';
 import { ART, BackBtn, ErrorLine, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
@@ -109,7 +111,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
             </View>
           </Pressable>
           <TourTarget id="dm-clash">
-          <Pressable onPress={() => router.push('/clash' as Href)} accessibilityRole="button" accessibilityLabel={`Clash ${name}`}
+          <Pressable onPress={() => router.push(`/clash?vs=${id}` as Href)} accessibilityRole="button" accessibilityLabel={`Clash ${name}`}
             style={({ pressed }) => ({ height: 46, paddingHorizontal: 18, borderRadius: 23, backgroundColor: C.opp, flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
             <Swords size={17} color="#2A0216" /><Txt v="label" color="#2A0216">Clash</Txt>
           </Pressable>
@@ -126,6 +128,10 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
       ) : (
         <TourTarget id="dm-thread" style={{ flex: 1 }}>
         <ChatThread msgs={items} me={me} who={who} seenUpTo={t.data?.theirRead} onReply={setReply} onReact={react} onPack={setPack} contentStyle={col}
+          special={(m, mine) => {
+            const duel = challengeIn(m.body);
+            return duel ? <View style={{ marginTop: 10, alignSelf: mine ? 'flex-end' : 'flex-start', width: '88%' }}><ChallengeCard duel={new PublicKey(duel)} me={me} sent={mine} /></View> : null;
+          }}
           top={(
             <>
               <View style={{ alignItems: 'center', marginTop: 6, marginBottom: 10 }}>
@@ -148,7 +154,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
             reply={reply} onCancelReply={() => setReply(null)}
             attach={[
               { key: 'trade', label: 'Trade', color: '#2FB86A', icon: <TrendUp size={24} color="#fff" />, onPress: () => setCalling(true) },
-              { key: 'clash', label: 'Clash', color: '#F0468C', icon: <Swords size={24} color="#fff" />, onPress: () => router.push('/clash' as Href) },
+              { key: 'clash', label: 'Clash', color: '#F0468C', icon: <Swords size={24} color="#fff" />, onPress: () => router.push(`/clash?vs=${id}` as Href) },
               { key: 'profile', label: 'Profile', color: '#3A8DFF', icon: <User size={24} color="#fff" />, onPress: () => router.push(`/u/${id}` as Href) },
             ]} />
           </TourTarget>

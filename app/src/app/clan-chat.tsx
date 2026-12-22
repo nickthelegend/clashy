@@ -1,8 +1,8 @@
 // A squad's chat channel (#general, #trades), live on the MagicBlock rollup (members only, enforced by the program).
 // Route: /clan-chat?clan=<squad pubkey>&ch=<0|1>; without a squad it opens your main squad's #general. Messages are
 // read from the channel account on the rollup, Discord style (grouped by author, avatar, name, time, day dividers).
-// "Clash" opens a real 5 USDC duel on chain and posts it as a card anyone in the squad can accept; accepting takes you
-// to the duel board where it is joined for real. Opening a channel the first time moves it onto the rollup.
+// "Clash" opens a real 5 USDC duel on chain and posts it as a card anyone in the squad can accept; accepting opens
+// that clash, where it is joined for real. Opening a channel the first time moves it onto the rollup.
 // Stickers travel as a 16-byte token in an ordinary channel message, so they're on chain like everything else; they
 // and 1-3 emoji show big without a bubble. Tap a sticker to open its pack.
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -16,6 +16,7 @@ import { errText, short, useChain } from '@/chain/useChain';
 import { channelState, readChannel, readClanServer, readMyClan, reader, usePoll, useProfiles, type ChatMsg } from '@/chain/social';
 import { CHANNELS, channelName, isMember, markSeen } from '@/chain/squads';
 import { ClayLoop } from '@/ui/clay';
+import { ChallengeCard } from '@/ui/challenge-card';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, BackBtn, Btn, ErrorLine, Row, Txt } from '@/ui/kit';
 import { Swords, TrendUp } from '@/ui/icons';
@@ -34,27 +35,6 @@ import { useMoneyGate } from '@/ui/money-gate';
 
 const STAKE = 5;
 const time = (ts: number) => new Date(ts * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
-function ChallengeCard({ m, mine, onAccept }: { m: ChatMsg; mine: boolean; onAccept: () => void }) {
-  const duel = usePoll(() => readDuel(reader, m.refkey), 4000, [m.refkey.toBase58()]);
-  const d = duel.status === 'ready' ? duel.data : null;
-  const open = !!d && d.status === 0 && d.expiresAt > Date.now() / 1000;
-  const state = !d ? (duel.status === 'error' ? "Can't load" : 'Loading…') : d.status === 0 ? (open ? 'Open' : 'Expired') : d.status === 6 ? 'Cancelled' : d.status === 5 ? 'Settled' : 'Accepted';
-  return (
-    <View style={{ marginTop: 6, backgroundColor: CARD, borderRadius: 16, borderWidth: 1, borderColor: open ? 'rgba(240,70,140,0.45)' : HAIR, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center', maxWidth: 420 }}>
-      <Image source={ART.tileDuel} style={{ width: 46, height: 46 }} contentFit="contain" />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt v="label" style={{ ...FONT.semi, fontSize: 15 }}>Clash me</Txt>
-        <Txt v="small" lines={1}>{STAKE} USDC each · one coin · 60 s</Txt>
-        <Row style={{ gap: 5, marginTop: 3 }}>
-          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: open ? C.opp : C.dim }} />
-          <Txt v="small" color={open ? C.opp : C.muted} style={{ fontSize: 13, ...FONT.semi }}>{state}</Txt>
-        </Row>
-      </View>
-      {open && !mine ? <Btn title="Accept" h={38} onPress={onAccept} /> : null}
-    </View>
-  );
-}
 
 export default function ClanChat() {
   const insets = useSafeAreaInsets();
@@ -168,8 +148,6 @@ export default function ClanChat() {
     await AsyncStorage.setItem('clashy:chain:active', duel.toBase58());
     await say(`Duel me: ${STAKE} USDC, one coin, 60 s`, 1, duel);
   });
-  // the duel board lists every open challenge with Join; the joiner's own seed is made there
-  const accept = () => router.push('/onchain' as Href);
   const switchTo = (id: number) => id !== ch && router.setParams({ ch: String(id) });
   const back = () => (router.canGoBack() ? router.back() : router.replace('/clans' as Href));
 
@@ -227,7 +205,7 @@ export default function ClanChat() {
                     <Swords size={13} color={C.opp} />
                     <Txt v="small"><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{who(m.author).name}</Txt> wants a clash, {time(raw.ts)}</Txt>
                   </Row>
-                  <View style={{ marginTop: 6, alignSelf: mine ? 'flex-end' : 'flex-start', width: '86%' }}><ChallengeCard m={raw} mine={mine} onAccept={accept} /></View>
+                  <View style={{ marginTop: 6, alignSelf: mine ? 'flex-end' : 'flex-start', width: '86%' }}><ChallengeCard duel={raw.refkey} me={me?.toBase58()} sent={mine} /></View>
                 </View>
               );
             })() : null)}

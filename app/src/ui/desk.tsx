@@ -106,7 +106,7 @@ export function RightRail() {
           {live.length ? <Row style={{ gap: 6 }}><LiveDot color={C.down} /><Txt v="small">{`${live.length} live`}</Txt></Row> : null}
         </Row>
         {rows.map(({ d, tag }) => (
-          <Pressable key={d.key.toBase58()} onPress={() => router.push((tag === 'settled' ? `/match/${d.key.toBase58()}` : '/onchain') as Href)} accessibilityRole="button" accessibilityLabel={`${COIN_SYMBOLS[d.coin] ?? 'Coin'} clash, ${tag}`}
+          <Pressable key={d.key.toBase58()} onPress={() => router.push((tag === 'settled' ? `/match/${d.key.toBase58()}` : `/clash?join=${d.key.toBase58()}`) as Href)} accessibilityRole="button" accessibilityLabel={`${COIN_SYMBOLS[d.coin] ?? 'Coin'} clash, ${tag}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}>
             {(() => {
               const tie = d.winner === 3;

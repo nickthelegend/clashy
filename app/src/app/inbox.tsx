@@ -34,7 +34,7 @@ async function readInbox(me: PublicKey) {
     const [server, chat] = await Promise.all([readClanServer(clan), readChannel(clan, 0)]);
     for (const msg of chat?.msgs ?? []) {
       if (msg.kind === 1 && !msg.author.equals(me) && Date.now() / 1000 - msg.ts < 3600) {
-        items.push({ key: `c${msg.i}`, ts: msg.ts, who: msg.author, title: 'wants a clash', body: msg.text, action: { label: 'Play', to: '/onchain' } });
+        items.push({ key: `c${msg.i}`, ts: msg.ts, who: msg.author, title: 'wants a clash', body: msg.text, action: { label: 'Play', to: `/clash?join=${msg.refkey.toBase58()}` } });
       }
     }
     if (server && server.openVotes > 0) {

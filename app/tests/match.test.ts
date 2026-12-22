@@ -1,6 +1,7 @@
 // "Find a rival" (src/chain/match.ts): a player joins the clash that has waited longest with exactly their settings,
 // and of two clashes opened at the same moment only the later one moves.
 // Run: node --test --experimental-strip-types tests/match.test.ts
+import { challengeIn, challengeText } from '../src/chain/challenge-msg.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ns from '../src/chain/match.ts';
@@ -40,4 +41,15 @@ test('two clashes opened at once: exactly one player moves, also on the same mil
 
 test('someone waiting for a friend is never moved', () => {
   assert.equal(M.moveTo(w('friend', { ago: 5, wait: M.INVITE_SECS }), [w('old', { ago: 60 })], now), null);
+});
+
+test('a chat message that is only a challenge becomes a card; anything else stays words', () => {
+  const key = '5VMwT5MiHhW2N8q4KHxgEkV4YC3cLwZX2xFFy6Bmrwtt';
+  const link = `https://www.clashy.fun/c/${key}`;
+  assert.equal(challengeIn(challengeText('5 test USDC', link)), key);
+  assert.equal(challengeIn(`${link}?ref=ana_1`), key);
+  assert.equal(challengeIn(`https://play.clashy.fun/c/${key}`), key);
+  assert.equal(challengeIn(`look at this ${link}`), null);
+  assert.equal(challengeIn(`https://www.clashy.fun.evil.com/c/${key}`), null);
+  assert.equal(challengeIn('https://www.clashy.fun/c/ana'), null);
 });

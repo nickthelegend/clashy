@@ -12,6 +12,7 @@ import { PublicKey } from '@solana/web3.js';
 import { COIN_SYMBOLS, IS_LOCAL_NET, NET, P, base, readDuel, type DuelView } from '@/chain/client';
 import { reader } from '@/chain/reads';
 import { explorer } from '@/chain/useChain';
+import { useWallet } from '@/chain/wallet';
 import { ago, usePoll, useProfiles, type Profile } from '@/chain/social';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { CoinToken, coinName } from '@/ui/clash';
@@ -177,6 +178,7 @@ export default function MatchReplay() {
   const profiles = useProfiles();
   const names: Map<string, Profile> = profiles.status === 'ready' ? profiles.data : new Map();
   const [proof, setProof] = useState(false);
+  const chainMe = useWallet().signer?.publicKey;
   const m = match.status === 'ready' ? match.data : null;
   useEffect(() => {
     if (!m) return;
@@ -220,6 +222,9 @@ export default function MatchReplay() {
   const heroSize = Math.max(30, Math.min(60, (Math.min(width, 680) - 2 * S.gutter) / (heroLen * 0.6)));
   const left = m && m.status === 3 && m.startTs ? Math.max(0, m.startTs + m.lenSecs - Date.now() / 1000) : null;
   const expired = !!m && m.status === 0 && m.expiresAt < Date.now() / 1000;
+  // a rematch goes to the other player when this one is yours; an open clash is taken from its own challenge screen
+  const mine = chainMe && m && hasJoiner ? (m.creator.equals(chainMe) ? m.joiner : m.joiner.equals(chainMe) ? m.creator : null) : null;
+  const next = settled && mine ? `/clash?vs=${mine.toBase58()}` : m?.status === 0 && !expired ? `/clash?join=${m.key.toBase58()}` : '/clash';
   const tagOf = (i: number): 'win' | 'lose' | 'ko' | 'tie' | null => (!settled ? null : tie ? 'tie' : i === wi ? 'win' : koed(i) ? 'ko' : 'lose');
 
   return (
@@ -311,7 +316,7 @@ export default function MatchReplay() {
         <Dock>
           <TourTarget id="match-next">
           <Row style={{ gap: 10 }}>
-            <BigBtn title={settled ? 'Rematch' : m.status === 0 && !expired ? 'Take it on' : 'Start a clash'} onPress={() => go('/clash')} />
+            <BigBtn title={settled ? 'Rematch' : m.status === 0 && !expired ? 'Take it on' : 'Start a clash'} onPress={() => go(next)} />
             <Pressable accessibilityRole="button" onPress={share} accessibilityLabel="Share this clash" style={({ pressed }) => ({ width: 60, height: 60, borderRadius: 20, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
               <Share size={22} color={C.ink} />
             </Pressable>

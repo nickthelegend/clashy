@@ -10,16 +10,18 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BN, COIN_SYMBOLS, MB, NET, P, USDC, USDC_MINT, base, ensureSession, er, feeVault, feedOf, hasKeeper, openDuels, permissionOf, priceOf, random32, readDuel, sha256, usdcAta, type DuelView, PublicKey } from '@/chain/client';
 import { ComputeBudgetProgram } from '@solana/web3.js';
-import { INVITE_SECS, QUICK_SECS, moveTo, rivalsFor, type Waiting } from '@/chain/match';
+import { challengeText } from '@/chain/challenge-msg';
+import { INVITE_SECS, QUICK_SECS, isQuick, moveTo, rivalsFor, type Waiting } from '@/chain/match';
 import { reader } from '@/chain/reads';
-import { TxStrip, WalletCard, errText, useChain } from '@/chain/useChain';
+import { social } from '@/chain/social-api';
+import { TxStrip, WalletCard, alreadyDone, errText, short, useChain } from '@/chain/useChain';
 import { FX, Hit } from '@/ui/fx';
 import { WinExtras, shareKo } from '@/ui/result';
 import { DuelVenues } from '@/games/kit/useGameTrade';
 import { Sheet } from '@/ui/sheet';
 import { ProfileAvatar } from '@/ui/feed';
 import { isTestAccount, useProfiles, useRakeBps, winnerTakes } from '@/chain/social';
-import { shareChallenge } from '@/ui/challenge';
+import { challengeLink, shareChallenge } from '@/ui/challenge';
 import { Taunts } from '@/ui/taunts';
 import { ArenaStage } from '@/ui/arena-stage';
 import { CallButtons, CoinRoll, CoinToken, LiveBoard, OpenClash, PERPS_LEVERAGE, clashLev, coinName, duelPct, perpsNonce, symbolsIn } from '@/ui/clash';
@@ -57,13 +59,13 @@ export default function OnChainDuel() {
   const col = useDeskColumn(720);
   const chain = useChain(['Check duel']);
   // the Arena drawer links here as /clash?mode=perps (or stocks / crypto)
-  const params = useLocalSearchParams<{ mode?: string; join?: string; from?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; join?: string; from?: string; vs?: string }>();
   const [mode, setMode] = useState<Mode>(isMode(params.mode) ? params.mode : 'crypto');
   useEffect(() => { if (isMode(params.mode)) setMode(params.mode); }, [params.mode]);
   const [lev, setLev] = useState<number>(10);
   /** Arriving from the game picker (a ?mode= link) means "start a new one": a remembered clash that already
    *  ended (settled or cancelled) gives way to the lobby once, instead of showing its old result. */
-  const freshFromPicker = useRef(!!params.mode);
+  const freshFromPicker = useRef(!!(params.mode || params.vs || params.join || params.from));
   const [stake, setStake] = useState(STAKE_USDC);
   const { me: wallet, sponsor, progs, bal, hasPlayer, txs, err, setErr, busy, guard, onBase, onEr } = chain;
   const gate = useMoneyGate();
@@ -159,6 +161,7 @@ export default function OnChainDuel() {
         inflight.current.add(tag);
         try { await fn(); } catch (e) {
           inflight.current.delete(tag);
+          if (alreadyDone(e)) return;
           // the other device often wins a race (both may settle); only a failure that left the duel where it was is real
           const now = await readDuel(progs.base, active).catch(() => null);
           if (now && (now.status !== d.status || now.onEr !== d.onEr || now.seedsRevealed !== d.seedsRevealed || now.picksRevealed !== d.picksRevealed)) return;
@@ -302,6 +305,7 @@ export default function OnChainDuel() {
     setActive(key); setDuel(null); inflight.current.clear();
     if (key) await AsyncStorage.setItem('clashy:chain:active', key.toBase58()); else await AsyncStorage.removeItem('clashy:chain:active');
   };
+  useEffect(() => { if (duel && duel.status >= 1) setErr(undefined); }, [duel?.status]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!freshFromPicker.current || !duel) return;
     freshFromPicker.current = false;
@@ -309,8 +313,8 @@ export default function OnChainDuel() {
   }, [duel?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Opens a clash with these settings and waits: for anyone (Find a rival), or longer for a friend who gets the link. */
-  const openFor = async (waitSecs: number) => {
-    if (!progs || !wallet || !sponsor) return;
+  const openFor = async (waitSecs: number): Promise<PublicKey | null> => {
+    if (!progs || !wallet || !sponsor) return null;
     // a perps clash carries its leverage in the nonce, so the board and the joiner see it before anyone picks
     const nonce = mode === 'perps' ? perpsNonce(lev) : Date.now();
     const key = P.duel(wallet, nonce);
@@ -320,6 +324,7 @@ export default function OnChainDuel() {
     await onBase('Open duel · escrow USDC stake', () => progs.base.methods.openDuel(new BN(nonce), new BN(stake * USDC), MODES[mode].mask, MODES[mode].secs, new BN(waitSecs), seedHash)
       .accountsPartial({ creator: wallet, payer: sponsor, duel: key, vault: P.vault(key), creatorUsdc: usdcAta(wallet), usdcMint: USDC_MINT }).rpc());
     await setActiveDuel(key);
+    return key;
   };
   /** Joins `d`. `from` is this player's own waiting clash, given up in the same transaction: both happen or neither. */
   const joinOne = async (d: DuelView, from?: PublicKey) => {
@@ -349,6 +354,19 @@ export default function OnChainDuel() {
     await openFor(QUICK_SECS);
   });
   const invite = guard('open', async () => { if (await gate.ensure()) await openFor(INVITE_SECS); });
+  // /clash?vs=<wallet> (a DM, a profile, a rematch): the clash is opened for that player and the challenge lands in your DM
+  const vs = (() => { try { const k = params.vs ? new PublicKey(params.vs) : null; return k && !(wallet && k.equals(wallet)) ? k : null; } catch { return null; } })();
+  const vsName = vs ? names.get(vs.toBase58())?.name ?? short(vs.toBase58()) : '';
+  const challengeVs = guard('open', async () => {
+    if (!vs || !(await gate.ensure())) return;
+    const key = await openFor(INVITE_SECS);
+    if (!key) return;
+    try { await social(chain.wallet.signer, `/v1/dm/${vs.toBase58()}`, { method: 'POST', body: { body: challengeText(stakeAmt(stake), challengeLink(key)) } }); }
+    catch { throw new Error(`Your clash is open, but ${vsName} couldn’t be messaged. Send the link instead.`); }
+    setSentTo(vs.toBase58());
+  });
+  /** Who the waiting clash was sent to, once the message is in their DM. */
+  const [sentTo, setSentTo] = useState<string | null>(null);
   // Two players who tap at the same moment both open a clash: the later one moves over to the earlier one by itself.
   // (A phone wallet app asks for every signature, so there the player taps "Join" instead.)
   const [lost, setLost] = useState<ReadonlySet<string>>(new Set());
@@ -458,6 +476,10 @@ export default function OnChainDuel() {
   const plate = (side: number, l: number) => (l > 1 ? `${side === 2 ? 'Short' : 'Long'} ${l}×` : side === 2 ? '▼ Lower' : '▲ Higher');
   const sceneH = useSceneH(picking ? 470 : 300);
   const levels = [...PERPS_LEVERAGE];
+  /** Opened for anyone (Find a rival), not for a friend. */
+  const quick = !!duel && isQuick(waiting(duel));
+  /** After a friend's challenge, the next one goes to the same friend; otherwise back to the lobby. */
+  const again = () => { router.setParams({ join: '', from: '', vs: !quick && rivalKey ? rivalKey.toBase58() : '' }); void setActiveDuel(null); };
   const goBot = () => router.push('/practice/clash' as Href);
   const clashRow = (d: DuelView, who = names.get(d.creator.toBase58())) => <OpenClash key={d.key.toBase58()} who={who} stake={d.stake / USDC} secs={d.lenSecs} mask={d.poolMask ?? 0b111} lev={clashLev(d.nonce)} disabled={!!busy} onJoin={() => take(d)} />;
 
@@ -525,11 +547,21 @@ export default function OnChainDuel() {
                   ) : fromName && fromClashes.length ? <><Txt v="h2">@{fromName} wants a clash</Txt>{fromClashes.map((d) => clashRow(d, fromProf))}</>
                   : <><Txt v="h2">{fromName ? `@${fromName} isn’t waiting now` : 'That clash is gone'}</Txt><Btn title="Play the bot" kind="white" h={52} onPress={goBot} /></>}
               </View>
+            ) : vs ? (
+              <Wide>
+                {(w) => (
+                  <ArenaStage w={w} h={sceneH - (desk ? 60 : 170)} line={[]} sky={desk ? 130 : 96} me="bo-idle" them="laser-faceoff" mePlate={{ text: 'You' }} themPlate={{ text: vsName }}>
+                    <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }}>
+                      <Big center>Clash{'\n'}{vsName}</Big>
+                    </View>
+                  </ArenaStage>
+                )}
+              </Wide>
             ) : (
               <Scene loop="hero" soft={0.24} h={desk ? 330 : Math.min(270, Math.max(160, winH * 0.27))} />
             )}
 
-            <View style={{ alignItems: 'center', marginTop: dare ? 6 : joinKey || fromName ? 20 : desk ? -34 : -18 }} accessible accessibilityLabel={pot === null ? 'Reading the prize' : `The winner takes ${usdcAmt(pot)}`}>
+            <View style={{ alignItems: 'center', marginTop: dare || vs ? 6 : joinKey || fromName ? 20 : desk ? -34 : -18 }} accessible accessibilityLabel={pot === null ? 'Reading the prize' : `The winner takes ${usdcAmt(pot)}`}>
               <Txt v="label">Winner takes</Txt>
               <Big size={desk ? 100 : 78} center style={{ fontVariant: ['tabular-nums'] }}>{pot === null ? (rake.status === 'error' ? '?' : '…') : pot.toFixed(2)}</Big>
               <Txt v="label" color={C.muted}>{rake.status === 'error' ? 'Couldn’t read the fee' : MONEY.usdc}</Txt>
@@ -564,10 +596,11 @@ export default function OnChainDuel() {
 
             <TourTarget id="clash-open" style={{ marginTop: 26 }}>
               {boardErr ? <ErrorLine msg={boardErr} /> : null}
-              {others.length ? <><Txt v="h2" style={{ marginBottom: 4 }}>Waiting for you</Txt>{others.map((d) => clashRow(d))}</> : (
+              {others.length && !vs ? <><Txt v="h2" style={{ marginBottom: 4 }}>Waiting for you</Txt>{others.map((d) => clashRow(d))}</> : (
                 <Row style={{ gap: 10 }}>
                   <BigBtn title="Play the bot" bg="#17171C" fg={C.ink} h={54} onPress={goBot} />
-                  <BigBtn title="Invite a friend" bg="#17171C" fg={C.ink} h={54} disabled={!!busy} onPress={challengeFriend} />
+                  {vs ? <BigBtn title="Find a rival" bg="#17171C" fg={C.ink} h={54} disabled={!!busy} onPress={() => router.setParams({ vs: '' })} />
+                    : <BigBtn title="Invite a friend" bg="#17171C" fg={C.ink} h={54} disabled={!!busy} onPress={challengeFriend} />}
                 </Row>
               )}
             </TourTarget>
@@ -578,9 +611,9 @@ export default function OnChainDuel() {
           <Animated.View entering={FadeIn.duration(240)}>
             <Wide>
               {(w) => (
-                <ArenaStage w={w} h={sceneH} line={[]} sky={desk ? 160 : 130} me="bo-think" them={null} mePlate={{ text: 'You' }} themPlate={{ text: 'Rival?' }}>
+                <ArenaStage w={w} h={sceneH} line={[]} sky={desk ? 160 : 130} me="bo-think" them={null} mePlate={{ text: 'You' }} themPlate={{ text: sentTo ? vsName : 'Rival?' }}>
                   <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }}>
-                    <Big center>Finding{'\n'}a rival</Big>
+                    <Big center>{sentTo ? 'Waiting for' : quick ? 'Finding' : 'Waiting for'}{'\n'}{sentTo ? vsName : quick ? 'a rival' : 'a friend'}</Big>
                   </View>
                 </ArenaStage>
               )}
@@ -669,18 +702,18 @@ export default function OnChainDuel() {
           <Row style={{ gap: 10 }}>
             <BigBtn title="Share" bg={C.s2} fg={C.ink}
               onPress={() => shareKo(active, won ? (koThem ? `I just knocked out ${rivalProf?.name ?? 'my rival'} on ${coinName(sym2)} in Clashy ⚔️` : `I beat ${rivalProf?.name ?? 'my rival'} on ${coinName(sym2)} in Clashy ⚔️`) : `Clash on ${coinName(sym2)} in Clashy ⚔️ Rematch me`)} />
-            <BigBtn title="Clash again" onPress={() => setActiveDuel(null)} />
+            <BigBtn title={quick ? 'Clash again' : 'Rematch'} onPress={again} />
           </Row>
         </Dock>
       ) : lobby ? (
         <Dock>
           <TourTarget id="clash-go">
             <Row>{dare ? <BigBtn title={busy === 'join' ? 'Joining…' : signedOut ? 'Sign in to clash' : canStake(dare.stake / USDC) ? `Clash ${dareName} · ${stakeAmt(dare.stake / USDC)}` : 'Add funds to play'} disabled={!!busy} onPress={() => take(dare)} />
-              : <BigBtn title={busy === 'open' ? 'Opening…' : ready ? `Find a rival · ${stakeAmt(stake)}` : signedOut ? 'Sign in to find a rival' : 'Add funds to play'} disabled={!!busy} onPress={ready ? open : signedOut ? () => chain.wallet.login?.() : () => setProof(true)} />}</Row>
+              : <BigBtn title={busy === 'open' ? 'Opening…' : ready ? (vs ? `Clash ${vsName} · ${stakeAmt(stake)}` : `Find a rival · ${stakeAmt(stake)}`) : signedOut ? (vs ? 'Sign in to clash' : 'Sign in to find a rival') : 'Add funds to play'} disabled={!!busy} onPress={ready ? (vs ? challengeVs : open) : signedOut ? () => chain.wallet.login?.() : () => setProof(true)} />}</Row>
           </TourTarget>
         </Dock>
       ) : duel.status === 0 && me === 0 ? (
-        <Dock><Row>{rivalDuel || busy === 'join' ? <BigBtn title={busy === 'join' ? 'Joining…' : 'Rival found · Join'} disabled={!!busy} onPress={() => rivalDuel && switchTo(rivalDuel)} /> : <BigBtn title="Send a friend the link" onPress={() => share(duel)} />}</Row></Dock>
+        <Dock><Row>{rivalDuel || busy === 'join' ? <BigBtn title={busy === 'join' ? 'Joining…' : 'Rival found · Join'} disabled={!!busy} onPress={() => rivalDuel && switchTo(rivalDuel)} /> : sentTo ? <BigBtn title={`Chat with ${vsName}`} onPress={() => router.push(`/dm/${sentTo}` as Href)} /> : <BigBtn title="Send a friend the link" onPress={() => share(duel)} />}</Row></Dock>
       ) : canPick ? (
         <Dock><CallButtons onUp={() => pick(1, duelLev)} onDown={() => pick(2, duelLev)} disabled={!!busy} {...(perps ? { upLabel: 'Long', downLabel: 'Short' } : {})} /></Dock>
       ) : null}

@@ -151,7 +151,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
             <>
               <TourTarget id="player-follow"><FollowPill owner={id} soc={soc} /></TourTarget>
               <TourTarget id="player-message"><RoundBtn label="Message" onPress={() => (wallet.signer ? router.push(`/dm/${id}` as never) : wallet.login?.())} size={44}><ChatI size={18} color={C.ink} /></RoundBtn></TourTarget>
-              <RoundBtn label="Clash" onPress={() => router.push('/clash' as never)} size={44}><Swords size={18} color={C.ink} /></RoundBtn>
+              <RoundBtn label="Clash" onPress={() => router.push(`/clash?vs=${id}` as never)} size={44}><Swords size={18} color={C.ink} /></RoundBtn>
             </>
           )}
         </Row>
