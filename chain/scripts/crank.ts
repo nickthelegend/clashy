@@ -14,6 +14,7 @@ import { sendAndConfirmTransaction } from '@solana/web3.js';
 import { createServer } from 'node:http';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { HISTORY_FILE, SAMPLE_EVERY_SECS, appendSample, trimSamples } from './price-history.ts';
 import { applyDueChanges } from './apply-due.ts';
 import { abortStuckDuels } from './stuck-duels.ts';
@@ -233,7 +234,7 @@ const health = {
   startedAt: new Date().toISOString(), lastPushAt: 0, lastBasePushAt: 0, lastKeepAt: 0, pushErrors: 0, lastError: '', tradesVoided: 0,
   crank: crank.publicKey.toBase58(),
 };
-const HEARTBEAT = process.env.CLASHY_CRANK_HEARTBEAT ?? new URL('../.localnet/crank-heartbeat.json', import.meta.url).pathname;
+const HEARTBEAT = process.env.CLASHY_CRANK_HEARTBEAT ?? fileURLToPath(new URL('../.localnet/crank-heartbeat.json', import.meta.url));
 mkdirSync(dirname(HEARTBEAT), { recursive: true });
 async function snapshot() {
   const now = Date.now();
