@@ -59,7 +59,7 @@ export function PriceChart({ sym, samples, price, h = 220, minSpan = 0.0006, sou
     times = pts.map((x) => x.t * 1000);
     if (price !== undefined && line.length) { line = [...line, price]; times = [...times, Date.now()]; }
     const covers = !!pts[0] && pts[0].t <= Date.now() / 1000 - def.secs + 5 * 60;
-    caption = `On-chain ${hs} · 1/min${pts[0] && !covers ? ` · since ${when(pts[0].t)}` : ''}`;
+    caption = pts[0] && !covers ? `On-chain ${hs} since ${when(pts[0].t)}` : `On-chain ${hs}, every minute`;
   }
   const first = line[0];
   const last = line[line.length - 1];
@@ -87,7 +87,7 @@ export function PriceChart({ sym, samples, price, h = 220, minSpan = 0.0006, sou
           const on = x.k === mode;
           return (
             <Pressable key={x.k} onPress={() => { Haptics.selectionAsync(); setChosen(true); setMode(x.k); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={x.past}
-              style={{ height: 36, minWidth: 44, paddingHorizontal: 10, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.s2 : 'transparent' }}>
+              style={{ height: 44, minWidth: 48, paddingHorizontal: 12, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.s2 : 'transparent' }}>
               <Txt v="small" color={on ? C.ink : C.dim} style={{ ...(on ? FONT.semi : FONT.medium), fontSize: 14 }}>{x.label}</Txt>
             </Pressable>
           );

@@ -5,8 +5,8 @@
 // exactly as the Stash screen does it.
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useMemo, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComputeBudgetProgram, PublicKey } from '@solana/web3.js';
@@ -21,6 +21,7 @@ import { ART, BackBtn, Bone, Btn, ErrorLine, IconBtn, LiveDot, Money, Pending, R
 import { PriceChart } from '@/ui/price-chart';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
+import { BarBtn, Cell, EmptyCard, Head, Stat } from '@/ui/practice-kit';
 import { Sheet } from '@/ui/sheet';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 
@@ -34,44 +35,9 @@ const pctText = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(2)}
 /** At 5 s a sample, one hour of live prices. */
 const MAX_SAMPLES = 720;
 
-function Head({ title, right }: { title: string; right?: string }) {
-  return (
-    <Row style={{ justifyContent: 'space-between', marginTop: 28, marginBottom: 10 }}>
-      <Txt v="h2" lines={1} style={{ flexShrink: 1 }}>{title}</Txt>
-      {right ? <Txt v="small">{right}</Txt> : null}
-    </Row>
-  );
-}
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 12 }}>
-      <Txt v="small" style={{ fontSize: 13 }} lines={1}>{label}</Txt>
-      <Txt v="h2" lines={1} style={{ marginTop: 3, fontVariant: ['tabular-nums'] }}>{value}</Txt>
-    </View>
-  );
-}
 
-/** One number in the position card: a small label over a value. */
-function Cell({ label, value, color, align = 'left' }: { label: string; value: string; color?: string; align?: 'left' | 'right' }) {
-  return (
-    <View style={{ flex: 1, minWidth: 0, alignItems: align === 'right' ? 'flex-end' : 'flex-start' }}>
-      <Txt v="small" style={{ fontSize: 13 }}>{label}</Txt>
-      <Txt v="label" color={color} lines={1} style={{ marginTop: 2, fontSize: 16, fontVariant: ['tabular-nums'] }}>{value}</Txt>
-    </View>
-  );
-}
 
-/** A pill in the bottom bar. */
-function BarBtn({ title, bg, fg, onPress, icon, disabled }: { title: string; bg: string; fg: string; onPress: () => void; icon?: ReactNode; disabled?: boolean }) {
-  return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={title}
-      style={({ pressed }) => ({ flex: 1, height: 54, borderRadius: 27, backgroundColor: bg, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      {icon}
-      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 16, color: fg }}>{title}</Text>
-    </Pressable>
-  );
-}
 
 function NotFound({ sym }: { sym: string }) {
   const insets = useSafeAreaInsets();
@@ -232,7 +198,7 @@ function StockPage({ st }: { st: Stock }) {
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Txt v="h2" lines={1}>{st.name}</Txt>
-            <Txt v="small" lines={1}>{st.symbol} · tokenized stock</Txt>
+            <Txt v="small" lines={1}>Tokenized stock</Txt>
           </View>
           <IconBtn onPress={() => router.push('/search' as Href)} size={44}><SearchIcon size={18} color={C.ink} /></IconBtn>
         </Row>
@@ -240,13 +206,13 @@ function StockPage({ st }: { st: Stock }) {
         {/* price */}
         <TourTarget id="stock-price" style={{ marginTop: 22 }}>
         <Animated.View entering={FadeInDown.duration(320)}>
-          {prices.status === 'loading' ? <Bone w={190} h={50} r={12} /> : price ? <Money value={price} size={52} /> : (
+          {prices.status === 'loading' ? <Bone w={190} h={50} r={12} /> : price ? <Money value={price} size={64} /> : (
             <Txt v="title" color={C.muted}>No price yet</Txt>
           )}
           <Row style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
             <Row style={{ gap: 6 }}>
               <LiveDot color={C.up} />
-              <Txt v="small">Live on-chain</Txt>
+              <Txt v="small">Live</Txt>
             </Row>
           </Row>
           {prices.status === 'error' ? <ErrorLine msg={prices.error} onRetry={prices.reload} /> : null}
@@ -256,36 +222,20 @@ function StockPage({ st }: { st: Stock }) {
         </TourTarget>
 
         {/* quick facts, all read live */}
-        <Row style={{ gap: 8, marginTop: 14 }}>
+        <Row style={{ gap: 8, marginTop: 22 }}>
           <Stat label="Holders" value={holdings.status === 'ready' && profiles.status === 'ready' ? String(holders.length) : '…'} />
           <Stat label="Held value" value={holdings.status === 'ready' && price ? fmtUsd(heldValue, { compact: true }) : '…'} />
           <Stat label="Calls" value={board.status === 'ready' ? String(calls.length) : '…'} />
         </Row>
 
         {/* your position */}
-        <Head title="Your position" />
-        {!me ? (
-          <View style={{ backgroundColor: CARD, borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Image source={STOCK_ART[st.symbol]} style={{ width: 56, height: 56 }} contentFit="contain" />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="label">Sign in to buy {st.symbol}</Txt>
-              <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>From $1 · no fees</Txt>
-            </View>
-            <Btn title="Sign in" kind="white" h={44} onPress={() => (wallet.login ? wallet.login() : setErr('Sign in from Home to trade'))} />
-          </View>
-        ) : port.status === 'loading' ? <SkeletonRows n={1} square /> : port.status === 'error' ? <ErrorLine msg={port.error} onRetry={port.reload} /> : held ? (
-          <Animated.View entering={FadeIn.duration(260)} style={{ backgroundColor: CARD, borderRadius: 24, padding: 16 }}>
-            <Row style={{ alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
-              <View style={{ flexShrink: 1 }}>
-                <Txt v="small">Value</Txt>
-                {price ? <Money value={value} size={34} /> : <Txt v="title">…</Txt>}
-              </View>
-              <View style={{ alignItems: 'flex-end', backgroundColor: pnl >= 0 ? C.upBg : C.downBg, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
-                <Txt v="label" color={pnl >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{price ? signed(pnl) : '…'}</Txt>
-                <Txt v="small" color={pnl >= 0 ? C.up : C.down} style={{ fontSize: 13 }}>{pos!.cost > 0 && price ? pctText(pnlPct) : 'profit'}</Txt>
-              </View>
+        {me && (port.status !== 'ready' || held) ? <Head title="Your position" /> : null}
+        {!me ? null : port.status === 'loading' ? <SkeletonRows n={1} square /> : port.status === 'error' ? <ErrorLine msg={port.error} onRetry={port.reload} /> : held ? (
+          <Animated.View entering={FadeIn.duration(260)} style={{ backgroundColor: C.s1, borderRadius: 28, padding: 18 }}>
+            <Row style={{ alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, marginBottom: 18 }}>
+              {price ? <Money value={value} size={42} /> : <Txt v="title">…</Txt>}
+              <Txt v="label" color={pnl >= 0 ? C.up : C.down} style={{ fontSize: 17, marginBottom: 6, fontVariant: ['tabular-nums'] }}>{price ? `${signed(pnl)}${pos!.cost > 0 ? ` (${pctText(pnlPct)})` : ''}` : '…'}</Txt>
             </Row>
-            <View style={{ height: 1, backgroundColor: HAIR, marginVertical: 14 }} />
             <Row style={{ gap: 10 }}>
               <Cell label="Shares" value={pos!.shares.toFixed(4)} />
               <Cell label="You paid" value={fmtUsd(pos!.cost)} />
@@ -293,41 +243,27 @@ function StockPage({ st }: { st: Stock }) {
             </Row>
             {pos!.realized !== 0 ? <Txt v="small" style={{ marginTop: 10 }}>Realized <Txt v="small" color={pos!.realized >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{signed(pos!.realized)}</Txt></Txt> : null}
           </Animated.View>
-        ) : (
-          <Pressable onPress={openBuy} style={({ pressed }) => ({ backgroundColor: '#0E0E12', borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <Image source={ART.coinsPile} style={{ width: 56, height: 56 }} contentFit="contain" />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="label">You don't own {st.symbol} yet</Txt>
-              <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>
-                {pos && pos.realized !== 0 ? `Sold out ${signed(pos.realized)}` : 'Buy from $1'}
-              </Txt>
-            </View>
-            <Txt v="label" color={C.dim}>›</Txt>
-          </Pressable>
-        )}
+        ) : null}
         {err ? <ErrorLine msg={err} /> : null}
 
         {/* who holds it */}
-        <Head title="Holders" right={holders.length ? `${holders.length} player${holders.length === 1 ? '' : 's'}` : undefined} />
         <TourTarget id="stock-holders">
+        <Head title="Who holds it" />
         {holdings.status === 'loading' || profiles.status === 'loading' ? <SkeletonRows n={3} /> : holdings.status === 'error' ? <ErrorLine msg={holdings.error} onRetry={holdings.reload} /> : profiles.status === 'error' ? <ErrorLine msg={profiles.error} onRetry={profiles.reload} /> : holders.length === 0 ? (
-          <View style={{ alignItems: 'center', paddingVertical: 18, paddingHorizontal: 20, borderRadius: 24, backgroundColor: '#0E0E12' }}>
-            <Image source={STOCK_ART[st.symbol]} style={{ width: 72, height: 72 }} contentFit="contain" />
-            <Txt v="label" style={{ marginTop: 6 }}>No holders yet</Txt>
-          </View>
+          <EmptyCard art={ART.podium} title="Be the first" />
         ) : (
-          <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
+          <View>
             {shownHolders.map(({ h, value: v, pnl: g }, i) => {
               const p = profMap.get(h.owner.toBase58());
               const isMe = !!me && h.owner.equals(me);
               return (
                 <Pressable key={h.owner.toBase58()} onPress={() => router.push(`/u/${h.owner.toBase58()}` as Href)}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 64, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: '#18181E', backgroundColor: pressed ? '#17171D' : isMe ? 'rgba(171,159,242,0.10)' : 'transparent' })}>
-                  <Txt v="label" color={i === 0 ? '#FFD66B' : C.dim} style={{ width: 24, fontVariant: ['tabular-nums'] }}>{i + 1}</Txt>
-                  <ProfileAvatar p={p} size={40} />
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, opacity: pressed ? 0.7 : 1 })}>
+                  <Txt v="label" color={i === 0 ? '#FFC94A' : C.muted} style={{ width: 20, fontVariant: ['tabular-nums'] }}>{i + 1}</Txt>
+                  <ProfileAvatar p={p} size={50} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Txt v="label" lines={1} color={isMe ? C.brandSoft : C.ink}>{isMe ? 'You' : p?.name}</Txt>
-                    <Txt v="small" lines={1}>{h.shares.toFixed(4)} {st.symbol} · paid {fmtUsd(h.cost)}</Txt>
+                    <Txt v="small" lines={1}>{h.shares.toFixed(4)} shares</Txt>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{price ? fmtUsd(v) : '…'}</Txt>
@@ -337,8 +273,8 @@ function StockPage({ st }: { st: Stock }) {
               );
             })}
             {holders.length > 8 ? (
-              <Pressable onPress={() => setAllHolders((x) => !x)} style={{ height: 48, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderTopColor: '#18181E' }}>
-                <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>{allHolders ? 'Show fewer' : `Show all ${holders.length}`}</Txt>
+              <Pressable onPress={() => setAllHolders((x) => !x)} accessibilityRole="button" style={{ height: 52, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt v="label" color={C.brandSoft}>{allHolders ? 'Show fewer' : `All ${holders.length}`}</Txt>
               </Pressable>
             ) : null}
           </View>
@@ -346,16 +282,11 @@ function StockPage({ st }: { st: Stock }) {
         </TourTarget>
 
         {/* calls */}
-        <Head title="Calls" right={calls.length ? String(calls.length) : undefined} />
-        {board.status === 'loading' ? <SkeletonRows n={2} /> : board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} /> : calls.length === 0 ? (
-          <View style={{ alignItems: 'center', paddingVertical: 18, paddingHorizontal: 20, borderRadius: 24, backgroundColor: '#0E0E12' }}>
-            <Image source={ART.megaphone} style={{ width: 72, height: 72 }} contentFit="contain" />
-            <Txt v="label" style={{ marginTop: 6 }}>No calls yet</Txt>
-          </View>
-        ) : (
-          <View style={{ backgroundColor: CARD, borderRadius: 24, paddingHorizontal: 14 }}>
-            {calls.slice(0, 20).map((p, i) => (
-              <Pressable key={p.seq} onPress={() => router.push(`/post/${p.seq}` as Href)} style={({ pressed }) => ({ borderTopWidth: i ? 1 : 0, borderTopColor: '#18181E', opacity: pressed ? 0.85 : 1 })}>
+        {board.status === 'ready' && !calls.length ? null : <Head title="Calls" />}
+        {board.status === 'loading' ? <SkeletonRows n={2} /> : board.status === 'error' ? <ErrorLine msg={board.error} onRetry={board.reload} /> : calls.length === 0 ? null : (
+          <View>
+            {calls.slice(0, 20).map((p) => (
+              <Pressable key={p.seq} onPress={() => router.push(`/post/${p.seq}` as Href)} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
                 <PostItem post={p} profiles={profMap} holdings={holdMap} prices={px} me={myProfile}
                   onReply={(x) => router.push(`/post/${x.seq}` as Href)} onLike={like} liking={liking} />
               </Pressable>
@@ -368,11 +299,11 @@ function StockPage({ st }: { st: Stock }) {
       </ScrollView>
 
       {/* the bar that stays at the bottom */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', borderTopWidth: 1, borderTopColor: HAIR, paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: S.gutter }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: S.gutter }}>
         <TourTarget id="stock-bar" style={col}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <BarBtn title={held ? 'Buy more' : `Buy ${st.symbol}`} bg={C.up} fg="#04120A" onPress={openBuy} disabled={!!busy} />
-          {held ? <BarBtn title="Sell" bg="#1F1F26" fg={C.ink} onPress={() => { setErr(undefined); setSelling(true); }} disabled={!!busy} /> : null}
+          {held ? <BarBtn title="Sell" bg={C.s2} fg={C.ink} onPress={() => { setErr(undefined); setSelling(true); }} disabled={!!busy} /> : null}
           <BarBtn title="Clash" bg={C.opp} fg="#fff" icon={<Swords size={17} color="#fff" />} onPress={() => router.push('/clash' as Href)} />
         </View>
         </TourTarget>
@@ -390,11 +321,11 @@ function StockPage({ st }: { st: Stock }) {
         <View style={{ alignItems: 'center' }}>
           <Image source={STOCK_ART[st.symbol]} style={{ width: 80, height: 80 }} contentFit="contain" />
           {price && pos ? <Money value={pos.shares * price} size={40} /> : <Txt v="title">…</Txt>}
-          <Txt v="small">{pos ? `${pos.shares.toFixed(4)} ${st.symbol} · paid ${fmtUsd(pos.cost)}` : ''}</Txt>
+          <Txt v="small">{pos ? `You paid ${fmtUsd(pos.cost)}` : ''}</Txt>
           {held && price ? <Txt v="small" color={pnl >= 0 ? C.up : C.down} style={{ ...FONT.semi, marginTop: 4 }}>{signed(pnl)} if you sell now</Txt> : null}
         </View>
         {err ? <ErrorLine msg={err} /> : null}
-        <Btn title={busy === 'sell' ? 'Selling…' : 'Sell to Stash'} kind="white" h={52} style={{ marginTop: 16 }} disabled={!!busy || !held} onPress={sellAll} />
+        <Btn title={busy === 'sell' ? 'Selling…' : 'Sell to Stash'} h={60} style={{ marginTop: 16 }} disabled={!!busy || !held} onPress={sellAll} />
       </Sheet>
     </View>
   );

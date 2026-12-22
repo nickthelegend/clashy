@@ -20,10 +20,9 @@ import { Keypad, editAmount, type Key } from '@/ui/keypad';
 import { ART, BackBtn, Bone, ErrorLine, LiveDot, Money, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { PriceChart } from '@/ui/price-chart';
-import {
-  BarBtn, CARD, CloseSheet, HAIR, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, copyArgs, copyLabel, myTradeHref, CopyBanner, type CopyArgs,
-} from '@/ui/practice-kit';
+import { BarBtn, CloseSheet, Head, Line, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, copyArgs, copyLabel, myTradeHref, CopyBanner, type CopyArgs } from '@/ui/practice-kit';
 import { Sheet } from '@/ui/sheet';
+import { Segs } from '@/ui/stage';
 import { ShareSetupBtn } from '@/ui/trade-share';
 import { LiveBody, LiveLayer, ModeSwitch, useLiveMode } from '@/ui/live';
 import { useWallet } from '@/chain/wallet';
@@ -66,13 +65,13 @@ export default function PracticeMarketRoute() {
     resolveMarket(id).then((x) => alive && setM(x)).catch((e) => alive && setErr((e as Error).message));
     return () => { alive = false; };
   }, [id, n]);
-  if (err && !m) return <Shell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={`Couldn't load this market. ${err}`} onRetry={() => setN((x) => x + 1)} /></View></Shell>;
+  if (err && !m) return <Shell><ErrorLine msg={`Couldn't load this market. ${err}`} onRetry={() => setN((x) => x + 1)} /></Shell>;
   if (m === undefined) return <Shell><Row style={{ gap: 12 }}><Bone w={44} h={44} r={22} /><View style={{ gap: 8 }}><Bone w={140} h={14} /><Bone w={90} h={11} /></View></Row><Bone w={200} h={50} r={12} style={{ marginTop: 22 }} /><Bone w={'100%'} h={220} r={22} style={{ marginTop: 14 }} /></Shell>;
   if (m === null) {
     return (
       <Shell>
-        <Pending art={ART.emptySearch} title="No market here" body={`Couldn't find "${id}".`}
-          action="See all markets" onAction={() => router.replace('/practice' as Href)} />
+        <Pending art={ART.emptySearch} title="No market here"
+          action="All markets" onAction={() => router.replace('/practice' as Href)} />
       </Shell>
     );
   }
@@ -127,7 +126,7 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           <MarketLogo m={m} size={44} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Txt v="h2" lines={1}>{m.name}</Txt>
-            <Txt v="small" lines={1}>{m.kind === 'stock' ? (m.ticker ?? m.symbol) : m.symbol} · {KIND_SUB[m.kind]}</Txt>
+            <Txt v="small" lines={1}>{KIND_SUB[m.kind]}</Txt>
           </View>
           {lv.available ? <ModeSwitch live={lv.live} onChange={lv.setLive} /> : <PaperBadge />}
         </Row>
@@ -137,17 +136,13 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         <TourTarget id="mk-price" style={{ marginTop: 22 }}>
         <Animated.View entering={FadeInDown.duration(320)}>
           {price === undefined ? (pxErr ? <Txt v="title" color={C.muted}>No price yet</Txt> : <Bone w={190} h={50} r={12} />)
-            : price >= 1 ? <Money value={price} size={52} />
-              : <Txt v="hero" style={{ fontSize: 44, fontVariant: ['tabular-nums'] }} lines={1}>{fmtPrice(price)}</Txt>}
+            : price >= 1 ? <Money value={price} size={64} />
+              : <Txt v="hero" style={{ fontSize: 54, letterSpacing: -2.2, fontVariant: ['tabular-nums'] }} lines={1}>{fmtPrice(price)}</Txt>}
           <Row style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-            {ch !== undefined ? (
-              <View style={{ backgroundColor: ch >= 0 ? C.upBg : C.downBg, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                <Txt v="small" color={ch >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{signedPct(ch)} 24h</Txt>
-              </View>
-            ) : null}
+            {ch !== undefined ? <Txt v="label" color={ch >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{signedPct(ch)} today</Txt> : null}
             <Row style={{ gap: 6 }}>
               <LiveDot color={px && isFresh(px) ? C.up : C.dim} />
-              <Txt v="small">{px ? (isFresh(px) ? 'Live Jupiter price' : `Last price ${span(now - px.t)} ago`) : 'Reading the live price'}</Txt>
+              <Txt v="small">{px ? (isFresh(px) ? 'Live from Jupiter' : `${span(now - px.t)} ago`) : 'Reading the live price'}</Txt>
             </Row>
           </Row>
           {pxErr ? <ErrorLine msg={pxErr} /> : null}
@@ -161,10 +156,10 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
         {liq.last ? <LiquidatedNotice c={liq.last} onDismiss={liq.dismiss} /> : null}
 
         {/* facts */}
-        <Head title={perp ? 'Jupiter Perps pool' : 'Market facts'} right={perp && pool.info ? 'Live from Jupiter' : undefined} />
+        <Head title={perp ? 'The pool' : 'Facts'} />
         <TourTarget id={perp ? 'mk-pool' : 'mk-facts'}>
         {perp ? <PerpFacts info={pool.info} error={pool.error} onRetry={pool.reload} /> : (
-          <View style={{ gap: 8 }}>
+          <View style={{ gap: 18 }}>
             <Row style={{ gap: 8 }}>
               <Stat label="Market cap" value={mcap !== undefined ? fmtUsd(mcap, { compact: true }) : '–'} />
               <Stat label="Liquidity" value={(px?.liquidity ?? m.liquidity) !== undefined ? fmtUsd((px?.liquidity ?? m.liquidity)!, { compact: true }) : '–'} />
@@ -174,47 +169,35 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
               {m.kind === 'meme' ? <Stat label="Created" value={ago(m.createdAt)} />
                 : <Stat label="Trading" value="Spot only" />}
             </Row>
-            {m.kind === 'meme' ? <Txt v="small" style={{ lineHeight: 17, marginTop: 2 }}>Spot only · can go to zero fast</Txt> : null}
+            {m.kind === 'meme' ? <Txt v="small" style={{ marginTop: 2 }}>Memecoins can go to zero.</Txt> : null}
           </View>
         )}
         </TourTarget>
 
         {/* your trades: live (real orders on mainnet) or paper */}
         {lv.live ? <><Head title="Live trading" right="Solana mainnet" /><LiveBody lv={lv} m={m} /></> : <>
-        <Head title="Your trades" right={mine.length ? `${mine.length} open` : undefined} />
-        {!pr.book ? <SkeletonRows n={1} square /> : mine.length === 0 ? (
-          <TourTarget id="mk-first">
-          <Pressable onPress={() => setTrade('long')} accessibilityRole="button"
-            style={({ pressed }) => ({ backgroundColor: '#0E0E12', borderRadius: 24, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <MarketLogo m={m} size={52} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="label">No {m.symbol} trade yet</Txt>
-              <Txt v="small" style={{ marginTop: 3, lineHeight: 18 }}>
-                {perp ? `Long or short · up to ${m.maxLev}x` : 'Buy at the live price'}
-              </Txt>
-            </View>
-            <Txt v="label" color={C.dim}>›</Txt>
-          </Pressable>
-          </TourTarget>
-        ) : (
-          <TourTarget id="mk-trades">
-          <View style={{ gap: 10 }}>
-            {mine.map((p) => <OpenTrade key={p.id} p={p} px={prices[p.mint]} onClose={() => setClosing(p)} onPress={() => router.push(myTradeHref(p))} />)}
-          </View>
-          </TourTarget>
-        )}
+        {!pr.book ? <SkeletonRows n={1} square /> : mine.length ? (
+          <>
+            <Head title="Your trades" />
+            <TourTarget id="mk-trades">
+              <View style={{ gap: 10 }}>
+                {mine.map((p) => <OpenTrade key={p.id} p={p} px={prices[p.mint]} onClose={() => setClosing(p)} onPress={() => router.push(myTradeHref(p))} />)}
+              </View>
+            </TourTarget>
+          </>
+        ) : null}
         </>}
 
         {!lv.live && past.length ? (
           <>
             <Head title="Closed here" />
-            <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
-              {past.map((c, i) => (
+            <View>
+              {past.map((c) => (
                 <Pressable key={c.id} onPress={() => router.push(myTradeHref(c))} accessibilityRole="button" accessibilityLabel={`${c.symbol} trade, ${signedUsd(c.pnl)}`}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: '#18181E', backgroundColor: pressed ? '#17171D' : 'transparent' })}>
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, opacity: pressed ? 0.7 : 1 })}>
                   <SideTag p={c} />
-                  <Txt v="small" lines={1} style={{ flex: 1 }}>{fmtPrice(c.entry)} → {fmtPrice(c.exit)} · {c.reason === 'liquidated' ? 'liquidated' : ago(c.closedAt)}</Txt>
-                  <Txt v="label" color={c.pnl >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{signedUsd(c.pnl)}</Txt>
+                  <Txt v="small" lines={1} color={c.reason === 'liquidated' ? C.down : C.muted} style={{ flex: 1 }}>{c.reason === 'liquidated' ? 'Liquidated' : ago(c.closedAt)}</Txt>
+                  <Txt v="label" color={c.pnl >= 0 ? C.up : C.down} style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{signedUsd(c.pnl)}</Txt>
                   <ShareTrade p={c} />
                 </Pressable>
               ))}
@@ -222,20 +205,18 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
           </>
         ) : null}
 
-        <Txt v="small" style={{ marginTop: 22, lineHeight: 18, textAlign: 'center' }}>
-          {lv.live ? 'Real orders · you sign each one · Clashy never holds your funds' : 'Practice money · live Jupiter price'}
-        </Txt>
+        {lv.live ? <Txt v="small" style={{ marginTop: 26, textAlign: 'center' }}>Real orders. You sign each one.</Txt> : null}
         </TourScroll>
       </ScrollView>
 
       {/* the bar that stays at the bottom */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', borderTopWidth: 1, borderTopColor: HAIR, paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: S.gutter }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: S.gutter }}>
         <TourTarget id={perp ? 'mk-longshort' : 'mk-buy'} style={col}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {perp ? (
             <>
               <BarBtn title={lv.live ? 'Long · live' : 'Long'} bg={C.up} fg="#04120A" onPress={() => (lv.live ? lv.setOrder('long') : setTrade('long'))} disabled={!lv.live && !pr.ready} />
-              <BarBtn title={lv.live ? 'Short · live' : 'Short'} bg={C.down} fg="#fff" onPress={() => (lv.live ? lv.setOrder('short') : setTrade('short'))} disabled={!lv.live && !pr.ready} />
+              <BarBtn title={lv.live ? 'Short · live' : 'Short'} bg={C.down} fg="#1F0402" onPress={() => (lv.live ? lv.setOrder('short') : setTrade('short'))} disabled={!lv.live && !pr.ready} />
             </>
           ) : <BarBtn title={`Buy ${m.symbol}`} bg={C.up} fg="#04120A" onPress={() => setTrade('long')} disabled={!pr.ready} />}
         </View>
@@ -250,9 +231,9 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
 }
 
 function PerpFacts({ info, error, onRetry }: { info?: PoolInfo; error?: string; onRetry: () => void }) {
-  if (!info) return error ? <View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={error} onRetry={onRetry} /></View> : <SkeletonRows n={2} square />;
+  if (!info) return error ? <ErrorLine msg={error} onRetry={onRetry} /> : <SkeletonRows n={2} square />;
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 18 }}>
       <Row style={{ gap: 8 }}>
         <Stat label="Borrow, longs" value={`${pctRate(info.longBorrowPctHr)}/hr`} />
         <Stat label="Borrow, shorts" value={`${pctRate(info.shortBorrowPctHr)}/hr`} />
@@ -262,8 +243,8 @@ function PerpFacts({ info, error, onRetry }: { info?: PoolInfo; error?: string; 
         <Stat label="Used, long / short" value={`${Math.round(info.longUtilPct)}% / ${Math.round(info.shortUtilPct)}%`} />
       </Row>
       <Row style={{ gap: 8 }}>
-        <Stat label="Available to longs" value={fmtUsd(info.longLiquidity, { compact: true })} />
-        <Stat label="Available to shorts" value={fmtUsd(info.shortLiquidity, { compact: true })} />
+        <Stat label="Left for longs" value={fmtUsd(info.longLiquidity, { compact: true })} />
+        <Stat label="Left for shorts" value={fmtUsd(info.shortLiquidity, { compact: true })} />
       </Row>
       {error ? <ErrorLine msg={error} onRetry={onRetry} /> : null}
     </View>
@@ -309,7 +290,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
     if (!px || !isFresh(px)) { setErr('Waiting for a fresh live price. Try again in a few seconds.'); return; }
     if (waitingPool) { setErr(poolErr ?? "Jupiter Perps' fee and borrow rate haven't loaded yet."); return; }
     if (!(amt >= 1)) { setErr('At least $1'); return; }
-    if (amt + (fee ?? 0) > cash + 1e-9) { setErr(`You have ${usd2(cash)} of paper cash${perp ? ` (max ${usd2(max)} at ${L}x with the fee)` : ''}`); return; }
+    if (amt + (fee ?? 0) > cash + 1e-9) { setErr(`You have ${usd2(cash)} in practice cash${perp ? ` (max ${usd2(max)} at ${L}x with the fee)` : ''}`); return; }
     setBusy(true); setErr(undefined);
     try {
       const p = await pr.open(m, { side, lev: L, margin: amt, price: px, openFeePct: feePct ?? 0, borrowPctHr: rate });
@@ -319,7 +300,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
   };
   const [whole, cents] = (v || '0').split('.');
   const actColor = side === 'long' ? C.up : C.down;
-  const label = !v ? 'Enter an amount' : busy ? 'Opening…' : copyLabel(preset, m, side, L, amt) ?? (perp ? `Open ${L}x ${side} · ${usd2(amt)}` : `Buy ${usd2(amt)} of ${m.symbol}`);
+  const label = !v ? 'Enter an amount' : busy ? 'Opening…' : copyLabel(preset, m, side, L, amt) ?? (perp ? `${side === 'long' ? 'Long' : 'Short'} ${L}x with ${usd2(amt)}` : `Buy ${usd2(amt)} of ${m.symbol}`);
 
   return (
     <Sheet open={open} onClose={onClose}>
@@ -345,7 +326,7 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
             <MarketLogo m={m} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="title" lines={1} style={{ fontSize: 22 }}>{perp ? `${side === 'long' ? 'Long' : 'Short'} ${m.symbol}` : `Buy ${m.name}`}</Txt>
-              <Txt v="small" lines={1}>{price !== undefined ? `${fmtPrice(price)} live` : 'Reading the live price'} · paper cash {usd2(cash)}</Txt>
+              <Txt v="small" lines={1}>{price !== undefined ? fmtPrice(price) : 'Reading the price'}</Txt>
             </View>
             <ShareSetupBtn m={m} side={side} lev={L} size={amt > 0 ? amt : undefined} />
           </Row>
@@ -353,33 +334,24 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
 
           {perp ? (
             <>
-              <View style={{ flexDirection: 'row', backgroundColor: '#1B1B21', borderRadius: 16, padding: 3, gap: 3, marginTop: 14 }}>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
                 {(['long', 'short'] as Side[]).map((sd) => {
                   const on = side === sd;
                   return (
                     <Pressable key={sd} onPress={() => { Haptics.selectionAsync(); setSide(sd); setErr(undefined); }} accessibilityRole="button" accessibilityState={{ selected: on }}
-                      style={{ flex: 1, height: 44, borderRadius: 13, backgroundColor: on ? (sd === 'long' ? C.up : C.down) : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                      <Txt v="label" color={on ? (sd === 'long' ? '#04120A' : '#fff') : C.muted}>{sd === 'long' ? 'Long' : 'Short'}</Txt>
+                      style={{ flex: 1, height: 52, borderRadius: 18, backgroundColor: on ? (sd === 'long' ? C.up : C.down) : C.s2, alignItems: 'center', justifyContent: 'center' }}>
+                      <Txt v="label" color={on ? (sd === 'long' ? '#04120A' : '#1F0402') : C.muted}>{sd === 'long' ? 'Long' : 'Short'}</Txt>
                     </Pressable>
                   );
                 })}
               </View>
-              <Txt v="small" style={{ marginTop: 12 }}>Leverage</Txt>
-              <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
-                {levs.map((x) => {
-                  const on = lev === x;
-                  return (
-                    <Pressable key={x} onPress={() => { Haptics.selectionAsync(); setLev(x); setErr(undefined); }} accessibilityRole="button" accessibilityLabel={`${x}x leverage`}
-                      style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 12, backgroundColor: on ? C.ink : '#1F1F26', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                      <Txt v="label" color={on ? '#000' : C.ink} style={{ fontSize: 13.5 }}>{x}x</Txt>
-                    </Pressable>
-                  );
-                })}
+              <View style={{ marginTop: 10 }}>
+                <Segs name="Leverage" items={levs} value={lev} onChange={(x) => { Haptics.selectionAsync(); setLev(x); setErr(undefined); }} label={(x) => `${x}x`} />
               </View>
             </>
           ) : null}
 
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 14 }}>{perp ? 'Margin, from your paper cash' : 'Amount, from your paper cash'}</Txt>
+          <Txt v="small" style={{ textAlign: 'center', marginTop: 16 }}>You have {usd2(cash)}</Txt>
           <Txt v="hero" color={v ? C.ink : C.dim} style={{ textAlign: 'center', fontSize: 56, letterSpacing: -2.5 }} lines={1}>
             ${whole}<Txt v="hero" color={C.dim} style={{ fontSize: 56, letterSpacing: -2.5 }}>{v.includes('.') ? `.${cents ?? ''}` : ''}</Txt>
           </Txt>
@@ -387,12 +359,12 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             {PRESETS.map((p) => (
               <Pressable key={p} onPress={() => { Haptics.selectionAsync(); setV(String(p)); setErr(undefined); }}
-                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: Number(v) === p ? C.ink : '#1F1F26', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+                style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: Number(v) === p ? C.ink : C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
                 <Txt v="label" color={Number(v) === p ? '#000' : C.ink}>${p.toLocaleString('en-US')}</Txt>
               </Pressable>
             ))}
             <Pressable onPress={() => { Haptics.selectionAsync(); setV(String(Math.max(0, max))); setErr(undefined); }} disabled={waitingPool}
-              style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center', opacity: waitingPool ? 0.4 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+              style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', opacity: waitingPool ? 0.4 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
               <Txt v="label">Max</Txt>
             </Pressable>
           </View>
@@ -401,11 +373,11 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
             <Keypad compact={perp} onKey={tap} onClear={() => setV('')} onEnter={() => { if (v && !busy) go(); }} active={open && !done} />
           </View>
 
-          <View style={{ backgroundColor: '#1B1B21', borderRadius: 18, padding: 14, marginTop: 12, gap: 9 }}>
+          <View style={{ marginTop: 16, gap: 10 }}>
             {perp ? (
               <>
                 <Line k="Position size" v={usd2(size)} />
-                <Line k="Liquidation price" v={liq !== null ? fmtPrice(liq) : '–'} color={liq !== null ? C.down : undefined} />
+                <Line k="Liquidation" v={liq !== null ? fmtPrice(liq) : '–'} color={liq !== null ? C.down : undefined} />
                 <Line k={`Open fee${pool ? ` (${pctRate(pool.openFeePct)})` : ''}`} v={fee !== undefined ? usd2(fee) : '…'} />
                 <Line k={`Borrow${pool ? ` (${pctRate(rate)}/hr)` : ''}, approx.`} v={pool ? `${usd2((size * rate) / 100)}/hr` : '…'} />
               </>
@@ -413,7 +385,6 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
               <>
                 <Line k="You get" v={price && amt > 0 ? `${(amt / price).toLocaleString('en-US', { maximumSignificantDigits: 6 })} ${m.symbol}` : '–'} />
                 <Line k="Fee" v="None in practice" />
-                <Line k="Liquidation" v="None (spot)" />
               </>
             )}
           </View>
@@ -421,9 +392,9 @@ function TradeSheet({ open, onClose, side: side0, preset, m, px, pool, poolErr, 
           {err ? <ErrorLine msg={err} /> : null}
 
           <View style={{ flexDirection: 'row', marginTop: 12 }}>
-            <BarBtn title={label} bg={v ? (perp ? actColor : C.up) : '#2A2A31'} fg={v ? (perp && side === 'short' ? '#fff' : '#04120A') : C.muted} onPress={go} disabled={busy || !v} h={56} />
+            <BarBtn title={label} bg={v ? (perp ? actColor : C.up) : '#2A2A31'} fg={v ? (perp && side === 'short' ? '#1F0402' : '#04120A') : C.muted} onPress={go} disabled={busy || !v} h={56} />
           </View>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice money · live price</Txt>
+          <Txt v="small" style={{ textAlign: 'center', marginTop: 8 }}>Practice money</Txt>
         </View>
       )}
     </Sheet>

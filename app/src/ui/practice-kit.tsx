@@ -126,10 +126,11 @@ export function Head({ title, right }: { title: string; right?: string }) {
 }
 
 /** A pill in a bottom bar or drawer. */
-export function BarBtn({ title, bg, fg, onPress, disabled, h = 54 }: { title: string; bg: string; fg: string; onPress: () => void; disabled?: boolean; h?: number }) {
+export function BarBtn({ title, bg, fg, onPress, disabled, icon, h = 58 }: { title: string; bg: string; fg: string; onPress: () => void; disabled?: boolean; icon?: ReactNode; h?: number }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={title}
-      style={({ pressed }) => ({ flex: 1, height: h, borderRadius: 20, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      style={({ pressed }) => ({ flex: 1, height: h, borderRadius: 20, backgroundColor: bg, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      {icon}
       <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 18, letterSpacing: -0.35, color: fg }}>{title}</Text>
     </Pressable>
   );

@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share as RNShare, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, Pressable, ScrollView, Share as RNShare, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
@@ -23,7 +23,8 @@ import { Back, Chat as ChatI, Gear, Heart, Reply, Share, Swords, WalletI } from 
 import { useWallet } from '@/chain/wallet';
 import { social, useSocialProfile, type FollowState, type SocialError } from '@/chain/social-api';
 import { ART, BADGES, Bone, Btn, ChangePill, Chips, ErrorLine, Pending, RANKS, Row, SkeletonRows, Txt, rankFor } from './kit';
-import { useDeskColumn } from './layout';
+import { useDeskColumn, useLayout } from './layout';
+import { Big, BigBtn, Scene } from './stage';
 import { Scrub, fmtWhen } from './scrub';
 import { C, FONT, S, fmtUsd } from './tokens';
 import { TourScroll, TourTarget, useTourScroll } from '@/tour';
@@ -219,25 +220,24 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
 
       {/* ---------- stats ---------- */}
       <TourTarget id="you-stats">
-      <Row style={{ gap: 8, marginTop: 14 }}>
-        <Stat value={rec.status === 'loading' ? null : String(games)} label="Clashes played" />
+      <Row style={{ gap: 8, marginTop: 24 }}>
+        <Stat value={rec.status === 'loading' ? null : String(games)} label="Clashes" />
         <Stat value={rec.status === 'loading' ? null : decided ? `${Math.round((wins / decided) * 100)}%` : '–'} label="Win rate" />
         <Stat value={prof.status === 'loading' ? null : String(p?.dayStreak ?? 0)} label="Day streak" />
       </Row>
       </TourTarget>
       <TourTarget id="you-rank">
-      <Pressable onPress={() => router.push('/leaderboard')} style={({ pressed }) => ({ marginTop: 8, backgroundColor: pressed ? '#1A1A21' : CARD, borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 })}>
-        <Image source={rank.src} style={{ width: 44, height: 44 }} contentFit="contain" />
+      <Pressable onPress={() => router.push('/leaderboard')} style={({ pressed }) => ({ marginTop: 22, opacity: pressed ? 0.7 : 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14 })}>
+        <Image source={rank.src} style={{ width: 60, height: 60 }} contentFit="contain" />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Txt v="label" style={{ ...FONT.semi, fontSize: 16 }} color={rank.color}>{rank.label}</Txt>
-            <Txt v="small" lines={1}>{next ? `${r?.rp ?? 0} / ${next.pts} RP to ${next.label}` : `${r?.rp ?? 0} RP · top tier`}</Txt>
+            <Txt v="small" lines={1}>{next ? `${next.pts - (r?.rp ?? 0)} to ${next.label}` : 'Top rank'}</Txt>
           </Row>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: C.s2, marginTop: 8, overflow: 'hidden' }}>
-            <View style={{ height: 6, borderRadius: 3, backgroundColor: rank.color, width: `${next ? Math.min(100, Math.max(3, (((r?.rp ?? 0) - rank.pts) / (next.pts - rank.pts)) * 100)) : 100}%` }} />
+          <View style={{ height: 10, borderRadius: 5, backgroundColor: C.s2, marginTop: 8, overflow: 'hidden' }}>
+            <View style={{ height: 10, borderRadius: 5, backgroundColor: rank.color, width: `${next ? Math.min(100, Math.max(3, (((r?.rp ?? 0) - rank.pts) / (next.pts - rank.pts)) * 100)) : 100}%` }} />
           </View>
         </View>
-        <Txt v="small" style={{ ...FONT.semi, fontSize: 18 }}>›</Txt>
       </Pressable>
       </TourTarget>
 
@@ -252,10 +252,10 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
         ] as [Tab, string, number][]).map(([k, label, n]) => {
           const on = tab === k;
           return (
-            <Pressable key={k} onPress={() => { Haptics.selectionAsync(); setTab(k); }} style={{ flex: 1, alignItems: 'center', paddingTop: 6, minHeight: 44, justifyContent: 'flex-end' }}>
+            <Pressable key={k} onPress={() => { Haptics.selectionAsync(); setTab(k); }} style={{ flex: 1, alignItems: 'center', paddingTop: 6, minHeight: 48, justifyContent: 'flex-end' }}>
               <Row style={{ gap: 4, paddingBottom: 9 }}>
-                <Txt v="label" color={on ? C.ink : C.dim} style={{ fontSize: 14 }}>{label}</Txt>
-                {n ? <Txt v="small" color={on ? C.brandSoft : C.dim} style={{ fontSize: 13, ...FONT.semi }}>{n}</Txt> : null}
+                <Txt v="label" color={on ? C.ink : C.muted}>{label}</Txt>
+                
               </Row>
               <View style={{ height: 2.5, width: '70%', borderRadius: 2, backgroundColor: on ? C.brand : 'transparent', marginBottom: -1 }} />
             </Pressable>
@@ -282,7 +282,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Row style={{ gap: 6 }}><Txt v="label" lines={1} style={{ flexShrink: 1 }}>{h.stock.name}</Txt><Txt v="small" style={{ ...FONT.semi, fontSize: 13 }} color={C.brandSoft}>{h.stock.symbol}</Txt></Row>
-                      <Txt v="small" lines={1} style={{ marginTop: 2 }}>{sh.toFixed(4)} sh{h.shares > 0 ? ` · paid ${fmtUsd(h.cost)}` : ' · in wallet'}</Txt>
+                      <Txt v="small" lines={1} style={{ marginTop: 2 }}>{sh.toFixed(4)} shares</Txt>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
                       <Txt v="num">{v === null ? '…' : fmtUsd(v)}</Txt>
@@ -309,16 +309,10 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
             {BADGES.map((b) => {
               const got = earned[b.key];
               return (
-                <View key={b.key} style={{ width: '48.5%', backgroundColor: CARD, borderRadius: 22, borderWidth: 1, borderColor: got ? GOLD + '55' : 'transparent', padding: 12, alignItems: 'center', overflow: 'hidden' }}>
-                  {got ? <LinearGradient colors={[GOLD + '26', 'transparent']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 110 }} /> : null}
+                <View key={b.key} style={{ width: '48.5%', backgroundColor: CARD, borderRadius: 26, padding: 14, alignItems: 'center', overflow: 'hidden' }}>
                   <Image source={b.src} style={{ width: 96, height: 96, opacity: got ? 1 : 0.25 }} contentFit="contain" />
-                  {!got ? <View style={{ position: 'absolute', top: 10, right: 10, backgroundColor: C.s2, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}><Txt v="small" style={{ fontSize: 13, ...FONT.bold, letterSpacing: 0.6 }}>Locked</Txt></View> : null}
                   <Txt v="label" style={{ marginTop: 6, ...FONT.semi, fontSize: 15, textAlign: 'center' }} lines={1}>{b.label}</Txt>
-                  <View style={{ marginTop: 6, minHeight: 32, justifyContent: 'center' }}>
-                    {got ? (
-                      <View style={{ backgroundColor: C.upBg, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><Txt v="small" color={C.up} style={{ ...FONT.semi, fontSize: 13 }}>Earned</Txt></View>
-                    ) : <Txt v="small" style={{ textAlign: 'center', fontSize: 13, lineHeight: 15 }}>{progress[b.key] ?? how[b.key]}</Txt>}
-                  </View>
+                  <Txt v="small" color={got ? C.up : C.muted} style={{ marginTop: 2, minHeight: 36, textAlign: 'center' }}>{got ? 'Earned' : progress[b.key] ?? how[b.key]}</Txt>
                 </View>
               );
             })}
@@ -333,9 +327,9 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
 }
 
 /* ---------- pieces ---------- */
-function RoundBtn({ children, onPress, size = 38, label }: { children: React.ReactNode; onPress: () => void; size?: number; label: string }) {
+function RoundBtn({ children, onPress, size = 44, label }: { children: React.ReactNode; onPress: () => void; size?: number; label: string }) {
   return (
-    <Pressable accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, backgroundColor: pressed ? '#2A2A33' : 'rgba(28,28,31,0.86)', borderWidth: 1, borderColor: '#2C2C35', alignItems: 'center', justifyContent: 'center' })}>
+    <Pressable accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, backgroundColor: pressed ? '#2A2A33' : 'rgba(28,28,34,0.92)', alignItems: 'center', justifyContent: 'center' })}>
       {children}
     </Pressable>
   );
@@ -346,10 +340,10 @@ function Pill({ title, kind, onPress, icon, disabled }: { title: string; kind: '
   return (
     <Pressable onPress={() => { Haptics.selectionAsync(); onPress(); }} disabled={disabled} style={({ pressed }) => ({
       height: 44, borderRadius: 22, paddingHorizontal: 20, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 7, opacity: disabled ? 0.4 : 1,
-      transform: [{ scale: pressed ? 0.97 : 1 }], ...(kind === 'brand' ? { shadowColor: C.brand, shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 4 } } : null),
+      transform: [{ scale: pressed ? 0.97 : 1 }],
     })}>
       {icon}
-      <Txt v="label" color={kind === 'white' ? '#000' : '#fff'} style={{ fontSize: 15 }} lines={1}>{title}</Txt>
+      <Txt v="label" color={kind === 'white' ? '#000' : C.onBrand} lines={1}>{title}</Txt>
     </Pressable>
   );
 }
@@ -366,9 +360,9 @@ function Chip({ text, color, art }: { text: string; color: string; art?: number 
 
 function Stat({ value, label }: { value: string | null; label: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: CARD, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 12 }}>
-      {value === null ? <Bone w={40} h={26} r={6} /> : <Txt v="title" style={{ ...FONT.display, fontSize: 28, letterSpacing: -0.5, lineHeight: 32 }} color={value === '–' ? C.dim : C.ink}>{value}</Txt>}
-      <Txt v="small" style={{ marginTop: 4, fontSize: 13 }} lines={1}>{label}</Txt>
+    <View style={{ flex: 1 }}>
+      {value === null ? <Bone w={40} h={30} r={6} /> : <Text style={{ ...FONT.bold, fontSize: 30, letterSpacing: -1.1, lineHeight: 34, color: value === '–' ? C.dim : C.ink, fontVariant: ['tabular-nums'] }}>{value}</Text>}
+      <Txt v="small" style={{ marginTop: 2 }} lines={1}>{label}</Txt>
     </View>
   );
 }
@@ -440,7 +434,7 @@ function ClashRow({ d, rival }: { d: DuelRow; rival?: Profile }) {
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>vs {rival ? `@${rival.name}` : short(d.rival.toBase58())}</Txt>
-        <Txt v="small" lines={1} style={{ marginTop: 2 }}><Txt v="small" color={col} style={{ ...FONT.semi }}>{res}</Txt> · {COIN_SYMBOLS[d.coin] ?? '?'} · {ago(d.endTs)} ago</Txt>
+        <Txt v="small" lines={1} style={{ marginTop: 2 }}><Txt v="small" color={col} style={{ ...FONT.semi }}>{res}</Txt> on {COIN_SYMBOLS[d.coin] ?? '?'}, {ago(d.endTs)} ago</Txt>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Txt v="num" color={col}>{d.won === null ? '±$0.00' : signed(pnl)}</Txt>
@@ -458,11 +452,9 @@ function CallCard({ post, positions, prices, duels, owner }: { post: Post; posit
   const target = callTarget(post);
   const tag = post.replyTo !== null ? { t: 'Reply', c: C.muted } : target ? { t: 'Call', c: C.brandSoft } : post.kind === 2 ? { t: 'Clash', c: C.opp } : { t: 'Post', c: C.muted };
   return (
-    <View style={{ backgroundColor: CARD, borderRadius: 20, padding: 14, marginBottom: 10 }}>
+    <View style={{ backgroundColor: C.s1, borderRadius: 26, padding: 18, marginBottom: 10 }}>
       <Row style={{ gap: 8 }}>
-        <View style={{ borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: tag.c + '22' }}>
-          <Txt v="small" color={tag.c} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.6 }}>{tag.t}</Txt>
-        </View>
+        <Txt v="label" color={tag.c}>{tag.t}</Txt>
         <Txt v="small">{ago(post.ts)} ago</Txt>
         <View style={{ flex: 1 }} />
         <Row style={{ gap: 4 }}><Reply size={14} color={C.dim} /><Txt v="small" style={{ fontSize: 13 }}>{post.replies}</Txt></Row>
@@ -509,38 +501,23 @@ function FollowPill({ owner, soc }: { owner: string; soc: ReturnType<typeof useS
   );
 }
 
-/** Signed-out or wallet-not-ready state for the Profile tab. */
+/** Signed-out or wallet-not-ready state for the Profile tab: the journey, one question, one button. */
 export function ProfileSignedOut({ onSignIn, error, loading }: { onSignIn?: () => void; error?: string; loading?: boolean }) {
   const insets = useSafeAreaInsets();
-  const col = useDeskColumn();
+  const { desk } = useLayout();
+  const { height } = useWindowDimensions();
+  const h = Math.max(260, height - insets.top - (desk ? 300 : 300));
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: 40 }}>
-      <Stagger>
-      <View style={{ height: 150, borderRadius: 24, overflow: 'hidden' }}>
-        <Image source={ART.banner} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 }} contentFit="cover" />
-        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.7)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ alignItems: 'center', paddingBottom: 40 }}>
+      <View style={{ width: '100%', maxWidth: desk ? 900 : undefined }}>
+        <Scene loop="win" h={h} soft={desk ? 0.16 : undefined} />
       </View>
-      <View style={{ marginTop: -52, paddingLeft: 10 }}>
-        <View style={{ alignSelf: 'flex-start', padding: 4, borderRadius: 60, backgroundColor: C.bg }}>
-          <View style={{ width: 106, height: 106, borderRadius: 53, borderWidth: 2.5, borderColor: C.s2, alignItems: 'center', justifyContent: 'center', backgroundColor: C.s1 }}>
-            <Image source={ART.emptyProfile} style={{ width: 78, height: 78 }} contentFit="contain" />
-          </View>
-        </View>
+      <View style={{ width: '100%', maxWidth: 460, paddingHorizontal: S.gutter, marginTop: 10 }}>
+        <Big center size={desk ? 60 : 46}>Make a name</Big>
+        {loading ? <Bone w="100%" h={60} r={20} style={{ marginTop: 22 }} /> : error ? <ErrorLine msg={error} /> : (
+          <TourTarget id="you-signin" style={{ marginTop: 22 }}><Row><BigBtn title="Sign in" onPress={onSignIn ?? (() => {})} disabled={!onSignIn} /></Row></TourTarget>
+        )}
       </View>
-      <Txt v="title" style={{ ...FONT.display, fontSize: 30, marginTop: 14, lineHeight: 36 }}>Your track record</Txt>
-      {loading ? <Bone w="100%" h={52} r={16} style={{ marginTop: 18 }} /> : error ? <ErrorLine msg={error} /> : (
-        <TourTarget id="you-signin" style={{ marginTop: 18 }}><Btn title="Sign in" kind="white" onPress={onSignIn} h={52} /></TourTarget>
-      )}
-      <Row style={{ gap: 8, marginTop: 18 }}>
-        {[['Clash record', ART.winTrophy], ['P&L line', ART.tileLine], ['Bankroll', ART.coinsPile]].map(([t, a]) => (
-          <View key={t as string} style={{ flex: 1, backgroundColor: CARD, borderRadius: 18, padding: 12, alignItems: 'center' }}>
-            <Image source={a as number} style={{ width: 56, height: 56 }} contentFit="contain" />
-            <Txt v="small" style={{ marginTop: 6, ...FONT.semi }} color={C.ink}>{t as string}</Txt>
-          </View>
-        ))}
-      </Row>
-      </Stagger>
     </ScrollView>
   );
 }
-

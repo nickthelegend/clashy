@@ -50,8 +50,8 @@ export function NftGrid({ list, picked, busy, onPick }: { list: Nfts; picked: st
 /** One line under the grid: where the list comes from, and what it can't show. */
 export function NftNote({ list }: { list: Nfts }) {
   return (
-    <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>
-      {NFT_NETWORK} only{list.status === 'ready' && !list.compressedListed ? ' · no compressed NFTs' : ''} · ownership checked
+    <Txt v="small" style={{ marginTop: 10 }}>
+      Only NFTs you own on {NFT_NETWORK}{list.status === 'ready' && !list.compressedListed ? ', not compressed ones' : ''}.
     </Txt>
   );
 }
