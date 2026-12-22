@@ -804,6 +804,7 @@ describe('audit R5 (round 5): war trades enter after they are fired, one member 
     await assert.rejects(async () => (await executeWarTrade(sock, clanA, war, 0, 0, { votes: [yes[0]!, noVote] })).rpc(), /NeedTwoVoters/, "H's no vote");
     // with a second member's yes it is a real two-member decision and it opens
     await voteWarTrade(V2, clanA, war, 0, true).rpc();
+    await pushBasePrices(); // round 6: a war trade opens only while its coin's feed is alive
     await (await executeWarTrade(sock, clanA, war, 0, 0)).rpc();
     assert.ok((await baseProgram.account.clanPosition.fetch(P.position(clanA, 0))).open);
     await bell(war, async () => withSol(BigInt((await baseProgram.account.priceFeed.fetch(P.baseFeed(0))).price.toString())));
