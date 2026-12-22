@@ -152,16 +152,16 @@ export default function HomeScreen() {
         {wallet.status === 'out' ? (
           <Row style={{ gap: 8 }}>
             <TourTarget id="home-search">
-            <Pressable onPress={() => openSearch()} accessibilityRole="button" accessibilityLabel="Search" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => openSearch()} accessibilityRole="button" accessibilityLabel="Search" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
               <SearchI size={18} color={C.ink} />
             </Pressable>
             </TourTarget>
-            <TourTarget id="home-signin"><Btn title="Sign in" h={36} onPress={() => wallet.login?.()} /></TourTarget>
+            <TourTarget id="home-signin"><Btn title="Sign in" h={44} onPress={() => wallet.login?.()} /></TourTarget>
           </Row>
         ) : (
           <Row style={{ gap: 8 }}>
             <TourTarget id="home-search">
-            <Pressable onPress={() => openSearch()} accessibilityRole="button" accessibilityLabel="Search" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={() => openSearch()} accessibilityRole="button" accessibilityLabel="Search" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
               <SearchI size={18} color={C.ink} />
             </Pressable>
             </TourTarget>
@@ -213,7 +213,7 @@ export default function HomeScreen() {
       <TourTarget id="home-pitch" style={{ gap: 12, marginBottom: 26 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt v="h2">Games</Txt>
-          <Pressable onPress={() => router.push('/games' as Href)} accessibilityRole="button" accessibilityLabel={`All ${GAMES.length} games`} hitSlop={10} style={{ height: 32, justifyContent: 'center' }}>
+          <Pressable onPress={() => router.push('/games' as Href)} accessibilityRole="button" accessibilityLabel={`All ${GAMES.length} games`} style={{ height: 44, paddingLeft: 16, justifyContent: 'center' }}>
             <Txt v="label" color={C.brandSoft} style={{ fontSize: 16 }}>All {GAMES.length}</Txt>
           </Pressable>
         </Row>

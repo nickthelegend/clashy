@@ -46,7 +46,7 @@ export function Sidebar({ collapsed, onToggle, standalone }: { standalone?: bool
     <View style={{ width: collapsed ? 76 : 236, borderRightWidth: 1, borderRightColor: C.line, paddingVertical: 16, paddingHorizontal: collapsed ? 12 : 14 }}>
       <Row style={{ justifyContent: collapsed ? 'center' : 'space-between', marginBottom: 18, paddingHorizontal: collapsed ? 0 : 6 }}>
         {collapsed ? null : <Wordmark height={22} />}
-        <Pressable onPress={onToggle} hitSlop={8} accessibilityLabel={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+        <Pressable onPress={onToggle} accessibilityRole="button" accessibilityLabel={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} style={{ width: 44, height: 44, margin: -12, alignItems: 'center', justifyContent: 'center' }}>
           <Collapse size={20} color={C.muted} open={!collapsed} />
         </Pressable>
       </Row>
