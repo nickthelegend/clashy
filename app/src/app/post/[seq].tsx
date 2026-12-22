@@ -5,7 +5,7 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { useMemo, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, ScrollView, Share as RNShare, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, FEED_BOARD, P, USDC, readDuel } from '@/chain/client';
@@ -20,6 +20,7 @@ import { MarketCallCard } from '@/ui/market-call';
 import { callTarget } from '@/chain/calls';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { Heart, Reply, Share } from '@/ui/icons';
+import { sharePage } from '@/ui/challenge';
 import { ART, BackBtn, Bone, Btn, ErrorLine, IconBtn, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { EmptyCard } from '@/ui/practice-kit';
@@ -205,7 +206,7 @@ export default function CallThread() {
   const share = (p: Post) => {
     const a = profMap.get(p.author.toBase58());
     const stock = p.kind === 1 ? stockByMint(p.refkey.toBase58()) : undefined;
-    RNShare.share({ message: `${nameOf(a, p.author)} on Clashy: "${p.text}"${stock ? ` · ${stock.symbol}` : ''}` }).catch(() => {});
+    void sharePage(`/post/${p.seq}`, `${nameOf(a, p.author)} on Clashy: "${p.text}"${stock ? ` · ${stock.symbol}` : ''}`);
   };
 
   if (!valid) return <Gone top={insets.top} title="No call here" />;

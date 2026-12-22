@@ -6,7 +6,7 @@
 // Every number is read from program accounts; nothing is invented.
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Share as RNShare, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { PublicKey } from '@solana/web3.js';
@@ -20,6 +20,7 @@ import { errText, short, useChain } from '@/chain/useChain';
 import { Rise } from '@/ui/motion';
 import { ClayLoop } from '@/ui/clay';
 import { ProfileAvatar } from '@/ui/feed';
+import { sharePage } from '@/ui/challenge';
 import { ART, Btn, ErrorLine, Row, SkeletonRows, Txt, Bone } from '@/ui/kit';
 import { Crown, Swords } from '@/ui/icons';
 import { useDeskColumn, useLayout } from '@/ui/layout';
@@ -102,7 +103,7 @@ export default function Squads() {
 
   const openChat = (id: number) => clanKey && router.push({ pathname: '/clan-chat', params: { clan: clanKey.toBase58(), ch: String(id) } } as unknown as Href);
   const openChest = () => clanKey && router.push({ pathname: '/onchain-clan', params: { clan: clanKey.toBase58() } } as unknown as Href);
-  const invite = () => s && RNShare.share({ message: `Join my squad "${s.name}" on Clashy: open Squads, tap ✦ Discover and find ${s.name}.` }).catch(() => {});
+  const invite = () => s && void sharePage(`/squad/${s.key.toBase58()}`, `Join my squad ${s.name} on Clashy ⚔️`, true);
   const leave = async () => {
     if (!s || !me || !chain.progs) return;
     setLeaving(true); setLeaveErr(undefined);
@@ -278,9 +279,8 @@ function EmptySquads({ signedOut, onLogin, onCreate }: { signedOut: boolean; onL
               <Image source={crestSrc(c.crest)} style={{ width: 58, height: 58 }} contentFit="contain" />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt v="h2" lines={1}>{c.name}</Txt>
-                <Txt v="small" lines={1}>{c.members} member{c.members === 1 ? '' : 's'}</Txt>
+                <Txt v="small" lines={1}>{c.members} member{c.members === 1 ? '' : 's'}{c.chest > 0 ? ` · ${usdcAmt(c.chest)}` : ''}</Txt>
               </View>
-              {c.chest > 0 ? <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{usdcAmt(c.chest)}</Txt> : null}
             </Pressable>
           ))}
         </View>

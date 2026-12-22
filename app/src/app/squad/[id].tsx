@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, Share as RNShare, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
@@ -16,6 +16,7 @@ import { fmtPnl, pnlColor, readStockPnl, saveSelected } from '@/chain/squads';
 import { errText, short, useChain } from '@/chain/useChain';
 import { previewText } from '@/stickers';
 import { ProfileAvatar } from '@/ui/feed';
+import { sharePage } from '@/ui/challenge';
 import { ART, BackBtn, Bone, Btn, ErrorLine, IconBtn, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { Share, Swords } from '@/ui/icons';
 import { useDeskColumn, useLayout } from '@/ui/layout';
@@ -114,7 +115,7 @@ export default function SquadPublic() {
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/squads/discover' as Href));
   const openSquad = (k: PublicKey) => { saveSelected(k); router.dismissTo({ pathname: '/clans', params: { clan: k.toBase58() } } as unknown as Href); };
-  const share = () => s && RNShare.share({ message: `Join my squad "${s.name}" on Clashy: open Squads, tap Discover and find ${s.name}.` }).catch(() => {});
+  const share = () => s && void sharePage(`/squad/${s.key.toBase58()}`, `Join my squad ${s.name} on Clashy ⚔️`, true);
   const join = async () => {
     if (!s || busy) return;
     if (!chain.me) { chain.wallet.login?.(); return; }

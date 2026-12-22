@@ -4,7 +4,7 @@
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, Share as RNShare, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { ComputeBudgetProgram, PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, NO_REPLY, P, STASH_FEE_BPS, USDC, readDuel, treasuryOf, usdcAta, FEED_BOARD } from '@/chain/client';
 import { errText, type useChain } from '@/chain/useChain';
@@ -16,6 +16,7 @@ import { resolveMarket, signedUsd, useCatalog, usePractice, usePrices, type Mark
 import type { CallShare } from './create';
 import { MarketCallCard, TradeStrip } from './market-call';
 import { MarketLogo } from './practice-kit';
+import { sharePage } from './challenge';
 import { ART, Btn, ErrorLine, PfpImage, Row, Txt } from './kit';
 import { Heart, Reply, Share } from './icons';
 import { Lottie } from './lottie';
@@ -99,7 +100,7 @@ export function PostItem({ post, profiles, holdings, prices, me, onReply, onLike
   const stock = target?.kind === 'stock' ? stockByMint(target.mint) : undefined;
   const liked = me ? likedBy(post, me.number) : false;
   const [pop, setPop] = useState(false);
-  const share = () => RNShare.share({ message: `${nameOf(author, post.author)} on Clashy: "${post.text}"${stock ? ` · ${stock.symbol}` : ''}` }).catch(() => {});
+  const share = () => void sharePage(`/post/${post.seq}`, `${nameOf(author, post.author)} on Clashy: "${post.text}"${stock ? ` · ${stock.symbol}` : ''}`);
   return (
     <View style={{ flexDirection: 'row', gap: 12, paddingTop: reply ? 6 : 14, paddingBottom: threadBelow ? 0 : 12 }}>
       <View style={{ alignItems: 'center' }}>

@@ -5,6 +5,7 @@
 import type { PublicKey } from '@solana/web3.js';
 import { Linking, Platform, Share } from 'react-native';
 import { isRef, track } from '@/data/growth';
+import { say } from './toast';
 
 /** `ref`: the sharer's referral code (their handle or the start of their wallet), so the scorecard can credit the invite. */
 export const challengeLink = (duel: PublicKey | string, ref?: string | null) =>
@@ -32,10 +33,10 @@ export async function shareChallenge(duel: PublicKey | string, text: string, ref
 
 export type ShareOutcome = 'shared' | 'copied' | 'opened' | 'closed';
 /** Share any Clashy link the same way, and count it as an invite share on the growth scorecard. */
-export async function shareUrl(url: string, text: string): Promise<ShareOutcome> {
+export async function shareUrl(url: string, text: string, invite = true): Promise<ShareOutcome> {
   let ref: string | null = null;
   try { ref = new URL(url).searchParams.get('ref'); } catch { /* not a URL we made */ }
-  void track('invite_share', { ref });
+  if (invite) void track('invite_share', { ref });
   const nav = Platform.OS === 'web' && typeof navigator !== 'undefined'
     ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void>; clipboard?: Clipboard }) : null;
   try {
@@ -45,4 +46,10 @@ export async function shareUrl(url: string, text: string): Promise<ShareOutcome>
   try { if (nav?.clipboard) { await nav.clipboard.writeText(`${text} ${url}`); return 'copied'; } } catch { /* no clipboard: post on X */ }
   await Linking.openURL(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`);
   return 'opened';
+}
+
+const PLAY = 'https://play.clashy.fun';
+/** Share a page of the app (a squad, a post, a clash, a player) with its link, and say so when it was only copied. */
+export async function sharePage(path: `/${string}`, text: string, invite = false) {
+  if ((await shareUrl(path.startsWith('/ko/') ? `https://www.clashy.fun${path}` : PLAY + path, text, invite)) === 'copied') say('Link copied');
 }

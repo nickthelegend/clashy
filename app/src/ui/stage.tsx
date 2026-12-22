@@ -69,7 +69,7 @@ export function Poster({ title, art, node, bg, fg = '#150A1E', w, h, chip, onPre
         {node ?? <Image source={art} style={{ width: S_, height: S_ }} contentFit="contain" />}
       </View>
       <View style={{ position: 'absolute', left: 16, right: 14, bottom: 14 }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: w > 200 ? 25 : 21, letterSpacing: -0.8, color: fg }}>{title}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: w > 200 ? 25 : w < 150 ? 18 : 21, letterSpacing: -0.8, color: fg }}>{title}</Text>
         {chip ? <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 14, letterSpacing: -0.15, color: fg, opacity: 0.78 }}>{chip}</Text> : null}
       </View>
     </Pressable>

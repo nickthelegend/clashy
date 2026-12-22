@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share as RNShare, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
@@ -22,6 +22,7 @@ import { callTarget } from '@/chain/calls';
 import { Back, Chat as ChatI, Gear, Heart, Reply, Share, Swords, WalletI } from './icons';
 import { useWallet } from '@/chain/wallet';
 import { social, useSocialProfile, type FollowState, type SocialError } from '@/chain/social-api';
+import { sharePage } from './challenge';
 import { ART, BADGES, Bone, Btn, ChangePill, Chips, ErrorLine, Pending, RANKS, Row, SkeletonRows, Txt, rankFor } from './kit';
 import { useDeskColumn, useLayout } from './layout';
 import { Big, BigBtn, Scene } from './stage';
@@ -47,7 +48,6 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
   const [range, setRange] = useState<Range>('all');
   const wallet = useWallet();
   const soc = useSocialProfile(id);
-  const [toast, setToast] = useState<string>();
 
   const prof = usePoll(() => readProfile(owner), 10_000, [id]);
   const rec = usePoll(() => readPlayer(owner), 8000, [id]);
@@ -109,22 +109,10 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
   const next = RANKS.find((x) => x.n === rank.n + 1);
   const handle = p ? `@${p.name}` : short(id);
 
-  const share = async () => {
+  const share = () => {
     Haptics.selectionAsync();
-    const url = Platform.OS === 'web' && typeof location !== 'undefined' ? `${location.origin}/u/${id}` : undefined;
-    const msg = `${handle} on Clashy: ${games} clashes, ${decided ? Math.round((wins / decided) * 100) : 0}% win rate.`;
-    try {
-      if (Platform.OS === 'web') {
-        const nav = globalThis.navigator as Navigator | undefined;
-        if (nav?.share) { await nav.share({ title: `${handle} on Clashy`, text: msg, url }); return; }
-        if (nav?.clipboard && url) { await nav.clipboard.writeText(url); setToast('Profile link copied'); return; }
-        setToast("Can't share here");
-        return;
-      }
-      await RNShare.share({ message: url ? `${msg} ${url}` : msg });
-    } catch { /* the person closed the share sheet */ }
+    void sharePage(`/u/${id}`, `${handle} on Clashy: ${games} clashes, ${decided ? Math.round((wins / decided) * 100) : 0}% win rate.`);
   };
-  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(undefined), 2200); return () => clearTimeout(t); }, [toast]);
 
   const readErr = [prof, rec, usdc, stash, port].find((x) => x.status === 'error') as { error: string } | undefined;
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
@@ -185,7 +173,6 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
         {isMe && prof.status === 'ready' && !p ? (
           <Btn title="Pick your name" style={{ marginTop: 12 }} onPress={() => router.push('/welcome?step=name' as Href)} />
         ) : null}
-        {toast ? <Txt v="small" color={C.brandSoft} style={{ marginTop: 8 }}>{toast}</Txt> : null}
         {readErr ? <ErrorLine msg="Profile is offline right now." /> : null}
       </View>
 

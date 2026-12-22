@@ -5,7 +5,7 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState, type ComponentRef } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Share as RNShare, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
@@ -17,6 +17,7 @@ import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { CoinToken, coinName } from '@/ui/clash';
 import { ProfileAvatar } from '@/ui/feed';
 import { Copy, Share, Shield } from '@/ui/icons';
+import { sharePage } from '@/ui/challenge';
 import { ART, BackBtn, Bone, Btn, ErrorLine, IconBtn, LiveDot, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { Big, BigBtn, Dock, dockSpace } from '@/ui/stage';
@@ -211,7 +212,7 @@ export default function MatchReplay() {
     const msg = !settled ? `A ${usdcAmt(cash.stake)} clash on Clashy: ${names2[0]} vs ${names2[1]}.`
       : tie ? `${names2[0]} and ${names2[1]} tied a clash on ${coinName(sym)} (${price(m.entryPrice)} → ${price(m.exitPrice)}). Both got their ${usdcAmt(cash.stake)} back. On Clashy.`
       : `${names2[wi]} ${koed(1 - wi) ? 'knocked out' : 'beat'} ${names2[1 - wi]} on ${coinName(sym)}: called ${m.side[wi] === 1 ? 'UP' : 'DOWN'}, ${pct(m.pnlBps[wi])}, took home ${usdcAmt(cash.payout)}. On Clashy.`;
-    RNShare.share({ message: msg }).catch(() => {});
+    void sharePage(settled ? `/ko/${m.key.toBase58()}` : `/match/${m.key.toBase58()}`, msg);
   };
 
   const winnerName = wi >= 0 ? names2[wi] : '';

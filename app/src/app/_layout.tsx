@@ -1,5 +1,6 @@
 // first: quiets a third-party dev probe before Privy's modules load (see the file)
 import '@/ui/dev-console';
+import { ToastHost } from '@/ui/toast';
 // second: backend calls fall back to play.clashy.fun on a network that can't reach the server (see the file)
 import '@/chain/backend-route';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
@@ -171,6 +172,7 @@ export default function Root() {
         {sidebars && wide && <RightRail />}
         </View>
         <TourOverlay />
+        <ToastHost />
         </MoneyGateProvider>
         </CreateProvider>
       </ThemeProvider>
