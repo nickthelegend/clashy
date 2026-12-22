@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as anchor from '@coral-xyz/anchor';
 import { BN, Program } from '@coral-xyz/anchor';
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
+import './backend-route';
 import idl from './idl.json';
 import { geoTokenForRelay } from './geo';
 import { ed25519 } from '@noble/curves/ed25519';
@@ -57,7 +58,8 @@ export async function usdcBalance(owner: PublicKey): Promise<number> {
 /** "12.50 USDC" from base units. */
 export const fmtUsdc = (units: number, dp = 2) => `${(units / USDC).toFixed(dp)} USDC`;
 export const base = new Connection(NET.base, 'confirmed');
-export const er = new Connection(NET.er, 'confirmed');
+/** web3.js keeps the fetch it saw when it loaded; this one looks it up per call, so ./backend-route.ts is always used. */
+export const er = new Connection(NET.er, { commitment: 'confirmed', fetch: ((u: RequestInfo, i?: RequestInit) => globalThis.fetch(u, i)) as typeof fetch });
 export const PROGRAM_ID = new PublicKey((idl as { address: string }).address);
 /** Config coins in order: crypto (Coinbase prices) then tokenized stocks (xStocks, Jupiter prices). */
 export const COIN_SYMBOLS = ['SOL', 'BTC', 'ETH', 'NVDA', 'TSLA', 'AAPL', 'SPY', 'GOOGL'];

@@ -54,3 +54,38 @@ test('a backend that hangs is treated as unreachable after the probe limit', asy
   assert.deepEqual(play.hits, ['GET /x/relay/info']);
   s.closeAllConnections(); s.close(); play.close();
 });
+
+test('the rollup is probed on its own: unreachable there never moves the backend, and the other way round', async () => {
+  const relay = await server('relay'), play = await server('play'), er = await server('er'); er.close();
+  const f = routedFetch(fetch, play.base, [[relay.base, 'relay'], [er.base, 'er']], 500);
+  const [a, b] = await Promise.all([f(`${relay.base}/info`), f(er.base, { method: 'POST', body: '{"method":"getAccountInfo"}' })]);
+  assert.deepEqual([await a.json(), await b.json()], [{ from: 'relay' }, { from: 'play' }]);
+  assert.deepEqual(play.hits, ['POST /x/er']);
+  relay.close(); play.close();
+});
+
+test('a reachable rollup is probed with one JSON-RPC getHealth and then called directly', async () => {
+  const er = await server('er'), play = await server('play');
+  const f = routedFetch(fetch, play.base, [[er.base, 'er']]);
+  await f(er.base, { method: 'POST', body: '{}' });
+  await f(er.base, { method: 'POST', body: '{}' });
+  assert.deepEqual(er.hits, ['POST /', 'POST /', 'POST /']);
+  assert.deepEqual(play.hits, []);
+  er.close(); play.close();
+});
+
+test('"through play" is remembered for a day, and a remembered visit sends no probe', async () => {
+  const kept = new Map<string, string>();
+  const memory = { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string) => void kept.set(k, v) };
+  const er = await server('er'), play = await server('play');
+  kept.set('clashy:via-play:er', String(Date.now() + 1000));
+  await routedFetch(fetch, play.base, [[er.base, 'er']], 500, memory)(er.base, { method: 'POST', body: '{}' });
+  assert.deepEqual(er.hits, []);
+  kept.set('clashy:via-play:er', String(Date.now() - 1000));
+  await routedFetch(fetch, play.base, [[er.base, 'er']], 500, memory)(er.base, { method: 'POST', body: '{}' });
+  assert.deepEqual(er.hits, ['POST /', 'POST /']);
+  er.close();
+  await routedFetch(fetch, play.base, [[er.base, 'er']], 500, memory)(er.base, { method: 'POST', body: '{}' });
+  assert.ok(Number(kept.get('clashy:via-play:er')) > Date.now() + 23 * 3600_000);
+  play.close();
+});

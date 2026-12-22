@@ -57,6 +57,10 @@ cat > vercel.json <<'JSON'
       "destination": "https://clashy-lite.201-18-198-162.sslip.io/:path*"
     },
     {
+      "source": "/x/er",
+      "destination": "__ER__"
+    },
+    {
       "source": "/.well-known/assetlinks.json",
       "destination": "/api/assetlinks"
     },
@@ -124,6 +128,10 @@ cat > vercel.json <<'JSON'
   ]
 }
 JSON
+# /x/er forwards to the same rollup this build reads (its env file), for networks that can't route to it
+ER_URL="$(set -a; . "$ROOT/app/env/$NET.env"; set +a; printf %s "${EXPO_PUBLIC_CLASHY_ER%/}")"
+case "$ER_URL" in https://*) ;; *) echo "EXPO_PUBLIC_CLASHY_ER in env/$NET.env is not an https URL" >&2; exit 1 ;; esac
+sed -i.bak "s#__ER__#$ER_URL#" vercel.json && rm vercel.json.bak
 [ -f api/assetlinks.mjs ] || { echo "api/assetlinks.mjs missing from the export" >&2; exit 1; }
 vercel deploy --prod --yes --scope team_gwapD8j8P5T3NxIU746NjNxe
 # The deploy isn't done until the live page draws: a browser opens play.clashy.fun and must see the first screen's text.
