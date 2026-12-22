@@ -15,7 +15,6 @@ import {
 import { CoinToken } from '@/ui/clash';
 import { Pills, SectionHead } from '@/ui/chest';
 import { Btn, ErrorLine, Row, Txt } from '@/ui/kit';
-import { CARD } from '@/ui/squads/parts';
 import { C, FONT } from '@/ui/tokens';
 
 const VOTE_SECS = 15 * 60;
@@ -60,15 +59,15 @@ export function LiteCopyButton({ squad, members, side, sym, signer, calls, onDon
       setOpen(false); onDone();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
-  if (!open) return <Btn title="Copy on mainnet (Mainnet Lite)" kind="ghost" h={44} style={{ borderRadius: 22 }} onPress={() => { setErr(undefined); setOpen(true); }} />;
+  if (!open) return <Btn title="Copy on mainnet" kind="ghost" h={50} onPress={() => { setErr(undefined); setOpen(true); }} />;
   return (
     <View style={{ gap: 8 }}>
       <Txt v="small" style={{ lineHeight: 18 }}>{SQUAD_NO_CHEST} {SQUAD_HOW}</Txt>
-      <Pills items={SQUAD_SIZES.map((n) => ({ key: String(n), label: `$${n}`, sub: 'each member' }))} value={usd} onChange={setUsd} />
+      <Pills items={SQUAD_SIZES.map((n) => ({ key: String(n), label: `$${n} each` }))} value={usd} onChange={setUsd} />
       {err ? <ErrorLine msg={err} /> : null}
       <Row style={{ gap: 8 }}>
-        <Btn title="Cancel" kind="ghost" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={busy} onPress={() => setOpen(false)} />
-        <Btn title={busy ? 'Waiting for your wallet…' : 'Sign and propose'} kind={side} h={46} style={{ flex: 2, borderRadius: 23 }} disabled={busy} onPress={() => void propose()} />
+        <Btn title="Cancel" kind="ghost" h={54} style={{ flex: 1 }} disabled={busy} onPress={() => setOpen(false)} />
+        <Btn title={busy ? 'Waiting for your wallet…' : 'Sign and propose'} kind={side} h={54} style={{ flex: 2 }} disabled={busy} onPress={() => void propose()} />
       </Row>
     </View>
   );
@@ -79,7 +78,7 @@ export function LiteSquadCalls({ calls, err, signer, onChange }: { calls: LiteSq
   if (!calls.length && !err) return null;
   return (
     <>
-      <SectionHead title="Copy on mainnet" sub="Mainnet Lite · each member's own position" />
+      <SectionHead title="Copy on mainnet" />
       {err ? <ErrorLine msg={err} onRetry={onChange} /> : null}
       {calls.slice(0, 4).map((c) => <LiteCallCard key={c.id} c={c} signer={signer} onChange={onChange} />)}
     </>
@@ -111,11 +110,11 @@ export function LiteCallCard({ c, signer, onChange }: { c: LiteSquadCall; signer
   });
   const copies = Object.values(c.legs).filter((l) => l.open).length;
   return (
-    <Animated.View entering={FadeInDown.springify()} style={{ backgroundColor: CARD, borderRadius: 24, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: up ? 'rgba(48,209,88,0.22)' : 'rgba(255,69,58,0.22)' }}>
+    <Animated.View entering={FadeInDown.springify()} style={{ backgroundColor: C.s1, borderRadius: 28, padding: 18, marginBottom: 12 }}>
       <Row style={{ gap: 12 }}>
-        <CoinToken sym={c.market} size={44} />
+        <CoinToken sym={c.market} size={56} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ ...FONT.display, fontSize: 22, letterSpacing: -0.4, color: up ? C.up : C.down }} numberOfLines={1}>{up ? '▲' : '▼'} {c.market} · ${c.usd} each</Text>
+          <Text style={{ ...FONT.bold, fontSize: 24, letterSpacing: -0.8, color: up ? C.up : C.down }} numberOfLines={1}>{up ? '▲' : '▼'} {c.market} · ${c.usd} each</Text>
           <Txt v="small" lines={1}>{c.tally.yes} yes · {c.tally.no} no of {c.tally.members} · {copies} {copies === 1 ? 'copy' : 'copies'} on chain</Txt>
         </View>
       </Row>
@@ -124,16 +123,16 @@ export function LiteCallCard({ c, signer, onChange }: { c: LiteSquadCall; signer
       <View style={{ marginTop: 10, gap: 8 }}>
         {step.action === 'vote' ? (
           <Row style={{ gap: 8 }}>
-            <Btn title={busy === 'vote-yes' ? 'Signing…' : '▲ Copy it'} kind="long" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy} onPress={vote('yes')} />
-            <Btn title="✕ Skip" kind="short" h={46} style={{ flex: 1, borderRadius: 23 }} disabled={!!busy} onPress={vote('no')} />
+            <Btn title={busy === 'vote-yes' ? 'Signing…' : 'Copy it'} kind="long" h={54} style={{ flex: 1 }} disabled={!!busy} onPress={vote('yes')} />
+            <Btn title="Skip" kind="short" h={54} style={{ flex: 1 }} disabled={!!busy} onPress={vote('no')} />
           </Row>
         ) : null}
-        {step.action === 'open' ? <Btn title={busy === 'open' ? 'Waiting for your wallet…' : `Sign my ${c.side} order`} kind={c.side} h={46} style={{ borderRadius: 23 }} disabled={!!busy} onPress={leg('open')} /> : null}
-        {step.action === 'close' ? <Btn title={busy === 'close' ? 'Waiting for your wallet…' : 'Close my copy'} kind="white" h={46} style={{ borderRadius: 23 }} disabled={!!busy} onPress={leg('close')} /> : null}
+        {step.action === 'open' ? <Btn title={busy === 'open' ? 'Waiting for your wallet…' : `Sign my ${c.side} order`} kind={c.side} h={54} disabled={!!busy} onPress={leg('open')} /> : null}
+        {step.action === 'close' ? <Btn title={busy === 'close' ? 'Waiting for your wallet…' : 'Close my copy'} kind="white" h={54} disabled={!!busy} onPress={leg('close')} /> : null}
         {step.action === 'receipt' ? (
           <>
-            <Btn title={busy === 'receipt' ? 'Waiting for your wallet…' : 'Save a receipt on chain'} kind="ghost" h={44} style={{ borderRadius: 22 }} disabled={!!busy} onPress={receipt} />
-            <Txt v="small" style={{ textAlign: 'center' }}>Optional · a memo you sign and pay the network fee for</Txt>
+            <Btn title={busy === 'receipt' ? 'Waiting for your wallet…' : 'Save a receipt on chain'} kind="ghost" h={50} disabled={!!busy} onPress={receipt} />
+            <Txt v="small" style={{ textAlign: 'center' }}>Optional. You pay the network fee.</Txt>
           </>
         ) : null}
         {c.receipts.map((r) => <Txt key={r.signature} v="small" lines={1}>Receipt {short(r.signature)} by {r.wallet === me ? 'you' : short(r.wallet)}</Txt>)}

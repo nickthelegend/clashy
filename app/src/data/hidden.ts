@@ -17,10 +17,10 @@ export const TEST_NAMES: readonly RegExp[] = [
 
 /** Squad names made by scripts: moon-pack-c7, night-owls-4d5oe, flame-mwr8e6a1, sq1izal, chat870719, probe-46ghm,
  *  the squad-war driver's w3a…/w3b… pairs (chain/scripts/e2e-war.ts before Dec 10, e.g. w3ah7afdg), and every name
- *  starting e2e- (what that driver names new squads from Dec 10). */
+ *  starting e2e- (what that driver names new squads from Dec 10), and the Dec 16 phone checks' seeker-qa16. */
 export const TEST_SQUADS: readonly RegExp[] = [
   /^(moon-pack|night-owls)-[a-z0-9]+$/, /^(moon|flame|probe)-(?=[a-z]*\d)[a-z0-9]{4,}$/, /^sq\d[a-z0-9]+$/, /^chat\d{3,}$/,
-  /^w3[ab][a-z0-9]{6}$/, /^e2e-/,
+  /^w3[ab][a-z0-9]{6}$/, /^e2e-/, /^seeker-qa\d+$/,
 ];
 
 /** The marketing clip's two players (scripts/clips/record.mts): human handles on camera, a fresh pair per run (handles

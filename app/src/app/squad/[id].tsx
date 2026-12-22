@@ -5,10 +5,9 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, Share as RNShare, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Pressable, ScrollView, Share as RNShare, Text, View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
 import { P, base, clanName } from '@/chain/client';
@@ -16,13 +15,13 @@ import { ago, clanLevel, readChannel, reader, usePoll, usePrices, useProfiles, t
 import { fmtPnl, pnlColor, readStockPnl, saveSelected } from '@/chain/squads';
 import { errText, short, useChain } from '@/chain/useChain';
 import { previewText } from '@/stickers';
-import { ClayLoop } from '@/ui/clay';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, BackBtn, Bone, Btn, ErrorLine, IconBtn, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { Share, Swords } from '@/ui/icons';
-import { useDeskColumn } from '@/ui/layout';
+import { useDeskColumn, useLayout } from '@/ui/layout';
+import { BigBtn, Dock, dockSpace } from '@/ui/stage';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { Badge, CARD, GOLD, HAIR, LevelBar, MemberStack, SquadBanner } from '@/ui/squads/parts';
+import { Facts, GOLD, Group, LevelBar, crestSrc } from '@/ui/squads/parts';
 import { C, FONT, S } from '@/ui/tokens';
 
 type Chain = ReturnType<typeof useChain>;
@@ -77,24 +76,10 @@ async function ensurePlayer(chain: Chain) {
   return { me, progs, sponsor };
 }
 
-const Stat = ({ k, v, color = C.ink, sub }: { k: string; v: string; color?: string; sub?: string }) => (
-  <View style={{ flexBasis: '47%', flexGrow: 1, backgroundColor: '#17171D', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14 }}>
-    <Txt v="small" lines={1} style={{ fontSize: 13 }}>{k}</Txt>
-    <Txt v="title" lines={1} color={color} style={{ fontSize: 22, marginTop: 2, fontVariant: ['tabular-nums'] }}>{v}</Txt>
-    {sub ? <Txt v="small" lines={1} style={{ fontSize: 13, marginTop: 1 }}>{sub}</Txt> : null}
-  </View>
-);
-
-const Head = ({ title, right }: { title: string; right?: string }) => (
-  <Row style={{ marginTop: 26, marginBottom: 10, justifyContent: 'space-between' }}>
-    <Txt v="h2" style={{ fontSize: 18 }}>{title}</Txt>
-    {right ? <Txt v="small">{right}</Txt> : null}
-  </Row>
-);
-
 export default function SquadPublic() {
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
+  const { desk } = useLayout();
   const { id } = useLocalSearchParams<{ id: string }>();
   const key = useMemo(() => parseKey(id), [id]);
   const chain = useChain();
@@ -147,7 +132,7 @@ export default function SquadPublic() {
     <Row style={{ gap: 10 }}>
       <BackBtn onPress={back} />
       <View style={{ flex: 1 }} />
-      {s ? <IconBtn size={38} onPress={share}><Share size={17} color={C.ink} /></IconBtn> : null}
+      {s ? <IconBtn size={44} onPress={share} label="Share"><Share size={20} color={C.ink} /></IconBtn> : null}
     </Row>
   );
 
@@ -158,9 +143,9 @@ export default function SquadPublic() {
         {top}
         <View style={{ marginTop: 18 }}>
           {squad.status === 'error' && key ? (
-            <Pending art={ART.offline} title="Can't load this squad" body="" action="Try again" onAction={squad.reload} />
+            <Pending art={ART.offline} title="Can't load this squad" action="Try again" onAction={squad.reload} />
           ) : (
-            <Pending art={ART.emptySearch} title={key ? 'Squad not found' : 'Not a squad link'} body="" action="Discover squads" onAction={() => router.replace('/squads/discover' as Href)} />
+            <Pending art={ART.emptySearch} title={key ? 'Squad not found' : 'Not a squad link'} action="See squads" onAction={() => router.replace('/squads/discover' as Href)} />
           )}
         </View>
       </ScrollView>
@@ -169,7 +154,7 @@ export default function SquadPublic() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 120 }}>
+      <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + dockSpace }}>
         <TourScroll value={ts.scroller}>
         {top}
 
@@ -181,137 +166,96 @@ export default function SquadPublic() {
           </View>
         ) : (
           <>
-            {/* banner, crest, name */}
-            <TourTarget id="squad-card" style={{ marginTop: 14 }}>
-            <Animated.View entering={FadeInDown.duration(320)} style={{ borderRadius: 24, backgroundColor: CARD }}>
-              <SquadBanner crest={s.crest} height={150}><ClayLoop name="clanCity" width="100%" height={150} cover /></SquadBanner>
-              {s.atWar ? <View style={{ position: 'absolute', top: 12, right: 12 }}><Badge text="At war" color={C.opp} /></View> : null}
-              <View style={{ paddingHorizontal: 16, paddingTop: 36, paddingBottom: 16 }}>
-                <Row style={{ gap: 8 }}>
-                  <Txt v="title" lines={1} style={{ flexShrink: 1, fontSize: 26 }}>{s.name}</Txt>
-                  {isMember ? <Badge text="You're in" color="rgba(171,159,242,0.25)" fg={C.brandSoft} /> : null}
+            {/* the crest, the name, the numbers */}
+            <TourTarget id="squad-card">
+              <View style={{ alignItems: 'center' }}>
+                <Animated.View entering={ZoomIn.springify().damping(13)}>
+                  <Image source={crestSrc(s.crest)} style={{ width: desk ? 220 : 176, height: desk ? 220 : 176, borderRadius: 48 }} contentFit="cover" />
+                </Animated.View>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: desk ? 56 : 42, letterSpacing: desk ? -2.2 : -1.7, color: C.ink, marginTop: 14, textAlign: 'center', maxWidth: '100%' }}>{s.name}</Text>
+                <Row style={{ gap: 8, height: 32 }}>
+                  <Image source={ART.crown} accessibilityLabel="Captain" style={{ width: 22, height: 22 }} contentFit="contain" />
+                  <Txt v="label" lines={1} color={GOLD}>{capt?.name ? `@${capt.name}` : short(s.captain.toBase58())}</Txt>
                 </Row>
-                <Row style={{ gap: 6, marginTop: 6 }}>
-                  <Image source={ART.crown} style={{ width: 16, height: 16 }} contentFit="contain" />
-                  <Txt v="small" lines={1} color="#B9B9C3" style={{ flex: 1 }}>
-                    Captain <Txt v="small" color={GOLD} style={{ ...FONT.semi }}>{capt?.name ? `@${capt.name}` : short(s.captain.toBase58())}</Txt> · {s.memberCount} member{s.memberCount === 1 ? '' : 's'}
-                  </Txt>
-                </Row>
-                <View style={{ marginTop: 14 }}><LevelBar level={s.level} xp={s.xp} floor={s.levelFloor} next={s.levelNext} /></View>
-                {s.members.length ? (
-                  <Row style={{ gap: 10, marginTop: 14 }}>
-                    <MemberStack profiles={s.members.map((m) => prof.get(m.wallet.toBase58()))} total={s.members.length} size={30} />
-                    <Txt v="small" lines={1} style={{ flex: 1, fontSize: 13 }} color="#C9C9D1">
-                      {s.members.slice(0, 2).map((m) => nameOf(m.wallet)).join(', ')}{s.members.length > 2 ? ` and ${s.members.length - 2} more` : ''}
-                    </Txt>
-                  </Row>
-                ) : null}
               </View>
-            </Animated.View>
+              <View style={{ marginTop: 16 }}><LevelBar level={s.level} xp={s.xp} floor={s.levelFloor} next={s.levelNext} /></View>
             </TourTarget>
-
-            {/* numbers */}
-            <TourTarget id="squad-stats" style={{ marginTop: 10 }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Stat k="Squad P&L" v={pnl === null ? '…' : fmtPnl(pnl)} color={pnl === null ? C.muted : pnlColor(pnl, C.up, C.down, C.ink)} sub={priced ? undefined : 'Prices loading'} />
-              <Stat k="Chest" v={`$${s.chest.toFixed(2)}`} />
-              <Stat k="Members" v={String(s.memberCount)} />
-              <Stat k="War record" v={`${s.wins}W ${s.losses}L`} sub={s.wins + s.losses ? `${Math.round((s.wins / (s.wins + s.losses)) * 100)}% won` : 'No wars yet'} />
-            </View>
+            <TourTarget id="squad-stats" style={{ marginTop: 22 }}>
+              <Facts items={[
+                { k: 'Profit', v: pnl === null || !priced ? '…' : fmtPnl(pnl), color: pnl === null || !priced ? C.muted : pnlColor(pnl, C.up, C.down, C.ink) },
+                { k: 'Chest', v: `$${s.chest.toFixed(2)}` },
+                { k: 'Wars', v: s.wins + s.losses ? `${s.wins} – ${s.losses}` : 'None' },
+              ]} />
             </TourTarget>
             {stocks.status === 'error' ? <ErrorLine msg="Prices are offline right now." onRetry={stocks.reload} /> : null}
 
             {/* wars */}
-            <Head title="Wars" right={s.wins + s.losses ? `${s.wins + s.losses} fought` : undefined} />
             <TourTarget id="squad-wars">
             {liveWar ? (
-              <Pressable onPress={() => router.push(`/war/${liveWar.key.toBase58()}` as Href)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 14, backgroundColor: 'rgba(240,70,140,0.10)', borderWidth: 1, borderColor: 'rgba(240,70,140,0.4)', marginBottom: 8 }}>
-                <ClayLoop name="war" size={52} style={{ borderRadius: 14 }} />
+              <Pressable onPress={() => router.push(`/war/${liveWar.key.toBase58()}` as Href)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 28, paddingHorizontal: 18, height: 104, backgroundColor: '#FF7A3D', marginTop: 24, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+                <Image source={ART.tileWar} style={{ width: 84, height: 84 }} contentFit="contain" />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Txt v="label" lines={1}>At war with {liveWar.oppName}</Txt>
-                  <Txt v="small" lines={1}>${liveWar.pot.toFixed(2)} pot · {liveWar.endTs > Date.now() / 1000 ? `ends in ${left(liveWar.endTs)}` : 'settling'}</Txt>
+                  <Txt v="h2" lines={1} color="#1F0A00">War with {liveWar.oppName}</Txt>
+                  <Txt v="label" lines={1} color="#1F0A00">${liveWar.pot.toFixed(2)} pot · {liveWar.endTs > Date.now() / 1000 ? `${left(liveWar.endTs)} left` : 'settling'}</Txt>
                 </View>
-                <Badge text="Live" color={C.opp} />
               </Pressable>
             ) : null}
-            {pastWars.length ? pastWars.map((w) => (
-              <Pressable key={w.key.toBase58()} onPress={() => router.push(`/war/${w.key.toBase58()}` as Href)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, paddingHorizontal: 14, minHeight: 60, paddingVertical: 10, backgroundColor: pressed ? '#1B1B22' : CARD, marginBottom: 8 })}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: w.result === 'won' ? C.upBg : w.result === 'lost' ? C.downBg : C.s2, alignItems: 'center', justifyContent: 'center' }}>
-                  <Swords size={16} color={w.result === 'won' ? C.up : w.result === 'lost' ? C.down : C.muted} />
+            {pastWars.length ? <Group title="Wars" /> : null}
+            {pastWars.map((w) => (
+              <Pressable key={w.key.toBase58()} onPress={() => router.push(`/war/${w.key.toBase58()}` as Href)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, opacity: pressed ? 0.7 : 1 })}>
+                <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: w.result === 'won' ? C.up : w.result === 'lost' ? C.down : C.s2, alignItems: 'center', justifyContent: 'center' }}>
+                  <Swords size={22} color={w.result === 'won' ? '#04120A' : w.result === 'lost' ? '#1F0402' : C.ink} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Txt v="label" lines={1}>vs {w.oppName}</Txt>
-                  <Txt v="small" lines={1}>{w.mine >= 0 ? '+' : ''}{w.mine.toFixed(2)}% vs {w.theirs >= 0 ? '+' : ''}{w.theirs.toFixed(2)}% · {w.endTs ? `${ago(w.endTs)} ago` : ''}</Txt>
+                  <Txt v="label" lines={1}>{w.result === 'won' ? 'Beat' : w.result === 'lost' ? 'Lost to' : 'Tied with'} {w.oppName}</Txt>
+                  {w.endTs ? <Txt v="small" lines={1}>{ago(w.endTs)} ago</Txt> : null}
                 </View>
-                <Txt v="label" color={w.result === 'won' ? C.up : w.result === 'lost' ? C.down : C.muted}>{w.result === 'won' ? 'Won' : w.result === 'lost' ? 'Lost' : 'Tie'}</Txt>
+                <Txt v="label" style={{ fontVariant: ['tabular-nums'] }} color={w.mine > 0 ? C.up : w.mine < 0 ? C.down : C.muted}>{w.mine >= 0 ? '+' : '−'}{Math.abs(w.mine).toFixed(2)}%</Txt>
               </Pressable>
-            )) : !liveWar ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 14, backgroundColor: '#0E0E12' }}>
-                <Image source={ART.tileWar} style={{ width: 44, height: 44 }} contentFit="contain" />
-                <Txt v="small" style={{ flex: 1, lineHeight: 18 }}>No wars yet</Txt>
-              </View>
-            ) : null}
+            ))}
             </TourTarget>
 
             {/* members */}
-            <Head title="Members" right={`${s.members.length}`} />
-            <View style={{ backgroundColor: CARD, borderRadius: 22, overflow: 'hidden' }}>
-              {shown.map((m, i) => {
-                const p = prof.get(m.wallet.toBase58());
-                const isCapt = m.wallet.equals(s.captain);
-                const isMe = !!me && m.wallet.equals(me);
-                return (
-                  <Pressable key={m.wallet.toBase58()} onPress={() => router.push(`/u/${m.wallet.toBase58()}` as Href)}
-                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: HAIR, backgroundColor: pressed ? '#1A1A21' : 'transparent' })}>
-                    <ProfileAvatar p={p} size={40} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Row style={{ gap: 6 }}>
-                        <Txt v="label" lines={1} color={isCapt ? GOLD : C.ink} style={{ flexShrink: 1 }}>{p?.name ?? short(m.wallet.toBase58())}</Txt>
-                        {isCapt ? <Image source={ART.crown} style={{ width: 15, height: 15 }} contentFit="contain" /> : null}
-                        {isMe ? <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>you</Txt> : null}
-                      </Row>
-                      <Txt v="small" lines={1} style={{ fontSize: 13 }}>{isCapt ? 'Captain' : 'Member'}{m.joinedAt ? ` · joined ${ago(m.joinedAt)} ago` : ''}</Txt>
-                    </View>
-                    {m.deposit > 0 ? <Txt v="small" color="#C9C9D1" style={{ fontVariant: ['tabular-nums'] }}>${m.deposit.toFixed(2)} in</Txt> : null}
-                    <Txt v="label" color={C.dim}>›</Txt>
-                  </Pressable>
-                );
-              })}
-              {s.members.length > 6 ? (
-                <Pressable onPress={() => setShowAll((v) => !v)} style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderTopColor: HAIR, backgroundColor: pressed ? '#1A1A21' : 'transparent' })}>
-                  <Txt v="label" color={C.brandSoft} style={{ fontSize: 13.5 }}>{showAll ? 'Show fewer' : `Show all ${s.members.length}`}</Txt>
+            <Group title={`${s.memberCount} ${s.memberCount === 1 ? 'member' : 'members'}`} />
+            {shown.map((m) => {
+              const p = prof.get(m.wallet.toBase58());
+              const isCapt = m.wallet.equals(s.captain);
+              const isMe = !!me && m.wallet.equals(me);
+              return (
+                <Pressable key={m.wallet.toBase58()} onPress={() => router.push(`/u/${m.wallet.toBase58()}` as Href)} accessibilityRole="button"
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, opacity: pressed ? 0.7 : 1 })}>
+                  <ProfileAvatar p={p} size={46} />
+                  <Txt v="label" lines={1} color={isCapt ? GOLD : C.ink} style={{ flex: 1 }}>{p?.name ?? short(m.wallet.toBase58())}</Txt>
+                  {isMe ? <Txt v="small">You</Txt> : null}
+                  {m.deposit > 0 ? <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>${m.deposit.toFixed(2)}</Txt> : null}
                 </Pressable>
-              ) : null}
-            </View>
+              );
+            })}
+            {s.members.length > 6 ? (
+              <Pressable onPress={() => setShowAll((v) => !v)} accessibilityRole="button" style={{ height: 48, justifyContent: 'center' }}>
+                <Txt v="label" color={C.brandSoft}>{showAll ? 'Show fewer' : `Show all ${s.members.length}`}</Txt>
+              </Pressable>
+            ) : null}
 
-            {/* #general preview, read only */}
-            {chat.status === 'ready' && chat.data ? (
+            {/* the squad's chat, read only */}
+            {msgs.length ? (
               <>
-                <Head title="#general" right={chat.data.count ? `${chat.data.count} message${chat.data.count === 1 ? '' : 's'}` : undefined} />
-                <View style={{ backgroundColor: CARD, borderRadius: 22, padding: 14, gap: 12 }}>
-                  {msgs.length === 0 ? (
-                    <Row style={{ gap: 12 }}>
-                      <Image source={ART.emptyChats} style={{ width: 44, height: 44 }} contentFit="contain" />
-                      <Txt v="small" style={{ flex: 1 }}>No messages yet</Txt>
-                    </Row>
-                  ) : msgs.map((m) => (
-                    <Row key={m.i} style={{ gap: 10, alignItems: 'flex-start' }}>
-                      <ProfileAvatar p={prof.get(m.author.toBase58())} size={30} />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Row style={{ gap: 6 }}>
-                          <Txt v="label" lines={1} color={m.author.equals(s.captain) ? GOLD : C.ink} style={{ fontSize: 13.5, flexShrink: 1 }}>{nameOf(m.author)}</Txt>
-                          <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>{ago(m.ts)}</Txt>
-                        </Row>
-                        <Txt v="body" lines={2} color="#C9C9D1" style={{ fontSize: 14, lineHeight: 19, marginTop: 1 }}>{m.kind === 1 ? 'Clash challenge' : previewText(m.text)}</Txt>
-                      </View>
-                    </Row>
-                  ))}
-                  {isMember ? (
-                    <Btn title="Open chat" kind="ghost" h={44} onPress={() => router.push({ pathname: '/clan-chat', params: { clan: s.key.toBase58(), ch: '0' } } as unknown as Href)} />
-                  ) : <Txt v="small" style={{ textAlign: 'center', fontSize: 13 }}>Members only</Txt>}
-                </View>
+                <Group title="Chat" />
+                {msgs.map((m) => (
+                  <Row key={m.i} style={{ gap: 12, minHeight: 56 }}>
+                    <ProfileAvatar p={prof.get(m.author.toBase58())} size={38} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Txt v="small" lines={1}>{nameOf(m.author)} · {ago(m.ts)}</Txt>
+                      <Txt v="body" lines={2} color={C.ink}>{m.kind === 1 ? 'Wants a clash' : previewText(m.text)}</Txt>
+                    </View>
+                  </Row>
+                ))}
               </>
-            ) : chat.status === 'error' ? <ErrorLine msg="Chat is offline right now." onRetry={chat.reload} /> : null}
+            ) : null}
+            {isMember && chat.status === 'ready' ? (
+              <Btn title="Open chat" kind="ghost" h={52} style={{ marginTop: 14 }} onPress={() => router.push({ pathname: '/clan-chat', params: { clan: s.key.toBase58(), ch: '0' } } as unknown as Href)} />
+            ) : null}
+            {chat.status === 'error' ? <ErrorLine msg="Chat is offline right now." onRetry={chat.reload} /> : null}
             {squad.status === 'error' ? <ErrorLine msg="Squad is offline right now." onRetry={squad.reload} /> : null}
           </>
         )}
@@ -320,16 +264,12 @@ export default function SquadPublic() {
 
       {/* the one action */}
       {s ? (
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-          <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.92)', '#000']} locations={[0, 0.45, 1]} style={{ position: 'absolute', left: 0, right: 0, top: -24, bottom: 0 }} />
-          <View style={[col, { paddingHorizontal: S.gutter, paddingTop: 8, paddingBottom: insets.bottom + 12 }]}>
-            {err ? <ErrorLine msg={err} /> : null}
-            {isMember
-              ? <TourTarget id="squad-open"><Btn title="Open squad" h={56} onPress={() => openSquad(s.key)} /></TourTarget>
-              : <TourTarget id="squad-join"><Btn title={busy ? 'Joining…' : me ? 'Join squad' : 'Sign in to join'} kind="white" h={56} disabled={busy} onPress={join} /></TourTarget>}
-            {!isMember ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6, fontSize: 13 }}>Free to join</Txt> : null}
-          </View>
-        </View>
+        <Dock>
+          {err ? <ErrorLine msg={err} /> : null}
+          {isMember
+            ? <TourTarget id="squad-open"><Row><BigBtn title="Open squad" onPress={() => openSquad(s.key)} /></Row></TourTarget>
+            : <TourTarget id="squad-join"><Row><BigBtn title={busy ? 'Joining…' : me ? 'Join for free' : 'Sign in to join'} disabled={busy} onPress={join} /></Row></TourTarget>}
+        </Dock>
       ) : null}
     </View>
   );
