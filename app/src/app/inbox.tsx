@@ -1,6 +1,6 @@
 // Inbox: your 7-day streak and what needs you, all derived from the chain: replies and likes on your calls (the
-// rollup board), duel challenges posted in your clan's #general, clan votes still open, your Weekly Cup place and
-// your Stash goal. Nothing is stored or invented: each row links to the real thing.
+// rollup board), duel challenges posted in your clan's #general, clan votes still open, every war one of your squads is
+// in (called, live, or holding your money), your Weekly Cup place and your Stash goal. Nothing is stored or invented: each row links to the real thing.
 import { router, type Href } from 'expo-router';
 import type { ComponentRef } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { Image } from 'expo-image';
 import { PublicKey } from '@solana/web3.js';
 import { useWallet } from '@/chain/wallet';
 import { readBoard, readChannel, readClanServer, readMyClan, readProfile, readStash, usePoll, useProfiles, ago } from '@/chain/social';
+import { readMySquads, readWarNews } from '@/chain/squads';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { Stagger } from '@/ui/motion';
 import { ProfileAvatar } from '@/ui/feed';
@@ -21,8 +22,10 @@ import { C, FONT, fmtUsd } from '@/ui/tokens';
 type Item = { key: string; ts: number; who?: PublicKey; art?: number; title: string; body: string; action?: { label: string; to: Href } };
 
 async function readInbox(me: PublicKey) {
-  const [board, clan, stash] = await Promise.all([readBoard(), readMyClan(me), readStash(me)]);
+  const [board, clan, stash, wars] = await Promise.all([readBoard(), readMyClan(me), readStash(me), readMySquads(me).then((s) => readWarNews(s, me))]);
   const items: Item[] = [];
+  // a war waits for nobody: it sits on top until it's dealt with
+  for (const w of wars) items.push({ key: `w${w.key.toBase58()}${w.squad.toBase58()}`, ts: Date.now() / 1000 + 1, art: ART.tileWar, title: w.news.title, body: w.news.line, action: { label: w.news.action, to: `/onchain-clan?clan=${w.squad.toBase58()}` as Href } });
   const mine = board.filter((p) => p.author.equals(me));
   for (const p of board) {
     if (p.replyTo === null || p.author.equals(me)) continue;

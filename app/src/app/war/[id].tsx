@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NET, PublicKey } from '@/chain/client';
 import { useProfiles } from '@/chain/social';
 import { errText, short } from '@/chain/useChain';
-import { WAR_STATUS, accountLink, readWar, txLink, type WarPage, type WarSide, type WarTrade } from '@/chain/war-view';
+import { WAR_STATUS, accountLink, neverStarted, readWar, txLink, type WarPage, type WarSide, type WarTrade } from '@/chain/war-view';
 import { CoinToken } from '@/ui/clash';
 import { fmtSquadScore } from '@/chain/squads';
 import { SectionHead, SquadVersus, fmtLeft } from '@/ui/chest';
@@ -86,7 +86,7 @@ function WarBody({ w, now, nameOf }: { w: WarPage; now: number; nameOf: (k: Publ
   const { desk } = useLayout();
   const [proof, setProof] = useState(false);
   const stake = usd(w.pool && w.pool.stake ? w.pool.stake : w.stake);
-  const head = live ? (left ? fmtLeft(left) : 'Final bell') : settled ? (w.winner === 3 ? 'It’s a tie' : `${winnerName} won`) : w.status === 0 ? 'Waiting for a yes' : WAR_STATUS[w.status] ?? 'War';
+  const head = live ? (left ? fmtLeft(left) : 'Final bell') : settled ? (w.winner === 3 ? 'It’s a tie' : `${winnerName} won`) : w.status === 0 ? (neverStarted(w, now) ? 'Never started' : 'Waiting for a yes') : WAR_STATUS[w.status] ?? 'War';
   const cols = legacy ? [] : [A, B];
   return (
     <>

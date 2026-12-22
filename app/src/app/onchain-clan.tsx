@@ -17,7 +17,7 @@ import {
 } from '@/chain/client';
 import { reader } from '@/chain/reads';
 import { clanLevel, readClanServer, usePoll, useProfiles, type Profile } from '@/chain/social';
-import { fmtSquadScore } from '@/chain/squads';
+import { fmtSquadScore, readSquadRules } from '@/chain/squads';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { AmountSheet } from '@/ui/amount';
@@ -33,7 +33,8 @@ import { Sheet } from '@/ui/sheet';
 import { Badge, Facts, GOLD } from '@/ui/squads/parts';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { useMoneyGate } from '@/ui/money-gate';
-import { warTradeLine, warTradeState, yesVoterCount } from '@/chain/war-rules';
+import { acceptBlock, captainReadyAt, declaredPhase, fmtSpan, warTradeLine, warTradeState, yesVoterCount } from '@/chain/war-rules';
+import { isTestSquadName } from '@/data/hidden';
 import { LiteCopyButton, LiteSquadCalls, useLiteSquadCalls } from '@/ui/lite-squad';
 
 type ClanView = { key: PublicKey; name: string; captain: PublicKey; crest: number; members: number; chest: number; shares: number; openVotes: number; positionsOpen: number; score: number; proposals: number; war: PublicKey; wins: number; losses: number };
@@ -89,9 +90,11 @@ export default function OnchainClan() {
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [publicWars, setPublicWars] = useState<{ id: string; names: string; pot: number }[]>([]);
   const [wars, setWars] = useState<WarView[]>([]);
+  /** The squad rules, and when this squad's captain took over (null: its founder still leads). */
+  const [rules, setRules] = useState<{ tenure: number; notice: number; since: number | null } | null>(null);
   const [rival, setRival] = useState<string>('');
   const [rivalQ, setRivalQ] = useState('');
-  const [warLen, setWarLen] = useState<'120' | '3600' | '86400'>('120');
+  const [warLen, setWarLen] = useState<'120' | '3600' | '86400'>('3600');
   const [spot, setSpot] = useState<Spot | null>(null);
   // drawers
   const [proof, setProof] = useState(false);
@@ -144,12 +147,14 @@ export default function OnchainClan() {
         setPrices(px);
         setLoadErr(undefined);
         if (!my || !wallet) { setProps([]); setPositions([]); setMyDeposit(0); setMyShares(0); setWars([]); setLoadedFor(loadKey); return; }
-        const [m, ps, pos, warsA, warsB] = await Promise.all([
+        const [m, ps, pos, warsA, warsB, sq, term] = await Promise.all([
           rp.account.member.fetch(P.member(my.key, wallet)).catch(() => null),
           rp.account.proposal.all(byClan(my.key)),
           rp.account.clanPosition.all(byClan(my.key)),
           rp.account.war.all([{ memcmp: { offset: 8, bytes: my.key.toBase58() } }]),
           rp.account.war.all([{ memcmp: { offset: 40, bytes: my.key.toBase58() } }]),
+          readSquadRules(),
+          rp.account.squadTerm.fetchNullable(P.squadTerm(my.key)),
         ]);
         const [votes, warVotes] = await Promise.all([
           base.getMultipleAccountsInfo(ps.map((p) => P.vote(p.publicKey, wallet))),
@@ -159,6 +164,7 @@ export default function OnchainClan() {
         if (!alive) return;
         setMyDeposit(m ? Number(m.deposit) : 0);
         setMyShares(m ? Number(m.shares) : 0);
+        setRules({ ...sq, since: term ? Number(term.since) : null });
         const warRows = [...warsA, ...warsB];
         const [pools, tickets, allTickets] = await Promise.all([
           rp.account.warPool.fetchMultiple(warRows.map((w) => P.warPool(w.publicKey))),
@@ -302,11 +308,14 @@ export default function OnchainClan() {
     await onBase(shares === myShares ? 'Cash out my shares' : `Cash out ${n} USDC of my shares`, () => progs.base.methods.withdrawChest(new BN(shares)).accountsPartial({ wallet, clan: mine.key, member: P.member(mine.key, wallet), chest: P.chest(mine.key), walletUsdc: usdcAta(wallet) }).rpc());
   };
 
-  const activeWars = wars.filter((w) => w.status <= 1);
+  // a challenge that lapsed only stays on screen for the squad it still ties up and for whoever has money in it
+  const activeWars = wars.filter((w) => w.status === 1 || (w.status === 0 && (declaredPhase(now, w.startTs, w.endTs).kind !== 'expired' || (!!mine && w.a.equals(mine.key)) || !!w.myTicket)));
+  const readyAt = rules ? captainReadyAt(rules.since, rules.tenure) : 0;
   const pastWars = wars.filter((w) => w.status === 2).slice(0, 3);
   /** Finished or cancelled wars still holding my ticket (the crank also pays these out on its own). */
   const toClaim = wars.filter((w) => w.myTicket && w.pool && w.pool.state >= 2);
-  const rivals = clans.filter((c) => mine && !c.key.equals(mine.key) && c.war.equals(PublicKey.default) && (!rivalQ.trim() || c.name.toLowerCase().includes(rivalQ.trim().toLowerCase()))).slice(0, 8);
+  // the program refuses a war between two squads with one captain; scripts' squads only fight each other
+  const rivals = clans.filter((c) => mine && !c.key.equals(mine.key) && !c.captain.equals(mine.captain) && c.war.equals(PublicKey.default) && isTestSquadName(c.name) === isTestSquadName(mine.name) && (!rivalQ.trim() || c.name.toLowerCase().includes(rivalQ.trim().toLowerCase()))).slice(0, 4); // four, so the length and the button stay on screen
 
   const openProps = props.filter((p) => (p.status === 0 || p.status === WAR_OPEN) && !did[p.key.toBase58()])
     .map((p) => (wallet && did[P.vote(p.key, wallet).toBase58()] ? { ...p, myVote: true } : p));
@@ -330,7 +339,7 @@ export default function OnchainClan() {
         <Row style={{ gap: 10, height: 48, zIndex: 2 }}>
           <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/clans' as Href))} />
           <Txt v="h2" lines={1} style={{ flex: 1 }}>{mine?.name ?? ''}</Txt>
-          {warLocked ? <Badge text="At war" color={C.opp} /> : null}
+          {warLive ? <Badge text="At war" color={C.opp} /> : null}
           <TourTarget id="clan-wallet">
           <Pressable onPress={() => (chain.wallet.status === 'out' ? chain.wallet.login?.() : setProof(true))} accessibilityRole="button" accessibilityLabel={chain.wallet.status === 'out' ? 'Sign in' : 'Wallet and transactions'}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.s2, borderRadius: 22, paddingHorizontal: 16, height: 44 }}>
@@ -469,12 +478,21 @@ export default function OnchainClan() {
               const rUsLive = rUs + (chestStart ? (openPnl * 10_000) / chestStart : 0);
               const themName = them?.name ?? short((weA ? w.b : w.a).toBase58());
               const live = w.status === 1;
+              const phase = live ? null : declaredPhase(now, w.startTs, w.endTs);
+              const when = !phase || phase.kind === 'expired' ? null
+                : phase.kind === 'enlist' ? `Enlisting closes in ${fmtLeft(phase.secs)}`
+                : phase.kind === 'roster' ? `Can start in ${fmtLeft(phase.secs)}`
+                : `${weA ? `${themName} has` : captain ? 'You have' : 'Your captain has'} ${fmtLeft(phase.secs)} to start it`;
+              const block = phase?.kind === 'accept' ? acceptBlock({
+                now, readyAt: weA ? 0 : readyAt, enlisted: [w.pool?.enlisted[0] ?? 0, w.pool?.enlisted[1] ?? 0], otherWar: !weA && warLocked, openTrades: (A?.positionsOpen ?? 0) + (B?.positionsOpen ?? 0),
+              }) : null;
               return (
                 <TourTarget key={w.key.toBase58()} id={wi === 0 ? 'clan-war' : `clan-war-${wi}`} style={{ marginBottom: 10 }}>
                 <Animated.View entering={FadeInDown.springify()}>
                   <View style={{ alignItems: 'center', marginBottom: 16 }}>
-                    <Text style={{ ...FONT.bold, fontSize: live ? 72 : 26, lineHeight: live ? 78 : 32, letterSpacing: live ? -3 : -0.9, color: C.ink, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{!live ? (weA ? `Waiting for ${themName}` : `${themName} wants a war`) : left ? fmtLeft(left) : 'Bell!'}</Text>
+                    <Text style={{ ...FONT.bold, fontSize: live ? 72 : 26, lineHeight: live ? 78 : 32, letterSpacing: live ? -3 : -0.9, color: C.ink, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{phase ? (phase.kind === 'expired' ? 'Never started' : weA ? `Waiting for ${themName}` : `${themName} wants a war`) : left ? fmtLeft(left) : 'Bell!'}</Text>
                     <Txt v="label" color={GOLD} style={{ fontVariant: ['tabular-nums'] }}>{live ? `${fmtUsd(usd(w.stake * 2))} pot` : `Up to ${fmtUsd(usd(w.stake))} a side`}</Txt>
+                    {when ? <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{when}</Txt> : null}
                     {!live ? <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>In: {fmtUsd(usd(w.pool?.enlisted[weA ? 0 : 1] ?? 0))} us, {fmtUsd(usd(w.pool?.enlisted[weA ? 1 : 0] ?? 0))} them</Txt> : null}
                     {w.myTicket ? <Txt v="label" color={C.brandSoft} style={{ fontVariant: ['tabular-nums'] }}>You’re in with {fmtUsd(usd(w.myTicket.amount))}</Txt> : null}
                   </View>
@@ -503,17 +521,19 @@ export default function OnchainClan() {
                     </Row>
                   ) : null}
                   <View style={{ marginTop: 14 }}>
-                    {!live ? (
+                    {phase ? (
                       <>
-                        <Txt v="small" style={{ textAlign: 'center' }}>Only members who enlist put money in.</Txt>
-                        {w.pool && w.pool.state === 0 ? (w.myTicket
-                          ? <Btn title={busy === `claim-${w.nonce}` ? 'Taking back…' : 'Pull out'} kind="ghost" h={54} style={{ marginTop: 12 }} disabled={!!busy} onPress={() => at('war', () => claimWar(w))} />
-                          : <Btn title={busy === `enlist-${w.nonce}` ? 'Enlisting…' : 'Enlist'} h={58} style={{ marginTop: 12 }} disabled={!!busy || myShares === 0} onPress={() => at('war', () => enlistWar(w))} />) : null}
-                        {captain ? (weA
-                          ? <Btn title={busy === `cancelwar-${w.nonce}` ? 'Withdrawing…' : 'Call it off'} kind="ghost" h={54} style={{ marginTop: 10 }} disabled={!!busy} onPress={() => at('war', () => cancelWar(w))} />
-                          : <View style={{ marginTop: 12 }}><BigGo title={busy === `accept-${w.nonce}` ? 'Accepting…' : `Accept for ${fmtUsd(usd(w.stake))}`} disabled={!!busy || warLocked || !w.pool || w.pool.enlisted[0] < USDC || w.pool.enlisted[1] < USDC} onPress={() => at('war', () => acceptWar(w))} /></View>)
+                        {phase.kind === 'enlist' && !w.myTicket ? <Txt v="small" style={{ textAlign: 'center' }}>{myShares === 0 ? 'Add to the chest, then enlist.' : 'Only members who enlist put money in.'}</Txt> : null}
+                        {phase.kind === 'roster' && !w.myTicket ? <Txt v="small" style={{ textAlign: 'center' }}>Enlisting is over.</Txt> : null}
+                        {w.pool?.state !== 0 ? null
+                          : w.myTicket ? (phase.kind === 'enlist' || phase.kind === 'roster'
+                            ? <Btn title={busy === `claim-${w.nonce}` ? 'Taking back…' : 'Pull out'} kind="ghost" h={54} style={{ marginTop: 12 }} disabled={!!busy} onPress={() => at('war', () => claimWar(w))} /> : null)
+                          : phase.kind === 'enlist' ? <Btn title={busy === `enlist-${w.nonce}` ? 'Enlisting…' : 'Enlist'} h={58} style={{ marginTop: 12 }} disabled={!!busy || myShares === 0} onPress={() => at('war', () => enlistWar(w))} /> : null}
+                        {phase.kind === 'expired' ? <Btn title={busy === `cancelwar-${w.nonce}` ? 'Clearing…' : 'Clear it'} h={54} style={{ marginTop: 10 }} disabled={!!busy} onPress={() => at('war', () => cancelWar(w))} />
+                          : captain && weA ? <Btn title={busy === `cancelwar-${w.nonce}` ? 'Withdrawing…' : 'Call it off'} kind="ghost" h={54} style={{ marginTop: 10 }} disabled={!!busy} onPress={() => at('war', () => cancelWar(w))} />
+                          : captain && phase.kind === 'accept' ? <View style={{ marginTop: 12 }}><BigGo title={busy === `accept-${w.nonce}` ? 'Starting…' : `Start for ${fmtUsd(usd(Math.min(w.stake, w.pool?.enlisted[0] ?? 0, w.pool?.enlisted[1] ?? 0)))} a side`} disabled={!!busy || !!block} onPress={() => at('war', () => acceptWar(w))} /></View>
                           : null}
-                        {captain && !weA && w.pool && (w.pool.enlisted[0] < USDC || w.pool.enlisted[1] < USDC) ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>Each side needs {fmtUsd(1)} enlisted</Txt> : null}
+                        {block ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6 }}>{block}</Txt> : null}
                       </>
                     ) : left === 0 ? (A && B && (A.positionsOpen > 0 || B.positionsOpen > 0)
                       ? <Txt v="small" color={C.opp} style={{ textAlign: 'center' }}>Pricing the last trades…</Txt>
@@ -524,13 +544,15 @@ export default function OnchainClan() {
                 </TourTarget>
               );
             })}
-            {activeWars.length === 0 ? (
+            {/* a stranger's challenge never stops this squad from calling its own war: only its own declaration or a live war does */}
+            {!warLocked ? (
               <TourTarget id="clan-nowar">
-                {captain ? <Poster w={Math.min(desk ? 420 : 900, colW - 2 * S.gutter)} h={210} size={0.46} bg="#FF7A3D" art={ART.tileWar} title="Challenge a squad" chip={`Up to ${fmtUsd(WAR_STAKE_USDC)} a side`} onPress={() => { setErr(undefined); setChallenging(true); }} /> : null}
+                {captain && now < readyAt ? <Txt v="label" color={C.muted} style={{ textAlign: 'center', paddingVertical: 14, fontVariant: ['tabular-nums'] }}>New captains can call a war in {fmtLeft(readyAt - now)}</Txt>
+                  : captain ? <Poster w={Math.min(desk ? 420 : 900, colW - 2 * S.gutter)} h={210} size={0.46} bg="#FF7A3D" art={ART.tileWar} title="Challenge a squad" chip={`Up to ${fmtUsd(WAR_STAKE_USDC)} a side`} onPress={() => { setErr(undefined); setChallenging(true); }} /> : null}
               </TourTarget>
             ) : null}
             {toClaim.map((w) => (
-              <Btn key={`claim-${w.key.toBase58()}`} title={busy === `claim-${w.nonce}` ? 'Claiming…' : `Claim from ${byKey(w.a.equals(mine.key) ? w.b : w.a)?.name ?? 'rival'}`} h={58}
+              <Btn key={`claim-${w.key.toBase58()}`} title={busy === `claim-${w.nonce}` ? 'Claiming…' : w.pool?.state === 3 ? `Take back ${fmtUsd(usd(w.myTicket?.amount ?? 0))}` : `Claim from ${byKey(w.a.equals(mine.key) ? w.b : w.a)?.name ?? 'rival'}`} h={58}
                 style={{ marginBottom: 10 }} disabled={!!busy} onPress={() => at('war', () => claimWar(w))} />
             ))}
             {pastWars.length ? (
@@ -621,6 +643,7 @@ export default function OnchainClan() {
         {err && spot === 'war' ? <ErrorLine msg={err} /> : null}
         <View style={{ marginTop: 16 }}>
           <Txt v="small" style={{ textAlign: 'center', marginBottom: 12 }}>Members who enlist put in up to {fmtUsd(WAR_STAKE_USDC)} a side.</Txt>
+          {rules && rules.notice >= 60 ? <Txt v="small" style={{ textAlign: 'center', marginBottom: 12, marginTop: -6 }}>It can start {fmtSpan(rules.notice)} after you call it.</Txt> : null}
           <BigGo title={busy === 'declare' ? 'Sending…' : rival ? `Challenge ${rival}` : 'Pick a rival'} disabled={!!busy || !rival || !mine} onPress={() => at('war', declare)} />
         </View>
       </Sheet>

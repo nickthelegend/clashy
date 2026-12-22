@@ -14,7 +14,7 @@ import { COIN_SYMBOLS, P } from '@/chain/client';
 import { useClansOnchain, useFeed } from '@/chain/reads';
 import { readClanServer, reader, usePoll, usePrices, useProfiles, isTestAccount, isTestSquad } from '@/chain/social';
 import {
-  CHANNELS, fmtSquadScore, loadSelected, metaOf, pnlColor, readChannelMetas, readMySquads, readSeen, readStockPnl, saveSelected, seenOf,
+  CHANNELS, fmtSquadScore, loadSelected, metaOf, pnlColor, readChannelMetas, readMySquads, readSeen, readStockPnl, readWarNews, saveSelected, seenOf,
 } from '@/chain/squads';
 import { errText, short, useChain } from '@/chain/useChain';
 import { Rise } from '@/ui/motion';
@@ -74,6 +74,8 @@ export default function Squads() {
   const pick = (k: PublicKey) => { setSel(k.toBase58()); saveSelected(k); };
 
   const server = usePoll(() => (clanKey ? readClanServer(clanKey) : Promise.resolve(null)), 5000, [clanKey?.toBase58(), chain.tick]);
+  const wars = usePoll(() => (me && squads.length ? readWarNews(squads, me) : Promise.resolve([])), 10_000, [me?.toBase58(), keysSig, chain.tick]);
+  const myWars = wars.status === 'ready' && clanKey ? wars.data.filter((w) => w.squad.equals(clanKey)) : [];
   const metas = usePoll(() => readChannelMetas(squads.map((s) => s.key)), 4000, [keysSig]);
   const seen = usePoll(() => readSeen(squads.map((s) => s.key)), 2500, [keysSig]);
   const profiles = useProfiles();
@@ -154,7 +156,7 @@ export default function Squads() {
                 </View>
                 <Row style={{ justifyContent: 'space-between', marginTop: -44, alignItems: 'flex-end' }}>
                   <Image source={crestSrc(current.crest)} style={{ width: 92, height: 92, borderRadius: 24 }} contentFit="cover" />
-                  {current.atWar ? <Badge text="At war" color={C.opp} /> : null}
+                  {myWars.some((w) => w.status === 1) ? <Badge text="At war" color={C.opp} /> : null}
                 </Row>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 32, letterSpacing: -1.2, color: C.ink, marginTop: 10 }}>{current.name}</Text>
                 <View style={{ marginTop: 14 }}><LevelBar level={current.level} xp={current.xp} floor={current.levelFloor} next={current.levelNext} /></View>
@@ -169,6 +171,15 @@ export default function Squads() {
                   </View>
                 </Row>
               </TourTarget>
+              {myWars.slice(0, 2).map((w) => (
+                <Pressable key={w.key.toBase58()} onPress={openChest} accessibilityRole="button" accessibilityLabel={`${w.news.title}. ${w.news.line}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 28, paddingHorizontal: 16, minHeight: 96, backgroundColor: '#FF7A3D', marginTop: 16, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+                  <Image source={ART.tileWar} style={{ width: 72, height: 72 }} contentFit="contain" />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Txt v="h2" lines={2} color="#1F0A00">{w.news.title}</Txt>
+                    <Txt v="label" lines={1} color="#1F0A00" style={{ fontVariant: ['tabular-nums'] }}>{w.news.line}</Txt>
+                  </View>
+                </Pressable>
+              ))}
               <TourTarget id="squads-tiles" style={{ marginTop: 16 }}>
                 <Row style={{ gap: 10 }}>
                   <Tile art={ART.stash} label="Chest" onPress={openChest} />

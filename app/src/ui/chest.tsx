@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { Profile } from '@/chain/social';
 import { fmtSquadScore } from '@/chain/squads';
+import { fmtLeft } from '@/chain/war-rules';
 import { CoinToken, coinName } from '@/ui/clash';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, Row, Txt } from '@/ui/kit';
@@ -14,14 +15,7 @@ import { crestSrc } from '@/ui/squads/parts';
 import { Segs } from '@/ui/stage';
 import { C, FONT, fmtUsd } from '@/ui/tokens';
 
-/** "42s", "3:05", "1h 20m", "2d 4h". */
-export const fmtLeft = (s: number) => {
-  const t = Math.max(0, Math.ceil(s));
-  if (t >= 86_400) return `${Math.floor(t / 86_400)}d ${Math.floor((t % 86_400) / 3600)}h`;
-  if (t >= 3600) return `${Math.floor(t / 3600)}h ${Math.floor((t % 3600) / 60)}m`;
-  if (t >= 60) return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-  return `${t}s`;
-};
+export { fmtLeft };
 const tone = (n: number) => (n > 0.004 ? C.up : n < -0.004 ? C.down : C.ink);
 
 /** Section header, with an optional action on the right. */

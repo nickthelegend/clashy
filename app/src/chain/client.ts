@@ -281,6 +281,8 @@ const le64 = (n: number | bigint) => new BN(n.toString()).toArrayLike(Buffer, 'l
 export const P = {
   config: pda(Buffer.from('config')),
   auth: pda(Buffer.from('auth')),
+  /** Fees, limits and the squad rules (captain tenure, war notice). */
+  guard: pda(Buffer.from('guard')),
   feed: (coin: number) => pda(Buffer.from('feed'), Buffer.from([coin])),
   /** Never-delegated Solana copy of a coin feed: what Solana-side instructions (clan trades) read. */
   baseFeed: (coin: number) => pda(Buffer.from('bfeed'), Buffer.from([coin])),

@@ -45,6 +45,8 @@ export type WarPage = {
 
 /** War.status / winner, as state.rs names them. */
 export const WAR_STATUS = ['Declared', 'Live', 'Settled', 'Cancelled'] as const;
+/** Called, but its rival never started it before the accept-by time (the record stays until someone clears it). */
+export const neverStarted = (w: { status: number; endTs: number }, now: number) => w.status === 0 && now > w.endTs;
 
 const coder = new BorshInstructionCoder(idl as Idl);
 const IX = (name: string) => (idl as { instructions: { name: string; accounts: { name: string }[] }[] }).instructions.find((i) => i.name === name)!;
@@ -185,7 +187,7 @@ export async function readWar(key: PK): Promise<WarPage | null> {
   };
 }
 
-export type WarListRow = { key: PK; a: string; b: string; crestA: number | null; crestB: number | null; pot: number; status: number; winner: number; endTs: number; startTs: number; test: boolean };
+export type WarListRow = { key: PK; a: string; b: string; crestA: number | null; crestB: number | null; pot: number; status: number; winner: number; endTs: number; startTs: number; test: boolean; lapsed: boolean };
 /** Every war on this network, live first, then newest. */
 export async function readWars(): Promise<WarListRow[]> {
   const [wars, clans] = await Promise.all([reader.account.war.all(), reader.account.clan.all()]);
@@ -193,7 +195,7 @@ export async function readWars(): Promise<WarListRow[]> {
   const crest = new Map(clans.map((c) => [c.publicKey.toBase58(), c.account.crest as number]));
   return wars.map(({ publicKey, account: w }) => {
     const a = names.get(w.clanA.toBase58()) ?? `${w.clanA.toBase58().slice(0, 4)}…`, b = names.get(w.clanB.toBase58()) ?? `${w.clanB.toBase58().slice(0, 4)}…`;
-    return { key: publicKey, a, b, crestA: crest.get(w.clanA.toBase58()) ?? null, crestB: crest.get(w.clanB.toBase58()) ?? null, pot: 2 * Number(w.stake), status: w.status as number, winner: w.winner, endTs: Number(w.endTs), startTs: Number(w.startTs), test: isTestSquadName(a) || isTestSquadName(b) };
+    return { key: publicKey, a, b, crestA: crest.get(w.clanA.toBase58()) ?? null, crestB: crest.get(w.clanB.toBase58()) ?? null, pot: 2 * Number(w.stake), status: w.status as number, winner: w.winner, endTs: Number(w.endTs), startTs: Number(w.startTs), test: isTestSquadName(a) || isTestSquadName(b), lapsed: neverStarted({ status: w.status, endTs: Number(w.endTs) }, Date.now() / 1000) };
   }).sort((x, y) => Number(y.status === 1) - Number(x.status === 1) || y.endTs - x.endTs);
 }
 

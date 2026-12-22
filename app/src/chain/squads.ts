@@ -8,6 +8,7 @@ import { PublicKey } from '@solana/web3.js';
 import { P, base, clanName, er } from './client';
 import { clanLevel, readHoldings, reader, type ChatMsg } from './social';
 import { STOCKS } from './stocks';
+import { warNews } from './war-rules';
 
 /** Chat channels a squad has (the program allows ids 0..3). */
 export const CHANNELS = [
@@ -37,6 +38,46 @@ export async function readMySquads(me: PublicKey): Promise<Squad[]> {
   const clans = await reader.account.clan.fetchMultiple(keys);
   return clans.flatMap((c, i) => (c ? [toSquad(keys[i], c, Number(mine[i].account.joinedAt))] : [])).sort((a, b) => a.joinedAt - b.joinedAt);
 }
+
+/* ---------- squad wars ---------- */
+/** One war as one of my squads sees it (declared, live, or finished with my ticket still in it). */
+export type SquadWar = {
+  key: PublicKey; squad: PublicKey; rival: PublicKey; rivalName: string; status: number; startTs: number; endTs: number; stake: number;
+  weCalled: boolean; captain: boolean; ticket: boolean; enlisted: [number, number]; pool: number | null; won: boolean | null;
+};
+/** The wars of these squads that still need someone: declared, live, or holding my ticket. */
+export async function readSquadWars(squads: Squad[], me: PublicKey): Promise<SquadWar[]> {
+  if (!squads.length) return [];
+  const all = await reader.account.war.all();
+  const rows = squads.flatMap((s) => all.filter((w) => w.account.clanA.equals(s.key) || w.account.clanB.equals(s.key)).map((w) => ({ s, key: w.publicKey, w: w.account })));
+  if (!rows.length) return [];
+  const [pools, tickets, rivals] = await Promise.all([
+    reader.account.warPool.fetchMultiple(rows.map((r) => P.warPool(r.key))),
+    reader.account.warTicket.fetchMultiple(rows.map((r) => P.warTicket(r.key, me))),
+    reader.account.clan.fetchMultiple(rows.map((r) => (r.w.clanA.equals(r.s.key) ? r.w.clanB : r.w.clanA))),
+  ]);
+  return rows.map(({ s, key, w }, i): SquadWar => {
+    const weCalled = w.clanA.equals(s.key), rival = weCalled ? w.clanB : w.clanA, pool = pools[i], ticket = tickets[i], r = rivals[i];
+    return {
+      key, squad: s.key, rival, rivalName: r ? clanName(r.name) : `${rival.toBase58().slice(0, 4)}…`, status: w.status, startTs: Number(w.startTs), endTs: Number(w.endTs), stake: Number(w.stake) / 1e6,
+      weCalled, captain: s.captain.equals(me), ticket: !!ticket && ticket.side === (weCalled ? 0 : 1),
+      enlisted: pool ? [Number(pool.enlisted[0]), Number(pool.enlisted[1])] : [0, 0], pool: pool ? pool.state : null,
+      won: w.status !== 2 || w.winner === 3 ? null : (w.winner === 1) === weCalled,
+    };
+  }).filter((x) => x.status <= 1 || x.ticket).sort((a, b) => b.status - a.status || b.startTs - a.startTs);
+}
+
+/** What my squads' wars need from me right now, most urgent first (nothing once a stranger's challenge has lapsed). */
+export async function readWarNews(squads: Squad[], me: PublicKey) {
+  const now = Date.now() / 1000;
+  return (await readSquadWars(squads, me)).flatMap((w) => { const news = warNews({ ...w, now, rival: w.rivalName }); return news ? [{ ...w, news }] : []; });
+}
+
+/** How long a new captain waits before a war, and the notice every war gives (the program's guard). */
+let rules: Promise<{ tenure: number; notice: number }> | null = null;
+export const readSquadRules = () => (rules ??= reader.account.guard.fetch(P.guard)
+  .then((g) => (g.squadRulesSet ? { tenure: Number(g.captainTenureSecs), notice: Number(g.warNoticeSecs) } : { tenure: 3 * 86_400, notice: 86_400 }))
+  .catch((e) => { rules = null; throw e; }));
 
 export type ChannelMeta = { state: 'none' | 'base' | 'live'; count: number; last: ChatMsg | null };
 const DELEGATION = new PublicKey('DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh');

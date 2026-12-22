@@ -37,7 +37,7 @@ export default function Wars() {
         {rows && !rows.length ? <Pending art={ART.tileWar} title="No wars yet" action="Find a squad" onAction={() => router.push('/squads/discover' as Href)} /> : null}
         {rows?.slice(0, all ? undefined : 8).map((w) => {
           const live = w.status === 1, won = w.status === 2 && w.winner !== 3 ? w.winner : 0;
-          const res = live ? 'Live now' : w.status === 2 ? (won ? `${won === 1 ? w.a : w.b} won` : 'Tie') : WAR_STATUS[w.status] ?? '';
+          const res = live ? 'Live now' : w.status === 2 ? (won ? `${won === 1 ? w.a : w.b} won` : 'Tie') : w.lapsed ? 'Never started' : WAR_STATUS[w.status] ?? '';
           return (
             <Pressable key={w.key.toBase58()} onPress={() => router.push(`/war/${w.key.toBase58()}` as Href)} accessibilityRole="button" accessibilityLabel={`${w.a} against ${w.b}, ${res}`}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 88, opacity: pressed ? 0.7 : 1, ...(live ? { backgroundColor: '#FF7A3D', borderRadius: 28, paddingHorizontal: 16, marginBottom: 8 } : {}) })}>
