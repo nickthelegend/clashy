@@ -3,180 +3,210 @@
     "frames": 6,
     "size": 552,
     "fps": 10,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.96
   },
   "bo-dice": {
     "frames": 6,
     "size": 608,
     "fps": 10,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.852
   },
   "bo-flip": {
     "frames": 6,
     "size": 504,
     "fps": 8,
-    "mode": "loop"
+    "mode": "loop",
+    "head": 0.908
   },
   "bo-hit": {
     "frames": 6,
     "size": 600,
     "fps": 12,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.854
   },
   "bo-idle": {
     "frames": 6,
     "size": 480,
     "fps": 8,
-    "mode": "pingpong"
+    "mode": "pingpong",
+    "head": 0.865
   },
   "bo-ko": {
     "frames": 6,
     "size": 656,
     "fps": 10,
-    "mode": "once"
+    "mode": "once",
+    "head": 1.056
   },
   "bo-long": {
     "frames": 6,
     "size": 528,
     "fps": 12,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.985
   },
   "bo-lose": {
     "frames": 6,
     "size": 504,
     "fps": 8,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.85
   },
   "bo-oops": {
     "frames": 6,
     "size": 488,
     "fps": 10,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.821
   },
   "bo-punch": {
     "frames": 6,
     "size": 576,
     "fps": 12,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.827
   },
   "bo-rocket": {
     "frames": 6,
     "size": 560,
     "fps": 8,
-    "mode": "pingpong"
+    "mode": "pingpong",
+    "head": 1.083
   },
   "bo-short": {
     "frames": 6,
     "size": 480,
     "fps": 12,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.835
   },
   "bo-shrug": {
     "frames": 6,
     "size": 488,
     "fps": 8,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.852
   },
   "bo-streak": {
     "frames": 6,
     "size": 504,
     "fps": 8,
-    "mode": "pingpong"
+    "mode": "pingpong",
+    "head": 0.898
   },
   "bo-think": {
     "frames": 6,
     "size": 504,
     "fps": 6,
-    "mode": "pingpong"
+    "mode": "pingpong",
+    "head": 0.885
   },
   "bo-trophy": {
     "frames": 6,
     "size": 528,
     "fps": 8,
-    "mode": "loop"
+    "mode": "loop",
+    "head": 0.9
   },
   "bo-wave": {
     "frames": 6,
     "size": 488,
     "fps": 8,
-    "mode": "pingpong"
+    "mode": "pingpong",
+    "head": 0.856
   },
   "bo-win": {
     "frames": 6,
     "size": 544,
     "fps": 10,
-    "mode": "loop"
+    "mode": "loop",
+    "head": 1.052
   },
   "laser-attack": {
     "frames": 6,
     "size": 608,
     "fps": 12,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.827
   },
   "laser-bored": {
     "frames": 6,
     "size": 480,
     "fps": 5,
-    "mode": "loop"
+    "mode": "loop",
+    "head": 0.831
   },
   "laser-faceoff": {
     "frames": 6,
     "size": 480,
     "fps": 8,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.819
   },
   "laser-hit": {
     "frames": 6,
     "size": 512,
     "fps": 12,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.823
   },
   "laser-idle": {
     "frames": 6,
     "size": 480,
     "fps": 8,
-    "mode": "pingpong"
+    "mode": "pingpong",
+    "head": 0.842
   },
   "laser-ko": {
     "frames": 6,
     "size": 560,
     "fps": 10,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.981
   },
   "laser-lose": {
     "frames": 6,
     "size": 480,
     "fps": 8,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.831
   },
   "laser-melt": {
     "frames": 6,
     "size": 512,
     "fps": 8,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.992
   },
   "laser-panic": {
     "frames": 6,
     "size": 480,
     "fps": 8,
-    "mode": "pingpong"
+    "mode": "pingpong",
+    "head": 0.835
   },
   "laser-rage": {
     "frames": 6,
     "size": 480,
     "fps": 10,
-    "mode": "once"
+    "mode": "once",
+    "head": 0.838
   },
   "laser-taunt": {
     "frames": 6,
     "size": 480,
     "fps": 8,
-    "mode": "pingpong"
+    "mode": "pingpong",
+    "head": 0.84
   },
   "laser-win": {
     "frames": 6,
     "size": 480,
     "fps": 10,
-    "mode": "loop"
+    "mode": "loop",
+    "head": 0.835
   }
 }

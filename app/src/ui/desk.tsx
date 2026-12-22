@@ -12,7 +12,8 @@ import { ago, isTestAccount, useProfiles, useRakeBps, winnerTakes, type Profile 
 import { Collapse, Swords } from './icons';
 import { TabIcon } from './tab-icons';
 import { TourTarget } from '@/tour';
-import { ART, Art, Btn, LiveDot, PfpImage, Row, Txt, Wordmark } from './kit';
+import { MarketRail } from './market-rail';
+import { ART, Btn, LiveDot, PfpImage, Row, Txt, Wordmark } from './kit';
 import { C, F, FONT, R } from './tokens';
 import { stakeAmt, usdcAmt } from './money-copy';
 
@@ -73,13 +74,13 @@ export function Sidebar({ collapsed, onToggle, standalone }: { standalone?: bool
           <Image source={ART.sidebarBattle} style={{ width: 30, height: 30 }} contentFit="contain" />
         </Pressable>
       ) : (
-        <Btn title="Battle" h={52} icon={<Swords size={18} color="#fff" />} onPress={() => router.push('/arena')} />
+        <Btn title="Battle" h={52} icon={<Swords size={18} color={C.onBrand} />} onPress={() => router.push('/arena')} />
       )}
     </View>
   );
 }
 
-/** Right rail: what is live on chain right now, and your clan. Read from the Clashy program; nothing invented. */
+/** Right rail: clashes on chain (live first, then waiting, then results), the live market list, and two ways in. */
 export function RightRail() {
   const counts = useLiveCounts();
   const feed = useFeed();
@@ -95,19 +96,18 @@ export function RightRail() {
     ...feed.data.live.map((d) => ({ d, tag: 'live' as const })),
     ...feed.data.open.map((d) => ({ d, tag: 'open' as const })),
     ...feed.data.settled.filter(real).map((d) => ({ d, tag: 'settled' as const })),
-  ].slice(0, 8) : [];
+  ].slice(0, 5) : [];
   const c = counts.status === 'ready' ? counts.data : null;
   return (
-    <ScrollView style={{ width: 340, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: C.line }} contentContainerStyle={{ padding: 16, gap: 14 }}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        {/* nothing live: the rail is the latest results, so it says so instead of "Live duels · 0 live" */}
-        <Row style={{ gap: 8 }}><Txt v="h2">{live.length || feed.status !== 'ready' ? 'Live duels' : 'Latest duels'}</Txt>{live.length ? <Image source={ART.railLive} style={{ width: 54, height: 24 }} contentFit="contain" /> : null}</Row>
-        {live.length ? <Row style={{ gap: 6 }}><LiveDot color={C.down} /><Txt v="small">{`${live.length} live`}</Txt></Row> : <Txt v="small">{feed.status === 'ready' ? 'none live' : '…'}</Txt>}
-      </Row>
-      <View style={{ backgroundColor: C.s1, borderRadius: R.lg, padding: 14, gap: 8 }}>
-        {counts.status === 'error' ? <Txt v="small" color={C.down}>{counts.error}</Txt> : feed.status === 'error' ? <Txt v="small" color={C.down}>{feed.error}</Txt> : rows.length ? rows.map(({ d, tag }) => (
+    <ScrollView style={{ width: 340, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: C.line }} contentContainerStyle={{ padding: 16, gap: 22 }}>
+      {rows.length ? <View style={{ gap: 6 }}>
+        <Row style={{ justifyContent: 'space-between', paddingHorizontal: 6 }}>
+          <Txt v="h2">{live.length ? 'Live clashes' : 'Latest clashes'}</Txt>
+          {live.length ? <Row style={{ gap: 6 }}><LiveDot color={C.down} /><Txt v="small">{`${live.length} live`}</Txt></Row> : null}
+        </Row>
+        {rows.map(({ d, tag }) => (
           <Pressable key={d.key.toBase58()} onPress={() => router.push((tag === 'settled' ? `/match/${d.key.toBase58()}` : '/onchain') as Href)} accessibilityRole="button" accessibilityLabel={`${COIN_SYMBOLS[d.coin] ?? 'Coin'} clash, ${tag}`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, opacity: pressed ? 0.6 : 1 })}>
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5, paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}>
             {(() => {
               const tie = d.winner === 3;
               const [w, l] = d.winner === 1 ? [d.creator, d.joiner] : [d.joiner, d.creator];
@@ -119,7 +119,7 @@ export function RightRail() {
                     <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi }}>
                       {tag !== 'settled' ? `${nameOf(d.creator)} · ${COIN_SYMBOLS[d.coin] ?? '?'}` : tie ? `${nameOf(d.creator)} drew ${nameOf(d.joiner)}` : `${nameOf(w)} beat ${nameOf(l)}`}
                     </Txt>
-                    <Txt v="small" lines={1} style={{ fontSize: 12 }}>{COIN_SYMBOLS[d.coin] ?? '?'} · {usdcAmt(d.stake * 2, 0)} pot{tag === 'settled' && d.ts ? ` · ${ago(d.ts)} ago` : ''}</Txt>
+                    <Txt v="small" lines={1} style={{ fontSize: 13 }}>{COIN_SYMBOLS[d.coin] ?? '?'} · {usdcAmt(d.stake * 2, 0)} pot{tag === 'settled' && d.ts ? ` · ${ago(d.ts)} ago` : ''}</Txt>
                   </View>
                   {tag === 'live' ? <Row style={{ gap: 5 }}><LiveDot color={C.down} /><Txt v="small">live</Txt></Row>
                     : tag === 'open' ? <Txt v="small" color={C.brandSoft}>join</Txt>
@@ -128,24 +128,13 @@ export function RightRail() {
               );
             })()}
           </Pressable>
-        )) : (
-          <View style={{ alignItems: 'center', gap: 8 }}>
-            <Art src={ART.radar} size={64} radius={0} />
-            <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>No live clashes. Warm up free against Clashy Bot, or send a friend a challenge link.</Txt>
-            <Btn title="Clash Clashy Bot · free" kind="white" h={36} style={{ alignSelf: 'stretch' }} onPress={() => router.push('/practice/clash' as Href)} />
-          </View>
-        )}
-        <Txt v="small" style={{ textAlign: 'center' }}>{c ? `${c.openDuels} open challenge${c.openDuels === 1 ? '' : 's'} · ${c.openRoyales} Royale lobb${c.openRoyales === 1 ? 'y' : 'ies'}` : ' '}</Txt>
-        <Btn title={`Clash for ${stakeAmt(5)}`} kind="ghost" h={36} onPress={() => router.push('/onchain')} />
-      </View>
-      <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
-        <Txt v="h2">Squads</Txt>
-        <Pressable onPress={() => router.push('/clans')}><Txt v="small">All squads</Txt></Pressable>
-      </Row>
-      <View style={{ backgroundColor: C.s1, borderRadius: R.lg, padding: 14, gap: 10 }}>
-        {/* no raw on-chain squad count here: it counts the scripted test squads the app hides everywhere else */}
-        <Row style={{ gap: 10 }}><Art src={ART.crestCreate} size={40} radius={0} /><View style={{ flex: 1 }}><Txt v="label">Squad up</Txt><Txt v="small" style={{ fontSize: 12 }}>Pool a chest, vote the calls, war rival squads.</Txt></View></Row>
-        <Btn title="Your squad" kind="ghost" h={36} onPress={() => router.push('/onchain-clan')} />
+        ))}
+      </View> : null}
+      <MarketRail />
+      <View style={{ gap: 8 }}>
+        {c?.openRoyales ? <Btn title={`Join a Royale lobby · ${c.openRoyales} open`} kind="ghost" h={48} onPress={() => router.push('/onchain-royale' as Href)} /> : null}
+        <Btn title={`Clash for ${stakeAmt(5)}`} kind="ghost" h={48} onPress={() => router.push('/onchain')} />
+        <Btn title="Your squad" kind="ghost" h={48} onPress={() => router.push('/onchain-clan')} />
       </View>
     </ScrollView>
   );

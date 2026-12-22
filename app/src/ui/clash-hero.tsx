@@ -30,17 +30,6 @@ export function CallBtn({ call, onPress, onIn, disabled, h = 60 }: { call: Call;
   );
 }
 
-/** Who stands where: a name over each fighter, and what they are. */
-export function FighterTag({ text, chip, color, align }: { text: string; chip?: string; color: string; align: 'left' | 'right' }) {
-  return (
-    <View style={{ position: 'absolute', bottom: 0, [align]: 0, flexDirection: 'row', alignItems: 'center', gap: 7, height: 30, paddingHorizontal: 11, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.72)' }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-      <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 14, color: C.ink, maxWidth: 130 }}>{text}</Text>
-      {chip ? <Text style={{ ...FONT.semi, fontSize: 14, color: C.muted }}>{chip}</Text> : null}
-    </View>
-  );
-}
-
 export function ClashHero({ name, record }: { name?: string; record?: string }) {
   const { height: winH, width: winW } = useWindowDimensions();
   const { desk } = useLayout();
@@ -82,19 +71,16 @@ export function ClashHero({ name, record }: { name?: string; record?: string }) 
       {w > 0 ? (
         <ArenaStage w={w} h={stageH} line={line} sky={sky}
           me={act ? (act.call === 'up' ? 'bo-long' : 'bo-short') : 'bo-idle'} meKey={String(act?.n ?? 0)} onMeDone={act && !busy ? () => setAct(null) : undefined}
-          them={act ? 'laser-faceoff' : 'laser-idle'}>
+          them={act ? 'laser-faceoff' : 'laser-idle'}
+          mePlate={{ text: name ? `@${name}` : 'You', chip: record }} themPlate={{ text: 'Bot', chip: 'Free' }}>
           <View style={{ position: 'absolute', top: desk ? 18 : 4, left: 0, right: 0, alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-              <CoinToken sym={COIN} size={desk ? 32 : 26} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: desk ? 4 : 3 }}>
+              <CoinToken sym={COIN} size={desk ? 34 : 28} />
               <Text style={{ ...FONT.semi, fontSize: desk ? 24 : 19, letterSpacing: -0.4, color: C.ink }}>{COIN} in {CLASH_SECS} seconds?</Text>
             </View>
             <Text accessibilityLabel={price === null ? 'Loading the live price' : `SOL is ${price.toFixed(2)} dollars`} style={{ ...FONT.bold, fontSize: big, lineHeight: big * 1.12, letterSpacing: -big * 0.045, color: C.ink, fontVariant: ['tabular-nums'] }}>
               {price === null ? ' ' : <>${whole}<Text style={{ color: C.muted }}>.{cents}</Text></>}
             </Text>
-          </View>
-          <View style={{ position: 'absolute', left: desk ? 28 : 14, right: desk ? 28 : 14, bottom: desk ? 22 : 10 }}>
-            <FighterTag text={name ? `@${name}` : 'You'} chip={record} color="#5B6CFF" align="left" />
-            <FighterTag text="Bot" chip="Free" color={C.opp} align="right" />
           </View>
         </ArenaStage>
       ) : <View style={{ height: stageH }} />}

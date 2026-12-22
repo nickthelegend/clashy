@@ -42,8 +42,10 @@ const FILES = {
   'laser-rage': require('../../assets/sprites/laser-rage.webp'),
 };
 export type SpriteName = keyof typeof FILES;
-type Meta = { frames: number; size: number; fps: number; mode: 'loop' | 'pingpong' | 'once' };
+type Meta = { frames: number; size: number; fps: number; mode: 'loop' | 'pingpong' | 'once'; head: number };
 const meta = META as Record<SpriteName, Meta>;
+/** Top of the character over the whole animation, in `size`s above the box's bottom edge (for a name plate). */
+export const headOf = (name: SpriteName) => meta[name].head;
 /** Each character's idle stance frame size: its other animations are bigger frames at the same scale. */
 const baseOf = (name: SpriteName) => meta[`${name.split('-')[0]}-idle` as SpriteName].size;
 

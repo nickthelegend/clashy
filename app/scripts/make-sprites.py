@@ -239,14 +239,30 @@ def cut_character(names: list[str]) -> dict:
     return {m['name']: render(m, target / m['norm']) for m in ms}
 
 
+def head_height(name: str, info: dict) -> float:
+    """Highest point of the character over all its frames, in idle-frame sizes above the frame's bottom edge.
+    The app hangs a fighter's name plate there (src/ui/arena-stage.tsx)."""
+    alpha = Image.open(ROOT / f'{name}.webp').convert('RGBA').getchannel('A').point(lambda a: 255 if a > 80 else 0)
+    size = info['size']
+    tops = [alpha.crop((f * size, 0, (f + 1) * size, size)).getbbox()[1] for f in range(info['frames'])]
+    return round((size - min(tops)) / CELL, 3)
+
+
 def main():
+    if sys.argv[1:] == ['--heads']:            # only re-measure the sprites that are already cut
+        meta_path = ROOT / 'sprites.json'
+        meta = json.loads(meta_path.read_text())
+        for n, info in meta.items():
+            info['head'] = head_height(n, info)
+        meta_path.write_text(json.dumps(meta, indent=2) + '\n')
+        return
     chars = sys.argv[1:] or sorted({p.stem.split('-')[0] for p in SRC.glob('*.png')})
     meta_path = ROOT / 'sprites.json'
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
     for ch in chars:
         names = sorted(p.stem for p in SRC.glob(f'{ch}-*.png'))
         for n, info in cut_character(names).items():
-            meta[n] = info
+            meta[n] = {**info, 'head': head_height(n, info)}
             print(f'{n}: {info}')
     meta_path.write_text(json.dumps(dict(sorted(meta.items())), indent=2) + '\n')
 

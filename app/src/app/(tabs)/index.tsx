@@ -79,7 +79,6 @@ export default function HomeScreen() {
   const { me, wallet, bal, hasProfile, progs, onEr, faucet, busy, guard, refresh } = chain;
   const [depositing, setDepositing] = useState(false);
   const getTest = guard('faucet', async () => { await faucetUsdc(me!, wallet.signer); refresh(); });
-  const tab = selectedTab ?? 'duels';
   const board = useBoard();
   const profiles = useProfiles();
   const prices = usePrices();
@@ -133,6 +132,8 @@ export default function HomeScreen() {
   // clashes between accounts from the automated test suites stay off the public results
   const realDuel = (d: { creator: PublicKey; joiner: PublicKey }) => !isTestAccount(profMap.get(d.creator.toBase58())) && !isTestAccount(profMap.get(d.joiner.toBase58()));
   const f = feed.status === 'ready' ? { ...feed.data, settled: feed.data.settled.filter(realDuel) } : null;
+  // results first; if there are none yet but there are calls, the calls
+  const tab = selectedTab ?? (f && f.settled.length === 0 && top.length ? 'calls' : 'duels');
   // first run: the guided tour, once onboarding is done (signed out, or signed in with a name)
   const path = usePathname();
   useScreenTour('main', path === '/' && wallet.status !== 'loading' && !(me && hasProfile !== true));
