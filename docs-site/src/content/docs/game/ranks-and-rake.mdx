@@ -56,7 +56,7 @@ All three are read from program accounts; nothing is entered by hand.
 | Board | Ranked by | Source |
 |---|---|---|
 | **Leaderboard** (players) | RP, then Elo, then wins; only players with at least one settled duel and a name | every `Player` account (`readLeaderboard` in `app/src/chain/reads.ts`) |
-| **Squads** | real P&L: the chest's realised trading score (`score_pnl`) plus members' Stash stock positions, then chest size | `Clan` accounts and Stash holdings (`app/src/chain/squads.ts`) |
+| **Squads** | trading score: how the chest's closed trades did (`score_pnl`, a score, not dollars moved) plus members' Stash stock positions, then chest size | `Clan` accounts and Stash holdings (`app/src/chain/squads.ts`) |
 | **Weekly Cup** | duel winnings settled this week plus Stash stock profit; resets Monday 00:00 UTC | settled `Duel` accounts and holdings (`app/src/app/cup.tsx`) |
 
 The Weekly Cup's stock part is not limited to the week, because holdings keep no buy dates. Test accounts from the

@@ -4,6 +4,32 @@
 below, with working PoCs on a local validator) and the Nov 19 internal audit further down. A paid third-party audit
 covering game trades, the keeper and cranks, private picks and session keys is still required before real money.
 
+## Dec 22 round 6 (contracts judge r6: 7.5/10)
+
+The round-6 contracts judge (research/clashy-dec9/judge-2-contracts-r6.md) found no new High. It found a Medium (R6-1,
+one war position the crank can't price voids the whole war, so the losing side can turn its loss into a refund, PoC-V,
+confirmed), three Lows (R6-2, R6-3, R6-4) and an Info (R6-5). Playing the app end to end on Dec 22 added one more
+(R6-6). R6-1, R6-4 and R6-6 are fixed; R6-2, R6-3 and R6-5 are open and described below. **Not deployed yet:** devnet still runs `v2.4.0-devnet`; this build is `v2.5.0-devnet` once the
+On-chain run is green on its commit and the upgrade is done.
+
+**Who you trust now (replaces round 5's residual 4):** a war is refunded only when **no coin at all** had a base price in
+the 10 s after its end, which means the crank was down. When any coin had one, anyone can show it while the feed
+still holds it, about 10 to 15 s (`ring_war_bell`; the crank does it every second until it lands), and from then on the
+war is scored. A position whose own coin had no bell price closes at that coin's **last base
+price** once the 120 s marking window is over (`close_unmarked`, anyone may call it). That price can be old, but it is
+the same for whoever calls first, and it leaves neither side better off for having the dead coin. If the coin's feed
+comes back after the window, the first caller gets its new price; the crank calls within seconds. A war nobody could
+finish for three days refunds, so an unreadable feed can't lock the stakes. The same crank key still prices the bell.
+
+| # | Sev. | Finding (r6) | Fix | Proof |
+|---|---|---|---|---|
+| R6-1 | Medium | A war position whose coin had no price in the bell window made `mark_war_bell` fail for its whole slice, and after 120 s `void_war` refunded the war. The side that was behind could open a small position on a thin stock whose feed was failing and get its stake back (PoC-V). | **Fixed in code and crank.** `mark_war_bell` skips a position without a bell price. `ring_war_bell` (anyone, any configured coin) records that a bell price existed, and `void_war` is then refused (`WarBellRung`). `close_unmarked` closes the rest at the coin's last price after the window. `execute_proposal` also refuses a war trade whose coin's feed is stale at that moment. No account layout changed: the flag is `War.winner` = 4 while the war is live, overwritten when it settles. | `crank-warbell` "R6-1 / R6-4": B holds a losing long on a coin whose feed then dies; its `void_war` is refused, the position closes at the last price, the war settles and B loses. Unit `a_war_with_a_bell_price_never_refunds_the_losing_side`. With the crank fully down the war still refunds: `audit` "R4-5 / R4-3" |
+| R6-2 | Low | One person with two wallets passes the two-voter rule. | **Open.** A weight floor on the second voter only changes how much the second wallet must hold, and would let one small member block a squad whose captain holds most of the stake. Every ticket holder's share is on the war card before the notice ends, and tickets can be taken back until it does. | · |
+| R6-3 | Low | The defending squad's captaincy can still be bought during the notice, which stops the war it wanted. | **Open.** No money moves and every ticket comes back. Freezing the defender on any declaration would let a stranger lock a squad's captaincy with a throwaway squad, which is worse. | · |
+| R6-4 | Low | One pair outside its entry window reverted the whole `mark_war_entries` batch, and the crank measured the window on its own clock. | **Fixed in code and crank.** A pair outside its window is skipped; a batch with nothing to price is refused (`NoEntryPending`). `war-bells.ts` reads every window from the chain's clock. | The same `crank-warbell` test: a late entry stays unpriced (and closes flat) while two others in its batch are priced |
+| R6-5 | Info | A stock's push is stamped with the crank's read time, though the Jupiter reading can be up to 5 s old (30 s after a rate limit). | **Open**, together with signed oracle prices for wars (R3-4). | · |
+| R6-6 | Low | A clash was decided on each side's P&L rounded to a hundredth of a percent, so in a quiet minute (SOL moving under 0.01%) a real winner was scored a tie and both stakes came back. Found by two signed-in players on devnet. | **Fixed in code.** `finish_duel` compares `math::exact_score` (price move × leverage, no rounding). A tie is now only an unmoved price, equal calls or two knockouts; `pnl_bps` is still what the records show. | `cargo test`: `a_quiet_minute_still_has_a_winner`; `clashy`, `void` and `perps` suites. |
+
 ## Dec 10 round 5 (contracts judge r5: 7.0/10)
 
 The round-5 contracts judge (research/clashy-dec9/judge-2-contracts-r5.md) found a High (R5-1, a war trade entered at

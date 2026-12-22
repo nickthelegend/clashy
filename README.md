@@ -72,7 +72,7 @@ onboarding in about six seconds (a name, and they're in); Ana opens a 5 USDC cla
 rolls SOL, both phones show the coin's chart and the tie rule before the sealed calls (Ana up, Ben down), 60 s scored
 on the rollup, and Ben is paid 9.70 USDC (net +4.70 on a 5 USDC stake); the two team up as a squad with a shared chest
 and fight a squad war where both squads call SOL down and the better return takes the pot; the live leaderboards, read from Solana (players by points from on-chain clashes, where Ben is 1st
-with 75 points, and squads by real P&L); their squad's #general on
+with 75 points, and squads by trading score); their squad's #general on
 the rollup with MagicBlock stickers, both phones in step as Ben's reply arrives on Ana's; then, with no one to fight, the arena: all 151 games playing at once in one grid
 that zooms out from a single game (each game recorded live for about 10 s in a desktop browser at phone size, its
 buttons pressed by a script, `marketing/clashy-x/demo/allgames-rec.mjs` in the grokbot folder), then a few favourites: Tap Grid full screen and

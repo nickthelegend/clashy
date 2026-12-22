@@ -104,7 +104,9 @@ stake (round 3 onwards).
    are enlisted, from two different members. A passed trade must be fired within 120 s, and no war trade opens in the
    war's last minute (the last quarter of a war under four minutes). Each enters at the next base price the crank
    pushes after it fires (`mark_war_entries`), at most 10 positions a side, one direction per coin.
-4. At the bell the crank marks every open position at a price published after the end (`mark_war_bell`), and
+4. At the bell the crank marks every open position at a price published after the end (`mark_war_bell`). If one coin
+   has no price at the bell, its positions close at its last price two minutes later (`close_unmarked`), so one dead feed
+   never cancels a war. Only a war where no coin had a price is refunded (`void_war`). Then
    `settle_war` compares each squad's return on its starting chest. The better return takes the pot, minus the rake, and
    its ticket holders claim it pro rata (`claim_war`). A tie refunds both sides.
 
