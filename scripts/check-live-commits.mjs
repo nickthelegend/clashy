@@ -21,8 +21,12 @@ const RELAY = process.env.CLASHY_RELAY_URL ?? 'https://clashy-relay.201-18-198-1
 const PLAY = process.env.CLASHY_PLAY_URL ?? 'https://play.clashy.fun';
 const write = process.argv[2] === '--write';
 
-async function commitAt(url) {
-  for (let i = 0; i < 3; i++) {
+/** The commit the first answering url runs; the second url is the same service forwarded by play.clashy.fun, for networks
+ *  that can't reach the backend host (the app falls back the same way). */
+async function commitAt(...urls) {
+  const failed = [];
+  for (let i = 0; i < 3 * urls.length; i++) {
+    const url = urls[i % urls.length];
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(10_000), headers: { 'cache-control': 'no-cache' } });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -30,14 +34,15 @@ async function commitAt(url) {
       if (!/^[0-9a-f]{7,40}$/.test(c ?? '')) throw new Error(`no commit in the answer (${JSON.stringify(c)})`);
       return c;
     } catch (e) {
-      if (i === 2) throw new Error(`${url}: ${e.cause?.code ?? e.message}`);
-      await new Promise((ok) => setTimeout(ok, 3_000 * (i + 1)));
+      failed.push(`${url}: ${e.cause?.code ?? e.message}`);
+      if (i === 3 * urls.length - 1) throw new Error([...new Set(failed)].join('\n'));
+      if (i % urls.length === urls.length - 1) await new Promise((ok) => setTimeout(ok, 3_000));
     }
   }
 }
 
 const recorded = JSON.parse(readFileSync(FILE, 'utf8'));
-const [vps, play] = await Promise.all([commitAt(`${RELAY}/health`), commitAt(`${PLAY}/version.json?t=${Date.now()}`)]);
+const [vps, play] = await Promise.all([commitAt(`${RELAY}/health`, `${PLAY}/x/relay/health`), commitAt(`${PLAY}/version.json?t=${Date.now()}`)]);
 const rows = [['VPS (relay /health)', recorded.vps, vps], ['play.clashy.fun (/version.json)', recorded.play, play]];
 for (const [what, doc, live] of rows) console.log(`${doc === live ? 'PASS' : 'STALE'}  ${what}: docs ${doc.slice(0, 7)}, live ${live.slice(0, 7)}`);
 const stale = rows.filter(([, doc, live]) => doc !== live);
