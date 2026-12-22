@@ -1,6 +1,6 @@
 // The amount drawer: a huge number, presets, a number pad and one big button, like the best trading apps; then a
 // success screen with a big green check. Used for saving, taking out, buying stocks and clash stakes.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Animated, { ZoomIn, FadeIn } from 'react-native-reanimated';
@@ -19,16 +19,18 @@ export type AmountProps = {
 export function AmountSheet({ open, onClose, title, sub, art, presets = [5, 10, 25, 50], max, min = 0.01, confirm, onConfirm, success, successSub }: AmountProps) {
   const [v, setV] = useState('');
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false); // one confirm at a time, whatever the button still shows: this moves money
   const [err, setErr] = useState<string>();
   const [done, setDone] = useState<number | null>(null);
   useEffect(() => { if (open) { setV(''); setErr(undefined); setDone(null); } }, [open]);
   const n = Number(v || '0');
   const tap = (k: Key) => { setErr(undefined); setV((x) => editAmount(x, k, 2, 1_000_000)); };
   const go = async () => {
+    if (sending.current || done !== null) return;
     if (!(n >= min)) { setErr(`At least $${min}`); return; }
     if (max !== undefined && n > max + 1e-9) { setErr(`You have $${max.toFixed(2)}`); return; }
-    setBusy(true); setErr(undefined);
-    try { await onConfirm(n); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); setDone(n); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+    sending.current = true; setBusy(true); setErr(undefined);
+    try { await onConfirm(n); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); setDone(n); } catch (e) { setErr(errText(e)); } finally { sending.current = false; setBusy(false); }
   };
   const [whole, cents] = (v || '0').split('.');
   return (
