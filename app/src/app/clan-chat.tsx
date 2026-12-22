@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { BN, CRYPTO_MASK, NET, P, PublicKey, USDC, USDC_MINT, random32, readDuel, sha256, usdcAta } from '@/chain/client';
+import { BN, CRYPTO_MASK, NET, P, PublicKey, USDC, USDC_MINT, er, random32, readDuel, sha256, usdcAta } from '@/chain/client';
 import { errText, short, useChain } from '@/chain/useChain';
 import { channelState, readChannel, readClanServer, readMyClan, reader, usePoll, useProfiles, type ChatMsg } from '@/chain/social';
 import { CHANNELS, channelName, isMember, markSeen } from '@/chain/squads';
@@ -87,6 +87,8 @@ export default function ClanChat() {
   const chName = channelName(ch);
   const s = server.status === 'ready' ? server.data : null;
   const notMember = member.status === 'ready' && !member.data && !!me;
+  /** The thread and its composer: a live channel, or a new one a member can start by writing in it. */
+  const canChat = !!clan && !notMember && (st === 'live' || (state.status === 'ready' && member.status === 'ready' && member.data === true));
   useScreenTour('squadchat', st === 'live' && !!clan && member.status === 'ready' && member.data === true);
 
   const run = (name: string, fn: () => Promise<unknown>) => async () => {
@@ -94,17 +96,31 @@ export default function ClanChat() {
     setBusy(name); setErr(undefined);
     try { await fn(); chat.reload(); state.reload(); } catch (e) { setErr(errText(e)); } finally { setBusy(null); }
   };
-  const openChannel = run('open', async () => {
+  /** A new squad's channel is made by its first message: opened on Solana, moved to the rollup, then written to. */
+  const ensureChannel = async () => {
+    if (st === 'live') return;
     if (!me || !progs || !sponsor || !clan) throw new Error("Sending is offline right now.");
-    if (st === 'none') await onBase(`Open #${chName}`, () => progs.base.methods.openChannel(ch).accountsPartial({ wallet: me, payer: sponsor, clan, channel: P.channel(clan, ch) }).rpc());
-    await onBase(`Move #${chName} to the rollup`, () => progs.base.methods.delegateChannel(clan, ch).accountsPartial({ wallet: me, payer: sponsor, channel: P.channel(clan, ch) })
-      .remainingAccounts([{ pubkey: NET.erValidator, isSigner: false, isWritable: false }]).rpc());
-  });
-  const say = (body: string, kind = 0, ref = PublicKey.default) => onEr(kind === 1 ? 'Post a challenge' : 'Message', progs!.er.methods.postMessage(body, kind, ref)
-    .accountsPartial({ author: me!, channel: P.channel(clan!, ch), member: P.member(clan!, me!) }));
+    const channel = P.channel(clan, ch);
+    // a squadmate may do the same step at the same moment: only a step nobody did is a failure
+    const step = async (left: 'none' | 'base', fn: () => Promise<unknown>) => {
+      if ((await channelState(clan, ch)) !== left) return;
+      try { await fn(); } catch (e) { if ((await channelState(clan, ch)) === left) throw e; }
+    };
+    await step('none', () => onBase(`Open #${chName}`, () => progs.base.methods.openChannel(ch).accountsPartial({ wallet: me, payer: sponsor, clan, channel }).rpc()));
+    await step('base', () => onBase(`Move #${chName} to the rollup`, () => progs.base.methods.delegateChannel(clan, ch).accountsPartial({ wallet: me, payer: sponsor, channel })
+      .remainingAccounts([{ pubkey: NET.erValidator, isSigner: false, isWritable: false }]).rpc()));
+    for (let i = 0; i < 20 && !(await er.getAccountInfo(channel).catch(() => null)); i++) await new Promise((ok) => setTimeout(ok, 500));
+    state.reload();
+  };
+  const say = async (body: string, kind = 0, ref = PublicKey.default) => {
+    await ensureChannel();
+    return onEr(kind === 1 ? 'Post a challenge' : 'Message', progs!.er.methods.postMessage(body, kind, ref)
+      .accountsPartial({ author: me!, channel: P.channel(clan!, ch), member: P.member(clan!, me!) }));
+  };
   // every message is one on-chain post (120 bytes); a reply carries a short link to the message it answers
   const post = (raw: string, after?: () => void) => run('send', async () => {
     if (!raw) return;
+    if (chain.wallet.status === 'out') return chain.wallet.login?.();
     if (!progs || !me || !clan) throw new Error("Sending is offline right now.");
     const body = reply && !raw.startsWith('\u2063rx:') ? replyBody(reply.id, raw) : raw;
     if (new TextEncoder().encode(body).length > 120) throw new Error(reply ? 'Too long for a reply' : 'Too long (120 bytes max)');
@@ -199,7 +215,7 @@ export default function ClanChat() {
           </View>
         </View>
 
-        {st === 'live' && !notMember && clan && !(myClan.status === 'ready' && !clan) ? (
+        {canChat ? (
           <TourTarget id="sc-thread" style={{ flex: 1 }}>
           <ChatThread msgs={items} me={me?.toBase58()} group who={who} onReply={setReply} onReact={react} onPack={setPack}
             special={(m, mine) => (m.kind === 1 ? (() => {
@@ -233,14 +249,13 @@ export default function ClanChat() {
             ) : state.status === 'loading' || myClan.status === 'loading' ? (
               <Txt v="small" style={{ textAlign: 'center', marginTop: 30 }}>Loading #{chName}…</Txt>
             ) : (
-              <Empty title={`#${chName} is closed`}
-                action={busy === 'open' ? 'Opening…' : `Open #${chName}`} disabled={!!busy || state.status !== 'ready' || !me} onAction={openChannel} />
+              <Empty title="No messages yet" />
             )}
             {chat.status === 'error' ? <ErrorLine msg="Chat is offline right now." onRetry={chat.reload} /> : null}
           </ScrollView>
         )}
         {err ? <View style={{ paddingHorizontal: 14 }}><ErrorLine msg={err} /></View> : null}
-        {st === 'live' && !notMember && clan ? (
+        {canChat ? (
           <TourTarget id="sc-composer">
           <ChatComposer value={text} onChange={setText} onSend={send} onSticker={sendSticker} onQuick={quick} placeholder={`Message #${chName}`} maxLength={120} busy={!!busy}
             reply={reply} onCancelReply={() => setReply(null)}
@@ -252,7 +267,7 @@ export default function ClanChat() {
           </TourTarget>
         ) : null}
       </View>
-      <PackSheet packId={pack} onClose={() => setPack(null)} onSend={st === 'live' && !notMember && clan ? sendSticker : undefined} />
+      <PackSheet packId={pack} onClose={() => setPack(null)} onSend={canChat ? sendSticker : undefined} />
       <TradeCallSheet open={calling} onClose={() => setCalling(false)} onPost={postCard} />
     </KeyboardAvoidingView>
   );

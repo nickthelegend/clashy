@@ -26,7 +26,7 @@ test('only the same stake, coins, length and leverage match, and never my own cl
 });
 
 test('a clash opened for a friend, one about to expire, one already lost and a hidden creator are left alone', () => {
-  const board = [w('friend', { wait: M.INVITE_SECS }), w('perpFriend', { wait: M.INVITE_SECS, lev: 10 }), w('ending', { ago: 890 }), w('lost'), w('bot'), w('ok')];
+  const board = [w('friend', { wait: M.INVITE_SECS }), w('squadChat', { wait: 1800 }), w('perpFriend', { wait: M.INVITE_SECS, lev: 10 }), w('ending', { ago: 890 }), w('lost'), w('bot'), w('ok')];
   assert.deepEqual(ids(M.rivalsFor(board, want, (c) => c !== 'p-bot', new Set(['lost']))), ['ok']);
   assert.deepEqual(M.rivalsFor(board, { ...want, lev: 10 }), []);
 });

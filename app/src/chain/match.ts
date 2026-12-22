@@ -15,8 +15,9 @@ export type Want = { me: string; stake: number; mask: number; secs: number; lev:
 export const nonceLev = (nonce: number) => (nonce >= PERPS_NONCE ? Math.max(1, Math.min(100, nonce % 1000)) : 1);
 /** When a clash was opened (unix ms), from its nonce. */
 export const openedAt = (nonce: number) => (nonce >= PERPS_NONCE ? Math.floor(nonce / 1000) : nonce);
-/** Opened to find anyone. One opened for a friend waits longer and is never taken by "Find a rival". */
-export const isQuick = (d: Waiting) => d.expiresAt - openedAt(d.nonce) / 1000 < (QUICK_SECS + INVITE_SECS) / 2;
+/** Opened to find anyone. One opened for a friend (an hour) or in a squad's chat (30 min) waits longer and is never
+ *  taken by "Find a rival". */
+export const isQuick = (d: Waiting) => d.expiresAt - openedAt(d.nonce) / 1000 < QUICK_SECS + 300;
 
 const older = (a: Waiting, b: Waiting) => openedAt(a.nonce) - openedAt(b.nonce) || (a.id < b.id ? -1 : 1);
 
