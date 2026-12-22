@@ -3,14 +3,12 @@
 // Practice terminal prefilled (src/chain/trade-card.ts copyHref). Prices are the same live sources as Practice
 // (Jupiter, or the order-book venue's mark); a card without a live price shows "…", never a made-up number.
 // Every card in a thread shares one price poll through TradePxProvider.
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { fmtPrice, isFresh, signedPct, usePrices, type Market, type Px } from '@/chain/practice';
+import { fmtPrice, signedPct, usePrices, type Market, type Px } from '@/chain/practice';
 import { ago } from '@/chain/social';
 import { cardTitle, copyHref, movePct, symbolOfId, type TradeCard } from '@/chain/trade-card';
-import { LiveDot } from './kit';
 import { useMarket } from './market-call';
 import { MarketLogo } from './practice-kit';
 import { C, FONT } from './tokens';
@@ -74,52 +72,42 @@ export function TradeCardView({ c, at, by, onLong }: { c: TradeCard; at: number;
 
   return (
     <Pressable onLongPress={onLong} delayLongPress={300} accessibilityHint="Long-press for reactions and reply">
-      <LinearGradient colors={[side === 'long' ? 'rgba(48,209,88,0.15)' : 'rgba(255,69,58,0.15)', '#15141C']} start={{ x: 0, y: 0 }} end={{ x: 0.55, y: 1 }}
-        style={{ borderRadius: 22, padding: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', overflow: 'hidden' }}>
+      <View style={{ borderRadius: 26, padding: 16, backgroundColor: C.s1 }}>
         {/* who called it, and when */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable onPress={by.onPress} disabled={!by.onPress} accessibilityRole="button" accessibilityLabel={`${by.name}'s profile`} hitSlop={6}
+          <Pressable onPress={by.onPress} disabled={!by.onPress} accessibilityRole="button" accessibilityLabel={`${by.name}'s profile`} hitSlop={8}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0 }}>
             {by.avatar ? <View style={{ width: 30, height: 30, borderRadius: 15, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>{by.avatar}</View> : null}
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13.5, color: C.ink, flexShrink: 1 }}>{handle(by.name)}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 15, color: C.ink, flexShrink: 1 }}>{handle(by.name)}</Text>
           </Pressable>
           <View style={{ flex: 1 }} />
-          <Text style={{ ...FONT.medium, fontSize: 13, color: C.muted, fontVariant: ['tabular-nums'] }}>{ago(at / 1000)}</Text>
+          <Text style={{ ...FONT.medium, fontSize: 14, color: C.muted, fontVariant: ['tabular-nums'] }}>{ago(at / 1000)}</Text>
         </View>
 
-        {/* the call */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
-          {m ? <MarketLogo m={m} size={40} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.s2 }} />}
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityLabel={title}
-            style={{ ...FONT.displayB, fontSize: 22, letterSpacing: -0.6, color: sideCol, flex: 1 }}>
-            {side === 'long' ? '▲' : '▼'} {perp ? `${side === 'long' ? 'LONG' : 'SHORT'} ${sym} ${lev}×` : `BUY ${sym}`}
-          </Text>
+        {/* the call, and what it made since */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
+          {m ? <MarketLogo m={m} size={52} /> : <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.s2 }} />}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} accessibilityLabel={title} style={{ ...FONT.bold, fontSize: 20, letterSpacing: -0.6, color: C.ink }}>
+              {perp ? <><Text style={{ color: sideCol }}>{side === 'long' ? 'Long' : 'Short'}</Text> {sym} {lev}x</> : `Buy ${sym}`}
+            </Text>
+            <Text numberOfLines={1} style={{ ...FONT.medium, fontSize: 14, color: C.muted, marginTop: 1, fontVariant: ['tabular-nums'] }}>
+              {c.size !== undefined ? `$${c.size.toLocaleString('en-US', { maximumFractionDigits: 2 })} at ` : ''}{fmtPrice(c.entry)}
+            </Text>
+          </View>
+          <Text style={{ ...FONT.bold, fontSize: 22, letterSpacing: -0.7, color: pctCol, fontVariant: ['tabular-nums'] }}>{pct === undefined ? '…' : signedPct(pct)}</Text>
         </View>
-
-        {/* entry → live, P&L since the call */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, backgroundColor: 'rgba(0,0,0,0.28)', borderRadius: 14, paddingHorizontal: 10, height: 40 }}>
-          <LiveDot color={px && isFresh(px) ? C.up : C.dim} />
-          <Text numberOfLines={1} style={{ ...FONT.medium, fontSize: 13, color: C.muted, flex: 1, fontVariant: ['tabular-nums'] }}>
-            {fmtPrice(c.entry)} <Text style={{ color: C.dim }}>→</Text> <Text style={{ color: C.ink }}>{now !== undefined ? fmtPrice(now) : '…'}</Text>
-          </Text>
-          <Text style={{ ...FONT.bold, fontSize: 14, color: pctCol, fontVariant: ['tabular-nums'] }}>{pct === undefined ? '…' : signedPct(pct)}</Text>
-        </View>
-        {c.size !== undefined ? (
-          <Text numberOfLines={1} style={{ ...FONT.medium, fontSize: 13, color: C.muted, marginTop: 6, marginLeft: 2 }}>
-            ${c.size.toLocaleString('en-US', { maximumFractionDigits: 2 })} {perp ? 'margin' : 'in'}
-          </Text>
-        ) : null}
 
         {/* copy it, or fade it */}
         {m === null ? (
-          <Text style={{ ...FONT.medium, fontSize: 13, color: C.muted, marginTop: 10, textAlign: 'center' }}>Market not listed</Text>
+          <Text style={{ ...FONT.medium, fontSize: 14, color: C.muted, marginTop: 14, textAlign: 'center' }}>Market not listed</Text>
         ) : (
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
             <CardBtn title="Copy" bg={C.brand} fg={C.onBrand} onPress={() => open(false)} disabled={!m} label={`Copy ${title}`} />
-            {perp ? <CardBtn title="Fade" bg="#26252F" fg={C.ink} onPress={() => open(true)} disabled={!m} label={`Fade: ${cardTitle({ side: side === 'long' ? 'short' : 'long', lev }, sym)}`} /> : null}
+            {perp ? <CardBtn title="Fade" bg={C.s2} fg={C.ink} onPress={() => open(true)} disabled={!m} label={`Fade: ${cardTitle({ side: side === 'long' ? 'short' : 'long', lev }, sym)}`} /> : null}
           </View>
         )}
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 }
@@ -127,8 +115,8 @@ export function TradeCardView({ c, at, by, onLong }: { c: TradeCard; at: number;
 function CardBtn({ title, bg, fg, onPress, disabled, label }: { title: string; bg: string; fg: string; onPress: () => void; disabled?: boolean; label: string }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <Text style={{ ...FONT.bold, fontSize: 15, color: fg }}>{title}</Text>
+      style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      <Text style={{ ...FONT.bold, fontSize: 16, color: fg }}>{title}</Text>
     </Pressable>
   );
 }

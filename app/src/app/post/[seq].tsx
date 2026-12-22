@@ -15,13 +15,15 @@ import { stockByMint } from '@/chain/stocks';
 import { CoinToken, coinName } from '@/ui/clash';
 import { useCreate } from '@/ui/create';
 import { useArchivedPost } from '@/chain/social-api';
-import { PositionCard, PostItem, ProfileAvatar, STOCK_ART } from '@/ui/feed';
+import { PositionCard, PostItem, ProfileAvatar } from '@/ui/feed';
 import { MarketCallCard } from '@/ui/market-call';
 import { callTarget } from '@/chain/calls';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { Heart, Reply, Share } from '@/ui/icons';
 import { ART, BackBtn, Bone, Btn, ErrorLine, IconBtn, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
+import { EmptyCard } from '@/ui/practice-kit';
+import { Big } from '@/ui/stage';
 import { Lottie } from '@/ui/lottie';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 
@@ -42,7 +44,7 @@ function Bar({ title, onShare }: { title: string; onShare?: () => void }) {
   return (
     <Row style={{ gap: 12, height: 48 }}>
       <BackBtn onPress={back} />
-      <Txt v="h2" lines={1} style={{ flex: 1, fontSize: 18 }}>{title}</Txt>
+      <Txt v="h2" lines={1} style={{ flex: 1 }}>{title}</Txt>
       {onShare ? <IconBtn onPress={onShare} size={40}><Share size={18} color={C.ink} /></IconBtn> : null}
     </Row>
   );
@@ -64,16 +66,15 @@ function ClashLink({ duel, author }: { duel: PublicKey; author: PublicKey }) {
   const pot = v.stake * 2;
   const payout = rake.status === 'ready' ? winnerTakes(v.stake / USDC, rake.data) : null;
   return (
-    <Pressable onPress={() => go(`/match/${duel.toBase58()}`)} style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#0D0D10', borderRadius: 18, padding: 12, minHeight: 74, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+    <Pressable onPress={() => go(`/match/${duel.toBase58()}`)} style={({ pressed }) => ({ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.s1, borderRadius: 24, padding: 16, minHeight: 84, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       <CoinToken sym={sym} size={46} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>Clash on {coinName(sym)}</Txt>
-        <Txt v="small" lines={1}>{settled ? `${v.entryPrice.toFixed(2)} → ${v.exitPrice.toFixed(2)} ›` : v.status === 6 ? 'Cancelled · refunded' : 'Still running ›'}</Txt>
+        <Txt v="small" lines={1}>{settled ? (won ? 'Won' : tie ? 'Tie' : 'Lost') : v.status === 6 ? 'Refunded' : 'Live'}</Txt>
       </View>
       {settled ? (
         <View style={{ alignItems: 'flex-end' }}>
-          <Txt v="small" style={{ fontSize: 13 }}>{won ? 'Won' : tie ? 'Tie' : 'Lost'}</Txt>
-          <Text style={{ ...FONT.bold, fontSize: 16, color: won ? C.up : tie ? C.ink : C.down, fontVariant: ['tabular-nums'] }}>{won ? (payout === null ? '…' : `+${fmtUsd(payout - v.stake / USDC)}`) : tie ? '±0' : `−${fmtUsd(v.stake / USDC)}`}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 22, letterSpacing: -0.7, color: won ? C.up : tie ? C.ink : C.down, fontVariant: ['tabular-nums'] }}>{won ? (payout === null ? '…' : `+${fmtUsd(payout - v.stake / USDC)}`) : tie ? '±0' : `−${fmtUsd(v.stake / USDC)}`}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -103,16 +104,15 @@ function Focus({ post, author, holding, price, liked, liking, onLike, onReply, o
       <Pressable onPress={() => go(`/u/${post.author.toBase58()}`)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, opacity: pressed ? 0.7 : 1 })}>
         <ProfileAvatar p={author} size={52} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="label" lines={1} style={{ fontSize: 16 }}>{nameOf(author, post.author)}</Txt>
-          <Txt v="small" lines={1}>{author ? `Player #${author.number + 1}` : 'No profile yet'}{author && author.dayStreak >= 2 ? ` · 🔥 ${author.dayStreak}-day streak` : ''}</Txt>
+          <Txt v="h2" lines={1}>{nameOf(author, post.author)}</Txt>
+          <Txt v="small" lines={1}>{fullTime(post.ts)}</Txt>
         </View>
-        <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Profile ›</Txt>
       </Pressable>
       </TourTarget>
 
       {/* the words and what rides along: a stock call carries the author's real shares */}
       <TourTarget id={stock ? 'post-receipt' : 'post-call'} style={{ marginTop: 14 }}>
-      <Txt v="body" style={{ fontSize: 21, lineHeight: 29, letterSpacing: -0.3 }}>{post.text}</Txt>
+      <Txt v="body" style={{ fontSize: 26, lineHeight: 33, letterSpacing: -0.7 }}>{post.text}</Txt>
 
       {stock ? (
         <Pressable onPress={() => go(`/stock/${stock.symbol}`)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.98 : 1 }] })}>
@@ -123,32 +123,14 @@ function Focus({ post, author, holding, price, liked, liking, onLike, onReply, o
       {post.kind === 2 ? <ClashLink duel={post.refkey} author={post.author} /> : null}
       </TourTarget>
 
-      {stock ? (
-        <Row style={{ marginTop: 12, gap: 8 }}>
-          <Pressable onPress={() => go(`/stock/${stock.symbol}`)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingLeft: 8, paddingRight: 14, borderRadius: 22, backgroundColor: pressed ? '#1B1B21' : CARD })}>
-            <Image source={STOCK_ART[stock.symbol]} style={{ width: 26, height: 26 }} contentFit="contain" />
-            <Txt v="label" style={{ fontSize: 13.5 }}>{stock.symbol}</Txt>
-            <Txt v="small" color={C.ink}>{price ? fmtUsd(price) : '…'}</Txt>
-            <Txt v="small" color={C.muted}>›</Txt>
-          </Pressable>
-        </Row>
-      ) : null}
-
-      <Txt v="small" style={{ marginTop: 14, fontSize: 13.5 }}>{fullTime(post.ts)} · #{post.seq}</Txt>
-
-      <Row style={{ marginTop: 14, paddingVertical: 12, gap: 22, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line }}>
-        <Txt v="small" style={{ fontSize: 14 }}><Txt v="label" style={{ fontSize: 15 }}>{post.replies}</Txt> {post.replies === 1 ? 'Reply' : 'Replies'}</Txt>
-        <Txt v="small" style={{ fontSize: 14 }}><Txt v="label" style={{ fontSize: 15 }} color={liked ? C.opp : C.ink}>{post.likes}</Txt> {post.likes === 1 ? 'Like' : 'Likes'}</Txt>
-      </Row>
-
       <TourTarget id="post-actions">
-      <Row style={{ justifyContent: 'space-around', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: C.line }}>
-        <Action onPress={onReply} label="Reply"><Reply size={22} color={C.muted} /></Action>
+      <Row style={{ marginTop: 14, marginLeft: -14, gap: 4 }}>
+        <Action onPress={onReply} label="Reply"><Reply size={24} color={C.muted} /><Txt v="label" color={C.muted}>{post.replies}</Txt></Action>
         <Action onPress={() => { if (!liked) setPop(true); onLike(); }} disabled={liked || liking} label={liked ? 'Liked' : 'Like'}>
-          {pop ? <Lottie name="heart" size={70} style={{ position: 'absolute', left: -3, top: -11 }} onDone={() => setPop(false)} /> : null}
-          <Heart size={22} color={liked ? C.opp : C.muted} filled={liked} />
+          {pop ? <Lottie name="heart" size={70} style={{ position: 'absolute', left: -9, top: -11 }} onDone={() => setPop(false)} /> : null}
+          <Heart size={24} color={liked ? C.opp : C.muted} filled={liked} /><Txt v="label" color={liked ? C.opp : C.muted}>{post.likes}</Txt>
         </Action>
-        <Action onPress={onShare} label="Share"><Share size={22} color={C.muted} /></Action>
+        <Action onPress={onShare} label="Share"><Share size={24} color={C.muted} /></Action>
       </Row>
       </TourTarget>
     </View>
@@ -161,11 +143,11 @@ function Gone({ title, body, top }: { title: string; body?: string; top: number 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: top + 6, paddingHorizontal: S.gutter, paddingBottom: 40 }}>
       <Bar title="Call" />
-      <View style={{ alignItems: 'center', marginTop: 36, backgroundColor: CARD, borderRadius: 26, paddingHorizontal: 20, paddingVertical: 26 }}>
-        <Image source={ART.emptySearch} style={{ width: 150, height: 150 }} contentFit="contain" />
-        <Txt v="title" style={{ textAlign: 'center', marginTop: 8, fontSize: 24, lineHeight: 30 }}>{title}</Txt>
-        {body ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8, lineHeight: 19, fontSize: 13.5 }}>{body}</Txt> : null}
-        <Btn title="Back to Home" kind="white" h={52} style={{ marginTop: 18, alignSelf: 'stretch', borderRadius: 18 }} onPress={() => router.replace('/')} />
+      <View style={{ alignItems: 'center', marginTop: 40 }}>
+        <Image source={ART.emptySearch} style={{ width: 210, height: 210 }} contentFit="contain" />
+        <Big center size={36} style={{ marginTop: 10 }}>{title}</Big>
+        {body ? <Txt v="body" color={C.muted} style={{ textAlign: 'center', marginTop: 8 }}>{body}</Txt> : null}
+        <Btn title="Take me home" h={60} style={{ marginTop: 26, alignSelf: 'stretch' }} onPress={() => router.replace('/')} />
       </View>
     </ScrollView>
   );
@@ -231,7 +213,7 @@ export default function CallThread() {
     const newest = posts[0]?.seq ?? -1;
     return seq > newest
       ? <Gone top={insets.top} title="Not posted yet" body={`Newest is #${Math.max(0, newest)}`} />
-      : <Gone top={insets.top} title="Call scrolled off" body={arch.error ? 'Archive is offline right now.' : 'Not in the archive'} />;
+      : <Gone top={insets.top} title="This call is gone" body={arch.error ? 'The archive is offline right now.' : undefined} />;
   }
 
   const author = post ? profMap.get(post.author.toBase58()) : undefined;
@@ -260,7 +242,7 @@ export default function CallThread() {
                 <PostItem post={parent} profiles={profMap} holdings={holdMap} prices={px} me={myProfile} onReply={reply} onLike={like} liking={liking} threadBelow />
               </Pressable>
             ) : post.replyTo !== null ? (
-              <Row style={{ gap: 10, marginTop: 8, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: CARD, borderRadius: 14 }}>
+              <Row style={{ gap: 10, marginTop: 8, minHeight: 44 }}>
                 <Reply size={15} color={C.dim} />
                 <Txt v="small" style={{ flex: 1 }}>Reply to call #{post.replyTo}</Txt>
               </Row>
@@ -274,12 +256,9 @@ export default function CallThread() {
             {replies.length ? (
               <>
                 <TourTarget id="post-replies" style={{ marginTop: 18 }}>
-                <Row style={{ justifyContent: 'space-between', marginBottom: 2 }}>
-                  <Txt v="h2">Replies</Txt>
-                  <Txt v="small">{replies.length}</Txt>
-                </Row>
+                <Txt v="h2">Replies</Txt>
                 {replies.map((r) => (
-                  <Pressable key={r.seq} onPress={() => go(`/post/${r.seq}`)} style={({ pressed }) => ({ borderBottomWidth: 1, borderBottomColor: C.line, opacity: pressed ? 0.75 : 1 })}>
+                  <Pressable key={r.seq} onPress={() => go(`/post/${r.seq}`)} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
                     <PostItem post={r} profiles={profMap} holdings={holdMap} prices={px} me={myProfile} onReply={reply} onLike={like} liking={liking} />
                   </Pressable>
                 ))}
@@ -290,11 +269,7 @@ export default function CallThread() {
               </>
             ) : (
               <TourTarget id="post-noreplies" style={{ marginTop: 18 }}>
-              <View style={{ alignItems: 'center', backgroundColor: CARD, borderRadius: 24, padding: 18 }}>
-                <Image source={ART.chat} style={{ width: 84, height: 84 }} contentFit="contain" />
-                <Txt v="h2" style={{ marginTop: 6 }}>{post.replies > 0 ? 'Replies scrolled off' : 'No replies yet'}</Txt>
-                <Btn title={myProfile ? 'Reply' : 'Sign in to reply'} h={44} style={{ marginTop: 12, alignSelf: 'stretch' }} onPress={() => reply(post)} />
-              </View>
+              <EmptyCard art={ART.chat} title={post.replies > 0 ? 'Older replies are gone' : 'Say it first'} />
               </TourTarget>
             )}
           </>
@@ -304,15 +279,15 @@ export default function CallThread() {
 
       {post ? (
         // the reply bar, pinned like X's: opens the reply drawer
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10, paddingBottom: insets.bottom + 10 }}>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', paddingTop: 10, paddingBottom: insets.bottom + 10 }}>
           <View style={{ ...col, paddingHorizontal: S.gutter }}>
             <TourTarget id="post-replybar">
             <Pressable onPress={() => reply(post)} accessibilityLabel="Post your reply"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 46, borderRadius: 23, paddingLeft: 6, paddingRight: 6, backgroundColor: pressed ? '#18181E' : CARD, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
-              {myProfile ? <ProfileAvatar p={myProfile} size={34} /> : <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: C.s2 }} />}
-              <Txt v="body" color={C.muted} style={{ flex: 1, fontSize: 15 }} lines={1}>{myProfile ? 'Post your reply' : wallet.status === 'out' ? 'Sign in to reply' : 'Post your reply'}</Txt>
-              <View style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: C.brand, justifyContent: 'center' }}>
-                <Txt v="label" color={C.onBrand} style={{ fontSize: 13 }}>Reply</Txt>
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, height: 60, borderRadius: 30, paddingLeft: 9, paddingRight: 8, backgroundColor: pressed ? '#2A2A33' : C.s1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
+              {myProfile ? <ProfileAvatar p={myProfile} size={42} /> : <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.s2 }} />}
+              <Txt v="body" color={C.muted} style={{ flex: 1, fontSize: 15 }} lines={1}>{myProfile || wallet.status !== 'out' ? 'Your reply' : 'Sign in to reply'}</Txt>
+              <View style={{ height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.brand, justifyContent: 'center' }}>
+                <Txt v="label" color={C.onBrand}>Reply</Txt>
               </View>
             </Pressable>
             </TourTarget>

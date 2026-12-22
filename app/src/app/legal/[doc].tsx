@@ -70,7 +70,7 @@ export default function Legal() {
 
       {/* the draft notice, on every page */}
       <View style={{ marginTop: 16, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: 'rgba(255,201,74,0.10)' }}>
-        <Txt v="small" color={GOLD} style={{ ...FONT.semi, fontSize: 13, lineHeight: 18 }}>{DRAFT_NOTICE}</Txt>
+        <Txt v="small" color={GOLD} style={{ ...FONT.semi, fontSize: 14, lineHeight: 20 }}>{DRAFT_NOTICE}</Txt>
       </View>
 
       {page ? (
@@ -84,7 +84,7 @@ export default function Legal() {
             </View>
           ))}
 
-          <View style={{ marginTop: 30, backgroundColor: CARD, borderRadius: 22, overflow: 'hidden' }}>
+          <View style={{ marginTop: 30, }}>
             <LinkRow first label="Questions?" sub={`Write to ${CONTACT}`} onPress={mail} />
           </View>
         </>
@@ -92,8 +92,8 @@ export default function Legal() {
         <Txt v="body" color={BODY} style={{ marginTop: 18, lineHeight: 22 }}>There is no page called “{String(doc ?? '')}”. These are the ones we have:</Txt>
       )}
 
-      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 1.3, marginTop: 26, marginBottom: 8, marginLeft: 8 }}>{page ? 'MORE' : 'LEGAL'}</Txt>
-      <View style={{ backgroundColor: CARD, borderRadius: 22, overflow: 'hidden' }}>
+      <Txt v="h2" style={{ marginTop: 30, marginBottom: 6 }}>{page ? 'More' : 'Legal'}</Txt>
+      <View>
         {others.map((k, i) => <LinkRow key={k} first={i === 0} label={LEGAL[k].title} sub={LEGAL[k].lead} onPress={() => open(k)} />)}
       </View>
     </ScrollView>

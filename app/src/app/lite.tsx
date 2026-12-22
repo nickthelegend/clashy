@@ -13,6 +13,7 @@ import { LITE_URL, NO_POT, clashLine, liteApi, liteStep, type LiteClash, type Li
 import { LiteCallCard } from '@/ui/lite-squad';
 import { BackBtn, Btn, Chips, ErrorLine, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
+import { Big } from '@/ui/stage';
 import { C, FONT, S } from '@/ui/tokens';
 
 const CARD = '#0E0E13';
@@ -24,17 +25,17 @@ type Board = { wallet: string; elo: number; trophies: number; wins: number; loss
 
 function Card({ title, children, delay = 0 }: { title: string; children: React.ReactNode; delay?: number }) {
   return (
-    <Animated.View entering={FadeInDown.delay(delay).duration(320)} style={{ backgroundColor: CARD, borderRadius: 24, padding: 16, marginTop: 14 }}>
-      <Text style={{ ...FONT.semi, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>{title}</Text>
+    <Animated.View entering={FadeInDown.delay(delay).duration(320)} style={{ marginTop: 34 }}>
+      <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.95, color: C.ink, marginBottom: 10 }}>{title}</Text>
       {children}
     </Animated.View>
   );
 }
 function Line({ k, v, href }: { k: string; v: string; href?: string }) {
   return (
-    <Pressable disabled={!href} onPress={() => href && Linking.openURL(href)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, gap: 12 }}>
-      <Txt v="small" style={{ flexShrink: 1 }}>{k}</Txt>
-      <Text style={{ ...FONT.semi, fontSize: 14, color: href ? C.brandSoft : C.ink, fontVariant: ['tabular-nums'], flexShrink: 1 }} numberOfLines={1}>{v}</Text>
+    <Pressable disabled={!href} onPress={() => href && Linking.openURL(href)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, gap: 12 }}>
+      <Txt v="body" color={C.muted} style={{ flexShrink: 1 }}>{k}</Txt>
+      <Text style={{ ...FONT.semi, fontSize: 17, color: href ? C.brandSoft : C.ink, fontVariant: ['tabular-nums'], flexShrink: 1 }} numberOfLines={1}>{v}</Text>
     </Pressable>
   );
 }
@@ -124,25 +125,25 @@ export default function MainnetLite() {
       <Row style={{ gap: 10, marginBottom: 8 }}>
         <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </Row>
-      <Text style={{ ...FONT.bold, fontSize: 32, letterSpacing: -1, color: C.ink }}>Mainnet Lite</Text>
-      <Txt v="small" style={{ marginTop: 4 }}>{where} · your wallet, your position, nothing held by us</Txt>
+      <Big size={44}>Mainnet Lite</Big>
+      <Txt v="body" color={C.muted} style={{ marginTop: 6 }}>{where}</Txt>
       {err ? <ErrorLine msg={err} onRetry={() => void refresh()} /> : null}
 
       <Card title="The rule">
         <Txt v="body" style={{ lineHeight: 21 }}>{NO_POT}</Txt>
-        <Txt v="small" style={{ marginTop: 8, lineHeight: 18 }}>Each leg is your own Phoenix SOL-PERP order, signed by your wallet. Both players trade the same window, one long and one short; the server reads both fills from the chain and the better % return wins. Phoenix&apos;s fees (and a builder fee, if this server sets one) come out of your margin and count in your return.</Txt>
+        <Txt v="body" color={C.muted} style={{ marginTop: 10 }}>You sign your own SOL order on Phoenix. Fees come out of your margin. Best return wins.</Txt>
       </Card>
 
       <Card title="Your trader" delay={60}>
         <Txt v="h2">{step.title}</Txt>
-        <Txt v="small" style={{ marginTop: 6, lineHeight: 18 }}>{step.body}</Txt>
+        <Txt v="body" color={C.muted} style={{ marginTop: 4 }}>{step.body}</Txt>
         {step.key === 'connect' && wallet.login ? <Btn title="Sign in" kind="white" h={48} style={{ marginTop: 12 }} onPress={() => wallet.login?.()} /> : null}
         {step.key === 'register' ? <Btn title={busy === 'register' ? 'Waiting for your wallet…' : 'Register on Phoenix'} disabled={!!busy} style={{ marginTop: 12 }} onPress={register} /> : null}
         {step.key === 'deposit' || step.key === 'ready' ? (
           <>
             {trader?.collateralUsd !== undefined ? <Line k="Phoenix margin" v={`${trader.collateralUsd.toFixed(2)} USDC`} /> : null}
             <Chips items={[{ key: '10', label: '10 USDC' }, { key: '25', label: '25 USDC' }]} value={usd} onChange={setUsd} />
-            <Btn title={busy === 'deposit' ? 'Waiting for your wallet…' : `Add ${usd} USDC margin`} kind={step.key === 'ready' ? 'ghost' : 'brand'} h={step.key === 'ready' ? 38 : 48} disabled={!!busy} onPress={deposit} />
+            <Btn title={busy === 'deposit' ? 'Waiting for your wallet…' : `Add ${usd} USDC margin`} kind={step.key === 'ready' ? 'ghost' : 'brand'} h={54} disabled={!!busy} onPress={deposit} />
           </>
         ) : null}
         {actErr?.at === 'trader' ? <ErrorLine msg={actErr.msg} /> : null}
@@ -158,8 +159,8 @@ export default function MainnetLite() {
               <Btn title={busy === 'create' ? 'Starting…' : `Start a ${usd} USD SOL clash`} kind={side === 'long' ? 'long' : 'short'} disabled={!!busy} onPress={create} />
               <Row style={{ gap: 8, marginTop: 12 }}>
                 <TextInput value={code} onChangeText={setCode} placeholder="Rival's code" placeholderTextColor={C.dim} autoCapitalize="none" autoCorrect={false}
-                  style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 12, backgroundColor: C.s2, color: C.ink, paddingHorizontal: 12, ...FONT.medium, fontSize: 15 }} />
-                <Btn title="Join" kind="white" h={44} disabled={!!busy || code.trim().length < 4} onPress={join} />
+                  style={{ flex: 1, minWidth: 0, height: 54, borderRadius: 18, backgroundColor: C.s2, color: C.ink, paddingHorizontal: 16, ...FONT.medium, fontSize: 17 }} />
+                <Btn title="Join" kind="ghost" h={54} disabled={!!busy || code.trim().length < 4} onPress={join} />
               </Row>
             </>
           ) : (
@@ -174,8 +175,8 @@ export default function MainnetLite() {
               {live && seat?.open && !seat.close ? <Btn title={busy === 'close' ? 'Waiting for your wallet…' : 'Close my leg'} kind="white" disabled={!!busy} style={{ marginTop: 10 }} onPress={leg('close')} /> : null}
               {clash.result && !clash.receipts.some((r) => r.wallet === me) ? (
                 <>
-                  <Btn title={busy === 'receipt' ? 'Waiting for your wallet…' : 'Save a receipt on chain'} kind="ghost" h={38} disabled={!!busy} style={{ marginTop: 10 }} onPress={receipt} />
-                  <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>Optional · a memo you sign and pay the network fee for</Txt>
+                  <Btn title={busy === 'receipt' ? 'Waiting for your wallet…' : 'Save a receipt on chain'} kind="ghost" h={50} disabled={!!busy} style={{ marginTop: 10 }} onPress={receipt} />
+                  <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>Optional. You pay the network fee.</Txt>
                 </>
               ) : null}
               {clash.receipts.map((r) => <Line key={r.signature} k={`Receipt by ${mine(r.wallet)}`} v={short(r.signature)} />)}
@@ -191,9 +192,9 @@ export default function MainnetLite() {
         </Card>
       ) : null}
 
-      <Card title="Leaderboard · Elo and trophies" delay={180}>
-        {board.length === 0 ? <Txt v="small">No scored Mainnet Lite clashes yet.</Txt> : board.map((r, i) => (
-          <Line key={r.wallet} k={`${i + 1}. ${mine(r.wallet)}`} v={`${r.elo} Elo · ${r.trophies} trophies · ${r.wins}-${r.losses}-${r.ties}`} />
+      <Card title="Leaderboard" delay={180}>
+        {board.length === 0 ? <Txt v="small">No scored clashes yet.</Txt> : board.map((r, i) => (
+          <Line key={r.wallet} k={`${i + 1}. ${mine(r.wallet)}`} v={`${r.elo} Elo`} />
         ))}
       </Card>
       <View style={{ height: 8 }} />

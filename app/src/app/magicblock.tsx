@@ -11,6 +11,7 @@ import { reader } from '@/chain/reads';
 import { CrankBeat } from '@/ui/magicblock';
 import { BackBtn, ErrorLine, LiveDot, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
+import { Big } from '@/ui/stage';
 import { C, FONT, S } from '@/ui/tokens';
 
 const CARD = '#0E0E13';
@@ -23,8 +24,8 @@ type Px = { sym: string; price: number | null; oracle: boolean };
 
 function Card({ title, children, delay = 0 }: { title: string; children: React.ReactNode; delay?: number }) {
   return (
-    <Animated.View entering={FadeInDown.delay(delay).duration(320)} style={{ backgroundColor: CARD, borderRadius: 24, padding: 16, marginTop: 14 }}>
-      <Text style={{ ...FONT.semi, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>{title}</Text>
+    <Animated.View entering={FadeInDown.delay(delay).duration(320)} style={{ marginTop: 34 }}>
+      <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.95, color: C.ink, marginBottom: 10 }}>{title}</Text>
       {children}
     </Animated.View>
   );
@@ -32,9 +33,9 @@ function Card({ title, children, delay = 0 }: { title: string; children: React.R
 
 function Line({ k, v, href }: { k: string; v: string; href?: string }) {
   return (
-    <Pressable disabled={!href} onPress={() => href && Linking.openURL(href)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 7, gap: 12 }}>
-      <Txt v="small" style={{ flexShrink: 1 }}>{k}</Txt>
-      <Text style={{ ...FONT.semi, fontSize: 14, color: href ? C.brandSoft : C.ink, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{v}</Text>
+    <Pressable disabled={!href} onPress={() => href && Linking.openURL(href)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44, gap: 12 }}>
+      <Txt v="body" color={C.muted} style={{ flexShrink: 1 }}>{k}</Txt>
+      <Text style={{ ...FONT.semi, fontSize: 17, color: href ? C.brandSoft : C.ink, fontVariant: ['tabular-nums'] }} numberOfLines={1}>{v}</Text>
     </Pressable>
   );
 }
@@ -77,8 +78,8 @@ export default function LiveOnMagicBlock() {
       <Row style={{ gap: 10, marginBottom: 8 }}>
         <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </Row>
-      <Text style={{ ...FONT.bold, fontSize: 32, letterSpacing: -1, color: C.ink }}>Live on MagicBlock</Text>
-      <Txt v="small" style={{ marginTop: 4 }}>Live · {NET.label} · every second</Txt>
+      <Big size={44}>Live on MagicBlock</Big>
+      <Txt v="body" color={C.muted} style={{ marginTop: 6 }}>{NET.label}</Txt>
       {err ? <ErrorLine msg={err} /> : null}
 
       <Card title="Cranks">
@@ -91,23 +92,23 @@ export default function LiveOnMagicBlock() {
         ) : <Txt v="small">No keeper on this rollup</Txt>}
       </Card>
 
-      <Card title="Oracle prices" delay={60}>
+      <Card title="Prices" delay={60}>
         {prices.length === 0 ? <Txt v="small">Loading…</Txt> : prices.map((p) => (
           <Row key={p.sym} style={{ justifyContent: 'space-between', paddingVertical: 7 }}>
             <Row style={{ gap: 8 }}><LiveDot color={p.oracle ? C.brand : C.up} /><Text style={{ ...FONT.semi, fontSize: 15, color: C.ink }}>{p.sym}</Text></Row>
             <Text style={{ ...FONT.semi, fontSize: 15, color: C.ink, fontVariant: ['tabular-nums'] }}>{p.price === null ? '…' : `$${p.price.toLocaleString(undefined, { maximumFractionDigits: p.price > 1000 ? 2 : 4 })}`}</Text>
           </Row>
         ))}
-        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>{prices.some((p) => p.oracle) ? 'Pyth Lazer via MagicBlock · 50 ms' : 'Clashy feeds · 1 s · no oracle'}</Txt>
+        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>{prices.some((p) => p.oracle) ? 'Pyth Lazer, every 50 ms' : 'Clashy feeds, every second'}</Txt>
       </Card>
 
-      <Card title={tee ? 'Private Ephemeral Rollup (TEE)' : 'Ephemeral Rollup'} delay={120}>
+      <Card title={tee ? 'Private rollup' : 'Rollup'} delay={120}>
         <Line k="Rollup validator" v={cfg ? short(cfg.validator) : '…'} />
         <Line k="Endpoint" v={NET.er.replace(/^https?:\/\//, '').replace(/\?.*$/, '')} />
-        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>{tee ? 'Games, feed, chat · calls sealed' : 'Games, feed, chat · no fees'}</Txt>
+        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>{tee ? 'Calls stay sealed until reveal.' : 'No network fees.'}</Txt>
       </Card>
 
-      <Card title="Verifiable randomness" delay={180}>
+      <Card title="Randomness" delay={180}>
         <Line k="VRF queue" v={cfg ? short(cfg.queue) : '…'} href={cfg ? explorer(cfg.queue) : undefined} />
         <Line k="VRF required" v={cfg ? (cfg.vrfRequired ? 'Yes' : 'No (local)') : '…'} />
       </Card>

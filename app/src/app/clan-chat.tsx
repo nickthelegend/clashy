@@ -6,7 +6,6 @@
 // Stickers travel as a 16-byte token in an ordinary channel message, so they're on chain like everything else; they
 // and 1-3 emoji show big without a bubble. Tap a sticker to open its pack.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -26,6 +25,7 @@ import { ChatThread, type CMsg, type ReplyTo } from '@/ui/chat-thread';
 import { Shield } from '@/ui/icons';
 import { reactBody, replyBody, stickerBody, type Sticker } from '@/stickers';
 import { useDeskColumn } from '@/ui/layout';
+import { Big, Segs } from '@/ui/stage';
 import { TradeCallSheet } from '@/ui/trade-share';
 import { TourTarget, useScreenTour } from '@/tour';
 import { CARD, HAIR, crestSrc } from '@/ui/squads/parts';
@@ -159,10 +159,10 @@ export default function ClanChat() {
 
   const Empty = ({ title, body, action, onAction, disabled }: { title: string; body?: string; action?: string; onAction?: () => void; disabled?: boolean }) => (
     <View style={{ alignItems: 'center', marginTop: 36, paddingHorizontal: 20 }}>
-      <ClayLoop name="chat" size={140} style={{ borderRadius: 28 }} />
-      <Txt v="title" style={{ marginTop: 10, ...FONT.semi, fontSize: 19, letterSpacing: -0.3, textAlign: 'center' }}>{title}</Txt>
+      <ClayLoop name="chat" size={300} />
+      <Big center size={38} style={{ marginTop: 6 }}>{title}</Big>
       {body ? <Txt v="small" style={{ marginTop: 6, textAlign: 'center', lineHeight: 18 }}>{body}</Txt> : null}
-      {action ? <Btn title={action} h={50} style={{ marginTop: 14, alignSelf: 'stretch' }} disabled={disabled} onPress={onAction} /> : null}
+      {action ? <Btn title={action} h={60} style={{ marginTop: 24, alignSelf: 'stretch' }} disabled={disabled} onPress={onAction} /> : null}
     </View>
   );
 
@@ -171,39 +171,32 @@ export default function ClanChat() {
       <View style={[{ flex: 1, paddingTop: insets.top + 8 }, col]}>
         {/* header: the squad's banner with its crest, name, members and the rollup light */}
         <View style={{ paddingHorizontal: 12, paddingBottom: 10 }}>
-          <LinearGradient colors={['#221C3A', '#121218']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 24, padding: 10, paddingRight: 14 }}>
+          <View>
             <Row style={{ gap: 10 }}>
               <BackBtn onPress={back} />
-              {s ? <Image source={crestSrc(s.crest)} style={{ width: 46, height: 46 }} contentFit="contain" /> : null}
+              {s ? <Image source={crestSrc(s.crest)} style={{ width: 52, height: 52 }} contentFit="contain" /> : null}
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt v="label" lines={1} style={{ fontSize: 17, ...FONT.bold }}>{s ? s.name : myClan.status === 'ready' && !clan ? 'No squad' : 'Loading…'}</Txt>
+                <Txt v="label" lines={1} style={{ fontSize: 19, ...FONT.bold }}>{s ? s.name : myClan.status === 'ready' && !clan ? 'No squad' : 'Loading…'}</Txt>
                 <Row style={{ gap: 5 }}>
                   {st === 'live' ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.up }} accessibilityLabel="Live on the rollup" /> : null}
-                  <Txt v="small" style={{ fontSize: 13, flexShrink: 1 }} lines={1}>{s ? `${st === 'live' ? 'Live · ' : ''}${s.members.length} member${s.members.length === 1 ? '' : 's'} · #${chName}` : ' '}</Txt>
+                  <Txt v="small" style={{ flexShrink: 1 }} lines={1}>{s ? `${s.members.length} member${s.members.length === 1 ? '' : 's'}` : ' '}</Txt>
                 </Row>
               </View>
               {st === 'live' && !notMember && clan ? (
                 <TourTarget id="sc-clash">
                 <Pressable onPress={challenge} disabled={!!busy} accessibilityRole="button" accessibilityLabel={`Post a ${STAKE} USDC clash challenge`}
-                  style={({ pressed }) => ({ height: 34, paddingHorizontal: 11, borderRadius: 17, backgroundColor: 'rgba(240,70,140,0.18)', flexDirection: 'row', alignItems: 'center', gap: 5, opacity: busy && busy !== 'challenge' ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                  <Swords size={14} color={C.opp} /><Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{busy === 'challenge' ? '…' : 'Clash'}</Txt>
+                  style={({ pressed }) => ({ height: 46, paddingHorizontal: 18, borderRadius: 23, backgroundColor: C.opp, flexDirection: 'row', alignItems: 'center', gap: 5, opacity: busy && busy !== 'challenge' ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+                  <Swords size={17} color="#2A0216" /><Txt v="label" color="#2A0216">{busy === 'challenge' ? '…' : 'Clash'}</Txt>
                 </Pressable>
                 </TourTarget>
               ) : null}
             </Row>
             {clan ? (
               <TourTarget id="sc-channels" style={{ marginTop: 10 }}>
-              <View style={{ flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 14, padding: 3, gap: 3 }}>
-                {CHANNELS.map((c) => (
-                  <Pressable key={c.id} onPress={() => switchTo(c.id)} accessibilityRole="tab" accessibilityState={{ selected: c.id === ch }}
-                    style={{ flex: 1, height: 34, borderRadius: 11, backgroundColor: c.id === ch ? C.brand : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                    <Txt v="small" color={c.id === ch ? C.onBrand : C.muted} style={{ ...FONT.semi, fontSize: 13 }}>#{c.name}</Txt>
-                  </Pressable>
-                ))}
-              </View>
+                <Segs name="Channel" items={CHANNELS.map((c) => c.id)} value={ch} onChange={switchTo} label={(id) => `#${CHANNELS.find((c) => c.id === id)!.name}`} />
               </TourTarget>
             ) : null}
-          </LinearGradient>
+          </View>
         </View>
 
         {st === 'live' && !notMember && clan && !(myClan.status === 'ready' && !clan) ? (
@@ -216,7 +209,7 @@ export default function ClanChat() {
                 <View style={{ marginTop: 10 }}>
                   <Row style={{ gap: 8, paddingLeft: 6, justifyContent: 'center' }}>
                     <Swords size={13} color={C.opp} />
-                    <Txt v="small" style={{ fontSize: 13 }}><Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{who(m.author).name}</Txt> posted a clash · {time(raw.ts)}</Txt>
+                    <Txt v="small"><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{who(m.author).name}</Txt> wants a clash, {time(raw.ts)}</Txt>
                   </Row>
                   <View style={{ marginTop: 6, alignSelf: mine ? 'flex-end' : 'flex-start', width: '86%' }}><ChallengeCard m={raw} mine={mine} onAccept={accept} /></View>
                 </View>
@@ -224,14 +217,9 @@ export default function ClanChat() {
             })() : null)}
             top={(
               <View style={{ alignItems: 'center', paddingTop: 6, paddingBottom: 8 }}>
-                {s ? <Image source={crestSrc(s.crest)} style={{ width: 72, height: 72 }} contentFit="contain" /> : null}
-                <Txt v="title" style={{ ...FONT.display, fontSize: 21, marginTop: 6, textAlign: 'center' }}>Welcome to #{chName}</Txt>
-                {count > msgs.length ? (
-                  <View style={{ marginTop: 8, backgroundColor: 'rgba(28,27,36,0.92)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 340 }}>
-                    <Txt v="small" style={{ lineHeight: 17, textAlign: 'center', fontSize: 13 }}>Latest {msgs.length} of {count}</Txt>
-                  </View>
-                ) : null}
-                {msgs.length === 0 ? <Txt v="small" style={{ marginTop: 10 }}>No messages yet</Txt> : null}
+                {s ? <Image source={crestSrc(s.crest)} style={{ width: 120, height: 120 }} contentFit="contain" /> : null}
+                {msgs.length ? null : <Big center size={32} style={{ marginTop: 8 }}>Say gm</Big>}
+                {count > msgs.length ? <Txt v="small" style={{ marginTop: 8 }}>Latest {msgs.length} of {count}</Txt> : null}
               </View>
             )}
             footer={chat.status === 'error' ? <ErrorLine msg="Chat is offline right now." onRetry={chat.reload} /> : null} />
@@ -239,13 +227,13 @@ export default function ClanChat() {
         ) : (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 12 }} keyboardShouldPersistTaps="handled">
             {myClan.status === 'ready' && !clan ? (
-              <Empty title="Join a squad to chat" action="Find a squad" onAction={() => router.replace('/squads/discover' as Href)} />
+              <Empty title="Find your people" action="Find a squad" onAction={() => router.replace('/squads/discover' as Href)} />
             ) : notMember ? (
-              <Empty title="Members only" action="Open Discover" onAction={() => router.replace('/squads/discover' as Href)} />
+              <Empty title="Members only" action="Find a squad" onAction={() => router.replace('/squads/discover' as Href)} />
             ) : state.status === 'loading' || myClan.status === 'loading' ? (
               <Txt v="small" style={{ textAlign: 'center', marginTop: 30 }}>Loading #{chName}…</Txt>
             ) : (
-              <Empty title={`#${chName} isn't open yet`}
+              <Empty title={`#${chName} is closed`}
                 action={busy === 'open' ? 'Opening…' : `Open #${chName}`} disabled={!!busy || state.status !== 'ready' || !me} onAction={openChannel} />
             )}
             {chat.status === 'error' ? <ErrorLine msg="Chat is offline right now." onRetry={chat.reload} /> : null}
@@ -258,7 +246,7 @@ export default function ClanChat() {
             reply={reply} onCancelReply={() => setReply(null)}
             attach={[
               { key: 'trade', label: 'Trade', color: '#2FB86A', icon: <TrendUp size={24} color="#fff" />, onPress: () => setCalling(true) },
-              { key: 'clash', label: busy === 'challenge' ? 'Posting…' : `Clash · ${STAKE} USDC`, color: '#F0468C', icon: <Swords size={24} color="#fff" />, onPress: challenge },
+              { key: 'clash', label: busy === 'challenge' ? 'Posting…' : `Clash, ${STAKE} USDC`, color: '#F0468C', icon: <Swords size={24} color="#fff" />, onPress: challenge },
               { key: 'squad', label: 'Squad page', color: '#3A8DFF', icon: <Shield size={24} color="#fff" />, onPress: () => router.push(`/squad/${ck}` as Href) },
             ]} />
           </TourTarget>

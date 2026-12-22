@@ -20,9 +20,10 @@ import { ProfileAvatar } from '@/ui/feed';
 import { Swords, TrendUp, User } from '@/ui/icons';
 import { ART, BackBtn, ErrorLine, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
+import { Big } from '@/ui/stage';
 import { TradeCallSheet } from '@/ui/trade-share';
 import { TourTarget, useScreenTour } from '@/tour';
-import { C, FONT, S } from '@/ui/tokens';
+import { C, S } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/chats' as Href));
 /** A social-server failure as one short line: the server's own answer, or 'offline' when it can't be reached. */
@@ -97,27 +98,27 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 9, backgroundColor: '#0B0B0F', borderBottomWidth: 1, borderBottomColor: '#17171D' }}>
+      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 9, backgroundColor: C.bg }}>
         <Row style={[{ gap: 8 }, col]}>
           {embedded ? null : <BackBtn onPress={back} />}
           <Pressable onPress={() => router.push(`/u/${id}` as Href)} accessibilityRole="button" accessibilityLabel={`${name}'s profile`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <ProfileAvatar p={p} size={40} />
+            <ProfileAvatar p={p} size={46} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="label" lines={1} style={{ fontSize: 16.5 }}>{name}</Txt>
-              {t.data?.request ? <Txt v="small" lines={1} style={{ fontSize: 13 }}>Message request</Txt> : null}
+              <Txt v="label" lines={1} style={{ fontSize: 18 }}>{name}</Txt>
+              {t.data?.request ? <Txt v="small" lines={1}>Message request</Txt> : null}
             </View>
           </Pressable>
           <TourTarget id="dm-clash">
           <Pressable onPress={() => router.push('/clash' as Href)} accessibilityRole="button" accessibilityLabel={`Clash ${name}`}
-            style={({ pressed }) => ({ height: 38, paddingHorizontal: 13, borderRadius: 19, backgroundColor: 'rgba(240,70,140,0.16)', flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-            <Swords size={15} color={C.opp} /><Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>Clash</Txt>
+            style={({ pressed }) => ({ height: 46, paddingHorizontal: 18, borderRadius: 23, backgroundColor: C.opp, flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            <Swords size={17} color="#2A0216" /><Txt v="label" color="#2A0216">Clash</Txt>
           </Pressable>
           </TourTarget>
         </Row>
       </View>
 
       {!me ? (
-        <View style={{ flex: 1, padding: S.gutter }}><Pending art={ART.emptyChats} title="Sign in to chat" body="" action="Sign in" primary onAction={() => chain.wallet.login?.()} /></View>
+        <View style={{ flex: 1, padding: S.gutter }}><Pending art={ART.emptyChats} title="Say it to them" action="Sign in" primary onAction={() => chain.wallet.login?.()} /></View>
       ) : t.error && !t.data ? (
         <View style={{ flex: 1, padding: S.gutter }}><ErrorLine msg="Chats are offline right now." onRetry={t.reload} /></View>
       ) : t.loading && !t.data ? (
@@ -128,18 +129,11 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
           top={(
             <>
               <View style={{ alignItems: 'center', marginTop: 6, marginBottom: 10 }}>
-                <ProfileAvatar p={p} size={84} />
-                <Txt v="h2" style={{ marginTop: 8 }}>{name}</Txt>
-                {all.length ? null : (
-                  <View style={{ marginTop: 8, backgroundColor: 'rgba(28,27,36,0.92)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 320 }}>
-                    <Txt v="small" style={{ textAlign: 'center', fontSize: 13, lineHeight: 17 }}>Say gm to {name}</Txt>
-                  </View>
-                )}
+                <ProfileAvatar p={p} size={120} />
+                <Big center size={32} style={{ marginTop: 12 }}>{name}</Big>
               </View>
               {t.data?.request ? (
-                <View style={{ backgroundColor: 'rgba(171,159,242,0.12)', borderRadius: 16, padding: 12, marginBottom: 6 }}>
-                  <Txt v="small" color={C.ink} style={{ lineHeight: 18 }}>Reply to accept</Txt>
-                </View>
+                <Txt v="label" color={C.brandSoft} style={{ textAlign: 'center', marginBottom: 10 }}>Reply to accept</Txt>
               ) : null}
             </>
           )} />

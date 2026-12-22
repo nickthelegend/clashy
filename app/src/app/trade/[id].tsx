@@ -8,7 +8,7 @@ import { useBoard, useProfiles } from '@/chain/social';
 import { useArchivedPost } from '@/chain/social-api';
 import { useMarket } from '@/ui/market-call';
 import { ART, Bone, ErrorLine, Pending, Row } from '@/ui/kit';
-import { CARD, tradeOf } from '@/ui/practice-kit';
+import { tradeOf } from '@/ui/practice-kit';
 import { TradeDetail, TradeShell } from '@/ui/trade-detail';
 
 function Loading() {
@@ -35,12 +35,12 @@ function MyTrade({ id }: { id: string }) {
   if (!p) {
     return (
       <TradeShell>
-        <Pending art={ART.emptySearch} title="Not in your Practice book" body="Not on this device." action="Open Practice" onAction={() => router.replace('/practice' as Href)} />
+        <Pending art={ART.emptySearch} title="Not on this device" action="Open Practice" onAction={() => router.replace('/practice' as Href)} />
       </TradeShell>
     );
   }
   if (m === undefined) return <Loading />;
-  if (m === null) return <TradeShell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={`Couldn't load ${p.symbol}`} /></View></TradeShell>;
+  if (m === null) return <TradeShell><ErrorLine msg={`Couldn't load ${p.symbol}`} /></TradeShell>;
   return <TradeDetail v={{ m, t: tradeOf(p), mine: p }} />;
 }
 
@@ -54,16 +54,16 @@ function PostedTrade({ seq }: { seq: number }) {
   const target = post ? callTarget(post) : null;
   const m = useMarket(target?.kind === 'market' ? target.id : null);
   if (board.status === 'loading' || (board.status === 'ready' && !live && arch.post === undefined && !arch.error)) return <Loading />;
-  if (board.status === 'error') return <TradeShell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg={board.error} onRetry={board.reload} /></View></TradeShell>;
+  if (board.status === 'error') return <TradeShell><ErrorLine msg={board.error} onRetry={board.reload} /></TradeShell>;
   if (!post || !post.trade || target?.kind !== 'market') {
     return (
       <TradeShell>
-        <Pending art={ART.emptySearch} title="Trade not found" body="It scrolled off the board." action="Back home" onAction={() => router.replace('/')} />
+        <Pending art={ART.emptySearch} title="This trade is gone" primary action="Take me home" onAction={() => router.replace('/')} />
       </TradeShell>
     );
   }
   if (m === undefined) return <Loading />;
-  if (m === null) return <TradeShell><View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}><ErrorLine msg="Couldn't load this market" /></View></TradeShell>;
+  if (m === null) return <TradeShell><ErrorLine msg="Couldn't load this market" /></TradeShell>;
   const author = profiles.status === 'ready' ? profiles.data.get(post.author.toBase58()) : undefined;
   return <TradeDetail v={{ m, t: post.trade, post, author }} />;
 }

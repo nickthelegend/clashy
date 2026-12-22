@@ -4,10 +4,10 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { tradeShownPct, type TradeTag } from '@/chain/calls';
-import { VENUES, fmtPrice, kindLabel, resolveMarket, signedPct, usePrices, type Market } from '@/chain/practice';
+import { fmtPrice, resolveMarket, signedPct, usePrices, type Market } from '@/chain/practice';
 import { Row, Txt } from './kit';
 import { MarketLogo } from './practice-kit';
-import { C, FONT } from './tokens';
+import { C } from './tokens';
 
 const cache = new Map<string, Market | null>();
 export function useMarket(id: string | null) {
@@ -23,29 +23,17 @@ export function useMarket(id: string | null) {
 }
 
 /** The trade a call carries: side and leverage, entry and exit (or the live price), and its move on the margin. */
-export function TradeStrip({ t, m, now, hint }: { t: TradeTag; m?: Market; now?: number; hint?: boolean }) {
+export function TradeStrip({ t, m, now }: { t: TradeTag; m?: Market; now?: number }) {
   const { pct } = tradeShownPct(t, now);
   const spot = m && m.kind !== 'perp' && t.lev === 1;
   const color = pct === undefined ? C.muted : pct >= 0 ? C.up : C.down;
   const what = spot ? (t.exit ? 'Sold' : 'Holding') : `${t.side === 'long' ? 'Long' : 'Short'} ${t.lev}x`;
   return (
-    <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#1F1F26' }}>
-      <Row style={{ gap: 8 }}>
-        <View style={{ backgroundColor: spot ? C.s2 : t.side === 'long' ? C.upBg : C.downBg, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
-          <Txt v="small" color={spot ? C.ink : t.side === 'long' ? C.up : C.down} style={{ ...FONT.semi, fontSize: 13 }}>{what}</Txt>
-        </View>
-        <Txt v="small" color={C.ink} style={{ fontSize: 13 }}>${t.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })} in</Txt>
-        <View style={{ flex: 1 }} />
-        <Txt v="label" color={color} style={{ fontSize: 15, fontVariant: ['tabular-nums'] }}>{pct === undefined ? '…' : signedPct(pct)}</Txt>
-      </Row>
-      <Txt v="small" lines={1} style={{ fontSize: 13, marginTop: 5, fontVariant: ['tabular-nums'] }}>
-        {t.exit ? `Entry ${fmtPrice(t.entry)} → exit ${fmtPrice(t.exit)}` : `Entry ${fmtPrice(t.entry)} · now ${now ? fmtPrice(now) : '…'}`}
-      </Txt>
-      <Row style={{ marginTop: 2, gap: 8 }}>
-        <Txt v="small" color={C.dim} style={{ fontSize: 13, flex: 1 }} lines={1}>Practice · paper</Txt>
-        {hint ? <Txt v="small" color={C.brandSoft} style={{ fontSize: 13, ...FONT.semi }}>Details ›</Txt> : null}
-      </Row>
-    </View>
+    <Row style={{ gap: 8, marginTop: 14 }}>
+      <Txt v="label" color={spot ? C.ink : t.side === 'long' ? C.up : C.down}>{what}</Txt>
+      <Txt v="small" lines={1} style={{ flex: 1, fontVariant: ['tabular-nums'] }}>${t.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })} practice{t.exit ? ', closed' : ''}</Txt>
+      <Txt v="label" color={color} style={{ fontSize: 18, fontVariant: ['tabular-nums'] }}>{pct === undefined ? '…' : signedPct(pct)}</Txt>
+    </Row>
   );
 }
 
@@ -57,22 +45,21 @@ export function MarketCallCard({ id, trade, seq }: { id: string; trade?: TradeTa
   if (m === null) return null;
   return (
     <Pressable onPress={() => m && router.push((trade && seq !== undefined ? `/trade/${seq}` : `/practice/${m.id}`) as Href)} disabled={!m} accessibilityRole="button" accessibilityLabel={m ? (trade && seq !== undefined ? `Open the ${m.symbol} trade` : `Open ${m.name}`) : 'Market'}
-      style={({ pressed }) => ({ marginTop: 10, padding: 12, borderRadius: 18, backgroundColor: pressed ? '#1A1A20' : '#121216' })}>
+      style={({ pressed }) => ({ marginTop: 12, padding: 16, borderRadius: 24, backgroundColor: pressed ? '#2A2A33' : C.s2 })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      {m ? <MarketLogo m={m} size={40} /> : <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.s2 }} />}
+      {m ? <MarketLogo m={m} size={48} /> : <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#2A2A33' }} />}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>{m ? (m.kind === 'perp' ? m.symbol : m.name) : '…'}</Txt>
         <Txt v="small" lines={1} style={{ marginTop: 1 }}>
-          {!m ? 'Loading…' : m.kind === 'perp' ? `${VENUES[m.venue ?? 'jupiter'].name} perp · up to ${m.maxLev}x` : `${m.symbol} · ${kindLabel[m.kind].toLowerCase()}`}
+          {!m ? 'Loading…' : m.kind === 'perp' ? `Up to ${m.maxLev}x` : m.symbol}
         </Txt>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Txt v="num" lines={1}>{px ? fmtPrice(px.usdPrice) : m?.price !== undefined ? fmtPrice(m.price) : '…'}</Txt>
-        {ch !== undefined ? <Txt v="small" color={ch >= 0 ? C.up : C.down} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{signedPct(ch)} 24h</Txt> : null}
+        {ch !== undefined ? <Txt v="small" color={ch >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{signedPct(ch)}</Txt> : null}
       </View>
-      <Row><Txt v="label" color={C.dim} style={{ fontSize: 18 }}>›</Txt></Row>
       </View>
-      {trade ? <TradeStrip t={trade} m={m} now={px?.usdPrice} hint={seq !== undefined} /> : null}
+      {trade ? <TradeStrip t={trade} m={m} now={px?.usdPrice} /> : null}
     </Pressable>
   );
 }
