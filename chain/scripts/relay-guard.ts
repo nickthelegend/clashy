@@ -151,8 +151,8 @@ export class Quotas {
     if (this.byIp.size > 50_000) for (const [k, v] of this.byIp) if (v.day !== d) this.byIp.delete(k);
     this.onChange();
   }
-  /** Gives back what `take` counted for a transaction that then never landed (refused in simulation, expired), so a
-   *  player isn't locked out for the day by a failure that cost the sponsor nothing. */
+  /** Gives back what `take` counted for a transaction refused in simulation (never sent, nothing paid), so a player
+   *  isn't locked out for the day by a failure that cost the sponsor nothing. */
   give(who: string, ip: string, names: string[], now = Date.now()) {
     const d = day(now);
     const q = this.byWho.get(who);
@@ -212,6 +212,9 @@ export const SPONSOR_ONLY: Record<string, { account: string; type: string; field
   close_squad_term: { account: 'term', type: 'squadTerm', fields: ['captain'] },
   settle_war: { account: 'war', type: 'war', fields: [] },
   void_war: { account: 'war', type: 'war', fields: [] },
+  // round 6 (R6-1): the two steps anyone may take when a war's coin had no price at its bell
+  ring_war_bell: { account: 'war', type: 'war', fields: [] },
+  close_unmarked: { account: 'war', type: 'war', fields: [] },
 };
 /** The compute-unit price the relay pays at most (micro-lamports a unit). The app sets none; a client that asks for
  *  more is refused rather than trimmed (the price is inside the signed message, so the relay can't change it).

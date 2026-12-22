@@ -120,6 +120,19 @@ describe('relay quotas (audit H-2)', () => {
     assert.deepEqual(missing, [], `sponsored instructions that create accounts with no daily cap: ${missing.join(', ')}`);
   });
 
+  test('a transaction refused in simulation gives its quota back; the give never goes below zero or touches other wallets', () => {
+    const q = new Quotas(); const t = Date.now(); const n = RENT_QUOTA.create_tournament;
+    const full = (who: string) => { try { q.take(who, '9.9.9.9', ['create_tournament'], [who], t); return false; } catch { return true; } };
+    for (let i = 0; i < n; i++) assert.equal(full('gw1'), false);
+    assert.equal(full('gw1'), true, 'the daily cap holds');
+    q.give('gw1', '9.9.9.9', ['create_tournament'], t);
+    assert.equal(full('gw1'), false, 'one more after a give');
+    assert.equal(full('gw1'), true, 'and only one');
+    for (let i = 0; i < 5; i++) q.give('gw2', '9.9.9.8', ['create_tournament'], t);
+    for (let i = 0; i < n; i++) assert.equal(full('gw2'), false);
+    assert.equal(full('gw2'), true, 'gives with nothing taken do not add quota');
+  });
+
   test('caps per player, per IP and on new wallets from one IP', () => {
     const q = new Quotas();
     const t0 = Date.UTC(2026, 11, 9, 12);
@@ -165,12 +178,13 @@ describe("the judge's relay PoC, replayed against the running relay", () => {
   });
   after(() => { server.close(); });
 
-  test('six create_tournament from one fresh wallet: the chain refuses each (no profile), and the relay stops paying after 3', async (ctx) => {
+  test('six create_tournament from one fresh wallet: the chain refuses each in simulation (no profile), so the relay pays for none of them', async (ctx) => {
     if (!(await base.getAccountInfo(P.config).catch(() => null))) return ctx.skip('needs the local stack (bash scripts/localnet.sh)');
     const info = await (await fetch(`${url}/info`)).json();
     if (info.authRequired) return ctx.skip('this relay requires sign-in; the quota unit test covers the caps');
     const p = Keypair.generate();
     const statuses: number[] = [];
+    const before = await base.getBalance(sponsor.publicKey);
     for (let i = 0; i < 6; i++) {
       const nonce = Date.now() + i;
       const tour = P.tour(p.publicKey, nonce);
@@ -183,11 +197,10 @@ describe("the judge's relay PoC, replayed against the running relay", () => {
       assert.deepEqual(vet(t, 'base'), [p.publicKey.toBase58()]);
       const r = await fetch(`${url}/relay`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tx: t.serialize({ requireAllSignatures: false }).toString('base64') }) });
       statuses.push(r.status);
-      if (i >= RENT_QUOTA.create_tournament) assert.match((await r.json()).error, /daily limit reached for create tournament/);
       assert.equal(await base.getAccountInfo(tour), null, 'no Royale was created (the creator has no profile)');
     }
-    assert.deepEqual(statuses.slice(RENT_QUOTA.create_tournament), [429, 429, 429]);
-    assert.ok(statuses.slice(0, RENT_QUOTA.create_tournament).every((s) => s === 422), `the chain refused the first ones: ${statuses}`);
+    assert.deepEqual(statuses, [422, 422, 422, 422, 422, 422], 'refused in simulation, never sent');
+    assert.equal(await base.getBalance(sponsor.publicKey), before, 'the sponsor paid nothing: no fee and no rent');
     console.log(`  relay PoC: statuses ${statuses.join(' ')} (422 = refused on chain: no profile; 429 = refused by the relay's daily cap)`);
   });
 

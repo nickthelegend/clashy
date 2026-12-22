@@ -67,7 +67,7 @@ const PLAYER_IXS = new Set([
   'cancel_proposal', 'transfer_captain', 'claim_captain',
   'declare_war', 'accept_war', 'cancel_war', 'settle_war', 'create_tournament',
   // round 3 (R3-1): a war stakes only the members who enlist; tickets are claimed back after it; closes return rent
-  'enlist_war', 'claim_war', 'void_war', 'close_vote_lock', 'close_squad_term', 'join_tournament', 'cancel_tournament',
+  'enlist_war', 'claim_war', 'void_war', 'ring_war_bell', 'close_unmarked', 'close_vote_lock', 'close_squad_term', 'join_tournament', 'cancel_tournament',
   'request_tournament_coin', 'delegate_tournament', 'start_tournament', 'call_round', 'settle_tournament',
   'create_profile', 'set_avatar', 'set_limits', 'take_break', 'open_stash', 'set_goal', 'stash_save', 'stash_withdraw',
   'stash_invest', 'stash_sell', 'open_channel', 'delegate_channel', 'post_message', 'post', 'like',
@@ -399,14 +399,15 @@ async function relay(body: { tx?: string; layer?: Layer }, token: string | undef
   if (!tx.verifySignatures(true)) throw new Refused('a required signature is missing or invalid');
   const conn = layer === 'er' ? er : base;
   const raw = tx.serialize();
-  let sig: string;
+  let sig: string | undefined;
   try {
     sig = await conn.sendRawTransaction(raw, { skipPreflight: layer === 'er' });
     if (layer === 'base') budget.touch();
     await confirm(conn, sig, raw, tx.recentBlockhash ?? undefined);
   } catch (e) {
-    // it never landed: give the quota back, and say why in the relay's log (the caller gets the logs too)
-    quotas.give(user ?? signers[0] ?? '(none)', ip, creates);
+    // refused in simulation, so nothing was sent and nothing was paid: give the quota back. One that was sent keeps
+    // counting even if it failed: it cost the sponsor a fee, and a slow one can still land after we stop waiting.
+    if (!sig) quotas.give(user ?? signers[0] ?? '(none)', ip, creates);
     const err = e as Error & { logs?: string[]; transactionLogs?: string[] };
     console.error(`relay ${layer} refused by the chain: ${err.message.split('\n')[0]}`, (err.logs ?? err.transactionLogs ?? []).slice(-6).join(' | '));
     throw e;
