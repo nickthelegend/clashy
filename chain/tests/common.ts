@@ -193,13 +193,15 @@ const scale6 = (price: string | number) => {
 /** Live USD prices of tokens on Solana from Jupiter's price API (one request for all mints). Throws on any gap.
  *  Jupiter's free API is rate-limited, so a reading is reused for 5 s; on a 429 the last reading is used while it
  *  is under 30 s old, and after that the error is thrown (stale prices are never pushed as fresh). */
+const IN_TEST = process.env.NODE_TEST_CONTEXT !== undefined;
 let jupCache: { at: number; key: string; px: Map<string, bigint> } | null = null;
 export async function jupiterPrices(mints: string[]): Promise<Map<string, bigint>> {
   const key = mints.join(',');
   if (jupCache && jupCache.key === key && Date.now() - jupCache.at < 5_000) return jupCache.px;
   try {
-    // only the first reading waits out the limit: with a usable last reading, a wait would stall the crank's price loop
-    const px = await fetchJupiterPrices(mints, !(jupCache && jupCache.key === key && Date.now() - jupCache.at < 30_000));
+    // a test with no usable last reading waits out the limit. The live crank imports this file and never waits: a pause
+    // would hold up every coin and the keeper's other work, so there a limit past 30 s is an error, as before.
+    const px = await fetchJupiterPrices(mints, IN_TEST && !(jupCache && jupCache.key === key && Date.now() - jupCache.at < 30_000));
     jupCache = { at: Date.now(), key, px };
     return px;
   } catch (e) {
@@ -549,6 +551,7 @@ async function boundedPush(conn: Connection, feed: PublicKey, want: bigint, read
 /** Crank: pushes live prices (checked against a second source) into the delegated feeds on the rollup. Returns the
  *  prices read. A coin whose two sources disagree is not pushed (its feed goes stale and games on it pause). */
 export async function pushPrices(): Promise<bigint[]> {
+  if (IN_TEST) await livePrices(); // any wait for the rate limit happens before the stamp
   const readAt = Date.now();
   const prices = await livePrices();
   const ok = await crossCheck(prices);
@@ -572,6 +575,7 @@ export async function pushPrices(): Promise<bigint[]> {
 
 /** Crank: writes live prices into the Solana-side base feeds, all coins in one transaction. */
 export async function pushBasePrices(prices?: bigint[], skip: number[] = []): Promise<bigint[]> {
+  if (IN_TEST && !prices) await livePrices();
   const readAt = Date.now();
   const px = prices ?? (await livePrices());
   const ok = (prices ? px.map(() => true) : await crossCheck(px)).map((yes, i) => yes && !skip.includes(i));
