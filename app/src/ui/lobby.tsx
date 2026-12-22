@@ -4,20 +4,20 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Bob } from './fx';
 import { ART, Art, Btn, Card, RANKS, Txt, UnderTabs } from './kit';
-import { C, FONT } from './tokens';
+import { C } from './tokens';
 import { MONEY, usdcAmt } from './money-copy';
 
 /** Horizontal ladder of the ten ranks, current tier highlighted. */
 export function RankStrip({ current }: { current?: number }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingVertical: 4, alignItems: 'flex-start' }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10, alignItems: 'flex-start' }}>
       {RANKS.map((r) => {
         const on = r.n === current;
         return (
-          <View key={r.key} style={{ width: 88, alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: on ? 'rgba(171,159,242,0.16)' : C.s1, borderWidth: 1.5, borderColor: on ? C.brand : 'transparent' }}>
-            <Art src={r.src} size={46} radius={0} />
-            <Txt v="small" color={r.color} style={{ ...FONT.bold, fontSize: 13, marginTop: 4, textAlign: 'center' }} lines={1}>{r.label}</Txt>
-            <Txt v="small" style={{ fontSize: 13 }}>{r.n === 1 ? 'Start' : `${r.pts} pts`}</Txt>
+          <View key={r.key} style={{ width: 116, alignItems: 'center', paddingVertical: 14, borderRadius: 24, backgroundColor: on ? '#26213A' : C.s1 }}>
+            <Art src={r.src} size={72} radius={0} />
+            <Txt v="label" style={{ marginTop: 8 }} lines={1}>{r.label}</Txt>
+            <Txt v="small">{on ? 'You' : r.pts}</Txt>
           </View>
         );
       })}

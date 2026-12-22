@@ -1,20 +1,21 @@
 // Weekly Cup: who is clashing best this week. Standing = clash points from 1v1 clashes settled on chain since Monday
 // 00:00 UTC, on the leaderboard's scale (+25 a win, −15 a loss), wins break ties. Stakes and stock holdings don't count:
 // the Cup ranks calls, not balances. Resets Monday 00:00 UTC. Read from the chain; nothing is entered by hand.
-import { router } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useEffect, useState, type ComponentRef } from 'react';
 import { PublicKey } from '@solana/web3.js';
 import { useWallet } from '@/chain/wallet';
 import { isTestAccount, reader, usePoll, useProfiles, type Profile } from '@/chain/social';
-import { ClayLoop } from '@/ui/clay';
 import { ProfileAvatar } from '@/ui/feed';
-import { ART, BackBtn, Btn, ErrorLine, Row, SkeletonRows, Txt } from '@/ui/kit';
-import { useDeskColumn } from '@/ui/layout';
+import { BackBtn, ErrorLine, MEDALS, Row, SkeletonRows, Txt } from '@/ui/kit';
+import { useDeskColumn, useLayout } from '@/ui/layout';
+import { GOLD } from '@/ui/squads/parts';
+import { BigBtn, Dock, Scene, dockSpace, useSceneH } from '@/ui/stage';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { C, FONT } from '@/ui/tokens';
+import { C, FONT, S } from '@/ui/tokens';
 
 const WEEK = 7 * 86_400;
 /** Monday 00:00 UTC of the current week. */
@@ -39,7 +40,9 @@ async function standings(profiles: Map<string, Profile>): Promise<Row_[]> {
     .map((r) => ({ ...r, total: r.wins * WIN_PTS - r.losses * LOSS_PTS }))
     .sort((a, b) => b.total - a.total || b.wins - a.wins);
 }
-const pts = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)} pts`;
+const pts = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
+
+const BANNER = require('../../assets/art/banner-cup.webp');
 
 export default function Cup() {
   const insets = useSafeAreaInsets();
@@ -54,86 +57,55 @@ export default function Cup() {
   const left = Math.max(0, weekStart(now) + WEEK - now);
   const parts = [Math.floor(left / 86_400), Math.floor((left % 86_400) / 3600), Math.floor((left % 3600) / 60), Math.floor(left % 60)];
   const rows = board.status === 'ready' ? board.data : [];
-  const top = [rows[1], rows[0], rows[2]];
+  const { desk } = useLayout();
+  const sceneH = useSceneH(desk ? 380 : 470);
+  const clock = parts[0] ? `${parts[0]}d ${String(parts[1]).padStart(2, '0')}h` : [parts[1], parts[2], parts[3]].map((n) => String(n).padStart(2, '0')).join(':');
   const myIdx = rows.findIndex((r) => r.owner.toBase58() === me);
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
   useScreenTour('cup', ready && board.status === 'ready' && rows.length > 0);
 
   return (
-    <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 40 }}>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + dockSpace }}>
       <TourScroll value={ts.scroller}>
-      <Row style={{ gap: 10 }}>
-        <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-        <View style={{ flex: 1 }} />
-      </Row>
-      <View style={{ alignItems: 'center', marginTop: -6 }}>
-        <ClayLoop name="cupBig" size={170} style={{ borderRadius: 24 }} />
-        <View style={{ backgroundColor: C.opp, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, marginTop: 6 }}>
-          <Txt v="small" color="#fff" style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.6 }}>Live · ends Monday 00:00 UTC</Txt>
-        </View>
-        <Txt v="title" style={{ fontSize: 44, marginTop: 8, ...FONT.display, letterSpacing: -1 }}>Weekly Cup</Txt>
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 2 }}>Clash points this week · +25 a win, −15 a loss</Txt>
-      </View>
-      <TourTarget id="cup-clock" style={{ marginTop: 14 }}>
-      <Row style={{ gap: 8 }}>
-        {['Days', 'Hrs', 'Min', 'Sec'].map((k, i) => (
-          <View key={k} style={{ flex: 1, backgroundColor: i === 3 ? C.brand : C.s1, borderRadius: 14, paddingVertical: 10, alignItems: 'center' }}>
-            <Txt v="title" style={{ fontSize: 26 }} color={i === 3 ? C.onBrand : C.ink}>{String(parts[i]).padStart(2, '0')}</Txt>
-            <Txt v="small" color={i === 3 ? 'rgba(22,15,51,0.72)' : C.muted} style={{ fontSize: 13, ...FONT.semi }}>{k}</Txt>
-          </View>
-        ))}
-      </Row>
+      <Row style={{ height: 48 }}><BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></Row>
+      <View style={{ marginTop: -48, zIndex: -1 }}><Scene art={BANNER} h={sceneH} soft={desk ? 0.16 : undefined} /></View>
+      <TourTarget id="cup-clock" style={{ marginTop: -14, alignItems: 'center' }}>
+        <Text accessibilityLabel={`Ends in ${parts[0]} days ${parts[1]} hours`} style={{ ...FONT.bold, fontSize: desk ? 104 : 68, lineHeight: desk ? 110 : 74, letterSpacing: desk ? -5 : -3, color: GOLD, fontVariant: ['tabular-nums'] }}>{clock}</Text>
+        <Txt v="h2">Weekly Cup</Txt>
       </TourTarget>
 
-      {board.status === 'error' ? <ErrorLine msg={board.error} /> : board.status === 'loading' || !ready ? <SkeletonRows n={5} /> : rows.length === 0 ? (
-        <View style={{ alignItems: 'center', marginTop: 24 }}>
-          <Image source={ART.podium} style={{ width: 120, height: 120 }} contentFit="contain" />
-          <Txt v="h2" style={{ marginTop: 8 }}>Nobody ranked yet</Txt>
-        </View>
-      ) : (
-        <>
-          <TourTarget id="cup-podium" style={{ marginTop: 22 }}>
-          <Row style={{ alignItems: 'flex-end', gap: 8 }}>
-            {top.map((r, i) => {
-              const place = i === 1 ? 1 : i === 0 ? 2 : 3;
-              if (!r) return <View key={i} style={{ flex: 1 }} />;
-              return (
-                <View key={r.owner.toBase58()} style={{ flex: 1, alignItems: 'center' }}>
-                  {place === 1 ? <Image source={ART.crown} style={{ width: 28, height: 28, marginBottom: -4 }} contentFit="contain" /> : null}
-                  <ProfileAvatar p={r.profile} size={place === 1 ? 64 : 50} />
-                  <Txt v="label" lines={1} style={{ marginTop: 4 }}>{r.profile?.name ?? 'player'}</Txt>
-                  <Txt v="small" color={r.total >= 0 ? C.up : C.down}>{pts(r.total)}</Txt>
-                  <View style={{ width: '100%', height: place === 1 ? 70 : place === 2 ? 50 : 36, marginTop: 6, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: place === 1 ? C.brand : C.s1, alignItems: 'center', justifyContent: 'center' }}>
-                    <Txt v="h2" color={place === 1 ? C.onBrand : C.ink} style={{ ...FONT.display, fontSize: 22 }}>{place === 1 ? '1st' : place === 2 ? '2nd' : '3rd'}</Txt>
-                  </View>
+      {board.status === 'error' ? <ErrorLine msg={board.error} /> : board.status === 'loading' || !ready ? <SkeletonRows n={4} /> : rows.length ? (
+        <TourTarget id="cup-podium" style={{ marginTop: 20 }}>
+          {rows.slice(0, 20).map((r, i) => {
+            const mine = r.owner.toBase58() === me;
+            return (
+              <Pressable key={r.owner.toBase58()} onPress={() => router.push(`/u/${r.owner.toBase58()}` as Href)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, opacity: pressed ? 0.7 : 1 })}>
+                {i < 3 ? <Image source={MEDALS[i]} accessibilityLabel={`${i + 1}`} style={{ width: 34, height: 34 }} contentFit="contain" /> : <Txt v="label" color={C.muted} style={{ width: 34, textAlign: 'center' }}>{i + 1}</Txt>}
+                <ProfileAvatar p={r.profile} size={52} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Txt v="label" lines={1} color={mine ? C.brandSoft : C.ink}>{mine ? 'You' : r.profile?.name ?? 'player'}</Txt>
+                  <Txt v="small">{r.wins}W {r.losses}L</Txt>
                 </View>
-              );
-            })}
-          </Row>
-          </TourTarget>
-          <View style={{ backgroundColor: C.s1, borderRadius: 18, paddingVertical: 4, marginTop: 0 }}>
-            {rows.slice(3).map((r, i) => (
-              <Row key={r.owner.toBase58()} style={{ gap: 10, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: r.owner.toBase58() === me ? 'rgba(171,159,242,0.15)' : 'transparent' }}>
-                <Txt v="label" style={{ width: 28 }}>{i + 4}</Txt>
-                <ProfileAvatar p={r.profile} size={30} />
-                <Txt v="label" style={{ flex: 1 }} lines={1}>{r.profile?.name ?? 'player'}</Txt>
-                <Txt v="label" color={r.total >= 0 ? C.up : C.down}>{pts(r.total)}</Txt>
-              </Row>
-            ))}
-          </View>
-          <TourTarget id="cup-me" style={{ marginTop: 14 }}>
-          <View style={{ backgroundColor: C.s1, borderRadius: 18, padding: 12, borderWidth: 1.5, borderColor: myIdx >= 0 ? C.opp : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Txt v="label" style={{ width: 34 }}>{myIdx >= 0 ? `#${myIdx + 1}` : '–'}</Txt>
-            <View style={{ flex: 1 }}>
-              <Txt v="label">{myIdx >= 0 ? 'You' : 'Not ranked yet'}</Txt>
-              <Txt v="small">{myIdx >= 0 ? `${pts(rows[myIdx].total)} · ${rows[myIdx].wins}W ${rows[myIdx].losses}L this week` : 'Win a clash to get on the board'}</Txt>
-            </View>
-            <Btn title="Play" h={40} onPress={() => router.push('/arena')} />
-          </View>
-          </TourTarget>
-        </>
-      )}
+                <Txt v="h2" color={r.total >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{pts(r.total)}</Txt>
+              </Pressable>
+            );
+          })}
+        </TourTarget>
+      ) : <Txt v="body" color={C.muted} style={{ textAlign: 'center', marginTop: 14 }}>First win takes the lead.</Txt>}
       </TourScroll>
     </ScrollView>
+      <Dock><TourTarget id="cup-me">
+        <Row style={{ gap: 14 }}>
+          {myIdx >= 0 ? (
+            <View style={{ minWidth: 92 }}>
+              <Txt v="h2" color={C.brandSoft} style={{ fontVariant: ['tabular-nums'] }}>#{myIdx + 1}</Txt>
+              <Txt v="small">{pts(rows[myIdx].total)} pts</Txt>
+            </View>
+          ) : null}
+          <BigBtn title="Play for points" hint="25 for a win, 15 off for a loss" onPress={() => router.push('/arena')} />
+        </Row>
+      </TourTarget></Dock>
+    </View>
   );
 }
