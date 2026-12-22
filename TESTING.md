@@ -20,7 +20,8 @@ devnet still runs v2.4.0. Run on this Mac on a local ledger (MagicBlock 1.1.1), 
 | `markets`, `practice-clash` against the hosted relay and rollup | 7 / 5 | all pass |
 
 Played by hand on devnet with signed-in throwaway players, through the app: 1v1 clash (win, loss, tie, cancel, link challenge,
-rematch), squad create to close, DMs, a two-seat Royale to its payout, a call with a like and a reply, and game rounds on
+rematch), a squad from creation through deposits, a vote, a trade and its close to a member taking out their share and leaving,
+DMs, a two-seat Royale to its payout, a call with a like and a reply, and game rounds on
 crypto, a US stock (GOOGL) and AI coins with test USDC. Not played this way: a war between two squads, and the phone builds.
 
 ## December 12: Mainnet Lite (after the Dec 8 deadline)
