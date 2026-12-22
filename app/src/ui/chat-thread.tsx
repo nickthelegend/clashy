@@ -241,8 +241,8 @@ function Message({ r, mine, tail, name, ticks, quote, onQuote, fresh, onLong, on
         {name ? <Text style={{ ...FONT.semi, fontSize: 13, color: nameColor(r.author), marginBottom: 2, marginHorizontal: 4 }}>{name.name}</Text> : null}
         <Pressable onLongPress={onLong} delayLongPress={300}>
           {r.sticker ? <StickerMsg s={r.sticker} mine={mine} fresh={fresh} onPress={() => onPack?.(r.sticker!.pack)} /> : <JumboEmoji text={r.text.trim()} n={r.jumbo} fresh={fresh} />}
-          <View style={{ position: 'absolute', right: 2, bottom: 2, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(10,10,14,0.72)', borderRadius: 9, paddingHorizontal: 6, paddingVertical: 2 }}>
-            <Text style={{ ...FONT.medium, fontSize: 13, color: '#D8D8DE' }}>{time}</Text>
+          <View style={{ alignSelf: 'flex-end', marginTop: 2, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+            <Text numberOfLines={1} style={{ ...FONT.medium, fontSize: 13, color: C.muted }}>{time}</Text>
             {ticks ? <Ticks size={12} double={ticks === 'seen'} color={ticks === 'seen' ? '#7CC8FF' : '#D8D8DE'} /> : null}
           </View>
         </Pressable>

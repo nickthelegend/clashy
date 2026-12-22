@@ -17,7 +17,7 @@ import type { CallShare } from './create';
 import { MarketCallCard, TradeStrip } from './market-call';
 import { MarketLogo } from './practice-kit';
 import { ART, Btn, ErrorLine, PfpImage, Row, Txt } from './kit';
-import { Heart, More, Reply, Share } from './icons';
+import { Heart, Reply, Share } from './icons';
 import { Lottie } from './lottie';
 import { C, FONT, fmtUsd } from './tokens';
 
@@ -39,10 +39,8 @@ export function PositionCard({ stock, holding, price }: { stock: Stock; holding?
   const profit = value !== null && holding ? value - holding.cost : null;
   const pct = profit !== null && holding && holding.cost > 0 ? (profit / holding.cost) * 100 : null;
   return (
-    <Pressable onPress={() => router.push(`/stock/${stock.symbol}` as Href)} style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? '#141419' : '#0D0D10', borderRadius: 14, padding: 12 })}>
-      <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center' }}>
-        <Image source={STOCK_ART[stock.symbol]} style={{ width: 40, height: 40 }} contentFit="contain" />
-      </View>
+    <Pressable onPress={() => router.push(`/stock/${stock.symbol}` as Href)} style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? C.s2 : C.s1, borderRadius: 20, padding: 14 })}>
+      <Image source={STOCK_ART[stock.symbol]} style={{ width: 48, height: 48 }} contentFit="contain" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>{stock.name}</Txt>
         <Txt v="small" lines={1}>{holding && holding.shares > 0 ? `${stock.symbol} · ${value === null ? '…' : fmtUsd(value)}` : stock.symbol}</Txt>
@@ -52,11 +50,11 @@ export function PositionCard({ stock, holding, price }: { stock: Stock; holding?
           <Txt v="label" color={profit === null ? C.muted : profit >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>
             {profit === null ? '…' : `${profit >= 0 ? '+' : '−'}${fmtUsd(Math.abs(profit))}`}
           </Txt>
-          <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }} color={pct === null ? C.muted : profit! >= 0 ? C.up : C.down}>{pct !== null ? `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%` : ''}</Txt>
+          <Txt v="small" style={{ fontSize: 14, fontVariant: ['tabular-nums'] }} color={pct === null ? C.muted : profit! >= 0 ? C.up : C.down}>{pct !== null ? `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%` : ''}</Txt>
         </View>
       ) : (
         <View style={{ alignItems: 'flex-end' }}>
-          <Txt v="small" style={{ fontSize: 13 }}>{holding ? 'Sold out' : 'No position'}</Txt>
+          <Txt v="small" style={{ fontSize: 14 }}>{holding ? 'Sold out' : 'No position'}</Txt>
           <Txt v="label">{price ? fmtUsd(price) : '…'}</Txt>
         </View>
       )}
@@ -76,14 +74,14 @@ function DuelCard({ duel, author }: { duel: PublicKey; author: PublicKey }) {
   const pot = winnerTakes(v.stake / USDC, rake.data);
   const sym = COIN_SYMBOLS[v.coin] ?? '?';
   return (
-    <Pressable onPress={() => router.push(`/match/${duel.toBase58()}` as Href)} style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? '#141419' : '#0D0D10', borderRadius: 14, padding: 12 })}>
-      <Image source={ART.tileDuel} style={{ width: 44, height: 44 }} contentFit="contain" />
+    <Pressable onPress={() => router.push(`/match/${duel.toBase58()}` as Href)} style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? C.s2 : C.s1, borderRadius: 20, padding: 14 })}>
+      <Image source={ART.tileDuel} style={{ width: 52, height: 52 }} contentFit="contain" />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>Clash on {sym}</Txt>
         <Txt v="small" lines={1}>{v.entryPrice.toFixed(2)} → {v.exitPrice.toFixed(2)}</Txt>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Txt v="small" style={{ fontSize: 13 }}>{won ? 'Won' : v.winner === 3 ? 'Draw' : 'Lost'}</Txt>
+        <Txt v="small" style={{ fontSize: 14 }}>{won ? 'Won' : v.winner === 3 ? 'Draw' : 'Lost'}</Txt>
         <Txt v="label" color={won ? C.up : C.muted}>{won ? `+${fmtUsd(pot - v.stake / USDC)}` : v.winner === 3 ? '±0' : `−${fmtUsd(v.stake / USDC)}`}</Txt>
       </View>
     </Pressable>
@@ -111,24 +109,23 @@ export function PostItem({ post, profiles, holdings, prices, me, onReply, onLike
       <View style={{ flex: 1, minWidth: 0 }}>
         <Row style={{ gap: 6 }}>
           <Txt v="label" lines={1} style={{ flexShrink: 1 }}>{nameOf(author, post.author)}</Txt>
-          {author && author.dayStreak >= 2 ? <Txt v="small" style={{ fontSize: 13 }}>🔥{author.dayStreak}</Txt> : null}
-          <Txt v="small" style={{ fontSize: 13 }}>· {ago(post.ts)} ago</Txt>
+          {author && author.dayStreak >= 2 ? <Txt v="small">🔥{author.dayStreak}</Txt> : null}
           <View style={{ flex: 1 }} />
-          <More size={16} color={C.dim} />
+          <Txt v="small">{ago(post.ts)}</Txt>
         </Row>
-        <Pressable onPress={() => router.push(`/post/${post.seq}` as Href)}><Txt v="body" style={{ marginTop: 3, fontSize: 15, lineHeight: 21 }}>{post.text}</Txt></Pressable>
+        <Pressable onPress={() => router.push(`/post/${post.seq}` as Href)}><Txt v="body" style={{ marginTop: 3, fontSize: 17, lineHeight: 23 }}>{post.text}</Txt></Pressable>
         {stock ? <PositionCard stock={stock} holding={holdings.get(holdingKey(post.author, post.refkey))} price={prices[stock.symbol]} /> : null}
         {target?.kind === 'market' ? <MarketCallCard id={target.id} trade={post.trade} seq={post.seq} /> : null}
         {post.kind === 2 ? <DuelCard duel={post.refkey} author={post.author} /> : null}
-        <Row style={{ marginTop: 10, gap: 22 }}>
-          <Pressable onPress={share} hitSlop={8}><Share size={17} color={C.muted} /></Pressable>
-          <Pressable onPress={() => onReply(post)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Reply size={17} color={C.muted} /><Txt v="small">{post.replies || ''}</Txt>
+        <Row style={{ marginTop: 4, marginLeft: -10, gap: 6 }}>
+          <Pressable onPress={() => onReply(post)} accessibilityRole="button" accessibilityLabel="Reply" style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 44, minWidth: 44, paddingHorizontal: 10 }}>
+            <Reply size={21} color={C.muted} /><Txt v="small">{post.replies || ''}</Txt>
           </Pressable>
-          <Pressable onPress={() => { if (!liked && me) setPop(true); onLike(post); }} disabled={liked || liking === post.seq} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            {pop ? <Lottie name="heart" size={56} style={{ position: 'absolute', left: -19, top: -19 }} onDone={() => setPop(false)} /> : null}
-            <Heart size={17} color={liked ? C.opp : C.muted} filled={liked} /><Txt v="small" color={liked ? C.opp : C.muted}>{post.likes || ''}</Txt>
+          <Pressable onPress={() => { if (!liked && me) setPop(true); onLike(post); }} disabled={liked || liking === post.seq} accessibilityRole="button" accessibilityLabel={liked ? 'Liked' : 'Like'} style={{ flexDirection: 'row', alignItems: 'center', gap: 7, height: 44, minWidth: 44, paddingHorizontal: 10 }}>
+            {pop ? <Lottie name="heart" size={56} style={{ position: 'absolute', left: -8, top: -6 }} onDone={() => setPop(false)} /> : null}
+            <Heart size={21} color={liked ? C.opp : C.muted} filled={liked} /><Txt v="small" color={liked ? C.opp : C.muted}>{post.likes || ''}</Txt>
           </Pressable>
+          <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" style={{ height: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}><Share size={21} color={C.muted} /></Pressable>
           <View style={{ flex: 1 }} />
           {stock && prices[stock.symbol] ? <Txt v="small" style={{ ...FONT.semi }} color={C.ink}>{stock.symbol} {fmtUsd(prices[stock.symbol])}</Txt> : null}
         </Row>
@@ -265,7 +262,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
             <Pressable key={s.symbol} onPress={() => { setPicked(true); setMkt(null); setTrade(null); setSym(sym === s.symbol ? null : s.symbol); setBack(0); }}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, height: 30, borderRadius: 15, backgroundColor: sym === s.symbol ? C.brand : C.s2 }}>
               <Image source={STOCK_ART[s.symbol]} style={{ width: 18, height: 18 }} contentFit="contain" />
-              <Txt v="small" color={sym === s.symbol ? C.onBrand : C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{s.symbol}</Txt>
+              <Txt v="small" color={sym === s.symbol ? C.onBrand : C.ink} style={{ ...FONT.semi, fontSize: 14 }}>{s.symbol}</Txt>
             </Pressable>
           ))}
           {[...majors, ...(mkt && !majors.some((m) => m.id === mkt.id) ? [mkt] : [])].map((m) => {
@@ -274,13 +271,13 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
               <Pressable key={m.id} onPress={() => pickMarket(on ? null : m)} accessibilityRole="button" accessibilityState={{ selected: on }}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, height: 30, borderRadius: 15, backgroundColor: on ? C.brand : C.s2, maxWidth: 170 }}>
                 <MarketLogo m={m} size={18} />
-                <Txt v="small" lines={1} color={on ? C.onBrand : C.ink} style={{ ...FONT.semi, fontSize: 13, flexShrink: 1 }}>{m.symbol}</Txt>
+                <Txt v="small" lines={1} color={on ? C.onBrand : C.ink} style={{ ...FONT.semi, fontSize: 14, flexShrink: 1 }}>{m.symbol}</Txt>
               </Pressable>
             );
           })}
           <Pressable onPress={() => setBrowse((b) => !b)} accessibilityRole="button" accessibilityLabel="Call another market"
             style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 11, height: 30, borderRadius: 15, backgroundColor: browse ? C.ink : C.s2 }}>
-            <Txt v="small" color={browse ? '#000' : C.brandSoft} style={{ ...FONT.semi, fontSize: 13 }}>{browse ? 'Close' : '+ Perps & more'}</Txt>
+            <Txt v="small" color={browse ? '#000' : C.brandSoft} style={{ ...FONT.semi, fontSize: 14 }}>{browse ? 'Close' : '+ Perps & more'}</Txt>
           </Pressable>
         </View>
       ) : null}
@@ -295,7 +292,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
                   <MarketLogo m={m} size={30} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Txt v="label" lines={1} style={{ fontSize: 14 }}>{m.kind === 'perp' ? m.symbol : m.name}</Txt>
-                    <Txt v="small" lines={1} style={{ fontSize: 13 }}>{m.kind === 'perp' ? `${m.name} · ${m.venue === 'jupiter' ? 'Jupiter' : m.venue === 'phoenix' ? 'Phoenix' : 'Pacifica'} perp` : m.kind === 'meme' ? `${m.symbol} · pump.fun` : m.symbol}</Txt>
+                    <Txt v="small" lines={1} style={{ fontSize: 14 }}>{m.kind === 'perp' ? `${m.name} · ${m.venue === 'jupiter' ? 'Jupiter' : m.venue === 'phoenix' ? 'Phoenix' : 'Pacifica'} perp` : m.kind === 'meme' ? `${m.symbol} · pump.fun` : m.symbol}</Txt>
                   </View>
                 </Pressable>
               ))}
@@ -315,7 +312,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
                   return (
                     <Pressable key={t.key} onPress={() => setTrade(t.tag)} accessibilityRole="button" accessibilityState={{ selected: on }}
                       style={{ paddingHorizontal: 11, height: 30, borderRadius: 15, justifyContent: 'center', backgroundColor: on ? C.ink : C.s2 }}>
-                      <Txt v="small" color={on ? '#000' : C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{t.label}</Txt>
+                      <Txt v="small" color={on ? '#000' : C.ink} style={{ ...FONT.semi, fontSize: 14 }}>{t.label}</Txt>
                     </Pressable>
                   );
                 })}
@@ -344,7 +341,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
       ) : null}
       {err ? <ErrorLine msg={err} /> : null}
       <Row style={{ marginTop: 12, justifyContent: 'space-between' }}>
-        <Txt v="small" style={{ fontSize: 13 }}>{new TextEncoder().encode(text).length + tagBytes}/140</Txt>
+        <Txt v="small" style={{ fontSize: 14 }}>{new TextEncoder().encode(text).length + tagBytes}/140</Txt>
         <Btn title={step ?? (replyTo ? 'Reply' : 'Post')} h={36} disabled={!!step || !text.trim()} onPress={post} />
       </Row>
     </View>

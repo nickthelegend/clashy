@@ -31,7 +31,7 @@ export function TradeStrip({ t, m, now }: { t: TradeTag; m?: Market; now?: numbe
   return (
     <Row style={{ gap: 8, marginTop: 14 }}>
       <Txt v="label" color={spot ? C.ink : t.side === 'long' ? C.up : C.down}>{what}</Txt>
-      <Txt v="small" lines={1} style={{ flex: 1, fontVariant: ['tabular-nums'] }}>${t.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })} practice{t.exit ? ', closed' : ''}</Txt>
+      <Txt v="small" lines={1} style={{ flex: 1, fontVariant: ['tabular-nums'] }}>{t.exit ? 'Closed ' : 'Practice '}${t.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })}</Txt>
       <Txt v="label" color={color} style={{ fontSize: 18, fontVariant: ['tabular-nums'] }}>{pct === undefined ? '…' : signedPct(pct)}</Txt>
     </Row>
   );
