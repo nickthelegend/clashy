@@ -55,6 +55,8 @@ function Layer({ id }: { id: string }) {
   /** The card answers taps only once its step is lit (while the next thing is being found it's fading out). */
   const [live, setLive] = useState(false);
   const dir = useRef<1 | -1>(1);
+  /** Where the tour found the person: skipping leaves them there, and a tour that moved them brings them back. */
+  const from = useRef(pathname);
 
   const hx = useSharedValue(W / 2), hy = useSharedValue(H / 2), hw = useSharedValue(0), hh = useSharedValue(0), hr = useSharedValue(0);
   const shown = useSharedValue(0);
@@ -64,7 +66,7 @@ function Layer({ id }: { id: string }) {
   const finish = useCallback((to?: string) => {
     void markSeen(id);
     endTour();
-    if (id === 'main' && pathname !== '/') router.navigate('/' as Href);
+    if (id === 'main' && pathname !== from.current) router.navigate(from.current as Href);
     if (to) router.push(to as Href);
   }, [id, pathname]);
 
