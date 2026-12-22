@@ -3,7 +3,8 @@
 // Only the volatility changes, so set_market applies at once; a trade's odds are fixed when it opens. A market whose price
 // account differs from chain/markets.json is refused, since that would queue a feed change.
 import { readFileSync } from 'node:fs';
-import { PublicKey, authority, baseProgram } from '../tests/common.ts';
+import { PublicKey, Transaction } from '@solana/web3.js';
+import { authority, baseProgram } from '../tests/common.ts';
 import { PERPS_ONLY, vol60 } from './desk-vol.ts';
 
 const DESK = PublicKey.findProgramAddressSync([Buffer.from('desk')], baseProgram.programId)[0];
@@ -19,7 +20,11 @@ for (const [i, m] of markets.entries()) {
 }
 if (!process.argv.includes('--write')) console.log(`${plan.length} would change; run with --write to set them`);
 else {
-  for (const { i, vol } of plan) await baseProgram.methods.setMarket(i, new PublicKey(markets[i]!.account), vol).accountsPartial({ authority: authority.publicKey }).rpc();
+  // a few markets per transaction: one each ran into the public RPC's rate limit half way through (Dec 23)
+  for (let k = 0; k < plan.length; k += 6) {
+    const ixs = await Promise.all(plan.slice(k, k + 6).map(({ i, vol }) => baseProgram.methods.setMarket(i, new PublicKey(markets[i]!.account), vol).accountsPartial({ authority: authority.publicKey }).instruction()));
+    console.log(plan.slice(k, k + 6).map(({ i }) => markets[i]!.sym).join(' '), await baseProgram.provider.sendAndConfirm!(new Transaction().add(...ixs)));
+  }
   const now = await baseProgram.account.desk.fetch(DESK);
   for (const { i, vol } of plan) if (Number(now.volBps[i]) !== vol) throw new Error(`${markets[i]!.sym} reads ${now.volBps[i]}, not ${vol}`);
   console.log(`${plan.length} set and read back`);
