@@ -4,7 +4,7 @@
 // The look lives in ui/royale.tsx; wallet and transaction proof live in the bottom drawer.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -15,13 +15,13 @@ import {
 import { reader } from '@/chain/reads';
 import { isTestAccount, useProfiles, useRakeBps, type Profile } from '@/chain/social';
 import { TxStrip, WalletCard, errText, short, useChain } from '@/chain/useChain';
+import { sharePage } from '@/ui/challenge';
 import { CallButtons } from '@/ui/clash';
 import { FX, Hit, RoundBanner } from '@/ui/fx';
 import { ART, BackBtn, ErrorLine, LiveChart, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { Big, BigBtn, Dock, Scene, Segs, dockSpace, fmtScorePct } from '@/ui/stage';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { Lottie } from '@/ui/lottie';
 import { GOLD, HeartPicker, Hearts, OpenRoyale, RoundRing, Table, TableRoll, type Seat } from '@/ui/royale';
 import { Sheet } from '@/ui/sheet';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
@@ -67,6 +67,9 @@ export default function OnchainRoyale() {
   const [active, setActive] = useState<PublicKey | null>(null);
   const [tour, setTour] = useState<TourView | null>(null);
   const [lobby, setLobby] = useState<TourView[]>([]);
+  const [lobbyReady, setLobbyReady] = useState(false);
+  // an invite link: /onchain-royale?join=<royale>
+  const invitedTo = useLocalSearchParams<{ join?: string }>().join || null;
   const [lobbyErr, setLobbyErr] = useState<string>();
   const [price, setPrice] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now() / 1000);
@@ -99,7 +102,7 @@ export default function OnchainRoyale() {
         const open = await Promise.all(all.filter((a) => a.account.status === 0).map((a) => readTour(rp, a.publicKey)));
         if (alive) {
           setLobby((open.filter(Boolean) as TourView[]).filter((t) => t.status === 0 && !t.onEr).sort((a, b) => b.nonce - a.nonce));
-          setLobbyErr(undefined);
+          setLobbyErr(undefined); setLobbyReady(true);
         }
       } catch (e) { if (alive) setLobbyErr(`Can't load Royales: ${errText(e)}`); }
     };
@@ -227,9 +230,13 @@ export default function OnchainRoyale() {
   }));
 
   // lobbies a script opened (data/hidden.ts) stay off the public list; your own table always shows
-  const shown = lobby.filter((t) => (!!wallet && t.players.some((p) => p.equals(wallet))) || !isTestAccount(names.get(t.creator.toBase58())));
+  const shown = lobby.filter((t) => t.key.toBase58() !== invitedTo && ((!!wallet && t.players.some((p) => p.equals(wallet))) || !isTestAccount(names.get(t.creator.toBase58()))));
   const fresh = shown.filter((t) => Date.now() - t.nonce < STALE_MIN * 60_000);
   const older = shown.filter((t) => Date.now() - t.nonce >= STALE_MIN * 60_000);
+  /** The Royale an invite link points at, while it still waits for players. */
+  const invited = invitedTo ? lobby.find((t) => t.key.toBase58() === invitedTo) ?? null : null;
+  const invitedIn = !!invited && !!wallet && invited.players.some((p) => p.equals(wallet));
+  const invite = (t: TourView) => void sharePage(`/onchain-royale?join=${t.key.toBase58()}`, `Last one standing takes ${usdcAmt((t.entry * t.maxPlayers) / USDC, 0)}. Join my Royale on Clashy ⚔️`, true);
   const lobbyCard = (t: TourView, stale: boolean) => {
     const mine = !!wallet && t.players.some((p) => p.equals(wallet));
     return (
@@ -242,6 +249,9 @@ export default function OnchainRoyale() {
   const inGame = !!active && !!tour && tour.status < 3;
   const over = !!active && !!tour && tour.status >= 3;
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
+  // following an invite: an old finished Royale gives way to it
+  useEffect(() => { if (invitedTo && over && active && active.toBase58() !== invitedTo) void setActiveTour(null); }, [invitedTo, over]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // the lobby only: no tour while a Royale is open on this device (or still being looked up)
   useScreenTour('royale', !active);
 
@@ -274,10 +284,10 @@ export default function OnchainRoyale() {
             <Animated.View entering={FadeIn.duration(240)} style={{ alignItems: 'center' }}>
               <View style={{ marginTop: 8 }}>
                 {me >= 0 ? <Sprite name={survived ? 'bo-trophy' : 'bo-ko'} size={desk ? 260 : 220} /> : <Image source={ART.tileRoyale} style={{ width: 200, height: 200 }} contentFit="contain" />}
-                {survived ? <Lottie name="win" size={340} style={{ position: 'absolute', left: -60, top: -70 }} /> : null}
               </View>
               <Txt v="h2">{me < 0 ? 'Royale over' : survived ? 'You survived!' : 'Knocked out'}</Txt>
-              {me >= 0 ? <Big size={desk ? 92 : 68} center color={survived ? GOLD : C.ink} style={{ fontVariant: ['tabular-nums'] }}>{survived ? `+${share.toFixed(2)}` : `−${(tour.entry / USDC).toFixed(2)}`}</Big> : null}
+              {/* gained or lost on the entry, like a clash: the pot is on the next line */}
+              {me >= 0 ? <Big size={desk ? 92 : 68} center color={survived ? GOLD : C.ink} style={{ fontVariant: ['tabular-nums'] }}>{survived ? `+${Math.max(0, share - tour.entry / USDC).toFixed(2)}` : `−${(tour.entry / USDC).toFixed(2)}`}</Big> : null}
               <Txt v="label" color={C.muted} style={{ textAlign: 'center' }}>{usdcAmt(payout)} pot · {survivors} left standing</Txt>
               <View style={{ alignSelf: 'stretch', marginTop: 30 }}><Table seats={seatsOf(tour, true)} startLives={tour.startLives} /></View>
             </Animated.View>
@@ -348,18 +358,20 @@ export default function OnchainRoyale() {
             <TourTarget id="royale-intro">
               <Scene art={ART.bannerRoyale} focus="top" h={desk ? 400 : Math.min(330, Math.max(190, winH * 0.34))} />
               <View accessible accessibilityLabel={`Royale. A full table pays ${usdcAmt(fullPays)}. A wrong call costs a heart.`} style={{ alignItems: 'center', marginTop: desk ? -44 : -20 }}>
-                <Txt v="label">Last one standing wins</Txt>
-                <Big size={desk ? 104 : 80} center color={GOLD} style={{ fontVariant: ['tabular-nums'] }}>{rake.status === 'ready' ? fullPays.toFixed(2) : '…'}</Big>
+                <Txt v="label">{invited ? `${nameOf(invited.creator)}’s Royale` : 'Last one standing wins'}</Txt>
+                <Big size={desk ? 104 : 80} center color={GOLD} style={{ fontVariant: ['tabular-nums'] }}>{rake.status === 'ready' ? (invited ? potAfterRake(invited.entry, invited.maxPlayers, bps) : fullPays).toFixed(2) : '…'}</Big>
                 <Txt v="label" color={C.muted}>{MONEY.usdc}</Txt>
               </View>
             </TourTarget>
+            {invitedTo && lobbyReady && !invited ? <Txt v="h2" style={{ textAlign: 'center', marginTop: 16 }}>That Royale has started</Txt> : null}
+            {invited ? <View style={{ marginTop: 26 }}><Table seats={seatsOf(invited)} startLives={invited.startLives} empty={Math.max(0, invited.maxPlayers - invited.count)} /></View> : <>
             <View style={{ marginTop: 20 }}>
               <Segs items={['2', '4', '8', '16'] as const} value={seats} onChange={setSeats} label={(n) => (seats === n ? `${n} players` : n)} name="Players" />
             </View>
             <Row style={{ justifyContent: 'space-between', marginTop: 12, paddingLeft: 6, gap: 8 }}>
               <Txt v="small" style={{ flexShrink: 1 }}>Wrong call, lose a heart</Txt>
               <HeartPicker value={+lives} onChange={(n) => setLives(String(n) as '1' | '2' | '3')} size={38} />
-            </Row>
+            </Row></>}
 
             <TourTarget id="royale-open" style={{ marginTop: 18 }}>
               {lobbyErr ? <ErrorLine msg={lobbyErr} /> : null}
@@ -383,9 +395,11 @@ export default function OnchainRoyale() {
         <Dock><Row><BigBtn title="Back to Royale" onPress={() => setActiveTour(null)} /></Row></Dock>
       ) : inGame && tour ? (
         tour.status === 0 ? (
-          <Dock><Row><BigBtn bg={GOLD} fg="#1A1206"
+          <Dock><Row style={{ gap: 10 }}>
+            {!tour.onEr && tour.count < tour.maxPlayers && tour.count >= 2 && isHost ? <BigBtn title="Invite" bg={C.s2} fg={C.ink} onPress={() => invite(tour)} /> : null}
+            {!tour.onEr && tour.count < tour.maxPlayers && (tour.count < 2 || !isHost) ? <BigBtn title="Invite players" bg={GOLD} fg="#1A1206" onPress={() => invite(tour)} /> : <BigBtn bg={GOLD} fg="#1A1206"
             title={!isHost || tour.onEr ? (tour.onEr ? 'Starting…' : 'Waiting for the host') : busy === 'live' ? 'Starting…' : tour.count < 2 ? 'Waiting for players' : !rolled(tour.coin) ? 'Rolling the coin…' : `Start with ${tour.count}`}
-            disabled={!isHost || tour.onEr || !!busy || tour.count < 2 || !rolled(tour.coin)} onPress={goLive} /></Row></Dock>
+            disabled={!isHost || tour.onEr || !!busy || tour.count < 2 || !rolled(tour.coin)} onPress={goLive} />}</Row></Dock>
         ) : tour.status === 1 && me >= 0 && tour.lives[me] > 0 ? (
           <Dock>{tour.calls[me]
             ? <Row><BigBtn title={tour.calls[me] === 1 ? '▲ You called higher' : '▼ You called lower'} bg="#17171C" fg={tour.calls[me] === 1 ? C.up : C.down} h={84} disabled={false} onPress={() => {}} /></Row>
@@ -394,7 +408,8 @@ export default function OnchainRoyale() {
       ) : (
         <Dock>
           <TourTarget id="royale-host">
-            <Row><BigBtn title={busy === 'host' ? 'Hosting…' : ready ? `Host for ${usdcAmt(ENTRY_USDC, 0)}` : chain.wallet.status === 'out' ? 'Sign in to play' : 'Add funds to play'} bg={GOLD} fg="#1A1206" disabled={!!busy} onPress={ready ? host : () => setProof(true)} /></Row>
+            <Row>{invited && !invitedIn ? <BigBtn title={busy === `join-${invited.nonce}` ? 'Joining…' : ready ? `Join for ${usdcAmt(invited.entry / USDC, 0)}` : chain.wallet.status === 'out' ? 'Sign in to join' : 'Add funds to play'} bg={GOLD} fg="#1A1206" disabled={!!busy}
+              onPress={ready ? () => join(invited) : () => setProof(true)} /> : <BigBtn title={busy === 'host' ? 'Hosting…' : ready ? `Host for ${usdcAmt(ENTRY_USDC, 0)}` : chain.wallet.status === 'out' ? 'Sign in to play' : 'Add funds to play'} bg={GOLD} fg="#1A1206" disabled={!!busy} onPress={ready ? host : () => setProof(true)} />}</Row>
           </TourTarget>
         </Dock>
       )}
