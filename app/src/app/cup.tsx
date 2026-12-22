@@ -14,7 +14,7 @@ import { ProfileAvatar } from '@/ui/feed';
 import { ART, BackBtn, Btn, ErrorLine, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { C, F, FONT } from '@/ui/tokens';
+import { C, FONT } from '@/ui/tokens';
 
 const WEEK = 7 * 86_400;
 /** Monday 00:00 UTC of the current week. */
@@ -69,7 +69,7 @@ export default function Cup() {
       <View style={{ alignItems: 'center', marginTop: -6 }}>
         <ClayLoop name="cupBig" size={170} style={{ borderRadius: 24 }} />
         <View style={{ backgroundColor: C.opp, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, marginTop: 6 }}>
-          <Txt v="small" color="#fff" style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.6 }}>Live · ends Monday 00:00 UTC</Txt>
+          <Txt v="small" color="#fff" style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.6 }}>Live · ends Monday 00:00 UTC</Txt>
         </View>
         <Txt v="title" style={{ fontSize: 44, marginTop: 8, ...FONT.display, letterSpacing: -1 }}>Weekly Cup</Txt>
         <Txt v="small" style={{ textAlign: 'center', marginTop: 2 }}>Clash points this week · +25 a win, −15 a loss</Txt>
@@ -79,7 +79,7 @@ export default function Cup() {
         {['Days', 'Hrs', 'Min', 'Sec'].map((k, i) => (
           <View key={k} style={{ flex: 1, backgroundColor: i === 3 ? C.brand : C.s1, borderRadius: 14, paddingVertical: 10, alignItems: 'center' }}>
             <Txt v="title" style={{ fontSize: 26 }} color={i === 3 ? C.onBrand : C.ink}>{String(parts[i]).padStart(2, '0')}</Txt>
-            <Txt v="small" color={i === 3 ? 'rgba(22,15,51,0.72)' : C.muted} style={{ fontSize: 10, ...FONT.semi }}>{k}</Txt>
+            <Txt v="small" color={i === 3 ? 'rgba(22,15,51,0.72)' : C.muted} style={{ fontSize: 13, ...FONT.semi }}>{k}</Txt>
           </View>
         ))}
       </Row>

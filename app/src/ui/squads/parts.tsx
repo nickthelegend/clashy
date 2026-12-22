@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import type { Profile } from '@/chain/social';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, Art, CRESTS, Row, Txt } from '@/ui/kit';
-import { C, F, FONT } from '@/ui/tokens';
+import { C, FONT } from '@/ui/tokens';
 
 export const GOLD = '#FFC94A';
 export const CARD = '#15151B';
@@ -26,7 +26,7 @@ export function RailIcon({ crest, selected, unread, label, onPress }: { crest: n
       </View>
       {unread > 0 ? (
         <View style={{ position: 'absolute', right: 6, bottom: 3, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.opp, borderWidth: 2.5, borderColor: C.bg, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt v="small" color="#fff" style={{ fontSize: 9.5, ...FONT.bold, lineHeight: 12 }}>{unread > 9 ? '9+' : unread}</Txt>
+          <Txt v="small" color="#fff" style={{ fontSize: 13, ...FONT.bold, lineHeight: 12 }}>{unread > 9 ? '9+' : unread}</Txt>
         </View>
       ) : null}
     </Pressable>
@@ -56,7 +56,7 @@ export function LevelBar({ level, xp, floor, next }: { level: number; xp: number
           <LinearGradient colors={[C.brand, '#9AA5FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: `${pct}%`, height: 8, borderRadius: 4 }} />
         </View>
       </View>
-      <Txt v="small" style={{ fontSize: 11.5, fontVariant: ['tabular-nums'] }}>{xp - floor}/{next - floor} XP</Txt>
+      <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{xp - floor}/{next - floor} XP</Txt>
     </Row>
   );
 }
@@ -79,15 +79,15 @@ export function SquadBanner({ crest, height = 112, children }: { crest: number; 
 /** "CHALLENGES ⌄" group header. */
 export const Group = ({ title, right }: { title: string; right?: ReactNode }) => (
   <Row style={{ marginTop: 18, marginBottom: 4, paddingHorizontal: 6, gap: 6 }}>
-    <Txt v="small" color={C.dim} style={{ fontSize: 10 }}>⌄</Txt>
-    <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1.1, flex: 1 }}>{title}</Txt>
+    <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>⌄</Txt>
+    <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 1.1, flex: 1 }}>{title}</Txt>
     {right}
   </Row>
 );
 
 export const Badge = ({ text, color = C.brand, fg = '#fff' }: { text: string; color?: string; fg?: string }) => (
   <View style={{ backgroundColor: color, borderRadius: 7, paddingHorizontal: 7, height: 19, justifyContent: 'center' }}>
-    <Txt v="small" color={fg} style={{ fontSize: 10, ...FONT.bold, letterSpacing: 0.3 }}>{text}</Txt>
+    <Txt v="small" color={fg} style={{ fontSize: 13, ...FONT.bold, letterSpacing: 0.3 }}>{text}</Txt>
   </View>
 );
 
@@ -103,11 +103,11 @@ export function Channel({ name, glyph = '#', sub, badge, badgeColor, live, unrea
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} color={unread ? C.ink : '#C9C9D1'} style={{ ...(unread ? FONT.bold : FONT.semi), fontSize: 14.5 }}>{name}</Txt>
-        {sub ? <Txt v="small" lines={1} color={unread ? '#A9A9B3' : C.muted} style={{ fontSize: 12 }}>{sub}</Txt> : null}
+        {sub ? <Txt v="small" lines={1} color={unread ? '#A9A9B3' : C.muted} style={{ fontSize: 13 }}>{sub}</Txt> : null}
       </View>
       {live ? <Badge text="LIVE" color={C.opp} /> : null}
       {badge ? <Badge text={badge} color={badgeColor} /> : null}
-      {count !== undefined && count > 0 ? <Txt v="small" color={C.dim} style={{ fontSize: 11, fontVariant: ['tabular-nums'] }}>{count}</Txt> : null}
+      {count !== undefined && count > 0 ? <Txt v="small" color={C.dim} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{count}</Txt> : null}
     </Pressable>
   );
 }
@@ -124,7 +124,7 @@ export function MemberStack({ profiles, total, size = 30, max = 5 }: { profiles:
       ))}
       {total > shown.length ? (
         <View style={{ marginLeft: -size * 0.32, width: size + 5, height: size + 5, borderRadius: size, backgroundColor: '#24242C', borderWidth: 2.5, borderColor: CARD, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt v="small" color={C.ink} style={{ fontSize: 11, ...FONT.bold }}>+{total - shown.length}</Txt>
+          <Txt v="small" color={C.ink} style={{ fontSize: 13, ...FONT.bold }}>+{total - shown.length}</Txt>
         </View>
       ) : null}
     </Row>
@@ -136,8 +136,8 @@ export function Tile({ art, label, sub, onPress }: { art: number; label: string;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, minHeight: 78, backgroundColor: pressed ? '#22222A' : '#1C1C23', borderRadius: 16, paddingVertical: 9, alignItems: 'center', justifyContent: 'center' })}>
       <Image source={art} style={{ width: 34, height: 34 }} contentFit="contain" />
-      <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12.5, marginTop: 3 }}>{label}</Txt>
-      {sub ? <Txt v="small" lines={1} style={{ fontSize: 10.5 }}>{sub}</Txt> : null}
+      <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13, marginTop: 3 }}>{label}</Txt>
+      {sub ? <Txt v="small" lines={1} style={{ fontSize: 13 }}>{sub}</Txt> : null}
     </Pressable>
   );
 }

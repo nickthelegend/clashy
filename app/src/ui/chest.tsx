@@ -9,8 +9,8 @@ import type { Profile } from '@/chain/social';
 import { CoinToken, coinName } from '@/ui/clash';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, Row, Txt } from '@/ui/kit';
-import { CARD, GOLD, HAIR, crestSrc } from '@/ui/squads/parts';
-import { C, F, FONT, fmtUsd } from '@/ui/tokens';
+import { CARD, GOLD, crestSrc } from '@/ui/squads/parts';
+import { C, FONT, fmtUsd } from '@/ui/tokens';
 
 /** "42s", "3:05", "1h 20m", "2d 4h". */
 export const fmtLeft = (s: number) => {
@@ -52,7 +52,7 @@ export function PnlPill({ label, usd }: { label: string; usd: number }) {
   const c = tone(usd);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: usd > 0.004 ? C.upBg : usd < -0.004 ? C.downBg : C.s2, borderRadius: 10, paddingHorizontal: 9, height: 26 }}>
-      <Txt v="small" color={c} style={{ ...FONT.semi, fontSize: 12 }}>{label}</Txt>
+      <Txt v="small" color={c} style={{ ...FONT.semi, fontSize: 13 }}>{label}</Txt>
       <Txt v="label" color={c} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtSigned(usd)}</Txt>
     </View>
   );
@@ -62,7 +62,7 @@ export function PnlPill({ label, usd }: { label: string; usd: number }) {
 export function Stat({ k, v, color = C.ink }: { k: string; v: string; color?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 0, backgroundColor: '#1C1C23', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 9 }}>
-      <Txt v="small" lines={1} style={{ fontSize: 11 }}>{k}</Txt>
+      <Txt v="small" lines={1} style={{ fontSize: 13 }}>{k}</Txt>
       <Txt v="label" lines={1} color={color} style={{ fontSize: 15, fontVariant: ['tabular-nums'], marginTop: 1 }}>{v}</Txt>
     </View>
   );
@@ -83,7 +83,7 @@ export function VoteBar({ yes, no }: { yes: number; no: number }) {
 
 const Chip = ({ text, color = C.muted, bg = C.s2 }: { text: string; color?: string; bg?: string }) => (
   <View style={{ borderRadius: 9, paddingHorizontal: 8, height: 24, justifyContent: 'center', backgroundColor: bg }}>
-    <Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.3, fontVariant: ['tabular-nums'] }}>{text}</Txt>
+    <Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3, fontVariant: ['tabular-nums'] }}>{text}</Txt>
   </View>
 );
 
@@ -106,8 +106,8 @@ export function CallSteps({ secs, war }: { secs: number; war?: boolean }) {
         <Row key={s.k} style={{ flex: 1, gap: 6 }}>
           <View style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderRadius: 16, paddingVertical: 10, alignItems: 'center' }}>
             <Image source={s.art} style={{ width: 30, height: 30 }} contentFit="contain" />
-            <Txt v="small" lines={1} color={C.ink} style={{ ...FONT.semi, fontSize: 12, marginTop: 4 }}>{s.k}</Txt>
-            <Txt v="small" lines={1} style={{ fontSize: 10.5 }}>{s.v}</Txt>
+            <Txt v="small" lines={1} color={C.ink} style={{ ...FONT.semi, fontSize: 13, marginTop: 4 }}>{s.k}</Txt>
+            <Txt v="small" lines={1} style={{ fontSize: 13 }}>{s.v}</Txt>
           </View>
           {i < steps.length - 1 ? <Txt v="small" color={C.dim} style={{ fontSize: 14 }}>›</Txt> : null}
         </Row>
@@ -196,7 +196,7 @@ export function SquadVersus({ us, them, usName, themName, usScore, themScore, us
       <CrestRing crest={crest} color={color} size={72} />
       <Txt v="label" lines={1} style={{ marginTop: 8, ...FONT.semi, fontSize: 15, maxWidth: '100%' }}>{name}</Txt>
       {score ? <Text style={{ ...FONT.display, fontSize: 26, color: score.startsWith('−') ? C.down : score.startsWith('+') ? C.up : C.ink, marginTop: 2, fontVariant: ['tabular-nums'] }}>{score}</Text> : null}
-      {sub ? <Txt v="small" lines={1} style={{ fontSize: 11 }}>{sub}</Txt> : null}
+      {sub ? <Txt v="small" lines={1} style={{ fontSize: 13 }}>{sub}</Txt> : null}
     </Animated.View>
   );
   return (
@@ -220,8 +220,8 @@ export function MemberRow({ members }: { members: { key: string; p?: Profile; na
             <ProfileAvatar p={m.p} size={50} />
           </View>
           {m.captain ? <Image source={ART.crown} style={{ position: 'absolute', top: -8, right: 2, width: 20, height: 20 }} contentFit="contain" /> : null}
-          <Txt v="small" lines={1} color={m.captain ? GOLD : C.ink} style={{ ...FONT.semi, fontSize: 11.5, marginTop: 5, maxWidth: 64 }}>{m.name}</Txt>
-          {m.me ? <Txt v="small" color={C.dim} style={{ fontSize: 10 }}>you</Txt> : null}
+          <Txt v="small" lines={1} color={m.captain ? GOLD : C.ink} style={{ ...FONT.semi, fontSize: 13, marginTop: 5, maxWidth: 64 }}>{m.name}</Txt>
+          {m.me ? <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>you</Txt> : null}
         </View>
       ))}
     </ScrollView>
@@ -234,7 +234,7 @@ export function CoinTile({ sym, price, on, onPress }: { sym: string; price: numb
     <Pressable onPress={onPress} accessibilityLabel={coinName(sym)} style={({ pressed }) => ({ flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: 12, borderRadius: 20, backgroundColor: on ? '#221F33' : '#1B1B21', borderWidth: 2, borderColor: on ? C.brand : 'transparent', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       <CoinToken sym={sym} size={46} />
       <Txt v="label" style={{ marginTop: 6, ...FONT.semi, fontSize: 15 }}>{sym}</Txt>
-      <Txt v="small" lines={1} style={{ fontSize: 11 }}>{price ? fmtUsd(price) : '…'}</Txt>
+      <Txt v="small" lines={1} style={{ fontSize: 13 }}>{price ? fmtUsd(price) : '…'}</Txt>
     </Pressable>
   );
 }
@@ -262,7 +262,7 @@ export function Pills<K extends string>({ items, value, onChange }: { items: { k
         return (
           <Pressable key={it.key} onPress={() => onChange(it.key)} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 6, borderRadius: 16, backgroundColor: on ? C.ink : '#1B1B21', borderWidth: 1, borderColor: on ? C.ink : 'transparent', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
             <Txt v="label" color={on ? '#000' : C.ink} lines={1}>{it.label}</Txt>
-            {it.sub ? <Txt v="small" lines={1} color={on ? '#3A3A44' : C.muted} style={{ fontSize: 11 }}>{it.sub}</Txt> : null}
+            {it.sub ? <Txt v="small" lines={1} color={on ? '#3A3A44' : C.muted} style={{ fontSize: 13 }}>{it.sub}</Txt> : null}
           </Pressable>
         );
       })}
@@ -289,7 +289,7 @@ export function RivalRow({ crest, name, line, on, onPress }: { crest: number; na
         <Txt v="small" lines={1}>{line}</Txt>
       </View>
       <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: on ? C.opp : '#3A3A44', backgroundColor: on ? C.opp : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-        {on ? <Txt v="small" color="#fff" style={{ ...FONT.bold, fontSize: 12 }}>✓</Txt> : null}
+        {on ? <Txt v="small" color="#fff" style={{ ...FONT.bold, fontSize: 13 }}>✓</Txt> : null}
       </View>
     </Pressable>
   );

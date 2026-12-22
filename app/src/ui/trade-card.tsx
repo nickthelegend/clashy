@@ -84,7 +84,7 @@ export function TradeCardView({ c, at, by, onLong }: { c: TradeCard; at: number;
             <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13.5, color: C.ink, flexShrink: 1 }}>{handle(by.name)}</Text>
           </Pressable>
           <View style={{ flex: 1 }} />
-          <Text style={{ ...FONT.medium, fontSize: 12, color: C.muted, fontVariant: ['tabular-nums'] }}>{ago(at / 1000)}</Text>
+          <Text style={{ ...FONT.medium, fontSize: 13, color: C.muted, fontVariant: ['tabular-nums'] }}>{ago(at / 1000)}</Text>
         </View>
 
         {/* the call */}
@@ -105,14 +105,14 @@ export function TradeCardView({ c, at, by, onLong }: { c: TradeCard; at: number;
           <Text style={{ ...FONT.bold, fontSize: 14, color: pctCol, fontVariant: ['tabular-nums'] }}>{pct === undefined ? '…' : signedPct(pct)}</Text>
         </View>
         {c.size !== undefined ? (
-          <Text numberOfLines={1} style={{ ...FONT.medium, fontSize: 12, color: C.muted, marginTop: 6, marginLeft: 2 }}>
+          <Text numberOfLines={1} style={{ ...FONT.medium, fontSize: 13, color: C.muted, marginTop: 6, marginLeft: 2 }}>
             ${c.size.toLocaleString('en-US', { maximumFractionDigits: 2 })} {perp ? 'margin' : 'in'}
           </Text>
         ) : null}
 
         {/* copy it, or fade it */}
         {m === null ? (
-          <Text style={{ ...FONT.medium, fontSize: 12.5, color: C.muted, marginTop: 10, textAlign: 'center' }}>Market not listed</Text>
+          <Text style={{ ...FONT.medium, fontSize: 13, color: C.muted, marginTop: 10, textAlign: 'center' }}>Market not listed</Text>
         ) : (
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
             <CardBtn title="Copy" bg={C.brand} fg={C.onBrand} onPress={() => open(false)} disabled={!m} label={`Copy ${title}`} />

@@ -120,7 +120,7 @@ function ShareBody({ m, side, lev, size, onFeed, onClose }: { m: ShareMarket; si
         </Pressable>
       ) : null}
 
-      <Txt v="small" style={{ marginTop: 16, marginBottom: 6, ...FONT.semi, fontSize: 12.5, letterSpacing: 0.4 }}>SEND TO A SQUAD</Txt>
+      <Txt v="small" style={{ marginTop: 16, marginBottom: 6, ...FONT.semi, fontSize: 13, letterSpacing: 0.4 }}>SEND TO A SQUAD</Txt>
       {!me ? (
         <Empty title="Sign in to share" action="Sign in" onAction={() => chain.wallet.login?.()} />
       ) : squads.status === 'error' ? (
@@ -151,7 +151,7 @@ function ShareBody({ m, side, lev, size, onFeed, onClose }: { m: ShareMarket; si
         </View>
       )}
       {err ? <ErrorLine msg={err} /> : null}
-      <Txt v="small" style={{ textAlign: 'center', marginTop: 10, fontSize: 12 }}>Entry = live price when sent</Txt>
+      <Txt v="small" style={{ textAlign: 'center', marginTop: 10, fontSize: 13 }}>Entry = live price when sent</Txt>
     </View>
   );
 }
@@ -264,7 +264,7 @@ function CallBody({ onPost, onClose }: { onPost: (body: string) => Promise<void>
 function Chips({ label, items, value, onChange }: { label: string; items: { k: number; t: string }[]; value: number; onChange: (k: number) => void }) {
   return (
     <>
-      <Txt v="small" style={{ marginTop: 12, fontSize: 12.5 }}>{label}</Txt>
+      <Txt v="small" style={{ marginTop: 12, fontSize: 13 }}>{label}</Txt>
       <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
         {items.map((x) => {
           const on = value === x.k;

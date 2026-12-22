@@ -25,7 +25,7 @@ function Section({ title, code, children }: { title: string; code: string; child
     <View style={{ marginTop: 28, gap: 12 }}>
       <View>
         <Txt v="h2" style={{ fontSize: 22 }}>{title}</Txt>
-        <Text style={{ ...FONT.semi, fontSize: 12, color: C.dim, marginTop: 2, fontFamily: 'Menlo' }}>{code}</Text>
+        <Text style={{ ...FONT.semi, fontSize: 13, color: C.dim, marginTop: 2, fontFamily: 'Menlo' }}>{code}</Text>
       </View>
       {children}
     </View>
@@ -80,7 +80,7 @@ export default function GameKit() {
           {(['panel', 'hero', 'raised', 'selected', 'chip', 'pill', 'track', 'gold', 'hot', 'you', 'opp', 'up', 'down'] as const).map((k) => (
             <View key={k} style={{ width: 74, gap: 4 }}>
               <View style={{ height: 40, borderRadius: 12, backgroundColor: GT[k], borderWidth: 1, borderColor: '#2A2A33' }} />
-              <Txt v="small" style={{ fontSize: 11 }}>{k}</Txt>
+              <Txt v="small" style={{ fontSize: 13 }}>{k}</Txt>
             </View>
           ))}
         </View>
@@ -88,7 +88,7 @@ export default function GameKit() {
           {Object.entries(TINTS).map(([k, v]) => (
             <View key={k} style={{ width: 52, gap: 4, alignItems: 'center' }}>
               <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: v }} />
-              <Txt v="small" style={{ fontSize: 11 }}>{k}</Txt>
+              <Txt v="small" style={{ fontSize: 13 }}>{k}</Txt>
             </View>
           ))}
         </View>

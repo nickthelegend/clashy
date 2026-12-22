@@ -76,7 +76,7 @@ export function MarketTile({ g, sym, from, onPress, selected, mark, disabled, ra
   return (
     <Pressable onPress={onPress} disabled={!onPress || disabled} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={nameOf(g.info, sym)} accessibilityState={{ selected: !!selected }}
       style={({ pressed }) => ({ flexBasis: w > 500 ? '31%' : '30%', flexGrow: 1, minHeight: GS.h.tile, borderRadius: GS.radius.tile, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: selected ? GT.selected : GT.raised, borderWidth: 2, borderColor: selected ? C.brand : 'transparent', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      {rank !== undefined ? <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 12, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text> : null}
+      {rank !== undefined ? <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 13, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text> : null}
       {mark ? <View style={{ position: 'absolute', right: 6, top: 6 }}>{mark}</View> : null}
       <Logo sym={sym} info={g.info} size={38} />
       <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(sym)}</Txt>
@@ -150,7 +150,7 @@ export function Choice({ title, sub, color, onPress, disabled, selected, h = GS.
       {selected && (color === C.up || color === C.down) ? <Sprite key={`${title}-${color}`} name={color === C.up ? 'bo-long' : 'bo-short'} size={56} style={{ position: 'absolute', right: 2, top: 2 }} /> : null}
       {art}
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.display, fontSize: 26, letterSpacing: -0.6, color: solid ? GT.onTint : C.ink }}>{title}</Text>
-      {sub ? <Text numberOfLines={2} style={{ ...FONT.semi, fontSize: 12.5, textAlign: 'center', color: solid ? 'rgba(10,10,13,0.72)' : C.muted }}>{sub}</Text> : null}
+      {sub ? <Text numberOfLines={2} style={{ ...FONT.semi, fontSize: 13, textAlign: 'center', color: solid ? 'rgba(10,10,13,0.72)' : C.muted }}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -161,7 +161,7 @@ export function Go({ title, onPress, color = C.brand, ink = C.onBrand, disabled,
     <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={title}
       style={({ pressed }) => ({ height: GS.h.go, borderRadius: GS.h.go / 2, backgroundColor: disabled ? '#1E1C25' : color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: color, shadowOpacity: disabled ? 0 : 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } })}>
       <Text style={{ ...FONT.bold, fontSize: 18, color: disabled ? C.muted : ink }}>{title}</Text>
-      {sub ? <Text style={{ ...FONT.semi, fontSize: 12, color: disabled ? C.dim : ink, opacity: disabled ? 1 : 0.7 }}>{sub}</Text> : null}
+      {sub ? <Text style={{ ...FONT.semi, fontSize: 13, color: disabled ? C.dim : ink, opacity: disabled ? 1 : 0.7 }}>{sub}</Text> : null}
     </Pressable>
   );
 }
@@ -238,7 +238,7 @@ export function Waiting({ text, sub, progress, tint = C.brand }: { text: string;
 /** A small tag (YOU, BOT, a side). */
 export const Tag = ({ text, color }: { text: string; color: string }) => (
   <View style={{ backgroundColor: `${color}26`, borderRadius: GS.radius.tag, paddingHorizontal: 6, paddingVertical: 2 }}>
-    <Text style={{ ...FONT.bold, fontSize: 10.5, letterSpacing: 0.4, color }}>{text}</Text>
+    <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.4, color }}>{text}</Text>
   </View>
 );
 
@@ -255,7 +255,7 @@ export function BigNumber({ value, color = C.ink, sub }: { value: string; color?
 /** A small stat tile: label over value (use several in a Row). */
 export const StatTile = ({ k, v, color }: { k: string; v: string; color?: string }) => (
   <View style={{ flex: 1, minWidth: 0, backgroundColor: GT.raised, borderRadius: GS.radius.stat, paddingVertical: 9, paddingHorizontal: 12 }}>
-    <Txt v="small" lines={1} style={{ fontSize: 12 }}>{k}</Txt>
+    <Txt v="small" lines={1} style={{ fontSize: 13 }}>{k}</Txt>
     <Txt v="label" lines={1} color={color} style={{ fontVariant: ['tabular-nums'], marginTop: 1 }}>{v}</Txt>
   </View>
 );
@@ -396,9 +396,9 @@ export function Ruler({ min, max, marks }: { min: number; max: number; marks: { 
         const below = i === 1; // the bot's tag sits under the line so the tags don't collide
         return (
           <View key={k.label} pointerEvents="none" style={{ position: 'absolute', left: Math.max(-6, Math.min(w - 44, cx - 22)), width: 44, alignItems: 'center', top: below ? 17 : 4 }}>
-            {!below ? <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 10, color: k.color, marginBottom: 2 }}>{k.v < min ? out + k.label : k.label + out}</Text> : null}
+            {!below ? <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: k.color, marginBottom: 2 }}>{k.v < min ? out + k.label : k.label + out}</Text> : null}
             <View style={{ width: k.big ? 4 : 12, height: k.big ? 24 : 12, borderRadius: k.big ? 2 : 6, backgroundColor: k.color, borderWidth: k.big ? 0 : 2, borderColor: '#000', marginTop: k.big ? 0 : 6 }} />
-            {below ? <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 10, color: k.color, marginTop: 2 }}>{k.v < min ? out + k.label : k.label + out}</Text> : null}
+            {below ? <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: k.color, marginTop: 2 }}>{k.v < min ? out + k.label : k.label + out}</Text> : null}
           </View>
         );
       }) : null}

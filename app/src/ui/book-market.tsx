@@ -25,7 +25,7 @@ import { Sheet } from './sheet';
 import { LiveBody, LiveLayer, ModeSwitch, useLiveMode } from './live';
 import { useWallet } from '@/chain/wallet';
 import { ShareSetupBtn } from './trade-share';
-import { C, F, FONT, S } from './tokens';
+import { C, FONT, S } from './tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/practice' as Href));
 const usd2 = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -73,7 +73,7 @@ function FormShell({ inline, open, onClose, children }: { inline?: boolean; open
 function TermStat({ k, v, color }: { k: string; v: string; color?: string }) {
   return (
     <View>
-      <Txt v="small" style={{ fontSize: 11 }} lines={1}>{k}</Txt>
+      <Txt v="small" style={{ fontSize: 13 }} lines={1}>{k}</Txt>
       <Txt v="label" color={color} lines={1} style={{ fontSize: 14, marginTop: 1, fontVariant: ['tabular-nums'] }}>{v}</Txt>
     </View>
   );
@@ -82,7 +82,7 @@ function TermBtn({ title, onPress }: { title: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
       style={({ pressed }) => ({ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: pressed ? '#2A2A33' : '#1F1F26', alignItems: 'center', justifyContent: 'center' })}>
-      <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12.5 }}>{title}</Txt>
+      <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{title}</Txt>
     </Pressable>
   );
 }
@@ -96,7 +96,7 @@ function TermTable({ head, rows, empty }: { head: string[]; rows: { key: string;
   );
   return (
     <View>
-      <Row style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: HAIR }}>{head.map((h, i) => cell(<Txt key={i} v="small" style={{ fontSize: 11.5 }}>{h}</Txt>, i))}</Row>
+      <Row style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: HAIR }}>{head.map((h, i) => cell(<Txt key={i} v="small" style={{ fontSize: 13 }}>{h}</Txt>, i))}</Row>
       {rows.map((r) => (
         <Pressable key={r.key} onPress={r.onPress} disabled={!r.onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: 46, borderBottomWidth: 1, borderBottomColor: '#17171D', backgroundColor: pressed ? '#16161C' : 'transparent' })}>
           {r.cells.map(cell)}
@@ -109,7 +109,7 @@ function TermTable({ head, rows, empty }: { head: string[]; rows: { key: string;
 function StatCell({ k, v, color }: { k: string; v: string; color?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 0 }}>
-      <Txt v="small" style={{ fontSize: 11 }} lines={1}>{k}</Txt>
+      <Txt v="small" style={{ fontSize: 13 }} lines={1}>{k}</Txt>
       <Txt v="label" color={color} lines={1} style={{ marginTop: 2, fontSize: 14, fontVariant: ['tabular-nums'] }}>{v}</Txt>
     </View>
   );
@@ -179,7 +179,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             {mark === undefined ? <Bone w={130} h={30} r={8} /> : <Txt v="title" style={{ fontSize: 28, fontVariant: ['tabular-nums'] }} lines={1}>{fmtPrice(mark)}</Txt>}
             <Row style={{ gap: 6 }}>
               <LiveDot color={px && isFresh(px) ? C.up : C.dim} />
-              <Txt v="small" style={{ fontSize: 11.5 }}>Mark · {px && isFresh(px) ? 'live' : 'reading'}</Txt>
+              <Txt v="small" style={{ fontSize: 13 }}>Mark · {px && isFresh(px) ? 'live' : 'reading'}</Txt>
             </Row>
           </View>
           <TermStat k="24h" v={ch !== undefined ? signedPct(ch) : '–'} color={ch === undefined ? undefined : ch >= 0 ? C.up : C.down} />
@@ -206,7 +206,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
                   );
                 })}
                 <View style={{ flex: 1 }} />
-                <Txt v="small" style={{ fontSize: 11.5 }}>{VENUES[venue].name} candles{candles && candles.length > 1 ? ` · last ${Math.min(60, candles.length)} · ${span(Math.min(60, candles.length) * TF_MS[tf])}` : ''}</Txt>
+                <Txt v="small" style={{ fontSize: 13 }}>{VENUES[venue].name} candles{candles && candles.length > 1 ? ` · last ${Math.min(60, candles.length)} · ${span(Math.min(60, candles.length) * TF_MS[tf])}` : ''}</Txt>
               </Row>
               <View style={{ flex: 1, marginTop: 6 }} onLayout={(e) => { setChartW(Math.floor(e.nativeEvent.layout.width)); setChartH(Math.floor(e.nativeEvent.layout.height)); }}>
                 {chartW > 0 && chartH > 0 && candles && candles.length > 1 ? <CandleChart candles={candles} w={chartW} h={chartH} last={mark} />
@@ -251,7 +251,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             </ScrollView>
             <Row style={{ gap: 6, paddingTop: 8 }}>
               <LiveDot color={feed.mode === 'stream' ? C.up : feed.mode === 'snapshot' ? '#FFB020' : C.dim} />
-              <Txt v="small" style={{ flex: 1, fontSize: 11 }} lines={2}>{feed.mode === 'stream' ? `Live · ${VENUES[venue].name}` : feed.mode === 'snapshot' ? 'Snapshots · 2 s' : 'Connecting'}</Txt>
+              <Txt v="small" style={{ flex: 1, fontSize: 13 }} lines={2}>{feed.mode === 'stream' ? `Live · ${VENUES[venue].name}` : feed.mode === 'snapshot' ? 'Snapshots · 2 s' : 'Connecting'}</Txt>
             </Row>
             {feed.error ? <ErrorLine msg={feed.error} /> : null}
           </View>
@@ -335,7 +335,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
               );
             })}
             <View style={{ flex: 1 }} />
-            <Txt v="small" style={{ fontSize: 11 }}>{VENUES[venue].name} candles</Txt>
+            <Txt v="small" style={{ fontSize: 13 }}>{VENUES[venue].name} candles</Txt>
           </Row>
           <View onLayout={(e) => setChartW(Math.floor(e.nativeEvent.layout.width))} style={{ paddingTop: 4 }}>
             {chartW > 0 && candles && candles.length > 1 ? <CandleChart candles={candles} w={chartW} h={220} last={mark} />
@@ -343,7 +343,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
                 : candles && candles.length <= 1 ? <View style={{ height: 200, alignItems: 'center', justifyContent: 'center' }}><Txt v="small">No {tf} candles yet</Txt></View>
                   : <View style={{ height: 200, alignItems: 'center', justifyContent: 'center' }}><Bone w={'92%'} h={160} r={14} /></View>}
           </View>
-          {candles && candles.length > 1 ? <Txt v="small" style={{ fontSize: 11, marginTop: 4 }}>Last {Math.min(60, candles.length)} {tf} candles · {span(Math.min(60, candles.length) * TF_MS[tf])}</Txt> : null}
+          {candles && candles.length > 1 ? <Txt v="small" style={{ fontSize: 13, marginTop: 4 }}>Last {Math.min(60, candles.length)} {tf} candles · {span(Math.min(60, candles.length) * TF_MS[tf])}</Txt> : null}
         </View>
 
         {/* book + trades */}
@@ -353,7 +353,7 @@ export function BookMarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             : <TapeView trades={feed.trades} base={sym} />}
           <Row style={{ gap: 6, paddingTop: 8 }}>
             <LiveDot color={feed.mode === 'stream' ? C.up : feed.mode === 'snapshot' ? '#FFB020' : C.dim} />
-            <Txt v="small" style={{ flex: 1, fontSize: 11.5 }} lines={2}>
+            <Txt v="small" style={{ flex: 1, fontSize: 13 }} lines={2}>
               {feed.mode === 'stream' ? `Live · ${VENUES[venue].name}` : feed.mode === 'snapshot' ? 'Snapshots · 2 s' : 'Connecting'}
             </Txt>
           </Row>
@@ -528,7 +528,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
     return (
       <Pressable onPress={() => { Haptics.selectionAsync(); setField(k); }} accessibilityRole="button" accessibilityState={{ selected: on }}
         style={{ flex: 1, minWidth: 0, borderRadius: 16, borderWidth: 1.5, borderColor: on ? C.brandSoft : 'transparent', backgroundColor: '#15151A', paddingHorizontal: 12, paddingVertical: 9 }}>
-        <Txt v="small" style={{ fontSize: 11.5 }}>{title}</Txt>
+        <Txt v="small" style={{ fontSize: 13 }}>{title}</Txt>
         <Txt v="title" color={val ? C.ink : C.dim} lines={1} style={{ fontSize: 22, marginTop: 1, fontVariant: ['tabular-nums'] }}>{val ? `$${typed(val)}` : hint}</Txt>
       </Pressable>
     );
@@ -629,7 +629,7 @@ function BookOrderSheet({ open, onClose, side: side0, limit0, preset, m, px, fee
               : <Line k="Fills at (post-only)" v={limit > 0 ? fmtP(limit, d) : '–'} />}
             <Line k={`${type === 'market' ? 'Taker' : 'Maker'} fee · ${pct(feePct, 4)}`} v={usd2(fee)} />
             <Line k="Liquidation (approx.)" v={liq !== null ? fmtPrice(liq) : '–'} color={liq !== null ? C.down : undefined} />
-            <Txt v="small" style={{ fontSize: 11.5 }} lines={1}>
+            <Txt v="small" style={{ fontSize: 13 }} lines={1}>
               {sideFunding === undefined ? 'Loading funding…' : `Funding ${sideFunding >= 0 ? 'paid' : 'earned'} · ${pct(Math.abs(sideFunding))}/hr · ${usd2((size * Math.abs(sideFunding)) / 100)}/hr`}
             </Txt>
           </View>

@@ -20,7 +20,7 @@ import { AmountSheet } from '@/ui/amount';
 import { Sheet, SheetTile } from '@/ui/sheet';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 
 const field = { color: C.ink, ...FONT.medium, fontSize: 16, backgroundColor: C.s2, borderRadius: 16, paddingHorizontal: 14, height: 52 } as const;
 
@@ -192,7 +192,7 @@ export default function StashScreen() {
           {s ? (
             <Row style={{ gap: 8, marginTop: 10 }}>
               {[['Put in', s.savedManual], ['Round-ups', s.savedRoundup], ['From wins', s.savedWins]].map(([k, v]) => (
-                <Card key={k as string} style={{ flex: 1, padding: 10 }}><Txt v="small" style={{ fontSize: 11 }}>{k}</Txt><Txt v="label">{fmtUsd(v as number)}</Txt></Card>
+                <Card key={k as string} style={{ flex: 1, padding: 10 }}><Txt v="small" style={{ fontSize: 13 }}>{k}</Txt><Txt v="label">{fmtUsd(v as number)}</Txt></Card>
               ))}
             </Row>
           ) : null}
@@ -203,7 +203,7 @@ export default function StashScreen() {
           <Pressable onPress={() => setPanel('goal')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 24, padding: 14, backgroundColor: '#0F1A12', borderWidth: 1, borderColor: '#1F3A26', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <Image source={ART.goal} style={{ width: 64, height: 64 }} contentFit="contain" />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Txt v="small" color="#8FD8A4" style={{ ...FONT.bold, letterSpacing: 0.6, fontSize: 11 }}>{goal > 0 ? 'Your goal' : 'Save for something'}</Txt>
+              <Txt v="small" color="#8FD8A4" style={{ ...FONT.bold, letterSpacing: 0.6, fontSize: 13 }}>{goal > 0 ? 'Your goal' : 'Save for something'}</Txt>
               <Text style={{ ...FONT.semi, fontSize: 20, color: C.ink, marginTop: 2 }} numberOfLines={1}>{goal > 0 ? (s?.goalName || 'My goal') : 'Set a goal'}</Text>
               {goal > 0 ? (
                 <>

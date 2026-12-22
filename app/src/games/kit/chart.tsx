@@ -99,14 +99,14 @@ export function PxChart({ g, sym, from, until, h = 200, entry, levels = [], band
         </>
       ) : null}
       <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
-        <Text style={{ ...FONT.bold, fontSize: 11, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
+        <Text style={{ ...FONT.bold, fontSize: 13, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
       </View>
-      {labels.map((l, i) => <Text key={i} pointerEvents="none" numberOfLines={1} style={{ position: 'absolute', left: 8, top: l.y, maxWidth: w - RG - 12, ...FONT.bold, fontSize: 10.5, color: l.color }}>{l.text}</Text>)}
+      {labels.map((l, i) => <Text key={i} pointerEvents="none" numberOfLines={1} style={{ position: 'absolute', left: 8, top: l.y, maxWidth: w - RG - 12, ...FONT.bold, fontSize: 13, color: l.color }}>{l.text}</Text>)}
       {off.map((l, i) => {
         const above = l.p > hi;
         return (
           <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 8, ...(above ? { top: 4 + i * 22 } : { bottom: 4 + i * 22 }), backgroundColor: GT.raised, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: `${l.color}66` }}>
-            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 10.5, color: l.color }}>{above ? '↑' : '↓'} {l.label ?? ''} {fmtPx(l.p)}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: l.color }}>{above ? '↑' : '↓'} {l.label ?? ''} {fmtPx(l.p)}</Text>
           </View>
         );
       })}
@@ -115,7 +115,7 @@ export function PxChart({ g, sym, from, until, h = 200, entry, levels = [], band
         return (
           <View key={`d${i}`} pointerEvents="none" style={{ position: 'absolute', left: Math.max(0, Math.min(w - 64, cx - 32)), top: cy < 34 ? cy + 10 : cy - 30, width: 64, alignItems: 'center' }}>
             <View style={{ backgroundColor: x.color, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 }}>
-              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 10.5, color: GT.onTint }}>{x.label}</Text>
+              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: GT.onTint }}>{x.label}</Text>
             </View>
           </View>
         );
@@ -202,11 +202,11 @@ export function CandleChart({ seen, hidden = [], reveal = false, revealCount, w,
       ) : null}
       {labels ? (
         <View pointerEvents="none" style={{ position: 'absolute', right: 2, top: Math.max(2, Math.min(h - 24, Y(last.c) - 11)), backgroundColor: last.c >= last.o ? C.up : C.down, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
-          <Text style={{ ...FONT.bold, fontSize: 11, color: '#000' }}>{last.c >= 1000 ? last.c.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.c.toPrecision(5)}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 13, color: '#000' }}>{last.c >= 1000 ? last.c.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.c.toPrecision(5)}</Text>
         </View>
       ) : null}
       {tags.map((l, i) => (
-        <Text key={`t${i}`} pointerEvents="none" numberOfLines={1} style={{ position: 'absolute', left: 6, top: l.y, maxWidth: w - RG - 10, ...FONT.bold, fontSize: 10.5, color: l.color }}>{l.text}</Text>
+        <Text key={`t${i}`} pointerEvents="none" numberOfLines={1} style={{ position: 'absolute', left: 6, top: l.y, maxWidth: w - RG - 10, ...FONT.bold, fontSize: 13, color: l.color }}>{l.text}</Text>
       ))}
     </View>
   );

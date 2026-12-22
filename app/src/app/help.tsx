@@ -18,7 +18,7 @@ import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { ClayLoop, type ClayName } from '@/ui/clay';
 import { ART, BackBtn, Btn, ErrorLine, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { MONEY, usdcAmt } from '@/ui/money-copy';
 
 const CARD = '#111116';
@@ -87,7 +87,7 @@ const B = ({ children, color = C.ink }: { children: ReactNode; color?: string })
 function Fact({ text, color = C.ink, bg = '#1C1C23' }: { text: string; color?: string; bg?: string }) {
   return (
     <View style={{ backgroundColor: bg, borderRadius: 10, paddingHorizontal: 10, height: 30, justifyContent: 'center' }}>
-      <Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 12 }}>{text}</Txt>
+      <Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 13 }}>{text}</Txt>
     </View>
   );
 }
@@ -136,7 +136,7 @@ function PotTable({ bps }: { bps: number }) {
     <View style={{ backgroundColor: '#17171D', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
       <Row style={{ height: 32 }}>
         {['Stake', 'Pot', 'Fee', 'Winner gets'].map((h, i) => (
-          <Txt key={h} v="small" color={C.dim} style={[{ fontSize: 11.5, ...FONT.semi }, i ? cell : { flex: 0.8 }]}>{h}</Txt>
+          <Txt key={h} v="small" color={C.dim} style={[{ fontSize: 13, ...FONT.semi }, i ? cell : { flex: 0.8 }]}>{h}</Txt>
         ))}
       </Row>
       {rows.map((r) => (
@@ -282,7 +282,7 @@ export default function Help() {
           <View>
             <PotTable bps={r} />
             {rake.status === 'error' ? <ErrorLine msg={`Live rate unavailable · showing ${pct(r)}`} onRetry={rake.reload} />
-              : <Txt v="small" style={{ fontSize: 11.5, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Clash pots · live rate ${pct(bps)} · rounded down${REAL_MONEY ? '' : ` · amounts in ${MONEY.usdc}`}`}</Txt>}
+              : <Txt v="small" style={{ fontSize: 13, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Clash pots · live rate ${pct(bps)} · rounded down${REAL_MONEY ? '' : ` · amounts in ${MONEY.usdc}`}`}</Txt>}
             {desk.status === 'error' && <ErrorLine msg="The house desk's edge is unavailable right now" onRetry={desk.reload} />}
           </View>
         )}

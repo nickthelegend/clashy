@@ -202,7 +202,7 @@ export default function GameScreen() {
           <Row style={{ gap: 8 }}>
             {['opening', 'live', 'settling', 'settled'].includes(gt.st.s) || (venue && venue.id === venueId) ? (
               <View style={{ backgroundColor: 'rgba(48,209,88,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-                <Txt v="small" color={C.up} style={{ fontSize: 11.5 }}>{REAL_MONEY ? 'Real USDC' : IS_MAINNET ? 'USDC' : 'Devnet test USDC'}</Txt>
+                <Txt v="small" color={C.up} style={{ fontSize: 13 }}>{REAL_MONEY ? 'Real USDC' : IS_MAINNET ? 'USDC' : 'Devnet test USDC'}</Txt>
               </View>
             ) : <PaperBadge />}
             <TourTarget id="g-rules">

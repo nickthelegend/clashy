@@ -6,7 +6,7 @@ import { ImageStyle, Pressable, StyleProp, StyleSheet, Text, TextInput, TextStyl
 import { DEFAULT_PFPS } from './pfp-art';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
-import { C, DISC, F, FONT, R, fmtPct } from './tokens';
+import { C, DISC, FONT, R, fmtPct } from './tokens';
 import { Scrub, fmtNum, fmtWhen } from './scrub';
 /** "+0.42%" from a reference value. */
 const signedMove = (v: number, ref: number) => { const p = ref ? (v / ref - 1) * 100 : 0; return `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(2)}%`; };
@@ -17,10 +17,10 @@ type TxtVariant = 'hero' | 'title' | 'h2' | 'body' | 'label' | 'small' | 'num';
 const T: Record<TxtVariant, TextStyle> = {
   hero: { ...FONT.bold, fontSize: 56, letterSpacing: -2.2 },
   title: { ...FONT.bold, fontSize: 30, letterSpacing: -0.9, lineHeight: 35 },
-  h2: { ...FONT.semi, fontSize: 18, letterSpacing: -0.35 },
-  body: { ...FONT.regular, fontSize: 15.5, letterSpacing: -0.15, lineHeight: 21 },
-  label: { ...FONT.semi, fontSize: 15, letterSpacing: -0.2 },
-  small: { ...FONT.regular, fontSize: 13.5, color: C.muted, letterSpacing: -0.05 },
+  h2: { ...FONT.semi, fontSize: 20, letterSpacing: -0.4 },
+  body: { ...FONT.regular, fontSize: 16, letterSpacing: -0.15, lineHeight: 22 },
+  label: { ...FONT.semi, fontSize: 16, letterSpacing: -0.25 },
+  small: { ...FONT.regular, fontSize: 14, color: C.muted, letterSpacing: -0.05 },
   num: { ...FONT.semi, fontSize: 15.5, fontVariant: ['tabular-nums'] },
 };
 export const Txt = ({ v = 'body', color, style, children, lines }: { v?: TxtVariant; color?: string; style?: StyleProp<TextStyle>; children: ReactNode; lines?: number }) => (
@@ -38,7 +38,7 @@ export const Money = ({ value, size = 26, color = C.ink }: { value: number; size
 };
 
 /* ---------- press feedback ---------- */
-export const Press = ({ onPress, style, children, haptic = true, disabled }: { onPress?: () => void; style?: StyleProp<ViewStyle>; children: ReactNode; haptic?: boolean; disabled?: boolean }) => {
+export const Press = ({ onPress, style, children, haptic = true, disabled, label }: { onPress?: () => void; style?: StyleProp<ViewStyle>; children: ReactNode; haptic?: boolean; disabled?: boolean; label?: string }) => {
   const sc = useSharedValue(1);
   const a = useAnimatedStyle(() => ({ transform: [{ scale: sc.value }] }));
   // Layout props (flex, width, margins, alignSelf) belong on the touch target, not the inner view,
@@ -50,6 +50,8 @@ export const Press = ({ onPress, style, children, haptic = true, disabled }: { o
     <Pressable
       style={outer}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       onPressIn={() => (sc.value = withSpring(0.97, { damping: 18, stiffness: 420 }))}
       onPressOut={() => (sc.value = withSpring(1, { damping: 14, stiffness: 300 }))}
       onPress={() => { if (haptic) Haptics.selectionAsync(); onPress?.(); }}
@@ -66,9 +68,9 @@ const BK: Record<BtnKind, { bg: string; fg: string }> = {
   short: { bg: C.down, fg: '#fff' }, ghost: { bg: C.s2, fg: C.ink },
 };
 export const Btn = ({ title, kind = 'brand', onPress, h = 48, style, disabled, icon }: { title: string; kind?: BtnKind; onPress?: () => void; h?: number; style?: StyleProp<ViewStyle>; disabled?: boolean; icon?: ReactNode }) => (
-  <Press onPress={onPress} disabled={disabled} style={[{ height: h, borderRadius: h <= 38 ? 11 : 14, backgroundColor: BK[kind].bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: h <= 38 ? 14 : 18 }, style]}>
+  <Press onPress={onPress} disabled={disabled} style={[{ height: h, borderRadius: h <= 38 ? 12 : h >= 52 ? 20 : 16, backgroundColor: BK[kind].bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: h <= 38 ? 14 : 18 }, style]}>
     {icon}
-    <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: h <= 38 ? 13.5 : 15, letterSpacing: -0.1, color: BK[kind].fg }}>{title}</Text>
+    <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: h <= 38 ? 14 : h >= 52 ? 18 : 16, letterSpacing: -0.2, color: BK[kind].fg }}>{title}</Text>
   </Press>
 );
 export const IconBtn = ({ children, onPress, size = 38, dot }: { children: ReactNode; onPress?: () => void; size?: number; dot?: boolean }) => (
@@ -78,7 +80,7 @@ export const IconBtn = ({ children, onPress, size = 38, dot }: { children: React
   </Press>
 );
 export const BackBtn = ({ onPress }: { onPress: () => void }) => (
-  <Press onPress={onPress} style={{ width: 40, height: 40, marginLeft: -8, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }}>
+  <Press onPress={onPress} label="Back" style={{ width: 44, height: 44, marginLeft: -10, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}>
     <Back size={22} color={C.ink} />
   </Press>
 );
@@ -88,13 +90,13 @@ export const ChangePill = ({ pct }: { pct: number }) => {
   const up = pct >= 0;
   return (
     <View style={{ alignSelf: 'flex-end', backgroundColor: up ? C.upBg : C.downBg, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1, marginTop: 3 }}>
-      <Text style={{ ...FONT.semi, fontSize: 11.5, color: up ? C.up : C.down, fontVariant: ['tabular-nums'] }}>{fmtPct(pct)}</Text>
+      <Text style={{ ...FONT.semi, fontSize: 13, color: up ? C.up : C.down, fontVariant: ['tabular-nums'] }}>{fmtPct(pct)}</Text>
     </View>
   );
 };
 export const Tag = ({ text, color = C.down }: { text: string; color?: string }) => (
   <View style={{ borderWidth: 1, borderColor: color + '88', borderRadius: 5, paddingHorizontal: 4 }}>
-    <Text style={{ ...FONT.semi, fontSize: 9.5, color }}>{text}</Text>
+    <Text style={{ ...FONT.semi, fontSize: 13, color }}>{text}</Text>
   </View>
 );
 /** Underlined text tabs (fomo: Watchlist / Tokens / Perps). */
@@ -103,8 +105,8 @@ export const UnderTabs = <K extends string>({ items, value, onChange }: { items:
     {items.map((it) => {
       const on = it.key === value;
       return (
-        <Pressable key={it.key} onPress={() => onChange(it.key)} style={{ paddingBottom: 7, borderBottomWidth: 2, borderBottomColor: on ? C.ink : 'transparent' }}>
-          <Text style={{ ...FONT.semi, fontSize: 14.5, color: on ? C.ink : C.dim }}>{it.label}</Text>
+        <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ height: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? C.ink : 'transparent' }}>
+          <Text style={{ ...FONT.semi, fontSize: 17, letterSpacing: -0.3, color: on ? C.ink : C.muted }}>{it.label}</Text>
         </Pressable>
       );
     })}
@@ -116,8 +118,8 @@ export const Chips = <K extends string>({ items, value, onChange, light }: { ite
     {items.map((it) => {
       const on = it.key === value;
       return (
-        <Pressable key={it.key} onPress={() => onChange(it.key)} style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 9, backgroundColor: on ? (light ? C.white : C.s2) : 'transparent' }}>
-          <Text style={{ ...FONT.medium, fontSize: 12.5, color: on ? (light ? '#000' : C.ink) : C.muted }}>{it.label}</Text>
+        <Pressable key={it.key} onPress={() => onChange(it.key)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ paddingHorizontal: 14, height: 44, justifyContent: 'center', borderRadius: 22, backgroundColor: on ? (light ? C.white : C.s2) : 'transparent' }}>
+          <Text style={{ ...FONT.medium, fontSize: 15, color: on ? (light ? '#000' : C.ink) : C.muted }}>{it.label}</Text>
         </Pressable>
       );
     })}
@@ -227,7 +229,7 @@ export const CoinRow = ({ symbol, name, image, price, change, sub, hot, onPress,
       <Txt v="num">{price}</Txt>
       <ChangePill pct={change} />
     </View>
-    <Press onPress={onDuel} style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', marginLeft: 4 }}>
+    <Press onPress={onDuel} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', marginLeft: 4 }}>
       <Swords size={16} color={C.brandSoft} />
     </Press>
   </Pressable>
@@ -374,21 +376,20 @@ const Float = ({ children }: { children: ReactNode }) => {
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return <Animated.View style={st}>{children}</Animated.View>;
 };
-export const Pending = ({ title, body, action, onAction, art, primary }: { title: string; body: string; action?: string; onAction?: () => void; art?: number; primary?: boolean }) => (
-  <Card style={{ alignItems: 'center', paddingVertical: 22, gap: 6 }}>
-    {art ? <Float><Art src={art} size={92} /></Float> : <Swords size={26} color={C.dim} />}
-    <Txt v="h2" style={{ textAlign: 'center' }}>{title}</Txt>
-    {body ? <Txt v="small" style={{ textAlign: 'center', lineHeight: 18, maxWidth: 300 }}>{body}</Txt> : null}
-    {action ? primary
-      ? <Btn title={action} kind="white" h={48} onPress={onAction} style={{ marginTop: 10, alignSelf: 'stretch' }} />
-      : <Btn title={action} kind="ghost" h={38} onPress={onAction} style={{ marginTop: 6 }} /> : null}
-  </Card>
+/** An empty place that isn't a dead end: big art, one line, one button. `body` is for a fact the title can't carry. */
+export const Pending = ({ title, body, action, onAction, art, primary }: { title: string; body?: string; action?: string; onAction?: () => void; art?: number; primary?: boolean }) => (
+  <View style={{ alignItems: 'center', paddingVertical: 28, gap: 8 }}>
+    {art ? <Float><Art src={art} size={150} radius={0} /></Float> : <Swords size={32} color={C.muted} />}
+    <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.8, lineHeight: 30, color: C.ink, textAlign: 'center', marginTop: 6 }}>{title}</Text>
+    {body ? <Txt v="body" color={C.muted} style={{ textAlign: 'center', maxWidth: 300 }}>{body}</Txt> : null}
+    {action ? <Btn title={action} kind={primary ? 'brand' : 'ghost'} h={primary ? 56 : 48} onPress={onAction} style={{ marginTop: 14, minWidth: 200, ...(primary ? { alignSelf: 'stretch' as const } : {}) }} /> : null}
+  </View>
 );
 export const ErrorLine = ({ msg, onRetry }: { msg: string; onRetry?: () => void }) => (
   <Row style={{ gap: 8, paddingVertical: 8 }}>
     <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.down }} />
-    <Txt v="small" style={{ flex: 1 }}>{msg}</Txt>
-    {onRetry ? <Pressable onPress={onRetry}><Txt v="small" color={C.ink}>Retry</Txt></Pressable> : null}
+    <Txt v="small" color={C.ink} style={{ flex: 1 }}>{msg}</Txt>
+    {onRetry ? <Pressable onPress={onRetry} accessibilityRole="button" style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: C.s2, justifyContent: 'center' }}><Txt v="label">Retry</Txt></Pressable> : null}
   </Row>
 );
 
@@ -426,10 +427,10 @@ export const useFirstLoad = (ms = 700) => {
 
 /* ---------- search ---------- */
 export const SearchBar = ({ value, onChange, placeholder }: { value: string; onChange: (s: string) => void; placeholder: string }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, borderRadius: R.md, backgroundColor: C.s1, paddingHorizontal: 12 }}>
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 50, borderRadius: 25, backgroundColor: C.s1, paddingHorizontal: 16 }}>
     <SearchIcon size={16} color={C.muted} />
     <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={C.muted} autoCapitalize="none" autoCorrect={false}
-      style={{ flex: 1, color: C.ink, ...FONT.medium, fontSize: 14 }} />
+      style={{ flex: 1, color: C.ink, ...FONT.medium, fontSize: 16, height: 50, ...({ outlineStyle: 'none' } as object) }} />
   </View>
 );
 
@@ -478,9 +479,9 @@ export const LiveChart = ({ data, w, h = 240, refLine, refLabel, minSpan = 0.000
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ex - 6, top: ey - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: lc }, ring]} />
       <View pointerEvents="none" style={{ position: 'absolute', left: ex - 5, top: ey - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: lc, borderWidth: 2, borderColor: '#000' }} />
       {!hidden && <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
-        <Text style={{ ...FONT.bold, fontSize: 11, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
+        <Text style={{ ...FONT.bold, fontSize: 13, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
       </View>}
-      {refLine !== undefined && refLabel ? <Text style={{ position: 'absolute', left: 8, top: Math.max(2, Y(refLine) - 18), ...FONT.semi, fontSize: 10.5, color: C.brandSoft }}>{refLabel}</Text> : null}
+      {refLine !== undefined && refLabel ? <Text style={{ position: 'absolute', left: 8, top: Math.max(2, Y(refLine) - 18), ...FONT.semi, fontSize: 13, color: C.brandSoft }}>{refLabel}</Text> : null}
       <Scrub w={w} h={h} n={data.length} xAt={X} yAt={(i) => Y(data[i])} color={lc}
         label={(i) => ({ value: hidden ? signedMove(data[i], refLine ?? data[0]) : fmt(data[i]), sub: [`${signedMove(data[i], refLine ?? data[0])} ${refLine !== undefined ? 'from entry' : 'from the start'}`, times?.[i] ? fmtWhen(times[i]) : null].filter(Boolean).join(' · ') })} />
     </View>

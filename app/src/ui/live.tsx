@@ -34,7 +34,7 @@ export function ModeSwitch({ live, onChange }: { live: boolean; onChange: (live:
             accessibilityLabel={on ? 'Live: real orders on Solana mainnet' : 'Practice money'}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 9, borderRadius: 8, backgroundColor: sel ? (on ? 'rgba(48,209,88,0.16)' : 'rgba(171,159,242,0.18)') : 'transparent' }}>
             {on ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: sel ? C.up : C.dim }} /> : null}
-            <Txt v="small" color={sel ? (on ? C.up : C.brandSoft) : C.dim} style={{ fontSize: 12 }}>{on ? 'Live' : 'Paper'}</Txt>
+            <Txt v="small" color={sel ? (on ? C.up : C.brandSoft) : C.dim} style={{ fontSize: 13 }}>{on ? 'Live' : 'Paper'}</Txt>
           </Pressable>
         );
       })}
@@ -151,7 +151,7 @@ export function LivePanel({ m, venue, symbol, acct, error, signer, onTx, onTrade
 function Fig({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <View style={{ flex: 1, backgroundColor: '#17171D', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10 }}>
-      <Txt v="small" style={{ fontSize: 11.5 }}>{label}</Txt>
+      <Txt v="small" style={{ fontSize: 13 }}>{label}</Txt>
       <Txt v="label" color={warn ? '#FFB84D' : C.ink} style={{ marginTop: 2, fontVariant: ['tabular-nums'] }} lines={1}>{value}</Txt>
     </View>
   );
@@ -167,7 +167,7 @@ function LivePosition({ p, m, onClose }: { p: PhxPosition | JupPosition; m: Mark
         <View style={{ flex: 1, minWidth: 0 }}>
           <Row style={{ gap: 6 }}>
             <View style={{ backgroundColor: p.side === 'long' ? C.upBg : C.downBg, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 }}>
-              <Txt v="small" color={col} style={{ fontSize: 12 }}>{p.side === 'long' ? '▲ Long' : '▼ Short'}</Txt>
+              <Txt v="small" color={col} style={{ fontSize: 13 }}>{p.side === 'long' ? '▲ Long' : '▼ Short'}</Txt>
             </View>
             <Txt v="small" lines={1}>{size}</Txt>
           </Row>
@@ -257,7 +257,7 @@ export function LiveOrderSheet({ open, side: side0, onClose, m, venue, symbol, a
           <Txt v="title" lines={1} style={{ fontSize: 22 }}>{side === 'long' ? 'Long' : 'Short'} {symbol}</Txt>
           <Txt v="small" lines={1}>{price !== undefined ? `${fmtPrice(price)} live` : 'Reading the price'} · {VENUE_NAME[venue]}</Txt>
         </View>
-        <View style={{ backgroundColor: 'rgba(48,209,88,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><Txt v="small" color={C.up} style={{ fontSize: 11.5 }}>Live</Txt></View>
+        <View style={{ backgroundColor: 'rgba(48,209,88,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><Txt v="small" color={C.up} style={{ fontSize: 13 }}>Live</Txt></View>
       </Row>
       <View style={{ flexDirection: 'row', backgroundColor: '#1B1B21', borderRadius: 16, padding: 3, gap: 3, marginTop: 14 }}>
         {(['long', 'short'] as Side[]).map((sd) => (

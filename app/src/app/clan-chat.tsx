@@ -48,7 +48,7 @@ function ChallengeCard({ m, mine, onAccept }: { m: ChatMsg; mine: boolean; onAcc
         <Txt v="small" lines={1}>{STAKE} USDC each · one coin · 60 s</Txt>
         <Row style={{ gap: 5, marginTop: 3 }}>
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: open ? C.opp : C.dim }} />
-          <Txt v="small" color={open ? C.opp : C.muted} style={{ fontSize: 11.5, ...FONT.semi }}>{state}</Txt>
+          <Txt v="small" color={open ? C.opp : C.muted} style={{ fontSize: 13, ...FONT.semi }}>{state}</Txt>
         </Row>
       </View>
       {open && !mine ? <Btn title="Accept" h={38} onPress={onAccept} /> : null}
@@ -179,14 +179,14 @@ export default function ClanChat() {
                 <Txt v="label" lines={1} style={{ fontSize: 17, ...FONT.bold }}>{s ? s.name : myClan.status === 'ready' && !clan ? 'No squad' : 'Loading…'}</Txt>
                 <Row style={{ gap: 5 }}>
                   {st === 'live' ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.up }} accessibilityLabel="Live on the rollup" /> : null}
-                  <Txt v="small" style={{ fontSize: 12, flexShrink: 1 }} lines={1}>{s ? `${st === 'live' ? 'Live · ' : ''}${s.members.length} member${s.members.length === 1 ? '' : 's'} · #${chName}` : ' '}</Txt>
+                  <Txt v="small" style={{ fontSize: 13, flexShrink: 1 }} lines={1}>{s ? `${st === 'live' ? 'Live · ' : ''}${s.members.length} member${s.members.length === 1 ? '' : 's'} · #${chName}` : ' '}</Txt>
                 </Row>
               </View>
               {st === 'live' && !notMember && clan ? (
                 <TourTarget id="sc-clash">
                 <Pressable onPress={challenge} disabled={!!busy} accessibilityRole="button" accessibilityLabel={`Post a ${STAKE} USDC clash challenge`}
                   style={({ pressed }) => ({ height: 34, paddingHorizontal: 11, borderRadius: 17, backgroundColor: 'rgba(240,70,140,0.18)', flexDirection: 'row', alignItems: 'center', gap: 5, opacity: busy && busy !== 'challenge' ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                  <Swords size={14} color={C.opp} /><Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12.5 }}>{busy === 'challenge' ? '…' : 'Clash'}</Txt>
+                  <Swords size={14} color={C.opp} /><Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{busy === 'challenge' ? '…' : 'Clash'}</Txt>
                 </Pressable>
                 </TourTarget>
               ) : null}
@@ -216,7 +216,7 @@ export default function ClanChat() {
                 <View style={{ marginTop: 10 }}>
                   <Row style={{ gap: 8, paddingLeft: 6, justifyContent: 'center' }}>
                     <Swords size={13} color={C.opp} />
-                    <Txt v="small" style={{ fontSize: 12.5 }}><Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12.5 }}>{who(m.author).name}</Txt> posted a clash · {time(raw.ts)}</Txt>
+                    <Txt v="small" style={{ fontSize: 13 }}><Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{who(m.author).name}</Txt> posted a clash · {time(raw.ts)}</Txt>
                   </Row>
                   <View style={{ marginTop: 6, alignSelf: mine ? 'flex-end' : 'flex-start', width: '86%' }}><ChallengeCard m={raw} mine={mine} onAccept={accept} /></View>
                 </View>
@@ -228,7 +228,7 @@ export default function ClanChat() {
                 <Txt v="title" style={{ ...FONT.display, fontSize: 21, marginTop: 6, textAlign: 'center' }}>Welcome to #{chName}</Txt>
                 {count > msgs.length ? (
                   <View style={{ marginTop: 8, backgroundColor: 'rgba(28,27,36,0.92)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 340 }}>
-                    <Txt v="small" style={{ lineHeight: 17, textAlign: 'center', fontSize: 12.5 }}>Latest {msgs.length} of {count}</Txt>
+                    <Txt v="small" style={{ lineHeight: 17, textAlign: 'center', fontSize: 13 }}>Latest {msgs.length} of {count}</Txt>
                   </View>
                 ) : null}
                 {msgs.length === 0 ? <Txt v="small" style={{ marginTop: 10 }}>No messages yet</Txt> : null}

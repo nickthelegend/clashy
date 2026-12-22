@@ -37,7 +37,7 @@ export function NftGrid({ list, picked, busy, onPick }: { list: Nfts; picked: st
                 <PfpImage uri={n.image} seed={n.mint} label={n.name} size={inner} />
                 {busy === n.mint ? <View style={{ position: 'absolute', width: inner, height: inner, borderRadius: inner / 2, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={C.ink} /></View> : null}
               </View>
-              <Txt v="small" lines={1} style={{ fontSize: 11, marginTop: 4, maxWidth: cell }}>{usable ? n.name : 'No image'}</Txt>
+              <Txt v="small" lines={1} style={{ fontSize: 13, marginTop: 4, maxWidth: cell }}>{usable ? n.name : 'No image'}</Txt>
             </Pressable>
           );
         })}

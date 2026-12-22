@@ -62,7 +62,7 @@ export default function StickerPacks() {
             </Animated.View>
           ))}
         </View>
-        <Txt v="small" style={{ marginTop: 16, textAlign: 'center', fontSize: 12, color: C.dim }}>Art made with ChatGPT · logos belong to their owners</Txt>
+        <Txt v="small" style={{ marginTop: 16, textAlign: 'center', fontSize: 13, color: C.dim }}>Art made with ChatGPT · logos belong to their owners</Txt>
       </ScrollView>
       <PackSheet packId={open} onClose={() => setOpen(null)} />
     </View>

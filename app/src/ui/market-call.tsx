@@ -32,18 +32,18 @@ export function TradeStrip({ t, m, now, hint }: { t: TradeTag; m?: Market; now?:
     <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#1F1F26' }}>
       <Row style={{ gap: 8 }}>
         <View style={{ backgroundColor: spot ? C.s2 : t.side === 'long' ? C.upBg : C.downBg, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
-          <Txt v="small" color={spot ? C.ink : t.side === 'long' ? C.up : C.down} style={{ ...FONT.semi, fontSize: 12 }}>{what}</Txt>
+          <Txt v="small" color={spot ? C.ink : t.side === 'long' ? C.up : C.down} style={{ ...FONT.semi, fontSize: 13 }}>{what}</Txt>
         </View>
-        <Txt v="small" color={C.ink} style={{ fontSize: 12.5 }}>${t.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })} in</Txt>
+        <Txt v="small" color={C.ink} style={{ fontSize: 13 }}>${t.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })} in</Txt>
         <View style={{ flex: 1 }} />
         <Txt v="label" color={color} style={{ fontSize: 15, fontVariant: ['tabular-nums'] }}>{pct === undefined ? '…' : signedPct(pct)}</Txt>
       </Row>
-      <Txt v="small" lines={1} style={{ fontSize: 12, marginTop: 5, fontVariant: ['tabular-nums'] }}>
+      <Txt v="small" lines={1} style={{ fontSize: 13, marginTop: 5, fontVariant: ['tabular-nums'] }}>
         {t.exit ? `Entry ${fmtPrice(t.entry)} → exit ${fmtPrice(t.exit)}` : `Entry ${fmtPrice(t.entry)} · now ${now ? fmtPrice(now) : '…'}`}
       </Txt>
       <Row style={{ marginTop: 2, gap: 8 }}>
-        <Txt v="small" color={C.dim} style={{ fontSize: 11, flex: 1 }} lines={1}>Practice · paper</Txt>
-        {hint ? <Txt v="small" color={C.brandSoft} style={{ fontSize: 12, ...FONT.semi }}>Details ›</Txt> : null}
+        <Txt v="small" color={C.dim} style={{ fontSize: 13, flex: 1 }} lines={1}>Practice · paper</Txt>
+        {hint ? <Txt v="small" color={C.brandSoft} style={{ fontSize: 13, ...FONT.semi }}>Details ›</Txt> : null}
       </Row>
     </View>
   );
@@ -68,7 +68,7 @@ export function MarketCallCard({ id, trade, seq }: { id: string; trade?: TradeTa
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Txt v="num" lines={1}>{px ? fmtPrice(px.usdPrice) : m?.price !== undefined ? fmtPrice(m.price) : '…'}</Txt>
-        {ch !== undefined ? <Txt v="small" color={ch >= 0 ? C.up : C.down} style={{ fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{signedPct(ch)} 24h</Txt> : null}
+        {ch !== undefined ? <Txt v="small" color={ch >= 0 ? C.up : C.down} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{signedPct(ch)} 24h</Txt> : null}
       </View>
       <Row><Txt v="label" color={C.dim} style={{ fontSize: 18 }}>›</Txt></Row>
       </View>

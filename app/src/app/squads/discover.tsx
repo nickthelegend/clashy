@@ -13,13 +13,12 @@ import { isTestAccount, isTestSquad, usePoll, usePrices, useProfiles } from '@/c
 import { fmtPnl, pnlColor, readMySquads, readSquadBoard, saveSelected, type SquadRank } from '@/chain/squads';
 import { useChain } from '@/chain/useChain';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { ClayLoop } from '@/ui/clay';
 import { ART, BackBtn, ErrorLine, MEDALS, Pending, Row, SearchBar, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { SheetTile } from '@/ui/sheet';
-import { CARD, GOLD, HAIR, crestSrc } from '@/ui/squads/parts';
+import { CARD, GOLD, crestSrc } from '@/ui/squads/parts';
 import { CreateSquadSheet, SquadSheet } from '@/ui/squads/sheets';
-import { C, F, FONT } from '@/ui/tokens';
+import { C, FONT } from '@/ui/tokens';
 
 export default function DiscoverSquads() {
   const insets = useSafeAreaInsets();
@@ -93,7 +92,7 @@ export default function DiscoverSquads() {
             <LinearGradient colors={['#1B1730', '#0D0D12']} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={{ borderRadius: 28, paddingTop: 16, paddingHorizontal: 10, overflow: 'hidden' }}>
               <Row style={{ justifyContent: 'space-between', paddingHorizontal: 6 }}>
                 <Txt v="label" style={{ fontSize: 15 }}>Top squads</Txt>
-                <Txt v="small" style={{ fontSize: 12 }}>by P&L</Txt>
+                <Txt v="small" style={{ fontSize: 13 }}>by P&L</Txt>
               </Row>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 10, gap: 8 }}>
                 {[1, 0, 2].map((i) => <Podium key={i} s={top[i]} place={i} mine={!!top[i] && mySet.has(top[i].key.toBase58())} onPress={() => (top[i] ? setOpen(top[i]) : me ? setCreating(true) : chain.wallet.login?.())} />)}
@@ -108,14 +107,14 @@ export default function DiscoverSquads() {
 
           {myBest && !q ? (
             <>
-              <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1, marginTop: 18, marginBottom: 4 }}>Your best squad</Txt>
+              <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 1, marginTop: 18, marginBottom: 4 }}>Your best squad</Txt>
               <RankRow s={myBest} rank={rankOf(myBest.key)} mine pinned onPress={() => setOpen(myBest)} />
             </>
           ) : null}
 
           <Row style={{ marginTop: 18, marginBottom: 4 }}>
-            <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1, flex: 1 }}>{q ? 'Results' : 'All squads'}</Txt>
-            <Txt v="small" color={C.dim} style={{ fontSize: 11 }}>P&L</Txt>
+            <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 1, flex: 1 }}>{q ? 'Results' : 'All squads'}</Txt>
+            <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>P&L</Txt>
           </Row>
           {loading ? <SkeletonRows n={5} square /> : board.status === 'error' ? <ErrorLine msg="Squads are offline right now." onRetry={board.reload} /> : list.length === 0 ? (
             q ? <Pending art={ART.emptySearch} title="No squads match" body="" action="Start a squad" onAction={() => setCreating(true)} />
@@ -160,18 +159,18 @@ function Podium({ s, place, mine, onPress }: { s?: SquadRank; place: number; min
           </View>
           <Row style={{ gap: 4, marginTop: 4, maxWidth: '100%' }}>
             <Txt v="label" lines={1} style={{ fontSize: 14, flexShrink: 1 }}>{s.name}</Txt>
-            {mine ? <View style={{ backgroundColor: 'rgba(171,159,242,0.25)', borderRadius: 5, paddingHorizontal: 4 }}><Txt v="small" color={C.brandSoft} style={{ fontSize: 9, ...FONT.bold }}>IN</Txt></View> : null}
+            {mine ? <View style={{ backgroundColor: 'rgba(171,159,242,0.25)', borderRadius: 5, paddingHorizontal: 4 }}><Txt v="small" color={C.brandSoft} style={{ fontSize: 13, ...FONT.bold }}>IN</Txt></View> : null}
           </Row>
           <Txt v="num" color={pnlColor(s.pnl, C.up, C.down, C.ink)} style={{ fontSize: 15, marginTop: 1 }}>{fmtPnl(s.pnl)}</Txt>
-          <Txt v="small" lines={1} style={{ fontSize: 11 }}>{s.members} member{s.members === 1 ? '' : 's'} · Lv {s.level}</Txt>
+          <Txt v="small" lines={1} style={{ fontSize: 13 }}>{s.members} member{s.members === 1 ? '' : 's'} · Lv {s.level}</Txt>
         </>
       ) : (
         <>
           <View style={{ width: st.size * 0.8, height: st.size * 0.8, borderRadius: st.size, borderWidth: 2, borderStyle: 'dashed', borderColor: '#3A3550', alignItems: 'center', justifyContent: 'center' }}>
             <Txt v="title" color={C.brandSoft} style={{ fontSize: 26 }}>+</Txt>
           </View>
-          <Txt v="small" color={C.brandSoft} style={{ fontSize: 12, marginTop: 6, ...FONT.semi }}>Your squad?</Txt>
-          <Txt v="small" style={{ fontSize: 11 }}>Spot open</Txt>
+          <Txt v="small" color={C.brandSoft} style={{ fontSize: 13, marginTop: 6, ...FONT.semi }}>Your squad?</Txt>
+          <Txt v="small" style={{ fontSize: 13 }}>Spot open</Txt>
         </>
       )}
       <LinearGradient colors={s ? st.colors : ['#24212F', '#17151F']} style={{ marginTop: 8, alignSelf: 'stretch', height: st.h, borderTopLeftRadius: 16, borderTopRightRadius: 16, alignItems: 'center', justifyContent: 'center' }}>
@@ -195,14 +194,14 @@ function RankRow({ s, rank, mine, pinned, onPress }: { s: SquadRank; rank: numbe
       <View style={{ flex: 1, minWidth: 0 }}>
         <Row style={{ gap: 6 }}>
           <Txt v="label" lines={1} style={{ fontSize: 15, flexShrink: 1 }}>{s.name}</Txt>
-          {mine ? <View style={{ backgroundColor: 'rgba(171,159,242,0.22)', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 }}><Txt v="small" color={C.brandSoft} style={{ fontSize: 9.5, ...FONT.bold }}>IN</Txt></View> : null}
-          {s.atWar ? <View style={{ backgroundColor: 'rgba(240,70,140,0.2)', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 }}><Txt v="small" color={C.opp} style={{ fontSize: 9.5, ...FONT.bold }}>War</Txt></View> : null}
+          {mine ? <View style={{ backgroundColor: 'rgba(171,159,242,0.22)', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 }}><Txt v="small" color={C.brandSoft} style={{ fontSize: 13, ...FONT.bold }}>IN</Txt></View> : null}
+          {s.atWar ? <View style={{ backgroundColor: 'rgba(240,70,140,0.2)', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 1 }}><Txt v="small" color={C.opp} style={{ fontSize: 13, ...FONT.bold }}>War</Txt></View> : null}
         </Row>
         <Txt v="small" lines={1}>{s.members} member{s.members === 1 ? '' : 's'} · Lv {s.level} · chest ${s.chest.toFixed(0)}</Txt>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Txt v="num" color={pnlColor(s.pnl, C.up, C.down, C.ink)} style={{ fontSize: 15.5 }}>{fmtPnl(s.pnl)}</Txt>
-        <Txt v="small" style={{ fontSize: 11 }}>{s.wins}W {s.losses}L</Txt>
+        <Txt v="small" style={{ fontSize: 13 }}>{s.wins}W {s.losses}L</Txt>
       </View>
     </Pressable>
   );

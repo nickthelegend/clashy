@@ -32,7 +32,7 @@ export default function Wars() {
           <BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/clans' as Href))} />
           <View style={{ flex: 1 }}>
             <Txt v="h2">Squad wars</Txt>
-            <Txt v="small" style={{ fontSize: 11.5 }}>Every war on {NET.label}, read from the chain · TEST = Clashy's e2e squads</Txt>
+            <Txt v="small" style={{ fontSize: 13 }}>Every war on {NET.label}, read from the chain · TEST = Clashy's e2e squads</Txt>
           </View>
         </Row>
         {err ? <ErrorLine msg={err} onRetry={() => setN((x) => x + 1)} /> : null}
@@ -48,7 +48,7 @@ export default function Wars() {
                 <Txt v="label" lines={1}>{w.a} vs {w.b}</Txt>
                 <Txt v="small" lines={1}>{res}{w.startTs ? ` · ${new Date(w.startTs * 1000).toISOString().slice(0, 10)}` : ''}</Txt>
               </View>
-              {w.test ? <View style={{ borderRadius: 8, paddingHorizontal: 7, height: 22, justifyContent: 'center', backgroundColor: 'rgba(255,201,74,0.12)' }}><Txt v="small" color={GOLD} style={{ ...FONT.bold, fontSize: 10.5 }}>TEST</Txt></View> : null}
+              {w.test ? <View style={{ borderRadius: 8, paddingHorizontal: 7, height: 22, justifyContent: 'center', backgroundColor: 'rgba(255,201,74,0.12)' }}><Txt v="small" color={GOLD} style={{ ...FONT.bold, fontSize: 13 }}>TEST</Txt></View> : null}
               <Txt v="label" color={w.status === 1 ? C.opp : C.muted} style={{ ...FONT.semi }}>›</Txt>
             </Pressable>
           );

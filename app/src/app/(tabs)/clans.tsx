@@ -24,10 +24,10 @@ import { ART, Btn, ErrorLine, Row, SkeletonRows, Txt, Bone } from '@/ui/kit';
 import { Crown, Swords } from '@/ui/icons';
 import { useDeskColumn } from '@/ui/layout';
 import { Sheet, SheetTile } from '@/ui/sheet';
-import { Badge, CARD, Channel, GOLD, Group, HAIR, LevelBar, RailButton, RailIcon, SquadBanner, Tile, crestSrc } from '@/ui/squads/parts';
+import { Badge, CARD, Channel, GOLD, Group, LevelBar, RailButton, RailIcon, SquadBanner, Tile, crestSrc } from '@/ui/squads/parts';
 import { CreateSquadSheet } from '@/ui/squads/sheets';
 import { useCreate } from '@/ui/create';
-import { C, F, FONT } from '@/ui/tokens';
+import { C, FONT } from '@/ui/tokens';
 import { usdcAmt } from '@/ui/money-copy';
 import { previewText } from '@/stickers';
 import { TourTarget } from '@/tour';
@@ -161,11 +161,11 @@ export default function Squads() {
                   </Row>
                   <Row style={{ marginTop: 12, gap: 8, alignItems: 'flex-end' }}>
                     <View style={{ flex: 1 }}>
-                      <Txt v="small" style={{ fontSize: 11 }}>Squad P&L</Txt>
+                      <Txt v="small" style={{ fontSize: 13 }}>Squad P&L</Txt>
                       <Txt v="title" color={squadPnl === null ? C.muted : pnlColor(squadPnl, C.up, C.down, C.ink)} style={{ fontSize: 26, fontVariant: ['tabular-nums'] }}>{squadPnl === null ? '…' : fmtPnl(squadPnl)}</Txt>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Txt v="small" style={{ fontSize: 11 }}>Chest</Txt>
+                      <Txt v="small" style={{ fontSize: 13 }}>Chest</Txt>
                       <Txt v="label" style={{ fontSize: 16, fontVariant: ['tabular-nums'] }}>${current.chest.toFixed(2)}</Txt>
                     </View>
                   </Row>
@@ -193,7 +193,7 @@ export default function Squads() {
                 sub={`$${current.chest.toFixed(2)} · ${fmtPnl(current.scorePnl)}`} onPress={openChest} />
               </TourTarget>
 
-              <Group title={`Lobby — ${s ? s.members.length : current.members}`} right={busyIn.size ? <Txt v="small" color={C.up} style={{ fontSize: 11, ...FONT.semi }}>{busyIn.size} clashing</Txt> : null} />
+              <Group title={`Lobby — ${s ? s.members.length : current.members}`} right={busyIn.size ? <Txt v="small" color={C.up} style={{ fontSize: 13, ...FONT.semi }}>{busyIn.size} clashing</Txt> : null} />
               {!s ? <SkeletonRows n={2} /> : [...s.members].sort((a, b) => Number(busyIn.has(b.toBase58())) - Number(busyIn.has(a.toBase58())) || Number(s.captain.equals(b)) - Number(s.captain.equals(a))).map((mk) => {
                 const p = prof.get(mk.toBase58());
                 const duel = liveDuels.find((d) => d.creator.equals(mk) || d.joiner.equals(mk));
@@ -209,11 +209,11 @@ export default function Squads() {
                       <Row style={{ gap: 6 }}>
                         <Txt v="label" lines={1} color={s.captain.equals(mk) ? GOLD : C.ink} style={{ fontSize: 14, flexShrink: 1 }}>{p?.name ?? short(mk.toBase58())}</Txt>
                         {s.captain.equals(mk) ? <Image source={ART.crown} style={{ width: 15, height: 15 }} contentFit="contain" /> : null}
-                        {isMe ? <Txt v="small" color={C.dim} style={{ fontSize: 11 }}>you</Txt> : null}
+                        {isMe ? <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>you</Txt> : null}
                       </Row>
-                      {duel ? <Txt v="small" lines={1} style={{ fontSize: 12 }} color={C.up}>Clashing on {COIN_SYMBOLS[duel.coin] ?? 'a coin'} · {duel.stake.toFixed(0)} USDC</Txt>
-                        : open ? <Txt v="small" lines={1} style={{ fontSize: 12 }} color={GOLD}>Open clash · {open.stake.toFixed(0)} USDC</Txt>
-                        : p && p.dayStreak > 1 ? <Txt v="small" lines={1} style={{ fontSize: 12 }}>{p.dayStreak}-day streak</Txt> : null}
+                      {duel ? <Txt v="small" lines={1} style={{ fontSize: 13 }} color={C.up}>Clashing on {COIN_SYMBOLS[duel.coin] ?? 'a coin'} · {duel.stake.toFixed(0)} USDC</Txt>
+                        : open ? <Txt v="small" lines={1} style={{ fontSize: 13 }} color={GOLD}>Open clash · {open.stake.toFixed(0)} USDC</Txt>
+                        : p && p.dayStreak > 1 ? <Txt v="small" lines={1} style={{ fontSize: 13 }}>{p.dayStreak}-day streak</Txt> : null}
                     </View>
                   </Row>
                 );

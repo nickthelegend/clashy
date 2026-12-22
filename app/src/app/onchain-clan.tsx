@@ -30,7 +30,7 @@ import { ART, BackBtn, Btn, ErrorLine, LiveDot, Money, Row, SearchBar, SkeletonR
 import { useDeskColumn } from '@/ui/layout';
 import { Sheet } from '@/ui/sheet';
 import { CARD, GOLD, HAIR, crestSrc } from '@/ui/squads/parts';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { useMoneyGate } from '@/ui/money-gate';
 import { warTradeLine, warTradeState, yesVoterCount } from '@/chain/war-rules';
 import { LiteCopyButton, LiteSquadCalls, useLiteSquadCalls } from '@/ui/lite-squad';
@@ -328,8 +328,8 @@ export default function OnchainClan() {
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 19, color: C.ink, letterSpacing: -0.3 }}>{mine.name}</Text>
                 <Row style={{ gap: 6 }}>
-                  <Txt v="small" color={GOLD} style={{ ...FONT.displayB, fontSize: 11.5 }}>LV {level?.level ?? 1}</Txt>
-                  <Txt v="small" lines={1} style={{ fontSize: 11.5, flexShrink: 1 }}>{mine.members} member{mine.members === 1 ? '' : 's'}{captain ? ' · you lead' : ''}</Txt>
+                  <Txt v="small" color={GOLD} style={{ ...FONT.displayB, fontSize: 13 }}>LV {level?.level ?? 1}</Txt>
+                  <Txt v="small" lines={1} style={{ fontSize: 13, flexShrink: 1 }}>{mine.members} member{mine.members === 1 ? '' : 's'}{captain ? ' · you lead' : ''}</Txt>
                 </Row>
               </View>
             </Row>
@@ -376,9 +376,9 @@ export default function OnchainClan() {
               <View style={{ padding: 16 }}>
                 <Row style={{ alignItems: 'flex-start', gap: 10 }}>
                   <View style={{ flex: 1, minWidth: 0, paddingTop: 4 }}>
-                    <Txt v="small" color="#B9B9C3" style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1.1 }}>Squad chest</Txt>
+                    <Txt v="small" color="#B9B9C3" style={{ ...FONT.bold, fontSize: 13, letterSpacing: 1.1 }}>Squad chest</Txt>
                     <View style={{ marginTop: 10 }}><PnlPill label="Trades" usd={usd(mine.score)} /></View>
-                    {warLocked ? <View style={{ marginTop: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(240,70,140,0.18)', borderRadius: 10, paddingHorizontal: 9, height: 26, justifyContent: 'center' }}><Txt v="small" color={C.opp} style={{ ...FONT.bold, fontSize: 11 }}>At war</Txt></View> : null}
+                    {warLocked ? <View style={{ marginTop: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(240,70,140,0.18)', borderRadius: 10, paddingHorizontal: 9, height: 26, justifyContent: 'center' }}><Txt v="small" color={C.opp} style={{ ...FONT.bold, fontSize: 13 }}>At war</Txt></View> : null}
                   </View>
                   <ClayLoop name="stash" size={92} style={{ borderRadius: 22 }} />
                 </Row>
@@ -469,10 +469,10 @@ export default function OnchainClan() {
             ) : null}
             {pastProps.length ? (
               <Row style={{ gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-                <Txt v="small" style={{ fontSize: 11.5 }}>Past calls</Txt>
+                <Txt v="small" style={{ fontSize: 13 }}>Past calls</Txt>
                 {pastProps.map((p) => (
                   <View key={p.key.toBase58()} style={{ borderRadius: 9, paddingHorizontal: 8, height: 24, justifyContent: 'center', backgroundColor: p.status === 1 ? C.upBg : C.s2 }}>
-                    <Txt v="small" color={p.status === 1 ? C.up : C.muted} style={{ fontSize: 11, ...FONT.semi }}>{p.side === 1 ? '▲' : '▼'} {COIN_SYMBOLS[p.coin] ?? '…'} {p.status === 1 ? 'fired' : 'faded'}</Txt>
+                    <Txt v="small" color={p.status === 1 ? C.up : C.muted} style={{ fontSize: 13, ...FONT.semi }}>{p.side === 1 ? '▲' : '▼'} {COIN_SYMBOLS[p.coin] ?? '…'} {p.status === 1 ? 'fired' : 'faded'}</Txt>
                   </View>
                 ))}
               </Row>
@@ -502,7 +502,7 @@ export default function OnchainClan() {
                   <View style={{ alignItems: 'center', marginBottom: 14 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: live ? 'rgba(240,70,140,0.18)' : '#1A1A20', borderRadius: 14, paddingHorizontal: 12, height: 28 }}>
                       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: live && left ? C.opp : GOLD }} />
-                      <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12 }}>{!live ? (weA ? `Waiting for ${themName}` : 'Challenge received') : left ? 'War is live' : 'Final bell'}</Txt>
+                      <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{!live ? (weA ? `Waiting for ${themName}` : 'Challenge received') : left ? 'War is live' : 'Final bell'}</Txt>
                     </View>
                     {live ? <Text style={{ ...FONT.bold, fontSize: 38, letterSpacing: -1.2, color: C.ink, marginTop: 6, fontVariant: ['tabular-nums'] }}>{left ? fmtLeft(left) : '0:00'}</Text> : null}
                     <Txt v="small">{live ? `Pot ${fmtUsd(usd(w.stake * 2))} · enlisted members only` : `Up to ${fmtUsd(usd(w.stake))} a side · enlisted ${fmtUsd(usd(w.pool?.enlisted[weA ? 0 : 1] ?? 0))} us, ${fmtUsd(usd(w.pool?.enlisted[weA ? 1 : 0] ?? 0))} them`}</Txt>
@@ -520,14 +520,14 @@ export default function OnchainClan() {
                         const rows = w.holders.filter((h) => h.side === side);
                         return (
                           <View key={side} style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                            <Txt v="small" style={{ fontSize: 11, ...FONT.semi }}>{k === 0 ? 'Our tickets' : 'Their tickets'}</Txt>
+                            <Txt v="small" style={{ fontSize: 13, ...FONT.semi }}>{k === 0 ? 'Our tickets' : 'Their tickets'}</Txt>
                             {rows.length ? rows.slice(0, 6).map((h) => (
                               <Row key={h.wallet.toBase58()} style={{ gap: 6, justifyContent: 'space-between' }}>
-                                <Txt v="small" lines={1} color={C.ink} style={{ flex: 1, minWidth: 0, fontSize: 12 }}>{nameOf(h.wallet)}</Txt>
-                                <Txt v="small" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{total ? `${Math.round((h.amount * 100) / total)}%` : '—'}</Txt>
+                                <Txt v="small" lines={1} color={C.ink} style={{ flex: 1, minWidth: 0, fontSize: 13 }}>{nameOf(h.wallet)}</Txt>
+                                <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{total ? `${Math.round((h.amount * 100) / total)}%` : '—'}</Txt>
                               </Row>
-                            )) : <Txt v="small" style={{ fontSize: 12 }}>None yet</Txt>}
-                            {rows.length > 6 ? <Txt v="small" style={{ fontSize: 11 }}>+{rows.length - 6} more</Txt> : null}
+                            )) : <Txt v="small" style={{ fontSize: 13 }}>None yet</Txt>}
+                            {rows.length > 6 ? <Txt v="small" style={{ fontSize: 13 }}>+{rows.length - 6} more</Txt> : null}
                           </View>
                         );
                       })}
@@ -595,7 +595,7 @@ export default function OnchainClan() {
               <View style={{ marginTop: 30, borderTopWidth: 1, borderTopColor: HAIR, paddingTop: 6 }}>
                 <Pressable onPress={() => at('leave', leave)} disabled={!!busy || myShares > 0} style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, opacity: myShares > 0 ? 0.5 : pressed ? 0.7 : 1 })}>
                   <Txt v="label" color={C.down}>{busy === 'leave' ? 'Leaving…' : `Leave ${mine.name}`}</Txt>
-                  <Txt v="small" style={{ fontSize: 11.5 }}>{myShares > 0 ? 'Take out your share first' : ''}</Txt>
+                  <Txt v="small" style={{ fontSize: 13 }}>{myShares > 0 ? 'Take out your share first' : ''}</Txt>
                 </Pressable>
                 {errHere('leave')}
               </View>

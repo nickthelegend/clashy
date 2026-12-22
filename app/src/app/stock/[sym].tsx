@@ -12,10 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComputeBudgetProgram, PublicKey } from '@solana/web3.js';
 import { BN, FEED_BOARD, P, STASH_FEE_BPS, USDC, treasuryOf, usdcAta } from '@/chain/client';
 import { errText, useChain } from '@/chain/useChain';
-import {
-  holdingKey, isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles,
-  type Holding, type Post, type Profile,
-} from '@/chain/social';
+import { isTestAccount, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Holding, type Post, type Profile } from '@/chain/social';
 import { SHARE, STOCKS, createStockAtaIx, minSharesFor, minUsdcFor, stockBySymbol, swapAccounts, type Stock } from '@/chain/stocks';
 import { AmountSheet } from '@/ui/amount';
 import { PostItem, ProfileAvatar, STOCK_ART } from '@/ui/feed';
@@ -25,7 +22,7 @@ import { PriceChart } from '@/ui/price-chart';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { Sheet } from '@/ui/sheet';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 
 const CARD = '#111116';
 const HAIR = '#1F1F27';
@@ -49,7 +46,7 @@ function Head({ title, right }: { title: string; right?: string }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 12 }}>
-      <Txt v="small" style={{ fontSize: 11.5 }} lines={1}>{label}</Txt>
+      <Txt v="small" style={{ fontSize: 13 }} lines={1}>{label}</Txt>
       <Txt v="h2" lines={1} style={{ marginTop: 3, fontVariant: ['tabular-nums'] }}>{value}</Txt>
     </View>
   );
@@ -59,7 +56,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 function Cell({ label, value, color, align = 'left' }: { label: string; value: string; color?: string; align?: 'left' | 'right' }) {
   return (
     <View style={{ flex: 1, minWidth: 0, alignItems: align === 'right' ? 'flex-end' : 'flex-start' }}>
-      <Txt v="small" style={{ fontSize: 11.5 }}>{label}</Txt>
+      <Txt v="small" style={{ fontSize: 13 }}>{label}</Txt>
       <Txt v="label" color={color} lines={1} style={{ marginTop: 2, fontSize: 16, fontVariant: ['tabular-nums'] }}>{value}</Txt>
     </View>
   );
@@ -285,7 +282,7 @@ function StockPage({ st }: { st: Stock }) {
               </View>
               <View style={{ alignItems: 'flex-end', backgroundColor: pnl >= 0 ? C.upBg : C.downBg, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
                 <Txt v="label" color={pnl >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{price ? signed(pnl) : '…'}</Txt>
-                <Txt v="small" color={pnl >= 0 ? C.up : C.down} style={{ fontSize: 11.5 }}>{pos!.cost > 0 && price ? pctText(pnlPct) : 'profit'}</Txt>
+                <Txt v="small" color={pnl >= 0 ? C.up : C.down} style={{ fontSize: 13 }}>{pos!.cost > 0 && price ? pctText(pnlPct) : 'profit'}</Txt>
               </View>
             </Row>
             <View style={{ height: 1, backgroundColor: HAIR, marginVertical: 14 }} />

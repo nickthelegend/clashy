@@ -3,7 +3,7 @@
 // and every address links to the explorer.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_LOCAL_NET, MB, NET, P, PROGRAM_ID, er, feedsOf, priceOf } from '@/chain/client';
@@ -24,7 +24,7 @@ type Px = { sym: string; price: number | null; oracle: boolean };
 function Card({ title, children, delay = 0 }: { title: string; children: React.ReactNode; delay?: number }) {
   return (
     <Animated.View entering={FadeInDown.delay(delay).duration(320)} style={{ backgroundColor: CARD, borderRadius: 24, padding: 16, marginTop: 14 }}>
-      <Text style={{ ...FONT.semi, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>{title}</Text>
+      <Text style={{ ...FONT.semi, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>{title}</Text>
       {children}
     </Animated.View>
   );

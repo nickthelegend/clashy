@@ -172,9 +172,9 @@ function SquadStrip({ me }: { me: import('@solana/web3.js').PublicKey }) {
             accessibilityRole="button" accessibilityLabel={`${sq.name} squad chat${unread ? `, ${unread} new` : ''}`} style={{ width: 72, alignItems: 'center' }}>
             <View style={{ width: 66, height: 66, borderRadius: 33, padding: 3, borderWidth: 2.5, borderColor: unread ? C.brand : '#26262E', alignItems: 'center', justifyContent: 'center' }}>
               <Image source={CRESTS[sq.crest % CRESTS.length]} style={{ width: 52, height: 52 }} contentFit="contain" />
-              {unread ? <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.brand, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.onBrand} style={{ fontSize: 10, ...FONT.bold }}>{unread > 99 ? '99+' : unread}</Txt></View> : null}
+              {unread ? <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.brand, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.onBrand} style={{ fontSize: 13, ...FONT.bold }}>{unread > 99 ? '99+' : unread}</Txt></View> : null}
             </View>
-            <Txt v="small" lines={1} color={C.ink} style={{ fontSize: 11.5, marginTop: 5 }}>{sq.name}</Txt>
+            <Txt v="small" lines={1} color={C.ink} style={{ fontSize: 13, marginTop: 5 }}>{sq.name}</Txt>
           </Pressable>
         );
       })}
@@ -182,7 +182,7 @@ function SquadStrip({ me }: { me: import('@solana/web3.js').PublicKey }) {
         <View style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
           <Image source={ART.clanCity} style={{ width: 46, height: 46 }} contentFit="contain" />
         </View>
-        <Txt v="small" lines={1} style={{ fontSize: 11.5, marginTop: 5 }}>{squads.data.length ? 'More' : 'Squads'}</Txt>
+        <Txt v="small" lines={1} style={{ fontSize: 13, marginTop: 5 }}>{squads.data.length ? 'More' : 'Squads'}</Txt>
       </Pressable>
     </ScrollView>
   );
@@ -219,7 +219,7 @@ function FollowBtn({ who, state, onDone, small }: { who: string; state: FollowSt
         style={({ pressed }) => ({ height: small ? 34 : 38, paddingHorizontal: 14, borderRadius: 12, backgroundColor: on ? C.s2 : C.brand, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
         <Txt v="small" color={on ? C.ink : C.onBrand} style={{ ...FONT.semi, fontSize: 13 }}>{state === 'accepted' ? 'Following' : state === 'pending' ? 'Requested' : 'Follow back'}</Txt>
       </Pressable>
-      {err ? <Txt v="small" color={C.down} style={{ fontSize: 11, marginTop: 2 }} lines={2}>{err}</Txt> : null}
+      {err ? <Txt v="small" color={C.down} style={{ fontSize: 13, marginTop: 2 }} lines={2}>{err}</Txt> : null}
     </View>
   );
 }

@@ -6,7 +6,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import Animated, { Easing, FadeIn, FadeInDown, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from './kit';
-import { C, F, FONT } from './tokens';
+import { C, FONT } from './tokens';
 
 export function Sheet({ open, onClose, title, sub, children, height }: { open: boolean; onClose: () => void; title?: string; /** A grey line under the title. */ sub?: string; children: ReactNode; height?: number }) {
   const insets = useSafeAreaInsets();
@@ -75,7 +75,7 @@ export function SheetTile({ art, title, line, onPress, accent = C.brand, meta, i
         {meta ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: accent }} />
-            <Txt v="small" color={C.ink} style={{ fontSize: 12.5 }}>{meta}</Txt>
+            <Txt v="small" color={C.ink} style={{ fontSize: 13 }}>{meta}</Txt>
           </View>
         ) : <Txt v="label" color={C.dim} style={{ fontSize: 20 }}>›</Txt>}
       </Pressable>
@@ -87,7 +87,7 @@ export function SheetTile({ art, title, line, onPress, accent = C.brand, meta, i
 export function SheetLabel({ children, index = 0 }: { children: string; index?: number }) {
   return (
     <Animated.View entering={FadeIn.delay(40 + index * 55).duration(300)}>
-      <Txt v="small" style={{ ...FONT.semi, fontSize: 12.5, color: C.dim, letterSpacing: 0.3, marginTop: 14, marginBottom: 4 }}>{children}</Txt>
+      <Txt v="small" style={{ ...FONT.semi, fontSize: 13, color: C.dim, letterSpacing: 0.3, marginTop: 14, marginBottom: 4 }}>{children}</Txt>
     </Animated.View>
   );
 }

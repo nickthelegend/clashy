@@ -36,7 +36,7 @@ export function Badge({ text }: { text: string }) {
   const color = text === 'Hot' ? GT.hot : text === 'New' ? C.brand : '#FFD60A';
   return (
     <View style={{ alignSelf: 'flex-start', backgroundColor: color, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 }}>
-      <Text style={{ ...FONT.bold, fontSize: 10.5, letterSpacing: 0.5, color: GT.onTint }}>{text.toUpperCase()}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.5, color: GT.onTint }}>{text.toUpperCase()}</Text>
     </View>
   );
 }
@@ -80,8 +80,8 @@ export function GameCard({ g, w, onPress = () => openGame(g) }: { g: GameDef; w:
       <Txt v="small" color={GT.subCard} lines={2} style={{ marginTop: 2, lineHeight: 17, minHeight: 34 }}>{g.hook}</Txt>
       <View style={{ flex: 1 }} />
       <Row style={{ gap: 5, marginTop: 8, overflow: 'hidden' }}>
-        <View style={{ backgroundColor: GT.chip, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" lines={1} color={C.ink} style={{ fontSize: 11, ...FONT.semi }}>{lengthOf(g)}</Txt></View>
-        <View style={{ backgroundColor: GT.chip, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" color={C.muted} style={{ fontSize: 11, ...FONT.semi }}>{vsLabel(g, true)}</Txt></View>
+        <View style={{ backgroundColor: GT.chip, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" lines={1} color={C.ink} style={{ fontSize: 13, ...FONT.semi }}>{lengthOf(g)}</Txt></View>
+        <View style={{ backgroundColor: GT.chip, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" color={C.muted} style={{ fontSize: 13, ...FONT.semi }}>{vsLabel(g, true)}</Txt></View>
       </Row>
     </Pressable>
   );
@@ -131,7 +131,7 @@ export function CategoryChips<K extends string>({ items, value, onChange }: { it
           <Pressable key={c.key} onPress={() => onChange(c.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
             style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? C.ink : pressed ? '#1C1C24' : '#15151B' })}>
             <Txt v="label" color={on ? '#000' : C.ink} style={{ fontSize: 14 }}>{c.label}</Txt>
-            {c.n !== undefined ? <Txt v="small" color={on ? '#444' : C.dim} style={{ fontSize: 12, ...FONT.semi }}>{c.n}</Txt> : null}
+            {c.n !== undefined ? <Txt v="small" color={on ? '#444' : C.dim} style={{ fontSize: 13, ...FONT.semi }}>{c.n}</Txt> : null}
           </Pressable>
         );
       })}

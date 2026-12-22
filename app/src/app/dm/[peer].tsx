@@ -104,7 +104,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
             <ProfileAvatar p={p} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="label" lines={1} style={{ fontSize: 16.5 }}>{name}</Txt>
-              {t.data?.request ? <Txt v="small" lines={1} style={{ fontSize: 12 }}>Message request</Txt> : null}
+              {t.data?.request ? <Txt v="small" lines={1} style={{ fontSize: 13 }}>Message request</Txt> : null}
             </View>
           </Pressable>
           <TourTarget id="dm-clash">
@@ -132,7 +132,7 @@ export function Thread({ peer, embedded }: { peer: PublicKey; embedded?: boolean
                 <Txt v="h2" style={{ marginTop: 8 }}>{name}</Txt>
                 {all.length ? null : (
                   <View style={{ marginTop: 8, backgroundColor: 'rgba(28,27,36,0.92)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7, maxWidth: 320 }}>
-                    <Txt v="small" style={{ textAlign: 'center', fontSize: 12.5, lineHeight: 17 }}>Say gm to {name}</Txt>
+                    <Txt v="small" style={{ textAlign: 'center', fontSize: 13, lineHeight: 17 }}>Say gm to {name}</Txt>
                   </View>
                 )}
               </View>

@@ -15,7 +15,7 @@ import { ClayLoop, type ClayName } from '@/ui/clay';
 import { Btn, ErrorLine, PfpImage, Row, Txt, Wordmark } from '@/ui/kit';
 import { NftGrid, NftNote } from '@/ui/nft-picker';
 import { useDeskColumn, useLayout } from '@/ui/layout';
-import { C, F, FONT, S } from '@/ui/tokens';
+import { C, FONT, S } from '@/ui/tokens';
 import { Sprite } from '@/ui/sprite';
 import { REAL_MONEY } from '@/chain/client';
 
@@ -67,7 +67,7 @@ function NameStep({ onDone, onGuest }: { onDone: () => void; onGuest: () => void
         {wallet.error ? <Txt v="small" color="#FF8A8A" style={{ marginTop: 8, textAlign: 'center', maxWidth: 320 }}>{wallet.error}</Txt> : null}
         <Btn title="Sign in" kind="white" style={{ marginTop: 22, alignSelf: 'stretch' }} onPress={() => wallet.login?.()} />
         <Btn title="Play free first" kind="ghost" style={{ marginTop: 10, alignSelf: 'stretch' }} onPress={onGuest} />
-        <Txt v="small" style={{ marginTop: 12, textAlign: 'center', fontSize: 12, lineHeight: 17, maxWidth: 320 }}>
+        <Txt v="small" style={{ marginTop: 12, textAlign: 'center', fontSize: 13, lineHeight: 17, maxWidth: 320 }}>
           By continuing you confirm you're 18 or older and agree to the{' '}
           <Text accessibilityRole="link" onPress={() => router.push('/legal/terms' as Href)} style={{ color: C.brandSoft }}>Terms</Text>
           {' '}and{' '}
@@ -89,7 +89,7 @@ function NameStep({ onDone, onGuest }: { onDone: () => void; onGuest: () => void
         <Txt v="label" color={C.muted} style={{ fontSize: 18 }}>@</Txt>
         <TextInput value={name} onChangeText={(t) => setName(t.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 16))} placeholder="your_name" placeholderTextColor={C.dim}
           autoCapitalize="none" autoCorrect={false} autoFocus style={{ flex: 1, color: C.ink, ...FONT.semi, fontSize: 18, marginLeft: 4 }} />
-        <Txt v="small" style={{ fontSize: 12 }}>{name.length}/16</Txt>
+        <Txt v="small" style={{ fontSize: 13 }}>{name.length}/16</Txt>
       </View>
       {nfts.status === 'ready' && nfts.nfts.length ? (
         <>

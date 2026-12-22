@@ -15,7 +15,6 @@ import { COIN_SYMBOLS, readPlayer, usdcBalance } from '@/chain/client';
 import { duelPnl, pnlSeries, readPostsBy, type PnlPoint, type Range } from '@/chain/history';
 import { readClans, useLeaderboardOnchain, useMyDuels, type DuelRow } from '@/chain/reads';
 import { ago, readPortfolio, readProfile, readStash, usePoll, usePrices, useProfiles, type Post, type Profile } from '@/chain/social';
-import { errText, useChain } from '@/chain/useChain';
 import { ClayLoop } from './clay';
 import { ProfileAvatar, PositionCard, STOCK_ART } from './feed';
 import { MarketCallCard } from './market-call';
@@ -24,10 +23,9 @@ import { Back, Chat as ChatI, Gear, Heart, Reply, Share, Swords, WalletI } from 
 import { useWallet } from '@/chain/wallet';
 import { social, useSocialProfile, type FollowState, type SocialError } from '@/chain/social-api';
 import { ART, BADGES, Bone, Btn, ChangePill, Chips, ErrorLine, Pending, RANKS, Row, SkeletonRows, Txt, rankFor } from './kit';
-import { Sheet } from './sheet';
 import { useDeskColumn } from './layout';
 import { Scrub, fmtWhen } from './scrub';
-import { C, F, FONT, S, fmtUsd } from './tokens';
+import { C, FONT, S, fmtUsd } from './tokens';
 import { TourScroll, TourTarget, useTourScroll } from '@/tour';
 import { GlideMoney, Stagger } from './motion';
 
@@ -180,7 +178,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
         <Row style={{ gap: 16, marginTop: 8 }}>
           <Txt v="small" color={C.muted}><Txt v="small" color={C.ink} style={{ ...FONT.bold }}>{soc.data ? soc.data.followers.toLocaleString('en-US') : '–'}</Txt> followers</Txt>
           <Txt v="small" color={C.muted}><Txt v="small" color={C.ink} style={{ ...FONT.bold }}>{soc.data ? soc.data.following.toLocaleString('en-US') : '–'}</Txt> following</Txt>
-          {soc.data?.you?.followsYou ? <View style={{ backgroundColor: C.s2, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 1 }}><Txt v="small" color={C.ink} style={{ fontSize: 11.5 }}>Follows you</Txt></View> : null}
+          {soc.data?.you?.followsYou ? <View style={{ backgroundColor: C.s2, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 1 }}><Txt v="small" color={C.ink} style={{ fontSize: 13 }}>Follows you</Txt></View> : null}
           {soc.data?.private ? <Txt v="small" color={C.dim}>Private</Txt> : null}
         </Row>
         {isMe && prof.status === 'ready' && !p ? (
@@ -257,7 +255,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
             <Pressable key={k} onPress={() => { Haptics.selectionAsync(); setTab(k); }} style={{ flex: 1, alignItems: 'center', paddingTop: 6, minHeight: 44, justifyContent: 'flex-end' }}>
               <Row style={{ gap: 4, paddingBottom: 9 }}>
                 <Txt v="label" color={on ? C.ink : C.dim} style={{ fontSize: 14 }}>{label}</Txt>
-                {n ? <Txt v="small" color={on ? C.brandSoft : C.dim} style={{ fontSize: 11, ...FONT.semi }}>{n}</Txt> : null}
+                {n ? <Txt v="small" color={on ? C.brandSoft : C.dim} style={{ fontSize: 13, ...FONT.semi }}>{n}</Txt> : null}
               </Row>
               <View style={{ height: 2.5, width: '70%', borderRadius: 2, backgroundColor: on ? C.brand : 'transparent', marginBottom: -1 }} />
             </Pressable>
@@ -283,7 +281,7 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
                       <Image source={STOCK_ART[h.stock.symbol]} style={{ width: 42, height: 42 }} contentFit="contain" />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <Row style={{ gap: 6 }}><Txt v="label" lines={1} style={{ flexShrink: 1 }}>{h.stock.name}</Txt><Txt v="small" style={{ ...FONT.semi, fontSize: 11 }} color={C.brandSoft}>{h.stock.symbol}</Txt></Row>
+                      <Row style={{ gap: 6 }}><Txt v="label" lines={1} style={{ flexShrink: 1 }}>{h.stock.name}</Txt><Txt v="small" style={{ ...FONT.semi, fontSize: 13 }} color={C.brandSoft}>{h.stock.symbol}</Txt></Row>
                       <Txt v="small" lines={1} style={{ marginTop: 2 }}>{sh.toFixed(4)} sh{h.shares > 0 ? ` · paid ${fmtUsd(h.cost)}` : ' · in wallet'}</Txt>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
@@ -314,12 +312,12 @@ export function ProfileView({ owner, isMe, onBack }: { owner: PublicKey; isMe: b
                 <View key={b.key} style={{ width: '48.5%', backgroundColor: CARD, borderRadius: 22, borderWidth: 1, borderColor: got ? GOLD + '55' : 'transparent', padding: 12, alignItems: 'center', overflow: 'hidden' }}>
                   {got ? <LinearGradient colors={[GOLD + '26', 'transparent']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 110 }} /> : null}
                   <Image source={b.src} style={{ width: 96, height: 96, opacity: got ? 1 : 0.25 }} contentFit="contain" />
-                  {!got ? <View style={{ position: 'absolute', top: 10, right: 10, backgroundColor: C.s2, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}><Txt v="small" style={{ fontSize: 9.5, ...FONT.bold, letterSpacing: 0.6 }}>Locked</Txt></View> : null}
+                  {!got ? <View style={{ position: 'absolute', top: 10, right: 10, backgroundColor: C.s2, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}><Txt v="small" style={{ fontSize: 13, ...FONT.bold, letterSpacing: 0.6 }}>Locked</Txt></View> : null}
                   <Txt v="label" style={{ marginTop: 6, ...FONT.semi, fontSize: 15, textAlign: 'center' }} lines={1}>{b.label}</Txt>
                   <View style={{ marginTop: 6, minHeight: 32, justifyContent: 'center' }}>
                     {got ? (
-                      <View style={{ backgroundColor: C.upBg, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><Txt v="small" color={C.up} style={{ ...FONT.semi, fontSize: 11.5 }}>Earned</Txt></View>
-                    ) : <Txt v="small" style={{ textAlign: 'center', fontSize: 11.5, lineHeight: 15 }}>{progress[b.key] ?? how[b.key]}</Txt>}
+                      <View style={{ backgroundColor: C.upBg, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><Txt v="small" color={C.up} style={{ ...FONT.semi, fontSize: 13 }}>Earned</Txt></View>
+                    ) : <Txt v="small" style={{ textAlign: 'center', fontSize: 13, lineHeight: 15 }}>{progress[b.key] ?? how[b.key]}</Txt>}
                   </View>
                 </View>
               );
@@ -360,7 +358,7 @@ function Chip({ text, color, art }: { text: string; color: string; art?: number 
   return (
     <Row style={{ gap: 4, height: 26, paddingLeft: art ? 4 : 9, paddingRight: 9, borderRadius: 13, backgroundColor: C.s1 }}>
       {art ? <Image source={art} style={{ width: 18, height: 18 }} contentFit="contain" /> : null}
-      <Txt v="small" color={color} style={{ ...FONT.semi, fontSize: 12 }}>{text}</Txt>
+      <Txt v="small" color={color} style={{ ...FONT.semi, fontSize: 13 }}>{text}</Txt>
     </Row>
   );
 }
@@ -370,7 +368,7 @@ function Stat({ value, label }: { value: string | null; label: string }) {
   return (
     <View style={{ flex: 1, backgroundColor: CARD, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 12 }}>
       {value === null ? <Bone w={40} h={26} r={6} /> : <Txt v="title" style={{ ...FONT.display, fontSize: 28, letterSpacing: -0.5, lineHeight: 32 }} color={value === '–' ? C.dim : C.ink}>{value}</Txt>}
-      <Txt v="small" style={{ marginTop: 4, fontSize: 11.5 }} lines={1}>{label}</Txt>
+      <Txt v="small" style={{ marginTop: 4, fontSize: 13 }} lines={1}>{label}</Txt>
     </View>
   );
 }
@@ -419,7 +417,7 @@ function PnlChart({ points, h }: { points: PnlPoint[]; h: number }) {
             <Path d={d} stroke={col} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
             {points.slice(1, -1).map((p, i) => <Circle key={i} cx={X(p.ts)} cy={Y(p.v)} r={2.6} fill="#0B0B0F" stroke={col} strokeWidth={1.6} />)}
           </Svg>
-          <Txt v="small" color={C.dim} style={{ position: 'absolute', left: 12, top: Math.max(0, Math.min(h - 14, zy - 7)), fontSize: 10.5, lineHeight: 14 }}>$0</Txt>
+          <Txt v="small" color={C.dim} style={{ position: 'absolute', left: 12, top: Math.max(0, Math.min(h - 14, zy - 7)), fontSize: 13, lineHeight: 14 }}>$0</Txt>
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ex - 6, top: ey - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: col }, ring]} />
           <View pointerEvents="none" style={{ position: 'absolute', left: ex - 5, top: ey - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: col, borderWidth: 2, borderColor: '#000' }} />
           <Scrub w={w} h={h} n={points.length} xAt={(i) => X(points[i].ts)} yAt={(i) => Y(points[i].v)}
@@ -446,7 +444,7 @@ function ClashRow({ d, rival }: { d: DuelRow; rival?: Profile }) {
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Txt v="num" color={col}>{d.won === null ? '±$0.00' : signed(pnl)}</Txt>
-        <Txt v="small" style={{ marginTop: 2, fontSize: 11.5 }} color={d.myPnlBps >= 0 ? C.up : C.down}>{d.myPnlBps >= 0 ? '+' : '−'}{Math.abs(d.myPnlBps / 100).toFixed(2)}% call</Txt>
+        <Txt v="small" style={{ marginTop: 2, fontSize: 13 }} color={d.myPnlBps >= 0 ? C.up : C.down}>{d.myPnlBps >= 0 ? '+' : '−'}{Math.abs(d.myPnlBps / 100).toFixed(2)}% call</Txt>
       </View>
     </Pressable>
   );
@@ -463,12 +461,12 @@ function CallCard({ post, positions, prices, duels, owner }: { post: Post; posit
     <View style={{ backgroundColor: CARD, borderRadius: 20, padding: 14, marginBottom: 10 }}>
       <Row style={{ gap: 8 }}>
         <View style={{ borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: tag.c + '22' }}>
-          <Txt v="small" color={tag.c} style={{ ...FONT.bold, fontSize: 10, letterSpacing: 0.6 }}>{tag.t}</Txt>
+          <Txt v="small" color={tag.c} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.6 }}>{tag.t}</Txt>
         </View>
         <Txt v="small">{ago(post.ts)} ago</Txt>
         <View style={{ flex: 1 }} />
-        <Row style={{ gap: 4 }}><Reply size={14} color={C.dim} /><Txt v="small" style={{ fontSize: 12 }}>{post.replies}</Txt></Row>
-        <Row style={{ gap: 4, marginLeft: 8 }}><Heart size={14} color={C.dim} /><Txt v="small" style={{ fontSize: 12 }}>{post.likes}</Txt></Row>
+        <Row style={{ gap: 4 }}><Reply size={14} color={C.dim} /><Txt v="small" style={{ fontSize: 13 }}>{post.replies}</Txt></Row>
+        <Row style={{ gap: 4, marginLeft: 8 }}><Heart size={14} color={C.dim} /><Txt v="small" style={{ fontSize: 13 }}>{post.likes}</Txt></Row>
       </Row>
       <Txt v="body" style={{ marginTop: 8, fontSize: 15, lineHeight: 21 }}>{post.text}</Txt>
       {stock ? (
@@ -506,7 +504,7 @@ function FollowPill({ owner, soc }: { owner: string; soc: ReturnType<typeof useS
     <View>
       <Pill title={busy ? '…' : state === 'accepted' ? 'Following' : state === 'pending' ? 'Requested' : soc.data?.you?.followsYou ? 'Follow back' : 'Follow'}
         kind={state === 'none' ? 'brand' : 'white'} onPress={go} disabled={busy || (!!wallet.signer && !soc.data && !soc.error)} />
-      {err || (soc.error && !soc.data) ? <Txt v="small" color={C.down} lines={2} style={{ fontSize: 11, maxWidth: 160, marginTop: 2 }}>{err ?? 'Offline right now'}</Txt> : null}
+      {err || (soc.error && !soc.data) ? <Txt v="small" color={C.down} lines={2} style={{ fontSize: 13, maxWidth: 160, marginTop: 2 }}>{err ?? 'Offline right now'}</Txt> : null}
     </View>
   );
 }

@@ -111,7 +111,7 @@ export function ChatComposer({ value, onChange, onSend, onSticker, onQuick, quic
           {reply ? (
             <Animated.View entering={FadeInDown.duration(160)} style={{ margin: 5, marginBottom: 0, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, backgroundColor: '#24232D', borderLeftWidth: 4, borderLeftColor: C.brand, paddingVertical: 7, paddingLeft: 10, paddingRight: 6 }}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 12.5, color: C.brandSoft }}>Replying to {reply.name}</Text>
+                <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: C.brandSoft }}>Replying to {reply.name}</Text>
                 <Text numberOfLines={1} style={{ ...FONT.regular, fontSize: 13, color: C.muted, marginTop: 1 }}>{reply.text}</Text>
               </View>
               {reply.sticker ? <Image source={reply.sticker.src} style={{ width: 34, height: 34 }} contentFit="contain" /> : null}
@@ -178,7 +178,7 @@ function AttachSheet({ open, items, onClose, bottom, maxWidth }: { open: boolean
                 <Pressable onPress={() => { Haptics.selectionAsync(); onClose(); it.onPress(); }} accessibilityRole="button" accessibilityLabel={it.label}
                   style={({ pressed }) => ({ alignItems: 'center', gap: 7, transform: [{ scale: pressed ? 0.9 : 1 }] })}>
                   <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: it.color, alignItems: 'center', justifyContent: 'center', boxShadow: `0 6px 16px ${it.color}55` } as object}>{it.icon}</View>
-                  <Text numberOfLines={1} style={{ ...FONT.medium, fontSize: 12.5, color: '#D4D4DC' }}>{it.label}</Text>
+                  <Text numberOfLines={1} style={{ ...FONT.medium, fontSize: 13, color: '#D4D4DC' }}>{it.label}</Text>
                 </Pressable>
               </Animated.View>
             ))}

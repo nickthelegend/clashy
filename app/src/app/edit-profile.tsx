@@ -17,7 +17,7 @@ import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { ART, BackBtn, Bone, ErrorLine, Pending, PfpImage, Row, Txt } from '@/ui/kit';
 import { NftGrid, NftNote } from '@/ui/nft-picker';
 import { useDeskColumn } from '@/ui/layout';
-import { C, F, FONT, S } from '@/ui/tokens';
+import { C, F, S } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/profile' as Href));
 
@@ -114,7 +114,7 @@ export default function EditProfile() {
             <TourTarget id="ep-bio">
               <Field value={bio} onChange={(t) => { setBio(t); setSaved(false); }} placeholder="Perps degen, SOL maxi, squad captain…" max={160} multiline />
             </TourTarget>
-            <Txt v="small" style={{ textAlign: 'right', marginTop: 4, fontSize: 12 }}>{[...bio].length}/160</Txt>
+            <Txt v="small" style={{ textAlign: 'right', marginTop: 4, fontSize: 13 }}>{[...bio].length}/160</Txt>
             <Txt v="label" style={{ marginTop: 14, marginBottom: 8 }}>Link</Txt>
             <Field value={link} onChange={(t) => { setLink(t); setSaved(false); }} placeholder="https://x.com/you" max={124} />
             <TourTarget id="ep-private" style={{ marginTop: 18 }}>

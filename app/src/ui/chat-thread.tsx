@@ -151,7 +151,7 @@ export function ChatThread({ msgs, me, group, who, seenUpTo, special, top, foote
               {newDay ? (
                 <View style={{ alignItems: 'center', marginVertical: 12 }}>
                   <View style={{ backgroundColor: 'rgba(28,27,36,0.92)', borderRadius: 10, paddingHorizontal: 11, paddingVertical: 5 }}>
-                    <Text style={{ ...FONT.semi, fontSize: 11.5, color: C.muted }}>{dayLabel(r.at)}</Text>
+                    <Text style={{ ...FONT.semi, fontSize: 13, color: C.muted }}>{dayLabel(r.at)}</Text>
                   </View>
                 </View>
               ) : null}
@@ -184,7 +184,7 @@ export function ChatThread({ msgs, me, group, who, seenUpTo, special, top, foote
           </Pressable>
           {unseen ? (
             <View style={{ position: 'absolute', top: -6, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 }}>
-              <Text style={{ ...FONT.bold, fontSize: 11, color: C.onBrand }}>{unseen > 99 ? '99+' : unseen}</Text>
+              <Text style={{ ...FONT.bold, fontSize: 13, color: C.onBrand }}>{unseen > 99 ? '99+' : unseen}</Text>
             </View>
           ) : null}
         </Animated.View>
@@ -217,7 +217,7 @@ function Message({ r, mine, tail, name, ticks, quote, onQuote, fresh, onLong, on
         <Pressable key={x.emoji} onPress={() => { Haptics.selectionAsync(); onReact?.(r.id, x.mine ? '' : x.emoji); }} accessibilityRole="button" accessibilityLabel={`${x.emoji} ${x.n}${x.mine ? ', yours' : ''}`}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, height: 28, borderRadius: 14, backgroundColor: x.mine ? '#2E2750' : '#1F1E28', borderWidth: 2, borderColor: C.bg, transform: [{ scale: pressed ? 0.9 : 1 }] })}>
           <Text style={{ fontSize: 15, ...EMOJI_FONT }} allowFontScaling={false}>{x.emoji}</Text>
-          {x.n > 1 ? <Text style={{ ...FONT.semi, fontSize: 11.5, color: C.ink }}>{x.n}</Text> : null}
+          {x.n > 1 ? <Text style={{ ...FONT.semi, fontSize: 13, color: C.ink }}>{x.n}</Text> : null}
         </Pressable>
       ))}
     </View>
@@ -238,11 +238,11 @@ function Message({ r, mine, tail, name, ticks, quote, onQuote, fresh, onLong, on
     return (
       <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
         {quote ? <View style={{ backgroundColor: mine ? BUBBLE_ME : BUBBLE_THEM, borderRadius: 14, padding: 4, marginBottom: 4, maxWidth: 260 }}><Quote q={quote} mine={mine} onPress={onQuote} /></View> : null}
-        {name ? <Text style={{ ...FONT.semi, fontSize: 12.5, color: nameColor(r.author), marginBottom: 2, marginHorizontal: 4 }}>{name.name}</Text> : null}
+        {name ? <Text style={{ ...FONT.semi, fontSize: 13, color: nameColor(r.author), marginBottom: 2, marginHorizontal: 4 }}>{name.name}</Text> : null}
         <Pressable onLongPress={onLong} delayLongPress={300}>
           {r.sticker ? <StickerMsg s={r.sticker} mine={mine} fresh={fresh} onPress={() => onPack?.(r.sticker!.pack)} /> : <JumboEmoji text={r.text.trim()} n={r.jumbo} fresh={fresh} />}
           <View style={{ position: 'absolute', right: 2, bottom: 2, flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(10,10,14,0.72)', borderRadius: 9, paddingHorizontal: 6, paddingVertical: 2 }}>
-            <Text style={{ ...FONT.medium, fontSize: 10.5, color: '#D8D8DE' }}>{time}</Text>
+            <Text style={{ ...FONT.medium, fontSize: 13, color: '#D8D8DE' }}>{time}</Text>
             {ticks ? <Ticks size={12} double={ticks === 'seen'} color={ticks === 'seen' ? '#7CC8FF' : '#D8D8DE'} /> : null}
           </View>
         </Pressable>
@@ -266,10 +266,10 @@ function Message({ r, mine, tail, name, ticks, quote, onQuote, fresh, onLong, on
           {quote ? <Quote q={quote} mine={mine} onPress={onQuote} /> : null}
           <Text style={{ ...FONT.regular, fontSize: 15.5, lineHeight: 21, color: ink }}>
             {r.text}
-            <Text style={{ fontSize: 11, color: 'transparent' }}>{`   ${time}${ticks ? '  ✓✓' : ''}`}</Text>
+            <Text style={{ fontSize: 13, color: 'transparent' }}>{`   ${time}${ticks ? '  ✓✓' : ''}`}</Text>
           </Text>
           <View style={{ position: 'absolute', right: 9, bottom: 5, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-            <Text style={{ ...FONT.medium, fontSize: 11, color: meta }}>{time}</Text>
+            <Text style={{ ...FONT.medium, fontSize: 13, color: meta }}>{time}</Text>
             {ticks ? <Ticks size={13} double={ticks === 'seen'} color={ticks === 'seen' ? '#2F5BFF' : meta} /> : null}
           </View>
         </View>
@@ -293,7 +293,7 @@ function Quote({ q, mine, onPress }: { q: { name: string; text: string; sticker:
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Reply to ${q.name}: ${q.text}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, backgroundColor: mine ? 'rgba(22,15,51,0.13)' : 'rgba(255,255,255,0.06)', borderLeftWidth: 3, borderLeftColor: mine ? C.onBrand : q.color, paddingVertical: 5, paddingLeft: 8, paddingRight: 6, marginBottom: 5, overflow: 'hidden' }}>
       <View style={{ flexShrink: 1, minWidth: 40 }}>
-        <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 12.5, color: mine ? C.onBrand : q.color }}>{q.name}</Text>
+        <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: mine ? C.onBrand : q.color }}>{q.name}</Text>
         <Text numberOfLines={2} style={{ ...FONT.regular, fontSize: 13, lineHeight: 17, color: mine ? 'rgba(22,15,51,0.75)' : C.muted }}>{q.text}</Text>
       </View>
       {q.sticker ? <Image source={q.sticker.src} style={{ width: 36, height: 36 }} contentFit="contain" /> : null}
@@ -400,7 +400,7 @@ function MessageMenu({ row, me, group, who, onClose, onReply, onReact, onPack }:
               ))}
             </Animated.View>
           ) : null}
-          <Text style={{ ...FONT.regular, fontSize: 11.5, color: '#9A9AA6', marginTop: 10 }}>{clock(row.at)} · {dayLabel(row.at)}</Text>
+          <Text style={{ ...FONT.regular, fontSize: 13, color: '#9A9AA6', marginTop: 10 }}>{clock(row.at)} · {dayLabel(row.at)}</Text>
         </View>
       </Animated.View>
     </Modal>

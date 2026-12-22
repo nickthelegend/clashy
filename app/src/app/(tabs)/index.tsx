@@ -20,8 +20,8 @@ import { DepositSheet } from '@/ui/deposit';
 import { BalanceHero } from '@/ui/balance-hero';
 import { Rise, RowIn } from '@/ui/motion';
 import { PullSearchHint, usePullSearch } from '@/ui/pull-search';
-import { Bell, Jar, Plus, Search as SearchI } from '@/ui/icons';
-import { Avatar, Btn, Card, ErrorLine, Money, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART } from '@/ui/kit';
+import { Bell, Plus, Search as SearchI } from '@/ui/icons';
+import { Avatar, Btn, Card, ErrorLine, Pending, Row, SkeletonRows, Txt, UnderTabs, Wordmark, ART } from '@/ui/kit';
 import { ClashHero } from '@/ui/clash-hero';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
@@ -36,10 +36,10 @@ const Story = ({ d }: { d: FeedDuel }) => (
   <Pressable onPress={() => router.push('/onchain')} style={{ width: 62, alignItems: 'center' }}>
     <View style={{ width: 58, height: 58, borderRadius: 29, padding: 2.5, backgroundColor: C.brand }}>
       <View style={{ flex: 1, borderRadius: 27, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
-        <Txt v="label" color="#fff" style={{ fontSize: 12 }}>{COIN_SYMBOLS[d.coin] ?? '…'}</Txt>
+        <Txt v="label" color="#fff" style={{ fontSize: 13 }}>{COIN_SYMBOLS[d.coin] ?? '…'}</Txt>
       </View>
     </View>
-    <Txt v="small" color={C.ink} style={{ marginTop: 5, fontSize: 11 }} lines={1}>{d.stake * 2} USDC</Txt>
+    <Txt v="small" color={C.ink} style={{ marginTop: 5, fontSize: 13 }} lines={1}>{d.stake * 2} USDC</Txt>
   </Pressable>
 );
 
@@ -146,7 +146,7 @@ export default function HomeScreen() {
         {myProfile ? (
           <Pressable onPress={() => router.push('/profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <ProfileAvatar p={myProfile} size={38} />
-            <View><Txt v="small" style={{ fontSize: 12 }}>gm,</Txt><Txt v="label">@{myProfile.name}</Txt></View>
+            <View><Txt v="small" style={{ fontSize: 13 }}>gm,</Txt><Txt v="label">@{myProfile.name}</Txt></View>
           </Pressable>
         ) : desk ? <Txt v="title">Home</Txt> : <Wordmark height={24} />}
         {wallet.status === 'out' ? (

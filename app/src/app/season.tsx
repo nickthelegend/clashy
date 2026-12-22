@@ -49,7 +49,7 @@ export default function Season() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
             {STATUS.map(([t, c]) => (
               <View key={t} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: '#1A1B33', justifyContent: 'center' }}>
-                <Txt v="small" color={c} style={{ ...FONT.semi, fontSize: 12.5 }}>{t}</Txt>
+                <Txt v="small" color={c} style={{ ...FONT.semi, fontSize: 13 }}>{t}</Txt>
               </View>
             ))}
           </View>

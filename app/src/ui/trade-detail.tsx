@@ -154,7 +154,7 @@ export function TradeDetail({ v }: { v: TradeView }) {
         <View style={{ backgroundColor: CARD, borderRadius: 24, padding: 12, paddingTop: 14 }}>
           <Row style={{ justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 2 }}>
             <Txt v="label">Chart</Txt>
-            {chart.data ? <Txt v="small" style={{ fontSize: 12 }}>{chart.data.tf} candles · {held((chart.data.to - chart.data.from) + CHART_TF_MS[chart.data.tf])}</Txt> : null}
+            {chart.data ? <Txt v="small" style={{ fontSize: 13 }}>{chart.data.tf} candles · {held((chart.data.to - chart.data.from) + CHART_TF_MS[chart.data.tf])}</Txt> : null}
           </Row>
           <View onLayout={(e) => setCw(Math.floor(e.nativeEvent.layout.width))}>
             {!t.openedAt ? (
@@ -174,7 +174,7 @@ export function TradeDetail({ v }: { v: TradeView }) {
               {liq ? <Key color={C.down} label={`Liq. ${fmtPrice(liq)}${myOpen ? '' : ' (about)'}`} dashed /> : null}
             </Row>
           ) : null}
-          {chart.data ? <Txt v="small" color={C.dim} style={{ fontSize: 11, marginTop: 6, paddingHorizontal: 2 }} lines={2}>{chart.data.source}</Txt> : null}
+          {chart.data ? <Txt v="small" color={C.dim} style={{ fontSize: 13, marginTop: 6, paddingHorizontal: 2 }} lines={2}>{chart.data.source}</Txt> : null}
         </View>
         </TourTarget>
 
@@ -274,7 +274,7 @@ function Key({ color, label, dashed }: { color: string; label: string; dashed?: 
   return (
     <Row style={{ gap: 6 }}>
       <View style={{ width: 14, height: 0, borderTopWidth: 2, borderColor: color, borderStyle: dashed ? 'dashed' : 'solid' }} />
-      <Txt v="small" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{label}</Txt>
+      <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{label}</Txt>
     </Row>
   );
 }

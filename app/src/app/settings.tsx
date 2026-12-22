@@ -19,7 +19,7 @@ import { ClayLoop } from '@/ui/clay';
 import { ProfileAvatar } from '@/ui/feed';
 import { ART, BackBtn, Bone, Btn, ErrorLine, Row, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { TourScroll, TourTarget, replayTour, useScreenTour, useTourScroll } from '@/tour';
 
 const TOUR_BOT = require('../../assets/art/avatar-bot.webp');
@@ -38,9 +38,9 @@ function Group({ title, children, foot, tour }: { title: string; children: React
   const card = <View style={{ backgroundColor: CARD, borderRadius: 22, overflow: 'hidden' }}>{children}</View>;
   return (
     <View style={{ marginTop: 24 }}>
-      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11.5, letterSpacing: 1.3, marginBottom: 8, marginLeft: 8 }}>{title.toUpperCase()}</Txt>
+      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 1.3, marginBottom: 8, marginLeft: 8 }}>{title.toUpperCase()}</Txt>
       {tour ? <TourTarget id={tour}>{card}</TourTarget> : card}
-      {foot ? <Txt v="small" style={{ marginTop: 8, marginHorizontal: 4, lineHeight: 17, fontSize: 12 }}>{foot}</Txt> : null}
+      {foot ? <Txt v="small" style={{ marginTop: 8, marginHorizontal: 4, lineHeight: 17, fontSize: 13 }}>{foot}</Txt> : null}
     </View>
   );
 }
@@ -60,7 +60,7 @@ function SettingRow({ art, label, sub, value, onPress, danger, first, loading, l
       ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} color={danger ? C.down : C.ink} style={{ fontSize: 15 }}>{label}</Txt>
-        {sub ? <Txt v="small" lines={2} style={{ marginTop: 2, fontSize: 12 }}>{sub}</Txt> : null}
+        {sub ? <Txt v="small" lines={2} style={{ marginTop: 2, fontSize: 13 }}>{sub}</Txt> : null}
       </View>
       {loading ? <Bone w={54} h={12} /> : value ? <Txt v="small" lines={1} color={C.muted} style={{ maxWidth: 150, fontSize: 13.5, textAlign: 'right' }}>{value}</Txt> : null}
       {!danger ? <Txt v="label" color={C.dim} style={{ fontSize: 18 }}>›</Txt> : null}
@@ -215,7 +215,7 @@ export default function Settings() {
 
       <View style={{ alignItems: 'center', marginTop: 30, gap: 4 }}>
         <Txt v="label" color={C.dim} style={{ ...FONT.semi, fontSize: 13 }}>Clashy {VERSION}{COMMIT ? ` · ${COMMIT}` : ''}</Txt>
-        <Txt v="small" color={C.dim} style={{ fontSize: 11.5 }}>{IS_LOCAL_NET ? 'Test network' : 'Solana · USDC'}</Txt>
+        <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>{IS_LOCAL_NET ? 'Test network' : 'Solana · USDC'}</Txt>
       </View>
       </TourScroll>
     </ScrollView>

@@ -5,7 +5,7 @@
 // Allocation, holdings with profit and loss, and the cash rows all come from chain reads. Nothing is invented.
 import { router, type Href } from 'expo-router';
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useState, type ComponentRef } from 'react';
+import { useMemo, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, View, type GestureResponderEvent } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +18,7 @@ import { STOCK_ART } from '@/ui/feed';
 import { ART, BackBtn, Bone, Btn, CRESTS, ErrorLine, LiveChart, LiveDot, Money, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 
 const CARD = '#111116';
 const HAIR = '#1F1F27';
@@ -51,7 +51,7 @@ function Head({ title, right }: { title: string; right?: string }) {
 function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <View style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 12 }}>
-      <Txt v="small" style={{ fontSize: 11.5 }} lines={1}>{label}</Txt>
+      <Txt v="small" style={{ fontSize: 13 }} lines={1}>{label}</Txt>
       <Txt v="h2" color={color} lines={1} style={{ marginTop: 3, fontVariant: ['tabular-nums'] }}>{value}</Txt>
     </View>
   );

@@ -23,7 +23,7 @@ import { Heart, Reply, Share } from '@/ui/icons';
 import { ART, BackBtn, Bone, Btn, ErrorLine, IconBtn, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { Lottie } from '@/ui/lottie';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 
 const CARD = '#111116';
 const EDGE = '#1F1F27';
@@ -72,7 +72,7 @@ function ClashLink({ duel, author }: { duel: PublicKey; author: PublicKey }) {
       </View>
       {settled ? (
         <View style={{ alignItems: 'flex-end' }}>
-          <Txt v="small" style={{ fontSize: 11 }}>{won ? 'Won' : tie ? 'Tie' : 'Lost'}</Txt>
+          <Txt v="small" style={{ fontSize: 13 }}>{won ? 'Won' : tie ? 'Tie' : 'Lost'}</Txt>
           <Text style={{ ...FONT.bold, fontSize: 16, color: won ? C.up : tie ? C.ink : C.down, fontVariant: ['tabular-nums'] }}>{won ? (payout === null ? '…' : `+${fmtUsd(payout - v.stake / USDC)}`) : tie ? '±0' : `−${fmtUsd(v.stake / USDC)}`}</Text>
         </View>
       ) : null}

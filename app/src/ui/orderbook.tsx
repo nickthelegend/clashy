@@ -63,10 +63,10 @@ export function CandleChart({ candles, w, h = 220, last }: { candles: Candle[]; 
         <SLine x1={0} x2={w} y1={Y(px)} y2={Y(px)} stroke={up ? C.up : C.down} strokeOpacity={0.55} strokeDasharray="2 3" />
       </Svg>
       <View pointerEvents="none" style={{ position: 'absolute', right: 2, top: Math.max(2, Math.min(h - 22, Y(px) - 10)), backgroundColor: up ? C.up : C.down, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2 }}>
-        <Txt v="small" color="#000" style={{ fontSize: 10.5, fontVariant: ['tabular-nums'] }}>{fmtP(px, d)}</Txt>
+        <Txt v="small" color="#000" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtP(px, d)}</Txt>
       </View>
-      <Txt v="small" style={{ position: 'absolute', right: 4, top: 2, fontSize: 10 }}>{fmtP(hi0, d)}</Txt>
-      <Txt v="small" style={{ position: 'absolute', right: 4, bottom: 0, fontSize: 10 }}>{fmtP(lo0, d)}</Txt>
+      <Txt v="small" style={{ position: 'absolute', right: 4, top: 2, fontSize: 13 }}>{fmtP(hi0, d)}</Txt>
+      <Txt v="small" style={{ position: 'absolute', right: 4, bottom: 0, fontSize: 13 }}>{fmtP(lo0, d)}</Txt>
       <Scrub w={w - R_} h={h} n={data.length} xAt={(i) => i * cw + cw / 2} yAt={(i) => Y(data[i].c)}
         label={(i) => { const k = data[i]; return { value: fmtP(k.c, d), color: k.c >= k.o ? C.up : C.down, sub: `O ${fmtP(k.o, d)} H ${fmtP(k.h, d)} L ${fmtP(k.l, d)} · ${fmtWhen(k.t)}` }; }} />
     </View>
@@ -83,9 +83,9 @@ function Side({ rows, kind, max, d, onPick }: { rows: [number, number, number][]
         <Pressable key={`${kind}${p}`} onPress={onPick ? () => onPick(p) : undefined} disabled={!onPick} accessibilityLabel={`${kind === 'bid' ? 'Bid' : 'Ask'} ${p}`}
           style={({ pressed }) => ({ height: 24, flexDirection: 'row', alignItems: 'center', backgroundColor: pressed ? '#1A1A21' : 'transparent' })}>
           <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 2, bottom: 2, width: `${Math.min(100, (cum / max) * 100)}%`, backgroundColor: kind === 'bid' ? 'rgba(48,209,88,0.11)' : 'rgba(255,69,58,0.11)', borderRadius: 3 }} />
-          <Txt v="small" color={col} style={{ flex: 1, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{fmtP(p, d)}</Txt>
-          <Txt v="small" color={C.ink} style={{ flex: 1, textAlign: 'right', fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{fmtSize(a)}</Txt>
-          <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{fmtUsdC(cum * p)}</Txt>
+          <Txt v="small" color={col} style={{ flex: 1, fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtP(p, d)}</Txt>
+          <Txt v="small" color={C.ink} style={{ flex: 1, textAlign: 'right', fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtSize(a)}</Txt>
+          <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtUsdC(cum * p)}</Txt>
         </Pressable>
       ))}
     </View>
@@ -112,9 +112,9 @@ export function OrderBookView({ feed, base, onPick }: { feed: BookFeed; base: st
   return (
     <View>
       <Row style={{ height: 26 }}>
-        <Txt v="small" style={{ flex: 1, fontSize: 11 }}>Price (USD)</Txt>
-        <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 11 }}>Size ({base})</Txt>
-        <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 11 }}>Total</Txt>
+        <Txt v="small" style={{ flex: 1, fontSize: 13 }}>Price (USD)</Txt>
+        <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 13 }}>Size ({base})</Txt>
+        <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 13 }}>Total</Txt>
       </Row>
       <Side rows={[...asks].reverse()} kind="ask" max={max} d={d} onPick={onPick} />
       <Row style={{ height: 36, gap: 10 }}>
@@ -134,15 +134,15 @@ export function TapeView({ trades, base }: { trades: Print[]; base: string }) {
   return (
     <View>
       <Row style={{ height: 26 }}>
-        <Txt v="small" style={{ flex: 1, fontSize: 11 }}>Price (USD)</Txt>
-        <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 11 }}>Size ({base})</Txt>
-        <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 11 }}>Time</Txt>
+        <Txt v="small" style={{ flex: 1, fontSize: 13 }}>Price (USD)</Txt>
+        <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 13 }}>Size ({base})</Txt>
+        <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 13 }}>Time</Txt>
       </Row>
       {trades.slice(0, ROWS * 2 + 1).map((t) => (
         <Row key={t.id} style={{ height: 24 }}>
-          <Txt v="small" color={t.side === 'buy' ? C.up : C.down} style={{ flex: 1, fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{fmtP(t.price, d)}</Txt>
-          <Txt v="small" color={C.ink} style={{ flex: 1, textAlign: 'right', fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{fmtSize(t.size)}</Txt>
-          <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{clock(t.t, now)}</Txt>
+          <Txt v="small" color={t.side === 'buy' ? C.up : C.down} style={{ flex: 1, fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtP(t.price, d)}</Txt>
+          <Txt v="small" color={C.ink} style={{ flex: 1, textAlign: 'right', fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtSize(t.size)}</Txt>
+          <Txt v="small" style={{ flex: 1, textAlign: 'right', fontSize: 13, fontVariant: ['tabular-nums'] }}>{clock(t.t, now)}</Txt>
         </Row>
       ))}
     </View>

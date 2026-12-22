@@ -42,7 +42,7 @@ function LinkRow({ label, sub, onPress, first }: { label: string; sub?: string; 
       {!first ? <View style={{ position: 'absolute', top: 0, right: 0, left: 14, height: 1, backgroundColor: HAIR }} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} style={{ fontSize: 15 }}>{label}</Txt>
-        {sub ? <Txt v="small" lines={1} style={{ marginTop: 2, fontSize: 12 }}>{sub}</Txt> : null}
+        {sub ? <Txt v="small" lines={1} style={{ marginTop: 2, fontSize: 13 }}>{sub}</Txt> : null}
       </View>
       <Txt v="label" color={C.dim} style={{ fontSize: 18 }}>›</Txt>
     </Pressable>
@@ -76,7 +76,7 @@ export default function Legal() {
       {page ? (
         <>
           <Txt v="body" color={C.ink} style={{ marginTop: 18, fontSize: 16, lineHeight: 23 }}>{page.lead}</Txt>
-          <Txt v="small" style={{ marginTop: 6, fontSize: 12.5 }}>Updated {UPDATED}</Txt>
+          <Txt v="small" style={{ marginTop: 6, fontSize: 13 }}>Updated {UPDATED}</Txt>
           {page.sections.map((s) => (
             <View key={s.h} style={{ marginTop: 26 }}>
               <Txt v="h2">{s.h}</Txt>
@@ -92,7 +92,7 @@ export default function Legal() {
         <Txt v="body" color={BODY} style={{ marginTop: 18, lineHeight: 22 }}>There is no page called “{String(doc ?? '')}”. These are the ones we have:</Txt>
       )}
 
-      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11.5, letterSpacing: 1.3, marginTop: 26, marginBottom: 8, marginLeft: 8 }}>{page ? 'MORE' : 'LEGAL'}</Txt>
+      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 1.3, marginTop: 26, marginBottom: 8, marginLeft: 8 }}>{page ? 'MORE' : 'LEGAL'}</Txt>
       <View style={{ backgroundColor: CARD, borderRadius: 22, overflow: 'hidden' }}>
         {others.map((k, i) => <LinkRow key={k} first={i === 0} label={LEGAL[k].title} sub={LEGAL[k].lead} onPress={() => open(k)} />)}
       </View>

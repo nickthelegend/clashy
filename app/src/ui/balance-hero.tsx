@@ -87,7 +87,7 @@ export function BalanceHero(p: Props) {
           ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(255,255,255,0.08)' }}>
             <Image source={ART.logoUSDC} style={{ width: 14, height: 14, borderRadius: 7 }} contentFit="cover" />
-            <Text style={{ ...FONT.medium, fontSize: 12, color: 'rgba(235,231,255,0.8)' }}>{IS_MAINNET ? 'USDC on Solana' : 'Devnet USDC'}</Text>
+            <Text style={{ ...FONT.medium, fontSize: 13, color: 'rgba(235,231,255,0.8)' }}>{IS_MAINNET ? 'USDC on Solana' : 'Devnet USDC'}</Text>
           </View>
         </View>
 
@@ -126,8 +126,8 @@ function Mix({ wallet, stash, stocks, hidden }: { wallet: number; stash: number;
         {parts.map(([k, v, col]) => (
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: col }} />
-            <Text style={{ ...FONT.medium, fontSize: 12, color: 'rgba(235,231,255,0.72)' }}>{k}</Text>
-            <Text style={{ ...FONT.semi, fontSize: 12, color: '#F4F1FF', fontVariant: ['tabular-nums'] }}>{hidden ? '••••' : fmtUsd(v)}</Text>
+            <Text style={{ ...FONT.medium, fontSize: 13, color: 'rgba(235,231,255,0.72)' }}>{k}</Text>
+            <Text style={{ ...FONT.semi, fontSize: 13, color: '#F4F1FF', fontVariant: ['tabular-nums'] }}>{hidden ? '••••' : fmtUsd(v)}</Text>
           </View>
         ))}
       </View>
@@ -149,7 +149,7 @@ function Action({ label, src, primary, onPress, art = 40 }: { label: string; src
       <View style={{ width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? C.brand : 'rgba(255,255,255,0.09)' }}>
         <Image source={src} style={{ width: art, height: art }} contentFit="contain" />
       </View>
-      <Txt v="small" color={primary ? '#F4F1FF' : 'rgba(235,231,255,0.8)'} style={{ marginTop: 7, fontSize: 12.5 }}>{label}</Txt>
+      <Txt v="small" color={primary ? '#F4F1FF' : 'rgba(235,231,255,0.8)'} style={{ marginTop: 7, fontSize: 13 }}>{label}</Txt>
     </Press>
   );
 }

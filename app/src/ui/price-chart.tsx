@@ -99,7 +99,7 @@ export function PriceChart({ sym, samples, price, h = 220, minSpan = 0.0006, sou
           </Txt>
         ) : null}
       </Row>
-      {caption ? <Txt v="small" lines={2} style={{ fontSize: 11.5, marginTop: 2 }}>{caption}</Txt> : null}
+      {caption ? <Txt v="small" lines={2} style={{ fontSize: 13, marginTop: 2 }}>{caption}</Txt> : null}
     </View>
   );
 }

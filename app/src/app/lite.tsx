@@ -25,7 +25,7 @@ type Board = { wallet: string; elo: number; trophies: number; wins: number; loss
 function Card({ title, children, delay = 0 }: { title: string; children: React.ReactNode; delay?: number }) {
   return (
     <Animated.View entering={FadeInDown.delay(delay).duration(320)} style={{ backgroundColor: CARD, borderRadius: 24, padding: 16, marginTop: 14 }}>
-      <Text style={{ ...FONT.semi, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>{title}</Text>
+      <Text style={{ ...FONT.semi, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>{title}</Text>
       {children}
     </Animated.View>
   );

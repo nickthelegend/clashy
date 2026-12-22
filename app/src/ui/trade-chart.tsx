@@ -55,13 +55,13 @@ export function TradeChart({ data, w, h = 250, t }: { data: TradeCandles; w: num
 
   const pill = (y: number, label: string, bg: string, fg: string) => (
     <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: Math.max(0, Math.min(h - BOT - 20, y - 10)), backgroundColor: bg, borderRadius: 7, paddingHorizontal: 5, paddingVertical: 2.5, minWidth: R_ - 6, alignItems: 'center' }}>
-      <Txt v="small" color={fg} lines={1} style={{ fontSize: 10, ...FONT.semi, fontVariant: ['tabular-nums'] }}>{label}</Txt>
+      <Txt v="small" color={fg} lines={1} style={{ fontSize: 13, ...FONT.semi, fontVariant: ['tabular-nums'] }}>{label}</Txt>
     </View>
   );
   const pin = (x: number, y: number, text: string, bg: string, fg: string, below: boolean) => (
     <View pointerEvents="none" style={{ position: 'absolute', left: Math.max(0, Math.min(plotW - 46, x - 23)), top: below ? Math.min(h - BOT - 20, y + 9) : Math.max(0, y - 29), width: 46, alignItems: 'center' }}>
       <View style={{ backgroundColor: bg, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
-        <Txt v="small" color={fg} style={{ fontSize: 10.5, ...FONT.semi }}>{text}</Txt>
+        <Txt v="small" color={fg} style={{ fontSize: 13, ...FONT.semi }}>{text}</Txt>
       </View>
     </View>
   );
@@ -110,7 +110,7 @@ export function TradeChart({ data, w, h = 250, t }: { data: TradeCandles; w: num
       <Scrub w={plotW} h={h} n={ks.length} xAt={(i) => X(ks[i].t + step / 2)} yAt={(i) => Y(ks[i].c)}
         label={(i) => { const k = ks[i]; const mv = ((k.c / t.entry - 1) * (t.side === 'long' ? 1 : -1)) * 100; return { value: fmtP(k.c, d), color: k.c >= k.o ? C.up : C.down, sub: `${mv >= 0 ? '+' : '−'}${Math.abs(mv).toFixed(2)}% vs entry · ${fmtWhen(k.t)}` }; }} />
       {ticks.map((x, i) => (
-        <Txt key={i} v="small" color={C.dim} style={{ position: 'absolute', bottom: 0, left: Math.max(0, Math.min(plotW - 60, X(x) - 30)), width: 60, textAlign: 'center', fontSize: 10, fontVariant: ['tabular-nums'] }}>
+        <Txt key={i} v="small" color={C.dim} style={{ position: 'absolute', bottom: 0, left: Math.max(0, Math.min(plotW - 60, X(x) - 30)), width: 60, textAlign: 'center', fontSize: 13, fontVariant: ['tabular-nums'] }}>
           {multiDay ? day(x) : clock(x)}
         </Txt>
       ))}

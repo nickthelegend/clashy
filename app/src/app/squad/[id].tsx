@@ -23,7 +23,7 @@ import { Share, Swords } from '@/ui/icons';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { Badge, CARD, GOLD, HAIR, LevelBar, MemberStack, SquadBanner } from '@/ui/squads/parts';
-import { C, F, FONT, S } from '@/ui/tokens';
+import { C, FONT, S } from '@/ui/tokens';
 
 type Chain = ReturnType<typeof useChain>;
 type MemberRow = { wallet: PublicKey; joinedAt: number; deposit: number };
@@ -79,9 +79,9 @@ async function ensurePlayer(chain: Chain) {
 
 const Stat = ({ k, v, color = C.ink, sub }: { k: string; v: string; color?: string; sub?: string }) => (
   <View style={{ flexBasis: '47%', flexGrow: 1, backgroundColor: '#17171D', borderRadius: 18, paddingVertical: 12, paddingHorizontal: 14 }}>
-    <Txt v="small" lines={1} style={{ fontSize: 12 }}>{k}</Txt>
+    <Txt v="small" lines={1} style={{ fontSize: 13 }}>{k}</Txt>
     <Txt v="title" lines={1} color={color} style={{ fontSize: 22, marginTop: 2, fontVariant: ['tabular-nums'] }}>{v}</Txt>
-    {sub ? <Txt v="small" lines={1} style={{ fontSize: 11, marginTop: 1 }}>{sub}</Txt> : null}
+    {sub ? <Txt v="small" lines={1} style={{ fontSize: 13, marginTop: 1 }}>{sub}</Txt> : null}
   </View>
 );
 
@@ -201,7 +201,7 @@ export default function SquadPublic() {
                 {s.members.length ? (
                   <Row style={{ gap: 10, marginTop: 14 }}>
                     <MemberStack profiles={s.members.map((m) => prof.get(m.wallet.toBase58()))} total={s.members.length} size={30} />
-                    <Txt v="small" lines={1} style={{ flex: 1, fontSize: 12.5 }} color="#C9C9D1">
+                    <Txt v="small" lines={1} style={{ flex: 1, fontSize: 13 }} color="#C9C9D1">
                       {s.members.slice(0, 2).map((m) => nameOf(m.wallet)).join(', ')}{s.members.length > 2 ? ` and ${s.members.length - 2} more` : ''}
                     </Txt>
                   </Row>
@@ -268,9 +268,9 @@ export default function SquadPublic() {
                       <Row style={{ gap: 6 }}>
                         <Txt v="label" lines={1} color={isCapt ? GOLD : C.ink} style={{ flexShrink: 1 }}>{p?.name ?? short(m.wallet.toBase58())}</Txt>
                         {isCapt ? <Image source={ART.crown} style={{ width: 15, height: 15 }} contentFit="contain" /> : null}
-                        {isMe ? <Txt v="small" color={C.dim} style={{ fontSize: 11 }}>you</Txt> : null}
+                        {isMe ? <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>you</Txt> : null}
                       </Row>
-                      <Txt v="small" lines={1} style={{ fontSize: 12 }}>{isCapt ? 'Captain' : 'Member'}{m.joinedAt ? ` · joined ${ago(m.joinedAt)} ago` : ''}</Txt>
+                      <Txt v="small" lines={1} style={{ fontSize: 13 }}>{isCapt ? 'Captain' : 'Member'}{m.joinedAt ? ` · joined ${ago(m.joinedAt)} ago` : ''}</Txt>
                     </View>
                     {m.deposit > 0 ? <Txt v="small" color="#C9C9D1" style={{ fontVariant: ['tabular-nums'] }}>${m.deposit.toFixed(2)} in</Txt> : null}
                     <Txt v="label" color={C.dim}>›</Txt>
@@ -300,7 +300,7 @@ export default function SquadPublic() {
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Row style={{ gap: 6 }}>
                           <Txt v="label" lines={1} color={m.author.equals(s.captain) ? GOLD : C.ink} style={{ fontSize: 13.5, flexShrink: 1 }}>{nameOf(m.author)}</Txt>
-                          <Txt v="small" color={C.dim} style={{ fontSize: 11 }}>{ago(m.ts)}</Txt>
+                          <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>{ago(m.ts)}</Txt>
                         </Row>
                         <Txt v="body" lines={2} color="#C9C9D1" style={{ fontSize: 14, lineHeight: 19, marginTop: 1 }}>{m.kind === 1 ? 'Clash challenge' : previewText(m.text)}</Txt>
                       </View>
@@ -308,7 +308,7 @@ export default function SquadPublic() {
                   ))}
                   {isMember ? (
                     <Btn title="Open chat" kind="ghost" h={44} onPress={() => router.push({ pathname: '/clan-chat', params: { clan: s.key.toBase58(), ch: '0' } } as unknown as Href)} />
-                  ) : <Txt v="small" style={{ textAlign: 'center', fontSize: 12 }}>Members only</Txt>}
+                  ) : <Txt v="small" style={{ textAlign: 'center', fontSize: 13 }}>Members only</Txt>}
                 </View>
               </>
             ) : chat.status === 'error' ? <ErrorLine msg="Chat is offline right now." onRetry={chat.reload} /> : null}
@@ -327,7 +327,7 @@ export default function SquadPublic() {
             {isMember
               ? <TourTarget id="squad-open"><Btn title="Open squad" h={56} onPress={() => openSquad(s.key)} /></TourTarget>
               : <TourTarget id="squad-join"><Btn title={busy ? 'Joining…' : me ? 'Join squad' : 'Sign in to join'} kind="white" h={56} disabled={busy} onPress={join} /></TourTarget>}
-            {!isMember ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6, fontSize: 11.5 }}>Free to join</Txt> : null}
+            {!isMember ? <Txt v="small" style={{ textAlign: 'center', marginTop: 6, fontSize: 13 }}>Free to join</Txt> : null}
           </View>
         </View>
       ) : null}

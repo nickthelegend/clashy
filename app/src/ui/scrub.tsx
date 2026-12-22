@@ -62,7 +62,7 @@ export function Scrub({ w, h, n, xAt, yAt, label, color = C.ink }: {
           <View pointerEvents="none" style={{ position: 'absolute', left: x - 6, top: y - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: lab.color ?? color, borderWidth: 2, borderColor: '#000' }} />
           <View pointerEvents="none" style={{ position: 'absolute', left: bx, top: y > h * 0.45 ? 2 : h - 50, width: boxW, backgroundColor: 'rgba(18,18,24,0.95)', borderRadius: 11, paddingHorizontal: 9, paddingVertical: 6, borderWidth: 1, borderColor: '#2A2A34' }}>
             <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: lab.color ?? C.ink, fontVariant: ['tabular-nums'] }}>{lab.value}</Text>
-            {lab.sub ? <Text numberOfLines={2} style={{ ...FONT.medium, fontSize: 10.5, lineHeight: 14, color: C.muted, marginTop: 1 }}>{lab.sub}</Text> : null}
+            {lab.sub ? <Text numberOfLines={2} style={{ ...FONT.medium, fontSize: 13, lineHeight: 14, color: C.muted, marginTop: 1 }}>{lab.sub}</Text> : null}
           </View>
         </>
       ) : null}

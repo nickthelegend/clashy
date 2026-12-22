@@ -45,7 +45,7 @@ export default function Sprites() {
       <Txt v="small" style={{ marginTop: 4 }}>Tap one to replay</Txt>
 
       <View style={{ backgroundColor: '#0E0E13', borderRadius: 24, padding: 16, marginTop: 16 }}>
-        <Text style={{ ...FONT.semi, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>Fight stage</Text>
+        <Text style={{ ...FONT.semi, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>Fight stage</Text>
         <FightStage myPnl={score.me} theirPnl={score.them} over={score.over} myKo={score.ko === 'me'} theirKo={score.ko === 'them'} size={120} />
         <Row style={{ gap: 8, marginTop: 10 }}>
           {btn('You gain', () => setScore((s) => ({ ...s, me: s.me + 0.01, over: false, ko: '' })))}
@@ -60,7 +60,7 @@ export default function Sprites() {
 
       {CAST.map((c) => (
         <View key={c.who} style={{ marginTop: 20 }}>
-          <Text style={{ ...FONT.semi, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>{c.who}</Text>
+          <Text style={{ ...FONT.semi, fontSize: 13, letterSpacing: 0.6, textTransform: 'uppercase', color: C.dim, marginBottom: 10 }}>{c.who}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {c.names.map(([n, l]) => <Tile key={n} name={n} label={l} />)}
           </View>

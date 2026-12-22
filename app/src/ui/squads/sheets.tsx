@@ -12,8 +12,8 @@ import type { Profile } from '@/chain/social';
 import { errText, short, type useChain } from '@/chain/useChain';
 import { Btn, CRESTS, ErrorLine, Row, Txt } from '@/ui/kit';
 import { Sheet } from '@/ui/sheet';
-import { C, F, FONT } from '@/ui/tokens';
-import { CARD, GOLD, HAIR, LevelBar, MemberStack, SquadBanner } from './parts';
+import { C, FONT } from '@/ui/tokens';
+import { CARD, GOLD, LevelBar, MemberStack, SquadBanner } from './parts';
 
 type Chain = ReturnType<typeof useChain>;
 
@@ -67,19 +67,19 @@ export function CreateSquadSheet({ open, onClose, chain, onCreated }: { open: bo
         </View>
         <Txt v="small" style={{ marginTop: 8, textAlign: 'center' }}>You're the captain</Txt>
       </View>
-      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1, marginBottom: 6 }}>Name</Txt>
+      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 1, marginBottom: 6 }}>Name</Txt>
       <View style={{ height: 52, borderRadius: 16, backgroundColor: '#1C1C23', borderWidth: 1, borderColor: name ? C.brand : 'transparent', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 }}>
         <TextInput value={name} onChangeText={setName} placeholder="e.g. diamond-hands" placeholderTextColor={C.dim} maxLength={24} autoCorrect={false} autoCapitalize="none"
           onSubmitEditing={create} style={{ flex: 1, color: C.ink, ...FONT.semi, fontSize: 16, height: 50 }} />
         <Txt v="small" color={bytes > 24 ? C.down : C.dim} style={{ fontVariant: ['tabular-nums'] }}>{bytes}/24</Txt>
       </View>
-      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 1, marginTop: 16, marginBottom: 8 }}>Logo</Txt>
+      <Txt v="small" color={C.muted} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 1, marginTop: 16, marginBottom: 8 }}>Logo</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {CRESTS.map((src, i) => (
           <Pressable key={i} onPress={() => setCrest(i)} accessibilityLabel={`Logo ${i + 1}`}
             style={{ width: cell, height: cell, borderRadius: 18, backgroundColor: crest === i ? '#221F33' : '#1C1C23', borderWidth: 2, borderColor: crest === i ? C.brand : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
             <Image source={src} style={{ width: cell - 16, height: cell - 16 }} contentFit="contain" />
-            {crest === i ? <View style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.onBrand} style={{ fontSize: 11, ...FONT.bold }}>✓</Txt></View> : null}
+            {crest === i ? <View style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.onBrand} style={{ fontSize: 13, ...FONT.bold }}>✓</Txt></View> : null}
           </Pressable>
         ))}
       </View>
@@ -91,7 +91,7 @@ export function CreateSquadSheet({ open, onClose, chain, onCreated }: { open: bo
 
 const Stat = ({ k, v, color = C.ink }: { k: string; v: string; color?: string }) => (
   <View style={{ flex: 1, backgroundColor: '#1C1C23', borderRadius: 14, paddingVertical: 10, paddingHorizontal: 10 }}>
-    <Txt v="small" lines={1} style={{ fontSize: 11 }}>{k}</Txt>
+    <Txt v="small" lines={1} style={{ fontSize: 13 }}>{k}</Txt>
     <Txt v="label" lines={1} color={color} style={{ fontSize: 16, marginTop: 2, fontVariant: ['tabular-nums'] }}>{v}</Txt>
   </View>
 );
@@ -120,7 +120,7 @@ export function SquadSheet({ squad, rank, mine, profiles, chain, onClose, onOpen
             <SquadBanner crest={s.crest} height={118} />
             {rank > 0 && rank <= 3 ? (
               <View style={{ position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 10, paddingHorizontal: 9, height: 24, justifyContent: 'center' }}>
-                <Txt v="small" color={GOLD} style={{ ...FONT.semi, fontSize: 12 }}>#{rank} SQUAD</Txt>
+                <Txt v="small" color={GOLD} style={{ ...FONT.semi, fontSize: 13 }}>#{rank} SQUAD</Txt>
               </View>
             ) : null}
             <View style={{ paddingHorizontal: 14, paddingTop: 34, paddingBottom: 14 }}>
@@ -134,18 +134,18 @@ export function SquadSheet({ squad, rank, mine, profiles, chain, onClose, onOpen
             <Stat k="Chest" v={`$${s.chest.toFixed(2)}`} />
             <Stat k="Wars" v={`${s.wins}W ${s.losses}L`} />
           </Row>
-          <Txt v="small" style={{ marginTop: 8, fontSize: 11.5, lineHeight: 16 }}>
+          <Txt v="small" style={{ marginTop: 8, fontSize: 13, lineHeight: 16 }}>
             Chest {fmtPnl(s.scorePnl)} · stocks {fmtPnl(s.stocksPnl)}{s.priced ? '' : ' · prices loading'}
           </Txt>
           <Row style={{ gap: 12, marginTop: 14, backgroundColor: '#1C1C23', borderRadius: 16, padding: 12 }}>
             <MemberStack profiles={s.wallets.map((w) => profiles.get(w.toBase58()))} total={s.wallets.length} size={30} />
-            <Txt v="small" lines={2} style={{ flex: 1, fontSize: 12.5 }} color="#C9C9D1">{names.slice(0, 3).join(', ')}{names.length > 3 ? ` and ${names.length - 3} more` : ''}</Txt>
+            <Txt v="small" lines={2} style={{ flex: 1, fontSize: 13 }} color="#C9C9D1">{names.slice(0, 3).join(', ')}{names.length > 3 ? ` and ${names.length - 3} more` : ''}</Txt>
           </Row>
           {a.err ? <ErrorLine msg={a.err} /> : null}
           {mine
             ? <Btn title="Open squad" h={56} style={{ marginTop: 14 }} onPress={() => onOpen(s.key)} />
             : <Btn title={a.busy ? 'Joining…' : chain.me ? 'Join squad' : 'Sign in to join'} kind="white" h={56} style={{ marginTop: 14 }} disabled={a.busy} onPress={join} />}
-          {!mine ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8, fontSize: 11.5 }}>Free to join</Txt> : null}
+          {!mine ? <Txt v="small" style={{ textAlign: 'center', marginTop: 8, fontSize: 13 }}>Free to join</Txt> : null}
           <View style={{ height: 4 }} />
         </View>
       ) : <View />}

@@ -43,12 +43,12 @@ export function TopCallCard({ t, rank, profile }: { t: TopCall; rank: number; pr
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <LinearGradient colors={tier.chip} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={{ height: 16, borderRadius: 8, paddingHorizontal: 5, justifyContent: 'center' }}>
-              <Txt v="small" color={tier.chipInk} style={{ ...FONT.bold, fontSize: 10, lineHeight: 12 }}>#{rank}</Txt>
+              <Txt v="small" color={tier.chipInk} style={{ ...FONT.bold, fontSize: 13, lineHeight: 12 }}>#{rank}</Txt>
             </LinearGradient>
-            <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi, fontSize: 12, flexShrink: 1 }}>{profile?.name ?? 'player'}</Txt>
+            <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi, fontSize: 13, flexShrink: 1 }}>{profile?.name ?? 'player'}</Txt>
           </View>
           <Txt v="label" color={up ? C.up : C.down} style={{ ...FONT.bold, fontSize: 17, letterSpacing: -0.3, marginTop: 2 }}>{up ? '+' : '−'}${Math.abs(t.pnl).toFixed(2)}</Txt>
-          <Txt v="small" lines={1} style={{ fontSize: 11 }}><Txt v="small" color={up ? C.up : C.down} style={{ ...FONT.semi, fontSize: 11 }}>{up ? '▲' : '▼'}{Math.abs(pct).toFixed(2)}%</Txt> · {t.sym}</Txt>
+          <Txt v="small" lines={1} style={{ fontSize: 13 }}><Txt v="small" color={up ? C.up : C.down} style={{ ...FONT.semi, fontSize: 13 }}>{up ? '▲' : '▼'}{Math.abs(pct).toFixed(2)}%</Txt> · {t.sym}</Txt>
         </View>
       </LinearGradient>
 

@@ -7,17 +7,12 @@ import { useMemo, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  START, VENUES, ago, fmtPrice, isBookVenue, signedUsd, summary, useCatalog, useLiquidations, useOrderFills, usePractice, usePrices,
-  type Kind, type Market, type Position, type Px, type Venue,
-} from '@/chain/practice';
+import { START, VENUES, ago, fmtPrice, signedUsd, summary, useCatalog, useLiquidations, useOrderFills, usePractice, usePrices, type Kind, type Market, type Position, type Px, type Venue } from '@/chain/practice';
 import { VenueChip } from '@/ui/orderbook';
 import { ART, BackBtn, Bone, ChangePill, ErrorLine, LiveDot, Money, Row, SearchBar, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import {
-  BarBtn, BotPic, BotTag, CARD, CloseSheet, EmptyCard, HAIR, Head, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, myTradeHref,
-} from '@/ui/practice-kit';
+import { BarBtn, BotPic, BotTag, CARD, CloseSheet, EmptyCard, Head, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, myTradeHref } from '@/ui/practice-kit';
 import { Sheet } from '@/ui/sheet';
 import { C, S, fmtUsd } from '@/ui/tokens';
 
@@ -63,7 +58,7 @@ function MarketRow({ m, px, first }: { m: Market; px?: Px; first: boolean }) {
           <Txt v="label" lines={1} style={{ flexShrink: 1 }}>{m.name}</Txt>
           {m.kind === 'perp' ? (
             <View style={{ backgroundColor: 'rgba(171,159,242,0.16)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-              <Txt v="small" color={C.brandSoft} style={{ fontSize: 11 }}>Up to {m.maxLev}x</Txt>
+              <Txt v="small" color={C.brandSoft} style={{ fontSize: 13 }}>Up to {m.maxLev}x</Txt>
             </View>
           ) : null}
         </Row>
@@ -78,7 +73,7 @@ function MarketRow({ m, px, first }: { m: Market; px?: Px; first: boolean }) {
         {px ? <Txt v="num" lines={1}>{fmtPrice(px.usdPrice)}</Txt> : <Bone w={64} h={13} />}
         {m.kind === 'meme' && mcap !== undefined ? (
           <Row style={{ gap: 6, marginTop: 3 }}>
-            <Txt v="small" style={{ fontSize: 11.5 }}>{fmtUsd(mcap, { compact: true })}</Txt>
+            <Txt v="small" style={{ fontSize: 13 }}>{fmtUsd(mcap, { compact: true })}</Txt>
             {ch !== undefined ? <ChangePillInline pct={ch} /> : null}
           </Row>
         ) : ch !== undefined ? <ChangePill pct={ch} /> : null}
@@ -99,7 +94,7 @@ function HistoryRow({ c, first }: { c: import('@/chain/practice').Closed; first:
         <Row style={{ gap: 6 }}>
           <Txt v="label" lines={1} style={{ flexShrink: 1 }}>{c.symbol}</Txt>
           <SideTag p={c} />
-          {liq ? <View style={{ backgroundColor: C.downBg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}><Txt v="small" color={C.down} style={{ fontSize: 11 }}>Liquidated</Txt></View> : null}
+          {liq ? <View style={{ backgroundColor: C.downBg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}><Txt v="small" color={C.down} style={{ fontSize: 13 }}>Liquidated</Txt></View> : null}
         </Row>
         <Txt v="small" lines={1} style={{ marginTop: 2 }}>{fmtPrice(c.entry)} → {fmtPrice(c.exit)} · {ago(c.closedAt)}</Txt>
       </View>

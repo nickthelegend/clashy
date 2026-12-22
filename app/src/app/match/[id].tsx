@@ -20,7 +20,7 @@ import { Copy, Share, Shield } from '@/ui/icons';
 import { ART, BackBtn, Bone, Btn, ErrorLine, IconBtn, LiveDot, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { Sheet } from '@/ui/sheet';
-import { C, F, FONT, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { MONEY, usdcAmt } from '@/ui/money-copy';
 
 const CARD = '#111116';
@@ -72,7 +72,7 @@ function Bar({ title, onShare }: { title: string; onShare?: () => void }) {
 const Panel = ({ children, style }: { children: ReactNode; style?: object }) => (
   <View style={[{ backgroundColor: CARD, borderRadius: 24, padding: 16, marginTop: 12 }, style]}>{children}</View>
 );
-const Label = ({ children }: { children: ReactNode }) => <Txt v="small" style={{ ...FONT.semi, fontSize: 12.5 }}>{children}</Txt>;
+const Label = ({ children }: { children: ReactNode }) => <Txt v="small" style={{ ...FONT.semi, fontSize: 13 }}>{children}</Txt>;
 const Line = ({ k, v, color, strong }: { k: string; v: string; color?: string; strong?: boolean }) => (
   <Row style={{ justifyContent: 'space-between', paddingVertical: 9, gap: 12 }}>
     <Txt v="small" style={{ fontSize: 13.5 }}>{k}</Txt>
@@ -127,7 +127,7 @@ function Side({ owner, p, side, lev, bps, tag }: { owner: PublicKey; p?: Profile
   );
 }
 const Badge = ({ text, color }: { text: string; color: string }) => (
-  <View style={{ borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: color + '26' }}><Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 10 }}>{text}</Txt></View>
+  <View style={{ borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2, backgroundColor: color + '26' }}><Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 13 }}>{text}</Txt></View>
 );
 
 /** The coin: what it was, where it opened and where it closed. */
@@ -312,7 +312,7 @@ export default function MatchReplay() {
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: m.status === 0 ? '#1A1A20' : 'rgba(240,70,140,0.16)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 }}>
                   <LiveDot color={m.status === 0 ? GOLD : C.opp} />
-                  <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12 }}>{m.status === 0 ? (expired ? 'Nobody took it' : 'Waiting for a rival') : 'Still running'}</Txt>
+                  <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{m.status === 0 ? (expired ? 'Nobody took it' : 'Waiting for a rival') : 'Still running'}</Txt>
                 </View>
               )}
 

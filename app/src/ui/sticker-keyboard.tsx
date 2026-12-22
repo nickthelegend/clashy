@@ -174,7 +174,7 @@ function StickerTab({ width, onSticker }: { width: number; onSticker: (s: Sticke
         contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 8 }}
         renderItem={({ item }) => item.type === 'head' ? (
           <View style={{ height: HEAD_H, justifyContent: 'flex-end', paddingHorizontal: 8, paddingBottom: 6 }}>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 12, letterSpacing: 0.6, color: C.muted, textTransform: 'uppercase' }}>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, letterSpacing: 0.6, color: C.muted, textTransform: 'uppercase' }}>
               {item.title}{empty || item.group === 'search' ? '' : ''}
             </Text>
           </View>
@@ -282,7 +282,7 @@ function EmojiTab({ width, onEmoji }: { width: number; onEmoji: (e: string) => v
         contentContainerStyle={{ paddingHorizontal: 4, paddingBottom: 8 }}
         renderItem={({ item }) => item.type === 'head' ? (
           <View style={{ height: HEAD_H, justifyContent: 'flex-end', paddingHorizontal: 8, paddingBottom: 6 }}>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 12, letterSpacing: 0.6, color: C.muted, textTransform: 'uppercase' }}>{item.title}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, letterSpacing: 0.6, color: C.muted, textTransform: 'uppercase' }}>{item.title}</Text>
           </View>
         ) : (
           <View style={{ flexDirection: 'row', height: cell }}>

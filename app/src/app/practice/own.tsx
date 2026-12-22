@@ -103,7 +103,7 @@ function OrderCard({ who, pic, leg, exit, s, live }: { who: string; pic: ReactNo
   const long = p.side === 'long';
   const line = (k: string, v: string, color?: string, strong?: boolean) => (
     <Row style={{ justifyContent: 'space-between', gap: 8, minHeight: 22 }}>
-      <Txt v="small" style={{ fontSize: 12.5, flexShrink: 1 }} lines={1}>{k}</Txt>
+      <Txt v="small" style={{ fontSize: 13, flexShrink: 1 }} lines={1}>{k}</Txt>
       <Txt v={strong ? 'label' : 'small'} color={color ?? C.ink} style={{ fontSize: strong ? 15 : 12.5, fontVariant: ['tabular-nums'], flexShrink: 0 }} lines={1}>{v}</Txt>
     </Row>
   );
@@ -113,7 +113,7 @@ function OrderCard({ who, pic, leg, exit, s, live }: { who: string; pic: ReactNo
         {pic}
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={1} style={{ fontSize: 14 }}>{who}</Txt>
-          <Txt v="small" color={long ? C.up : C.down} style={{ ...FONT.semi, fontSize: 12.5 }} lines={1}>{long ? 'Long' : 'Short'} {p.lev}×</Txt>
+          <Txt v="small" color={long ? C.up : C.down} style={{ ...FONT.semi, fontSize: 13 }} lines={1}>{long ? 'Long' : 'Short'} {p.lev}×</Txt>
         </View>
       </Row>
       {line('Margin', usd2(p.margin))}
@@ -143,7 +143,7 @@ function RivalCard({ c }: { c: OwnChallenge }) {
   const long = c.side === 'long';
   const line = (k: string, v: string, color?: string, strong?: boolean) => (
     <Row style={{ justifyContent: 'space-between', gap: 8, minHeight: 22 }}>
-      <Txt v="small" style={{ fontSize: 12.5, flexShrink: 1 }} lines={1}>{k}</Txt>
+      <Txt v="small" style={{ fontSize: 13, flexShrink: 1 }} lines={1}>{k}</Txt>
       <Txt v={strong ? 'label' : 'small'} color={color ?? C.ink} style={{ fontSize: strong ? 15 : 12.5, fontVariant: ['tabular-nums'], flexShrink: 0 }} lines={1}>{v}</Txt>
     </Row>
   );
@@ -153,7 +153,7 @@ function RivalCard({ c }: { c: OwnChallenge }) {
         <ProfileAvatar size={34} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={1} style={{ fontSize: 14 }}>{challengerName(c.from)}</Txt>
-          <Txt v="small" color={long ? C.up : C.down} style={{ ...FONT.semi, fontSize: 12.5 }} lines={1}>{long ? 'Long' : 'Short'} {c.lev}×</Txt>
+          <Txt v="small" color={long ? C.up : C.down} style={{ ...FONT.semi, fontSize: 13 }} lines={1}>{long ? 'Long' : 'Short'} {c.lev}×</Txt>
         </View>
       </Row>
       {line('Market', `${c.coin}-PERP`)}
@@ -337,7 +337,7 @@ export default function OwnTradeClash() {
           <PaperBadge />
         </Row>
         <View style={{ alignSelf: 'flex-start', marginTop: 10, backgroundColor: 'rgba(255,122,69,0.14)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-          <Txt v="small" color="#FF9A6B" style={{ fontSize: 11.5, ...FONT.semi }}>Practice · simulated fill · no order sent</Txt>
+          <Txt v="small" color="#FF9A6B" style={{ fontSize: 13, ...FONT.semi }}>Practice · simulated fill · no order sent</Txt>
         </View>
 
         {r ? (
@@ -355,7 +355,7 @@ export default function OwnTradeClash() {
               const ahead = b.leader !== 'rival';
               return (
                 <>
-                  <LiveBoard me={me} rival={{ name: r.rival ? challengerName(r.rival.from).replace(/^@/, '') : BOT } as Profile} rivalPic={r.rival ? <ProfileAvatar size={56} /> : <BotPic />}
+                  <LiveBoard line={seen} rival={{ name: r.rival ? challengerName(r.rival.from).replace(/^@/, '') : 'Bot' } as Profile}
                     myPnl={b.my} theirPnl={b.their}
                     myCall={r.you.pos.side === 'long' ? 1 : 2} theirCall={theirSide === 'long' ? 1 : 2}
                     sym={r.coin} price={m0 ?? null} entry={r.you.pos.entry} left={left} onRollup={left !== null && left > 0}
@@ -407,7 +407,7 @@ export default function OwnTradeClash() {
                     <Row key={k} style={{ justifyContent: 'space-between', gap: 8 }}>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{k} · {done.round.coin} on Phoenix</Txt>
-                        <Txt v="small" lines={1} style={{ fontSize: 11.5, fontVariant: ['tabular-nums'] }}>{t ? fmtMinute(t) : 'time not in this link'}</Txt>
+                        <Txt v="small" lines={1} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{t ? fmtMinute(t) : 'time not in this link'}</Txt>
                       </View>
                       <Txt v="label" color={mv === undefined ? C.muted : mv >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{mv === undefined ? '—' : moveTxt(mv)}</Txt>
                     </Row>
@@ -468,9 +468,9 @@ export default function OwnTradeClash() {
                 {m?.takerPct !== undefined ? <Txt v="small">taker {m.takerPct.toFixed(3)}%</Txt> : null}
               </Row>
               <Row style={{ marginTop: 8, gap: 8 }}>
-                <View style={{ flex: 1 }}><Txt v="small" style={{ fontSize: 11.5 }}>Best bid</Txt><Txt v="label" color={C.up} style={{ fontVariant: ['tabular-nums'] }}>{book?.bids[0] ? px(book.bids[0][0]) : '…'}</Txt></View>
-                <View style={{ flex: 1 }}><Txt v="small" style={{ fontSize: 11.5 }}>Best ask</Txt><Txt v="label" color={C.down} style={{ fontVariant: ['tabular-nums'] }}>{book?.asks[0] ? px(book.asks[0][0]) : '…'}</Txt></View>
-                <View style={{ flex: 1 }}><Txt v="small" style={{ fontSize: 11.5 }}>Spread</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{book && spreadBps(book) !== undefined ? `${spreadBps(book)!.toFixed(1)} bps` : '…'}</Txt></View>
+                <View style={{ flex: 1 }}><Txt v="small" style={{ fontSize: 13 }}>Best bid</Txt><Txt v="label" color={C.up} style={{ fontVariant: ['tabular-nums'] }}>{book?.bids[0] ? px(book.bids[0][0]) : '…'}</Txt></View>
+                <View style={{ flex: 1 }}><Txt v="small" style={{ fontSize: 13 }}>Best ask</Txt><Txt v="label" color={C.down} style={{ fontVariant: ['tabular-nums'] }}>{book?.asks[0] ? px(book.asks[0][0]) : '…'}</Txt></View>
+                <View style={{ flex: 1 }}><Txt v="small" style={{ fontSize: 13 }}>Spread</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{book && spreadBps(book) !== undefined ? `${spreadBps(book)!.toFixed(1)} bps` : '…'}</Txt></View>
               </Row>
             </View>
             <View style={{ marginTop: 8, marginHorizontal: -4 }}>

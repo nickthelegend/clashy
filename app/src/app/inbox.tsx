@@ -15,7 +15,7 @@ import { ProfileAvatar } from '@/ui/feed';
 import { Lottie } from '@/ui/lottie';
 import { ART, BackBtn, Btn, Pending, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn } from '@/ui/layout';
-import { C, F, FONT, fmtUsd } from '@/ui/tokens';
+import { C, FONT, fmtUsd } from '@/ui/tokens';
 
 type Item = { key: string; ts: number; who?: PublicKey; art?: number; title: string; body: string; action?: { label: string; to: Href } };
 
@@ -94,7 +94,7 @@ export default function Inbox() {
       </TourTarget>
       {doneToday || streak > 0 ? <Txt v="small" style={{ marginTop: 8 }}>{doneToday ? 'Today counts' : 'Not yet today'}</Txt> : null}
 
-      <Txt v="small" style={{ ...FONT.semi, fontSize: 11, letterSpacing: 0.8, marginTop: 20, marginBottom: 6 }}>New</Txt>
+      <Txt v="small" style={{ ...FONT.semi, fontSize: 13, letterSpacing: 0.8, marginTop: 20, marginBottom: 6 }}>New</Txt>
       {inbox.status === 'loading' ? <SkeletonRows n={4} /> : inbox.status === 'error' ? <Txt v="small">Inbox is offline right now.</Txt> : inbox.data.length === 0 ? (
           <TourTarget id="inbox-empty"><Pending art={ART.bellArt} title="All caught up" body="" /></TourTarget>
         ) : <TourTarget id="inbox-list">{inbox.data.map((it) => (

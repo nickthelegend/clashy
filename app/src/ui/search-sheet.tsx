@@ -17,13 +17,13 @@ import { useClansOnchain, useLeaderboardOnchain, type ClanRow } from '@/chain/re
 import { isTestAccount, isTestSquad, useBoard, usePoll, useProfiles, type Post, type Profile } from '@/chain/social';
 import { STOCKS } from '@/chain/stocks';
 import { VENUES } from '@/chain/venues';
-import { ProfileAvatar, STOCK_ART } from './feed';
+import { ProfileAvatar } from './feed';
 import { Search as SearchIcon } from './icons';
 import { ART, CRESTS, Row, Sparkline, Txt, rankFor } from './kit';
 import { useMarket } from './market-call';
 import { MarketLogo } from './practice-kit';
 import { Sheet } from './sheet';
-import { C, F, FONT } from './tokens';
+import { C, FONT } from './tokens';
 
 const HAIR = '#24242B';
 const RECENT = 'clashy:search:recent:v1';
@@ -140,11 +140,11 @@ function TradeCard({ post, names, onOpen }: { post: Post; names: Map<string, Pro
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={1} style={{ fontSize: 14 }}>{m ? (m.kind === 'perp' ? m.symbol : m.name) : '…'}</Txt>
-          <Txt v="small" lines={1} color={spot ? C.muted : tr.side === 'long' ? C.up : C.down} style={{ fontSize: 11.5, ...FONT.semi }}>{what}{tr.exit ? ' · closed' : ''}</Txt>
+          <Txt v="small" lines={1} color={spot ? C.muted : tr.side === 'long' ? C.up : C.down} style={{ fontSize: 13, ...FONT.semi }}>{what}{tr.exit ? ' · closed' : ''}</Txt>
         </View>
       </Row>
       <Txt v="title" color={pct === undefined ? C.muted : pct >= 0 ? C.up : C.down} style={{ fontSize: 22, marginTop: 10, fontVariant: ['tabular-nums'] }}>{pct === undefined ? '…' : signedPct(pct)}</Txt>
-      <Txt v="small" lines={1} style={{ fontSize: 12 }}>@{author?.name ?? 'player'} · ${tr.margin.toLocaleString('en-US', { maximumFractionDigits: 0 })} paper</Txt>
+      <Txt v="small" lines={1} style={{ fontSize: 13 }}>@{author?.name ?? 'player'} · ${tr.margin.toLocaleString('en-US', { maximumFractionDigits: 0 })} paper</Txt>
     </Pressable>
   );
 }
@@ -256,7 +256,7 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
           style={{ flex: 1, minWidth: 0, height: 50, color: C.ink, ...FONT.medium, fontSize: 16.5 }} />
         {q ? (
           <Pressable onPress={() => setQ('')} accessibilityLabel="Clear search" hitSlop={8} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: pressed ? '#2A2A33' : C.s2, alignItems: 'center', justifyContent: 'center' })}>
-            <Text style={{ color: C.ink, ...FONT.bold, fontSize: 12 }}>✕</Text>
+            <Text style={{ color: C.ink, ...FONT.bold, fontSize: 13 }}>✕</Text>
           </Pressable>
         ) : null}
       </Row>
@@ -300,7 +300,7 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
                         <MarketLogo m={h.m.m} size={34} />
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Txt v="label" lines={1} style={{ fontSize: 14 }}>{h.name}</Txt>
-                          <Txt v="small" lines={1} style={{ fontSize: 11.5 }}>${h.sym}</Txt>
+                          <Txt v="small" lines={1} style={{ fontSize: 13 }}>${h.sym}</Txt>
                         </View>
                       </Row>
                       <View style={{ marginTop: 10 }}><Sparkline data={h.series} w={144} h={44} /></View>
@@ -308,7 +308,7 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
                         <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{fmtPrice(h.last)}</Txt>
                         <Txt v="small" color={h.change >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{h.change >= 0 ? '+' : '−'}{Math.abs(h.change).toFixed(2)}%</Txt>
                       </Row>
-                      <Txt v="small" style={{ fontSize: 10.5, marginTop: 2 }}>{h.spanH >= 23 ? 'last 24h' : `last ${Math.max(1, Math.round(h.spanH))}h`}</Txt>
+                      <Txt v="small" style={{ fontSize: 13, marginTop: 2 }}>{h.spanH >= 23 ? 'last 24h' : `last ${Math.max(1, Math.round(h.spanH))}h`}</Txt>
                     </Pressable>
                   ))
             ) : tab === 'trades' ? (
@@ -330,8 +330,8 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
                       <Txt v="small" color={i === 0 ? '#FFD66B' : i === 1 ? '#D9DEE8' : i === 2 ? '#E7A36B' : C.muted} style={{ ...FONT.semi }}>#{i + 1}</Txt>
                       <Image source={CRESTS[c.crest % CRESTS.length]} style={{ width: 58, height: 58, marginTop: 4 }} contentFit="contain" />
                       <Txt v="label" lines={1} style={{ fontSize: 14, marginTop: 6 }}>{c.name}</Txt>
-                      <Txt v="small" lines={1} style={{ fontSize: 11.5 }}>{c.members} member{c.members === 1 ? '' : 's'} · ${c.chest.toFixed(0)} chest</Txt>
-                      <Txt v="small" color={c.wins >= c.losses ? C.up : C.down} style={{ fontSize: 11.5, ...FONT.semi, marginTop: 2 }}>{c.wins}W {c.losses}L in wars</Txt>
+                      <Txt v="small" lines={1} style={{ fontSize: 13 }}>{c.members} member{c.members === 1 ? '' : 's'} · ${c.chest.toFixed(0)} chest</Txt>
+                      <Txt v="small" color={c.wins >= c.losses ? C.up : C.down} style={{ fontSize: 13, ...FONT.semi, marginTop: 2 }}>{c.wins}W {c.losses}L in wars</Txt>
                     </Pressable>
                   ))
             ) : !top.length ? (
@@ -346,7 +346,7 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
                   <View style={{ marginTop: 6 }}><ProfileAvatar p={p} size={52} /></View>
                   <Txt v="label" lines={1} style={{ marginTop: 8, maxWidth: '100%' }}>{p?.name}</Txt>
                   <Txt v="small" lines={1}>{rankFor(r.rp).label} · {r.rp} pts</Txt>
-                  <Txt v="small" lines={1} style={{ fontSize: 11.5 }}>{r.wins}W {r.losses}L</Txt>
+                  <Txt v="small" lines={1} style={{ fontSize: 13 }}>{r.wins}W {r.losses}L</Txt>
                 </Pressable>
               );
             })}
@@ -385,8 +385,8 @@ function SearchBody({ onClose, minH, tab0 }: { onClose: () => void; minH: number
 const Kbd = ({ k, label }: { k: string; label?: string }) => (
   <Row style={{ gap: 6 }}>
     <View style={{ minWidth: 26, height: 22, paddingHorizontal: 6, borderRadius: 6, borderWidth: 1, borderColor: '#34343E', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ ...FONT.semi, fontSize: 11, color: C.muted }}>{k}</Text>
+      <Text style={{ ...FONT.semi, fontSize: 13, color: C.muted }}>{k}</Text>
     </View>
-    {label ? <Txt v="small" style={{ fontSize: 12 }}>{label}</Txt> : null}
+    {label ? <Txt v="small" style={{ fontSize: 13 }}>{label}</Txt> : null}
   </Row>
 );

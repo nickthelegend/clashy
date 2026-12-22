@@ -64,7 +64,7 @@ export default function WarView() {
           <BackBtn onPress={back} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 19, color: C.ink, letterSpacing: -0.3 }}>Squad war</Text>
-            <Txt v="small" lines={1} style={{ fontSize: 11.5 }}>Read from {NET.label} · no sign-in</Txt>
+            <Txt v="small" lines={1} style={{ fontSize: 13 }}>Read from {NET.label} · no sign-in</Txt>
           </View>
           {key ? (
             <Pressable onPress={() => open(accountLink(key.toBase58()))} accessibilityRole="link" hitSlop={6}
@@ -101,7 +101,7 @@ function WarBody({ w, now, nameOf }: { w: WarPage; now: number; nameOf: (k: Publ
     <>
       {test ? (
         <View style={{ alignSelf: 'flex-start', backgroundColor: 'rgba(255,201,74,0.12)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 4, marginBottom: 10 }}>
-          <Txt v="small" color={GOLD} style={{ ...FONT.semi, fontSize: 11.5 }}>Devnet test war · Clashy's e2e squads · test USDC</Txt>
+          <Txt v="small" color={GOLD} style={{ ...FONT.semi, fontSize: 13 }}>Devnet test war · Clashy's e2e squads · test USDC</Txt>
         </View>
       ) : null}
       {/* the war card: the same look as the squad screen's war card */}
@@ -110,7 +110,7 @@ function WarBody({ w, now, nameOf }: { w: WarPage; now: number; nameOf: (k: Publ
         <View style={{ alignItems: 'center', marginBottom: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: live ? 'rgba(240,70,140,0.18)' : '#1A1A20', borderRadius: 14, paddingHorizontal: 12, height: 28 }}>
             {live ? <LiveDot color={C.opp} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: settled ? C.up : GOLD }} />}
-            <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 12 }}>{pill}</Txt>
+            <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{pill}</Txt>
           </View>
           <Txt v="small" style={{ marginTop: 8, textAlign: 'center' }}>{w.status === 0 ? `Declared ${w.startTs ? utc(w.startTs) : ''} · a ${len(w.duration)} war` : w.startTs ? `${utc(w.startTs)} · ${len(w.duration)}` : `${len(w.duration)} window`}</Txt>
         </View>
@@ -181,11 +181,11 @@ function WarBody({ w, now, nameOf }: { w: WarPage; now: number; nameOf: (k: Publ
         {w.trail.map((st, i) => (
           <Pressable key={`${st.sig}-${i}`} onPress={() => open(txLink(st.sig))} accessibilityRole="link"
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderBottomWidth: i < w.trail.length - 1 ? 1 : 0, borderBottomColor: HAIR, opacity: pressed ? 0.6 : 1 })}>
-            <Txt v="small" style={{ fontVariant: ['tabular-nums'], fontSize: 12, width: 64 }}>{hhmmss(st.at)}</Txt>
+            <Txt v="small" style={{ fontVariant: ['tabular-nums'], fontSize: 13, width: 64 }}>{hhmmss(st.at)}</Txt>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="small" color={C.ink} lines={2} style={{ ...FONT.semi }}>{st.what}{st.side !== null && !/declared|accepted|settled|voided|record/i.test(st.what) ? ` · ${w.sides[st.side].name}` : ''}</Txt>
             </View>
-            <Txt v="small" style={{ fontSize: 11.5 }}>{short(st.sig)} ↗</Txt>
+            <Txt v="small" style={{ fontSize: 13 }}>{short(st.sig)} ↗</Txt>
           </Pressable>
         ))}
         {!w.trail.length ? <Txt v="small" style={{ paddingVertical: 12 }}>No transactions found for this war.</Txt> : null}
@@ -199,14 +199,14 @@ function Holders({ side, nameOf }: { side: WarSide; nameOf: (k: PublicKey) => st
   return (
     <View style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderRadius: 20, padding: 12, gap: 6 }}>
       <Txt v="label" lines={1} style={{ fontSize: 14 }}>{side.name}</Txt>
-      <Txt v="small" style={{ fontSize: 11.5 }}>{fmtUsd(usd(total))} enlisted · {side.holders.length} member{side.holders.length === 1 ? '' : 's'}</Txt>
+      <Txt v="small" style={{ fontSize: 13 }}>{fmtUsd(usd(total))} enlisted · {side.holders.length} member{side.holders.length === 1 ? '' : 's'}</Txt>
       {side.holders.length ? side.holders.slice(0, 8).map((h) => (
         <Row key={h.wallet.toBase58()} style={{ gap: 6, justifyContent: 'space-between' }}>
-          <Txt v="small" lines={1} color={C.ink} style={{ flex: 1, minWidth: 0, fontSize: 12.5 }}>{nameOf(h.wallet)}</Txt>
-          <Txt v="small" style={{ fontSize: 12.5, fontVariant: ['tabular-nums'] }}>{total ? `${Math.round((h.amount * 100) / total)}%` : '—'}</Txt>
+          <Txt v="small" lines={1} color={C.ink} style={{ flex: 1, minWidth: 0, fontSize: 13 }}>{nameOf(h.wallet)}</Txt>
+          <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{total ? `${Math.round((h.amount * 100) / total)}%` : '—'}</Txt>
         </Row>
-      )) : <Txt v="small" style={{ fontSize: 12 }}>{total ? 'Tickets claimed after the war' : 'Nobody yet'}</Txt>}
-      {side.holders.length > 8 ? <Txt v="small" style={{ fontSize: 11 }}>+{side.holders.length - 8} more</Txt> : null}
+      )) : <Txt v="small" style={{ fontSize: 13 }}>{total ? 'Tickets claimed after the war' : 'Nobody yet'}</Txt>}
+      {side.holders.length > 8 ? <Txt v="small" style={{ fontSize: 13 }}>+{side.holders.length - 8} more</Txt> : null}
     </View>
   );
 }
@@ -242,6 +242,6 @@ function TradeRow({ t, squad }: { t: WarTrade; squad: string }) {
 
 const Tagish = ({ text, color, bg }: { text: string; color: string; bg: string }) => (
   <View style={{ borderRadius: 9, paddingHorizontal: 8, height: 24, justifyContent: 'center', backgroundColor: bg }}>
-    <Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 11, letterSpacing: 0.3 }}>{text}</Txt>
+    <Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3 }}>{text}</Txt>
   </View>
 );
