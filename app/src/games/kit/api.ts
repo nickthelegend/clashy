@@ -8,6 +8,8 @@ import type { NoTrade, TradeCall } from './trade-call';
 /** One receipt line: label, value. */
 export type Line = [string, string];
 export type Phase = 'setup' | 'live' | 'done';
+/** A wallet round starts when its trade does: the game takes the trade's own entry price and bell. */
+export type Started = { entry: number; endsAt: number };
 export type GameApi = {
   def: GameDef;
   feed: Feed;
@@ -19,7 +21,7 @@ export type GameApi = {
   /** Takes the stake and starts the round. False (with the reason shown) when it can't. `call` is the player's call as a
    *  real position (perp or prediction, see ./trade-call.ts), opened on chain in the background and settled at the
    *  round's end; a NoTrade says why this round has none. */
-  begin: (endsAt?: number, call?: TradeCall | NoTrade | PerpPlan) => Promise<boolean>;
+  begin: (endsAt?: number, call?: TradeCall | NoTrade | PerpPlan) => Promise<boolean | Started>;
   openLegs?: (plan: PerpPlan, endsAt: number, window?: number) => void;
   /** Ends the round: pays stake × mult (0 lost, 1 push, 2 a win against Clashy Bot…) with a verdict and receipt. */
   end: (mult: number, verdict: string, lines: Line[]) => void;

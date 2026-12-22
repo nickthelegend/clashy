@@ -16,15 +16,16 @@ import { QUIZ_LABEL, isQuiz } from '@/games/types';
 import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
 import { poolOf, tickerOf, useFeed, useInfo } from '@/games/feed';
-import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, frozenFeed, freezeNow, winStreak, type Frozen, type GameApi, type Line, type Phase } from '@/games/kit';
+import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, frozenFeed, freezeNow, winStreak, type Frozen, type GameApi, type Line, type Phase, type Started } from '@/games/kit';
 import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
 import { useWallet } from '@/chain/wallet';
 import { LEG_ENGINES, directional, realBoard, smallestWeight, type PerpPlan } from '@/games/kit/perp-plan';
 import { startVenue, restoreVenue, finishVenue, observeVenue, currentVenue, fetchMinStake } from '@/games/kit/venue-round';
 import { TradeStrip, VenueStrip, useGameTrade } from '@/games/kit/useGameTrade';
-import { TRADE_COINS, priceOf } from '@/games/kit/trade-call';
+import { TRADE_COINS, priceOf, unitOf } from '@/games/kit/trade-call';
 import { WALLET_NOTE, finePx, settledWords, walletKind, walletPool } from '@/games/kit/wallet-round';
 import { tradingNow } from '@/games/kit/screen';
+import { useOracleFeed } from '@/games/oracle';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { BackBtn, Bone, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useColumnWidth } from '@/ui/layout';
@@ -51,7 +52,7 @@ export default function GameScreen() {
   const column = useColumnWidth(720);
   const chartW = column - 2 * S.gutter;
   const pr = usePractice();
-  const feed = useFeed();
+  const liveFeed = useFeed();
   const { info } = useInfo();
   const [stake, setStake] = useState(10);
   // Real mode, player-signed legs: the smallest stake at which the worst lineup this game can deal is at least one lot per leg.
@@ -95,7 +96,9 @@ export default function GameScreen() {
   const wallet = canStake && useWalletMoney;
   /** The money this round started with: a changed balance or limit can't switch it halfway. */
   const [roundWallet, setRoundWallet] = useState(false);
-  const staked = phase === 'setup' ? wallet : roundWallet;
+  const staked = phase === 'setup' && !busy ? wallet : roundWallet;
+  // wallet money: the game shows Solana's own price, the one that decides the trade
+  const feed = useOracleFeed(liveFeed, staked && !perpMode, deskPool);
   const engineDef = useMemo(() => {
     const pool = def && eligibleById[def.id];
     if (!def || isQuiz(def) || !pool?.length) return def;
@@ -146,11 +149,18 @@ export default function GameScreen() {
 
   const begin = useCallback(async (endsAt?: number, call?: TradeCall | NoTrade | PerpPlan) => {
     if (!def) return false;
-    setErr(undefined); setBusy(true);
+    setErr(undefined); setBusy(true); setRoundWallet(wallet);
     try {
-      const run = await pr.startGame({ gameId: def.id, name: def.name, stake, endsAt });
+      // the trade asks the game's own question: the round starts when it does, with its entry and its bell
+      let started: Started | undefined;
+      if (wallet && !perpMode && kind === 'bell' && endsAt && call && (call.kind === 'above' || call.kind === 'inside')) {
+        const t: Started = await gt.open(call, stake, Math.round((endsAt - Date.now()) / 1000), GAMES.indexOf(def));
+        started = t;
+      }
+      const run = await pr.startGame({ gameId: def.id, name: def.name, stake, endsAt: started?.endsAt ?? endsAt });
       runId.current = run.id;
-      setRoundWallet(wallet); setPhase('live');
+      setPhase('live');
+      if (started) { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); return started; }
       // the round's real trade, in the background: it never blocks or fails the game
       if (call?.kind === 'legs') {
         openLegs(call, endsAt!);
@@ -167,7 +177,7 @@ export default function GameScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       return true;
     } catch (e) { setErr(errText(e)); return false; } finally { setBusy(false); }
-  }, [def, pr, stake, gt.start, signer, gt.can, gt.bal, wallet]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [def, pr, stake, gt.start, gt.open, signer, gt.can, gt.bal, wallet, kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const end = useCallback((mult: number, verdict: string, lines: Line[]) => {
     const rid = runId.current;
@@ -212,7 +222,7 @@ export default function GameScreen() {
     def: engineDef!, feed: phase === 'done' && frozen ? frozenFeed(feed, frozen) : feed, info, stake, balance, phase, busy, round, width: chartW,
     begin, end, abandon, openLegs, fail: setErr,
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} minReal={minReal} 
-      wallet={canStake ? { bal: gt.bal, max: most, on: useWalletMoney, pick: pickMoney } : undefined} note={tradeable && gt.left !== null && gt.left < STAKES[0] ? (gt.onBreak ? 'You’re on a break. Practice is open.' : 'Daily limit reached. Practice until tomorrow.') : wallet && !perpMode && kind ? WALLET_NOTE[kind] : undefined} />,
+      wallet={canStake ? { bal: gt.bal, max: most, on: useWalletMoney, pick: pickMoney } : undefined} note={busy && staked && kind === 'bell' ? 'Placing your trade…' : tradeable && gt.left !== null && gt.left < STAKES[0] ? (gt.onBreak ? 'You’re on a break. Practice is open.' : 'Daily limit reached. Practice until tomorrow.') : wallet && !perpMode && kind ? WALLET_NOTE[kind] : undefined} />,
   };
   const history = (pr.book?.games ?? []).filter((x) => x.gameId === def.id && x.result !== 'abandoned').slice(0, 20);
   const wins = history.filter((x) => x.result === 'won').length;
@@ -221,7 +231,8 @@ export default function GameScreen() {
   const trading = ['opening', 'live', 'settling', 'settled'].includes(gt.st.s) || (gt.st.s === 'failed' && !!gt.st.key);
   const onWallet = trading || (!!venue && venue.id === venueId);
   const settledMarket = gt.st.s === 'settled' ? gt.st.view.market : 0;
-  const walletResult = !trading ? undefined : gt.st.s === 'settled' ? { net: (gt.st.view.payout - gt.st.view.stake) / USDC, why: settledWords(gt.st.view, TRADE_COINS[gt.st.view.market] ?? '', (raw) => finePx(priceOf(settledMarket, raw))) } : { net: null };
+  const unit = gt.st.s === 'settled' ? unitOf(gt.st.call.ticker) : 1;
+  const walletResult = !trading ? undefined : gt.st.s === 'settled' ? { net: (gt.st.view.payout - gt.st.view.stake) / USDC, why: settledWords(gt.st.view, TRADE_COINS[gt.st.view.market] ?? '', (raw) => finePx(priceOf(settledMarket, raw) * unit)) } : { net: null };
 
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }}

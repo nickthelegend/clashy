@@ -56,8 +56,10 @@ export default function Range({ g }: { g: GameApi }) {
     const call = mode === 'bell' ? inside(tk, s === 'a' ? 'yes' : 'no', w * 1e4, `${tk} ends ${s === 'a' ? 'inside' : 'outside'} ±${absPct(w)} at the bell`)
       : mode === 'stay' ? inside(tk, s === 'a' ? 'yes' : 'no', w * 1e4, `${tk} ${s === 'a' ? 'inside' : 'outside'} ±${absPct(w)} at the bell (the game also loses on a touch)`, { approx: true })
       : above(tk, s === 'a' ? 'yes' : 'no', 0, `${tk} ends ${s === 'a' ? 'up' : 'down'} (the game scores the first edge broken)`, { approx: true });
-    if (!(await g.begin(end, call))) return;
-    setSide(s); setEntry({ t: t0, p: m.p }); setHalf(w); setEndsAt(end);
+    const r = await g.begin(end, call);
+    if (!r) return;
+    setSide(s); setHalf(w);
+    if (r === true) { setEntry({ t: t0, p: m.p }); setEndsAt(end); } else { setEntry({ t: Date.now(), p: r.entry }); setEndsAt(r.endsAt); }
   };
 
   // a touch ends stay/side at once; otherwise the first live price at or after the bell decides it

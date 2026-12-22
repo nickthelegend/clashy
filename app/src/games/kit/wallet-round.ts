@@ -39,6 +39,7 @@ export const needWords = (v: Terms, px: (raw: number) => string) => (v.kind === 
  *  long or yes). The game's own chart can end a hair away from these. */
 export function settledWords(v: { kind: number; side: number; entry: number; exit: number; strikeLo: number; strikeHi: number; ko: boolean; voided: boolean }, sym: string, px: (raw: number) => string): string {
   if (v.voided) return 'No fair price at the bell. Your stake is back.';
+  if (v.kind === 1 && v.exit === v.strikeLo) return `${sym} ended exactly on your line, ${px(v.exit)}.`;
   if (v.kind === 0) return `${sym} went from ${px(v.entry)} to ${px(v.exit)}.${v.ko ? ' Knocked out.' : ''}`;
   return `${sym} ended at ${px(v.exit)}. You needed ${line(v, px)}.`;
 }

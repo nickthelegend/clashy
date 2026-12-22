@@ -29,6 +29,7 @@ test('the result says which prices on Solana decided it', () => {
   assert.equal(settledWords({ ...v, side: 2 }, 'WIF', px), 'WIF ended at 99.0. You needed below 100.0.');
   assert.equal(settledWords({ ...v, kind: 2, side: 2, strikeLo: 95, strikeHi: 105 }, 'WIF', px), 'WIF ended at 99.0. You needed outside 95.0 – 105.0.');
   assert.equal(settledWords({ ...v, kind: 0, ko: true }, 'SOL', px), 'SOL went from 100.0 to 99.0. Knocked out.');
+  assert.equal(settledWords({ ...v, exit: 100 }, 'WIF', px), 'WIF ended exactly on your line, 100.0.');
   assert.equal(needWords({ ...v, side: 2 }, px), 'You need below 100.0');
   assert.equal(needWords({ ...v, kind: 0 }, px), 'Long from 100.0');
   assert.equal(settledWords({ ...v, voided: true }, 'SOL', px), 'No fair price at the bell. Your stake is back.');
@@ -41,7 +42,8 @@ test('two prices a hair apart never read the same', () => {
 test('a wallet round only rolls markets the desk can price', () => {
   const vol = TRADE_COINS.map(() => 100);
   const same = (s: string) => s;
-  assert.deepEqual(walletPool(['SOL', '1000SHIB', 'BTC'], vol, same), ['SOL', 'BTC']);
+  assert.deepEqual(walletPool(['SOL', 'NOFEED', 'BTC'], vol, same), ['SOL', 'BTC']);
+  assert.deepEqual(walletPool(['1000SHIB', '1000BONK'], vol, same), ['1000SHIB', '1000BONK'], 'the same coin, quoted per 1,000');
   assert.deepEqual(walletPool(['SOL', 'BTC'], vol.map((v, i) => (TRADE_COINS[i] === 'BTC' ? 0 : v)), same), ['SOL']);
   assert.deepEqual(walletPool(['SOL', 'AAPL'], vol, same, (s) => s !== 'AAPL'), ['SOL']);
 });

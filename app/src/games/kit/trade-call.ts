@@ -330,10 +330,12 @@ export const MAX_LEV = 100;
 /** A game symbol ("SOL", "kBONK", "GOLD", "btc-perp", "xNVDA") as a desk market index, or null when no market matches. */
 export function coinIndex(ticker: string): number | null {
   const raw = ticker.trim();
-  const up = raw.toUpperCase().replace(/^X(?=[A-Z]{3,5}$)/, '').replace(/[-/ ].*$/, '').replace(/PERP$/, '');
+  const up = raw.toUpperCase().replace(/^1000(?=[A-Z])/, '').replace(/^X(?=[A-Z]{3,5}$)/, '').replace(/[-/ ].*$/, '').replace(/PERP$/, '');
   const i = TRADE_MARKETS.findIndex((m) => m.sym === up || m.aka.includes(raw) || m.aka.map((a) => a.toUpperCase()).includes(up));
   return i < 0 ? null : i;
 }
+/** kBONK (ticker 1000BONK) is quoted per 1,000 BONK; the oracle prices one. */
+export const unitOf = (sym: string) => (/^(k[A-Z]|1000[A-Z])/.test(sym) ? 1000 : 1);
 /** A raw on-chain price as a number in dollars (per unit of the market's own symbol). */
 export const priceOf = (market: number, raw: number) => raw * 10 ** (TRADE_MARKETS[market]?.expo ?? 0);
 

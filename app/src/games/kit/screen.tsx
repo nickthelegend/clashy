@@ -214,7 +214,7 @@ export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.
       <Txt v="h2">{won ? 'You won' : lost ? 'You lost' : settling ? 'Round over' : result === 'push' ? 'A tie' : 'No result'}</Txt>
       {won || lost
         ? <CountUp to={amount} ms={won ? 900 : 500} format={big} style={{ ...FONT.bold, fontSize: 52, letterSpacing: -2.2, color, marginTop: 2, fontVariant: ['tabular-nums'] }} />
-        : <Text style={{ ...FONT.bold, fontSize: 52, letterSpacing: -2.2, color, marginTop: 2, fontVariant: ['tabular-nums'] }}>{big(0)}</Text>}
+        : <Text style={{ ...FONT.bold, fontSize: 36, lineHeight: 46, letterSpacing: -1.4, marginRight: 118, color, marginTop: 2, fontVariant: ['tabular-nums'] }}>{big(0)}</Text>}
       {wallet && (won || lost) ? <Txt v="label" color={C.muted}>{MONEY.usdc}</Txt> : null}
       <Txt v="body" color={C.muted} style={{ marginTop: 2, marginRight: 120 }}>{says}</Txt>
       {hot || broke ? (

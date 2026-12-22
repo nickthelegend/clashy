@@ -39,8 +39,10 @@ export default function UpDown({ g }: { g: GameApi }) {
     const m = g.feed.mark(sym);
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} from the entry`, { gameLev: lev })))) return;
-    setCall(c); setEntry(m.p); setStartedAt(Date.now()); setEndsAt(end);
+    const r = await g.begin(end, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} from the entry`, { gameLev: lev }));
+    if (!r) return;
+    const s = r === true ? { entry: m.p, endsAt: end } : r;
+    setCall(c); setEntry(s.entry); setStartedAt(Date.now()); setEndsAt(s.endsAt);
   };
 
   // the bell: settle on the first live price at or after it

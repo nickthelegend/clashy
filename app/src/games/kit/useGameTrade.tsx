@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import type { PublicKey } from '@solana/web3.js';
-import { TRADE_COINS, describe, priceOf, quote, type Desk, type NoTrade, type TradeCall } from './trade-call';
+import { TRADE_COINS, describe, priceOf, quote, unitOf, type Desk, type NoTrade, type TradeCall } from './trade-call';
 import { IS_LOCAL_NET, IS_MAINNET, NET, USDC } from '@/chain/client';
 import { finishTrade, openTrade, readDesk, readTrade, type TradeView } from '@/chain/game-trade';
 import { errText, explorer, short, useChain, type Tx } from '@/chain/useChain';
@@ -37,6 +37,8 @@ export function useGameTrade() {
   /** The round whose trade is already settling, so finishing twice (game end + the trade's own bell) is harmless. */
   const finishing = useRef(-1);
   const finishRef = useRef<() => void>(() => undefined);
+  /** Why the last trade couldn't be opened. */
+  const whyRef = useRef<string | undefined>(undefined);
   const { progs, me, sponsor, onBase, onEr, hasProfile, bal } = chain;
   // a round's trade is a stake: 18+ once, and none where money play is off (practice rounds never ask)
   const gate = useMoneyGate({ check: true });
@@ -54,7 +56,8 @@ export function useGameTrade() {
   const start = useCallback((call: TradeCall | NoTrade | undefined, stakeUsdc: number, lenSecs: number, game: number) => {
     key.current = null; opening.current = null; callRef.current = null;
     const my = ++gen.current;
-    const set = (x: TradeState | ((y: TradeState) => TradeState)) => { if (gen.current === my) setSt(x); };
+    whyRef.current = undefined;
+    const set = (x: TradeState | ((y: TradeState) => TradeState)) => { if (typeof x === 'object' && 'why' in x) whyRef.current = x.why; if (gen.current === my) setSt(x); };
     if (!call) { set({ s: 'none', why: 'This game has no matching trade yet' }); return; }
     if (call.kind === 'none') { set({ s: 'none', why: call.why }); return; }
     if (!env) { set({ s: 'setup', why: chain.sponsor ? MONEY.signInToPlay : 'Relay offline · no trade sent', call }); return; }
@@ -78,13 +81,33 @@ export function useGameTrade() {
       void (async () => {
         for (let i = 0; i < 12 && gen.current === my; i++) {
           const v = await readTrade(env.progs.base, k).catch(() => null);
-          if (v && v.entry > 0) { const need = needWords(v, (raw) => finePx(priceOf(v.market, raw))); set((x) => (x.s === 'live' || x.s === 'settling' ? { ...x, need } : x)); return; }
+          if (v && v.entry > 0) { const need = needWords(v, (raw) => finePx(priceOf(v.market, raw) * unitOf(call.ticker))); set((x) => (x.s === 'live' || x.s === 'settling' ? { ...x, need } : x)); return; }
           await new Promise((ok) => setTimeout(ok, 1000));
         }
       })();
       return k;
     }).catch((e) => { set({ s: 'failed', call, why: errText(e) }); return null; });
   }, [env, hasProfile, desk, bal, chain.sponsor, gate.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Opens the round's trade and waits until it is running: a round that asks the trade's own question starts with it, at
+   *  its entry and bell. Throws, with no round started, when it can't be opened. */
+  const open = async (call: TradeCall, stakeUsdc: number, lenSecs: number, game: number): Promise<{ entry: number; endsAt: number }> => {
+    start(call, stakeUsdc, lenSecs, game);
+    if (!opening.current || !env) throw new Error(whyRef.current ?? 'No trade could be opened. Try another market.');
+    const k = await opening.current;
+    if (!k) throw new Error(whyRef.current ?? 'The trade didn’t open. Nothing was taken.');
+    for (let i = 0; i < 20; i++) {
+      const v = await readTrade(env.progs.base, k).catch(() => null);
+      if (v && v.status === 1 && v.entry > 0) {
+        // the bell in this device's time; a phone clock that is off can't stretch or cut the round by more than its start-up
+        const left = Math.min(v.lenSecs + 1, Math.max(v.lenSecs - 6, v.startTs + v.lenSecs - Date.now() / 1000));
+        return { entry: priceOf(v.market, v.entry) * unitOf(call.ticker), endsAt: Date.now() + left * 1000 };
+      }
+      await new Promise((ok) => setTimeout(ok, 500));
+    }
+    finishRef.current();
+    throw new Error('Solana didn’t price the trade. Your stake comes back.');
+  };
 
   /** The round ended: settle the trade at its own bell (it started a moment after the round, at the oracle price). */
   const finish = useCallback(() => {
@@ -112,7 +135,7 @@ export function useGameTrade() {
   const onBreak = prof.status === 'ready' && !!prof.data && prof.data.breakUntil > Date.now() / 1000;
   /** Everything a round's trade needs is in place, so a round started now stakes the wallet (not practice money). */
   const can = !!env && !!hasProfile && gate.status === 'ok' && !!desk;
-  return { st, start, finish, can, bal: bal ?? 0, left, onBreak, volBps: desk ? desk.volBps : null, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
+  return { st, start, open, finish, can, bal: bal ?? 0, left, onBreak, volBps: desk ? desk.volBps : null, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
 }
 
 type Hedge = {

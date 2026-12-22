@@ -57,8 +57,10 @@ export default function Guess({ g }: { g: GameApi }) {
     const call = mode === 'peak' ? noTrade('Peak guesses settle on the highest price during the round, not one price at the bell')
       : Math.abs(you - bot) < 1e-12 ? noTrade('Your guess equals Clashy Bot\'s, so there is no side to take')
       : above(tk, you > bot ? 'yes' : 'no', ((you + bot) / 2) * 1e4, `${tk} ends on your side of the midpoint with Clashy Bot's guess`);
-    if (!(await g.begin(end, call))) return;
-    setEntry({ t: t0, p: m.p }); setEndsAt(end); setLock({ range, you: frac * range, bot });
+    const r = await g.begin(end, call);
+    if (!r) return;
+    if (r === true) { setEntry({ t: t0, p: m.p }); setEndsAt(end); } else { setEntry({ t: Date.now(), p: r.entry }); setEndsAt(r.endsAt); }
+    setLock({ range, you: frac * range, bot });
   };
 
   /** The number being guessed: the move at the bell, or the highest move so far (0 at the start). */
