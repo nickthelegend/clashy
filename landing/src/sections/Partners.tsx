@@ -5,7 +5,7 @@ import { TopNav } from './Top'
 import { Footer } from './Bottom'
 import { Wordmark } from '../components/Wordmark'
 import { GAME_COUNT } from '../facts'
-import { call } from '../social'
+import { post } from '../social'
 
 // /sponsors, /creators and /press: the growth surface. Every line here is a plan or a fact we can show today; no user
 // counts, no revenue, no prize amounts we haven't signed. The interest form posts to Clashy's social server
@@ -63,13 +63,11 @@ function Interest({ kind, title, fields, prefix = '' }: { kind: Kind; title: str
     setState('busy')
     const message = [prefix, vals.message].filter(Boolean).join('. ')
     try {
-      const r = await call('/v1/interest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, ...vals, ...(message ? { message } : {}) }) })
-      const x = await r.json().catch(() => ({}))
-      if (!r.ok) throw new Error((x as { error?: string }).error ?? `HTTP ${r.status}`)
+      await post('/v1/interest', { kind, ...vals, ...(message ? { message } : {}) })
       setState('done')
     } catch (e) {
       setState('idle')
-      setErr((e as Error).message === 'Failed to fetch' ? 'We can’t reach our server. Try again in a minute.' : (e as Error).message)
+      setErr((e as Error).message)
     }
   }
   const props = (f: Field) => ({

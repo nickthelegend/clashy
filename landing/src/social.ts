@@ -5,3 +5,12 @@ const DIRECT = (import.meta.env.VITE_CLASHY_SOCIAL as string | undefined) ?? 'ht
 let way: Promise<string> | undefined
 const api = () => (way ??= fetch(`${DIRECT}/health`, { signal: AbortSignal.timeout(2500) }).then(() => DIRECT, () => '/x/social'))
 export const call = async (path: string, init?: RequestInit) => fetch((await api()) + path, init)
+
+/** Sends a form. Anything that isn't the server's own answer (no network, a gateway page) reads the same in every
+ *  browser: Safari and Firefox don't call it "Failed to fetch". */
+export async function post<T>(path: string, body: unknown): Promise<T> {
+  const r = await call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
+  const x = r ? ((await r.json().catch(() => null)) as (T & { error?: string }) | null) : null
+  if (r?.ok && x) return x
+  throw new Error(x?.error ?? 'We can’t reach our server. Try again in a minute.')
+}

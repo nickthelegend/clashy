@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { call } from '../social'
+import { call, post } from '../social'
 
 // The mainnet waitlist, Dropbox-style: watch the film, leave an email, get a place in line and an invite link.
 // Every friend who joins with your link moves you up 25 places. Stored by Clashy's social server
@@ -27,12 +27,10 @@ export function Waitlist() {
     e.preventDefault()
     setErr(''); setBusy(true)
     try {
-      const r = await call('/v1/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, ref }) })
-      const x = await r.json()
-      if (!r.ok) throw new Error(x.error ?? `HTTP ${r.status}`)
+      const x = await post<Spot>('/v1/waitlist', { email, ref })
       saveCode(x.code); setSpot(x)
     } catch (e) {
-      setErr((e as Error).message === 'Failed to fetch' ? 'The waitlist is unreachable right now. Try again in a minute.' : (e as Error).message)
+      setErr((e as Error).message)
     } finally { setBusy(false) }
   }
 
