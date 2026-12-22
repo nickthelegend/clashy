@@ -1,5 +1,7 @@
 // first: quiets a third-party dev probe before Privy's modules load (see the file)
 import '@/ui/dev-console';
+// second: backend calls fall back to play.clashy.fun on a network that can't reach the server (see the file)
+import '@/chain/backend-route';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -102,7 +104,12 @@ function useHideBootMark(on: boolean) {
 }
 
 export default function Root() {
-  const [loaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const [fontsIn, fontErr] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  // A font that fails or stalls must never hold the app: every text style names the system font as a fallback. (Dec 15-22:
+  // a deploy lost its font files and play.clashy.fun stayed a black page, because this waited for them forever.)
+  const [fontWait, setFontWait] = useState(true);
+  useEffect(() => { const h = setTimeout(() => setFontWait(false), 2500); return () => clearTimeout(h); }, []);
+  const loaded = fontsIn || !!fontErr || !fontWait;
   const [checked, setChecked] = useState(false);
   const [firstOpen, setFirstOpen] = useState(false);
   useEffect(() => {
