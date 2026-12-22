@@ -11,12 +11,12 @@ import { SendUsdc, WalletCard, useChain } from '@/chain/useChain';
 import { GlideMoney, Stagger } from '@/ui/motion';
 import { useDeskColumn } from '@/ui/layout';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { ART, BackBtn, Btn, ErrorLine, Row, SkeletonRows, Txt } from '@/ui/kit';
+import { ART, BackBtn, ErrorLine, Row, SkeletonRows, Txt } from '@/ui/kit';
 import { prepareCaptureWallet } from '@/games/kit/venue-round';
 import { ArrowDown, ArrowUp, Plus } from '@/ui/icons';
 import { Sheet } from '@/ui/sheet';
 import { DepositSheet } from '@/ui/deposit';
-import { C, F, FONT, S } from '@/ui/tokens';
+import { C, FONT, S } from '@/ui/tokens';
 
 type Move = { sig: string; at: number; delta: number; game: boolean; what: string | null };
 const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`;
@@ -101,7 +101,7 @@ export default function Wallet() {
               <Txt v="small" color={C.ink}>USDC{IS_MAINNET ? '' : ' · testnet'} · no gas</Txt>
             </View>
           </View>
-          <WalletCard chain={chain} note="USDC only" need={0} />
+          <WalletCard chain={chain} need={0} />
         </View>
       ) : (
         <>

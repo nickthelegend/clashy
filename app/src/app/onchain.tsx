@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-na
 import { Image } from 'expo-image';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BN, COIN_SYMBOLS, MB, NET, P, USDC, USDC_MINT, base, ensureSession, er, feeVault, feedOf, hasKeeper, REAL_MONEY, openDuels, permissionOf, priceOf, random32, readDuel, sha256, usdcAta, type DuelView, PublicKey } from '@/chain/client';
+import { BN, COIN_SYMBOLS, MB, NET, P, USDC, USDC_MINT, base, ensureSession, er, feeVault, feedOf, hasKeeper, openDuels, permissionOf, priceOf, random32, readDuel, sha256, usdcAta, type DuelView, PublicKey } from '@/chain/client';
 import { ComputeBudgetProgram } from '@solana/web3.js';
 import { reader } from '@/chain/reads';
 import { TxStrip, WalletCard, errText, useChain } from '@/chain/useChain';
@@ -626,7 +626,7 @@ export default function OnChainDuel() {
       ) : null}
 
       <Sheet open={proof} onClose={() => setProof(false)} title="Wallet">
-        <WalletCard chain={chain} note={REAL_MONEY ? `${STAKE_USDC} USDC each · ${bps === null ? '…' : `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}%`} fee` : `${usdcAmt(STAKE_USDC, 0)} each · devnet showcase`} need={STAKE_USDC} />
+        <WalletCard chain={chain} need={STAKE_USDC} />
         <TxStrip txs={txs} />
         <Pressable onPress={() => { setProof(false); router.push('/magicblock' as Href); }} accessibilityRole="link" style={{ marginTop: 8, height: 48, alignItems: 'center', justifyContent: 'center' }}>
           <Txt v="label" color={C.brandSoft}>Live on MagicBlock</Txt>

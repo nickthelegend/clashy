@@ -5,9 +5,9 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 import { PublicKey, type Transaction, Keypair } from '@solana/web3.js';
-import { BN, IS_LOCAL_NET, NET, P, PROGRAM_ID, USDC_MINT, base, faucetUsdc, getSponsor, programs, sendSponsored, sendUsdc, usdcBalance } from './client';
+import { BN, IS_LOCAL_NET, NET, P, USDC_MINT, base, faucetUsdc, getSponsor, programs, sendSponsored, sendUsdc, usdcBalance } from './client';
 import { useWallet } from './wallet';
-import { Btn, Card, Row, Txt } from '@/ui/kit';
+import { Btn, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 
 export type Tx = { sig: string; layer: 'Solana' | 'Rollup'; label: string; ms: number; n?: number };
@@ -163,51 +163,51 @@ export function SendUsdc({ chain, onDone }: { chain: ReturnType<typeof useChain>
 }
 
 /** The player's wallet: sign in (Privy), USDC balance, get started. `need` is the USDC this screen needs. */
-export function WalletCard({ chain, note, need = 1 }: { chain: ReturnType<typeof useChain>; note: string; need?: number }) {
+export function WalletCard({ chain, need = 1 }: { chain: ReturnType<typeof useChain>; need?: number }) {
   const { wallet, me, bal, hasPlayer, busy, setup, faucet, sponsor } = chain;
   const [sending, setSending] = useState(false);
   const ready = hasPlayer && (bal ?? 0) >= need;
   if (wallet.status === 'setup' || wallet.status === 'error') {
-    return <Card style={{ padding: 14 }}><Txt v="label">Setup required</Txt><Txt v="small" style={{ marginTop: 4 }}>{wallet.error}</Txt></Card>;
+    return <View><Txt v="label">Setup required</Txt><Txt v="small" style={{ marginTop: 4 }}>{wallet.error}</Txt></View>;
   }
   if (wallet.status === 'out') {
     return (
-      <Card style={{ padding: 16 }}>
-        <Txt v="label">Sign in to clash real rivals</Txt>
-        <Txt v="small" style={{ marginTop: 4 }}>{wallet.signInHint ?? 'Email or Google'}. Your wallet holds USDC only, no SOL needed: every fee is on us.</Txt>
-        {wallet.error ? <Txt v="small" color="#FF8A8A" style={{ marginTop: 4 }}>{wallet.error}</Txt> : null}
-        <Btn title="Sign in" kind="white" style={{ marginTop: 12 }} onPress={() => wallet.login?.()} />
-      </Card>
+      <View style={{ gap: 10 }}>
+        <Btn title="Sign in" h={58} onPress={() => wallet.login?.()} />
+        {wallet.error ? <Txt v="small" color="#FF8A8A" style={{ textAlign: 'center' }}>{wallet.error}</Txt> : <Txt v="small" style={{ textAlign: 'center' }}>{wallet.signInHint ?? 'Email or Google'}. No SOL needed.</Txt>}
+      </View>
     );
   }
-  if (!me) {
-    return <Card style={{ padding: 14 }}><Txt v="small">{wallet.status === 'creating' ? 'Making your Clashy wallet…' : 'Loading your wallet…'}</Txt></Card>;
-  }
+  if (!me) return <Txt v="small" style={{ textAlign: 'center' }}>{wallet.status === 'creating' ? 'Making your Clashy wallet…' : 'Loading your wallet…'}</Txt>;
+  const links: [string, () => void][] = [];
+  if (wallet.addFunds) links.push(['Add USDC', wallet.addFunds]);
+  if ((bal ?? 0) > 0) links.push([sending ? 'Close' : 'Send USDC', () => setSending((v) => !v)]);
+  links.push(['Explorer', () => void Linking.openURL(`https://explorer.solana.com/address/${me.toBase58()}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`)]);
+  if (wallet.exportKey) links.push(['Export key', wallet.exportKey]);
+  if (wallet.logout) links.push(['Sign out', wallet.logout]);
   return (
-    <Card style={{ padding: 14 }}>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+    <View>
+      <Row style={{ justifyContent: 'space-between', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="small" lines={1}>{wallet.signer?.kind === 'privy' ? `Privy · ${wallet.signer.label}` : wallet.signer?.label}</Txt>
-          <Txt v="label">{short(me.toBase58())}</Txt>
+          <Txt v="label" lines={1}>{wallet.signer?.label}</Txt>
+          <Txt v="small">{short(me.toBase58())}</Txt>
         </View>
-        <View style={{ alignItems: 'flex-end' }}><Txt v="small">Balance</Txt><Txt v="label">{bal === null ? '…' : `${bal.toFixed(2)} USDC`}</Txt></View>
+        <Txt v="h2" style={{ fontVariant: ['tabular-nums'] }}>{bal === null ? '…' : `${bal.toFixed(2)} USDC`}</Txt>
       </Row>
-      <Txt v="small" style={{ marginTop: 8 }}>{note} · fees and rent paid by Clashy{sponsor ? '' : ' (relay offline)'} · program {short(PROGRAM_ID.toBase58())}</Txt>
+      {!sponsor ? <Txt v="small" color="#FF8A8A" style={{ marginTop: 8 }}>The fee relay is offline. Actions wait until it is back.</Txt> : null}
       {!ready ? (
         <Btn
-          title={busy === 'setup' ? 'Setting up…' : (bal ?? 0) < need ? (faucet ? 'Get 100 test USDC and start' : `Add ${need} USDC to start`) : 'Create player account'}
-          kind="white" style={{ marginTop: 10 }} disabled={!!busy || !sponsor || (!faucet && (bal ?? 0) < need)} onPress={setup(need)}
+          title={busy === 'setup' ? 'Setting up…' : (bal ?? 0) < need ? (faucet ? 'Get 100 test USDC' : `Add ${need} USDC to start`) : 'Create player account'}
+          h={54} style={{ marginTop: 14 }} disabled={!!busy || !sponsor || (!faucet && (bal ?? 0) < need)} onPress={setup(need)}
         />
       ) : null}
       {sending ? <SendUsdc chain={chain} onDone={() => setSending(false)} /> : null}
-      <Row style={{ marginTop: 12, gap: 16, flexWrap: 'wrap' }}>
-        {wallet.addFunds ? <Pressable onPress={wallet.addFunds} hitSlop={8}><Txt v="small" color={C.brandSoft}>Add USDC</Txt></Pressable> : null}
-        {(bal ?? 0) > 0 ? <Pressable onPress={() => setSending((v) => !v)} hitSlop={8}><Txt v="small" color={C.brandSoft}>{sending ? 'Close' : 'Send USDC'}</Txt></Pressable> : null}
-        <Pressable onPress={() => Linking.openURL(`https://explorer.solana.com/address/${me.toBase58()}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`)} hitSlop={8}><Txt v="small" color={C.muted}>Explorer</Txt></Pressable>
-        {wallet.exportKey ? <Pressable onPress={wallet.exportKey} hitSlop={8}><Txt v="small" color={C.muted}>Export key</Txt></Pressable> : null}
-        {wallet.logout ? <Pressable onPress={wallet.logout} hitSlop={8}><Txt v="small" color={C.muted}>Sign out</Txt></Pressable> : null}
+      <Row style={{ marginTop: 14, gap: 8, flexWrap: 'wrap' }}>
+        {links.map(([t, go]) => (
+          <Pressable key={t} onPress={go} accessibilityRole="button" style={({ pressed }) => ({ height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: C.s2, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}><Txt v="label">{t}</Txt></Pressable>
+        ))}
       </Row>
-    </Card>
+    </View>
   );
 }
 
@@ -215,7 +215,7 @@ export function TxStrip({ txs }: { txs: Tx[] }) {
   return (
     <>
       <Txt v="h2" style={{ marginTop: 22, marginBottom: 8 }}>Transactions</Txt>
-      {txs.length === 0 ? <Txt v="small">Every action here is a real transaction, paid for by Clashy's sponsor. They show up here with their layer, latency and an explorer link.</Txt> : txs.map((t) => (
+      {txs.length === 0 ? <Txt v="small">Your moves show up here.</Txt> : txs.map((t) => (
         <Pressable key={t.sig} onPress={() => Linking.openURL(explorer(t.sig, t.layer))} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line }}>
           <View style={{ backgroundColor: t.layer === 'Rollup' ? 'rgba(171,159,242,0.18)' : C.s2, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" color={t.layer === 'Rollup' ? C.brandSoft : C.ink} style={{ fontSize: 13 }}>{t.layer}</Txt></View>
           <View style={{ flex: 1 }}><Txt v="small" color={C.ink}>{t.label}{t.n ? ` ×${t.n}` : ''}</Txt><Txt v="small" style={{ fontSize: 13 }}>{short(t.sig)}</Txt></View>

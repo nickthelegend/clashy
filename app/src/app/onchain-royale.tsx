@@ -28,7 +28,6 @@ import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { Sprite } from '@/ui/sprite';
 import { MONEY, usdcAmt } from '@/ui/money-copy';
 import { MoneyGateBanner, useMoneyGate } from '@/ui/money-gate';
-import { REAL_MONEY } from '@/chain/client';
 
 const ACTIVE = 'clashy:chain:tour';
 const NO_COIN = 255;
@@ -401,7 +400,7 @@ export default function OnchainRoyale() {
       )}
 
       <Sheet open={proof} onClose={() => setProof(false)} title="Wallet">
-        <WalletCard chain={chain} note={`${usdcAmt(ENTRY_USDC, 0)} entry · ${ROUND_SECS} s rounds · ${REAL_MONEY ? feeTxt : 'devnet showcase'}`} need={ENTRY_USDC} />
+        <WalletCard chain={chain} need={ENTRY_USDC} />
         {active ? <Txt v="small" style={{ marginTop: 10 }}>Royale {short(active.toBase58())} · {NET.label}</Txt> : null}
         <TxStrip txs={chain.txs} />
       </Sheet>
