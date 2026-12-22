@@ -2,7 +2,7 @@
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { ReactNode, useEffect, useState } from 'react';
-import { ImageStyle, Pressable, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewStyle } from 'react-native';
+import { ImageStyle, Pressable, StyleProp, StyleSheet, Text, TextInput, TextStyle, View, ViewProps, ViewStyle } from 'react-native';
 import { DEFAULT_PFPS } from './pfp-art';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -73,8 +73,8 @@ export const Btn = ({ title, kind = 'brand', onPress, h = 48, style, disabled, i
     <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: h <= 38 ? 14 : h >= 52 ? 18 : 16, letterSpacing: -0.2, color: BK[kind].fg }}>{title}</Text>
   </Press>
 );
-export const IconBtn = ({ children, onPress, size = 38, dot }: { children: ReactNode; onPress?: () => void; size?: number; dot?: boolean }) => (
-  <Press onPress={onPress} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center' }}>
+export const IconBtn = ({ children, onPress, size = 44, dot, label }: { children: ReactNode; onPress?: () => void; size?: number; dot?: boolean; /** What it does, for screen readers. */ label?: string }) => (
+  <Press onPress={onPress} label={label} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center' }}>
     {children}
     {dot ? <View style={{ position: 'absolute', top: 8, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: C.opp }} /> : null}
   </Press>
@@ -214,7 +214,7 @@ export const PriceChart = ({ data, w, h = 220, koYou, koOpp }: { data: number[];
 };
 
 /* ---------- rows & layout ---------- */
-export const Row = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ flexDirection: 'row', alignItems: 'center' }, style]}>{children}</View>;
+export const Row = ({ children, style, ...rest }: ViewProps) => <View {...rest} style={[{ flexDirection: 'row', alignItems: 'center' }, style]}>{children}</View>;
 export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ backgroundColor: C.s1, borderRadius: R.lg, padding: 12 }, style]}>{children}</View>;
 
 /** A coin row with the ⚔ duel action on the right. */

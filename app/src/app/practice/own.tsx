@@ -17,8 +17,8 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   bookFresh, fillQty, fillUsd, fundingNow, mid, spreadBps, useBookFeed,
@@ -30,11 +30,13 @@ import {
 import { useProfiles, type Profile } from '@/chain/social';
 import { errText } from '@/chain/useChain';
 import { useWallet } from '@/chain/walletCore';
-import { CoinToken, LiveBoard, coinName } from '@/ui/clash';
+import { CallButtons, CoinToken, LiveBoard, coinName } from '@/ui/clash';
 import { ProfileAvatar } from '@/ui/feed';
-import { BackBtn, ErrorLine, LiveChart, LiveDot, Row, Txt } from '@/ui/kit';
-import { useColumnWidth, useDeskColumn } from '@/ui/layout';
-import { BarBtn, BotPic, BotTag, PaperBadge } from '@/ui/practice-kit';
+import { BackBtn, ErrorLine, LiveChart, Row, Txt } from '@/ui/kit';
+import { useColumnWidth, useDeskColumn, useLayout } from '@/ui/layout';
+import { BotPic, PaperBadge } from '@/ui/practice-kit';
+import { Sheet } from '@/ui/sheet';
+import { BigBtn, Dock, ResultStage, Segs, dockSpace } from '@/ui/stage';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { countInviteOpen, myRef, trackClashDone } from '@/data/growth';
 import { practiceLink, shareUrl } from '@/ui/challenge';
@@ -81,56 +83,42 @@ function score(leg: Leg, exit: number, now: number, liquidated: boolean, closedP
   return { exit, move, fees, funding, net, ...sideNums(net, notional(p), p.margin), liquidated };
 }
 
-function Chips<T extends string | number>({ items, value, onChange, label, disabled }: { items: readonly T[]; value: T; onChange: (v: T) => void; label: (v: T) => string; disabled?: (v: T) => boolean }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
-      {items.map((x) => {
-        const on = x === value, off = disabled?.(x) ?? false;
-        return (
-          <Pressable key={String(x)} disabled={off} onPress={() => { Haptics.selectionAsync(); onChange(x); }} accessibilityRole="button" accessibilityState={{ selected: on, disabled: off }}
-            style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, backgroundColor: on ? C.ink : '#1A1A20', opacity: off ? 0.35 : 1, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-            <Txt v="label" color={on ? '#000' : C.ink} style={{ fontSize: 14 }}>{label(x)}</Txt>
-          </Pressable>
-        );
-      })}
+const SheetLine = ({ k, v, color, strong }: { k: string; v: string; color?: string; strong?: boolean }) => (
+  <Row style={{ justifyContent: 'space-between', gap: 8, minHeight: strong ? 34 : 28 }}>
+    <Txt v="small" lines={1} style={{ flexShrink: 1 }}>{k}</Txt>
+    <Txt v="label" color={color ?? C.ink} lines={1} style={{ fontSize: strong ? 18 : 15, fontVariant: ['tabular-nums'], flexShrink: 0 }}>{v}</Txt>
+  </Row>
+);
+const Who = ({ pic, name, side, lev }: { pic: ReactNode; name: string; side: Side; lev: number }) => (
+  <Row style={{ gap: 10, marginBottom: 8 }}>
+    {pic}
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Txt v="label" lines={1}>{name}</Txt>
+      <Txt v="small" color={side === 'long' ? C.up : C.down} lines={1}>{side === 'long' ? 'Long' : 'Short'} {lev}×</Txt>
     </View>
-  );
-}
+  </Row>
+);
 
-/** One side's order, live or settled: the order, the fills and the P&L math. */
+/** One side's order, live or settled: the fills and the P&L, line by line. */
 function OrderCard({ who, pic, leg, exit, s, live }: { who: string; pic: ReactNode; leg: Leg; exit?: number; s?: Score; live?: number }) {
   const p = leg.pos;
-  const long = p.side === 'long';
-  const line = (k: string, v: string, color?: string, strong?: boolean) => (
-    <Row style={{ justifyContent: 'space-between', gap: 8, minHeight: 22 }}>
-      <Txt v="small" style={{ fontSize: 13, flexShrink: 1 }} lines={1}>{k}</Txt>
-      <Txt v={strong ? 'label' : 'small'} color={color ?? C.ink} style={{ fontSize: strong ? 15 : 12.5, fontVariant: ['tabular-nums'], flexShrink: 0 }} lines={1}>{v}</Txt>
-    </Row>
-  );
   return (
-    <View style={{ flex: 1, minWidth: 0, backgroundColor: '#111116', borderRadius: 20, padding: 12, gap: 2 }}>
-      <Row style={{ gap: 8, marginBottom: 6 }}>
-        {pic}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="label" lines={1} style={{ fontSize: 14 }}>{who}</Txt>
-          <Txt v="small" color={long ? C.up : C.down} style={{ ...FONT.semi, fontSize: 13 }} lines={1}>{long ? 'Long' : 'Short'} {p.lev}×</Txt>
-        </View>
-      </Row>
-      {line('Margin', usd2(p.margin))}
-      {line('Size', usd2(notional(p)))}
-      {line(long ? 'In at ask' : 'In at bid', px(p.entry))}
-      {exit !== undefined ? line(s ? (long ? 'Out at bid' : 'Out at ask') : 'Out now', px(exit)) : null}
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Who pic={pic} name={who} side={p.side} lev={p.lev} />
+      <SheetLine k="Margin" v={usd2(p.margin)} />
+      <SheetLine k="Size" v={usd2(notional(p))} />
+      <SheetLine k="In" v={px(p.entry)} />
+      {exit !== undefined ? <SheetLine k={s ? 'Out' : 'Out now'} v={px(exit)} /> : null}
       {s ? (
         <>
-          {line('Price move', s.liquidated ? 'liquidated' : signed(s.move), s.liquidated ? C.down : s.move >= 0 ? C.up : C.down)}
-          {line('Phoenix fees', `−${usd2(s.fees)}`, C.muted)}
-          {line('Funding', s.funding === 0 ? '$0.00' : signed(-s.funding), C.muted)}
-          <View style={{ height: 1, backgroundColor: '#1E1E26', marginVertical: 4 }} />
-          {line('Net P&L', signed(s.net), s.net >= 0 ? C.up : C.down, true)}
-          {line('On margin', pctS(s.roi), s.roi >= 0 ? C.up : C.down)}
-          {line('Score', fmtScore(s.ros), s.ros >= 0 ? C.up : C.down, true)}
+          <SheetLine k="Price move" v={s.liquidated ? 'Liquidated' : signed(s.move)} color={s.liquidated || s.move < 0 ? C.down : C.up} />
+          <SheetLine k="Fees" v={`−${usd2(s.fees)}`} />
+          <SheetLine k="Funding" v={s.funding === 0 ? '$0.00' : signed(-s.funding)} />
+          <SheetLine k="Net" v={signed(s.net)} color={s.net >= 0 ? C.up : C.down} strong />
+          <SheetLine k="On margin" v={pctS(s.roi)} color={s.roi >= 0 ? C.up : C.down} />
+          <SheetLine k="On size" v={fmtScore(s.ros)} color={s.ros >= 0 ? C.up : C.down} strong />
         </>
-      ) : live !== undefined ? line('P&L now', signed(live), live >= 0 ? C.up : C.down, true) : null}
+      ) : live !== undefined ? <SheetLine k="Now" v={signed(live)} color={live >= 0 ? C.up : C.down} strong /> : null}
     </View>
   );
 }
@@ -140,26 +128,12 @@ const moveTxt = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(3)}
 
 /** A friend's trade from their link: played earlier on the same market, scored the same way. */
 function RivalCard({ c }: { c: OwnChallenge }) {
-  const long = c.side === 'long';
-  const line = (k: string, v: string, color?: string, strong?: boolean) => (
-    <Row style={{ justifyContent: 'space-between', gap: 8, minHeight: 22 }}>
-      <Txt v="small" style={{ fontSize: 13, flexShrink: 1 }} lines={1}>{k}</Txt>
-      <Txt v={strong ? 'label' : 'small'} color={color ?? C.ink} style={{ fontSize: strong ? 15 : 12.5, fontVariant: ['tabular-nums'], flexShrink: 0 }} lines={1}>{v}</Txt>
-    </Row>
-  );
   return (
-    <View style={{ flex: 1, minWidth: 0, backgroundColor: '#111116', borderRadius: 20, padding: 12, gap: 2 }}>
-      <Row style={{ gap: 8, marginBottom: 6 }}>
-        <ProfileAvatar size={34} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="label" lines={1} style={{ fontSize: 14 }}>{challengerName(c.from)}</Txt>
-          <Txt v="small" color={long ? C.up : C.down} style={{ ...FONT.semi, fontSize: 13 }} lines={1}>{long ? 'Long' : 'Short'} {c.lev}×</Txt>
-        </View>
-      </Row>
-      {line('Market', `${c.coin}-PERP`)}
-      {line(c.mv !== undefined ? 'Their move' : 'Played', c.mv !== undefined ? moveTxt(c.mv) : 'own 60 s', c.mv === undefined ? undefined : c.mv >= 0 ? C.up : C.down)}
-      {line('On margin', pctS(c.roi), c.roi >= 0 ? C.up : C.down)}
-      {line('Score', fmtScore(c.ros), c.ros >= 0 ? C.up : C.down, true)}
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Who pic={<ProfileAvatar size={38} />} name={challengerName(c.from)} side={c.side} lev={c.lev} />
+      <SheetLine k="Market" v={`${c.coin} perp`} />
+      <SheetLine k="On margin" v={pctS(c.roi)} color={c.roi >= 0 ? C.up : C.down} />
+      <SheetLine k="On size" v={fmtScore(c.ros)} color={c.ros >= 0 ? C.up : C.down} strong />
     </View>
   );
 }
@@ -167,7 +141,10 @@ function RivalCard({ c }: { c: OwnChallenge }) {
 export default function OwnTradeClash() {
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
-  const chartW = useColumnWidth(720) - 2 * S.gutter;
+  const { desk } = useLayout();
+  const colW = useColumnWidth(720);
+  const { height: winH } = useWindowDimensions();
+  const [details, setDetails] = useState(false);
   const pr = usePractice();
   const w = useWallet();
   const profiles = useProfiles();
@@ -182,7 +159,6 @@ export default function OwnTradeClash() {
   const [coin, setCoin] = useState<Coin>(current?.coin ?? linked?.coin ?? ((COINS as readonly string[]).includes(params.coin ?? '') ? params.coin as Coin : 'SOL'));
   // a new challenge link opened while this screen is up (and no round in play) replaces the old one
   useEffect(() => { if (linked && !current) { setVs(linked); setDone(null); setCoin(linked.coin); } }, [linked]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [side, setSide] = useState<Side>('long');
   const [lev, setLev] = useState<number>(10);
   const [margin, setMargin] = useState<number>(10);
   const [err, setErr] = useState<string>();
@@ -215,20 +191,21 @@ export default function OwnTradeClash() {
   }, [coin]);
 
   // the mid, for the chart
-  const [seen, setSeen] = useState<number[]>([]);
+  const [seen, setSeen] = useState<{ t: number; p: number }[]>([]);
   const m0 = book ? mid(book) : undefined;
   useEffect(() => { setSeen([]); }, [coin]);
-  useEffect(() => { if (m0) setSeen((s) => (s[s.length - 1] === m0 ? s : [...s, m0].slice(-240))); }, [m0]);
+  useEffect(() => { if (m0) setSeen((s) => (s[s.length - 1]?.p === m0 ? s : [...s, { t: Date.now(), p: m0 }].slice(-240))); }, [m0]);
 
   const maxLev = Math.min(50, m?.maxLev ?? 50);
   useEffect(() => { if (lev > maxLev) setLev(LEVS.filter((x) => x <= maxLev).at(-1) ?? 2); }, [maxLev]); // eslint-disable-line react-hooks/exhaustive-deps
   const size = margin * lev;
-  const preview = book ? fillUsd(side === 'long' ? book.asks : book.bids, size) : undefined;
+  // what each side would fill at right now, level by level
+  const at = (sd: Side) => { const f = book ? fillUsd(sd === 'long' ? book.asks : book.bids, size) : undefined; return f?.complete ? f.vwap : undefined; };
   const fee = m?.takerPct !== undefined ? (size * m.takerPct) / 100 : undefined;
   const cash = pr.book?.balance ?? 0;
   const ready = !!m && !!book && isFresh(mark) && funding !== undefined && pr.ready;
 
-  const open = async () => {
+  const open = async (side: Side) => {
     setErr(undefined); setShareNote(undefined);
     if (!m || m.takerPct === undefined) { setErr('Waiting for Phoenix’s market list.'); return; }
     if (!book) { setErr('Waiting for Phoenix’s live order book.'); return; }
@@ -324,25 +301,29 @@ export default function OwnTradeClash() {
     setShareNote(how === 'copied' ? 'Link copied · send it to a friend' : how === 'shared' ? 'Sent · your friend gets a free practice round' : undefined);
   };
 
-  const label = (s: Side) => (s === 'long' ? 'Long ▲' : 'Short ▼');
   const r = round;
-  // the order ticket (no round, no result): its one action sits in a bar pinned to the bottom, so it never needs a scroll
   const ticket = !r && !done;
+  const shown = r ?? done?.round ?? null;
+  const rivalName = (x: Round) => (x.rival ? challengerName(x.rival.from) : 'Bot');
+  const callOf = (p: { side: Side; lev: number }) => `${p.side === 'long' ? 'Long' : 'Short'} ${p.lev}×`;
+  const playBot = () => { lastDone = null; setVs(null); setDone(null); setShareNote(undefined); if (params.vs) router.setParams({ vs: undefined, at: undefined, mv: undefined }); };
+  // how much is waiting on each side of the book, near the price
+  const depth = book ? (() => { const sum = (l: readonly (readonly [number, number])[]) => l.slice(0, 10).reduce((n, [p, q]) => n + p * q, 0); const b = sum(book.bids), a = sum(book.asks); return a + b > 0 ? b / (a + b) : undefined; })() : undefined;
+  const [whole, cents] = m0 ? fmtUsd(m0).replace('$', '').split('.') : ['', ''];
+  const chartH = desk ? Math.max(200, Math.min(330, winH - 600)) : Math.max(120, Math.min(270, winH - 604));
+  const big = desk ? 88 : 64;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + (ticket ? 120 : 40) }}>
-        <Row style={{ gap: 12 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ ...col, paddingTop: insets.top + 4, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + dockSpace + (ticket ? 40 : 20) }}>
+        <Row style={{ gap: 10, height: 48 }}>
           <BackBtn onPress={back} />
-          <Txt v="h2" style={{ flex: 1 }} lines={1}>Perps clash</Txt>
+          <View style={{ flex: 1 }} />
           <PaperBadge />
         </Row>
-        <View style={{ alignSelf: 'flex-start', marginTop: 10, backgroundColor: 'rgba(255,122,69,0.14)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-          <Txt v="small" color="#FF9A6B" style={{ fontSize: 13, ...FONT.semi }}>Practice · simulated fill · no order sent</Txt>
-        </View>
 
         {r ? (
           /* ---------- the round ---------- */
-          <Animated.View entering={FadeIn.duration(220)} style={{ marginTop: 16 }}>
+          <Animated.View entering={FadeIn.duration(220)}>
             {(() => {
               // the board runs on the SCORE (net ÷ size), the same number the bell decides on, so the leader on screen is
               // the leader at the bell; return on margin is context only. Yours moves; a friend's is the final score their
@@ -352,168 +333,132 @@ export default function OwnTradeClash() {
               const theirs = r.rival ? { ros: r.rival.ros, roi: r.rival.roi } : r.bot && liveBot !== undefined ? sideNums(liveBot, notional(r.bot.pos), r.bot.pos.margin) : zero;
               const b = liveBoard(mine, theirs);
               const theirSide = r.rival ? r.rival.side : r.bot!.pos.side;
-              const ahead = b.leader !== 'rival';
               return (
-                <>
-                  <LiveBoard line={seen} rival={{ name: r.rival ? challengerName(r.rival.from).replace(/^@/, '') : 'Bot' } as Profile}
-                    myPnl={b.my} theirPnl={b.their}
-                    myCall={r.you.pos.side === 'long' ? 1 : 2} theirCall={theirSide === 'long' ? 1 : 2}
-                    sym={r.coin} price={m0 ?? null} entry={r.you.pos.entry} left={left} onRollup={left !== null && left > 0}
-                    perps={{ myLev: r.you.pos.lev, theirLev: r.rival ? r.rival.lev : r.bot!.pos.lev, myKo: false, theirKo: false, onSize: { myRoi: b.myRoi, theirRoi: b.theirRoi } }} />
-                  <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>
-                    {b.leader === 'tie' ? 'Level on size right now' : b.leader === 'you' ? 'You lead on size' : `${r.rival ? challengerName(r.rival.from) : BOT} leads on size`} · leverage doesn’t count
-                  </Txt>
-                  <View style={{ marginTop: 10, marginHorizontal: -4 }}>
-                    {seen.length > 1 ? <LiveChart data={seen} w={chartW + 8} h={170} refLine={r.you.pos.entry} refLabel="your entry" color={ahead ? C.brand : C.opp} minSpan={0.0006} /> : <View style={{ height: 170 }} />}
-                  </View>
-                </>
+                <LiveBoard line={seen.filter((x) => x.t >= r.startedAt).map((x) => x.p)} rival={{ name: rivalName(r).replace(/^@/, '') } as Profile}
+                  myPnl={b.my} theirPnl={b.their}
+                  myCall={r.you.pos.side === 'long' ? 1 : 2} theirCall={theirSide === 'long' ? 1 : 2}
+                  sym={r.coin} price={m0 ?? null} entry={r.you.pos.entry} left={left} onRollup={left !== null && left > 0}
+                  perps={{ myLev: r.you.pos.lev, theirLev: r.rival ? r.rival.lev : r.bot!.pos.lev, myKo: false, theirKo: false, onSize: { myRoi: b.myRoi, theirRoi: b.theirRoi } }} />
               );
             })()}
-            <Row style={{ gap: 10, marginTop: 12, alignItems: 'stretch' }}>
-              <OrderCard who={me?.name ? `@${me.name}` : 'Your order'} pic={<ProfileAvatar p={me} size={34} />} leg={r.you} exit={youExit?.complete ? youExit.vwap : undefined} live={liveYou} />
-              {r.rival ? <RivalCard c={r.rival} /> : <OrderCard who={BOT} pic={<BotPic size={34} />} leg={r.bot!} exit={botExit?.complete ? botExit.vwap : undefined} live={liveBot} />}
-            </Row>
-            <Txt v="small" style={{ textAlign: 'center', marginTop: 10, lineHeight: 18 }}>Each side’s P&L stays its own. Best return on size at the bell wins, so leverage can’t buy it.</Txt>
-            {stale ? <ErrorLine msg="Waiting for Phoenix’s live book to close both orders…" /> : null}
+            {stale ? <ErrorLine msg="Waiting for the live book to close both orders." /> : null}
             {feed.error ? <ErrorLine msg={feed.error} /> : null}
             {err ? <ErrorLine msg={err} /> : null}
           </Animated.View>
         ) : done ? (
-          /* ---------- the result: both P&Ls, side by side, with the math ---------- */
-          <Animated.View entering={FadeInDown.duration(260)} style={{ marginTop: 18 }}>
-            <View style={{ alignItems: 'center' }}>
-              <Animated.View entering={ZoomIn.springify().damping(11)} style={{ width: 92, height: 92, borderRadius: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: done.winner === 'you' ? C.up : done.winner === 'rival' ? C.down : C.s2 }}>
-                <Text style={{ ...FONT.bold, fontSize: 38, color: done.winner === 'you' ? '#04120A' : '#fff' }}>{done.winner === 'you' ? '✓' : done.winner === 'rival' ? '✕' : '='}</Text>
-              </Animated.View>
-              <Txt v="title" style={{ marginTop: 14, fontSize: 28, textAlign: 'center' }}>
-                {done.winner === 'tie' ? 'Dead heat' : done.round.rival
-                  ? (done.winner === 'you' ? `You beat ${challengerName(done.round.rival.from)}’s trade` : `${challengerName(done.round.rival.from)}’s trade won`)
-                  : (done.winner === 'you' ? 'Your trade won' : 'Clashy Bot’s trade won')}
-              </Txt>
-              <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>{fmtScore(done.you.ros)} vs {fmtScore(done.bot ? done.bot.ros : done.round.rival!.ros)} on size · {coinName(done.round.coin)} on Phoenix</Txt>
-              {done.winner === 'you' && done.you.net < 0 ? <Txt v="small" color={C.ink} style={{ marginTop: 2, textAlign: 'center' }}>Both trades lost money; yours lost less for its size.</Txt> : null}
-            </View>
-            <Row style={{ gap: 10, marginTop: 18, alignItems: 'stretch' }}>
-              <OrderCard who={me?.name ? `@${me.name}` : 'Your order'} pic={<ProfileAvatar p={me} size={34} />} leg={done.round.you} exit={done.you.exit} s={done.you} />
-              {done.round.rival ? <RivalCard c={done.round.rival} /> : <OrderCard who={BOT} pic={<BotPic size={34} />} leg={done.round.bot!} exit={done.bot!.exit} s={done.bot!} />}
+          /* ---------- the result ---------- */
+          <Animated.View entering={FadeIn.duration(260)}>
+            <ResultStage end={done.winner === 'you' ? 'won' : done.winner === 'rival' ? 'lost' : 'tie'}
+              title={done.winner === 'tie' ? 'Dead heat' : done.winner === 'you' ? 'Your trade won!' : `${rivalName(done.round)} won`}
+              amount={fmtScore(done.you.ros)} amountColor={done.you.ros > 0 ? C.up : done.you.ros < 0 ? C.down : C.ink}
+              sub={`${done.winner === 'rival' ? 'You needed' : `${rivalName(done.round)} got`} ${fmtScore(done.bot ? done.bot.ros : done.round.rival!.ros)}`}
+              line={[done.round.you.pos.entry, ...seen.filter((x) => x.t >= done.round.startedAt && x.t <= done.round.endsAt).map((x) => x.p), done.you.exit]} entry={done.round.you.pos.entry}
+              you={{ text: 'You', chip: callOf(done.round.you.pos) }}
+              them={{ text: rivalName(done.round), chip: callOf(done.round.rival ?? done.round.bot!.pos) }} />
+            {done.winner === 'you' && done.you.net < 0 ? <Txt v="label" style={{ textAlign: 'center', marginTop: 12 }}>Both lost. You lost less.</Txt> : null}
+            <Row style={{ gap: 10, marginTop: 14 }}>
+              <BigBtn title="Share" bg={C.s2} fg={C.ink} h={52} onPress={() => share(done, false)} />
+              <BigBtn title={done.round.rival ? 'Send yours back' : 'Challenge a friend'} bg={C.s2} fg={C.ink} h={52} onPress={() => share(done, true)} />
             </Row>
-            <View style={{ backgroundColor: '#0E0E13', borderRadius: 18, padding: 12, marginTop: 10, gap: 4 }}>
-              <Txt v="small" color={C.ink} style={{ lineHeight: 18, ...FONT.semi }}>How it’s scored: net P&L ÷ position size. Two traders on the same side of the same move score the same at 2× or 50×, so leverage can’t buy the win; it only changes how much each makes or loses.</Txt>
-              <Txt v="small" style={{ lineHeight: 18 }}>Price move = size ÷ entry × (exit − entry), short the other way. A liquidation scores the whole margin lost.</Txt>
-              <Txt v="small" color={C.ink} style={{ lineHeight: 18 }}>Fees: Phoenix taker {done.round.takerPct.toFixed(3)}% in + {done.round.takerPct.toFixed(3)}% out = {roundTripPct(done.round.takerPct).toFixed(3)}% of size round trip: on a flat minute a trade scores −{roundTripPct(done.round.takerPct).toFixed(3)}% before the spread. In a quiet minute both sides can end down; the smaller loss for its size still wins.</Txt>
-              {done.round.rival ? (
-                <View style={{ backgroundColor: '#15151B', borderRadius: 12, padding: 10, gap: 8, marginVertical: 2 }}>
-                  {([['Your minute', Math.floor(done.round.startedAt / 1000), done.move], ['Their minute', done.round.rival.at, done.round.rival.mv]] as const).map(([k, t, mv]) => (
-                    <Row key={k} style={{ justifyContent: 'space-between', gap: 8 }}>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{k} · {done.round.coin} on Phoenix</Txt>
-                        <Txt v="small" lines={1} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{t ? fmtMinute(t) : 'time not in this link'}</Txt>
-                      </View>
-                      <Txt v="label" color={mv === undefined ? C.muted : mv >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{mv === undefined ? '—' : moveTxt(mv)}</Txt>
-                    </Row>
-                  ))}
-                </View>
-              ) : done.move !== undefined ? (
-                <Txt v="small" style={{ lineHeight: 18 }}>This minute {done.round.coin} moved {moveTxt(done.move)} on Phoenix (mid to mid).</Txt>
-              ) : null}
-              <Txt v="small" style={{ lineHeight: 18 }}>{done.round.rival
-                ? `Not the same minute: ${challengerName(done.round.rival.from)} traded this market in their own 60 seconds, so the price paths differ. Phoenix keeps only 1-minute candles, so their exact minute can't be replayed; compare the two moves above. Nothing passed between you.`
-                : 'Nothing passed between you and the bot: your net went to your practice balance.'} Fills simulated on Phoenix’s live book; no order was sent.</Txt>
-            </View>
-            <View style={{ gap: 10, marginTop: 16 }}>
-              <View style={{ flexDirection: 'row' }}><BarBtn title={done.round.rival ? 'Play Clashy Bot' : 'Trade again'} bg={C.ink} fg="#000" onPress={() => { lastDone = null; setVs(null); setDone(null); setShareNote(undefined); if (params.vs) router.setParams({ vs: undefined, at: undefined, mv: undefined }); }} h={56} /></View>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <BarBtn title="Share result" bg={C.s2} fg={C.ink} onPress={() => share(done, false)} h={50} />
-                <BarBtn title={done.round.rival ? 'Send yours back' : 'Challenge a friend'} bg={C.s2} fg={C.ink} onPress={() => share(done, true)} h={50} />
-              </View>
-              <Txt v="small" style={{ textAlign: 'center', lineHeight: 18 }}>{shareNote ?? 'Your friend trades the same market for 60 s and tries to beat your score · free, no sign-in'}</Txt>
-            </View>
+            {shareNote ? <Txt v="small" color={C.ink} style={{ textAlign: 'center', marginTop: 10 }}>{shareNote}</Txt> : null}
           </Animated.View>
         ) : (
-          /* ---------- the order ticket ---------- */
+          /* ---------- the order ticket: the price, two choices, and Long or Short sends it ---------- */
           <Animated.View entering={FadeIn.duration(220)}>
             {vs ? (
-              <View testID="own-challenge" style={{ marginTop: 12, backgroundColor: '#160F1C', borderRadius: 20, borderWidth: 1, borderColor: '#3A2340', padding: 14, gap: 6 }}>
-                <Row style={{ gap: 8 }}>
-                  <CoinToken sym={vs.coin} size={24} />
-                  <Txt v="label" color="#FF9ACB" style={{ flex: 1 }} lines={1}>{challengerName(vs.from)} challenged you</Txt>
-                </Row>
-                <Txt v="body" color={C.ink} style={{ lineHeight: 21 }}>Their trade: {vs.side === 'long' ? 'Long' : 'Short'} {vs.lev}× on {vs.coin}-PERP, score <Txt v="body" color={vs.ros >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{fmtScore(vs.ros)}</Txt> on size. Open your own order on the same market and beat it in 60 s.</Txt>
-                {vs.mv !== undefined && vs.at ? (
-                  <Txt v="small" style={{ lineHeight: 18 }}>Their minute: {vs.coin} <Txt v="small" color={vs.mv >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{moveTxt(vs.mv)}</Txt> ({fmtMinute(vs.at)}). You get your own minute, not a replay of theirs.</Txt>
-                ) : <Txt v="small" style={{ lineHeight: 18 }}>You trade your own minute, not a replay of theirs.</Txt>}
-                <Pressable onPress={() => { setVs(null); router.setParams({ vs: undefined, at: undefined, mv: undefined }); }} accessibilityRole="button" hitSlop={6}>
-                  <Txt v="small" color={C.muted}>Play Clashy Bot instead ›</Txt>
-                </Pressable>
-              </View>
+              <Row testID="own-challenge" style={{ gap: 12, minHeight: 60 }}>
+                <ProfileAvatar size={48} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Txt v="label" lines={1}>Beat {challengerName(vs.from)}</Txt>
+                  <Txt v="small" lines={1}>{callOf(vs)} on {vs.coin}</Txt>
+                </View>
+                <Txt v="h2" color={vs.ros >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{fmtScore(vs.ros)}</Txt>
+              </Row>
             ) : (
-              <Txt v="body" color="#C9C3D6" style={{ marginTop: 12, lineHeight: 21 }}>
-                You and {BOT} each open your <Txt v="body" color={C.ink} style={{ ...FONT.semi }}>own</Txt> perps order on the same market. No stakes change hands: at the bell, the better return on size wins.
-              </Txt>
-            )}
-            {/* on a challenge the market is the challenger's, already named in the banner, so no picker */}
-            {vs ? null : <Row style={{ justifyContent: 'center', gap: 10, marginTop: 16 }}>
-              {COINS.map((c) => (
-                <Pressable key={c} onPress={() => { Haptics.selectionAsync(); setCoin(c); }} accessibilityRole="button" accessibilityState={{ selected: c === coin }}
-                  style={{ alignItems: 'center', width: 96, paddingVertical: 9, borderRadius: 20, backgroundColor: c === coin ? '#1C1C24' : 'transparent', borderWidth: 2, borderColor: c === coin ? '#FFC94A' : 'transparent', opacity: c === coin ? 1 : 0.5 }}>
-                  <CoinToken sym={c} size={38} />
-                  <Txt v="label" style={{ marginTop: 5 }}>{c}-PERP</Txt>
-                </Pressable>
-              ))}
-            </Row>}
-            <View style={{ marginTop: 12, backgroundColor: '#111116', borderRadius: 18, padding: 12 }}>
-              <Row style={{ gap: 6 }}>
-                <LiveDot color={book ? C.up : C.dim} />
-                <Txt v="small" style={{ flex: 1 }} lines={1}>Phoenix {coin}-PERP · {book ? (feed.mode === 'stream' ? 'live book' : 'book every 2 s') : feed.book ? 'book is stale' : 'reading the book…'}</Txt>
-                {m?.takerPct !== undefined ? <Txt v="small">taker {m.takerPct.toFixed(3)}%</Txt> : null}
-              </Row>
-              <Row style={{ marginTop: 8, gap: 8 }}>
-                <View style={{ flex: 1 }}><Txt v="small" style={{ fontSize: 13 }}>Best bid</Txt><Txt v="label" color={C.up} style={{ fontVariant: ['tabular-nums'] }}>{book?.bids[0] ? px(book.bids[0][0]) : '…'}</Txt></View>
-                <View style={{ flex: 1 }}><Txt v="small" style={{ fontSize: 13 }}>Best ask</Txt><Txt v="label" color={C.down} style={{ fontVariant: ['tabular-nums'] }}>{book?.asks[0] ? px(book.asks[0][0]) : '…'}</Txt></View>
-                <View style={{ flex: 1 }}><Txt v="small" style={{ fontSize: 13 }}>Spread</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{book && spreadBps(book) !== undefined ? `${spreadBps(book)!.toFixed(1)} bps` : '…'}</Txt></View>
-              </Row>
-            </View>
-            <View style={{ marginTop: 8, marginHorizontal: -4 }}>
-              {seen.length > 1 ? <LiveChart data={seen} w={chartW + 8} h={90} color={C.brand} minSpan={0.0006} /> : (
-                <View style={{ height: 90, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.dim}>Drawing the price from Phoenix’s book…</Txt></View>
-              )}
-            </View>
-
-            <Txt v="small" style={{ marginTop: 12, marginBottom: 6 }}>Your side</Txt>
-            <Chips items={['long', 'short'] as const} value={side} onChange={setSide} label={label} />
-            <Txt v="small" style={{ marginTop: 12, marginBottom: 6 }}>Leverage · up to {maxLev}×</Txt>
-            <Chips items={LEVS} value={lev as (typeof LEVS)[number]} onChange={setLev} label={(x) => `${x}×`} disabled={(x) => x > maxLev} />
-            <Txt v="small" style={{ marginTop: 12, marginBottom: 6 }}>Margin · {usd2(cash)} practice balance</Txt>
-            <Chips items={MARGINS} value={margin as (typeof MARGINS)[number]} onChange={setMargin} label={(x) => `$${x}`} />
-
-            <View style={{ marginTop: 12, backgroundColor: '#0F0F13', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, gap: 6 }}>
-              <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Size</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{usd2(size)}</Txt></Row>
-              <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Fills at the {side === 'long' ? 'ask' : 'bid'}</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{preview?.complete ? px(preview.vwap) : '…'}</Txt></Row>
-              <Row style={{ justifyContent: 'space-between' }}><Txt v="small">Phoenix fee in</Txt><Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{fee !== undefined ? usd2(fee) : '…'}</Txt></Row>
-              <Row style={{ justifyContent: 'space-between' }}><Txt v="small">{vs ? challengerName(vs.from) : BOT}</Txt><Txt v="small" color={C.ink}>{vs ? `Score to beat ${fmtScore(vs.ros)}` : 'Opens its own order, other side'}</Txt></Row>
-            </View>
-            <Txt v="small" style={{ textAlign: 'center', marginTop: 12, lineHeight: 18 }}>
-              With mainnet, each player’s order goes to Phoenix from their own wallet and Clashy earns a builder fee. Not live yet.
-            </Txt>
-            {vs ? null : (
-              <Row style={{ gap: 8, marginTop: 18, justifyContent: 'center' }}>
-                <BotPic size={22} /><BotTag /><Txt v="small">{BOT} is a bot and always shown as one.</Txt>
+              /* on a challenge the market is the challenger's, so no picker */
+              <Row accessibilityRole="radiogroup" accessibilityLabel="Market" style={{ justifyContent: 'center', gap: 12 }}>
+                {COINS.map((c) => (
+                  <Pressable key={c} onPress={() => { Haptics.selectionAsync(); setCoin(c); }} accessibilityRole="radio" accessibilityState={{ checked: c === coin }} accessibilityLabel={coinName(c)}
+                    style={({ pressed }) => ({ width: 60, height: 60, alignItems: 'center', justifyContent: 'center', opacity: c === coin ? 1 : 0.32, transform: [{ scale: (c === coin ? 1 : 0.8) * (pressed ? 0.93 : 1) }] })}>
+                    <CoinToken sym={c} size={52} />
+                  </Pressable>
+                ))}
               </Row>
             )}
+            <Text accessibilityLabel={m0 ? `${coinName(coin)} perp is ${fmtUsd(m0)}` : 'Loading the price'} style={{ ...FONT.bold, fontSize: big, lineHeight: big * 1.14, letterSpacing: -big * 0.045, color: C.ink, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+              {whole ? <>${whole}{cents ? <Text style={{ color: C.muted }}>.{cents}</Text> : null}</> : ' '}
+            </Text>
+            <View style={{ marginTop: 4, height: chartH, marginLeft: desk ? 0 : -S.gutter }}>{seen.length > 1 ? <LiveChart data={seen.map((x) => x.p)} w={colW - (desk ? 0 : S.gutter)} h={chartH} color={C.brand} minSpan={0.0006} hidden /> : null}</View>
+            <View style={{ height: 30, justifyContent: 'center' }}>
+              {depth !== undefined ? (
+                <Row accessible accessibilityLabel={`${Math.round(depth * 100)}% of the money near the price is buying`} style={{ gap: 10 }}>
+                  <Txt v="small">Buyers</Txt>
+                  <View style={{ flex: 1, height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: C.down }}><View style={{ width: `${depth * 100}%`, height: 8, backgroundColor: C.up, borderRightWidth: 3, borderRightColor: '#000' }} /></View>
+                  <Txt v="small">Sellers</Txt>
+                </Row>
+              ) : null}
+            </View>
+            <View style={{ marginTop: 12 }}><Segs items={LEVS} value={lev as (typeof LEVS)[number]} onChange={setLev} label={(x) => `${x}×`} off={(x) => x > maxLev} name="Leverage" /></View>
+            <View style={{ marginTop: 10 }}><Segs items={MARGINS} value={margin as (typeof MARGINS)[number]} onChange={setMargin} label={(x) => `$${x}`} name="Margin" /></View>
+            <Row style={{ justifyContent: 'space-between', paddingLeft: 6 }}>
+              <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{usd2(size)} position</Txt>
+              {vs ? <TextBtn title="Play the bot" onPress={playBot} /> : null}
+              <TextBtn title="Details" onPress={() => setDetails(true)} />
+            </Row>
           </Animated.View>
         )}
       </ScrollView>
-      {ticket ? (
-        <View testID="own-open-bar" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', borderTopWidth: 1, borderTopColor: '#1A1A20', paddingTop: 10, paddingBottom: insets.bottom + 10 }}>
-          <View style={[col, { gap: 8, paddingHorizontal: S.gutter }]}>
+
+      <Dock>
+        {ticket ? (
+          <View testID="own-open-bar">
             {mErr ? <ErrorLine msg={mErr} /> : feed.error && !book ? <ErrorLine msg={feed.error} /> : pxErr && !isFresh(mark) ? <ErrorLine msg={pxErr} /> : null}
             {err ? <ErrorLine msg={err} /> : null}
-            <View style={{ flexDirection: 'row' }}>
-              <BarBtn title={busy ? 'Opening…' : `Open my ${side} · ${ROUND_SECS} s${vs ? ` · beat ${fmtScore(vs.ros)}` : ''}`} bg={side === 'long' ? C.up : C.down} fg={side === 'long' ? '#04120A' : '#fff'} onPress={open} disabled={busy || !ready} h={56} />
-            </View>
+            <CallButtons upLabel="Long" downLabel="Short" onUp={() => open('long')} onDown={() => open('short')} disabled={busy || !ready} />
           </View>
-        </View>
-      ) : null}
+        ) : done ? (
+          <View style={{ gap: 6 }}>
+            <Row><BigBtn title={done.round.rival ? 'Play the bot' : 'Trade again'} onPress={playBot} /></Row>
+            <TextBtn title="How it was scored" onPress={() => setDetails(true)} center />
+          </View>
+        ) : <TextBtn title="Both orders" onPress={() => setDetails(true)} center />}
+      </Dock>
+
+      <Sheet open={details} onClose={() => setDetails(false)} title={shown ? (done ? 'How it was scored' : 'Both orders') : 'Your order'}>
+        {shown ? (
+          <>
+            <Row style={{ gap: 22, alignItems: 'flex-start' }}>
+              <OrderCard who={me?.name ? `@${me.name}` : 'You'} pic={<ProfileAvatar p={me} size={38} />} leg={shown.you} exit={done ? done.you.exit : youExit?.complete ? youExit.vwap : undefined} s={done?.you} live={liveYou} />
+              {shown.rival ? <RivalCard c={shown.rival} /> : <OrderCard who="Bot" pic={<BotPic size={38} />} leg={shown.bot!} exit={done ? done.bot!.exit : botExit?.complete ? botExit.vwap : undefined} s={done?.bot} live={liveBot} />}
+            </Row>
+            {done ? (
+              <View style={{ marginTop: 18 }}>
+                {shown.rival ? ([['Your minute', Math.floor(shown.startedAt / 1000), done.move], ['Their minute', shown.rival.at, shown.rival.mv]] as const).map(([k, t, mv]) => (
+                  <SheetLine key={k} k={`${k}${t ? ` · ${fmtMinute(t)}` : ''}`} v={mv === undefined ? '…' : moveTxt(mv)} color={mv === undefined ? C.muted : mv >= 0 ? C.up : C.down} />
+                )) : done.move !== undefined ? <SheetLine k={`${shown.coin} this minute`} v={moveTxt(done.move)} color={done.move >= 0 ? C.up : C.down} /> : null}
+                <SheetLine k="Fees, in and out" v={`${roundTripPct(shown.takerPct).toFixed(3)}% of size`} />
+              </View>
+            ) : null}
+            <Txt v="body" style={{ marginTop: 14 }}>The best net return on size wins, after fees. Leverage changes your money, not your score.{shown.rival ? ' You each played your own minute, so prices differ.' : ''}</Txt>
+          </>
+        ) : (
+          <>
+            <SheetLine k="Position" v={usd2(size)} strong />
+            <SheetLine k="Long fills at" v={at('long') ? px(at('long')!) : '…'} />
+            <SheetLine k="Short fills at" v={at('short') ? px(at('short')!) : '…'} />
+            <SheetLine k="Spread" v={book && spreadBps(book) !== undefined ? `${spreadBps(book)!.toFixed(1)} bps` : '…'} />
+            <SheetLine k="Phoenix fee, each way" v={fee !== undefined ? `${usd2(fee)} (${m!.takerPct!.toFixed(3)}%)` : '…'} />
+            <SheetLine k="Practice balance" v={usd2(cash)} />
+            {vs?.at && vs.mv !== undefined ? <SheetLine k={`Their minute · ${fmtMinute(vs.at)}`} v={moveTxt(vs.mv)} color={vs.mv >= 0 ? C.up : C.down} /> : null}
+            <Txt v="body" style={{ marginTop: 14 }}>{vs ? 'You trade your own minute, not a replay of theirs.' : 'The bot opens its own order on the other side.'} The best net return on size wins after 60 seconds.</Txt>
+            <Txt v="body" style={{ marginTop: 10 }}>Fills are simulated on Phoenix’s live book. No order is sent.</Txt>
+          </>
+        )}
+      </Sheet>
     </View>
   );
 }
+
+const TextBtn = ({ title, onPress, center }: { title: string; onPress: () => void; center?: boolean }) => (
+  <Pressable onPress={onPress} accessibilityRole="button" style={{ height: 46, paddingHorizontal: 6, justifyContent: 'center', ...(center ? { alignItems: 'center' as const } : {}) }}><Txt v="label" color={C.brandSoft}>{title}</Txt></Pressable>
+);

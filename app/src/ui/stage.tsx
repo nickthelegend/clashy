@@ -13,7 +13,7 @@ import type { SpriteName } from '@/ui/sprite';
 import { ArenaStage, type Plate } from './arena-stage';
 import { ClayLoop, type ClayName } from './clay';
 import { useFight, type Fight } from './fight';
-import { useLayout } from './layout';
+import { useDeskColumn, useLayout } from './layout';
 import { C, FONT, S, fmtUsd } from './tokens';
 
 const num = { fontVariant: ['tabular-nums'] as 'tabular-nums'[] };
@@ -126,11 +126,12 @@ export function Segs<T extends string | number>({ items, value, onChange, label,
 export const dockSpace = 116;
 export function Dock({ children, max = 720 }: { children: ReactNode; max?: number }) {
   const insets = useSafeAreaInsets();
+  const col = useDeskColumn(max);
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
       <LinearGradient colors={['rgba(0,0,0,0)', '#000']} style={{ height: 28 }} pointerEvents="none" />
-      <View style={{ backgroundColor: '#000', paddingHorizontal: S.gutter, paddingBottom: Math.max(insets.bottom, 14), paddingTop: 2 }}>
-        <View style={{ width: '100%', maxWidth: max, alignSelf: 'center' }}>{children}</View>
+      <View style={{ backgroundColor: '#000', paddingBottom: Math.max(insets.bottom, 14), paddingTop: 2 }}>
+        <View style={[col, { paddingHorizontal: S.gutter }]}>{children}</View>
       </View>
     </View>
   );
