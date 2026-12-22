@@ -10,7 +10,7 @@ import { Aside, FileTree } from '@astrojs/starlight/components';
 Clashy has **165 short games on 33 engines**, counted from `app/src/games/catalog.ts` and `app/src/games/engines/`.
 An *engine* is a way to play (call up or down, race a lineup, cash out a multiplier, tap a price grid). A *game* is one
 engine plus its markets, clock and settings, written as one line in the catalog. Every game runs in the app with
-**practice money on live prices**; on devnet, 65 of them can use the wallet's test USDC instead, with an on-chain trade
+**practice money on live prices**; on devnet, 53 of them can use the wallet's test USDC instead, with an on-chain trade
 behind the round ([Game trades](/game/game-trades/)).
 
 ## Where the code is
@@ -129,12 +129,16 @@ Counted from the catalog by `app/tests/game-count.test.ts`:
 
 | The trade behind the round | Games |
 |---|---|
-| Asks the game's own question at the bell (`updown`, `guess`, `range`) | 12 |
-| Settles at the bell, while the game also scores the way there (`ko`, `touch`, `path`, `survive`, `roulette`) | 24 |
+| Asks the game's own question at the bell (`updown`, `guess`, `range`) | 8 |
+| Settles at the bell, while the game also scores the way there (`ko`, `touch`, `path`, `survive`, `roulette`) | 18 |
 | Stays open until the bell, even if you leave the game early (`cashout`, `timer`, `addonce`, `flip`) | 16 |
-| Covers the first call only (`streak`, `tower`) | 13 |
-| **Can use test USDC** | **65** |
-| Practice money only | 100 |
+| Covers the first call only (`streak`, `tower`) | 11 |
+| **Can use test USDC** | **53** |
+| Practice money only | 112 |
+
+Twelve of the practice-only games would qualify if the desk set odds for stocks and metals. It doesn't, because those
+markets close: a price frozen at the last trade would make a yes/no call a free win. Leveraged longs and shorts on them
+need no odds, so those games do take test USDC. Over 100x, the trade behind a round runs at the program's 100x cap.
 
 The stake row says which of these applies before the tap. Practice-only engines include `race`, `podium`, `draft`,
 `bracket`, `bingo`, `mines`, `rewind`, `whochart`, `candle`, `snipe`, `royale` and `drawline`.

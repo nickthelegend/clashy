@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { GAMES } from '../src/games/catalog.ts';
 import { GAME_COUNT } from '../../landing/src/facts.ts';
 import { TRADE_MARKETS } from '../src/games/kit/trade-call.ts';
-import { walletKind, walletPool } from '../src/games/kit/wallet-round.ts';
+import { needsOdds, walletKind, walletPool } from '../src/games/kit/wallet-round.ts';
 import { poolOf } from '../src/games/pools.ts';
 
 test('the landing states the same game count as the catalog', () => {
@@ -22,10 +22,12 @@ test("the landing's static meta tags use that count and no stale one", () => {
 
 test('the docs say how many games can use test USDC, by what the trade behind the round covers', () => {
   const ticker = (s: string) => (/^k[A-Z]/.test(s) ? `1000${s.slice(1)}` : s);
+  // the desk sets no odds for stocks and metals (chain/scripts/desk-setup.ts): their sessions close
+  const vol = TRADE_MARKETS.map((m) => (['AAPL', 'NVDA', 'TSLA', 'XAU', 'XAG', 'SPY', 'GOOGL'].includes(m.sym) ? 0 : 1));
   const n = { bell: 0, ends: 0, open: 0, first: 0 };
   for (const g of GAMES) {
     const kind = walletKind(g);
-    if (kind && walletPool(poolOf(g.pool), TRADE_MARKETS.map(() => 1), ticker).length) n[kind]++;
+    if (kind && walletPool(poolOf(g.pool), vol, ticker, needsOdds(g)).length) n[kind]++;
   }
   const all = n.bell + n.ends + n.open + n.first;
   const doc = readFileSync(new URL('../../docs-site/src/content/docs/game/game-kit.mdx', import.meta.url), 'utf8');

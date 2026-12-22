@@ -1,5 +1,9 @@
 # Game trades: every round's call as a real position
 
+> **Dec 23:** a round now uses one kind of money, picked before the tap, and a wallet round rolls only markets its trade can
+> open on. By the current catalog, 53 of 165 games can use test USDC; the table and the reasons are in the docs site's Game
+> kit page and are counted by `app/tests/game-count.test.ts`. The Nov 27 coverage tables below are kept as they were.
+
 > **Status (Nov 27, 2026):** program, app, engine mappings and tests are written and committed locally. The devnet
 > program upgrade is **BLOCKED** on devnet SOL (see [NICK.md](NICK.md)), so no game trade has run on devnet yet, and
 > `chain/tests/trades.test.ts` has not run. Nothing here claims a live trade until those runs are logged in
