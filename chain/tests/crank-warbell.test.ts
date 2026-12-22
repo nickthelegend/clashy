@@ -8,18 +8,22 @@
 //     entries priced, marked and settled by the routine the crank runs, signed with the crank key, nothing by hand;
 //     and the judge's PoC-T: a side tries 20 positions (10 open, the 11th refused), 20 positions in all are marked in
 //     3 transactions and the war settles (round 4's one-transaction mark overflowed at about 19 and the war voided).
+// Round 6 (judge 2, R6-1/R6-4): the judge's PoC-V: a losing position on a coin whose feed is dead at the bell no longer
+//   voids the war (it closes at the coin's last price), and a late entry no longer reverts the batch it is in.
 // Run: npx tsx --test --test-concurrency=1 tests/crank-warbell.test.ts
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import * as anchor from '@coral-xyz/anchor';
 import bs58 from 'bs58';
 import {
-  BN, P, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, crank as crankKey, ensureSetup, programFor, pushBasePrices,
+  BN, COINS, Keypair, P, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, crank as crankKey, ensureSetup, programFor, pushBasePrices,
   sleep, sponsor, tokenBalance, usdcAta, usdcPlayer,
 } from './common.ts';
 import { chainNow, squadRules, untilChain } from './squad-rules.ts';
-import { acceptWar, claimAll, declareWar, enlist, executeWarTrade, openPositionsOf, proposeWarTrade, sharesOf, voteWarTrade } from './wars.ts';
-import { W_DECLARED, W_LIVE, WAR_STATUS_OFFSET, warBells, warStatusFilter } from '../scripts/war-bells.ts';
+import {
+  acceptWar, claimAll, closeUnmarked, declareWar, enlist, executeWarTrade, markEntries, openPositionsOf, proposeWarTrade, ringBell, settleWar, sharesOf, voidWar, voteWarTrade,
+} from './wars.ts';
+import { WAR_BELL_RUNG, W_DECLARED, W_LIVE, WAR_STATUS_OFFSET, warBells, warStatusFilter } from '../scripts/war-bells.ts';
 
 /** An all-zero value of an IDL type (enough for the War account's fields). */
 type IdlType = string | { array: [IdlType, number] } | { option: IdlType } | { defined: { name: string } };
@@ -28,6 +32,7 @@ const zero = (t: IdlType): unknown => typeof t === 'string'
   : 'array' in t ? Array.from({ length: t.array[1] }, () => zero(t.array[0])) : null;
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 const pay = { payer: sponsor.publicKey };
+const COIN_COUNT = COINS.length;
 
 describe('war bell scan: the filter (no chain)', () => {
   test('the memcmp offset is where the IDL lays out War.status', async () => {
@@ -74,12 +79,14 @@ describe('the crank prices war entries, marks the war at the bell and settles it
     return { capA, capB, clanA, clanB, war };
   }
 
-  function crankRoutine() {
+  /** `dead`: coins whose base feed gets no more pushes (their price source is down) while the list holds them; `at`:
+   *  fixed prices to push instead of the live ones, so a market move can't decide a test. */
+  function crankRoutine(dead: number[] = [], at: { px?: bigint[] } = {}) {
     const crankProgram = new anchor.Program(baseProgram.idl, new anchor.AnchorProvider(base, new anchor.Wallet(crankKey), { commitment: 'confirmed' })) as unknown as typeof baseProgram;
     const lines: string[] = [];
     const st = { pushes: 0 };
     return { crankProgram, lines, st, make: (treasury: PublicKey) => warBells({
-      program: crankProgram, base, crank: crankKey, treasury, P, pushBasePrices: () => pushBasePrices(), voidGraceSecs: 120,
+      program: crankProgram, base, crank: crankKey, treasury, P, pushBasePrices: () => pushBasePrices(at.px, dead), voidGraceSecs: 120, coinCount: COIN_COUNT,
       onPush: () => { st.pushes++; }, log: (l) => { lines.push(l); console.log(`  crank: ${l}`); },
     }) };
   }
@@ -201,6 +208,80 @@ describe('the crank prices war entries, marks the war at the bell and settles it
     assert.equal(pool.state, 2, 'the pool is settled (PoC-T got a refund: state 3)');
     const w = await baseProgram.account.war.fetch(war);
     console.log(`  PoC-T: 20 positions marked in 3 slices; returns ${w.returnBps.map(String)} bps, winner ${w.winner}`);
+    await claimAll(war, cfg.treasury);
+  });
+
+  test("R6-1 / R6-4: one coin's feed dies before the bell: the war is never voided, its position closes at the coin's last price and the war settles; one late entry doesn't hold up the others", { timeout: 12 * 60_000 }, async (ctx) => {
+    if (!(await base.getAccountInfo(P.config).catch(() => null))) return ctx.skip('needs the local stack (bash scripts/localnet.sh)');
+    const cfg = await ensureSetup(authority.publicKey);
+    const dead: number[] = [], at: { px?: bigint[] } = {};
+    const { lines, make } = crankRoutine(dead, at);
+    const { capA, capB, clanA, clanB, war } = await liveWar('dead', 100);
+    const live = await baseProgram.account.war.fetch(war);
+    const trade = async (kp: Keypair, clan: PublicKey, id: number, coin: number, dir: number) => {
+      await proposeWarTrade(kp, clan, war, id, coin, dir, 5, 5000, 30).rpc();
+      await voteWarTrade(kp, clan, war, id, true).rpc();
+      await pushBasePrices();
+      await (await executeWarTrade(kp, clan, war, id, coin)).rpc();
+      return P.position(clan, id);
+    };
+
+    // R6-4: A's first trade misses its entry window (nobody prices it for 10 s); its second is priced in the same batch
+    const late = await trade(capA, clanA, 0, 0, 1);
+    await untilChain((await baseProgram.account.clanPosition.fetch(late)).openedAt.toNumber() + 11);
+    await pushBasePrices();
+    await assert.rejects(async () => (await markEntries(war, [late])).rpc(), /NoEntryPending/, 'nothing left to price in it');
+    const good = await trade(capA, clanA, 1, 0, 1);
+    // B goes long the coin whose feed will die
+    const doomed = await trade(capB, clanB, 0, 1, 1);
+    let px: bigint[] = [];
+    for (let i = 0; i < 6; i++) {
+      await sleep(1_100);
+      px = await pushBasePrices();
+      if (await (await markEntries(war, [late, good, doomed])).rpc().then(() => true, () => false)) break;
+    }
+    const entry = async (k: PublicKey) => Number((await baseProgram.account.clanPosition.fetch(k)).entryPrice);
+    assert.equal(await entry(late), 0, 'the late one stays unpriced');
+    assert.ok((await entry(good)) > 0 && (await entry(doomed)) > 0, 'the late one no longer reverts the batch (R6-4)');
+
+    // B's coin falls about 0.2%, then its feed dies; A's coin stays where it was
+    await sleep(3_000);
+    await pushBasePrices(px.map((p, i) => (i === 1 ? (p * 998n) / 1000n : p)));
+    const last = await baseProgram.account.priceFeed.fetch(P.baseFeed(1));
+    dead.push(1);
+    at.px = px;
+
+    // the bell must ring in its window, and not before
+    await assert.rejects(ringBell(war, 0).rpc(), /WarBell/, 'no ring during the war');
+    await untilChain(live.endTs.toNumber());
+    const stopCrank = runCrank(make(cfg.treasury));
+    const settledBy = async (ms: number) => { const t = Date.now() + ms; while (Date.now() < t) { if ((await baseProgram.account.war.fetch(war)).status !== W_LIVE) return true; await sleep(1_000); } return false; };
+    assert.equal(await settledBy(40_000), false, 'it waits for the marking window');
+    await stopCrank();
+    const mid = await baseProgram.account.war.fetch(war);
+    assert.equal(mid.winner, WAR_BELL_RUNG, `the bell was rung (log: ${lines.join(' | ')})`);
+    const pos = (k: PublicKey) => baseProgram.account.clanPosition.fetch(k);
+    assert.ok(!(await pos(good)).open && !(await pos(late)).open, 'the coin with a price was marked');
+    assert.equal((await pos(late)).pnl.toNumber(), 0, 'the never-priced one closed flat');
+    assert.ok((await pos(doomed)).open, 'the dead coin waits');
+    await assert.rejects(async () => (await closeUnmarked(war, [doomed])).rpc(), /WarNotOver/, 'not inside the marking window');
+    await assert.rejects(async () => (await settleWar(war, cfg.treasury)).rpc(), /PositionsOpen/);
+
+    // past the window: the judge's PoC-V asked for its refund here. Refused; the last price scores it, whoever sends it
+    await untilChain(live.endTs.toNumber() + 121);
+    await assert.rejects(async () => (await voidWar(war, clanB, 0)).rpc(), /WarBellRung/, 'no refund for the side that is behind');
+    const stopAgain = runCrank(make(cfg.treasury));
+    const done = await settledBy(45_000);
+    await stopAgain();
+    assert.ok(done, `settled (log: ${lines.join(' | ')})`);
+    const closed = await pos(doomed);
+    assert.ok(!closed.open && closed.exitPrice.eq(last.price), "closed at the coin's last price");
+    assert.ok(closed.pnl.toNumber() < 0, 'its loss counts');
+    const w = await baseProgram.account.war.fetch(war), pool = await baseProgram.account.warPool.fetch(P.warPool(war));
+    assert.equal(w.status, 2, 'settled, not cancelled');
+    assert.equal(pool.state, 2, 'the pot was paid, not refunded');
+    assert.equal(w.winner, 1, `the side with the dead coin lost (returns ${w.returnBps.map(String)} bps)`);
+    console.log(`  PoC-V: returns ${w.returnBps.map(String)} bps, winner A; ${lines.filter((l) => /last price|rung/.test(l)).join(' | ')}`);
     await claimAll(war, cfg.treasury);
   });
 });

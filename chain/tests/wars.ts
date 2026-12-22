@@ -187,3 +187,14 @@ export async function voidWar(war: PublicKey, clan: PublicKey, id: number, prog:
   const pos = await baseProgram.account.clanPosition.fetch(P.position(clan, id));
   return prog.methods.voidWar().accountsPartial({ clanA: w.clanA, clanB: w.clanB, war, pool: P.warPool(war), position: P.position(clan, id), baseFeed: P.baseFeed(pos.coin) });
 }
+
+/** Round 6 (R6-1): anyone shows the war a base price of `coin` published in its bell window. */
+export const ringBell = (war: PublicKey, coin: number, prog: Program<Clashy> = sponsorProgram) => prog.methods.ringWarBell(coin).accountsPartial({ war, baseFeed: P.baseFeed(coin) });
+
+/** Round 6 (R6-1): anyone closes what the crank couldn't mark, at each coin's last price. */
+export async function closeUnmarked(war: PublicKey, positions: PublicKey[], prog: Program<Clashy> = sponsorProgram) {
+  const w = await baseProgram.account.war.fetch(war);
+  const rows = await Promise.all(positions.map((k) => baseProgram.account.clanPosition.fetch(k)));
+  return prog.methods.closeUnmarked().accountsPartial({ war, clanA: w.clanA, clanB: w.clanB })
+    .remainingAccounts(positions.flatMap((k, i) => [{ pubkey: k, isSigner: false, isWritable: true }, ro(P.baseFeed(rows[i]!.coin))]));
+}

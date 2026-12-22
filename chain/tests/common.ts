@@ -198,7 +198,8 @@ export async function jupiterPrices(mints: string[]): Promise<Map<string, bigint
   const key = mints.join(',');
   if (jupCache && jupCache.key === key && Date.now() - jupCache.at < 5_000) return jupCache.px;
   try {
-    const px = await fetchJupiterPrices(mints);
+    // only the first reading waits out the limit: with a usable last reading, a wait would stall the crank's price loop
+    const px = await fetchJupiterPrices(mints, !(jupCache && jupCache.key === key && Date.now() - jupCache.at < 30_000));
     jupCache = { at: Date.now(), key, px };
     return px;
   } catch (e) {
@@ -206,8 +207,15 @@ export async function jupiterPrices(mints: string[]): Promise<Map<string, bigint
     throw e;
   }
 }
-async function fetchJupiterPrices(mints: string[]): Promise<Map<string, bigint>> {
-  const r = await fetch(`https://lite-api.jup.ag/price/v3?ids=${mints.join(',')}`, { headers: { Accept: 'application/json' } });
+async function fetchJupiterPrices(mints: string[], wait: boolean): Promise<Map<string, bigint>> {
+  const ask = () => fetch(`https://lite-api.jup.ag/price/v3?ids=${mints.join(',')}`, { headers: { Accept: 'application/json' } });
+  let r = await ask();
+  // over the free limit: wait for the reset the API names (a few seconds) and ask again; a price is never made up or reused
+  for (let i = 0; wait && r.status === 429 && i < 4; i++) {
+    const reset = Number(r.headers.get('x-ratelimit-reset')) * 1000 - Date.now();
+    await sleep(Math.min(15_000, Math.max(1_500, Number.isFinite(reset) ? reset + 300 : 5_000)));
+    r = await ask();
+  }
   if (!r.ok) throw new Error(`Jupiter price API answered HTTP ${r.status}`);
   const j = (await r.json()) as Record<string, { usdPrice?: number }>;
   const out = new Map<string, bigint>();
@@ -563,10 +571,10 @@ export async function pushPrices(): Promise<bigint[]> {
 }
 
 /** Crank: writes live prices into the Solana-side base feeds, all coins in one transaction. */
-export async function pushBasePrices(prices?: bigint[]): Promise<bigint[]> {
+export async function pushBasePrices(prices?: bigint[], skip: number[] = []): Promise<bigint[]> {
   const readAt = Date.now();
   const px = prices ?? (await livePrices());
-  const ok = prices ? px.map(() => true) : await crossCheck(px);
+  const ok = (prices ? px.map(() => true) : await crossCheck(px)).map((yes, i) => yes && !skip.includes(i));
   const pushes = await Promise.all(px.map(async (p, i) => { const b = ok[i] ? await boundedPush(base, P.baseFeed(i), p, readAt, i) : null; return b ? { i, b } : null; }));
   const live = pushes.filter((x): x is NonNullable<typeof x> => !!x);
   if (!live.length) return px;
