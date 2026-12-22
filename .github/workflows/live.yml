@@ -115,7 +115,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --legacy-peer-deps --no-audit --no-fund
-      - run: npx tsx --test tests/venues-route.test.ts tests/phoenix-hedge.test.ts
+      - run: npx tsx --test tests/venues-route.test.ts tests/phoenix-hedge.test.ts tests/desk-vol.test.ts
 
   social-nft-devnet:
     name: Social server NFT pictures against a real devnet NFT (Metaplex metadata, holder check)

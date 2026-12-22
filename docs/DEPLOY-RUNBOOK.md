@@ -14,7 +14,7 @@ watch images stamped with it; the social image `8c423a5`, the last `server/` cha
 (section 1). First redeployed Dec 10 12:37–12:38 UTC after the round-5 upgrade (`4a5d05c`), then at 13:02 UTC for the
 alert-only bot (`env/alerts.env`, an empty file today; the relay and watch no longer load `env/telegram.env`): the crank prices war entries
 (`mark_war_entries`) and marks the bell in slices (`mark_war_bell`), and `watch` reads the 123-instruction IDL.
-play.clashy.fun serves `<!-- n:play-commit -->e1f2df3<!-- /n -->` (its `/version.json`, deployed Dec 12 06:42 UTC), with the round-5 war flow, the public war page `/war` and Mainnet Lite (`/lite`, reading the `lite` service at `https://clashy-lite.201-18-198-162.sslip.io`, deployed Dec 12 06:39 UTC from `9d124a0`). The APK on
+play.clashy.fun serves `<!-- n:play-commit -->e1f2df3<!-- /n -->` (its `/version.json` gives the build time), with the round-5 war flow, the public war page `/war` and Mainnet Lite (`/lite`, reading the `lite` service at `https://clashy-lite.201-18-198-162.sslip.io`, deployed Dec 12 06:39 UTC from `9d124a0`). The APK on
 `clashy.fun/download` is <!-- n:apk-version -->2.3.0<!-- /n --> (`<!-- n:apk-tag -->android-v2.3.0<!-- /n -->`).
 
 ## 1. Where everything runs
@@ -213,6 +213,15 @@ cd landing && npm ci && vercel deploy --prod         # Vercel project clashy -> 
 
 Commit the two IDL copies in the same change as the deploy. The landing also needs
 `/.well-known/assetlinks.json` for the APK's signing certificate before a dApp Store submission.
+
+**The desk's odds go stale.** Each market's 60-second volatility prices the yes/no game trades, and a wrong one is free money
+for whoever notices (audit R6-7). Re-measure at least weekly, and before any deploy that opens the desk. It prints old and
+new values and writes only with `--write`, which needs the admin key (`CLASHY_ROLE=admin`, `CLASHY_AUTHORITY`); without it,
+`CLASHY_ROLE=reader` is enough. It takes about five minutes, because Pacifica limits candle requests.
+
+```bash
+cd chain && CLASHY_BASE=https://api.devnet.solana.com CLASHY_ER_VALIDATOR=MTEWGuqxUpYZGFJQcp8tLN7x5v9BSeoFHYWQQ3n3xzo CLASHY_ROLE=reader npx tsx scripts/desk-refresh-vol.ts
+```
 
 ## 6. Android APK (Mac)
 
