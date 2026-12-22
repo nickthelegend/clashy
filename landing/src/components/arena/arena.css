@@ -3,7 +3,6 @@
   border: 1px solid var(--line);
   border-radius: 28px;
   padding: 20px;
-  box-shadow: 0 60px 120px -60px rgba(91, 108, 255, 0.35);
 }
 .arena-top {
   display: flex;
@@ -47,11 +46,6 @@
   align-items: baseline;
   gap: 10px;
   margin-right: auto;
-}
-.arena-pair {
-  font-size: 13px;
-  color: var(--muted);
-  font-weight: 600;
 }
 .arena-big {
   font-size: 30px;
@@ -206,22 +200,6 @@
   color: var(--ink);
   background: rgba(91, 108, 255, 0.16);
 }
-.rival-note {
-  grid-template-columns: 36px 1fr;
-  align-items: center;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--s2);
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.4;
-}
-.rival-note img {
-  border-radius: 50%;
-}
-.rival-note b {
-  color: var(--ink);
-}
 .arena-go {
   min-height: 54px;
   font-size: 16px;
@@ -354,6 +332,13 @@
 .result-art {
   animation: pop 0.5s var(--ease);
 }
+@media (max-width: 760px) {
+  /* the chart is short on a phone: the trophy stays inside it */
+  .result-art {
+    width: 84px !important;
+    height: 84px !important;
+  }
+}
 
 .coin-logo {
   border-radius: 50%;
@@ -472,25 +457,12 @@
   background: var(--s2);
   border: 1px solid var(--line);
 }
-.roll.spinning {
-  border-color: rgba(255, 201, 74, 0.55);
-}
 .roll-k {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
-}
-.roll-q {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--s3);
-  font-weight: 700;
-  color: var(--gold, #ffc94a);
 }
 .roll-coin {
   display: inline-flex;
@@ -545,4 +517,45 @@
     width: 52px;
     height: 52px;
   }
+}
+
+/* before a roll: three big coins on one flat colour, and the button that rolls them */
+.arena.lobby {
+  padding: 0;
+  border: 0;
+  border-radius: 40px;
+  background: var(--you);
+}
+.lobby .arena-body {
+  display: block;
+}
+.lobby .roll-stage {
+  min-height: 0;
+  background: none;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(32px, 4vw, 56px);
+  padding: clamp(44px, 6vw, 84px) 20px;
+}
+.lobby .roll-coins {
+  gap: clamp(12px, 4vw, 56px);
+}
+.lobby .roll-coins img {
+  width: clamp(88px, 15vw, 200px);
+  height: clamp(88px, 15vw, 200px);
+  opacity: 1;
+  border-radius: 50%;
+  background: #0a0a0d;
+  filter: none;
+}
+.lobby .roll-coins img.on {
+  scale: 1.14;
+}
+.lobby .arena-go {
+  width: auto;
+  min-height: 60px;
+  padding: 0 34px;
+  font-size: 19px;
 }

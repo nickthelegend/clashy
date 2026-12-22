@@ -54,7 +54,10 @@ export function useLivePrice(market: Market) {
       })
       .then((rows) => {
         if (!alive) return
-        rows.forEach((k) => push({ t: k[0], p: Number(k[4]) }))
+        // trades may already have arrived: the history goes in front of them, never on top
+        const first = buf[0]?.t ?? Infinity
+        buf.unshift(...rows.map((k) => ({ t: k[0], p: Number(k[4]) })).filter((t) => t.t < first))
+        last.current ??= buf[buf.length - 1] ?? null
         setTicks([...buf])
         setSymbol(market.symbol)
       })

@@ -99,31 +99,25 @@ export function ArenaWidget() {
   const rp = result ? result.rival : entry && feed.price != null ? pnl(entry.price, feed.price, rival) : 0
   const left = entry ? Math.max(0, DURATION - ((result ? entry.t + result.at : now) - entry.t)) : DURATION
   const rolled = phase !== 'idle' && phase !== 'rolling'
-  const shown = phase === 'rolling' ? MARKETS[spin % MARKETS.length] : coin
 
   return (
-    <div className="arena">
-      <div className="arena-top">
-        <div className={`roll${phase === 'rolling' ? ' spinning' : ''}`} aria-live="polite">
-          <span className="roll-k">{phase === 'idle' ? 'Coin' : phase === 'rolling' ? 'Rolling…' : 'Rolled'}</span>
-          {phase === 'idle' ? (
-            <span className="roll-q">?</span>
-          ) : (
-            <span className="roll-coin">
-              <CoinLogo m={shown} size={26} />
-              {shown.label}
-            </span>
-          )}
+    <div className={`arena${rolled ? '' : ' lobby'}`}>
+      {rolled ? <div className="arena-top">
+        <div className="roll" aria-live="polite">
+          <span className="roll-k">Rolled</span>
+          <span className="roll-coin">
+            <CoinLogo m={coin} size={26} />
+            {coin.label}
+          </span>
         </div>
         <div className="arena-price">
-          {rolled && feed.price != null ? <Money value={feed.price} decimals={decimals(feed.price)} className="arena-big" /> : <span className="arena-big cents">{rolled ? '…' : '—'}</span>}
-          <span className="arena-pair">{rolled ? `${coin.label}/USDT · both players` : 'One coin, rolled for both players'}</span>
+          {feed.price != null ? <Money value={feed.price} decimals={decimals(feed.price)} className="arena-big" /> : <span className="arena-big cents">…</span>}
         </div>
-        <span className={`feed feed-${rolled ? feed.state : 'connecting'}`}>
+        <span className={`feed feed-${feed.state}`}>
           <i />
-          {rolled ? (feed.state === 'live' ? 'Live · Binance spot' : feed.state === 'error' ? 'Feed down' : 'Connecting') : 'Practice roll'}
+          {feed.state === 'live' ? 'Live · Binance spot' : feed.state === 'error' ? 'Feed down' : 'Connecting'}
         </span>
-      </div>
+      </div> : null}
 
       {feed.error && rolled && (
         <div className="arena-error" role="alert">
@@ -142,27 +136,16 @@ export function ArenaWidget() {
                   <img key={m.id} className={phase === 'rolling' && spin % MARKETS.length === i ? 'on' : ''} src={`/coins/${m.id}.webp`} alt="" width="64" height="64" />
                 ))}
               </div>
-              <p>{phase === 'rolling' ? 'Rolling the coin…' : 'Get matched. One coin is rolled for both of you. Then pick your side.'}</p>
+              <button className="btn btn-white arena-go" onClick={findDuel} disabled={phase === 'rolling'}>
+                {phase === 'rolling' ? 'Rolling…' : 'Roll a coin'}
+              </button>
             </div>
           )}
           {phase === 'done' && result && <ResultCard result={result} onAgain={findDuel} />}
         </div>
 
-        <div className="arena-panel">
-          {phase === 'idle' || phase === 'rolling' ? (
-            <>
-              <div className="rival-note panel-sec">
-                <img src="/art/av-shark.webp" alt="" width="36" height="36" />
-                <p>
-                  Quick match against a <b>practice rival</b>. In the app it's a real person and the coin is rolled by MagicBlock VRF.
-                </p>
-              </div>
-              <button className="btn btn-white arena-go" onClick={findDuel} disabled={phase === 'rolling'}>
-                {phase === 'rolling' ? 'Matching…' : 'Find a duel'}
-              </button>
-              <p className="panel-fine">Free practice. No wallet, no money, nothing on-chain.</p>
-            </>
-          ) : phase === 'pick' || phase === 'done' ? (
+        {rolled ? <div className="arena-panel">
+          {phase === 'pick' || phase === 'done' ? (
             <>
               <div className="panel-sec">
                 <span className="panel-k">Your side on {coin.label}</span>
@@ -211,7 +194,7 @@ export function ArenaWidget() {
               <p className="panel-fine">Same coin, one clock. Hit your line and you're out.</p>
             </>
           )}
-        </div>
+        </div> : null}
       </div>
     </div>
   )
