@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/x/social/:path*",
+      "destination": "https://clashy-social.201-18-198-162.sslip.io/:path*"
+    },
+    {
       "source": "/download",
       "destination": "/download/index.html"
     },

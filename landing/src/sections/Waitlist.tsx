@@ -3,7 +3,12 @@ import { useEffect, useState } from 'react'
 // The mainnet waitlist, Dropbox-style: watch the film, leave an email, get a place in line and an invite link.
 // Every friend who joins with your link moves you up 25 places. Stored by Clashy's social server
 // (server/src/db.ts, /v1/waitlist); emails are never shown back, only a masked one.
-const API = (import.meta.env.VITE_CLASHY_SOCIAL as string | undefined) ?? 'https://clashy-social.201-18-198-162.sslip.io'
+const DIRECT = (import.meta.env.VITE_CLASHY_SOCIAL as string | undefined) ?? 'https://clashy-social.201-18-198-162.sslip.io'
+// Some networks can't route to that server (seen Dec 22): one probe a visit, and if it can't connect every call goes
+// through this site's own /x/social, which Vercel forwards to it (vercel.json). A sign-up is never sent twice.
+let way: Promise<string> | undefined
+const api = () => (way ??= fetch(`${DIRECT}/health`, { signal: AbortSignal.timeout(2500) }).then(() => DIRECT, () => '/x/social'))
+const call = async (path: string, init?: RequestInit) => fetch((await api()) + path, init)
 const KEY = 'clashy:waitlist'
 type Spot = { code: string; place: number; total: number; referrals: number; boostPerReferral: number; email: string; already?: boolean }
 
@@ -13,26 +18,24 @@ const saveCode = (c: string) => { try { localStorage.setItem(KEY, c) } catch { /
 export function Waitlist() {
   const [email, setEmail] = useState('')
   const [spot, setSpot] = useState<Spot | null>(null)
-  const [total, setTotal] = useState<number | null>(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const ref = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('ref') : null
 
   useEffect(() => {
-    fetch(`${API}/v1/waitlist/stats`).then((r) => r.json()).then((x) => setTotal(x.total ?? null)).catch(() => {})
     const code = readCode()
-    if (code) fetch(`${API}/v1/waitlist/${code}`).then((r) => (r.ok ? r.json() : null)).then((x) => x && setSpot(x)).catch(() => {})
+    if (code) call(`/v1/waitlist/${code}`).then((r) => (r.ok ? r.json() : null)).then((x) => x && setSpot(x)).catch(() => {})
   }, [])
 
   async function join(e: React.FormEvent) {
     e.preventDefault()
     setErr(''); setBusy(true)
     try {
-      const r = await fetch(`${API}/v1/waitlist`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, ref }) })
+      const r = await call('/v1/waitlist', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, ref }) })
       const x = await r.json()
       if (!r.ok) throw new Error(x.error ?? `HTTP ${r.status}`)
-      saveCode(x.code); setSpot(x); setTotal(x.total)
+      saveCode(x.code); setSpot(x)
     } catch (e) {
       setErr((e as Error).message === 'Failed to fetch' ? 'The waitlist is unreachable right now. Try again in a minute.' : (e as Error).message)
     } finally { setBusy(false) }
@@ -49,12 +52,10 @@ export function Waitlist() {
           </video>
         </div>
         <div className="waitlist-side">
-          <span className="kicker">Mainnet waitlist</span>
-          <h2>Get in before mainnet.</h2>
-          <p>Clashy runs on Solana devnet today. Mainnet brings real perps orders from your own wallet and sponsored squad seasons, and it opens in waves, in waitlist order. Every friend who joins with your link moves you up {spot?.boostPerReferral ?? 25} places.</p>
+          <h2>Real money next.<br />Get in line.</h2>
           {spot ? (
             <div className="spot" aria-live="polite">
-              <div className="spot-place"><b>#{spot.place.toLocaleString()}</b><span>of {spot.total.toLocaleString()} · {spot.referrals} friend{spot.referrals === 1 ? '' : 's'} joined</span></div>
+              <div className="spot-place"><b>#{spot.place.toLocaleString()}</b><span>of {spot.total.toLocaleString()} · {spot.referrals} friend{spot.referrals === 1 ? '' : 's'} joined, +{spot.boostPerReferral} places each</span></div>
               <span className="spot-email">{spot.already ? 'Already on the list as ' : 'You are on the list as '}{spot.email}</span>
               <div className="spot-link">
                 <input readOnly value={link} aria-label="Your invite link" onFocus={(e) => e.currentTarget.select()} />
@@ -72,7 +73,7 @@ export function Waitlist() {
               <button className="btn btn-primary" disabled={busy}>{busy ? 'Joining…' : 'Join the waitlist'}</button>
               {ref ? <span className="sample">Invited by a friend: you both move up.</span> : null}
               {err ? <span className="waitlist-err" role="alert">{err}</span> : null}
-              <span className="sample">We email you once when your wave opens. No spam, no token, no presale.{total ? ` ${total.toLocaleString()} on the list.` : ''}</span>
+              <span className="sample">One email when it opens. No token, no presale.</span>
             </form>
           )}
         </div>
