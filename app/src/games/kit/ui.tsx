@@ -40,7 +40,7 @@ export function MarketHead({ g, sym, from, right }: { g: GameApi; sym: string; f
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} style={{ fontSize: 17 }}>{nameOf(g.info, sym)}</Txt>
         <Row style={{ gap: 8, marginTop: 2 }}>
-          <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{tickerOf(sym)} · {fmtPx(m?.p)}</Txt>
+          <Txt v="small" lines={1} style={{ flexShrink: 1, fontVariant: ['tabular-nums'] }}>{mv === undefined ? `${tickerOf(sym)} · ` : ''}{fmtPx(m?.p)}</Txt>
           {mv !== undefined ? <Txt v="small" color={mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt> : null}
         </Row>
       </View>
@@ -70,13 +70,13 @@ export function MarketChart({ g, sym, from, entry, h = 200, label = 'Entry', col
 }
 
 /** A market tile in a lineup: logo, ticker, and the live move since `from`. */
-export function MarketTile({ g, sym, from, onPress, selected, mark, disabled, rank }: { g: GameApi; sym: string; from?: number; onPress?: () => void; selected?: boolean; mark?: ReactNode; disabled?: boolean; rank?: number }) {
+export function MarketTile({ g, sym, from, onPress, selected, mark, disabled, rank, of }: { g: GameApi; sym: string; /** how many tiles are in the lineup: four sit two by two */ of?: number; from?: number; onPress?: () => void; selected?: boolean; mark?: ReactNode; disabled?: boolean; rank?: number }) {
   const m = g.feed.mark(sym);
   const mv = from && m ? m.p / from - 1 : undefined;
   const w = useWindowDimensions().width;
   return (
     <Pressable onPress={onPress} disabled={!onPress || disabled} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={nameOf(g.info, sym)} accessibilityState={{ selected: !!selected }}
-      style={({ pressed }) => ({ flexBasis: w > 500 ? '31%' : '30%', flexGrow: 1, minHeight: GS.h.tile, borderRadius: GS.radius.tile, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: selected ? GT.selected : GT.raised, borderWidth: 2, borderColor: selected ? C.brand : 'transparent', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+      style={({ pressed }) => ({ flexBasis: of === 4 ? (w > 500 ? '22%' : '46%') : w > 500 ? '31%' : '30%', flexGrow: 1, minHeight: GS.h.tile, borderRadius: GS.radius.tile, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: selected ? GT.selected : GT.raised, borderWidth: 2, borderColor: selected ? C.brand : 'transparent', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       {rank !== undefined ? <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 13, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text> : null}
       {mark ? <View style={{ position: 'absolute', right: 6, top: 6 }}>{mark}</View> : null}
       <Logo sym={sym} info={g.info} size={38} />
@@ -145,12 +145,16 @@ export function Panel({ children, style, tint }: { children: ReactNode; style?: 
 /** A big choice button (UP / DOWN, STAY / BREAK, a market in a lineup). */
 export function Choice({ title, sub, color, onPress, disabled, selected, h = GS.h.choice, art }: { title: string; sub?: string; color: string; onPress: () => void; disabled?: boolean; selected?: boolean; h?: number; art?: ReactNode }) {
   const solid = selected === undefined || selected;
+  // your call made: Bo stands where the arrow was, never on top of the word
+  const bo = selected && /^[▲▼]/.test(title) ? (title[0] === '▲' ? 'bo-long' as const : 'bo-short' as const) : null;
   return (
     <Pressable onPress={() => { Haptics.selectionAsync(); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={sub ? `${title}, ${sub}` : title} accessibilityState={{ selected: !!selected, disabled: !!disabled }}
       style={({ pressed }) => ({ flex: 1, minHeight: h, borderRadius: GS.radius.card, paddingHorizontal: 10, paddingVertical: 12, backgroundColor: solid ? color : GT.raised, borderWidth: 2, borderColor: selected ? '#fff' : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 4, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      {selected && (color === C.up || color === C.down) ? <Sprite key={`${title}-${color}`} name={color === C.up ? 'bo-long' : 'bo-short'} size={56} style={{ position: 'absolute', right: 2, top: 2 }} /> : null}
       {art}
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.display, fontSize: 26, letterSpacing: -0.6, color: solid ? GT.onTint : C.ink }}>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', maxWidth: '100%' }}>
+        {bo ? <Sprite key={`${title}-${color}`} name={bo} size={44} style={{ marginVertical: -8, marginLeft: -10 }} /> : null}
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.display, fontSize: 26, letterSpacing: -0.6, color: solid ? GT.onTint : C.ink, flexShrink: 1 }}>{bo ? title.slice(1).trim() : title}</Text>
+      </View>
       {sub ? <Text numberOfLines={2} style={{ ...FONT.semi, fontSize: 13, textAlign: 'center', color: solid ? 'rgba(10,10,13,0.72)' : C.muted }}>{sub}</Text> : null}
     </Pressable>
   );
@@ -160,7 +164,7 @@ export function Choice({ title, sub, color, onPress, disabled, selected, h = GS.
 export function Go({ title, onPress, color = C.brand, ink = C.onBrand, disabled, sub }: { title: string; onPress: () => void; color?: string; ink?: string; disabled?: boolean; sub?: string }) {
   return (
     <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={title}
-      style={({ pressed }) => ({ height: GS.h.go, borderRadius: GS.h.go / 2, backgroundColor: disabled ? '#1E1C25' : color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: color, shadowOpacity: disabled ? 0 : 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } })}>
+      style={({ pressed }) => ({ height: GS.h.go, borderRadius: GS.h.go / 2, backgroundColor: disabled ? '#1E1C25' : color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <Text style={{ ...FONT.bold, fontSize: 18, color: disabled ? C.muted : ink }}>{title}</Text>
       {sub ? <Text style={{ ...FONT.semi, fontSize: 13, color: disabled ? C.dim : ink, opacity: disabled ? 1 : 0.7 }}>{sub}</Text> : null}
     </Pressable>

@@ -168,14 +168,14 @@ function ElimTile({ g, sym, mv, out, rank, who, bubble }: { g: GameApi; sym: str
         <Txt v="small" lines={1} color={out ? C.muted : mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt>
       </View>
       {bubble && !out ? <View style={{ position: 'absolute', left: 6, top: 6 }}><Tag text="LAST" color={C.down} /></View>
-        : rank && !out ? <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 12, color: rank === 1 ? '#FFD66B' : C.muted }}>#{rank}</Text> : null}
+        : rank && !out ? <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 13, color: rank === 1 ? '#FFD66B' : C.muted }}>#{rank}</Text> : null}
       {who ? <View style={{ position: 'absolute', right: 6, top: 6 }}><Tag text={who === 'you' ? 'YOU' : 'BOT'} color={who === 'you' ? C.brand : C.opp} /></View> : null}
       {out ? (
         <Animated.View entering={ZoomIn.springify().damping(12)} pointerEvents="none" style={{ position: 'absolute', alignItems: 'center', transform: [{ rotate: '-12deg' }] }}>
           <View style={{ borderWidth: 2.5, borderColor: C.down, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2, backgroundColor: 'rgba(0,0,0,0.55)' }}>
             <Text style={{ ...FONT.displayB, fontSize: 22, letterSpacing: 1.5, color: C.down }}>OUT</Text>
           </View>
-          <Text style={{ ...FONT.bold, fontSize: 10.5, color: C.muted, marginTop: 3 }}>CUT {out}</Text>
+          <Text style={{ ...FONT.bold, fontSize: 13, color: C.muted, marginTop: 3 }}>CUT {out}</Text>
         </Animated.View>
       ) : null}
     </View>

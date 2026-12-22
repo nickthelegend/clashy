@@ -143,10 +143,10 @@ export default function Bracket({ g }: { g: GameApi }) {
                     const wait = (k: number) => `Winner of ${shortName(rounds.length - ri, k)}`;
                     return (
                       <View key={s} style={{ flexBasis: wide ? '48%' : '100%', flexGrow: 1, gap: 6 }}>
-                        <Txt v="small" style={{ ...FONT.semi, fontSize: 12 }}>{label}</Txt>
+                        <Txt v="small" style={{ ...FONT.semi, fontSize: 13 }}>{label}</Txt>
                         <Row style={{ gap: 6 }}>
                           <SideBtn g={g} sym={a && ri === 0 ? shown(2 * s) || a : a} waiting={ri > 0 ? wait(2 * j) : ''} picked={!!a && picks[s] === a} dim={!!picks[s] && picks[s] !== a} tint={def.tint} onPress={a ? () => choose(s, a) : undefined} />
-                          <Text style={{ ...FONT.bold, fontSize: 12, color: C.dim }}>vs</Text>
+                          <Text style={{ ...FONT.bold, fontSize: 13, color: C.dim }}>vs</Text>
                           <SideBtn g={g} sym={b && ri === 0 ? shown(2 * s + 1) || b : b} waiting={ri > 0 ? wait(2 * j + 1) : ''} picked={!!b && picks[s] === b} dim={!!picks[s] && picks[s] !== b} tint={def.tint} onPress={b ? () => choose(s, b) : undefined} />
                         </Row>
                       </View>
@@ -199,8 +199,8 @@ export default function Bracket({ g }: { g: GameApi }) {
                 return (
                   <View key={s} style={{ flexBasis: wide ? '48%' : '100%', flexGrow: 1, gap: 6 }}>
                     <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-                      <Txt v="small" style={{ ...FONT.semi, fontSize: 12 }}>{shortName(rounds.length - 1 - ri, i)}</Txt>
-                      <Txt v="small" lines={1} style={{ fontSize: 12, flexShrink: 1 }}>
+                      <Txt v="small" style={{ ...FONT.semi, fontSize: 13 }}>{shortName(rounds.length - 1 - ri, i)}</Txt>
+                      <Txt v="small" lines={1} style={{ fontSize: 13, flexShrink: 1 }}>
                         <Text style={{ color: C.brand, ...FONT.semi }}>You {mp ? tickerOf(mp) : '–'}{mp === w ? ' ✓' : ''}</Text>
                         <Text style={{ color: C.dim }}>  ·  </Text>
                         <Text style={{ color: C.opp, ...FONT.semi }}>Bot {bp ? tickerOf(bp) : '–'}{bp === w ? ' ✓' : ''}</Text>
@@ -208,7 +208,7 @@ export default function Bracket({ g }: { g: GameApi }) {
                     </Row>
                     <Row style={{ gap: 6 }}>
                       <LiveSide g={g} sym={a} mv={a ? mv[a] : undefined} lead={!!a && a === w} tint={def.tint} />
-                      <Text style={{ ...FONT.bold, fontSize: 12, color: C.dim }}>vs</Text>
+                      <Text style={{ ...FONT.bold, fontSize: 13, color: C.dim }}>vs</Text>
                       <LiveSide g={g} sym={b} mv={b ? mv[b] : undefined} lead={!!b && b === w} tint={def.tint} />
                     </Row>
                   </View>
@@ -232,7 +232,7 @@ function SideBtn({ g, sym, waiting, picked, dim, tint, onPress }: { g: GameApi; 
   if (!sym) {
     return (
       <View style={{ flex: 1, minWidth: 0, minHeight: 56, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#2A2A33', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
-        <Txt v="small" lines={2} style={{ fontSize: 12, textAlign: 'center' }}>{waiting}</Txt>
+        <Txt v="small" lines={2} style={{ fontSize: 13, textAlign: 'center' }}>{waiting}</Txt>
       </View>
     );
   }
@@ -242,7 +242,7 @@ function SideBtn({ g, sym, waiting, picked, dim, tint, onPress }: { g: GameApi; 
       <Logo sym={sym} info={g.info} size={26} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(sym)}</Txt>
-        <Txt v="small" lines={1} style={{ fontSize: 11.5, fontVariant: ['tabular-nums'] }}>{fmtPx(g.feed.price(sym))}</Txt>
+        <Txt v="small" lines={1} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtPx(g.feed.price(sym))}</Txt>
       </View>
     </Pressable>
   );
@@ -256,7 +256,7 @@ function LiveSide({ g, sym, mv, lead, tint }: { g: GameApi; sym: Slot; mv?: numb
       <Logo sym={sym} info={g.info} size={24} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(sym)}</Txt>
-        <Txt v="small" lines={1} color={mv === undefined ? C.muted : mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontSize: 12, fontVariant: ['tabular-nums'] }}>{mv === undefined ? '–' : signedPct(mv, 3)}</Txt>
+        <Txt v="small" lines={1} color={mv === undefined ? C.muted : mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontSize: 13, fontVariant: ['tabular-nums'] }}>{mv === undefined ? '–' : signedPct(mv, 3)}</Txt>
       </View>
     </View>
   );

@@ -137,8 +137,8 @@ export default function Timer({ g }: { g: GameApi }) {
                 <StepBtn label="+" onPress={() => nudge(1)} disabled={g.busy || sec >= last} />
               </Row>
               <Row style={{ justifyContent: 'space-between', paddingHorizontal: 54 }}>
-                <Txt v="small" style={{ fontSize: 12 }}>{FIRST} s</Txt>
-                <Txt v="small" style={{ fontSize: 12 }}>{last} s</Txt>
+                <Txt v="small" style={{ fontSize: 13 }}>{FIRST} s</Txt>
+                <Txt v="small" style={{ fontSize: 13 }}>{last} s</Txt>
               </Row>
             </View>
           </Panel>

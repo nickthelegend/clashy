@@ -335,7 +335,7 @@ function LineCard({ g, prop, num, sub, picked, right, meter, dim, outline }: {
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(prop.sym)}</Txt>
           <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 19, letterSpacing: -0.5, color: C.ink, fontVariant: ['tabular-nums'] }}>{num}</Text>
-          <Txt v="small" lines={1} style={{ fontSize: 12 }}>{sub}</Txt>
+          <Txt v="small" lines={1} style={{ fontSize: 13 }}>{sub}</Txt>
         </View>
         {right}
       </Row>
@@ -349,8 +349,8 @@ function Toggle({ label, glyph, on, tint, wide, disabled, onPress }: { label: st
   return (
     <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, disabled: !!disabled }}
       style={({ pressed }) => ({ width: wide ? 86 : 60, height: 52, borderRadius: 16, backgroundColor: on ? tint : pressed ? GT.pillPressed : GT.pill, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <Text style={{ ...FONT.bold, fontSize: 11, color: on ? GT.onTint : C.muted }}>{glyph}</Text>
-      <Text style={{ ...FONT.bold, fontSize: 12.5, letterSpacing: 0.3, color: on ? GT.onTint : C.ink }}>{label}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, color: on ? GT.onTint : C.muted }}>{glyph}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3, color: on ? GT.onTint : C.ink }}>{label}</Text>
     </Pressable>
   );
 }
@@ -364,7 +364,7 @@ function ModeToggle({ mode, canFlex, onChange, tint, disabled }: { mode: Mode; c
       <Pressable key={m} onPress={() => { Haptics.selectionAsync().catch(() => {}); onChange(m); }} disabled={off} accessibilityRole="button" accessibilityLabel={`${label}: ${sub}`} accessibilityState={{ selected: on, disabled: off }}
         style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 18, backgroundColor: on ? tint : pressed ? GT.pillPressed : 'transparent', alignItems: 'center', justifyContent: 'center', opacity: off && !on ? 0.4 : 1 })}>
         <Text style={{ ...FONT.bold, fontSize: 15, color: on ? GT.onTint : C.ink }}>{label}</Text>
-        <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 11.5, color: on ? `${GT.onTint}B8` : C.muted }}>{sub}</Text>
+        <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: on ? `${GT.onTint}B8` : C.muted }}>{sub}</Text>
       </Pressable>
     );
   };
@@ -409,13 +409,13 @@ function Meter({ l, p, color }: { l: Locked; p: number; color: string }) {
     : Math.max(0, Math.min(1, Math.abs(p / l.entry - 1) / (2 * l.line)));
   return (
     <Row style={{ gap: 8 }}>
-      <Text style={{ ...FONT.bold, fontSize: 10, letterSpacing: 0.4, color: C.muted }}>LESS</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.4, color: C.muted }}>LESS</Text>
       <View style={{ flex: 1, height: 14, justifyContent: 'center' }}>
         <View style={{ height: 4, borderRadius: 2, backgroundColor: GT.track }} />
         <View style={{ position: 'absolute', left: '50%', marginLeft: -1, top: 1, width: 2, height: 12, borderRadius: 1, backgroundColor: C.dim }} />
         <View style={{ position: 'absolute', left: `${x * 100}%`, marginLeft: -6, top: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: color, borderWidth: 2, borderColor: C.bg }} />
       </View>
-      <Text style={{ ...FONT.bold, fontSize: 10, letterSpacing: 0.4, color: C.muted }}>MORE</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.4, color: C.muted }}>MORE</Text>
     </Row>
   );
 }

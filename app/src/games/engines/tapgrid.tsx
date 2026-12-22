@@ -31,7 +31,7 @@ const TAP_LEAD = 1500;
 /** A cell more likely than this is shut. */
 const MAX_P = 0.88;
 /** Row pitch (every cell's tap area is this tall), top pad, column-label foot, price gutter, gap between cells. */
-const PITCH = 44, TOP = 6, FOOT = 20, GUT = 50, GAP = 2;
+const PITCH = 44, TOP = 6, FOOT = 20, GUT = 58, GAP = 2;
 
 type Grid = { t0: number; P0: number; h: number; sigma: number };
 type Chip = { i: number; r: number; mult: number };
@@ -359,7 +359,7 @@ export default function Tapgrid({ g }: { g: GameApi }) {
         {mode === 'live' ? (
           <Pressable onPress={() => setFull(true)} accessibilityRole="button" accessibilityLabel="Play full screen" hitSlop={8}
             style={{ position: 'absolute', left: 8, top: 8, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#000000AA', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ ...FONT.bold, fontSize: 14, color: C.ink }}>⤢</Text><Text style={{ ...FONT.semi, fontSize: 12.5, color: C.ink }}>Full screen</Text>
+            <Text style={{ ...FONT.bold, fontSize: 14, color: C.ink }}>⤢</Text><Text style={{ ...FONT.semi, fontSize: 13, color: C.ink }}>Full screen</Text>
           </Pressable>
         ) : null}
       </View>
@@ -411,7 +411,7 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
   const Y = (p: number) => Math.max(TOP + 1, Math.min(TOP + gridH - 1, TOP + (mid + 0.5 - (p - gr.P0) / gr.h) * PITCH));
   const worldW = Math.ceil(nowX + (span + QUIET_MS + 10_000) * ppm + GUT);
   const dp = dpOf(gr.h);
-  const fs = colW >= 64 && PITCH >= 60 ? 17 : colW >= 40 ? 12.5 : colW >= 34 ? 10.5 : 9.5;
+  const fs = colW >= 64 && PITCH >= 60 ? 17 : 13;
   /** Narrow cells (short columns on a phone) drop the × so the multiplier never cuts off. */
   const narrow = colW < 34;
   const shown = (label: string) => (narrow ? label.replace('×', '') : label);
@@ -457,10 +457,10 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
                 {c.st === 'hit' ? (
                   <Animated.View entering={ZoomIn.duration(240)} style={{ alignItems: 'center' }}>
                     <Text style={{ ...FONT.bold, fontSize: PITCH >= 60 ? 22 : 14, lineHeight: PITCH >= 60 ? 24 : 16, color: GT.onTint }}>✓</Text>
-                    <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: PITCH >= 60 ? 13 : 9, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{shown(c.label)}</Text>
+                    <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, lineHeight: 15, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{shown(c.label)}</Text>
                   </Animated.View>
                 ) : (
-                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: fs, letterSpacing: narrow ? -0.3 : 0, color: lk.fg, fontVariant: ['tabular-nums'] }}>{shown(c.label)}</Text>
+                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: fs, letterSpacing: narrow ? -0.5 : 0, color: lk.fg, fontVariant: ['tabular-nums'] }}>{shown(c.label)}</Text>
                 )}
               </View>
             </Pressable>
@@ -470,8 +470,8 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
           const { ws } = windowOf(gr, colSecs, i);
           if (mode === 'live' && now >= ws) return null;
           return (
-            <Text key={`c${i}`} pointerEvents="none" numberOfLines={1} style={{ position: 'absolute', left: X(ws), width: colW, top: TOP + gridH + 3, textAlign: 'center', ...FONT.semi, fontSize: 9.5, color: C.muted }}>
-              +{(i + 1) * colSecs}s
+            <Text key={`c${i}`} pointerEvents="none" numberOfLines={1} style={{ position: 'absolute', left: X(ws), width: colW, top: TOP + gridH + 3, textAlign: 'center', ...FONT.semi, fontSize: 13, color: C.muted }}>
+              +{(i + 1) * colSecs}{narrow ? '' : 's'}
             </Text>
           );
         })}
@@ -506,7 +506,7 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
         </Svg>
       </View>
       {mode !== 'done' ? (
-        <Text pointerEvents="none" style={{ position: 'absolute', left: nowX - 40, width: 36, top: TOP + gridH + 3, textAlign: 'right', ...FONT.bold, fontSize: 9.5, color: C.ink }}>now</Text>
+        <Text pointerEvents="none" style={{ position: 'absolute', left: nowX - 40, width: 36, top: TOP + gridH + 3, textAlign: 'right', ...FONT.bold, fontSize: 13, color: C.ink }}>now</Text>
       ) : null}
 
       {/* the price gutter: each row's price and the live price tag */}
@@ -514,12 +514,12 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
         {Array.from({ length: rows }, (_, r) => {
           const txt = rowPrice(r);
           return (
-            <Text key={r} numberOfLines={1} style={{ position: 'absolute', left: 2, right: 4, top: TOP + r * PITCH + PITCH / 2 - 7, textAlign: 'right', ...FONT.semi, fontSize: txt.length > 7 ? 8.5 : 9.5, color: C.muted, fontVariant: ['tabular-nums'] }}>{txt}</Text>
+            <Text key={r} numberOfLines={1} style={{ position: 'absolute', left: 2, right: 4, top: TOP + r * PITCH + PITCH / 2 - 9, textAlign: 'right', ...FONT.semi, fontSize: txt.length > 7 ? 11 : 13, color: C.muted, fontVariant: ['tabular-nums'] }}>{txt}</Text>
           );
         })}
         {head && mode !== 'done' ? (
           <View style={{ position: 'absolute', left: 2, right: 2, top: Math.max(TOP, Math.min(TOP + gridH - 18, hy - 9)), height: 18, borderRadius: 6, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: num(head.p, dp).length > 7 ? 8.5 : 9.5, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{num(head.p, dp)}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: num(head.p, dp).length > 7 ? 11 : 13, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{num(head.p, dp)}</Text>
           </View>
         ) : null}
       </View>

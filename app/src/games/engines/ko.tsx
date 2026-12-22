@@ -243,8 +243,8 @@ function KoChart({ g, sym, from, entry, lines, h = 220 }: { g: GameApi; sym: str
   const above = lines.filter((l) => l.p > hi), below = lines.filter((l) => l.p < lo);
   const pin = (l: KoLine, top: boolean) => (
     <View key={l.label} style={{ position: 'absolute', left: 6, top: top ? 4 : undefined, bottom: top ? undefined : 4, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0E0E12', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: `${l.color}66` }}>
-      <Text style={{ ...FONT.bold, fontSize: 10.5, color: l.color }}>{top ? '▲' : '▼'} {l.label} {fmtPx(l.p)}</Text>
-      <Text style={{ ...FONT.semi, fontSize: 10.5, color: C.muted }}>{(Math.abs(l.p / last - 1) * 100).toFixed(2)}% away</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, color: l.color }}>{top ? '▲' : '▼'} {l.label} {fmtPx(l.p)}</Text>
+      <Text style={{ ...FONT.semi, fontSize: 13, color: C.muted }}>{(Math.abs(l.p / last - 1) * 100).toFixed(2)}% away</Text>
     </View>
   );
   return (
@@ -258,11 +258,11 @@ function KoChart({ g, sym, from, entry, lines, h = 220 }: { g: GameApi; sym: str
       </Svg>
       <View pointerEvents="none" style={{ position: 'absolute', left: ex - 5, top: ey - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: lc, borderWidth: 2, borderColor: '#000' }} />
       <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
-        <Text style={{ ...FONT.bold, fontSize: 11, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
+        <Text style={{ ...FONT.bold, fontSize: 13, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
       </View>
-      <Text pointerEvents="none" style={{ position: 'absolute', left: 8, top: Math.max(2, Y(entry) - 18), ...FONT.semi, fontSize: 10.5, color: C.brandSoft }}>Entry</Text>
+      <Text pointerEvents="none" style={{ position: 'absolute', left: 8, top: Math.max(2, Y(entry) - 18), ...FONT.semi, fontSize: 13, color: C.brandSoft }}>Entry</Text>
       {inView.map((l) => (
-        <Text key={l.label} pointerEvents="none" style={{ position: 'absolute', left: 8, top: Math.max(2, Math.min(h - 16, Y(l.p) + (l.p > entry ? -18 : 4))), ...FONT.bold, fontSize: 10.5, color: l.color }}>{l.label} {fmtPx(l.p)}</Text>
+        <Text key={l.label} pointerEvents="none" style={{ position: 'absolute', left: 8, top: Math.max(2, Math.min(h - 16, Y(l.p) + (l.p > entry ? -18 : 4))), ...FONT.bold, fontSize: 13, color: l.color }}>{l.label} {fmtPx(l.p)}</Text>
       ))}
       {above.map((l) => pin(l, true))}
       {below.map((l) => pin(l, false))}

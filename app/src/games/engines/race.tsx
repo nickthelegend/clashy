@@ -93,7 +93,7 @@ export default function Race({ g }: { g: GameApi }) {
         </Row>
         <TourTarget id="g-pick">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {lineup.map((s, i) => <MarketTile key={s} g={g} sym={shown(i) || s} selected={s === mine} onPress={() => setMine(s)} />)}
+            {lineup.map((s, i) => <MarketTile key={s} g={g} of={lineup.length} sym={shown(i) || s} selected={s === mine} onPress={() => setMine(s)} />)}
           </View>
         </TourTarget>
         {mine ? <MarketChart g={g} sym={mine} h={130} color={def.tint} /> : null}
@@ -113,7 +113,7 @@ export default function Race({ g }: { g: GameApi }) {
       <Panel><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></Panel>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {ranked.map((s, i) => (
-          <MarketTile key={s} g={g} sym={s} from={entry[s]} rank={i + 1} selected={s === mine}
+          <MarketTile key={s} g={g} of={lineup.length} sym={s} from={entry[s]} rank={i + 1} selected={s === mine}
             mark={s === mine ? <Tag text="YOU" color={C.brand} /> : s === bot ? <Tag text="BOT" color={C.opp} /> : undefined} />
         ))}
       </View>

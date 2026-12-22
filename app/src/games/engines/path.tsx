@@ -269,11 +269,11 @@ function LegChip({ n, call, state, move }: { n: number; call: Dir; state: 'right
   return (
     <View style={{ flex: 1, minWidth: 0, backgroundColor: GT.raised, borderRadius: GS.radius.stat, paddingVertical: 8, paddingHorizontal: 10, gap: 2, borderWidth: 2, borderColor: state === 'now' ? C.brand : 'transparent' }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Txt v="small" style={{ fontSize: 12 }}>Leg {n}</Txt>
-        <Text style={{ ...FONT.bold, fontSize: 12.5, color: markColor }}>{mark}</Text>
+        <Txt v="small" style={{ fontSize: 13 }}>Leg {n}</Txt>
+        <Text style={{ ...FONT.bold, fontSize: 13, color: markColor }}>{mark}</Text>
       </Row>
       <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 15, color: COLOR[call] }}>{GLYPH[call]} {WORD[call]}</Text>
-      <Txt v="small" lines={1} style={{ fontSize: 11.5, fontVariant: ['tabular-nums'] }}>{move === undefined ? (state === 'now' ? 'in play' : 'to come') : mv(move)}</Txt>
+      <Txt v="small" lines={1} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{move === undefined ? (state === 'now' ? 'in play' : 'to come') : mv(move)}</Txt>
     </View>
   );
 }

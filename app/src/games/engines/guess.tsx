@@ -133,8 +133,8 @@ export default function Guess({ g }: { g: GameApi }) {
               <StepBtn label="+" onPress={() => setFrac((f) => clamp(Math.round((f + step) / step) * step, min, 1))} disabled={!sym} />
             </Row>
             <Row style={{ justifyContent: 'space-between', paddingHorizontal: 54 }}>
-              <Txt v="small" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{mode === 'peak' ? '0%' : mv(-range)}</Txt>
-              <Txt v="small" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{mv(range)}</Txt>
+              <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{mode === 'peak' ? '0%' : mv(-range)}</Txt>
+              <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{mv(range)}</Txt>
             </Row>
           </Panel>
         </TourTarget>

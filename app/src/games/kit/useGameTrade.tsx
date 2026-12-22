@@ -269,7 +269,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
     return (
       <View testID="round-strip" style={{ marginTop: 12, gap: 8, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.dim }} />
-        <Txt v="small" color={C.muted} style={{ flex: 1 }} lines={2}>Practice money · no venue trade · {st.why}</Txt>
+        <Txt v="small" color={C.muted} style={{ flex: 1 }} lines={2}>Practice money{/practice|no matching/i.test(st.why) ? '' : `. ${st.why}`}</Txt>
       </View>
     );
   }

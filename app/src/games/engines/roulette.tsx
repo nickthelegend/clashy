@@ -189,9 +189,9 @@ function SlotCard({ name, pay, range, up, n, tint, onPress, disabled }: { name: 
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled: !!disabled, selected: n > 0 }}
       accessibilityLabel={`${name}, pays ${payText(pay)}, ${range}, ${n} chip${n === 1 ? '' : 's'}`}
       style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 128, borderRadius: GS.radius.tile, paddingVertical: 12, paddingHorizontal: 8, backgroundColor: n ? `${tint}14` : GT.raised, borderWidth: 2, borderColor: n ? tint : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 4, opacity: disabled ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 12.5, letterSpacing: 0.3, color: up ? C.up : C.down }}>{name}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3, color: up ? C.up : C.down }}>{name}</Text>
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: 24, letterSpacing: -0.6, color: C.ink, fontVariant: ['tabular-nums'] }}>{payText(pay)}</Text>
-      <Text numberOfLines={2} style={{ ...FONT.semi, fontSize: 11, lineHeight: 14, color: C.muted, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{range}</Text>
+      <Text numberOfLines={2} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: C.muted, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{range}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 3, minHeight: 8, marginTop: 2 }}>
         {Array.from({ length: n }, (_, k) => <View key={k} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tint }} />)}
       </View>
@@ -220,7 +220,7 @@ function BallStrip({ slot, f, flat, bets, pays, tint, landed }: { slot: number; 
           <View key={s} style={{ flex: 1, alignItems: 'center' }}>
             {n ? (
               <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: tint, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: GT.panel }}>
-                <Text style={{ ...FONT.bold, fontSize: 11, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{n}</Text>
+                <Text style={{ ...FONT.bold, fontSize: 13, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{n}</Text>
               </View>
             ) : null}
           </View>
@@ -244,8 +244,8 @@ function BallStrip({ slot, f, flat, bets, pays, tint, landed }: { slot: number; 
       <Row style={{ gap: SEG_GAP, alignItems: 'flex-start' }}>
         {bets.map((_, s) => (
           <View key={s} style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-            <Text numberOfLines={2} style={{ ...FONT.bold, fontSize: 9.5, lineHeight: 12, textAlign: 'center', color: upSlot(s) ? C.up : C.down }}>{NAMES[s]}</Text>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 10.5, color: C.muted, fontVariant: ['tabular-nums'] }}>{payText(pays[s]!)}</Text>
+            <Text numberOfLines={2} style={{ ...FONT.bold, fontSize: 13, lineHeight: 16, textAlign: 'center', color: upSlot(s) ? C.up : C.down }}>{NAMES[s]}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: C.muted, fontVariant: ['tabular-nums'] }}>{payText(pays[s]!)}</Text>
           </View>
         ))}
       </Row>

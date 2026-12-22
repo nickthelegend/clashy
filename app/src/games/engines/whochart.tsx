@@ -154,7 +154,7 @@ export default function WhoChart({ g }: { g: GameApi }) {
               <Logo sym={q.answer} info={g.info} size={36} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt v="label" lines={1}>{nameOf(g.info, q.answer)} <Text style={{ color: C.muted }}>{tickerOf(q.answer)}</Text></Txt>
-                <Txt v="small" lines={1} color={picked.right ? C.up : C.down} style={{ fontSize: 12.5, ...FONT.semi }}>{picked.right ? 'You named it.' : 'This was the chart.'}</Txt>
+                <Txt v="small" lines={1} color={picked.right ? C.up : C.down} style={{ fontSize: 13, ...FONT.semi }}>{picked.right ? 'You named it.' : 'This was the chart.'}</Txt>
               </View>
             </Animated.View>
           ) : (
@@ -164,7 +164,7 @@ export default function WhoChart({ g }: { g: GameApi }) {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt v="label" lines={1}>Mystery market</Txt>
-                <Txt v="small" lines={1} style={{ fontSize: 12.5 }}>No name, no prices, no times</Txt>
+                <Txt v="small" lines={1} style={{ fontSize: 13 }}>No name, no prices, no times</Txt>
               </View>
             </>
           )}
@@ -191,7 +191,7 @@ export default function WhoChart({ g }: { g: GameApi }) {
                   <Logo sym={s} info={g.info} size={40} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Txt v="label" lines={1} style={{ fontSize: 16 }}>{tickerOf(s)}</Txt>
-                    <Txt v="small" lines={2} style={{ fontSize: 12.5, lineHeight: 16 }}>{nameOf(g.info, s)}</Txt>
+                    <Txt v="small" lines={2} style={{ fontSize: 13, lineHeight: 16 }}>{nameOf(g.info, s)}</Txt>
                   </View>
                 </Pressable>
               </Animated.View>

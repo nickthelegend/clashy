@@ -214,7 +214,7 @@ export default function Bingo({ g }: { g: GameApi }) {
                   <Pressable key={i} onPress={() => { Haptics.selectionAsync(); setSel(i); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Card ${i + 1}, a line pays ${fmtX(x.mult)}`}
                     style={({ pressed }) => ({ flex: 1, minHeight: 60, borderRadius: 20, backgroundColor: on ? def.tint : '#15151B', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
                     <Text style={{ ...FONT.displayB, fontSize: 22, letterSpacing: -0.6, color: on ? '#0A0A0D' : C.ink, fontVariant: ['tabular-nums'] }}>{fmtX(x.mult)}</Text>
-                    <Text style={{ ...FONT.semi, fontSize: 12, color: on ? 'rgba(10,10,13,0.7)' : C.muted }}>Card {i + 1}</Text>
+                    <Text style={{ ...FONT.semi, fontSize: 13, color: on ? 'rgba(10,10,13,0.7)' : C.muted }}>Card {i + 1}</Text>
                   </Pressable>
                 );
               })}
@@ -282,11 +282,11 @@ function Grid({ g, card, tint, mask = 0, line = -1 }: { g: GameApi; card: Card; 
               <View key={c} accessibilityLabel={`${tickerOf(s.sym)} ${levelText(s)}${hit ? ', hit' : ''}`}
                 style={{ flex: 1, minWidth: 0, minHeight: 88, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: hit ? `${tint}2E` : '#15151B', borderWidth: 2, borderColor: inWin ? '#fff' : hit ? tint : 'transparent' }}>
                 <Logo sym={s.sym} info={g.info} size={24} />
-                <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi, fontSize: 12.5 }}>{tickerOf(s.sym)}</Txt>
+                <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi, fontSize: 13 }}>{tickerOf(s.sym)}</Txt>
                 <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 14, color: kindColor(s.kind), fontVariant: ['tabular-nums'] }}>{glyph(s.kind)} {levelText(s)}</Text>
                 {hit ? (
                   <Animated.View entering={ZoomIn.duration(260)} style={{ position: 'absolute', right: 6, top: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ ...FONT.bold, fontSize: 12, color: '#0A0A0D' }}>✓</Text>
+                    <Text style={{ ...FONT.bold, fontSize: 13, color: '#0A0A0D' }}>✓</Text>
                   </Animated.View>
                 ) : null}
                 {inWin ? <Animated.View entering={FadeIn.duration(300)} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, backgroundColor: `${tint}22` }} /> : null}

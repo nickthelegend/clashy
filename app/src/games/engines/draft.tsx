@@ -170,7 +170,7 @@ function Team({ title, color, picks, moveOf, avg, g, ahead }: { title: string; c
     <Panel style={{ flex: 1, minWidth: 0, gap: 10, padding: 12 }} tint={ahead ? (color === C.opp ? C.opp : C.up) : undefined}>
       <Row style={{ justifyContent: 'space-between' }}>
         <Tag text={title} color={color} />
-        {ahead ? <Text style={{ ...FONT.bold, fontSize: 11, color: '#FFD66B' }}>LEADS</Text> : null}
+        {ahead ? <Text style={{ ...FONT.bold, fontSize: 13, color: '#FFD66B' }}>LEADS</Text> : null}
       </Row>
       {picks.map((s, i) => {
         const mv = moveOf(s);

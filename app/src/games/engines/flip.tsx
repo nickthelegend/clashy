@@ -212,7 +212,7 @@ function FlipChart({ g, sym, entry, upto, flips }: { g: GameApi; sym: string; en
             <View style={{ position: 'absolute', left: cx - 8, top: cy - 8, width: 16, height: 16, borderRadius: 8, backgroundColor: '#000', borderWidth: 3, borderColor: c }} />
             <View style={{ position: 'absolute', left: Math.max(0, Math.min(w - 58, cx - 29)), top: above ? cy - 32 : cy + 12, width: 58, alignItems: 'center' }}>
               <View style={{ backgroundColor: c, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 }}>
-                <Text style={{ ...FONT.bold, fontSize: 10, color: '#0A0A0D' }}>{x.who === 'you' ? 'YOU ⇄' : 'BOT ⇄'}</Text>
+                <Text style={{ ...FONT.bold, fontSize: 13, color: '#0A0A0D' }}>{x.who === 'you' ? 'YOU ⇄' : 'BOT ⇄'}</Text>
               </View>
             </View>
           </Animated.View>

@@ -291,28 +291,28 @@ function SeatTile({ s, max, heart, badge, lostNow }: { s: Seat; max: number; hea
       <View>
         {s.you ? (
           <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ ...FONT.bold, fontSize: 12, color: C.onBrand }}>YOU</Text>
+            <Text style={{ ...FONT.bold, fontSize: 13, color: C.onBrand }}>YOU</Text>
           </View>
         ) : (
           <View style={{ borderRadius: 21, borderWidth: 2, borderColor: s.tint, padding: 1 }}><BotPic size={36} /></View>
         )}
         {badge === 'up' || badge === 'down' ? (
           <Animated.View entering={ZoomIn.duration(180)} style={{ position: 'absolute', right: -7, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: badge === 'up' ? C.up : C.down, borderWidth: 2, borderColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ ...FONT.bold, fontSize: 9, color: '#000' }}>{badge === 'up' ? '▲' : '▼'}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 13, color: '#000' }}>{badge === 'up' ? '▲' : '▼'}</Text>
           </Animated.View>
         ) : badge === 'ready' ? (
           <View style={{ position: 'absolute', right: -3, bottom: -2, width: 13, height: 13, borderRadius: 7, backgroundColor: C.muted, borderWidth: 2, borderColor: '#000' }} />
         ) : null}
       </View>
-      <Txt v="small" lines={1} color={s.you ? C.brandSoft : C.ink} style={{ ...FONT.semi, fontSize: 11.5 }}>{s.name}</Txt>
-      {out ? <Txt v="small" style={{ fontSize: 10.5 }}>Out · R{s.out}</Txt> : (
+      <Txt v="small" lines={1} color={s.you ? C.brandSoft : C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{s.name}</Txt>
+      {out ? <Txt v="small" style={{ fontSize: 13 }}>Out · R{s.out}</Txt> : (
         <Row style={{ gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
           {Array.from({ length: max }, (_, i) => <Heart key={i} size={12} color={i < s.hearts ? heart : '#2C2C35'} />)}
         </Row>
       )}
       {lostNow ? (
         <Animated.View entering={ZoomIn.springify()} style={{ position: 'absolute', left: 6, top: 6 }}>
-          <Text style={{ ...FONT.bold, fontSize: 11, color: heart }}>−1</Text>
+          <Text style={{ ...FONT.bold, fontSize: 13, color: heart }}>−1</Text>
         </Animated.View>
       ) : null}
     </View>

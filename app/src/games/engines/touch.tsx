@@ -85,7 +85,7 @@ export default function Touch({ g }: { g: GameApi }) {
             {rings.map((r) => {
               const on = ring?.up === r.up && ring?.d === r.d;
               return (
-                <View key={`${r.up}-${r.d}`} style={{ flexBasis: '30%', flexGrow: 1 }}>
+                <View key={`${r.up}-${r.d}`} style={{ flexBasis: rings.length === 4 ? '46%' : '30%', flexGrow: 1 }}>
                   <Choice title={fmtX(r.mult)} sub={`${r.up ? '▲' : '▼'} ${signedPct(r.up ? r.d : -r.d, 2)}`} color={r.up ? C.up : C.down} selected={ring ? on : undefined} onPress={() => setRing(r)} h={78} />
                 </View>
               );

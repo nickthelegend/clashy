@@ -242,11 +242,11 @@ function DualChart({ w, series, h = 200 }: { w: number; series: Series[]; h?: nu
         {series.map((s) => <Path key={s.sym} d={d(s)} stroke={s.color} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
         {series.map((s) => { const e = s.pts[s.pts.length - 1]!; return <Circle key={`e${s.sym}`} cx={X(s.pts.length === 1 ? t1 : e.t)} cy={Y(e.v)} r={4.5} fill={s.color} stroke="#000" strokeWidth={2} />; })}
       </Svg>
-      <Text pointerEvents="none" style={{ position: 'absolute', left: 6, top: Math.max(2, Math.min(h - 16, Y(0) - 16)), ...FONT.semi, fontSize: 10.5, color: C.brandSoft }}>0%</Text>
+      <Text pointerEvents="none" style={{ position: 'absolute', left: 6, top: Math.max(2, Math.min(h - 16, Y(0) - 16)), ...FONT.semi, fontSize: 13, color: C.brandSoft }}>0%</Text>
       {tags.map((t, i) => (
         <View key={t.s.sym} pointerEvents="none" style={{ position: 'absolute', right: 2, top: ys[i], width: RG - 8, height: TAG, borderRadius: 8, backgroundColor: GT.raised, borderWidth: 1, borderColor: `${t.s.color}88`, paddingHorizontal: 6, justifyContent: 'center' }}>
-          <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 10.5, color: t.s.color }}>{tickerOf(t.s.sym)}</Text>
-          <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 10.5, color: t.v > 0 ? C.up : t.v < 0 ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{mv(t.v)}</Text>
+          <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: t.s.color }}>{tickerOf(t.s.sym)}</Text>
+          <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: t.v > 0 ? C.up : t.v < 0 ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{mv(t.v)}</Text>
         </View>
       ))}
     </View>

@@ -104,7 +104,7 @@ function ChartHead({ g, w, tf }: { g: GameApi; w: Window; tf: CandleTf }) {
         <Logo sym={w.sym} info={g.info} size={36} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={1}>{nameOf(g.info, w.sym)} <Text style={{ color: C.muted }}>{tickerOf(w.sym)}</Text></Txt>
-          <Txt v="small" lines={1} style={{ fontSize: 12.5 }}>{TF_WORD[tf]} · {spanOf(w)}</Txt>
+          <Txt v="small" lines={1} style={{ fontSize: 13 }}>{TF_WORD[tf]} · {spanOf(w)}</Txt>
         </View>
       </Row>
     </Animated.View>
@@ -254,7 +254,7 @@ function Dir({ g }: { g: GameApi }) {
                 {hide} candles later: {px(b)} <Text style={{ color: b > a ? C.up : C.down }}>{pctMove(a, b)}</Text>
               </Txt>
             </Animated.View>
-          ) : <Txt v="small" style={{ fontSize: 12.5 }}>{ans ? 'Rolling the tape…' : `Last close ${px(a)}. What came next is hidden.`}</Txt>}
+          ) : <Txt v="small" style={{ fontSize: 13 }}>{ans ? 'Rolling the tape…' : `Last close ${px(a)}. What came next is hidden.`}</Txt>}
         </View>
       </Panel>
       <Txt v="h2" style={{ fontSize: 20, textAlign: 'center' }}>Higher or lower, {hide} candles later?</Txt>
@@ -385,8 +385,8 @@ function Target({ g }: { g: GameApi }) {
                 <StepBtn label="+" onPress={() => stepBy(2 / STEPS)} disabled={g.busy} />
               </Row>
               <Row style={{ justifyContent: 'space-between', paddingHorizontal: 54 }}>
-                <Txt v="small" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{px(last - range)}</Txt>
-                <Txt v="small" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>{px(last + range)}</Txt>
+                <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{px(last - range)}</Txt>
+                <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{px(last + range)}</Txt>
               </Row>
             </Panel>
           </TourTarget>

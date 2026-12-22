@@ -167,7 +167,7 @@ export default function Snipe({ g }: { g: GameApi }) {
 function TapButton({ word, sub, color, onPress }: { word: string; sub: string; color: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${word} now, ${sub}`}
-      style={({ pressed }) => ({ height: 120, borderRadius: 30, backgroundColor: color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }], shadowColor: color, shadowOpacity: 0.55, shadowRadius: 20, shadowOffset: { width: 0, height: 6 } })}>
+      style={({ pressed }) => ({ height: 120, borderRadius: 30, backgroundColor: color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       <Text style={{ ...FONT.displayB, fontSize: 44, letterSpacing: -1.4, color: '#0A0A0D', lineHeight: 50 }}>{word}</Text>
       <Text style={{ ...FONT.semi, fontSize: 13, color: 'rgba(10,10,13,0.72)', fontVariant: ['tabular-nums'] }}>{sub}</Text>
     </Pressable>

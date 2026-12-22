@@ -406,19 +406,19 @@ function BigCandle({ w, h = 220, k, ghost, q, tint, floor, live, px, lead = null
             <View pointerEvents="none" style={{ position: 'absolute', left: cx - 5, top: yc - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: col, borderWidth: 2, borderColor: C.bg }} />
           </>
         ) : null}
-        <Text pointerEvents="none" style={{ position: 'absolute', left: 6, top: openAbove ? yo - 16 : yo + 3, ...FONT.bold, fontSize: 10.5, color: C.brandSoft }}>Open</Text>
+        <Text pointerEvents="none" style={{ position: 'absolute', left: 6, top: openAbove ? yo - 16 : yo + 3, ...FONT.bold, fontSize: 13, color: C.brandSoft }}>Open</Text>
         {q === 'close' && !flat ? (
-          <Text pointerEvents="none" style={{ position: 'absolute', left: 6, top: midY < yo || !openAbove ? midY - 16 : midY + 3, ...FONT.bold, fontSize: 10.5, color: tint }}>Half way</Text>
+          <Text pointerEvents="none" style={{ position: 'absolute', left: 6, top: midY < yo || !openAbove ? midY - 16 : midY + 3, ...FONT.bold, fontSize: 13, color: tint }}>Half way</Text>
         ) : null}
         {labs.map((l) => (
           <View key={l.title} pointerEvents="none" style={{ position: 'absolute', left: lx, top: l.y - 15, maxWidth: Math.max(40, pw - lx - 2) }}>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 10.5, color: C.muted }}>{l.title}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: C.muted }}>{l.title}</Text>
             <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13.5, color: l.color, fontVariant: ['tabular-nums'] }}>{l.value}</Text>
           </View>
         ))}
         {tags.map((t, i) => (
           <View key={i} pointerEvents="none" style={{ position: 'absolute', right: 2, top: t.y - 10, height: 20, maxWidth: RG - 4, paddingHorizontal: 6, borderRadius: 7, justifyContent: 'center', backgroundColor: t.c ? col : GT.raised }}>
-            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 10.5, color: t.c ? GT.onTint : C.muted, fontVariant: ['tabular-nums'] }}>{t.text}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: t.c ? GT.onTint : C.muted, fontVariant: ['tabular-nums'] }}>{t.text}</Text>
           </View>
         ))}
       </View>
@@ -429,7 +429,7 @@ function BigCandle({ w, h = 220, k, ghost, q, tint, floor, live, px, lead = null
             const cw = 92;
             return (
               <View key={c.title} style={{ position: 'absolute', left: Math.max(0, Math.min(w - cw, x - cw / 2)), width: cw, alignItems: 'center' }}>
-                <Txt v="small" lines={1} style={{ fontSize: 12 }}>{c.title}</Txt>
+                <Txt v="small" lines={1} style={{ fontSize: 13 }}>{c.title}</Txt>
                 <Txt v="label" lines={1} color={c.color} style={{ fontVariant: ['tabular-nums'] }}>{c.value}</Txt>
               </View>
             );
@@ -480,7 +480,7 @@ function CallButton({ title, sub, color, art, size, onPress, disabled }: { title
       style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 132, borderRadius: GS.radius.card, paddingHorizontal: 10, paddingVertical: 12, backgroundColor: color, alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       {art}
       <Text numberOfLines={1} style={{ ...FONT.display, fontSize: size, letterSpacing: -0.5, color: GT.onTint }}>{title}</Text>
-      <Text numberOfLines={2} style={{ ...FONT.semi, fontSize: 12.5, textAlign: 'center', color: `${GT.onTint}B8` }}>{sub}</Text>
+      <Text numberOfLines={2} style={{ ...FONT.semi, fontSize: 13, textAlign: 'center', color: `${GT.onTint}B8` }}>{sub}</Text>
     </Pressable>
   );
 }

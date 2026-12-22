@@ -153,8 +153,8 @@ export default function Podium({ g }: { g: GameApi }) {
             <Row style={{ gap: 6 }}>
               {order.map((s, r) => (
                 <View key={r} style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 16, backgroundColor: s ? '#1B1824' : '#121217', borderWidth: 1, borderColor: s ? `${MEDAL[r]}55` : '#22222A', borderStyle: s ? 'solid' : 'dashed', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                  <Text style={{ ...FONT.bold, fontSize: 10.5, letterSpacing: 0.3, color: MEDAL[r] }}>{ORD[r]}</Text>
-                  {s ? <Txt v="label" lines={1} style={{ fontSize: 13 }}>{tickerOf(s)}</Txt> : <Txt v="small" style={{ fontSize: 12 }}>–</Txt>}
+                  <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3, color: MEDAL[r] }}>{ORD[r]}</Text>
+                  {s ? <Txt v="label" lines={1} style={{ fontSize: 13 }}>{tickerOf(s)}</Txt> : <Txt v="small" style={{ fontSize: 13 }}>–</Txt>}
                 </View>
               ))}
             </Row>
@@ -212,7 +212,7 @@ export default function Podium({ g }: { g: GameApi }) {
 function Medal({ r }: { r: number }) {
   return (
     <View style={{ minWidth: 30, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: MEDAL[r], alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ ...FONT.bold, fontSize: 11, color: '#0A0A0D' }}>{ORD[r]}</Text>
+      <Text style={{ ...FONT.bold, fontSize: 13, color: '#0A0A0D' }}>{ORD[r]}</Text>
     </View>
   );
 }

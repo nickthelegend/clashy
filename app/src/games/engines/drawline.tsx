@@ -172,8 +172,8 @@ export default function DrawLine({ g }: { g: GameApi }) {
           <Text style={{ ...FONT.medium, fontSize: 13, color: C.muted, textAlign: 'center', marginTop: 4 }}>Drag from now to the edge</Text>
         </View>
       ) : null}
-      <Text pointerEvents="none" style={{ position: 'absolute', left: fx - 44, width: 40, bottom: 6, textAlign: 'right', ...FONT.bold, fontSize: 10, color: C.ink }}>now</Text>
-      <Text pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 6, ...FONT.semi, fontSize: 10, color: C.muted }}>+{def.secs}s</Text>
+      <Text pointerEvents="none" style={{ position: 'absolute', left: fx - 44, width: 40, bottom: 6, textAlign: 'right', ...FONT.bold, fontSize: 13, color: C.ink }}>now</Text>
+      <Text pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 6, ...FONT.semi, fontSize: 13, color: C.muted }}>+{def.secs}s</Text>
     </View>
   );
 

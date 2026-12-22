@@ -272,7 +272,7 @@ function SmallCell({ lane, lit, mine, past }: { lane: Lane; lit: boolean; mine: 
   const col = COLOR[lane];
   return (
     <View style={{ flex: 1, height: past ? 30 : 24, borderRadius: GS.radius.chip, backgroundColor: lit ? col : GT.raised, borderWidth: 2, borderColor: mine ? C.brand : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 10.5, letterSpacing: 0.3, color: lit ? GT.onTint : past ? C.muted : C.dim }}>
+      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3, color: lit ? GT.onTint : past ? C.muted : C.dim }}>
         {lit && mine ? `✓ ${WORD[lane]}` : WORD[lane]}
       </Text>
     </View>
@@ -293,7 +293,7 @@ function LaneBtn({ lane, sub, on, now, onPress, disabled }: { lane: Lane; sub?: 
       })}>
       <View style={{ height: 17, justifyContent: 'center' }}>{ink}</View>
       <Text numberOfLines={1} style={{ ...FONT.display, fontSize: 19, letterSpacing: -0.4, color: on ? GT.onTint : C.ink }}>{WORD[lane]}</Text>
-      {sub ? <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 11, color: on ? GT.onTint : C.muted, opacity: on ? 0.72 : 1, fontVariant: ['tabular-nums'] }}>{sub}</Text> : null}
+      {sub ? <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: on ? GT.onTint : C.muted, opacity: on ? 0.72 : 1, fontVariant: ['tabular-nums'] }}>{sub}</Text> : null}
     </Pressable>
   );
 }

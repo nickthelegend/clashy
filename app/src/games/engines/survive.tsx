@@ -96,7 +96,7 @@ export default function Survive({ g }: { g: GameApi }) {
           <View style={{ gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt v="small" style={{ ...FONT.semi }}>Multiplier</Txt>
-              <Txt v="small" style={{ fontSize: 12 }}>pays · liquidation</Txt>
+              <Txt v="small" style={{ fontSize: 13 }}>pays · liquidation</Txt>
             </Row>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {levs.map((l) => <LevTile key={l} lev={l} pay={sym ? payFor(l) : null} both={both} on={l === lev} tint={def.tint} onPress={() => setLev(l)} />)}
@@ -164,7 +164,7 @@ function LevTile({ lev, pay, both, on, tint, onPress }: { lev: number; pay: numb
       style={({ pressed }) => ({ flexGrow: 1, flexBasis: '22%', minWidth: 72, minHeight: 96, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? tint : '#15151B', borderWidth: 2, borderColor: on ? '#fff' : 'transparent', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       <Text numberOfLines={1} style={{ ...FONT.displayB, fontSize: 24, letterSpacing: -0.6, color: ink }}>{lev}×</Text>
       <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 15, color: on ? ink : tint, fontVariant: ['tabular-nums'] }}>{pay ? fmtX(pay) : '–'}</Text>
-      <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 11.5, color: on ? 'rgba(10,10,13,0.7)' : C.muted, fontVariant: ['tabular-nums'] }}>{both ? '±' : ''}{absPct(1 / lev)}</Text>
+      <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: on ? 'rgba(10,10,13,0.7)' : C.muted, fontVariant: ['tabular-nums'] }}>{both ? '±' : ''}{absPct(1 / lev)}</Text>
     </Pressable>
   );
 }
