@@ -16,7 +16,9 @@ export type Tick = { t: number; p: number }
 export type FeedState = 'connecting' | 'live' | 'stale' | 'error'
 
 const HISTORY_SECONDS = 120
-const STALE_MS = 8000
+// no trade for a few seconds is a quiet market, not a dead feed: SOL went 7.7 s without one on Dec 22. A closed socket
+// is reported at once (onclose), so this only catches a stream that stays open and silent.
+const STALE_MS = 20_000
 
 export function useLivePrice(market: Market) {
   const [ticks, setTicks] = useState<Tick[]>([])

@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MARKETS, useLivePrice, type Market, type Tick } from './useLivePrice'
 import { Money } from '../Money'
 import { recordResult } from './record'
-import { ClayLoop } from '../ClayLoop'
+import { Fighter, headOf, preloadPoses, type Pose } from '../Fighter'
 
 // The Arena: a free Knockout Duel practice on real prices, played the way the app's quick match works
-// (specs/clashy-onchain.md §1): you get matched, ONE coin is rolled for both of you, each picks long or
-// short, and the best % in 60 s wins unless someone hits their knockout line first. In the app the roll
-// is MagicBlock VRF; here it's a device-random "practice roll" and the practice rival takes the other side.
+// (specs/clashy-onchain.md §1) and in the same ring: ONE coin is rolled for both of you, you call it higher or lower,
+// and the best % in 60 s wins unless someone hits their knockout line first. In the app the roll is MagicBlock VRF;
+// here it's a device-random "practice roll" and the practice rival takes the other side.
 // No wallet, no money, nothing on-chain. Prices: live Binance spot trades.
 
 type Side = 'long' | 'short'
@@ -23,10 +23,6 @@ const pnl = (entry: number, price: number, p: Pick) => Math.max(-100, (p.side ==
 const fmtPct = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(Math.abs(v) < 10 ? 1 : 0)}%`
 const decimals = (p: number) => (p >= 1000 ? 2 : p >= 10 ? 3 : 4)
 
-export function CoinLogo({ m, size = 22 }: { m: Market; size?: number }) {
-  return <img className="coin-logo" src={`/coins/${m.id}.webp`} alt="" width={size} height={size} />
-}
-
 export function ArenaWidget() {
   const [coin, setCoin] = useState<Market>(MARKETS[0])
   const [spin, setSpin] = useState(0)
@@ -41,6 +37,7 @@ export function ArenaWidget() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  useEffect(() => { if (phase === 'rolling') preloadPoses() }, [phase])
 
   // matchmaking + the practice roll: cycle the coins, land on one at random
   const findDuel = () => {
@@ -62,9 +59,10 @@ export function ArenaWidget() {
     )
   }
 
-  const start = () => {
-    if (feed.price == null) return
-    setRival({ side: you.side === 'long' ? 'short' : 'long', lev: LEVS[Math.floor(Math.random() * LEVS.length)] })
+  const start = (side: Side) => {
+    if (feed.price == null || feed.state !== 'live') return
+    setYou((p) => ({ ...p, side }))
+    setRival({ side: side === 'long' ? 'short' : 'long', lev: LEVS[Math.floor(Math.random() * LEVS.length)] })
     setEntry({ price: feed.price, t: Date.now() })
     finished.current = false
     setPhase('live')
@@ -99,158 +97,121 @@ export function ArenaWidget() {
   const rp = result ? result.rival : entry && feed.price != null ? pnl(entry.price, feed.price, rival) : 0
   const left = entry ? Math.max(0, DURATION - ((result ? entry.t + result.at : now) - entry.t)) : DURATION
   const rolled = phase !== 'idle' && phase !== 'rolling'
+  const playing = phase === 'live' || phase === 'done'
+  const ahead = yp >= rp
+  const beat = Math.floor((DURATION - left) / 1000) % 7
+  const won = result?.winner === 'you'
+  const bo: Pose = phase === 'done' ? (won ? 'bo-win' : 'bo-idle') : phase === 'live' ? (beat === 0 ? (you.side === 'long' ? 'bo-long' : 'bo-short') : ahead && beat === 4 ? 'bo-punch' : 'bo-idle') : 'bo-idle'
+  const laser: Pose = phase === 'done' ? (won ? 'laser-ko' : 'laser-taunt') : phase === 'live' ? (ahead && beat === 4 ? 'laser-hit' : !ahead ? 'laser-taunt' : 'laser-idle') : phase === 'pick' ? 'laser-taunt' : 'laser-idle'
+  const call = (p: Pick) => (p.side === 'long' ? '▲ Higher' : '▼ Lower')
+  const dec = feed.price != null ? decimals(feed.price) : 2
 
   return (
-    <div className={`arena${rolled ? '' : ' lobby'}`}>
-      {rolled ? <div className="arena-top">
-        <div className="roll" aria-live="polite">
-          <span className="roll-k">Rolled</span>
-          <span className="roll-coin">
-            <CoinLogo m={coin} size={26} />
-            {coin.label}
+    <div className={`ring ${phase}`}>
+      <picture>
+        <source media="(max-width: 760px)" srcSet="/art/arena-phone.webp" />
+        <img className="ring-art" src="/art/arena-wide.webp" alt="" width="1536" height="534" loading="lazy" />
+      </picture>
+      {rolled ? <Sky ticks={feed.ticks} entry={playing ? entry : null} you={you} rival={rival} up={!playing || ahead} /> : null}
+
+      <div className="ring-chips">
+        <span>Practice</span>
+        {rolled ? (
+          <span className={`feed-${feed.state}`}>
+            <i />
+            {feed.state === 'live' ? 'Live from Binance' : feed.state === 'error' ? 'Feed down' : 'Connecting'}
           </span>
-        </div>
-        <div className="arena-price">
-          {feed.price != null ? <Money value={feed.price} decimals={decimals(feed.price)} className="arena-big" /> : <span className="arena-big cents">…</span>}
-        </div>
-        <span className={`feed feed-${feed.state}`}>
-          <i />
-          {feed.state === 'live' ? 'Live · Binance spot' : feed.state === 'error' ? 'Feed down' : 'Connecting'}
-        </span>
-      </div> : null}
+        ) : null}
+      </div>
 
-      {feed.error && rolled && (
-        <div className="arena-error" role="alert">
-          {feed.error} The Arena needs live prices, so duels are paused.
-        </div>
-      )}
+      <div className="ring-say" aria-live="polite">
+        {!rolled ? (
+          <div className="ring-coins">
+            {MARKETS.map((m, i) => (
+              <img key={m.id} className={phase === 'rolling' && spin % MARKETS.length === i ? 'on' : ''} src={`/coins/${m.id}.webp`} alt="" width="120" height="120" />
+            ))}
+          </div>
+        ) : phase === 'live' ? (
+          <b className="ring-clock num">{Math.ceil(left / 1000)}</b>
+        ) : (
+          <b className="ring-t">{phase === 'pick' ? `${coin.label} in 60 seconds?` : result ? outcome(result) : ''}</b>
+        )}
+        {rolled ? (
+          <span className="ring-px num">
+            <img src={`/coins/${coin.id}.webp`} alt="" width="26" height="26" />
+            {feed.price != null ? <Money value={feed.price} decimals={dec} /> : '…'}
+          </span>
+        ) : null}
+      </div>
 
-      <div className="arena-body">
-        <div className="arena-charts single">
-          {rolled ? (
-            <Pane coin={coin} ticks={feed.ticks} entry={entry} you={you} rival={rival} live={phase === 'live' || phase === 'done'} />
-          ) : (
-            <div className="roll-stage">
-              <div className="roll-coins">
-                {MARKETS.map((m, i) => (
-                  <img key={m.id} className={phase === 'rolling' && spin % MARKETS.length === i ? 'on' : ''} src={`/coins/${m.id}.webp`} alt="" width="64" height="64" />
-                ))}
-              </div>
-              <button className="btn btn-white arena-go" onClick={findDuel} disabled={phase === 'rolling'}>
-                {phase === 'rolling' ? 'Rolling…' : 'Roll a coin'}
+      <div className="ring-f me" style={{ '--head': headOf(bo) } as React.CSSProperties}>
+        <Fighter pose={bo} className="min-fig" />
+        <span className="plate">You{playing ? <b>{call(you)}</b> : null}</span>
+      </div>
+      <div className="ring-f them" style={{ '--head': headOf(laser) } as React.CSSProperties}>
+        <Fighter pose={laser} className="min-fig" />
+        <span className="plate">Bot{playing ? <b>{call(rival)}</b> : null}</span>
+      </div>
+
+      <div className="ring-bar">
+        {feed.error && rolled ? (
+          <p className="ring-err" role="alert">
+            {feed.error} No live price, no clash.
+          </p>
+        ) : null}
+        {!rolled ? (
+          <button className="btn btn-white" onClick={findDuel} disabled={phase === 'rolling'}>
+            {phase === 'rolling' ? 'Rolling…' : 'Roll a coin'}
+          </button>
+        ) : phase === 'pick' ? (
+          <>
+            <div className="ring-calls">
+              <button className="callbtn up" disabled={feed.state !== 'live'} onClick={() => start('long')}>
+                <i aria-hidden="true" /> Higher
+              </button>
+              <button className="callbtn down" disabled={feed.state !== 'live'} onClick={() => start('short')}>
+                <i aria-hidden="true" /> Lower
               </button>
             </div>
-          )}
-          {phase === 'done' && result && <ResultCard result={result} onAgain={findDuel} />}
-        </div>
-
-        {rolled ? <div className="arena-panel">
-          {phase === 'pick' || phase === 'done' ? (
-            <>
-              <div className="panel-sec">
-                <span className="panel-k">Your side on {coin.label}</span>
-                <div className="sides">
-                  <button className={`side long${you.side === 'long' ? ' on' : ''}`} onClick={() => setYou((p) => ({ ...p, side: 'long' }))} aria-pressed={you.side === 'long'}>
-                    ▲ Long
-                  </button>
-                  <button className={`side short${you.side === 'short' ? ' on' : ''}`} onClick={() => setYou((p) => ({ ...p, side: 'short' }))} aria-pressed={you.side === 'short'}>
-                    ▼ Short
-                  </button>
-                </div>
-              </div>
-              <div className="panel-sec">
-                <span className="panel-k">
-                  Leverage <em>knockout at {(100 / you.lev).toFixed(2)}% against you</em>
-                </span>
-                <div className="levs">
-                  {LEVS.map((l) => (
-                    <button key={l} className={l === you.lev ? 'on' : ''} onClick={() => setYou((p) => ({ ...p, lev: l }))} aria-pressed={l === you.lev}>
-                      {l}×
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {phase === 'pick' ? (
-                <button className="btn btn-white arena-go" disabled={feed.state !== 'live' || feed.price == null} onClick={start}>
-                  {feed.state === 'live' ? 'Lock side · start 60 s' : 'Waiting for live price…'}
+            <div className="ring-lev" role="radiogroup" aria-label="Leverage">
+              {LEVS.map((l) => (
+                <button key={l} role="radio" aria-checked={l === you.lev} onClick={() => setYou((p) => ({ ...p, lev: l }))}>
+                  {l}x
                 </button>
-              ) : (
-                <button className="btn btn-white arena-go" onClick={findDuel}>
-                  Find another duel
+              ))}
+              <span>KO at {(100 / you.lev).toFixed(1)}%</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="ring-score num">
+              <b className={tone(yp)}>{fmtPct(yp)}</b>
+              <b className={tone(rp)}>{fmtPct(rp)}</b>
+            </div>
+            {phase === 'done' ? (
+              <div className="ring-next">
+                <button className="btn btn-white" onClick={findDuel}>
+                  Go again
                 </button>
-              )}
-              <p className="panel-fine">The practice rival takes the other side.</p>
-            </>
-          ) : (
-            <>
-              <div className="clock">
-                <span className="num">0:{String(Math.ceil(left / 1000)).padStart(2, '0')}</span>
-                <div className="clock-bar">
-                  <i style={{ width: `${(1 - left / DURATION) * 100}%` }} />
-                </div>
+                <a className="btn btn-line" href="https://play.clashy.fun">
+                  Open the app
+                </a>
               </div>
-              <PlayerRow name="you" img="/art/av-nova.webp" p={you} v={yp} tone="you" room={entry && feed.price != null ? roomPct(entry.price, feed.price, you) : 0} />
-              <PlayerRow name="practice rival" img="/art/av-shark.webp" p={rival} v={rp} tone="opp" room={entry && feed.price != null ? roomPct(entry.price, feed.price, rival) : 0} />
-              <p className="panel-fine">Same coin, one clock. Hit your line and you're out.</p>
-            </>
-          )}
-        </div> : null}
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   )
 }
 
-function roomPct(entry: number, price: number, p: Pick) {
-  return Math.max(0, (Math.abs(price - koPrice(entry, p)) / price) * 100)
-}
+const tone = (v: number) => (Math.abs(v) < 0.05 ? '' : v > 0 ? 'up' : 'down')
 
-function PlayerRow({ name, img, p, v, tone, room }: { name: string; img: string; p: Pick; v: number; tone: 'you' | 'opp'; room: number }) {
-  return (
-    <div className={`prow ${tone}`}>
-      <img src={img} alt="" width="40" height="40" />
-      <div className="prow-id">
-        <b>{name}</b>
-        <span className="prow-pick">
-          <span className={p.side === 'long' ? 'up' : 'down'}>{p.side === 'long' ? 'Long' : 'Short'}</span> · {p.lev}×
-        </span>
-      </div>
-      <div className="prow-v">
-        <b className={`num ${v >= 0 ? 'up' : 'down'}`}>{fmtPct(v)}</b>
-        <span className="num">KO room {room.toFixed(3)}%</span>
-      </div>
-    </div>
-  )
-}
+const outcome = (r: Result) =>
+  r.how === 'void' ? 'Feed dropped. No result.' : r.winner === 'draw' ? 'Dead even.' : r.winner === 'you' ? (r.how === 'ko' ? 'Knockout!' : 'You win!') : r.how === 'ko' ? 'Knocked out.' : 'Bot wins.'
 
-function ResultCard({ result, onAgain }: { result: Result; onAgain: () => void }) {
-  const title =
-    result.how === 'void'
-      ? 'Duel void: the price feed dropped.'
-      : result.winner === 'you'
-        ? result.how === 'ko'
-          ? 'KO. Your rival hit their line.'
-          : 'You win at the bell.'
-        : result.winner === 'rival'
-          ? result.how === 'ko'
-            ? 'Knocked out.'
-            : 'Rival wins at the bell.'
-          : 'Dead even at the bell.'
-  return (
-    <div className={`result ${result.winner}`} role="status">
-      {result.how === 'ko' && <ClayLoop name="ko-moment" once className="result-art clay-vid" size={150} />}
-      {result.how === 'bell' && result.winner === 'you' && <ClayLoop name="win-loop" className="result-art clay-vid" size={140} />}
-      <b>{title}</b>
-      <span className="num">
-        you {fmtPct(result.you)} · rival {fmtPct(result.rival)} · {Math.round(result.at / 1000)} s
-      </span>
-      <button className="btn btn-dark btn-sm" onClick={onAgain}>
-        Find another duel
-      </button>
-    </div>
-  )
-}
-
-function Pane({ coin, ticks, entry, you, rival, live }: { coin: Market; ticks: Tick[]; entry: { price: number; t: number } | null; you: Pick; rival: Pick; live: boolean }) {
+/** The live price behind the fighters, with both knockout lines once the round is on. */
+function Sky({ ticks, entry, you, rival, up }: { ticks: Tick[]; entry: { price: number; t: number } | null; you: Pick; rival: Pick; up: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 700, h: 320 })
   useEffect(() => {
@@ -265,82 +226,63 @@ function Pane({ coin, ticks, entry, you, rival, live }: { coin: Market; ticks: T
     return () => ro.disconnect()
   }, [])
   return (
-    <div className="pane you">
-      <div className="pane-head">
-        <span className="pane-coin">
-          <CoinLogo m={coin} size={16} /> {coin.label} · both players
-        </span>
-      </div>
-      <div className="pane-chart" ref={box}>
-        <ChartSvg ticks={ticks} entry={entry} you={you} rival={rival} live={live} W={size.w} H={size.h} />
-      </div>
+    <div className="ring-sky" ref={box}>
+      <ChartSvg ticks={ticks} entry={entry} you={you} rival={rival} up={up} W={size.w} H={size.h} />
     </div>
   )
 }
 
-const PAD = { l: 8, r: 78, t: 14, b: 14 }
+const PAD = { l: 0, r: 18, t: 20, b: 6 }
 
-function ChartSvg({ ticks, entry, you, rival, live, W, H }: { ticks: Tick[]; entry: { price: number; t: number } | null; you: Pick; rival: Pick; live: boolean; W: number; H: number }) {
+function ChartSvg({ ticks, entry, you, rival, up, W, H }: { ticks: Tick[]; entry: { price: number; t: number } | null; you: Pick; rival: Pick; up: boolean; W: number; H: number }) {
   const view = useMemo(() => {
     if (!ticks.length) return null
     const end = ticks[ticks.length - 1].t
-    const t1 = live && entry ? Math.max(end, entry.t + DURATION) : end
-    const t0 = live && entry ? entry.t - 30_000 : end - 90_000
+    const t1 = entry ? Math.max(end, entry.t + DURATION) : end
+    const t0 = entry ? entry.t - 30_000 : end - 90_000
     const pts = ticks.filter((k) => k.t >= t0)
     if (!pts.length) return null
     let lo = Math.min(...pts.map((k) => k.p))
     let hi = Math.max(...pts.map((k) => k.p))
     const lines: { y: number; color: string; label: string; below: boolean }[] = []
-    if (live && entry) {
+    if (entry) {
       const ky = koPrice(entry.price, you)
       const kr = koPrice(entry.price, rival)
       lo = Math.min(lo, ky, kr)
       hi = Math.max(hi, ky, kr)
       lines.push(
-        { y: ky, color: '#8592FF', label: 'your KO', below: you.side === 'long' },
-        { y: kr, color: '#F0468C', label: 'rival KO', below: rival.side === 'long' },
-        { y: entry.price, color: 'rgba(255,255,255,.35)', label: 'entry', below: false },
+        { y: ky, color: '#8592FF', label: 'Your KO', below: you.side === 'short' },
+        { y: kr, color: '#F0468C', label: 'Bot’s KO', below: rival.side === 'short' },
+        { y: entry.price, color: 'rgba(255,255,255,.4)', label: '', below: false },
       )
     }
-    const padY = (hi - lo) * 0.14 || hi * 0.0002
+    const padY = (hi - lo) * 0.1 || hi * 0.0002
     lo -= padY
     hi += padY
     const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0)) * (W - PAD.l - PAD.r)
     const y = (p: number) => PAD.t + ((hi - p) / (hi - lo)) * (H - PAD.t - PAD.b)
     const d = pts.map((k, i) => `${i ? 'L' : 'M'}${x(k.t).toFixed(1)},${y(k.p).toFixed(1)}`).join(' ')
-    return { d, x, y, lines, lastPt: pts[pts.length - 1] }
-  }, [ticks, entry, you, rival, live, W, H])
+    return { d, x, y, lines, x0: x(pts[0].t), lastPt: pts[pts.length - 1] }
+  }, [ticks, entry, you, rival, W, H])
 
-  if (!view) return <div className="chart-empty">Loading live price…</div>
-  const { d, x, y, lines, lastPt } = view
-  const dec = decimals(lastPt.p)
-  const area = `${d} L${x(lastPt.t).toFixed(1)},${H - PAD.b} L${PAD.l},${H - PAD.b} Z`
+  if (!view) return null
+  const { d, x, y, lines, x0, lastPt } = view
+  const color = !entry ? '#ab9ff2' : up ? '#30d158' : '#ff453a'
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="chart-svg" role="img" aria-label="Live price chart with both knockout lines">
-      <defs>
-        <linearGradient id="ar-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#5B6CFF" stopOpacity="0.2" />
-          <stop offset="1" stopColor="#5B6CFF" stopOpacity="0" />
-        </linearGradient>
-      </defs>
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Live price with both knockout lines">
+      <path d={`${d} L${x(lastPt.t).toFixed(1)},${H} L${x0.toFixed(1)},${H} Z`} fill={color} opacity="0.1" />
       {lines.map((l) => (
         <g key={l.label}>
-          <line x1={PAD.l} x2={W - PAD.r} y1={y(l.y)} y2={y(l.y)} stroke={l.color} strokeWidth="1.5" strokeDasharray={l.label === 'entry' ? '2 4' : '7 6'} />
-          <rect x={W - PAD.r + 4} y={y(l.y) - 11} width={PAD.r - 6} height="22" rx="6" fill="#111113" stroke={l.color} strokeOpacity="0.55" />
-          <text x={W - PAD.r + 9} y={y(l.y) + 4} fill={l.label === 'entry' ? '#8E8E98' : l.color} fontSize="11" fontWeight="600" fontFamily="Inter">
-            {l.y.toFixed(dec)}
-          </text>
-          {l.label !== 'entry' && (
-            <text x={W - PAD.r - 8} y={y(l.y) + (l.below ? 16 : -7)} textAnchor="end" fill={l.color} fontSize="12" fontWeight="600" fontFamily="Inter">
+          <line x1={0} x2={W} y1={y(l.y)} y2={y(l.y)} stroke={l.color} strokeWidth={l.label ? 2 : 1.5} strokeDasharray={l.label ? '10 8' : '3 7'} />
+          {l.label ? (
+            <text x={W / 2} y={y(l.y) + (l.below ? 21 : -10)} textAnchor="middle" fill={l.color} fontSize="15" fontWeight="600" fontFamily="Readex Pro">
               {l.label}
             </text>
-          )}
+          ) : null}
         </g>
       ))}
-      <path d={area} fill="url(#ar-fill)" />
-      <path d={d} fill="none" stroke="#F5F5F7" strokeWidth="2" strokeLinejoin="round" />
-      <circle cx={x(lastPt.t)} cy={y(lastPt.p)} r="9" fill="#5B6CFF" opacity="0.25" />
-      <circle cx={x(lastPt.t)} cy={y(lastPt.p)} r="4" fill="#fff" />
+      <path d={d} fill="none" stroke={color} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(lastPt.t)} cy={y(lastPt.p)} r="8" fill={color} stroke="#000" strokeWidth="3" />
     </svg>
   )
 }
