@@ -10,7 +10,7 @@ import { Image } from 'expo-image';
 import { BN, P, STASH_FEE_BPS, USDC, sendSponsored, treasuryOf, usdcAta, usdcPayIxs } from '@/chain/client';
 import { errText, short, useChain } from '@/chain/useChain';
 import { readPortfolio, readProfile, readStash, usePoll, usePrices } from '@/chain/social';
-import { SHARE, STOCKS, createStockAtaIx, minSharesFor, minUsdcFor, swapAccounts, type Stock } from '@/chain/stocks';
+import { SHARE, STOCKS, createStockAtaIx, minSharesFor, minUsdcFor, swapAccounts, useStockBuys, type Stock } from '@/chain/stocks';
 import { GlideMoney, Stagger } from '@/ui/motion';
 import { ClayLoop } from '@/ui/clay';
 import { Lottie } from '@/ui/lottie';
@@ -50,6 +50,7 @@ export default function StashScreen() {
   const col = useDeskColumn(720);
   const chain = useChain();
   const { me, progs, sponsor, bal, onBase, openStash, signer, wallet, hasProfile } = chain;
+  const buys = useStockBuys();
   const stash = usePoll(() => (me ? readStash(me) : Promise.resolve(null)), 4000, [me?.toBase58(), chain.tick]);
   const profile = usePoll(() => (me ? readProfile(me) : Promise.resolve(null)), 5000, [me?.toBase58(), chain.tick]);
   const port = usePoll(() => (me ? readPortfolio(me) : Promise.resolve([])), 5000, [me?.toBase58(), chain.tick]);
@@ -65,11 +66,13 @@ export default function StashScreen() {
   const [payAmt, setPayAmt] = useState('');
   const [goalAmt, setGoalAmt] = useState('');
   const [goalName, setGoalName] = useState('');
-  const [panel, setPanel] = useState<'goal' | 'roundup' | 'wins' | 'limit' | 'break' | 'pay' | null>(null);
+  type Panel = 'goal' | 'roundup' | 'wins' | 'limit' | 'break' | 'pay';
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [sell, setSell] = useState<Stock | null>(null);
   const s = stash.status === 'ready' ? stash.data : null;
   const prof = profile.status === 'ready' ? profile.data : null;
   const px = prices.status === 'ready' ? prices.data : {};
+  const openPanel = (x: Panel) => { setErr(undefined); setPanel(x); };
   const run = (name: string, fn: () => Promise<unknown>) => async () => {
     if (busy) return;
     setBusy(name); setErr(undefined);
@@ -171,7 +174,7 @@ export default function StashScreen() {
           <Row style={{ gap: 8 }}>
             <BigBtn title="Add" onPress={() => setAmt({ kind: 'add' })} />
             <BigBtn title="Take out" bg={C.s2} fg={C.ink} disabled={!s || s.balance <= 0} onPress={() => setAmt({ kind: 'out' })} />
-            <BigBtn title="Invest" bg={C.s2} fg={C.ink} onPress={() => setPickStock(true)} />
+            {buys !== false ? <BigBtn title="Invest" bg={C.s2} fg={C.ink} onPress={() => setPickStock(true)} /> : null}
           </Row>
           </TourTarget>
           {s ? (
@@ -183,7 +186,7 @@ export default function StashScreen() {
 
           {/* the goal */}
           <TourTarget id="stash-goal" style={{ marginTop: 22 }}>
-          <Pressable accessibilityRole="button" onPress={() => setPanel('goal')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 28, padding: 18, minHeight: 116, backgroundColor: '#7BE495', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+          <Pressable accessibilityRole="button" onPress={() => openPanel('goal')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 28, padding: 18, minHeight: 116, backgroundColor: '#7BE495', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -1, color: '#06230F' }} numberOfLines={1}>{goal > 0 ? (s?.goalName || 'My goal') : 'Set a goal'}</Text>
               {goal > 0 ? (
@@ -198,7 +201,7 @@ export default function StashScreen() {
           </TourTarget>
 
           {/* stocks */}
-          <Head title="Stocks" />
+          <Head title="Stocks" right={buys === false ? 'Buy on mainnet' : undefined} />
           {STOCKS.map((st) => {
             const pos = port.status === 'ready' ? port.data.find((x) => x.stock.symbol === st.symbol) : undefined;
             const price = px[st.symbol];
@@ -220,9 +223,11 @@ export default function StashScreen() {
                     <Txt v="small" color={profit >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{profit >= 0 ? '+' : '−'}{fmtUsd(Math.abs(profit))}</Txt>
                   </Pressable>
                 ) : null}
-                <Pressable accessibilityRole="button" onPress={() => setAmt({ kind: 'buy', st })} disabled={!!busy} style={({ pressed }) => ({ paddingHorizontal: 20, height: 44, borderRadius: 22, justifyContent: 'center', backgroundColor: C.s2, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                  <Txt v="label">Buy</Txt>
-                </Pressable>
+                {buys !== false ? (
+                  <Pressable accessibilityRole="button" onPress={() => setAmt({ kind: 'buy', st })} disabled={!!busy} style={({ pressed }) => ({ paddingHorizontal: 20, height: 44, borderRadius: 22, justifyContent: 'center', backgroundColor: C.s2, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+                    <Txt v="label">Buy</Txt>
+                  </Pressable>
+                ) : null}
               </Row>
             );
           })}
@@ -231,16 +236,16 @@ export default function StashScreen() {
           <Head title="Autopilot" />
           <TourTarget id="stash-autopilot">
           <View>
-            <SetRow art={ART.roundup} title="Round-ups" value={(prof?.roundupStep ?? 0) > 0 ? `To next $${prof!.roundupStep}` : 'Off'} onPress={() => setPanel('roundup')} />
-            <SetRow art={ART.spend} title="Pay someone" value="Pay" onPress={() => setPanel('pay')} />
-            <SetRow art={ART.gift} title="Save from wins" value={(prof?.saveBps ?? 0) > 0 ? `${prof!.saveBps / 100}%` : 'Off'} onPress={() => setPanel('wins')} />
+            <SetRow art={ART.roundup} title="Round-ups" value={(prof?.roundupStep ?? 0) > 0 ? `To next $${prof!.roundupStep}` : 'Off'} onPress={() => openPanel('roundup')} />
+            <SetRow art={ART.spend} title="Pay someone" value="Pay" onPress={() => openPanel('pay')} />
+            <SetRow art={ART.gift} title="Save from wins" value={(prof?.saveBps ?? 0) > 0 ? `${prof!.saveBps / 100}%` : 'Off'} onPress={() => openPanel('wins')} />
           </View>
           </TourTarget>
           <Head title="Your limits" />
           <TourTarget id="stash-limits">
           <View>
-            <SetRow art={ART.limits} title="Daily limit" value={prof ? `${fmtUsd(stakedToday)} of ${fmtUsd(prof.dailyLimit)}` : '…'} onPress={() => setPanel('limit')} />
-            <SetRow art={ART.breakMoon} title="Take a break" value={prof && prof.breakUntil > now ? `Until ${new Date(prof.breakUntil * 1000).toLocaleDateString()}` : 'Off'} onPress={() => setPanel('break')} />
+            <SetRow art={ART.limits} title="Daily limit" value={prof ? `${fmtUsd(stakedToday)} of ${fmtUsd(prof.dailyLimit)}` : '…'} onPress={() => openPanel('limit')} />
+            <SetRow art={ART.breakMoon} title="Take a break" value={prof && prof.breakUntil > now ? `Until ${new Date(prof.breakUntil * 1000).toLocaleDateString()}` : 'Off'} onPress={() => openPanel('break')} />
           </View>
           </TourTarget>
         </>
@@ -265,18 +270,22 @@ export default function StashScreen() {
       </Sheet>
       <Sheet open={panel === 'roundup'} onClose={() => setPanel(null)} title="Round-ups">
         {[0, 1, 5].map((n) => <Choice key={n} title={n === 0 ? 'Off' : `Next $${n}`} line={n === 0 ? 'Exact amount' : `$3.40 → $${(n - 3.4 % n).toFixed(2)} saved`} on={(prof?.roundupStep ?? 0) === n} busy={busy === 'limits'} onPress={setControls({ roundup: n })} />)}
+        {err ? <ErrorLine msg={err} /> : null}
       </Sheet>
       <Sheet open={panel === 'wins'} onClose={() => setPanel(null)} title="Save from wins">
         {[0, 1000, 2500, 5000].map((b) => <Choice key={b} title={b === 0 ? 'Off' : `${b / 100}% of wins`} line={b === 0 ? 'All to wallet' : `$10 win → $${(10 * b / 10_000).toFixed(2)} saved`} on={(prof?.saveBps ?? 0) === b} busy={busy === 'limits'} onPress={setControls({ saveBps: b })} />)}
+        {err ? <ErrorLine msg={err} /> : null}
       </Sheet>
       <Sheet open={panel === 'limit'} onClose={() => setPanel(null)} title="Daily stake limit">
         {prof?.pendingAt ? <Txt v="small" style={{ marginBottom: 12 }}>{`${fmtUsd(prof.pendingLimit)} from ${new Date(prof.pendingAt * 1000).toLocaleString()}`}</Txt> : null}
         {[10, 25, 50, 100].map((n) => <Choice key={n} title={`$${n} a day`} line={prof && n < prof.dailyLimit ? 'Applies now' : prof && n > prof.dailyLimit ? 'Applies in 24 hours' : 'Your limit'} on={prof?.dailyLimit === n} busy={busy === 'limits'} onPress={setControls({ limit: n })} />)}
+        {err ? <ErrorLine msg={err} /> : null}
       </Sheet>
       <Sheet open={panel === 'break'} onClose={() => setPanel(null)} title="Take a break">
         <Txt v="small" style={{ marginBottom: 12 }}>Stops every stake. Can't be shortened.</Txt>
         {prof && prof.breakUntil > now ? <Txt v="label" color={C.up} style={{ marginBottom: 10 }}>On a break until {new Date(prof.breakUntil * 1000).toLocaleString()}</Txt> : null}
         {[1, 7, 30].map((d) => <Choice key={d} title={`${d} day${d > 1 ? 's' : ''}`} line={`Until ${new Date((now + d * 86_400) * 1000).toLocaleDateString()}`} on={false} busy={busy === 'break'} onPress={takeBreak(d)} />)}
+        {err ? <ErrorLine msg={err} /> : null}
       </Sheet>
       <Sheet open={panel === 'pay'} onClose={() => setPanel(null)} title="Pay someone">
         <Txt v="small" style={{ marginBottom: 12 }}>{(prof?.roundupStep ?? 0) > 0 ? `Round-up to next $${prof!.roundupStep}` : 'Round-ups off'}</Txt>

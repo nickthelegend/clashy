@@ -13,7 +13,7 @@ import { ComputeBudgetProgram, PublicKey } from '@solana/web3.js';
 import { BN, FEED_BOARD, P, STASH_FEE_BPS, USDC, treasuryOf, usdcAta } from '@/chain/client';
 import { errText, useChain } from '@/chain/useChain';
 import { isTestAccount, publicPosts, readHoldings, readPortfolio, readStash, useBoard, usePoll, usePrices, useProfiles, type Holding, type Post, type Profile } from '@/chain/social';
-import { SHARE, STOCKS, createStockAtaIx, minSharesFor, minUsdcFor, stockBySymbol, swapAccounts, type Stock } from '@/chain/stocks';
+import { SHARE, STOCKS, createStockAtaIx, minSharesFor, minUsdcFor, stockBySymbol, swapAccounts, useStockBuys, type Stock } from '@/chain/stocks';
 import { AmountSheet } from '@/ui/amount';
 import { PostItem, ProfileAvatar, STOCK_ART } from '@/ui/feed';
 import { Search as SearchIcon, Swords } from '@/ui/icons';
@@ -73,6 +73,7 @@ function StockPage({ st }: { st: Stock }) {
   const col = useDeskColumn(720);
   const chain = useChain();
   const { me, progs, sponsor, bal, onBase, onEr, openStash, wallet, hasProfile } = chain;
+  const buys = useStockBuys();
   const mint = useMemo(() => new PublicKey(st.mint), [st.mint]);
 
   const prices = usePrices();
@@ -303,7 +304,8 @@ function StockPage({ st }: { st: Stock }) {
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.94)', paddingTop: 12, paddingBottom: insets.bottom + 10, paddingHorizontal: S.gutter }}>
         <TourTarget id="stock-bar" style={col}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <BarBtn title={held ? 'Buy more' : `Buy ${st.symbol}`} bg={C.up} fg="#04120A" onPress={openBuy} disabled={!!busy} />
+          {buys === false ? <BarBtn title="Buy on mainnet" bg={C.s2} fg={C.ink} onPress={openBuy} disabled />
+            : <BarBtn title={held ? 'Buy more' : `Buy ${st.symbol}`} bg={C.up} fg="#04120A" onPress={openBuy} disabled={!!busy} />}
           {held ? <BarBtn title="Sell" bg={C.s2} fg={C.ink} onPress={() => { setErr(undefined); setSelling(true); }} disabled={!!busy} /> : null}
           <BarBtn title="Clash" bg={C.opp} fg="#fff" icon={<Swords size={17} color="#fff" />} onPress={() => router.push('/clash' as Href)} />
         </View>

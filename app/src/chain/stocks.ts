@@ -1,6 +1,7 @@
 // Tokenized stocks (xStocks) the Stash can buy: real mainnet mints and their Orca Whirlpool USDC pools.
 // On the local fork they are a mainnet snapshot (chain/scripts/fork-stocks.ts); on mainnet the same accounts are live.
 import { PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
+import { useEffect, useState } from 'react';
 import data from './stocks.json';
 import { base, USDC_MINT } from './client';
 
@@ -31,6 +32,20 @@ export const createStockAtaIx = (payer: PublicKey, owner: PublicKey, s: Stock) =
   ],
   data: Buffer.from([1]),
 });
+
+let pools: Promise<boolean> | null = null;
+/** Whether this network has the pools that stocks are bought from. Devnet has none, so a buy there can only fail. Null until
+ *  known, and when it can't be read, so a slow network never hides a button that works. */
+export function useStockBuys(): boolean | null {
+  const [here, setHere] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    pools ??= base.getMultipleAccountsInfo(STOCKS.map((s) => new PublicKey(s.pool)), 'confirmed').then((xs) => xs.some(Boolean));
+    pools.then((x) => alive && setHere(x)).catch(() => { pools = null; });
+    return () => { alive = false; };
+  }, []);
+  return here;
+}
 
 /** Current tick and the pool price of one share in USDC. */
 export async function poolState(s: Stock) {

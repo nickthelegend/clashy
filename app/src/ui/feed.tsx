@@ -9,7 +9,7 @@ import { ComputeBudgetProgram, PublicKey } from '@solana/web3.js';
 import { BN, COIN_SYMBOLS, NO_REPLY, P, STASH_FEE_BPS, USDC, readDuel, treasuryOf, usdcAta, FEED_BOARD } from '@/chain/client';
 import { errText, type useChain } from '@/chain/useChain';
 import { ago, holdingKey, likedBy, reader, usePoll, useRakeBps, winnerTakes, type Holding, type Post, type Profile } from '@/chain/social';
-import { STOCKS, createStockAtaIx, minSharesFor, stockByMint, swapAccounts, type Stock } from '@/chain/stocks';
+import { STOCKS, createStockAtaIx, minSharesFor, stockByMint, swapAccounts, useStockBuys, type Stock } from '@/chain/stocks';
 import { CALL_PERP, CALL_TOKEN, callTarget, perpRefkey, tradeTag, type TradeTag } from '@/chain/calls';
 import { usePfp } from '@/chain/pfp';
 import { resolveMarket, signedUsd, useCatalog, usePractice, usePrices, type Market } from '@/chain/practice';
@@ -196,6 +196,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
   const tagBytes = new TextEncoder().encode(tag).length;
   const { prices: mktPx } = usePrices(mkt && trade ? [mkt.mint] : [], 15_000);
   const [back, setBack] = useState(0);
+  const buys = useStockBuys();
   const [err, setErr] = useState<string>();
   const [step, setStep] = useState<string | null>(null);
   const stock = sym ? STOCKS.find((s) => s.symbol === sym)! : null;
@@ -328,7 +329,7 @@ export function Composer({ chain, me, replyTo, start, onCancelReply, onPosted, s
           {trade ? <View style={{ backgroundColor: '#0D0D10', borderRadius: 14, paddingHorizontal: 12, paddingBottom: 10, marginTop: 8 }}><TradeStrip t={trade} m={mkt} now={mktPx[mkt.mint]?.usdPrice} /></View> : null}
         </View>
       ) : null}
-      {stock ? (
+      {stock && buys !== false ? (
         <View style={{ marginTop: 10 }}>
           <Txt v="small">{held && held.shares > 0 ? `Add to ${stock.symbol}` : `Back it with ${stock.symbol}`}</Txt>
           <Row style={{ gap: 6, marginTop: 8 }}>
