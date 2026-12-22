@@ -503,7 +503,7 @@ Discriminator `[54, 31, 229, 114, 29, 29, 212, 65]`
 | `chest_b` | `u64` |  |
 | `return_bps` | `[i64; 2]` | Return in basis points of the starting chest, recorded at settlement. |
 | `status` | `u8` |  |
-| `winner` | `u8` | 0 none, 1 clan A, 2 clan B, 3 tie. |
+| `winner` | `u8` | 0 none, 1 clan A, 2 clan B, 3 tie. While the war is live: WAR_BELL_RUNG once a price from its bell window was shown. |
 | `bump` | `u8` |  |
 | `vault_bump` | `u8` |  |
 | `rent_payer` | `pubkey` | Paid the war vault's rent; gets it back when the vault closes. |

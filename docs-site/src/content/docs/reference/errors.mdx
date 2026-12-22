@@ -1,6 +1,6 @@
 ---
 title: "Error codes"
-description: "All 126 custom errors of the Clashy program, with their hex codes as wallets and explorers show them."
+description: "All 127 custom errors of the Clashy program, with their hex codes as wallets and explorers show them."
 sidebar:
   order: 4
 ---
@@ -139,3 +139,4 @@ A failed transaction shows `custom program error: 0x…`. Find the hex code belo
 | 6123 | `0x17eb` | `NeedTwoVoters` | With two or more members enlisted on a side, a war trade needs yes votes from at least two of them |
 | 6124 | `0x17ec` | `NoEntryPending` | This war position has no entry price to wait for, or its entry window has passed |
 | 6125 | `0x17ed` | `NotMigratable` | Only an old-layout record can be migrated |
+| 6126 | `0x17ee` | `WarBellRung` | This war has its bell price, so it can't be voided: close what is left (close_unmarked) and settle it |

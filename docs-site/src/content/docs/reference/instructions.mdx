@@ -1,6 +1,6 @@
 ---
 title: "Instructions"
-description: "All 121 instructions of the Clashy program, generated from its IDL."
+description: "All 123 instructions of the Clashy program, generated from its IDL."
 sidebar:
   order: 2
 ---
@@ -39,6 +39,7 @@ Each entry lists its doc comment, arguments and accounts (✍ = signer, ✎ = wr
 | [`close_squad_term`](#close_squad_term) | · | 0 |
 | [`close_tournament`](#close_tournament) | · | 0 |
 | [`close_trade`](#close_trade) | Solana | 0 |
+| [`close_unmarked`](#close_unmarked) | · | 0 |
 | [`close_vote`](#close_vote) | · | 0 |
 | [`close_vote_lock`](#close_vote_lock) | · | 0 |
 | [`close_war`](#close_war) | · | 0 |
@@ -94,6 +95,7 @@ Each entry lists its doc comment, arguments and accounts (✍ = signer, ✎ = wr
 | [`resolve_round`](#resolve_round) | MagicBlock rollup | 0 |
 | [`reveal_pick`](#reveal_pick) | · | 3 |
 | [`reveal_seed`](#reveal_seed) | · | 1 |
+| [`ring_war_bell`](#ring_war_bell) | · | 1 |
 | [`set_avatar`](#set_avatar) | · | 1 |
 | [`set_coin`](#set_coin) | · | 3 |
 | [`set_desk`](#set_desk) | · | 2 |
@@ -461,6 +463,17 @@ Solana, anyone (the crank sweeps them): closes a settled or cancelled trade TRAD
 |---|---|---|
 | `trade` | ✎ | PDA ["gtrade", trade.player, trade.nonce] |
 | `rent_payer` | ✎ |  |
+
+## close_unmarked
+
+Round 6 (R6-1): once the marking window is over, anyone closes the positions the crank couldn't mark, each at the last price its coin's base feed has (pairs as in mark_war_bell). So a coin whose feed died near the end keeps the profit or loss it last had: it can't erase its own side's loss, wipe out the other side's gain, or void the war. The crank calls this in the first seconds after the window, so a feed that came back is not a price anyone waited for.
+
+| Account | Flags | Address |
+|---|---|---|
+| `config` | · | PDA ["config"] |
+| `war` | · | PDA ["war", war.clan_a, war.clan_b, war.nonce] |
+| `clan_a` | ✎ |  |
+| `clan_b` | ✎ |  |
 
 ## close_vote
 
@@ -982,7 +995,7 @@ TEE rollup: lock_pick signed by the player's MagicBlock session key instead of t
 
 ## mark_war_bell
 
-Round 5 (R5-3): the crank marks a slice of a war's open positions at the bell (close_position for many at once): each at a base price published within WAR_BELL_PRICE_SECS after the end, within VOID_GRACE_SECS of it (`war_bell_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed]; a position already marked is skipped, so the crank sends slices until none is open and a retry is harmless. Round 4's crank put every position in one transaction, which stopped fitting at about 19 positions, and the side that was behind could then let the war void (PoC-T). A position whose entry was never priced closes flat.
+Round 5 (R5-3): the crank marks a slice of a war's open positions at the bell (close_position for many at once): each at a base price published within WAR_BELL_PRICE_SECS after the end, within VOID_GRACE_SECS of it (`war_bell_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed]; a position already marked is skipped, so the crank sends slices until none is open and a retry is harmless. Round 4's crank put every position in one transaction, which stopped fitting at about 19 positions, and the side that was behind could then let the war void (PoC-T). Round 6 (R6-1): a position whose coin has no bell price is skipped too, so it can't keep the others unmarked; a slice with nothing to mark is refused. A position whose entry was never priced closes flat, with or without a price.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -994,7 +1007,7 @@ Round 5 (R5-3): the crank marks a slice of a war's open positions at the bell (c
 
 ## mark_war_entries
 
-Round 5 (R5-1): the crank prices the entry of war trades still waiting for one, from each coin's base feed: a price published at least ENTRY_DELAY_SECS and at most WAR_ENTRY_PRICE_SECS after the trade's execution, before the war's end (`war_entry_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed] after the listed accounts. A position already priced or closed is skipped, so a retry is harmless. One the crank never prices closes flat at the bell.
+Round 5 (R5-1): the crank prices the entry of war trades still waiting for one, from each coin's base feed: a price published at least ENTRY_DELAY_SECS and at most WAR_ENTRY_PRICE_SECS after the trade's execution, before the war's end (`war_entry_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed] after the listed accounts. A position already priced or closed is skipped, so a retry is harmless. Round 6 (R6-4): so is one outside its window, so one bad pair no longer keeps the rest of the slice unpriced; a slice with nothing to price is refused. One the crank never prices closes flat at the bell.
 
 | Account | Flags | Address |
 |---|---|---|
@@ -1263,6 +1276,18 @@ Local fallback when no VRF oracle runs: both players reveal the seeds they commi
 | `signer` | ✍ |  |
 | `config` | · | PDA ["config"] |
 | `duel` | ✎ | PDA ["duel", duel.creator, duel.nonce] |
+
+## ring_war_bell
+
+Round 6 (R6-1): anyone shows a war that is over one coin's base price published in the bell window (`war_bell_ok`). It proves the crank was up at the bell, so from here on the war is scored, never voided. Any configured coin does: before this, one position whose coin had no price at the bell voided the whole war, and the side that was behind could open such a position on purpose and turn its loss into a refund (the judge's PoC-V).
+
+**Args:** `coin: u8`
+
+| Account | Flags | Address |
+|---|---|---|
+| `config` | · | PDA ["config"] |
+| `war` | ✎ | PDA ["war", war.clan_a, war.clan_b, war.nonce] |
+| `base_feed` | · |  |
 
 ## set_avatar
 
