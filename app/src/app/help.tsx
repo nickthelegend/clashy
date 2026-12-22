@@ -172,8 +172,8 @@ export default function Help() {
         <>
           <Big style={{ marginTop: 4, marginBottom: 18 }}>How it works</Big>
           <TourTarget id="help-topics">
-            <Grid items={TOPICS} cols={wide ? 4 : 2}>
-              {(t, w) => <TourTarget key={t.key} id={`help-${t.key}`}><Poster w={w} h={Math.round(w * 1.05)} bg={t.bg} art={t.art} title={t.label} onPress={() => router.push(`/help?topic=${t.key}` as Href)} /></TourTarget>}
+            <Grid items={TOPICS} cols={wide ? 4 : 2} fill>
+              {(t, w, one) => <TourTarget key={t.key} id={`help-${t.key}`}><Poster w={w} h={Math.round(one * (w > one && !wide ? 0.85 : 1.05))} bg={t.bg} art={t.art} title={t.label} onPress={() => router.push(`/help?topic=${t.key}` as Href)} /></TourTarget>}
             </Grid>
           </TourTarget>
           <TourTarget id="help-chain" style={{ marginTop: 12 }}>

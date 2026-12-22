@@ -75,11 +75,12 @@ export function Poster({ title, art, node, bg, fg = '#150A1E', w, h, chip, onPre
     </Pressable>
   );
 }
-/** Lays cards out in equal columns with a 10 px gap. */
-export function Grid<T>({ items, cols, gap = 10, children }: { items: readonly T[]; cols: number; gap?: number; children: (x: T, w: number, i: number) => ReactNode }) {
+/** Lays cards out in equal columns with a 10 px gap; `fill` widens the last card over any empty places beside it. */
+export function Grid<T>({ items, cols, gap = 10, fill, children }: { items: readonly T[]; cols: number; gap?: number; fill?: boolean; children: (x: T, w: number, col: number) => ReactNode }) {
   const [w, setW] = useState(0);
   const cw = Math.floor((w - gap * (cols - 1)) / cols);
-  return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{w > 0 ? items.map((x, i) => children(x, cw, i)) : null}</View>;
+  const spare = fill ? (cols - (items.length % cols)) % cols : 0;
+  return <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>{w > 0 ? items.map((x, i) => children(x, i === items.length - 1 ? cw + spare * (cw + gap) : cw, cw)) : null}</View>;
 }
 
 /** A clay scene that fills the width and runs out into black under it. */
