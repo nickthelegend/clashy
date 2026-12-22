@@ -1,30 +1,28 @@
-// Play: the PvP modes first, practice last. The 1v1 Clash is the hero, then the perps clash (each side's own perps
-// order on Phoenix's live book, practice today), the squad war (squad chest vs squad chest, calls voted by the members),
-// then Royale, the USDC duel showcase and the Weekly Cup, then what is happening on chain
-// right now (clashes live on the rollup, top players, results). Practice (vs the bot, and every practice game) closes it.
+// Play: the mode picker. The 1v1 Clash is the poster on top, every other mode is one bright card (the squad war, the perps
+// clash, Royale, the Weekly Cup, the bot, the games, the 50x duel, Season 0), then what is real on chain right now: live
+// clashes, the top three players, the last results. A section with nothing in it isn't drawn.
 import type React from 'react';
 import { router, type Href } from 'expo-router';
 import { Image } from 'expo-image';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COIN_SYMBOLS } from '@/chain/client';
 import { useChain } from '@/chain/useChain';
 import { useFeed, useLeaderboardOnchain, useLiveCounts, type FeedDuel } from '@/chain/reads';
-import { ago, isTestAccount, useProfiles, useRakeBps, winnerTakes, type Profile } from '@/chain/social';
-import { Stagger } from '@/ui/motion';
-import { ClayLoop } from '@/ui/clay';
-import { WarScene } from '@/ui/lottie';
+import { isTestAccount, useProfiles, useRakeBps, winnerTakes, type Profile } from '@/chain/social';
 import { CoinToken } from '@/ui/clash';
 import { ProfileAvatar } from '@/ui/feed';
-import { BotPic } from '@/ui/practice-kit';
+import { useLayout } from '@/ui/layout';
+import { Sprite } from '@/ui/sprite';
+import { Big, Grid, Poster, Wide } from '@/ui/stage';
 import { ART, ErrorLine, LiveDot, Row, SkeletonRows, Txt } from '@/ui/kit';
-import { C, F, FONT, S } from '@/ui/tokens';
-import { stakeAmt, usdcAmt } from '@/ui/money-copy';
+import { C, FONT, S } from '@/ui/tokens';
+import { MONEY, stakeAmt, usdcAmt } from '@/ui/money-copy';
 import { TourScroll, TourTarget, useTourScroll } from '@/tour';
 import { ENGINE_ART } from '@/games/art';
 import { isQuiz } from '@/games/types';
-import { GameCard } from '@/games/kit';
+import { GamePoster } from '@/games/kit';
 import { GAMES } from '@/games/catalog';
 
 /** Monday 00:00 UTC of the current week (the Weekly Cup resets then). */
@@ -39,40 +37,33 @@ const cupLeft = () => {
 
 const go = (to: string) => () => router.push(to as Href);
 
-function Head({ title, right, onRight }: { title: string; right?: string; onRight?: () => void }) {
+function Head({ title, right, onRight, label, testID }: { title: string; right?: string; onRight?: () => void; label?: string; testID?: string }) {
   return (
-    <Row style={{ justifyContent: 'space-between', marginTop: 26, marginBottom: 12 }}>
-      <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: C.ink }}>{title}</Text>
-      {right ? <Pressable onPress={onRight} hitSlop={10}><Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>{right} ›</Txt></Pressable> : null}
+    <Row style={{ justifyContent: 'space-between', marginTop: 28, marginBottom: 6, minHeight: 44 }}>
+      <Text accessibilityRole="header" style={{ ...FONT.bold, fontSize: 24, letterSpacing: -0.7, color: C.ink }}>{title}</Text>
+      {right ? <Pressable onPress={onRight} testID={testID} accessibilityRole="link" accessibilityLabel={label ?? right} style={{ height: 44, minWidth: 44, paddingLeft: 12, justifyContent: 'center', alignItems: 'flex-end' }}><Txt v="label" color={C.brandSoft}>{right}</Txt></Pressable> : null}
     </Row>
   );
 }
 
-/** A versus row for a clash: both faces, the coin, the stake and how it ended (or that it is live). */
+/** One clash: both faces, the winner's name lit, the coin, and what it paid (or that it is live). */
 function VersusRow({ d, names, live }: { d: FeedDuel; names: Map<string, Profile>; live?: boolean }) {
   const a = names.get(d.creator.toBase58()), b = names.get(d.joiner.toBase58());
   const sym = COIN_SYMBOLS[d.coin] ?? 'SOL';
   const won = d.winner === 1 ? a : d.winner === 2 ? b : null;
   const rake = useRakeBps();
   const pot = rake.status === 'ready' ? winnerTakes(d.stake, rake.data) : null;
+  const name = (p: Profile | undefined, side: 1 | 2) => <Txt v="label" lines={1} color={live || d.winner === side || !won ? C.ink : C.muted}>{p?.name ?? 'someone'}</Txt>;
   return (
-    <Pressable onPress={() => router.push(`/match/${d.key.toBase58()}` as Href)}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#111116', borderRadius: 20, padding: 12, marginBottom: 8, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-      <View style={{ width: 74, height: 46 }}>
-        <View style={{ position: 'absolute', left: 0, top: 0, borderRadius: 24, borderWidth: 2, borderColor: d.winner === 1 ? C.up : '#111116' }}><ProfileAvatar p={a} size={42} /></View>
-        <View style={{ position: 'absolute', left: 30, top: 0, borderRadius: 24, borderWidth: 2, borderColor: d.winner === 2 ? C.up : '#111116' }}><ProfileAvatar p={b} size={42} /></View>
+    <Pressable onPress={() => router.push(`/match/${d.key.toBase58()}` as Href)} accessibilityRole="button"
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <View style={{ width: 76, height: 46 }}>
+        <View style={{ position: 'absolute', left: 30, top: 0 }}><ProfileAvatar p={b} size={46} /></View>
+        <View style={{ position: 'absolute', left: -3, top: -3, borderRadius: 27, borderWidth: 3, borderColor: C.bg }}><ProfileAvatar p={a} size={46} /></View>
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt v="label" lines={1}><Txt v="label" color={d.winner === 1 ? C.up : C.ink}>{a?.name ?? 'someone'}</Txt> <Txt v="small" color={C.dim}>vs</Txt> <Txt v="label" color={d.winner === 2 ? C.up : C.ink}>{b?.name ?? 'someone'}</Txt></Txt>
-        <Row style={{ gap: 6, marginTop: 3 }}>
-          {live ? <><LiveDot /><Txt v="small" color={C.down} style={{ ...FONT.semi }}>LIVE</Txt></> : <Txt v="small">{ago(d.ts)}</Txt>}
-          <Txt v="small">· {usdcAmt(d.stake)} each</Txt>
-        </Row>
-      </View>
-      <View style={{ alignItems: 'flex-end', gap: 4 }}>
-        <CoinToken sym={sym} size={30} />
-        {live ? null : won ? <Txt v="small" color={C.up} style={{ ...FONT.bold }}>{pot === null ? '…' : `+${usdcAmt(pot - d.stake)}`}</Txt> : <Txt v="small">Tie</Txt>}
-      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>{name(a, 1)}{name(b, 2)}</View>
+      {live ? <LiveDot /> : <Txt v="label" color={won ? C.up : C.muted} style={{ fontVariant: ['tabular-nums'] }}>{won ? (pot === null ? '…' : `+${(pot - d.stake).toFixed(2)}`) : 'Tie'}</Txt>}
+      <CoinToken sym={sym} size={34} />
     </Pressable>
   );
 }
@@ -80,6 +71,8 @@ function VersusRow({ d, names, live }: { d: FeedDuel; names: Map<string, Profile
 export default function Play() {
   const insets = useSafeAreaInsets();
   const chain = useChain();
+  const ws = chain.wallet.status;
+  const guest = ws === 'out' || ws === 'setup' || ws === 'error';
   const counts = useLiveCounts();
   const feed = useFeed();
   const profiles = useProfiles();
@@ -90,197 +83,115 @@ export default function Play() {
   const live = feed.status === 'ready' ? feed.data.live.filter(real) : [];
   const settled = feed.status === 'ready' ? feed.data.settled.filter((d) => real(d) && d.ts > 0).slice(0, 6) : [];
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
-  const ws = chain.wallet.status;
-  const guest = ws === 'out' || ws === 'setup' || ws === 'error';
   const top = board.status === 'ready' ? board.data.filter((p) => names.has(p.owner.toBase58()) && !isTestAccount(names.get(p.owner.toBase58()))).slice(0, 3) : [];
 
+  const { desk } = useLayout();
+  const { width, height } = useWindowDimensions();
+  const cols = desk ? 4 : 2;
+  const heroH = desk ? Math.min(430, height * 0.46) : Math.min(400, Math.max(270, height * 0.42));
+  const modes: { id: string; title: string; chip?: string; bg: string; art?: number; node?: React.ReactNode; size?: number; to: string; label?: string }[] = [
+    { id: 'arena-war', title: 'Squad war', bg: '#7C8AFF', art: ART.tileWar, size: 1, to: '/clans', label: 'Squad war. Squads stake together and the better return takes the pot.' },
+    { id: 'arena-own', title: 'Perps clash', chip: 'Practice', bg: '#FF7DB3', node: <Sprite name="bo-rocket" size={desk ? 170 : 136} />, to: '/practice/own', label: 'Perps clash, practice. Each side opens its own perps order; the best return in 60 seconds wins.' },
+    { id: 'arena-royale', title: 'Royale', chip: `${stakeAmt(2)} in`, bg: '#FFC94A', art: ART.tileRoyale, to: '/onchain-royale' },
+    { id: 'arena-cup', title: 'Weekly Cup', chip: cupLeft(), bg: '#C4B5FF', art: ART.tileCup, to: '/cup', label: `Weekly Cup, ends in ${cupLeft()}` },
+    { id: 'arena-practice', title: 'Play the bot', chip: 'Free', bg: '#8CE8B8', node: <Sprite name="laser-taunt" size={desk ? 165 : 130} />, to: '/practice/clash' },
+    { id: 'arena-allgames', title: `${GAMES.length} games`, chip: 'Free', bg: '#F1E4CB', art: ENGINE_ART.cashout, to: '/games' },
+    { id: 'arena-perps', title: '50× duel', chip: MONEY.usdc, bg: '#FF9A6B', art: ENGINE_ART.race, to: '/clash?mode=perps', label: `USDC duel, up to 50 times leverage, ${MONEY.usdc}` },
+    { id: 'arena-season', title: 'Season 0', chip: 'Opens Jan 2027', bg: '#8FD3FF', art: ART.week, to: '/season' },
+  ];
+
   return (
-    <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingTop: insets.top + 10, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 148, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
+    <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 148, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
       <TourScroll value={ts.scroller}>
-      <Stagger>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Txt v="title">Play</Txt>
-        <TourTarget id="arena-wallet">
-        <Pressable onPress={go('/wallet')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.s2, borderRadius: 20, paddingHorizontal: 14, height: 38, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-          {/* signed in: the wallet's USDC; a guest has no wallet yet, so the pill says how to get one */}
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: guest ? C.dim : C.up }} />
-          <Txt v="label">{guest ? 'Sign in' : chain.bal == null ? '…' : usdcAmt(chain.bal)}</Txt>
-        </Pressable>
-        </TourTarget>
-      </Row>
-
-      {/* the hero: Clash */}
-      <Animated.View entering={FadeInDown.duration(380)}>
-        <TourTarget id="arena-clash">
-        <Pressable onPress={go('/clash')} style={({ pressed }) => ({ marginTop: 16, borderRadius: 30, overflow: 'hidden', backgroundColor: '#14101C', borderWidth: 1.5, borderColor: '#3A2340', transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-          <View style={{ position: 'absolute', right: 6, top: 10 }}><ClayLoop name="duel" size={118} blend /></View>
-          <View style={{ padding: 18, paddingBottom: 0 }}>
-            <View>
-              <Row style={{ gap: 6 }}>
-                {waiting ? <><LiveDot /><Txt v="small" color={C.down} style={{ ...FONT.bold, letterSpacing: 0.6 }}>{waiting} WAITING</Txt></> : <Txt v="small" style={{ ...FONT.bold, letterSpacing: 0.6 }}>1 V 1</Txt>}
-              </Row>
-              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 42, letterSpacing: -1.4, color: '#fff', marginTop: 4, lineHeight: 60 }}>Clash</Text>
-              <Txt v="small" color="#C9C3D6" style={{ marginTop: 6, lineHeight: 18, maxWidth: 230 }}>From {stakeAmt(5)} · best call wins</Txt>
-            </View>
-          </View>
-          <View style={{ margin: 14, marginTop: 14, height: 56, borderRadius: 18, backgroundColor: C.opp, alignItems: 'center', justifyContent: 'center', shadowColor: C.opp, shadowOpacity: 0.5, shadowRadius: 18 }}>
-            <Text style={{ ...FONT.semi, fontSize: 19, letterSpacing: -0.3, color: '#fff' }}>Find a rival</Text>
+      <TourTarget id="arena-clash">
+        <Pressable onPress={go('/clash')} accessibilityRole="button" accessibilityLabel="Clash. Find a rival">
+          <Wide>
+            {(w) => (
+              <View style={{ width: w, height: heroH + insets.top, overflow: 'hidden', backgroundColor: '#000' }}>
+                <Image source={ART.bannerDuel} style={{ position: 'absolute', left: (w - Math.max(w, (heroH + insets.top) * 1.05)) / 2, top: 0, width: Math.max(w, (heroH + insets.top) * 1.05), height: heroH + insets.top }} contentFit="cover" />
+                <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.72)', '#000']} locations={[0, 0.62, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: desk ? 210 : 170 }} />
+              </View>
+            )}
+          </Wide>
+          <Row style={{ marginTop: desk ? -92 : -72, justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <Big size={desk ? 84 : 62}>Clash</Big>
+            {waiting ? <Row style={{ gap: 7, marginBottom: 12 }}><LiveDot /><Txt v="label">{waiting} waiting</Txt></Row> : <Txt v="label" style={{ marginBottom: 12 }}>From {stakeAmt(5)}</Txt>}
+          </Row>
+          <View style={{ height: 60, borderRadius: 20, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center', marginTop: 12 }}>
+            <Text style={{ ...FONT.bold, fontSize: 20, letterSpacing: -0.4, color: C.onBrand }}>Find a rival</Text>
           </View>
         </Pressable>
-        </TourTarget>
-      </Animated.View>
-
-      {/* the perps clash: the pitched model (each side trades its own perps order), playable in practice today */}
-      <Animated.View entering={FadeInDown.delay(30).duration(380)}>
-        <TourTarget id="arena-own">
-        <Pressable onPress={go('/practice/own')} accessibilityRole="button" accessibilityLabel="Perps clash, practice. You and Clashy Bot or a friend each open your own perps order on Phoenix's live order book; best return on size in 60 seconds wins."
-          style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, padding: 12, backgroundColor: '#160F1C', borderWidth: 1, borderColor: '#3A2340', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-          <Row style={{ width: 64, justifyContent: 'center' }}><Image source={ART.logoSOL} style={{ width: 36, height: 36 }} /><Image source={ART.logoBTC} style={{ width: 36, height: 36, marginLeft: -12 }} /></Row>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 21, color: '#FF9ACB' }}>Perps clash</Text>
-            <Txt v="small" color="#D6C3CE" lines={2}>Practice · your own order vs a bot or a friend</Txt>
-          </View>
-          <Txt v="label" color="#FF9ACB">›</Txt>
-        </Pressable>
-        </TourTarget>
-      </Animated.View>
-
-      {/* the squad war: squad vs squad; only members who enlist stake */}
-      <Animated.View entering={FadeInDown.delay(60).duration(380)}>
-        <TourTarget id="arena-war">
-          <Pressable onPress={go('/clans')} accessibilityRole="button" accessibilityLabel="Squad war. Members who enlist stake up to 5 dollars a side, vote each war trade by ticket with two of them backing it, and the better return takes the pot."
-            style={({ pressed }) => ({ marginTop: 10, borderRadius: 30, overflow: 'hidden', backgroundColor: '#0F1020', borderWidth: 1.5, borderColor: '#2A2F55', transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-            <View style={{ position: 'absolute', right: 10, top: 14 }}><WarScene width={136} height={88} /></View>
-            <View style={{ padding: 18, paddingBottom: 0 }}>
-              <Txt v="small" color={C.brandSoft} style={{ ...FONT.bold, letterSpacing: 0.6 }}>SQUAD VS SQUAD</Txt>
-              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 34, letterSpacing: -1.2, color: '#fff', marginTop: 4, lineHeight: 50, maxWidth: '62%' }}>Squad war</Text>
-              <Txt v="small" color="#C9C3D6" style={{ marginTop: 4, maxWidth: '58%' }}>Enlisted members stake · best return takes the pot</Txt>
-            </View>
-            <View style={{ margin: 14, marginTop: 16, height: 52, borderRadius: 18, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ ...FONT.semi, fontSize: 18, letterSpacing: -0.3, color: '#0B0A12' }}>Find your squad</Text>
-            </View>
-          </Pressable>
-        </TourTarget>
-        {/* anyone can watch one: the public war page reads a devnet war from chain, no sign-in */}
-        <Pressable onPress={go('/war')} accessibilityRole="link" testID="arena-watch-war" hitSlop={6}
-          style={({ pressed }) => ({ alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}>
-          <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Watch a real squad war ›</Txt>
-        </Pressable>
-      </Animated.View>
-
-      {/* Royale and the USDC duel showcase (stake vs stake with leverage, devnet only) */}
-      <TourTarget id="arena-games">
-      <Row style={{ gap: 10, marginTop: 10, alignItems: 'stretch' }}>
-        <TourTarget id="arena-royale" style={{ flex: 1 }}>
-        <GameTile title="Royale" sub={`${stakeAmt(2)} in`} line="Up to 16 players" loop="royale" tint="#FFC94A" onPress={go('/onchain-royale')} />
-        </TourTarget>
-        <TourTarget id="arena-perps" style={{ flex: 1 }}>
-        <GameTile title="USDC duel" sub="Up to 50× · 60 s" line="Devnet showcase" art={<Row><Image source={ART.logoSOL} style={{ width: 52, height: 52 }} /><Image source={ART.logoBTC} style={{ width: 52, height: 52, marginLeft: -16 }} /><Image source={ART.logoETH} style={{ width: 52, height: 52, marginLeft: -16 }} /></Row>} tint="#B79BFF" onPress={go('/clash?mode=perps')} />
-        </TourTarget>
-      </Row>
       </TourTarget>
 
-      {/* the Weekly Cup */}
-      <TourTarget id="arena-cup">
-      <Pressable onPress={go('/cup')} style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, padding: 12, backgroundColor: '#1A1406', borderWidth: 1, borderColor: '#3D3010', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-        <Image source={ART.cupBig} style={{ width: 64, height: 64 }} contentFit="contain" />
-        <View style={{ flex: 1 }}>
-          <Text style={{ ...FONT.semi, fontSize: 21, color: '#FFD66B' }}>Weekly Cup</Text>
-          <Txt v="small" color="#CDBB8A">Clash points · ends in {cupLeft()}</Txt>
-        </View>
-        <Txt v="label" color="#FFD66B">›</Txt>
-      </Pressable>
+      {/* money, top right, as in every game: the wallet's balance, or the way in */}
+      <TourTarget id="arena-wallet" style={{ position: 'absolute', right: 0, top: insets.top + 12 }}>
+        <Pressable onPress={go('/wallet')} accessibilityRole="button" accessibilityLabel={guest ? 'Sign in' : 'Wallet'}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.s2, borderRadius: 22, paddingHorizontal: 16, height: 44, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+          {guest ? null : <Image source={ART.logoUSDC} style={{ width: 20, height: 20 }} />}
+          <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{guest ? 'Sign in' : chain.bal == null ? '…' : usdcAmt(chain.bal)}</Txt>
+        </Pressable>
       </TourTarget>
 
-      {/* Season 0: the sponsored squad league (practice money, not open yet) */}
-      <Pressable onPress={go('/season')} accessibilityRole="button" accessibilityLabel="Season 0. Squad league, free entry, opens January 2027."
-        style={({ pressed }) => ({ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 24, padding: 12, backgroundColor: '#0F1020', borderWidth: 1, borderColor: '#2A2F55', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-        <Image source={ART.tileWar} style={{ width: 64, height: 64 }} contentFit="contain" />
-        <View style={{ flex: 1 }}>
-          <Text style={{ ...FONT.semi, fontSize: 21, color: C.brandSoft }}>Season 0</Text>
-          <Txt v="small" color="#B9B6D6">Squad league · opens Jan 2027</Txt>
-        </View>
-        <Txt v="label" color={C.brandSoft}>›</Txt>
-      </Pressable>
+      <TourTarget id="arena-games" style={{ marginTop: 14 }}>
+        <Grid items={modes} cols={cols}>
+          {(m, w) => <TourTarget key={m.id} id={m.id}><Poster w={w} h={desk ? 230 : Math.min(196, Math.round(w * 1.08))} title={m.title} chip={m.chip} bg={m.bg} art={m.art} node={m.node} size={m.size} label={m.label} onPress={go(m.to)} /></TourTarget>}
+        </Grid>
+      </TourTarget>
 
-      {/* live on chain */}
-      <Head title="Live now" />
       <TourTarget id="arena-live">
-      {feed.status === 'loading' ? <SkeletonRows n={2} /> : feed.status === 'error' ? <ErrorLine msg={feed.error} /> : live.length ? (
-        live.slice(0, 4).map((d) => <VersusRow key={d.key.toBase58()} d={d} names={names} live />)
-      ) : (
-        <View style={{ borderRadius: 20, padding: 14, backgroundColor: '#0E0E12' }}>
-          <Row style={{ gap: 12 }}>
-            <Image source={ART.radar} style={{ width: 44, height: 44 }} contentFit="contain" />
-            <Txt v="small" style={{ flex: 1, lineHeight: 18 }}>No clash is live right now. Clashy Bot is always up for one, or send a friend a challenge.</Txt>
-          </Row>
-          <Row style={{ gap: 8, marginTop: 12 }}>
-            <Pressable onPress={go('/practice/clash')} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-              <Txt v="label" color="#000" style={{ fontSize: 14.5 }}>Clash Clashy Bot now</Txt>
-            </Pressable>
-            <Pressable onPress={go('/clash')} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-              <Txt v="label" style={{ fontSize: 14.5 }}>Challenge a friend</Txt>
-            </Pressable>
-          </Row>
-        </View>
-      )}
+        {feed.status === 'error' ? <View style={{ marginTop: 16 }}><ErrorLine msg={feed.error} /></View> : live.length ? (
+          <>
+            <Head title="Live" />
+            {live.slice(0, 4).map((d) => <VersusRow key={d.key.toBase58()} d={d} names={names} live />)}
+          </>
+        ) : null}
       </TourTarget>
 
-      <Head title="Top players" right="Leaderboard" onRight={go('/leaderboard')} />
-      {board.status === 'loading' ? <SkeletonRows n={1} /> : top.length ? (
-        <TourTarget id="arena-top">
-        <Row style={{ gap: 8 }}>
-          {top.map((p, i) => {
-            const prof = names.get(p.owner.toBase58());
-            return (
-              <Pressable key={p.owner.toBase58()} onPress={() => router.push(`/u/${p.owner.toBase58()}` as Href)} style={({ pressed }) => ({ flex: 1, alignItems: 'center', borderRadius: 22, paddingVertical: 14, backgroundColor: i === 0 ? '#1B1708' : C.s1, borderWidth: 1, borderColor: i === 0 ? '#4A3B10' : 'transparent', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-                <Text style={{ ...FONT.semi, fontSize: 15, color: i === 0 ? '#FFD66B' : C.muted }}>#{i + 1}</Text>
-                <View style={{ marginTop: 6 }}><ProfileAvatar p={prof} size={52} /></View>
-                <Txt v="label" lines={1} style={{ marginTop: 8, maxWidth: '90%' }}>{prof?.name}</Txt>
-                <Txt v="small">{p.wins}W · {p.losses}L</Txt>
-              </Pressable>
-            );
-          })}
-        </Row>
-        </TourTarget>
-      ) : <Txt v="small">Win a clash to rank.</Txt>}
+      {top.length ? (
+        <>
+          <Head title="Top players" right="All" onRight={go('/leaderboard')} label="All players" />
+          <TourTarget id="arena-top">
+            {top.length < 3 ? top.map((p) => {
+              const prof = names.get(p.owner.toBase58());
+              return (
+                <Pressable key={p.owner.toBase58()} onPress={() => router.push(`/u/${p.owner.toBase58()}` as Href)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 }}>
+                  <ProfileAvatar p={prof} size={46} />
+                  <Txt v="label" lines={1} style={{ flex: 1 }}>{prof?.name}</Txt>
+                  <Txt v="label" color={C.up}>{p.wins} {p.wins === 1 ? 'win' : 'wins'}</Txt>
+                </Pressable>
+              );
+            }) : <Row style={{ alignItems: 'flex-end', justifyContent: 'center', gap: 10 }}>
+              {[1, 0, 2].filter((i) => top[i]).map((i) => {
+                const p = top[i]!, prof = names.get(p.owner.toBase58());
+                return (
+                  <Pressable key={p.owner.toBase58()} onPress={() => router.push(`/u/${p.owner.toBase58()}` as Href)} accessibilityRole="button" accessibilityLabel={`Number ${i + 1}, ${prof?.name}, ${p.wins} wins`}
+                    style={({ pressed }) => ({ flex: 1, maxWidth: 220, alignItems: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                    <ProfileAvatar p={prof} size={i === 0 ? 76 : 60} />
+                    <Txt v="label" lines={1} style={{ marginTop: 8, maxWidth: '96%' }}>{prof?.name}</Txt>
+                    <View style={{ alignSelf: 'stretch', height: [96, 72, 56][i], marginTop: 8, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: ['#FFC94A', '#C4B5FF', '#FF9A6B'][i], alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.8, color: '#150A1E' }}>{p.wins}</Text>
+                      {i === 0 ? <Text style={{ ...FONT.semi, fontSize: 14, color: '#150A1E', opacity: 0.78 }}>wins</Text> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </Row>}
+          </TourTarget>
+        </>
+      ) : board.status === 'loading' ? <View style={{ marginTop: 26 }}><SkeletonRows n={1} /></View> : null}
 
-      <Head title="Recent results" />
-      {feed.status === 'ready' && settled.length ? settled.map((d) => <VersusRow key={d.key.toBase58()} d={d} names={names} />) : feed.status === 'ready' ? <Txt v="small">No settled clashes yet.</Txt> : null}
+      {settled.length ? (
+        <>
+          <Head title="Last clashes" right="Watch a war" onRight={go('/war')} testID="arena-watch-war" />
+          {settled.slice(0, 4).map((d) => <VersusRow key={d.key.toBase58()} d={d} names={names} />)}
+        </>
+      ) : <Pressable onPress={go('/war')} accessibilityRole="link" testID="arena-watch-war" style={{ height: 52, justifyContent: 'center', alignItems: 'center', marginTop: 14 }}><Txt v="label" color={C.brandSoft}>Watch a squad war</Txt></Pressable>}
 
-      {/* practice: free, on practice money */}
-      <Head title="Practice" />
-      <Row style={{ gap: 10, alignItems: 'stretch' }}>
-        <TourTarget id="arena-practice" style={{ flex: 1 }}>
-        <GameTile title="vs Clashy Bot" sub="Free · live prices" art={<BotPic size={56} />} tint={C.brandSoft} onPress={go('/practice/clash')} />
-        </TourTarget>
-        <TourTarget id="arena-allgames" style={{ flex: 1 }}>
-        <GameTile title={`${GAMES.length} games`} sub="Memes, perps, stocks"
-          art={<Row>{(['royale', 'cashout', 'race'] as const).map((e, i) => <Image key={e} source={ENGINE_ART[e]} style={{ width: 54, height: 54, marginLeft: i ? -14 : 0 }} contentFit="contain" />)}</Row>}
-          tint="#FFC94A" onPress={go('/games')} />
-        </TourTarget>
-      </Row>
-
-      <Head title="Quiz" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 8 }}>
-        {GAMES.filter(g => isQuiz(g)).slice(0, 6).map(g => <GameCard key={g.id} g={g} w={160} />)}
+      <Head title="Quiz" right="All" onRight={go('/games?shelf=quiz')} label="All quiz games" />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.gutter }} contentContainerStyle={{ gap: 10, paddingHorizontal: S.gutter }}>
+        {GAMES.filter((g) => isQuiz(g)).slice(0, 6).map((g) => <GamePoster key={g.id} g={g} w={Math.min(160, width * 0.4)} />)}
       </ScrollView>
-      <Pressable accessibilityRole="button" onPress={go('/games?shelf=quiz')} style={{ minHeight: 44, justifyContent: 'center' }}>
-        <Txt v="label" color={C.brandSoft}>All quiz games ›</Txt>
-      </Pressable>
-      </Stagger>
       </TourScroll>
     </ScrollView>
-  );
-}
-
-function GameTile({ title, sub, line, loop, art, tint, onPress }: { title: string; sub: string; line?: string; loop?: 'royale' | 'war' | 'line'; art?: React.ReactNode; tint: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, borderRadius: 26, padding: 14, backgroundColor: '#111116', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      {loop ? <ClayLoop name={loop} size={96} blend style={{ alignSelf: 'center' }} /> : <View style={{ height: 96, alignItems: 'center', justifyContent: 'center' }}>{art}</View>}
-      <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 20, color: tint, marginTop: 10 }}>{title}</Text>
-      <Txt v="small" color={C.ink} style={{ ...FONT.semi, marginTop: 2 }}>{sub}</Txt>
-      {line ? <Txt v="small" style={{ marginTop: 2 }}>{line}</Txt> : null}
-    </Pressable>
   );
 }
