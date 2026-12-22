@@ -10,6 +10,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BN, COIN_SYMBOLS, MB, NET, P, USDC, USDC_MINT, base, ensureSession, er, feeVault, feedOf, hasKeeper, openDuels, permissionOf, priceOf, random32, readDuel, sha256, usdcAta, type DuelView, PublicKey } from '@/chain/client';
 import { ComputeBudgetProgram } from '@solana/web3.js';
+import { INVITE_SECS, QUICK_SECS, moveTo, rivalsFor, type Waiting } from '@/chain/match';
 import { reader } from '@/chain/reads';
 import { TxStrip, WalletCard, errText, useChain } from '@/chain/useChain';
 import { FX, Hit } from '@/ui/fx';
@@ -294,6 +295,9 @@ export default function OnChainDuel() {
     if (k !== lockFor.current) { lockFor.current = k; setMyLock(null); setPickSeen([]); }
   }, [duel?.key.toBase58()]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const waiting = (d: DuelView): Waiting => ({ id: d.key.toBase58(), creator: d.creator.toBase58(), nonce: d.nonce, stake: d.stake, mask: d.poolMask, secs: d.lenSecs, expiresAt: d.expiresAt });
+  /** Automated test accounts only ever meet each other. */
+  const sameCrowd = (creator: string) => isTestAccount(names.get(creator)) === isTestAccount(names.get(wallet?.toBase58() ?? ''));
   const setActiveDuel = async (key: PublicKey | null) => {
     setActive(key); setDuel(null); inflight.current.clear();
     if (key) await AsyncStorage.setItem('clashy:chain:active', key.toBase58()); else await AsyncStorage.removeItem('clashy:chain:active');
@@ -304,27 +308,61 @@ export default function OnChainDuel() {
     if (duel.status >= 5) setActiveDuel(null);
   }, [duel?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = guard('open', async () => {
+  /** Opens a clash with these settings and waits: for anyone (Find a rival), or longer for a friend who gets the link. */
+  const openFor = async (waitSecs: number) => {
     if (!progs || !wallet || !sponsor) return;
-    if (!(await gate.ensure())) return; // 18+ once, and not where money play is off (src/ui/money-gate.tsx)
     // a perps clash carries its leverage in the nonce, so the board and the joiner see it before anyone picks
     const nonce = mode === 'perps' ? perpsNonce(lev) : Date.now();
     const key = P.duel(wallet, nonce);
     const seed = random32();
     await AsyncStorage.setItem(secretKey(key), JSON.stringify({ seed: [...seed] } satisfies Secrets));
     const seedHash = [...(await sha256(seed))];
-    await onBase('Open duel · escrow USDC stake', () => progs.base.methods.openDuel(new BN(nonce), new BN(stake * USDC), MODES[mode].mask, MODES[mode].secs, new BN(900), seedHash)
+    await onBase('Open duel · escrow USDC stake', () => progs.base.methods.openDuel(new BN(nonce), new BN(stake * USDC), MODES[mode].mask, MODES[mode].secs, new BN(waitSecs), seedHash)
       .accountsPartial({ creator: wallet, payer: sponsor, duel: key, vault: P.vault(key), creatorUsdc: usdcAta(wallet), usdcMint: USDC_MINT }).rpc());
     await setActiveDuel(key);
-  });
-  const join = (d: DuelView) => guard('join', async () => {
-    if (!progs || !wallet) return;
-    if (!(await gate.ensure())) return;
+  };
+  /** Joins `d`. `from` is this player's own waiting clash, given up in the same transaction: both happen or neither. */
+  const joinOne = async (d: DuelView, from?: PublicKey) => {
+    if (!progs || !wallet || !sponsor) return;
     const seed = random32();
     await AsyncStorage.setItem(secretKey(d.key), JSON.stringify({ seed: [...seed] } satisfies Secrets));
-    await onBase('Join duel · escrow USDC stake', async () => progs.base.methods.joinDuel([...(await sha256(seed))]).accountsPartial({ joiner: wallet, duel: d.key, vault: P.vault(d.key), joinerUsdc: usdcAta(wallet) }).rpc());
+    await onBase('Join duel · escrow USDC stake', async () => {
+      const m = progs.base.methods.joinDuel([...(await sha256(seed))]).accountsPartial({ joiner: wallet, duel: d.key, vault: P.vault(d.key), joinerUsdc: usdcAta(wallet) });
+      if (from) m.preInstructions([await progs.base.methods.cancelDuel().accountsPartial({ signer: wallet, duel: from, vault: P.vault(from), creatorUsdc: usdcAta(wallet), rentPayer: sponsor }).instruction()]);
+      return m.rpc();
+    });
     await setActiveDuel(d.key);
+  };
+  const join = (d: DuelView) => guard('join', async () => { if (await gate.ensure()) await joinOne(d); })();
+  /** Still open on Solana (a failed join on one that isn't means somebody else was faster). */
+  const stillOpen = async (key: PublicKey) => (await readDuel(progs!.base, key))?.status === 0;
+  /** Find a rival: whoever has waited longest with these settings, or a new clash when nobody is waiting. */
+  const open = guard('open', async () => {
+    if (!progs || !wallet) return;
+    if (!(await gate.ensure())) return; // 18+ once, and not where money play is off (src/ui/money-gate.tsx)
+    const now = await openDuels(progs.base);
+    const want = { me: wallet.toBase58(), stake: stake * USDC, mask: MODES[mode].mask, secs: MODES[mode].secs, lev: mode === 'perps' ? lev : 1, now: Date.now() / 1000 };
+    for (const r of rivalsFor(now.map(waiting), want, sameCrowd).slice(0, 3)) {
+      const d = now.find((x) => x.key.toBase58() === r.id)!;
+      try { return await joinOne(d); } catch (e) { if (await stillOpen(d.key)) throw e; }
+    }
+    await openFor(QUICK_SECS);
+  });
+  const invite = guard('open', async () => { if (await gate.ensure()) await openFor(INVITE_SECS); });
+  // Two players who tap at the same moment both open a clash: the later one moves over to the earlier one by itself.
+  // (A phone wallet app asks for every signature, so there the player taps "Join" instead.)
+  const [lost, setLost] = useState<ReadonlySet<string>>(new Set());
+  const rival = duel?.status === 0 && wallet && duel.creator.equals(wallet) && !busy
+    ? moveTo(waiting(duel), board.map(waiting), Date.now() / 1000, sameCrowd, lost) : null;
+  const rivalDuel = rival ? board.find((d) => d.key.toBase58() === rival.id) ?? null : null;
+  const switchTo = (d: DuelView) => guard('join', async () => {
+    try { await joinOne(d, duel!.key); } catch (e) {
+      setLost((l) => new Set(l).add(d.key.toBase58()));
+      // somebody took one of the two clashes first: nothing moved, and this one still waits or just got its rival
+      if ((await stillOpen(d.key)) && (await stillOpen(duel!.key))) throw e;
+    }
   })();
+  useEffect(() => { if (rivalDuel && chain.signer?.kind !== 'mwa') void switchTo(rivalDuel); }, [rival?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = (side: 1 | 2, lev: number) => guard('pick', async () => {
     if (!progs || !wallet || !active) return;
     const raw = await AsyncStorage.getItem(secretKey(active));
@@ -386,7 +424,7 @@ export default function OnChainDuel() {
   };
   /** Challenge a friend: open a clash, and the waiting screen hands over its link. */
   // the money gate comes before funding: nobody tops up a wallet for a stake they can't make here
-  const challengeFriend = () => (signedOut ? chain.wallet.login?.() : void gate.ensure().then((ok) => ok && (!ready ? setProof(true) : open())));
+  const challengeFriend = () => (signedOut ? chain.wallet.login?.() : void gate.ensure().then((ok) => ok && (!ready ? setProof(true) : invite())));
   /** The leverage this clash was opened at (1 = a plain clash); both players pick at it. */
   const duelLev = duel ? clashLev(duel.nonce) : 1;
   const perps = duelLev > 1;
@@ -620,7 +658,7 @@ export default function OnChainDuel() {
           </TourTarget>
         </Dock>
       ) : duel.status === 0 && me === 0 ? (
-        <Dock><Row><BigBtn title="Send a friend the link" onPress={() => share(duel)} /></Row></Dock>
+        <Dock><Row>{rivalDuel || busy === 'join' ? <BigBtn title={busy === 'join' ? 'Joining…' : 'Rival found · Join'} disabled={!!busy} onPress={() => rivalDuel && switchTo(rivalDuel)} /> : <BigBtn title="Send a friend the link" onPress={() => share(duel)} />}</Row></Dock>
       ) : canPick ? (
         <Dock><CallButtons onUp={() => pick(1, duelLev)} onDown={() => pick(2, duelLev)} disabled={!!busy} {...(perps ? { upLabel: 'Long', downLabel: 'Short' } : {})} /></Dock>
       ) : null}

@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import type { Profile } from '@/chain/social';
 import { COIN_SYMBOLS } from '@/chain/client';
+import { nonceLev } from '@/chain/match';
 import { ProfileAvatar, STOCK_ART } from './feed';
 import { ART, Txt } from './kit';
 import { RoundStage, fmtScorePct } from './stage';
@@ -19,15 +20,13 @@ export const symbolsIn = (mask: number) => COIN_SYMBOLS.filter((_, i) => mask & 
 
 /** Leverage chips for a perps clash (the program allows 1x to 100x). */
 export const PERPS_LEVERAGE = [2, 5, 10, 25, 50] as const;
-/** Nonces at or above this carry a perps clash's leverage (open-time ms x 1000 + leverage). Plain clashes use open-time ms. */
-const PERPS_NONCE = 1e14;
 /**
  * A perps clash advertises its leverage in the nonce it is opened with, so the board and the joiner know it before
  * anyone picks. Each player's leverage is still sealed in their own pick and recorded by the program at reveal.
  */
 export const perpsNonce = (lev: number) => Date.now() * 1000 + Math.max(1, Math.min(100, Math.round(lev)));
 /** The leverage a clash was opened at: 1 for a plain clash. */
-export const clashLev = (nonce: number) => (nonce >= PERPS_NONCE ? Math.max(1, Math.min(100, nonce % 1000)) : 1);
+export const clashLev = nonceLev;
 /** Where a leveraged position is liquidated (a 100% loss): entry x (1 - 1/lev) long, entry x (1 + 1/lev) short. */
 export const liqPrice = (entry: number, call: number, lev: number) => (call === 2 ? entry * (1 + 1 / lev) : entry * (1 - 1 / lev));
 
