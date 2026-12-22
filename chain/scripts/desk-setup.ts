@@ -1,28 +1,17 @@
 // Opens the game-trade desk on a cluster (admin key): creates the desk and its house vault, sets the edge, the payout
 // cap and the market list from chain/markets.json with each market's 60-second volatility, and tops the house vault up with test USDC (devnet / local only).
 //   CLASHY_ROLE=admin npx tsx scripts/desk-setup.ts [house USDC, default 2000]
-// Volatility is the standard deviation of a coin's 60 s return in bps, measured from Coinbase 1 m candles (the last
-// 24 h) by this script; a coin whose candles can't be read gets 0, which turns predictions off for it (perps stay on).
+// Volatility is the standard deviation of a coin's 60 s return in bps, measured by scripts/desk-vol.ts; a coin with no
+// clean candles gets 0, which turns predictions off for it (perps stay on). Refresh it later with scripts/desk-refresh-vol.ts.
 import { readFileSync } from 'node:fs';
 import { getAssociatedTokenAddressSync, mintTo, transfer } from '@solana/spl-token';
 import { IS_LOCAL, IS_MAINNET, PublicKey, USDC, USDC_MINT, authority, base, baseProgram, faucetAuthority, sponsor, tokenBalance } from '../tests/common.ts';
+import { PERPS_ONLY, vol60 } from './desk-vol.ts';
 
 const EDGE_BPS = 300;
 const MAX_MULT_BPS = 100_000;
 const pda = (s: string) => PublicKey.findProgramAddressSync([Buffer.from(s)], baseProgram.programId)[0];
 const DESK = pda('desk'), HOUSE = pda('house');
-
-async function vol60(symbol: string): Promise<number> {
-  const r = await fetch(`https://api.exchange.coinbase.com/products/${symbol}-USD/candles?granularity=60`);
-  if (!r.ok) return 0;
-  const rows = (await r.json()) as number[][]; // [time, low, high, open, close, volume], newest first
-  const closes = rows.map((x) => x[4]!).reverse();
-  const rets = closes.slice(1).map((c, i) => Math.log(c / closes[i]!));
-  if (rets.length < 60) return 0;
-  const m = rets.reduce((a, b) => a + b, 0) / rets.length;
-  const sd = Math.sqrt(rets.reduce((a, b) => a + (b - m) ** 2, 0) / (rets.length - 1));
-  return Math.max(1, Math.round(sd * 10_000));
-}
 
 if (!(await base.getAccountInfo(DESK))) {
   await baseProgram.methods.initDesk(EDGE_BPS, MAX_MULT_BPS).accountsPartial({ authority: authority.publicKey, usdcMint: USDC_MINT, house: HOUSE }).rpc();
@@ -35,9 +24,7 @@ const set: string[] = [];
 for (const [i, m] of markets.entries()) {
   // predictions are priced only where volatility can be measured from a public 1 m candle feed; stocks and metals
   // stay perps-only (their sessions close, so a 24 h of minutes isn't one volatility)
-  const raw = m.source === 'magicblock' && !['AAPL', 'NVDA', 'TSLA', 'XAU', 'XAG'].includes(m.sym) ? await vol60(m.sym) : 0;
-  // the program prices predictions with at least 5 bps of 60 s volatility (audit M: a near-zero vol made far strikes free)
-  const v = raw ? Math.max(5, raw) : 0;
+  const v = m.source === 'magicblock' && !PERPS_ONLY.includes(m.sym) ? (await vol60(m.sym)).vol : 0;
   await baseProgram.methods.setMarket(i, new PublicKey(m.account), v).accountsPartial({ authority: authority.publicKey }).rpc();
   // a new market applies now; moving a live market to another price account waits out the timelock (audit H-3)
   const d = await baseProgram.account.desk.fetch(PublicKey.findProgramAddressSync([Buffer.from('desk')], baseProgram.programId)[0]);

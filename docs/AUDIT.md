@@ -8,8 +8,8 @@ covering game trades, the keeper and cranks, private picks and session keys is s
 
 The round-6 contracts judge (research/clashy-dec9/judge-2-contracts-r6.md) found no new High. It found a Medium (R6-1,
 one war position the crank can't price voids the whole war, so the losing side can turn its loss into a refund, PoC-V,
-confirmed), three Lows (R6-2, R6-3, R6-4) and an Info (R6-5). Playing the app end to end on Dec 22 added one more
-(R6-6). R6-1, R6-4 and R6-6 are fixed; R6-2, R6-3 and R6-5 are open and described below. **Not deployed yet:** devnet still runs `v2.4.0-devnet`; this build is `v2.5.0-devnet` once the
+confirmed), three Lows (R6-2, R6-3, R6-4) and an Info (R6-5). Playing the app end to end on Dec 22 added two more
+(R6-6, R6-7). R6-1, R6-4, R6-6 and R6-7 are fixed; R6-2, R6-3 and R6-5 are open and described below. **Not deployed yet:** devnet still runs `v2.4.0-devnet`; this build is `v2.5.0-devnet` once the
 On-chain run is green on its commit and the upgrade is done.
 
 **Who you trust now (replaces round 5's residual 4):** a war is refunded only when **no coin at all** had a base price in
@@ -29,6 +29,7 @@ finish for three days refunds, so an unreadable feed can't lock the stakes. The 
 | R6-4 | Low | One pair outside its entry window reverted the whole `mark_war_entries` batch, and the crank measured the window on its own clock. | **Fixed in code and crank.** A pair outside its window is skipped; a batch with nothing to price is refused (`NoEntryPending`). `war-bells.ts` reads every window from the chain's clock. | The same `crank-warbell` test: a late entry stays unpriced (and closes flat) while two others in its batch are priced |
 | R6-5 | Info | A stock's push is stamped with the crank's read time, though the Jupiter reading can be up to 5 s old (30 s after a rate limit). | **Open**, together with signed oracle prices for wars (R3-4). | · |
 | R6-6 | Low | A clash was decided on each side's P&L rounded to a hundredth of a percent, so in a quiet minute (SOL moving under 0.01%) a real winner was scored a tie and both stakes came back. Found by two signed-in players on devnet. | **Fixed in code.** `finish_duel` compares `math::exact_score` (price move × leverage, no rounding). A tie is now only an unmoved price, equal calls or two knockouts; `pnl_bps` is still what the records show. | `cargo test`: `a_quiet_minute_still_has_a_winner`; `clashy`, `void` and `perps` suites. |
+| R6-7 | High for real money | The desk's odds came from Coinbase's 1-minute closes. On a thin book the close hops between bid and ask, so JUP was set to 197 bps a minute when its perp moves about 10 (BONK 30 against 8, FARTCOIN 37 against 11). By the program's own formula, "JUP ends within 0.2% in a minute" then paid the 10x cap for a call that comes true about 96% of the time. One trade can lock at most `MAX_COVER_BPS` of the house, but it could be repeated. Devnet test USDC only; the mainnet setup used the same script. | **Fixed in the scripts.** `desk-vol.ts` measures the deep perp's candles, needs 900 minutes of them, and gives no odds to a coin that is wilder at one minute than at five. `desk-refresh-vol.ts` re-measures a live desk. Volatility changes over time, so it has to be run again regularly; the admin key is needed, so the keeper can't. | `desk-vol.test.ts` 3/3. |
 
 ## Dec 10 round 5 (contracts judge r5: 7.0/10)
 
