@@ -18,6 +18,12 @@ test('an unknown code never shows as JSON, and other errors pass through', () =>
   assert.equal(programErrorText('Pick a rival squad', errors), null);
 });
 
+test('the daily limit is never called one the player set: everyone starts with it', () => {
+  const code = (name: string) => errors.find((e) => e.name === name)!.code;
+  assert.equal(programErrorText(`custom program error: 0x${code('DailyLimit').toString(16)}`, errors), 'That’s over your daily limit. Change it in Settings.');
+  assert.equal(programErrorText(`custom program error: 0x${code('OnBreak').toString(16)}`, errors), 'You’re on the break you set.');
+});
+
 test('the "already done" code is the one in the program', () => {
   assert.equal(errors.find((e) => e.name === 'AlreadyDone')?.code, ALREADY_DONE);
 });

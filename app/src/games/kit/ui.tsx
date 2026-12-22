@@ -19,7 +19,7 @@ import { fmtPx, fmtSecs, usd } from './format';
 import { GS, GT } from './tokens';
 import { Sprite } from '@/ui/sprite';
 import { Segs } from '@/ui/stage';
-import { MONEY } from '@/ui/money-copy';
+import { MONEY, stakeChip, usdcAmt } from '@/ui/money-copy';
 
 /* ---------- markets ---------- */
 const STOCKISH = new Set<string>([...POOLS.stocks, ...POOLS.indexes]);
@@ -199,14 +199,27 @@ export const Note = ({ children, center }: { children: ReactNode; center?: boole
 
 /** The stake chips (practice money). */
 export const STAKES = [5, 10, 25, 100] as const;
-export function StakeRow({ value, onChange, balance, disabled, minReal }: { value: number; onChange: (n: number) => void; balance: number; disabled?: boolean; minReal?: number | null }) {
+/** `wallet` is there when a round can stake the player's own USDC: the player picks which money to play with, and the row
+ *  shows that balance. Without it every round is practice money. */
+export function StakeRow({ value, onChange, balance, disabled, minReal, wallet, note }: { value: number; onChange: (n: number) => void; balance: number; disabled?: boolean; minReal?: number | null; wallet?: { bal: number; on: boolean; pick: (on: boolean) => void; /** the most one round may stake now */ max: number }; note?: string }) {
+  const has = wallet?.on ? wallet.max : balance;
   return (
     <TourTarget id="g-stake">
       <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
         <Txt v="label">Stake</Txt>
-        <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{usd(balance)} practice money</Txt>
+        {wallet ? (
+          <Row style={{ backgroundColor: GT.panel, borderRadius: 22, padding: 3 }} accessibilityRole="radiogroup" accessibilityLabel="Money">
+            {[false, true].map((on) => (
+              <Pressable key={String(on)} onPress={() => wallet.pick(on)} disabled={disabled} hitSlop={{ top: 6, bottom: 6 }} accessibilityRole="radio" accessibilityState={{ checked: wallet.on === on, disabled }}
+                style={{ height: 38, borderRadius: 19, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: wallet.on === on ? C.s2 : 'transparent' }}>
+                <Txt v="small" color={wallet.on === on ? C.ink : C.muted} style={{ ...FONT.semi, fontSize: 14, fontVariant: ['tabular-nums'] }}>{on ? usdcAmt(wallet.bal) : 'Practice'}</Txt>
+              </Pressable>
+            ))}
+          </Row>
+        ) : <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{usd(balance)} practice money</Txt>}
       </Row>
-      <Segs name="Stake" items={STAKES} value={value as (typeof STAKES)[number]} onChange={onChange} label={(s) => `$${s}`} off={(s) => (disabled && s !== value) || s > balance || (!!minReal && s < minReal)} />
+      <Segs name="Stake" items={STAKES} value={value as (typeof STAKES)[number]} onChange={onChange} label={(s) => (wallet?.on ? stakeChip(s) : `$${s}`)} off={(s) => (disabled && s !== value) || s > has || (!!minReal && s < minReal)} />
+      {note ? <Txt v="small" style={{ marginTop: 8 }}>{note}</Txt> : null}
       {minReal ? <Txt v="small" style={{ marginTop: 6 }}>{MONEY.minOnchain(minReal)}</Txt> : null}
     </TourTarget>
   );

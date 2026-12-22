@@ -14,9 +14,15 @@ export function programCode(raw: string): number | null {
 /** Clashy's ClashyError::AlreadyDone: the other phone, or the keeper, did this step first. */
 export const ALREADY_DONE = 6016;
 
+/** Where the program's wording is wrong for the person reading it: everyone starts with a 50 USDC daily limit they never set. */
+const SAY: Record<number, string> = {
+  6055: 'You’re on the break you set.',
+  6056: 'That’s over your daily limit. Change it in Settings.',
+};
+
 /** The program's own words for a raw failure, a plain line for one it has no words for, or null when it isn't one. */
 export function programErrorText(raw: string, errors: IdlError[]): string | null {
   const code = programCode(raw);
-  if (code !== null) return errors.find((e) => e.code === code)?.msg ?? 'That didn’t go through. Try again.';
+  if (code !== null) return SAY[code] ?? errors.find((e) => e.code === code)?.msg ?? 'That didn’t go through. Try again.';
   return /InstructionError|Simulation failed/.test(raw) ? 'That didn’t go through. Try again.' : null;
 }

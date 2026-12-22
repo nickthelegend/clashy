@@ -7,8 +7,11 @@ import { Linking, Pressable, View } from 'react-native';
 import type { PublicKey } from '@solana/web3.js';
 import { TRADE_COINS, describe, priceOf, quote, type Desk, type NoTrade, type TradeCall } from './trade-call';
 import { IS_LOCAL_NET, IS_MAINNET, NET, USDC } from '@/chain/client';
-import { finishTrade, openTrade, readDesk, type TradeView } from '@/chain/game-trade';
+import { finishTrade, openTrade, readDesk, readTrade, type TradeView } from '@/chain/game-trade';
 import { errText, explorer, short, useChain, type Tx } from '@/chain/useChain';
+import { finePx, needWords } from './wallet-round';
+import { readProfile, usePoll } from '@/chain/social';
+import { stakeLeft } from '@/chain/limits';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { MONEY } from '@/ui/money-copy';
@@ -18,7 +21,7 @@ export type TradeState =
   | { s: 'idle' }
   | { s: 'none'; why: string }
   | { s: 'setup'; why: string; call?: TradeCall; /** waiting on the one-time 18+ confirmation (src/ui/money-gate.tsx) */ age?: boolean }
-  | { s: 'opening' | 'live' | 'settling'; call: TradeCall; key?: PublicKey }
+  | { s: 'opening' | 'live' | 'settling'; call: TradeCall; key?: PublicKey; /** what must happen, at Solana's own price (it starts a moment after the tap, so it isn't the chart's entry) */ need?: string }
   | { s: 'settled'; call: TradeCall; key: PublicKey; view: TradeView }
   | { s: 'failed'; call: TradeCall; why: string; key?: PublicKey };
 
@@ -71,6 +74,14 @@ export function useGameTrade() {
       set((x) => (x.s === 'opening' ? { s: 'live', call, key: k } : x));
       // a game can run on past its trade (Price Tower climbs after floor 1): follow the trade to its own bell anyway
       setTimeout(() => { if (gen.current === my) finishRef.current(); }, q.lenSecs * 1000 + 1_500);
+      // the start tick sets the entry a second or two later: show the line this trade is really judged against
+      void (async () => {
+        for (let i = 0; i < 12 && gen.current === my; i++) {
+          const v = await readTrade(env.progs.base, k).catch(() => null);
+          if (v && v.entry > 0) { const need = needWords(v, (raw) => finePx(priceOf(v.market, raw))); set((x) => (x.s === 'live' || x.s === 'settling' ? { ...x, need } : x)); return; }
+          await new Promise((ok) => setTimeout(ok, 1000));
+        }
+      })();
       return k;
     }).catch((e) => { set({ s: 'failed', call, why: errText(e) }); return null; });
   }, [env, hasProfile, desk, bal, chain.sponsor, gate.status]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -82,10 +93,10 @@ export function useGameTrade() {
     const my = gen.current;
     if (finishing.current === my) return;
     finishing.current = my;
-    const set = (x: TradeState) => { if (gen.current === my) setSt(x); };
+    const set = (x: TradeState | ((y: TradeState) => TradeState)) => { if (gen.current === my) setSt(x); };
     opening.current.then(async (k) => {
       if (!k) return;
-      set({ s: 'settling', call, key: k });
+      set((x) => ({ s: 'settling', call, key: k, need: x.s === 'live' ? x.need : undefined }));
       try {
         const view = await finishTrade(env, k);
         set({ s: 'settled', call, key: k, view });
@@ -95,7 +106,13 @@ export function useGameTrade() {
   }, [env]); // eslint-disable-line react-hooks/exhaustive-deps
   finishRef.current = finish;
 
-  return { st, start, finish, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
+  // the program's own daily stake limit and break (check_stake), read before the tap instead of failing after it
+  const prof = usePoll(() => (me ? readProfile(me) : Promise.resolve(null)), 10_000, [me?.toBase58(), chain.tick]);
+  const left = prof.status === 'ready' && prof.data ? stakeLeft(prof.data) : null;
+  const onBreak = prof.status === 'ready' && !!prof.data && prof.data.breakUntil > Date.now() / 1000;
+  /** Everything a round's trade needs is in place, so a round started now stakes the wallet (not practice money). */
+  const can = !!env && !!hasProfile && gate.status === 'ok' && !!desk;
+  return { st, start, finish, can, bal: bal ?? 0, left, onBreak, volBps: desk ? desk.volBps : null, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
 }
 
 type Hedge = {
@@ -297,7 +314,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
   else if (st.s === 'failed') body = <View testID="failed-leg"><Txt v="small" color={C.down}>{call}: {st.why}</Txt></View>;
   else if (st.s !== 'settled') {
     const what = st.s === 'opening' ? 'opening on Solana…' : st.s === 'live' ? 'live on the MagicBlock rollup' : 'settling on Solana…';
-    body = <Txt v="small" color={C.ink}>{call} · {what}</Txt>;
+    body = <Txt v="small" color={C.ink}>{st.need ?? call} · {what}</Txt>;
   } else {
     const v = st.view;
     const net = v.payout - v.stake;
@@ -306,8 +323,8 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
     body = (
       <View style={{ gap: 6 }}>
         <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>{call}{v.voided ? ' · voided, stake refunded' : v.ko ? ' · knocked out' : ''}</Txt>
-        {line('Net', `${net >= 0 ? '+' : '−'}${usdc(Math.abs(net))}`, net > 0 ? C.up : net < 0 ? C.down : C.muted)}
         {details ? <>
+        {line('Net', `${net >= 0 ? '+' : '−'}${usdc(Math.abs(net))}`, net > 0 ? C.up : net < 0 ? C.down : C.muted)}
         {line(`${sym} entry (oracle)`, px(v.entry))}
         {line(`${sym} exit`, px(v.exit))}
         {v.kind !== 0 ? line('Strike', v.kind === 1 ? px(v.strikeLo) : `${px(v.strikeLo)} – ${px(v.strikeHi)}`) : line('P&L', `${(v.pnlBps / 100).toFixed(2)}% of stake`)}
@@ -324,7 +341,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
       <Txt v="small" color={C.muted} style={{ ...FONT.bold, letterSpacing: 1 }}>{head}</Txt>
       {body}
       {'call' in st && (st.call?.gameLev ?? 0) > 1 && !('key' in st && st.key) ? <Txt v="small">{st.call!.gameLev}× game · No confirmed venue exposure</Txt> : null}
-      {'key' in st && st.key ? <PhoenixLine stake={stake} gameLev={st.call.gameLev} trade={st.key} done={st.s === 'settled'} /> : null}
+      {'key' in st && st.key && (details || IS_LOCAL_NET || IS_MAINNET) ? <PhoenixLine stake={stake} gameLev={st.call.gameLev} trade={st.key} done={st.s === 'settled'} /> : null}
       {mine.length || st.s === 'settled' ? (
         <Pressable onPress={() => setDetails((d) => !d)} accessibilityRole="button" hitSlop={6} style={{ alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}>
           <Txt v="small" color={C.brandSoft}>{details ? 'Hide details' : `Details${mine.length ? ` · ${mine.length} transactions` : ''} ›`}</Txt>
