@@ -46,7 +46,8 @@ test('Quiz rows cannot generate venue orders from the published inventory', () =
   const inventory = JSON.parse(fs.readFileSync(new URL('../../docs/proof/game-perps.json', import.meta.url), 'utf8'));
   const quiz = inventory.games.filter((g: any) => g.status === 'quiz');
   assert.ok(quiz.length > 0);
-  assert.equal(new Set(quiz.map((g: any) => g.engine)).size, 13);
+  // the 13 quiz engines, plus tower, roulette and cashout for the towers, wheels and Gold Rush (PRACTICE_GAMES)
+  assert.equal(new Set(quiz.map((g: any) => g.engine)).size, 16);
   for (const g of quiz) {
     assert.deepEqual(g.eligible, []);
     assert.deepEqual(g.markets, []);
