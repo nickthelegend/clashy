@@ -273,7 +273,7 @@ pub struct War {
     /// Return in basis points of the starting chest, recorded at settlement.
     pub return_bps: [i64; 2],
     pub status: u8,
-    /// 0 none, 1 clan A, 2 clan B, 3 tie.
+    /// 0 none, 1 clan A, 2 clan B, 3 tie. While the war is live: WAR_BELL_RUNG once a price from its bell window was shown.
     pub winner: u8,
     pub bump: u8,
     pub vault_bump: u8,

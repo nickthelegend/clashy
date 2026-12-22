@@ -260,4 +260,6 @@ pub enum ClashyError {
     NoEntryPending,
     #[msg("Only an old-layout record can be migrated")]
     NotMigratable,
+    #[msg("This war has its bell price, so it can't be voided: close what is left (close_unmarked) and settle it")]
+    WarBellRung,
 }

@@ -233,7 +233,8 @@ pub const DEFAULT_BAND_CAP_BPS: u64 = 300;
 // ------------------------------------------------------------------ round 4 (Dec 10 contracts judge)
 /// R4-3: a war position still open at the war's end is marked by the crank at a base price published within this many
 /// seconds after the end (the crank pushes base feeds every ~5 s and pushes at once at a war's end), and only within
-/// VOID_GRACE_SECS of the end. A position nobody could mark in that time voids the war: every ticket is refunded.
+/// VOID_GRACE_SECS of the end. Round 6 (R6-1): a position nobody could mark in that time closes at its coin's last price
+/// (close_unmarked); the war voids (every ticket refunded) only if no coin at all had a price in the bell window.
 pub const WAR_BELL_PRICE_SECS: i64 = 10;
 /// R4-8: a Royale round stops taking calls this long before its bell, so a call never sees the price that scores it.
 pub const ROYALE_CALL_CUTOFF_SECS: i64 = 2;
@@ -255,3 +256,7 @@ pub const WAR_MAX_POSITIONS: u16 = 10;
 pub const WAR_MAX_EXPOSURE_X: u64 = MAX_CLAN_LEV as u64;
 /// R5-3: the most positions one mark_war_entries / mark_war_bell call takes (each is a position and its coin's feed).
 pub const WAR_MARK_BATCH: usize = 8;
+/// Round 6 (R6-1): War.winner of a live war whose bell price was shown on chain (ring_war_bell): it can no longer be voided.
+pub const WAR_BELL_RUNG: u8 = 4;
+/// Round 6 (R6-1): after this long even a war with its bell price refunds, so an unreadable feed can't lock the stakes.
+pub const WAR_STUCK_SECS: i64 = 3 * 86_400;

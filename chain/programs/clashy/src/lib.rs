@@ -61,7 +61,7 @@ solana_security_txt::security_txt! {
     policy: "https://github.com/KristenAB/clashy/blob/main/SECURITY.md",
     preferred_languages: "en",
     source_code: "https://github.com/KristenAB/clashy",
-    source_release: "v2.4.0-devnet",
+    source_release: "v2.5.0-devnet",
     auditors: "None (internal review, see docs/AUDIT.md)",
     expiry: "2027-12-31"
 }
@@ -315,11 +315,14 @@ fn finish_duel(duel: &mut Duel, price: u64, now: i64) {
     let ka = duel.pnl_bps[0] <= -BPS;
     let kb = duel.pnl_bps[1] <= -BPS;
     duel.ko = (ka as u8) | ((kb as u8) << 1);
-    duel.winner = if ka && !kb {
-        2
-    } else if (kb && !ka) || duel.pnl_bps[0] > duel.pnl_bps[1] {
+    // the exact move decides, not the rounded P&L: a quiet minute (under 0.01%) still has a winner (round 6, R6-6)
+    let sa = math::exact_score(duel.entry_price, price, duel.side[0], duel.lev[0]);
+    let sb = math::exact_score(duel.entry_price, price, duel.side[1], duel.lev[1]);
+    duel.winner = if ka && kb {
+        3
+    } else if kb || (!ka && sa > sb) {
         1
-    } else if duel.pnl_bps[1] > duel.pnl_bps[0] {
+    } else if ka || sb > sa {
         2
     } else {
         3
@@ -842,6 +845,54 @@ fn war_bell_ok(end_ts: i64, published: i64, now: i64) -> bool {
     now >= end_ts && now <= end_ts + VOID_GRACE_SECS && published >= end_ts && published <= end_ts + WAR_BELL_PRICE_SECS
 }
 
+/// Closes a slice of a war's positions, passed as pairs [position, its coin's base feed], at the price `price_of` gives for
+/// each (mark_war_bell: one from the bell window; close_unmarked: the feed's last one). A position without a price is
+/// left open, unless its entry was never priced: that one closes flat either way. Returns how many are closed now.
+fn close_war_positions<'p, 'info>(
+    pairs: &[AccountInfo<'p>], war: &Account<'info, War>, clan_a: &mut Account<'info, Clan>, clan_b: &mut Account<'info, Clan>, config: &Config, now: i64,
+    price_of: impl Fn(&AccountInfo<'p>, &Pubkey) -> Option<(u64, i64)>,
+) -> Result<usize> {
+    require!(!pairs.is_empty() && pairs.len() % 2 == 0 && pairs.len() / 2 <= WAR_MARK_BATCH, ClashyError::WarPositionsList);
+    let mut done = 0;
+    for pair in pairs.chunks(2) {
+        let (info, feed) = (&pair[0], &pair[1]);
+        require_keys_eq!(*info.owner, crate::ID, ClashyError::WarPositionsList);
+        let mut p = ClanPosition::try_deserialize(&mut &info.try_borrow_data()?[..]).map_err(|_| error!(ClashyError::WarPositionsList))?;
+        let clan = if p.clan == clan_a.key() {
+            &mut *clan_a
+        } else if p.clan == clan_b.key() {
+            &mut *clan_b
+        } else {
+            return err!(ClashyError::WarPositionsList);
+        };
+        require!(clan.war == war.key() && p.opened_at >= war.start_ts, ClashyError::WarPositionsList);
+        if !p.open {
+            done += 1;
+            continue;
+        }
+        coin_feed(config, p.coin)?;
+        let expected = Pubkey::find_program_address(&[BASE_FEED_SEED, &[p.coin]], &crate::ID).0;
+        // the wrong feed is the caller's mistake, not a coin without a price
+        require_keys_eq!(feed.key(), expected, ClashyError::FeedMismatch);
+        let (price, published) = match price_of(feed, &expected) {
+            Some(x) => x,
+            None if p.entry_price == 0 => (0, 0),
+            None => continue,
+        };
+        let pnl = if p.entry_price == 0 { 0 } else { math::position_pnl(p.notional, p.entry_price, price, p.side, p.lev) };
+        p.exit_price = price;
+        p.closed_at = now;
+        p.pnl = pnl;
+        p.open = false;
+        p.try_serialize(&mut &mut info.try_borrow_mut_data()?[..])?;
+        clan.score_pnl = clan.score_pnl.checked_add(pnl).ok_or(ClashyError::Overflow)?;
+        clan.positions_open -= 1;
+        emit!(WarMarked { war: war.key(), position: info.key(), bell: true, price, published });
+        done += 1;
+    }
+    Ok(done)
+}
+
 /// Round 5 (R5-1): when a war stops taking trades: WAR_LAST_CALL_SECS before its end (a quarter of the war for wars under
 /// four minutes). An entry is published at most WAR_ENTRY_PRICE_SECS after execution, so it always lands before the bell
 /// and never inside the mark window, and every war trade runs for a while at prices nobody chose.
@@ -909,6 +960,11 @@ fn live_war<'a>(clan_war: &Pubkey, war: Option<&'a War>, key: Option<Pubkey>) ->
 /// never marked it). Never during the war, so the side that is behind can't void it when the crank stalls mid-war.
 fn war_voidable(end_ts: i64, now: i64) -> bool {
     now > end_ts + VOID_GRACE_SECS
+}
+
+/// Round 6 (R6-1): whether a war past its marking window may refund: its bell was never rung, or WAR_STUCK_SECS have passed.
+fn war_refunds(winner: u8, end_ts: i64, now: i64) -> bool {
+    war_voidable(end_ts, now) && (winner != WAR_BELL_RUNG || now > end_ts + WAR_STUCK_SECS)
 }
 
 /// Round 4 (R4-7): whether a crank feed has never been pushed: it doesn't exist yet, or it is a Clashy feed (not
@@ -2844,7 +2900,9 @@ pub mod clashy {
             (chest, false)
         };
         // a war trade's entry comes later, from a price published after now (round 5, R5-1); a chest trade enters now
-        let price = if war_trade { 0 } else { solana_price(&ctx.accounts.config, p.coin, &ctx.accounts.price.to_account_info(), now)? };
+        // (round 6, R6-1: but its coin's feed must be alive now, so nobody opens a trade the crank may never be able to price)
+        let live_price = solana_price(&ctx.accounts.config, p.coin, &ctx.accounts.price.to_account_info(), now)?;
+        let price = if war_trade { 0 } else { live_price };
         let notional = (base as u128 * p.size_bps as u128 / BPS as u128) as u64;
         require!(notional > 0, ClashyError::ChestTooLow);
         let pos = &mut ctx.accounts.position;
@@ -2969,30 +3027,37 @@ pub mod clashy {
     /// Round 5 (R5-1): the crank prices the entry of war trades still waiting for one, from each coin's base feed: a price
     /// published at least ENTRY_DELAY_SECS and at most WAR_ENTRY_PRICE_SECS after the trade's execution, before the war's
     /// end (`war_entry_ok`). Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed] after the listed accounts.
-    /// A position already priced or closed is skipped, so a retry is harmless. One the crank never prices closes flat at
-    /// the bell.
+    /// A position already priced or closed is skipped, so a retry is harmless. Round 6 (R6-4): so is one outside its window,
+    /// so one bad pair no longer keeps the rest of the slice unpriced; a slice with nothing to price is refused. One the
+    /// crank never prices closes flat at the bell.
     pub fn mark_war_entries(ctx: Context<MarkWarEntries>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         let w = &ctx.accounts.war;
         require!(w.status == war_status::LIVE && now < w.end_ts, ClashyError::NoEntryPending);
         let pairs = ctx.remaining_accounts;
         require!(!pairs.is_empty() && pairs.len() % 2 == 0 && pairs.len() / 2 <= WAR_MARK_BATCH, ClashyError::WarPositionsList);
+        let mut done = 0;
         for pair in pairs.chunks(2) {
             let (info, feed) = (&pair[0], &pair[1]);
             require_keys_eq!(*info.owner, crate::ID, ClashyError::WarPositionsList);
             let mut p = ClanPosition::try_deserialize(&mut &info.try_borrow_data()?[..]).map_err(|_| error!(ClashyError::WarPositionsList))?;
             require!((p.clan == w.clan_a || p.clan == w.clan_b) && p.opened_at >= w.start_ts, ClashyError::WarPositionsList);
             if !p.open || p.entry_price != 0 {
+                done += 1;
                 continue;
             }
             coin_feed(&ctx.accounts.config, p.coin)?;
             let expected = Pubkey::find_program_address(&[BASE_FEED_SEED, &[p.coin]], &crate::ID).0;
-            let (price, published) = price::read_price_at(feed, &expected, now, WAR_ENTRY_PRICE_SECS)?;
-            require!(war_entry_ok(p.opened_at, published, w.end_ts, now), ClashyError::NoEntryPending);
+            let Ok((price, published)) = price::read_price_at(feed, &expected, now, WAR_ENTRY_PRICE_SECS) else { continue };
+            if !war_entry_ok(p.opened_at, published, w.end_ts, now) {
+                continue;
+            }
             p.entry_price = price;
             p.try_serialize(&mut &mut info.try_borrow_mut_data()?[..])?;
             emit!(WarMarked { war: w.key(), position: info.key(), bell: false, price, published });
+            done += 1;
         }
+        require!(done > 0, ClashyError::NoEntryPending);
         Ok(())
     }
 
@@ -3001,43 +3066,48 @@ pub mod clashy {
     /// Pass up to WAR_MARK_BATCH pairs [position, its coin's base feed]; a position already marked is skipped, so the crank
     /// sends slices until none is open and a retry is harmless. Round 4's crank put every position in one transaction,
     /// which stopped fitting at about 19 positions, and the side that was behind could then let the war void (PoC-T).
-    /// A position whose entry was never priced closes flat.
+    /// Round 6 (R6-1): a position whose coin has no bell price is skipped too, so it can't keep the others unmarked; a slice
+    /// with nothing to mark is refused. A position whose entry was never priced closes flat, with or without a price.
     pub fn mark_war_bell(ctx: Context<MarkWarBell>) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
         let w = &ctx.accounts.war;
-        require!(w.status == war_status::LIVE && now >= w.end_ts, ClashyError::WarBell);
-        let (war_key, end) = (w.key(), w.end_ts);
-        let pairs = ctx.remaining_accounts;
-        require!(!pairs.is_empty() && pairs.len() % 2 == 0 && pairs.len() / 2 <= WAR_MARK_BATCH, ClashyError::WarPositionsList);
-        for pair in pairs.chunks(2) {
-            let (info, feed) = (&pair[0], &pair[1]);
-            require_keys_eq!(*info.owner, crate::ID, ClashyError::WarPositionsList);
-            let mut p = ClanPosition::try_deserialize(&mut &info.try_borrow_data()?[..]).map_err(|_| error!(ClashyError::WarPositionsList))?;
-            let clan = if p.clan == ctx.accounts.clan_a.key() {
-                &mut ctx.accounts.clan_a
-            } else if p.clan == ctx.accounts.clan_b.key() {
-                &mut ctx.accounts.clan_b
-            } else {
-                return err!(ClashyError::WarPositionsList);
-            };
-            require!(clan.war == war_key && p.opened_at >= ctx.accounts.war.start_ts, ClashyError::WarPositionsList);
-            if !p.open {
-                continue;
-            }
-            coin_feed(&ctx.accounts.config, p.coin)?;
-            let expected = Pubkey::find_program_address(&[BASE_FEED_SEED, &[p.coin]], &crate::ID).0;
-            let (price, published) = price::read_price_at(feed, &expected, now, VOID_GRACE_SECS)?;
-            require!(war_bell_ok(end, published, now), ClashyError::WarBell);
-            let pnl = if p.entry_price == 0 { 0 } else { math::position_pnl(p.notional, p.entry_price, price, p.side, p.lev) };
-            p.exit_price = price;
-            p.closed_at = now;
-            p.pnl = pnl;
-            p.open = false;
-            p.try_serialize(&mut &mut info.try_borrow_mut_data()?[..])?;
-            clan.score_pnl = clan.score_pnl.checked_add(pnl).ok_or(ClashyError::Overflow)?;
-            clan.positions_open -= 1;
-            emit!(WarMarked { war: war_key, position: info.key(), bell: true, price, published });
-        }
+        require!(w.status == war_status::LIVE && now >= w.end_ts && !war_voidable(w.end_ts, now), ClashyError::WarBell);
+        let end = w.end_ts;
+        let done = close_war_positions(ctx.remaining_accounts, w, &mut ctx.accounts.clan_a, &mut ctx.accounts.clan_b, &ctx.accounts.config, now, |feed, expected| {
+            price::read_price_at(feed, expected, now, VOID_GRACE_SECS).ok().filter(|(_, published)| war_bell_ok(end, *published, now))
+        })?;
+        require!(done > 0, ClashyError::WarBell);
+        Ok(())
+    }
+
+    /// Round 6 (R6-1): anyone shows a war that is over one coin's base price published in the bell window (`war_bell_ok`).
+    /// It proves the crank was up at the bell, so from here on the war is scored, never voided. Any configured coin does:
+    /// before this, one position whose coin had no price at the bell voided the whole war, and the side that was behind
+    /// could open such a position on purpose and turn its loss into a refund (the judge's PoC-V).
+    pub fn ring_war_bell(ctx: Context<RingWarBell>, coin: u8) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let w = &mut ctx.accounts.war;
+        require!(w.status == war_status::LIVE, ClashyError::WrongStatus);
+        coin_feed(&ctx.accounts.config, coin)?;
+        let expected = Pubkey::find_program_address(&[BASE_FEED_SEED, &[coin]], &crate::ID).0;
+        let (_, published) = price::read_price_at(&ctx.accounts.base_feed.to_account_info(), &expected, now, VOID_GRACE_SECS)?;
+        require!(war_bell_ok(w.end_ts, published, now), ClashyError::WarBell);
+        w.winner = WAR_BELL_RUNG;
+        Ok(())
+    }
+
+    /// Round 6 (R6-1): once the marking window is over, anyone closes the positions the crank couldn't mark, each at the
+    /// last price its coin's base feed has (pairs as in mark_war_bell). So a coin whose feed died near the end keeps the
+    /// profit or loss it last had: it can't erase its own side's loss, wipe out the other side's gain, or void the war. The
+    /// crank calls this in the first seconds after the window, so a feed that came back is not a price anyone waited for.
+    pub fn close_unmarked(ctx: Context<CloseUnmarked>) -> Result<()> {
+        let now = Clock::get()?.unix_timestamp;
+        let w = &ctx.accounts.war;
+        require!(w.status == war_status::LIVE && w.winner == WAR_BELL_RUNG && war_voidable(w.end_ts, now), ClashyError::WarNotOver);
+        let done = close_war_positions(ctx.remaining_accounts, w, &mut ctx.accounts.clan_a, &mut ctx.accounts.clan_b, &ctx.accounts.config, now, |feed, expected| {
+            price::read_price_at(feed, expected, now, i64::MAX).ok()
+        })?;
+        require!(done > 0, ClashyError::WarPositionsList);
         Ok(())
     }
 
@@ -3444,6 +3514,9 @@ pub mod clashy {
         let pos = &ctx.accounts.position;
         require!(pos.open && (pos.clan == w.clan_a || pos.clan == w.clan_b), ClashyError::WrongStatus);
         require!(war_voidable(w.end_ts, now), ClashyError::WarNotOver);
+        // round 6 (R6-1): only a war that never got a bell price; otherwise what is open closes at its last price. A war
+        // nobody could finish in WAR_STUCK_SECS refunds anyway, so no stake is ever locked for good.
+        require!(war_refunds(w.winner, w.end_ts, now), ClashyError::WarBellRung);
         ctx.accounts.pool.state = pool_state::REFUND;
         ctx.accounts.clan_a.war = Pubkey::default();
         ctx.accounts.clan_b.war = Pubkey::default();
@@ -5032,6 +5105,28 @@ pub struct MarkWarEntries<'info> {
 
 /// Round 5 (R5-3): the crank marks a slice of a war's positions at the bell.
 #[derive(Accounts)]
+pub struct RingWarBell<'info> {
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(mut, seeds = [WAR_SEED, war.clan_a.as_ref(), war.clan_b.as_ref(), &war.nonce.to_le_bytes()], bump = war.bump)]
+    pub war: Box<Account<'info, War>>,
+    /// CHECK: the coin's base feed; its address, owner and price are checked in read_price_at.
+    pub base_feed: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct CloseUnmarked<'info> {
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Box<Account<'info, Config>>,
+    #[account(seeds = [WAR_SEED, war.clan_a.as_ref(), war.clan_b.as_ref(), &war.nonce.to_le_bytes()], bump = war.bump)]
+    pub war: Box<Account<'info, War>>,
+    #[account(mut, address = war.clan_a)]
+    pub clan_a: Box<Account<'info, Clan>>,
+    #[account(mut, address = war.clan_b)]
+    pub clan_b: Box<Account<'info, Clan>>,
+}
+
+#[derive(Accounts)]
 pub struct MarkWarBell<'info> {
     #[account(address = config.crank @ ClashyError::NotCrank)]
     pub crank: Signer<'info>,
@@ -6189,6 +6284,21 @@ mod audit_dec9_tests {
         const { assert!(WAR_BELL_PRICE_SECS > 5) };
     }
 
+    /// Round 6 (R6-1): once the bell was rung, a coin without a price can't turn the war into a refund; only a war nobody
+    /// could finish for WAR_STUCK_SECS refunds, so the stakes are never locked for good.
+    #[test]
+    fn a_war_with_a_bell_price_never_refunds_the_losing_side() {
+        let end = 10_000;
+        assert!(!war_refunds(0, end, end + VOID_GRACE_SECS), "never inside the marking window");
+        assert!(war_refunds(0, end, end + VOID_GRACE_SECS + 1), "no bell price at all: everyone is refunded");
+        for now in [end + VOID_GRACE_SECS + 1, end + 3_600, end + WAR_STUCK_SECS] {
+            assert!(!war_refunds(WAR_BELL_RUNG, end, now), "the bell was rung: no refund ({now})");
+        }
+        assert!(war_refunds(WAR_BELL_RUNG, end, end + WAR_STUCK_SECS + 1), "the backstop");
+        // a settled war's winner is 1, 2 or 3 and an unsettled one's 0: the flag is none of them
+        const { assert!(WAR_BELL_RUNG > 3) };
+    }
+
     /// Round 4 (R4-2): a war trade needs yes votes from over half of the side's tickets; silence or a minority never passes.
     #[test]
     fn war_trades_need_a_ticket_majority() {
@@ -6480,6 +6590,31 @@ mod audit_dec9_tests {
     }
 
     /// Round 2 (H-4): a new crank key is never set at once (it queues behind the timelock); a pause is immediate.
+    /// Round 6 (R6-6): SOL 57.191 -> 57.188 is under one basis point, so both P&Ls round to 0. Higher against Lower must
+    /// still have a winner; the same call is a tie at any price, and a knockout beats the score.
+    #[test]
+    fn a_quiet_minute_still_has_a_winner() {
+        let duel = |entry: u64, price: u64, side: [u8; 2], lev: [u16; 2]| {
+            let mut d = Duel::try_deserialize_unchecked(&mut &vec![0u8; 8 + Duel::INIT_SPACE][..]).unwrap();
+            (d.entry_price, d.side, d.lev, d.status) = (entry, side, lev, duel_status::LIVE);
+            assert!(score_duel(&mut d, Pubkey::default(), price, 60));
+            (d.winner, d.pnl_bps, d.ko)
+        };
+        let (up, down) = (side::LONG, side::SHORT);
+        assert_eq!(duel(57_191_000, 57_188_000, [up, down], [1, 1]), (2, [0, 0], 0));
+        assert_eq!(duel(57_188_000, 57_191_000, [up, down], [1, 1]), (1, [0, 0], 0));
+        // the same call, or a price that did not move at all, is still a tie
+        assert_eq!(duel(57_191_000, 57_188_000, [down, down], [1, 1]).0, 3);
+        assert_eq!(duel(57_191_000, 57_191_000, [up, down], [1, 1]).0, 3);
+        // the same side at different leverage: the bigger position wins or loses more
+        assert_eq!(duel(57_188_000, 57_189_000, [up, up], [2, 5]).0, 2);
+        // +2% at 50x knocks the short out; both out at once stays a tie
+        assert_eq!(duel(50_000_000, 51_000_000, [down, up], [50, 1]), (2, [-10_000, 200], 1));
+        assert_eq!(duel(50_000_000, 51_000_000, [down, down], [50, 100]).0, 3);
+        // a normal move decides as before
+        assert_eq!(duel(50_000_000, 50_500_000, [up, down], [1, 1]), (1, [100, -100], 0));
+    }
+
     #[test]
     fn crank_keys_wait_pauses_do_not() {
         let (cur, next, admin_next) = (Pubkey::new_unique(), Pubkey::new_unique(), Pubkey::new_unique());

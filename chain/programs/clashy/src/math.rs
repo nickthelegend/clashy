@@ -12,6 +12,16 @@ pub fn pnl_bps(entry: u64, price: u64, dir: u8, lev: u16) -> i64 {
     signed.max(-(BPS as i128)).min(i64::MAX as i128) as i64
 }
 
+/// A player's exact score for a duel, before `pnl_bps` rounds it: the signed price move times the leverage. Both
+/// players share the entry price, so these compare exactly.
+pub fn exact_score(entry: u64, price: u64, dir: u8, lev: u16) -> i128 {
+    if entry == 0 {
+        return 0;
+    }
+    let score = (price as i128 - entry as i128) * lev as i128;
+    if dir == side::SHORT { -score } else { score }
+}
+
 /// Picks a coin index from `pool_mask` (bits over `coin_count` coins) using 32 bytes of randomness.
 pub fn pick_coin(randomness: &[u8; 32], pool_mask: u8, coin_count: u8) -> Option<u8> {
     let allowed: Vec<u8> = (0..coin_count.min(MAX_COINS as u8))
