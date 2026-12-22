@@ -259,9 +259,8 @@ export default function CallThread() {
                 <TourTarget id="post-replies" style={{ marginTop: 18 }}>
                 <Txt v="h2">Replies</Txt>
                 {replies.map((r) => (
-                  <Pressable accessibilityRole="button" key={r.seq} onPress={() => go(`/post/${r.seq}`)} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-                    <PostItem post={r} profiles={profMap} holdings={holdMap} prices={px} me={myProfile} onReply={reply} onLike={like} liking={liking} />
-                  </Pressable>
+                  // its own text opens it; a button around the row would nest the row's buttons
+                  <PostItem key={r.seq} post={r} profiles={profMap} holdings={holdMap} prices={px} me={myProfile} onReply={reply} onLike={like} liking={liking} />
                 ))}
                 </TourTarget>
                 {post.replies > replies.length ? (
