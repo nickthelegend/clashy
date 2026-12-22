@@ -6,7 +6,7 @@ import { router, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useChain } from '@/chain/useChain';
 import { isTestAccount, useBoard, usePoll, useProfiles, type Profile } from '@/chain/social';
@@ -16,16 +16,19 @@ import { Rise, RowIn } from '@/ui/motion';
 import { ProfileAvatar } from '@/ui/feed';
 import { useCreate } from '@/ui/create';
 import { Plus, Search } from '@/ui/icons';
-import { ART, CRESTS, ErrorLine, IconBtn, Pending, Row, SearchBar, SkeletonRows, Txt } from '@/ui/kit';
+import { ART, Btn, CRESTS, ErrorLine, IconBtn, Pending, Row, SearchBar, SkeletonRows, Txt } from '@/ui/kit';
 import { useDeskColumn, useLayout } from '@/ui/layout';
 import { PublicKey } from '@solana/web3.js';
 import { Thread as DmThread } from '@/app/dm/[peer]';
 import { Sheet } from '@/ui/sheet';
+import { ClayLoop } from '@/ui/clay';
+import { Big, Segs } from '@/ui/stage';
 import { C, FONT, S } from '@/ui/tokens';
 import { previewText } from '@/stickers';
 import { TourTarget } from '@/tour';
 
 type Tab = 'messages' | 'notifications' | 'requests';
+const TAB: Record<Tab, string> = { messages: 'Messages', notifications: 'Alerts', requests: 'Requests' };
 const short = (s: string) => `${s.slice(0, 4)}…${s.slice(-4)}`;
 export const when = (ms: number) => {
   const s = Math.max(0, (Date.now() - ms) / 1000);
@@ -58,11 +61,7 @@ export default function Chats() {
   const requests = (c?.followRequests ?? 0) + (c?.messageRequests ?? 0);
 
   const threads = (inbox.data?.threads ?? []).filter((t) => !t.request && (!q || nameOf(t.peer).toLowerCase().includes(q.toLowerCase())));
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'messages', label: c?.unreadThreads ? `Messages · ${c.unreadThreads}` : 'Messages' },
-    { key: 'notifications', label: c?.unreadNotifications ? `Notifications · ${c.unreadNotifications}` : 'Notifications' },
-    { key: 'requests', label: requests ? `Requests · ${requests}` : 'Requests' },
-  ];
+  const news: Record<Tab, number> = { messages: c?.unreadThreads ?? 0, notifications: c?.unreadNotifications ?? 0, requests };
   const openTab = (k: Tab) => {
     setTab(k);
     if (k === 'notifications' && c?.unreadNotifications && chain.wallet.signer) social(chain.wallet.signer, '/v1/notifications/read', { method: 'POST' }).then(inbox.reload).catch(() => {});
@@ -71,31 +70,35 @@ export default function Chats() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, flexDirection: desk ? 'row' : 'column' }}>
       <ScrollView style={desk ? { width: 400, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderRightColor: C.line } : { flex: 1 }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
-        <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-          <Txt v="title">Chats</Txt>
-          <Row style={{ gap: 8 }}>
-            <IconBtn size={40} onPress={() => setSearching((s) => !s)}><Search size={18} color={C.ink} /></IconBtn>
-            <TourTarget id="chats-new">
-            <Pressable onPress={() => (me ? setComposing(true) : chain.wallet.login?.())} accessibilityRole="button" accessibilityLabel="New message"
-              style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: C.brand, flexDirection: 'row', alignItems: 'center', gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-              <Plus size={16} color={C.onBrand} /><Txt v="label" color={C.onBrand} style={{ fontSize: 14 }}>New</Txt>
-            </Pressable>
-            </TourTarget>
-          </Row>
+        <Row style={{ gap: 8, marginBottom: 14, height: 52 }}>
+          <Text style={{ ...FONT.bold, fontSize: 38, letterSpacing: -1.5, color: C.ink, flex: 1 }}>Chats</Text>
+          {me ? <IconBtn label="Search chats" onPress={() => setSearching((s) => !s)}><Search size={20} color={C.ink} /></IconBtn> : null}
+          <TourTarget id="chats-new">
+          <Pressable onPress={() => (me ? setComposing(true) : chain.wallet.login?.())} accessibilityRole="button" accessibilityLabel="New message"
+            style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+            <Plus size={22} color={C.onBrand} />
+          </Pressable>
+          </TourTarget>
         </Row>
         {searching ? <View style={{ marginBottom: 12 }}><SearchBar value={q} onChange={setQ} placeholder="Search your messages" /></View> : null}
 
         {!me ? (
-          <><Rise i={1}><PublicArena /></Rise>{desk ? null : <TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="Message players and talk in your squad rooms." action="Sign in" primary onAction={() => chain.wallet.login?.()} /></TourTarget>}</>
+          <>{desk ? null : <SignIn onPress={() => chain.wallet.login?.()} />}<Rise i={1}><PublicArena /></Rise></>
         ) : (
           <>
             <Rise i={1}><TourTarget id="chats-squads"><SquadStrip me={me} /></TourTarget></Rise>
-            <Rise i={2}><TourTarget id="chats-tabs" style={{ marginTop: 16 }}><UnderTabsWide items={tabs} value={tab} onChange={openTab} /></TourTarget></Rise>
+            <Rise i={2}><TourTarget id="chats-tabs" style={{ marginTop: 16 }}><Segs name="Inbox" items={['messages', 'notifications', 'requests'] as const} value={tab} onChange={openTab}
+              label={(k) => (
+                <Row style={{ gap: 6 }}>
+                  <Txt v="label" lines={1} color={k === tab ? '#000' : C.ink}>{TAB[k]}</Txt>
+                  {news[k] ? <Txt v="label" color={k === tab ? '#5B4FB0' : C.brandSoft} style={{ fontVariant: ['tabular-nums'] }}>{news[k]}</Txt> : null}
+                </Row>
+              )} /></TourTarget></Rise>
             {inbox.error && !inbox.data ? <ErrorLine msg="Chats are offline right now." onRetry={inbox.reload} />
               : inbox.loading && !inbox.data ? <SkeletonRows n={5} />
                 : tab === 'messages' ? (
                   threads.length === 0 ? (
-                    <Pending art={ART.emptyChats} title={q ? 'No chats match' : 'No messages yet'} body=""
+                    <Pending art={ART.emptyChats} title={q ? 'No chats match' : 'No messages yet'}
                       action={q ? undefined : 'New message'} onAction={() => setComposing(true)} />
                   ) : threads.map((t, i) => <RowIn key={t.peer} i={i}><ThreadRow t={t} me={me.toBase58()} p={names?.get(t.peer)} name={nameOf(t.peer)} on={desk && t.peer === open} onOpen={pick} /></RowIn>)
                 ) : tab === 'notifications' ? (
@@ -111,8 +114,8 @@ export default function Chats() {
         <View style={{ flex: 1, minWidth: 0 }}>
           {openPeer ? <DmThread key={open!} peer={openPeer} embedded /> : (
             <View style={{ flex: 1, justifyContent: 'center', padding: S.gutter, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
-              {me ? <Pending art={ART.emptyChats} title="Your messages" body="" action="New message" onAction={() => setComposing(true)} />
-                : <TourTarget id="chats-signin"><Pending art={ART.emptyChats} title="Sign in to chat" body="Message players and talk in your squad rooms." action="Sign in" primary onAction={() => chain.wallet.login?.()} /></TourTarget>}
+              {me ? <Pending art={ART.emptyChats} title="Your messages" action="New message" onAction={() => setComposing(true)} />
+                : <SignIn onPress={() => chain.wallet.login?.()} />}
             </View>
           )}
         </View>
@@ -122,31 +125,40 @@ export default function Chats() {
   );
 }
 
+/** Signed out: the talking clay bubbles and one button. */
+function SignIn({ onPress }: { onPress: () => void }) {
+  const { desk } = useLayout();
+  return (
+    <TourTarget id="chats-signin">
+      <View style={{ alignItems: 'center' }}>
+        <ClayLoop name="chat" size={desk ? 340 : 250} />
+        <Big center size={desk ? 48 : 38}>Trash talk included</Big>
+        <Btn title="Sign in" h={58} style={{ alignSelf: 'stretch', marginTop: 20 }} onPress={onPress} />
+      </View>
+    </TourTarget>
+  );
+}
+
+/** The latest public posts, for someone who hasn't signed in. */
 function PublicArena() {
   const board = useBoard();
   const profiles = useProfiles();
   const names = profiles.status === 'ready' ? profiles.data : null;
-  const messages = board.status === 'ready' ? board.data.filter(p => p.text && !isTestAccount(names?.get(p.author.toBase58()))).slice(0, 3) : [];
-  return <View style={{ gap: 10, backgroundColor: C.s1, padding: 16, borderRadius: 20, marginBottom: 12 }}>
-    <Txt v="h2">Public arena</Txt>
-    {board.status === 'error' ? <ErrorLine msg="Posts are offline right now." onRetry={board.reload} />
-      : board.status === 'loading' ? <SkeletonRows n={2} /> : !messages.length ? <Txt v="small">No posts yet</Txt>
-      : messages.map(p => <View key={p.seq}><Txt v="label">{names?.get(p.author.toBase58())?.name ?? short(p.author.toBase58())}</Txt><Txt lines={2}>{p.text}</Txt></View>)}
-  </View>;
-}
-
-function UnderTabsWide({ items, value, onChange }: { items: { key: Tab; label: string }[]; value: Tab; onChange: (k: Tab) => void }) {
+  const messages = board.status === 'ready' ? board.data.filter((p) => p.text && !isTestAccount(names?.get(p.author.toBase58()))).slice(0, 4) : [];
+  if (board.status === 'error') return <ErrorLine msg="Posts are offline right now." onRetry={board.reload} />;
+  if (board.status === 'loading' || !messages.length) return null;
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: '#111116', borderRadius: 16, padding: 4, gap: 4, marginBottom: 12 }}>
-      {items.map((it) => {
-        const on = it.key === value;
-        return (
-          <Pressable key={it.key} onPress={() => { Haptics.selectionAsync(); onChange(it.key); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
-            style={{ flex: 1, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.s2 : 'transparent' }}>
-            <Txt v="small" lines={1} color={on ? C.ink : C.dim} style={{ ...FONT.semi, fontSize: 13 }}>{it.label}</Txt>
-          </Pressable>
-        );
-      })}
+    <View style={{ marginTop: 26 }}>
+      <Txt v="h2">In the arena</Txt>
+      {messages.map((p) => (
+        <Pressable key={p.seq} onPress={() => router.push(`/post/${p.seq}` as Href)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', gap: 12, paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
+          <ProfileAvatar p={names?.get(p.author.toBase58())} size={48} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Txt v="label" lines={1}>{names?.get(p.author.toBase58())?.name ?? short(p.author.toBase58())}</Txt>
+            <Txt v="body" lines={2} color={C.muted}>{previewText(p.text)}</Txt>
+          </View>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -161,7 +173,7 @@ function SquadStrip({ me }: { me: import('@solana/web3.js').PublicKey }) {
   const seen = usePoll(() => readSeen(keys), 6000, [sig]);
   if (squads.status !== 'ready') return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 8 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8, paddingTop: 6 }}>
       {squads.data.map((sq) => {
         const unread = CHANNELS.reduce((n, ch) => {
           const m = metaOf(metas.status === 'ready' ? metas.data : null, sq.key, ch.id);
@@ -169,20 +181,18 @@ function SquadStrip({ me }: { me: import('@solana/web3.js').PublicKey }) {
         }, 0);
         return (
           <Pressable key={sq.key.toBase58()} onPress={() => router.push({ pathname: '/clan-chat', params: { clan: sq.key.toBase58(), ch: '0' } } as unknown as Href)}
-            accessibilityRole="button" accessibilityLabel={`${sq.name} squad chat${unread ? `, ${unread} new` : ''}`} style={{ width: 72, alignItems: 'center' }}>
-            <View style={{ width: 66, height: 66, borderRadius: 33, padding: 3, borderWidth: 2.5, borderColor: unread ? C.brand : '#26262E', alignItems: 'center', justifyContent: 'center' }}>
-              <Image source={CRESTS[sq.crest % CRESTS.length]} style={{ width: 52, height: 52 }} contentFit="contain" />
-              {unread ? <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.brand, borderWidth: 2, borderColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.onBrand} style={{ fontSize: 13, ...FONT.bold }}>{unread > 99 ? '99+' : unread}</Txt></View> : null}
+            accessibilityRole="button" accessibilityLabel={`${sq.name} squad chat${unread ? `, ${unread} new` : ''}`} style={{ width: 76, alignItems: 'center' }}>
+            <View style={{ width: 72, height: 72 }}>
+              <Image source={CRESTS[sq.crest % CRESTS.length]} style={{ width: 72, height: 72, borderRadius: 22 }} contentFit="cover" />
+              {unread ? <View style={{ position: 'absolute', top: -6, right: -6, minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6, backgroundColor: C.brand, borderWidth: 3, borderColor: C.bg, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.onBrand} style={{ fontSize: 13, ...FONT.bold }}>{unread > 99 ? '99+' : unread}</Txt></View> : null}
             </View>
-            <Txt v="small" lines={1} color={C.ink} style={{ fontSize: 13, marginTop: 5 }}>{sq.name}</Txt>
+            <Txt v="small" lines={1} color={C.ink} style={{ marginTop: 6 }}>{sq.name}</Txt>
           </Pressable>
         );
       })}
-      <Pressable onPress={() => openSearch('squads')} accessibilityRole="button" accessibilityLabel="Find a squad" style={{ width: 72, alignItems: 'center' }}>
-        <View style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
-          <Image source={ART.clanCity} style={{ width: 46, height: 46 }} contentFit="contain" />
-        </View>
-        <Txt v="small" lines={1} style={{ fontSize: 13, marginTop: 5 }}>{squads.data.length ? 'More' : 'Squads'}</Txt>
+      <Pressable onPress={() => openSearch('squads')} accessibilityRole="button" accessibilityLabel="Find a squad" style={{ width: 76, alignItems: 'center' }}>
+        <View style={{ width: 72, height: 72, borderRadius: 22, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center' }}><Search size={26} color={C.brandSoft} /></View>
+        <Txt v="small" lines={1} style={{ marginTop: 6 }}>Find more</Txt>
       </Pressable>
     </ScrollView>
   );
@@ -193,12 +203,12 @@ function ThreadRow({ t, me, p, name, on, onOpen = dm }: { t: Thread; me: string;
   return (
     <Pressable onPress={() => onOpen(t.peer)} accessibilityRole="button" accessibilityLabel={`Chat with ${name}${t.unread ? `, ${t.unread} unread` : ''}`}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.6 : 1, ...(on ? { backgroundColor: C.s1, marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 14 } : {}) })}>
-      <ProfileAvatar p={p} size={54} />
+      <ProfileAvatar p={p} size={58} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1} style={{ ...(t.unread ? FONT.bold : FONT.semi) }}>{name}</Txt>
         <Txt v="small" lines={1} color={t.unread ? C.ink : C.muted} style={{ marginTop: 2, ...(t.unread ? FONT.semi : {}) }}>{mine ? 'You: ' : ''}{previewText(t.last.body)} · {when(t.last.at)}</Txt>
       </View>
-      {t.unread ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.brand }} /> : null}
+      {t.unread ? <View style={{ minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 7, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}><Txt v="small" color={C.onBrand} style={{ ...FONT.bold }}>{t.unread > 99 ? '99+' : t.unread}</Txt></View> : null}
     </Pressable>
   );
 }
@@ -216,33 +226,30 @@ function FollowBtn({ who, state, onDone, small }: { who: string; state: FollowSt
   return (
     <View style={{ alignItems: 'flex-end' }}>
       <Pressable onPress={go} disabled={busy} accessibilityRole="button" accessibilityLabel={on ? 'Unfollow' : 'Follow back'}
-        style={({ pressed }) => ({ height: small ? 34 : 38, paddingHorizontal: 14, borderRadius: 12, backgroundColor: on ? C.s2 : C.brand, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-        <Txt v="small" color={on ? C.ink : C.onBrand} style={{ ...FONT.semi, fontSize: 13 }}>{state === 'accepted' ? 'Following' : state === 'pending' ? 'Requested' : 'Follow back'}</Txt>
+        style={({ pressed }) => ({ height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: on ? C.s2 : C.brand, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+        <Txt v="label" color={on ? C.ink : C.onBrand}>{state === 'accepted' ? 'Following' : state === 'pending' ? 'Requested' : 'Follow back'}</Txt>
       </Pressable>
       {err ? <Txt v="small" color={C.down} style={{ fontSize: 13, marginTop: 2 }} lines={2}>{err}</Txt> : null}
     </View>
   );
 }
 
-const NOTE_TEXT: Record<Note['kind'], string> = { follow: 'started following you.', follow_request: 'asked to follow you.', follow_accept: 'accepted your request.' };
+const NOTE_TEXT: Record<Note['kind'], string> = { follow: 'Follows you now', follow_request: 'Wants to follow you', follow_accept: 'Said yes' };
 function Notifications({ notes, names, nameOf, onChange }: { notes: Note[]; names: Map<string, Profile> | null; nameOf: (w: string) => string; onChange: () => void }) {
   return (
     <View>
-      <Pressable onPress={() => router.push('/inbox' as Href)} accessibilityRole="button" accessibilityLabel="Game activity"
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? '#17171D' : '#111116', borderRadius: 20, padding: 12, marginBottom: 8 })}>
-        <Image source={ART.bellArt} style={{ width: 46, height: 46 }} contentFit="contain" />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="label">Game activity</Txt>
-          <Txt v="small" lines={1} style={{ marginTop: 2 }}>Replies, likes, challenges</Txt>
-        </View>
-        <Txt v="label" color={C.dim} style={{ fontSize: 18 }}>›</Txt>
+      <Pressable onPress={() => router.push('/inbox' as Href)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 76, opacity: pressed ? 0.7 : 1 })}>
+        <Image source={ART.bellArt} style={{ width: 58, height: 58 }} contentFit="contain" />
+        <Txt v="label" style={{ flex: 1 }}>Game activity</Txt>
+        <Txt v="h2" color={C.muted}>›</Txt>
       </Pressable>
-      {notes.length === 0 ? <Txt v="small" style={{ textAlign: 'center', marginTop: 18 }}>No notifications yet</Txt> : notes.map((n) => (
+      {notes.length === 0 ? null : notes.map((n) => (
         <Row key={n.id} style={{ gap: 12, paddingVertical: 10 }}>
-          <Pressable onPress={() => router.push(`/u/${n.actor}` as Href)} accessibilityLabel={`${nameOf(n.actor)}'s profile`}><ProfileAvatar p={names?.get(n.actor)} size={46} /></Pressable>
-          <Txt v="small" color={C.ink} style={{ flex: 1, lineHeight: 19, fontSize: 14 }}>
-            <Txt v="small" color={C.ink} style={{ ...FONT.bold, fontSize: 14 }}>{nameOf(n.actor)}</Txt> {NOTE_TEXT[n.kind]} <Txt v="small" color={C.dim} style={{ fontSize: 13 }}>{when(n.at)}</Txt>
-          </Txt>
+          <Pressable onPress={() => router.push(`/u/${n.actor}` as Href)} accessibilityLabel={`${nameOf(n.actor)}'s profile`}><ProfileAvatar p={names?.get(n.actor)} size={58} /></Pressable>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Txt v="label" lines={1}>{nameOf(n.actor)}</Txt>
+            <Txt v="small" lines={1}>{NOTE_TEXT[n.kind]} {when(n.at)}</Txt>
+          </View>
           {n.kind === 'follow' ? <FollowBtn who={n.actor} state={n.youFollow} onDone={onChange} small /> : !n.read ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.brand }} /> : null}
         </Row>
       ))}
@@ -259,29 +266,29 @@ function Requests({ follow, msgs, names, nameOf, me, onChange }: { follow: { who
     try { await social(chain.wallet.signer, `/v1/requests/${who}/${d}`, { method: 'POST' }); Haptics.selectionAsync(); onChange(); }
     catch (e) { setErr(socialErr(e)); } finally { setBusy(undefined); }
   };
-  if (!follow.length && !msgs.length) return <Pending art={ART.invite} title="No requests" body="" />;
+  if (!follow.length && !msgs.length) return <Pending art={ART.invite} title="No requests" />;
   return (
     <View>
-      {follow.length ? <Txt v="label" style={{ marginTop: 4, marginBottom: 4 }}>Follow requests</Txt> : null}
+      {follow.length ? <Txt v="h2" style={{ marginTop: 6, marginBottom: 4 }}>Followers</Txt> : null}
       {follow.map((r) => (
         <Row key={r.who} style={{ gap: 12, paddingVertical: 10 }}>
-          <Pressable onPress={() => router.push(`/u/${r.who}` as Href)}><ProfileAvatar p={names?.get(r.who)} size={46} /></Pressable>
+          <Pressable onPress={() => router.push(`/u/${r.who}` as Href)}><ProfileAvatar p={names?.get(r.who)} size={58} /></Pressable>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Txt v="label" lines={1}>{nameOf(r.who)}</Txt>
-            <Txt v="small">wants to follow you · {when(r.at)}</Txt>
+            <Txt v="small">{when(r.at)}</Txt>
           </View>
           <Pressable onPress={() => act(r.who, 'accept')} disabled={busy === r.who} accessibilityRole="button" accessibilityLabel={`Accept ${nameOf(r.who)}`}
-            style={{ height: 36, paddingHorizontal: 14, borderRadius: 12, backgroundColor: C.brand, justifyContent: 'center', opacity: busy === r.who ? 0.6 : 1 }}>
-            <Txt v="small" color={C.onBrand} style={{ ...FONT.semi, fontSize: 13 }}>Accept</Txt>
+            style={{ height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.brand, justifyContent: 'center', opacity: busy === r.who ? 0.6 : 1 }}>
+            <Txt v="label" color={C.onBrand}>Accept</Txt>
           </Pressable>
           <Pressable onPress={() => act(r.who, 'decline')} disabled={busy === r.who} accessibilityRole="button" accessibilityLabel={`Decline ${nameOf(r.who)}`}
-            style={{ height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: C.s2, justifyContent: 'center' }}>
-            <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontSize: 13 }}>Decline</Txt>
+            style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.s2, justifyContent: 'center' }}>
+            <Txt v="label">Decline</Txt>
           </Pressable>
         </Row>
       ))}
       {err ? <ErrorLine msg={err} /> : null}
-      {msgs.length ? <Txt v="label" style={{ marginTop: 14, marginBottom: 2 }}>Message requests</Txt> : null}
+      {msgs.length ? <Txt v="h2" style={{ marginTop: 18, marginBottom: 2 }}>Messages</Txt> : null}
       {msgs.map((t) => <ThreadRow key={t.peer} t={t} me={me} p={names?.get(t.peer)} name={nameOf(t.peer)} />)}
     </View>
   );
@@ -300,9 +307,8 @@ function NewMessage({ open, onClose, names, me }: { open: boolean; onClose: () =
         {!names ? <SkeletonRows n={4} /> : list.length === 0 ? <Txt v="small" style={{ textAlign: 'center', marginTop: 16 }}>No players match</Txt> : list.map((p) => (
           <Pressable key={p.owner.toBase58()} onPress={() => { onClose(); dm(p.owner.toBase58()); }} accessibilityRole="button" accessibilityLabel={`Message ${p.name}`}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
-            <ProfileAvatar p={p} size={42} />
+            <ProfileAvatar p={p} size={52} />
             <Txt v="label" lines={1} style={{ flex: 1 }}>{p.name}</Txt>
-            <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Message</Txt>
           </Pressable>
         ))}
       </View>

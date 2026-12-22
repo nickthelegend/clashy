@@ -63,7 +63,7 @@ export const Group = ({ title, right }: { title: string; right?: ReactNode }) =>
   </Row>
 );
 
-export const Badge = ({ text, color = C.brand, fg = '#fff' }: { text: string; color?: string; fg?: string }) => (
+export const Badge = ({ text, color = C.brand, fg = color === C.opp ? '#fff' : color === GOLD ? '#1A1206' : C.onBrand }: { text: string; color?: string; fg?: string }) => (
   <View style={{ backgroundColor: color, borderRadius: 13, paddingHorizontal: 10, height: 26, justifyContent: 'center' }}>
     <Txt v="small" color={fg} style={{ ...FONT.bold }}>{text}</Txt>
   </View>

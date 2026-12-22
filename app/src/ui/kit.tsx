@@ -303,6 +303,7 @@ export const ART = {
   koSkull: require('../../assets/art/ko-skull.webp'),
   draw: require('../../assets/art/draw-handshake.webp'),
   confetti: require('../../assets/art/confetti.webp'),
+  emptyOffline: require('../../assets/art/empty-offline.webp'),
   emptyChats: require('../../assets/art/empty-chats.webp'),
   emptyLeaderboard: require('../../assets/art/empty-leaderboard.webp'),
   emptyProfile: require('../../assets/art/empty-profile.webp'),

@@ -4,9 +4,8 @@
 // the house desk (the edge priced into game-trade payouts, a separate number), and the play-safe section shows your own
 // limit and break when you are signed in. Open a section directly with /help?topic=fees (or /help#fees on web).
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -17,17 +16,18 @@ import { useWallet } from '@/chain/wallet';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { ClayLoop, type ClayName } from '@/ui/clay';
 import { ART, BackBtn, Btn, ErrorLine, Row, Txt } from '@/ui/kit';
-import { useDeskColumn } from '@/ui/layout';
+import { useDeskColumn, useLayout } from '@/ui/layout';
+import { Big, Grid, Poster } from '@/ui/stage';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { MONEY, usdcAmt } from '@/ui/money-copy';
 
-const CARD = '#111116';
-const HAIR = '#1F1F27';
 
 type TopicKey = 'clash' | 'royale' | 'squads' | 'cup' | 'fees' | 'safe' | 'money';
-const TOPICS: { key: TopicKey; label: string }[] = [
-  { key: 'clash', label: 'Clash' }, { key: 'royale', label: 'Royale' }, { key: 'squads', label: 'Squads' },
-  { key: 'cup', label: 'Weekly Cup' }, { key: 'fees', label: 'Fees' }, { key: 'safe', label: 'Play safe' }, { key: 'money', label: 'Your money' },
+const TOPICS: { key: TopicKey; label: string; art: number; bg: string }[] = [
+  { key: 'clash', label: 'Clash', art: ART.tileDuel, bg: '#FF7FB0' }, { key: 'royale', label: 'Royale', art: ART.tileRoyale, bg: '#FFC94A' },
+  { key: 'squads', label: 'Squads', art: ART.clubhouse, bg: '#BDB3F7' }, { key: 'cup', label: 'Weekly Cup', art: ART.cupBig, bg: '#FF9A5C' },
+  { key: 'fees', label: 'Fees', art: ART.spend, bg: '#F4F1E8' }, { key: 'safe', label: 'Play safe', art: ART.limits, bg: '#8FE0AE' },
+  { key: 'money', label: 'Your money', art: ART.coinsPile, bg: '#7CD0F5' },
 ];
 const ALIAS: Record<string, TopicKey> = {
   clash: 'clash', duel: 'clash', royale: 'royale', squads: 'squads', squad: 'squads', stash: 'safe', savings: 'safe', cup: 'cup',
@@ -62,67 +62,45 @@ function Chevron({ color = C.muted }: { color?: string }) {
   return <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M6 9l6 6 6-6" stroke={color} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>;
 }
 
-function Faq({ q, children, open, onToggle, last }: { q: string; children: ReactNode; open: boolean; onToggle: () => void; last?: boolean }) {
+function Faq({ q, children, open, onToggle }: { q: string; children: ReactNode; open: boolean; onToggle: () => void }) {
   const rot = useSharedValue(open ? 1 : 0);
   useEffect(() => { rot.value = withTiming(open ? 1 : 0, { duration: 200 }); }, [open, rot]);
   const chev = useAnimatedStyle(() => ({ transform: [{ rotate: `${rot.value * 180}deg` }] }));
   return (
-    <Animated.View layout={LinearTransition.duration(220)} style={{ borderTopWidth: 1, borderTopColor: HAIR, overflow: 'hidden', borderBottomLeftRadius: last ? 24 : 0, borderBottomRightRadius: last ? 24 : 0 }}>
+    <Animated.View layout={LinearTransition.duration(220)} style={{ overflow: 'hidden' }}>
       <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }}
-        style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: pressed ? '#17171D' : 'transparent' })}>
-        <Txt v="label" color={open ? C.ink : '#D6D6DD'} style={{ flex: 1, fontSize: 15, lineHeight: 20 }}>{q}</Txt>
+        style={({ pressed }) => ({ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
+        <Txt v="label" style={{ flex: 1, fontSize: 18, lineHeight: 24 }}>{q}</Txt>
         <Animated.View style={chev}><Chevron color={open ? C.ink : C.muted} /></Animated.View>
       </Pressable>
       {open ? (
-        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)} style={{ paddingHorizontal: 16, paddingBottom: 16, marginTop: -2 }}>
+        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)} style={{ paddingBottom: 18 }}>
           {children}
         </Animated.View>
       ) : null}
     </Animated.View>
   );
 }
-const A = ({ children }: { children: ReactNode }) => <Txt v="body" color="#B9B9C3" style={{ fontSize: 14.5, lineHeight: 21 }}>{children}</Txt>;
+const A = ({ children }: { children: ReactNode }) => <Txt v="body" color="#B9B9C3" style={{ fontSize: 16, lineHeight: 24 }}>{children}</Txt>;
 const B = ({ children, color = C.ink }: { children: ReactNode; color?: string }) => <Text style={{ ...FONT.semi, color }}>{children}</Text>;
 
-function Fact({ text, color = C.ink, bg = '#1C1C23' }: { text: string; color?: string; bg?: string }) {
-  return (
-    <View style={{ backgroundColor: bg, borderRadius: 10, paddingHorizontal: 10, height: 30, justifyContent: 'center' }}>
-      <Txt v="small" color={color} style={{ ...FONT.bold, fontSize: 13 }}>{text}</Txt>
-    </View>
-  );
-}
-
 type Q = { q: string; a: ReactNode };
-function Section({ id, title, lead, loop, still, tint, facts, faqs, focus, extra, onLayout }: {
-  id: TopicKey; title: string; lead: string; loop: ClayName; still: number; tint: string; facts: { text: string; color?: string; bg?: string }[];
-  faqs: Q[]; focus: boolean; extra?: ReactNode; onLayout: (id: TopicKey, e: LayoutChangeEvent) => void;
-}) {
-  const [open, setOpen] = useState<number | null>(focus ? 0 : null);
-  useEffect(() => { if (focus) setOpen((o) => (o === null ? 0 : o)); }, [focus]);
+/** One topic: its clay object, its name, one line and the questions. Nothing when another topic is open. */
+function Section({ title, lead, loop, faqs, focus, extra }: { title: string; lead: string; loop: ClayName; faqs: Q[]; focus: boolean; extra?: ReactNode }) {
+  const [open, setOpen] = useState<number | null>(0);
+  if (!focus) return null;
   return (
-    <View onLayout={(e) => onLayout(id, e)} style={{ marginTop: 14 }}>
-      {/* the tour lights a section's card as help-<topic> */}
-      <TourTarget id={`help-${id}`}>
-      <Animated.View entering={FadeInDown.duration(320)} style={{ backgroundColor: CARD, borderRadius: 26, borderWidth: focus ? 1.5 : 1, borderColor: focus ? tint + 'AA' : 'transparent' }}>
-        <Row style={{ gap: 14, padding: 16, alignItems: 'center' }}>
-          <View style={{ width: 84, height: 84, borderRadius: 22, backgroundColor: tint + '1F', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-            {focus ? <ClayLoop name={loop} size={84} style={{ backgroundColor: 'transparent' }} /> : <Image source={still} style={{ width: 76, height: 76 }} contentFit="contain" />}
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt v="title" color={tint} lines={1} style={{ fontSize: 22, lineHeight: 27, letterSpacing: -0.5 }}>{title}</Txt>
-            <Txt v="small" color="#C9C9D1" style={{ marginTop: 4, lineHeight: 18, fontSize: 13 }}>{lead}</Txt>
-          </View>
-        </Row>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16, paddingBottom: 14, marginTop: -2 }}>
-          {facts.map((f) => <Fact key={f.text} {...f} />)}
-        </View>
-        {extra ? <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>{extra}</View> : null}
-        {faqs.map((f, i) => (
-          <Faq key={f.q} q={f.q} open={open === i} onToggle={() => setOpen((o) => (o === i ? null : i))} last={i === faqs.length - 1}>{f.a}</Faq>
-        ))}
-      </Animated.View>
-      </TourTarget>
-    </View>
+    <Animated.View entering={FadeInDown.duration(320)}>
+      <View style={{ alignItems: 'center', marginTop: -30 }}>
+        <ClayLoop name={loop} size={210} />
+        <Big center>{title}</Big>
+        <Txt v="body" color={C.muted} style={{ textAlign: 'center', marginTop: 8, maxWidth: 480 }}>{lead}</Txt>
+      </View>
+      {extra ? <View style={{ marginTop: 22 }}>{extra}</View> : null}
+      <View style={{ marginTop: 18 }}>
+        {faqs.map((f, i) => <Faq key={f.q} q={f.q} open={open === i} onToggle={() => setOpen((o) => (o === i ? null : i))}>{f.a}</Faq>)}
+      </View>
+    </Animated.View>
   );
 }
 
@@ -133,14 +111,14 @@ function PotTable({ bps }: { bps: number }) {
   // dollars only in a real-money build; the beta's amounts are test USDC (named in the line under the table)
   const amt = (n: number) => (REAL_MONEY ? fmtUsd(n) : n.toFixed(2));
   return (
-    <View style={{ backgroundColor: '#17171D', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
+    <View style={{ backgroundColor: C.s1, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 10 }}>
       <Row style={{ height: 32 }}>
-        {['Stake', 'Pot', 'Fee', 'Winner gets'].map((h, i) => (
-          <Txt key={h} v="small" color={C.dim} style={[{ fontSize: 13, ...FONT.semi }, i ? cell : { flex: 0.8 }]}>{h}</Txt>
+        {['Stake', 'Pot', 'Fee', 'Wins'].map((h, i) => (
+          <Txt key={h} v="small" style={[{ ...FONT.semi }, i ? cell : { flex: 0.8 }]}>{h}</Txt>
         ))}
       </Row>
       {rows.map((r) => (
-        <Row key={r.s} style={{ height: 36, borderTopWidth: 1, borderTopColor: HAIR }}>
+        <Row key={r.s} style={{ height: 42 }}>
           <Txt v="label" style={{ flex: 0.8, fontVariant: ['tabular-nums'] }}>{REAL_MONEY ? `$${r.s}` : r.s}</Txt>
           <Txt v="label" color="#C9C9D1" style={cell}>{amt(r.s * 2)}</Txt>
           <Txt v="label" color={C.muted} style={cell}>{amt(r.fee)}</Txt>
@@ -164,22 +142,9 @@ export default function Help() {
   const prof = usePoll(() => (me ? readProfile(me) : Promise.resolve(null)), 10_000, [me?.toBase58()]);
 
   const hash = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hash : '';
-  const initial = toTopic(params.topic) ?? toTopic(hash);
-  const [focus, setFocus] = useState<TopicKey | null>(initial);
+  const focus = toTopic(params.topic) ?? toTopic(hash);
+  const { desk: wide } = useLayout();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const ys = useRef<Partial<Record<TopicKey, number>>>({});
-  const jumped = useRef(false);
-
-  useEffect(() => { const t = toTopic(params.topic); if (t) { setFocus(t); jumped.current = false; } }, [params.topic]);
-  const jump = (k: TopicKey) => {
-    const y = ys.current[k];
-    if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
-  };
-  const onLayout = (id: TopicKey, e: LayoutChangeEvent) => {
-    ys.current[id] = e.nativeEvent.layout.y;
-    if (focus === id && !jumped.current) { jumped.current = true; setTimeout(() => jump(id), 60); }
-  };
-  const pick = (k: TopicKey) => { setFocus(k); jump(k); };
 
   const bps = rake.status === 'ready' ? rake.data : null;
   const r = bps ?? 300; // examples use the launch rate until the live one is read
@@ -201,35 +166,24 @@ export default function Help() {
   return (
     <ScrollView ref={scroll} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 40 }}>
       <TourScroll value={ts.scroller}>
-      <Row style={{ gap: 10 }}><BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace('/' as Href))} /></Row>
+      <Row style={{ height: 48, zIndex: 1 }}><BackBtn onPress={() => (router.canGoBack() ? router.back() : router.replace(focus ? '/help' as Href : '/'))} /></Row>
 
-      {/* hero */}
-      <View style={{ marginTop: 12, borderRadius: 28, overflow: 'hidden', backgroundColor: CARD }}>
-        <ClayLoop name="hero" width="100%" height={180} cover />
-        <View style={{ padding: 18, paddingTop: 14 }}>
-          <Txt v="title" style={{ fontSize: 30, lineHeight: 35, letterSpacing: -1 }}>How Clashy works</Txt>
-          <Txt v="body" color="#B9B9C3" style={{ marginTop: 6, lineHeight: 20 }}>Call the price. Settle it in 60 seconds. {REAL_MONEY ? 'Real USDC.' : 'Beta: practice money and test USDC.'}</Txt>
-        </View>
-      </View>
+      {!focus ? (
+        <>
+          <Big style={{ marginTop: 4, marginBottom: 18 }}>How it works</Big>
+          <TourTarget id="help-topics">
+            <Grid items={TOPICS} cols={wide ? 4 : 2}>
+              {(t, w) => <TourTarget key={t.key} id={`help-${t.key}`}><Poster w={w} h={Math.round(w * 1.05)} bg={t.bg} art={t.art} title={t.label} onPress={() => router.push(`/help?topic=${t.key}` as Href)} /></TourTarget>}
+            </Grid>
+          </TourTarget>
+          <TourTarget id="help-chain" style={{ marginTop: 12 }}>
+            <Pressable onPress={explorer} accessibilityRole="link" style={({ pressed }) => ({ height: 56, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}><Txt v="label" color={C.brandSoft}>Rules run on chain. See the program ↗</Txt></Pressable>
+          </TourTarget>
+        </>
+      ) : null}
 
-      {/* topic jump chips */}
-      <TourTarget id="help-topics" style={{ marginTop: 14 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -S.gutter }} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 8 }}>
-        {TOPICS.map((t) => {
-          const on = focus === t.key;
-          return (
-            <Pressable key={t.key} onPress={() => pick(t.key)} accessibilityRole="button" accessibilityState={{ selected: on }}
-              style={({ pressed }) => ({ height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: on ? C.white : pressed ? '#24242C' : C.s2, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-              <Txt v="label" color={on ? '#000' : C.ink} style={{ fontSize: 13.5 }}>{t.label}</Txt>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      </TourTarget>
-
-      <Section id="clash" focus={focus === 'clash'} onLayout={onLayout} title="Clash" tint={C.opp} loop="duel" still={ART.tileDuel}
+      <Section focus={focus === 'clash'} title="Clash" loop="duel"
         lead="1 v 1 sealed calls. Best call takes the pot."
-        facts={[{ text: REAL_MONEY ? '$5 · $10 · $25' : `5 · 10 · 25 ${MONEY.usdc}` }, { text: 'Crypto · 60 s', color: C.brandSoft }, { text: 'Perps clash · free practice', color: '#FFC94A' }, { text: bps === 0 ? 'Ties refund' : 'Ties split the pot', color: C.up }]}
         faqs={[
           { q: 'How does it work?', a: <A>Stake <B>5, 10 or 25 {MONEY.usdc}</B> on SOL, BTC or ETH for <B>60 seconds</B>. You each call up or down; the best call at the bell wins.</A> },
           { q: 'Can my rival see my call?', a: <A>No. Calls stay sealed until you both lock in.</A> },
@@ -243,9 +197,8 @@ export default function Help() {
           { q: 'What is a USDC duel?', a: <A>A devnet showcase: the same 60 s clash with leverage <B>up to 50×</B>, test USDC against test USDC, settled on chain. A move against you that eats your whole stake liquidates you on the spot.{REAL_MONEY ? '' : ' No venue order is sent: it settles on the on-chain price.'}</A> },
         ]} />
 
-      <Section id="royale" focus={focus === 'royale'} onLayout={onLayout} title="Royale" tint="#FFC94A" loop="royale" still={ART.tileRoyale}
+      <Section focus={focus === 'royale'} title="Royale" loop="royale"
         lead="Up to 16 players. Wrong call, lose a heart."
-        facts={[{ text: `${usdcAmt(2, 0)} entry` }, { text: '2 to 16 seats' }, { text: '1 to 3 hearts', color: C.opp }, { text: '10 s rounds', color: C.brandSoft }]}
         faqs={[
           { q: 'How does it work?', a: <A>Join for <B>{usdcAmt(2, 0)}</B> and call up or down every 10 seconds. A wrong call costs a heart; no hearts, you're out.</A> },
           { q: 'Who wins?', a: <A>The last one standing. If the rounds run out, the most hearts split the pot.</A> },
@@ -253,9 +206,8 @@ export default function Help() {
           { q: 'Table never fills?', a: <A>Cancelled before round 1, every entry comes back in full.</A> },
         ]} />
 
-      <Section id="squads" focus={focus === 'squads'} onLayout={onLayout} title="Squads" tint={C.brandSoft} loop="onSquad" still={ART.onSquad}
+      <Section focus={focus === 'squads'} title="Squads" loop="onSquad"
         lead="Your crew: chat, a shared chest, squad wars."
-        facts={[{ text: 'No squad limit' }, { text: 'Free to join', color: C.up }, { text: 'Squad wars', color: C.opp }]}
         faqs={[
           { q: 'What is a squad?', a: <A>Players with a chat, a shared USDC chest and a level. Join <B>as many as you like</B>; starting one is free.</A> },
           { q: 'How does the chest work?', a: <A>Deposit USDC for shares; trades go by share-weighted vote. Cash out any time, and before you leave.</A> },
@@ -263,26 +215,23 @@ export default function Help() {
           { q: 'Who runs it?', a: <A>The captain, who started it, declares wars. Members chat, deposit, vote and clash.</A> },
         ]} />
 
-      <Section id="cup" focus={focus === 'cup'} onLayout={onLayout} title="Weekly Cup" tint="#FFD66B" loop="cupBig" still={ART.cupBig}
+      <Section focus={focus === 'cup'} title="Weekly Cup" loop="cupBig"
         lead="This week's best callers. Fresh every Monday."
-        facts={[{ text: 'Resets Monday 00:00 UTC' }, { text: 'No entry fee', color: C.up }]}
         faqs={[
           { q: 'How is it scored?', a: <A>Clash points from this week's settled 1v1 clashes: <B>+25 a win, −15 a loss</B>, wins break ties. Stakes and stocks don't count. All read from the chain.</A> },
           { q: 'When does it reset?', a: <A>Monday 00:00 UTC. Everyone starts the week at zero.</A> },
           { q: 'Do I sign up?', a: <A>No. Finish a clash and you're on the board.</A> },
         ]} />
 
-      <Section id="fees" focus={focus === 'fees'} onLayout={onLayout} title="Fees" tint={C.ink} loop="spend" still={ART.spend}
+      <Section focus={focus === 'fees'} title="Fees" loop="spend"
         lead={REAL_MONEY ? `${bps === null ? 'A small cut' : pct(bps)} of a clash pot, only on payouts${noDesk ? '' : `; games price a ${edge} house edge into each payout`}.`
           : bps === null ? 'Practice is free. Reading the devnet fees…'
-          : `Practice is free. ${bps === 0 ? 'Clashes take no fee on devnet: the winner gets the whole test-USDC pot.' : `Clashes keep ${pct(bps)} of a test-USDC pot.`}${noDesk ? '' : ` Games are different: the house desk prices a ${edge} edge into each payout.`}`}
-        facts={REAL_MONEY ? [{ text: `Clashes: ${rate} of the pot` }, ...(noDesk ? [] : [{ text: `Games: ${edge} edge` }]), { text: 'Network fees on us', color: C.up }, { text: 'Free in and out', color: C.up }]
-          : [{ text: 'Practice: free', color: C.up }, { text: `Clashes: ${rate}` }, ...(noDesk ? [] : [{ text: `Games: ${edge} edge` }]), { text: 'Network fees on us', color: C.up }]}
+          : `Practice is free. ${bps === 0 ? 'Clashes take no fee on devnet.' : `Clashes keep ${pct(bps)} of a test-USDC pot.`}${noDesk ? '' : ` Games price a ${edge} edge into payouts.`}`}
         extra={(
           <View>
             <PotTable bps={r} />
-            {rake.status === 'error' ? <ErrorLine msg={`Live rate unavailable · showing ${pct(r)}`} onRetry={rake.reload} />
-              : <Txt v="small" style={{ fontSize: 13, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Clash pots · live rate ${pct(bps)} · rounded down${REAL_MONEY ? '' : ` · amounts in ${MONEY.usdc}`}`}</Txt>}
+            {rake.status === 'error' ? <ErrorLine msg={`Live rate unavailable. Showing ${pct(r)}`} onRetry={rake.reload} />
+              : <Txt v="small" style={{ fontSize: 13, marginTop: 8, lineHeight: 16 }}>{bps === null ? 'Reading the rate…' : `Live rate ${pct(bps)}${REAL_MONEY ? '' : `, in ${MONEY.usdc}`}`}</Txt>}
             {desk.status === 'error' && <ErrorLine msg="The house desk's edge is unavailable right now" onRetry={desk.reload} />}
           </View>
         )}
@@ -297,11 +246,10 @@ export default function Help() {
           { q: 'Deposit or withdraw fees?', a: <A>None.</A> },
         ]} />
 
-      <Section id="safe" focus={focus === 'safe'} onLayout={onLayout} title="Play safe" tint={C.brand} loop="limits" still={ART.limits}
+      <Section focus={focus === 'safe'} title="Play safe" loop="limits"
         lead={REAL_MONEY ? 'Real money. Your limits hold, even against you.' : 'No real money in the beta. Limits still hold.'}
-        facts={[{ text: 'On-chain daily limit' }, { text: 'Lowering is instant', color: C.up }, { text: 'Raising waits 24 h', color: '#FFC94A' }]}
         extra={me ? (
-          <View style={{ backgroundColor: '#17171D', borderRadius: 18, padding: 14 }}>
+          <View style={{ backgroundColor: C.s1, borderRadius: 24, padding: 18 }}>
             <Txt v="label" color={C.muted} style={{ fontSize: 13 }}>Your limits</Txt>
             {prof.status === 'loading' ? <Txt v="small" style={{ marginTop: 6 }}>Loading…</Txt>
               : prof.status === 'error' ? <ErrorLine msg={prof.error} onRetry={prof.reload} />
@@ -331,9 +279,8 @@ export default function Help() {
           { q: 'How much should I play with?', a: <A>Only what you can afford to lose. If it stops being fun, take a break and talk to someone you trust.</A> },
         ]} />
 
-      <Section id="money" focus={focus === 'money'} onLayout={onLayout} title="Your money" tint="#5AC8FA" loop="onInvest" still={ART.onInvest}
+      <Section focus={focus === 'money'} title="Your money" loop="onInvest"
         lead="Your wallet, your key. Only game rules move stakes."
-        facts={[{ text: 'Your own wallet' }, { text: 'USDC only', color: '#5AC8FA' }, { text: 'Key stays yours', color: C.up }]}
         faqs={[
           { q: 'Is this real money?', a: REAL_MONEY ? <A>Yes: USDC on Solana mainnet, in your own wallet.</A>
             : <A><B>No.</B> The beta runs on Solana devnet with practice money and free test USDC. Neither has cash value: no deposits, withdrawals or prizes.</A> },
@@ -344,16 +291,6 @@ export default function Help() {
           { q: 'Can I check all this?', a: <A>Yes. Every stake, payout and fee is a public Solana transaction.</A> },
         ]} />
 
-      <TourTarget id="help-chain" style={{ marginTop: 18 }}>
-      <Pressable onPress={explorer} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, padding: 14, backgroundColor: '#0E0E12', opacity: pressed ? 0.7 : 1 })}>
-        <Image source={ART.levelStar} style={{ width: 40, height: 40 }} contentFit="contain" />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="label">Rules run on-chain</Txt>
-          <Txt v="small" style={{ marginTop: 2 }}>View the program</Txt>
-        </View>
-        <Txt v="label" color={C.muted}>›</Txt>
-      </Pressable>
-      </TourTarget>
       </TourScroll>
     </ScrollView>
   );
