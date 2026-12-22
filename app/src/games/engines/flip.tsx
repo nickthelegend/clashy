@@ -3,6 +3,7 @@
 // (even odds it never flips) to flip once too. P&L is leg by leg at the leverage: each leg's move since it opened, added
 // up. Down 100% is liquidated and stays there. The better P&L at the bell wins 2×; level is a push.
 // p: { lev?: number = 10 }
+import { startOf } from '../kit/wallet-round';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
@@ -57,10 +58,12 @@ export default function FlipGame({ g }: { g: GameApi }) {
     if (!e.ok) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const start = Date.now();
     const end = start + def.secs * 1000;
-    if (!(await g.begin(end, perp(tickerOf(sym), s, lev, `${s} ${tickerOf(sym)} ${Math.min(lev, 100)}x to the bell (a flip isn't on chain)`, { approx: true })))) return;
+    const r = await g.begin(end, perp(tickerOf(sym), s, lev, `${s} ${tickerOf(sym)} ${Math.min(lev, 100)}x to the bell (a flip isn't on chain)`, { approx: true }));
+    if (!r) return;
+    const b = startOf(r, e.at[sym]!.p, start, def.secs);
     // Clashy Bot's flip moment, chosen now: even odds it never flips, else somewhere in the middle of the round
-    botAt.current = Math.random() < 0.5 ? null : start + def.secs * 1000 * (0.12 + 0.76 * Math.random());
-    setSide(s); setEntry(e.at[sym]!); setStartedAt(start); setEndsAt(end);
+    botAt.current = Math.random() < 0.5 ? null : b.t0 + def.secs * 1000 * (0.12 + 0.76 * Math.random());
+    setSide(s); setEntry(r === true ? e.at[sym]! : { t: b.t, p: b.p }); setStartedAt(b.t0); setEndsAt(b.endsAt);
   };
 
   const flipNow = () => {

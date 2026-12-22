@@ -20,7 +20,7 @@ import { useMoneyGate } from '@/ui/money-gate';
 export type TradeState =
   | { s: 'idle' }
   | { s: 'none'; why: string }
-  | { s: 'setup'; why: string; call?: TradeCall; /** waiting on the one-time 18+ confirmation (src/ui/money-gate.tsx) */ age?: boolean }
+  | { s: 'setup'; why: string; call?: TradeCall }
   | { s: 'opening' | 'live' | 'settling'; call: TradeCall; key?: PublicKey; /** what must happen, at Solana's own price (it starts a moment after the tap, so it isn't the chart's entry) */ need?: string }
   | { s: 'settled'; call: TradeCall; key: PublicKey; view: TradeView }
   | { s: 'failed'; call: TradeCall; why: string; key?: PublicKey };
@@ -64,11 +64,11 @@ export function useGameTrade() {
     if (!hasProfile) { set({ s: 'setup', why: MONEY.nameToPlay, call }); return; }
     if (gate.status === 'blocked') { set({ s: 'none', why: 'Not available where you are · practice is' }); return; }
     if (gate.status === 'checking') { set({ s: 'setup', why: 'Checking where you are · this round is practice', call }); return; }
-    if (gate.status === 'age') { set({ s: 'setup', why: "Confirm you're 18+ once to trade rounds on chain · this round is practice", call, age: true }); return; }
+    if (gate.status === 'age') { set({ s: 'setup', why: "Confirm you're 18+ once to trade rounds on chain · this round is practice", call }); return; }
     if (desk === null) { set({ s: 'setup', why: "Setup required: the house desk isn't open on this network", call }); return; }
     if (!desk) { set({ s: 'setup', why: 'Reading the house desk…', call }); return; }
     const q = quote(call, Math.round(stakeUsdc * USDC), lenSecs, desk);
-    if (!q.ok) { set({ s: 'none', why: `No trade: ${q.why}` }); return; }
+    if (!q.ok) { set({ s: 'none', why: q.why }); return; }
     if ((bal ?? 0) < stakeUsdc) { set({ s: 'setup', why: `Needs ${stakeUsdc} ${IS_MAINNET ? 'USDC' : 'test USDC'} · you have ${(bal ?? 0).toFixed(2)}`, call }); return; }
     callRef.current = call;
     set({ s: 'opening', call });
@@ -81,7 +81,7 @@ export function useGameTrade() {
       void (async () => {
         for (let i = 0; i < 12 && gen.current === my; i++) {
           const v = await readTrade(env.progs.base, k).catch(() => null);
-          if (v && v.entry > 0) { const need = needWords(v, (raw) => finePx(priceOf(v.market, raw) * unitOf(call.ticker))); set((x) => (x.s === 'live' || x.s === 'settling' ? { ...x, need } : x)); return; }
+          if (v && v.entry > 0) { const need = needWords(v, (raw) => finePx(priceOf(v.market, raw) * unitOf(call.ticker))) + (v.kind ? `. Pays ${usdc(Math.floor((v.stake * v.multBps) / 10_000))}` : ''); set((x) => (x.s === 'live' || x.s === 'settling' ? { ...x, need } : x)); return; }
           await new Promise((ok) => setTimeout(ok, 1000));
         }
       })();
@@ -134,8 +134,16 @@ export function useGameTrade() {
   const left = prof.status === 'ready' && prof.data ? stakeLeft(prof.data) : null;
   const onBreak = prof.status === 'ready' && !!prof.data && prof.data.breakUntil > Date.now() / 1000;
   /** Everything a round's trade needs is in place, so a round started now stakes the wallet (not practice money). */
-  const can = !!env && !!hasProfile && gate.status === 'ok' && !!desk;
-  return { st, start, open, finish, can, bal: bal ?? 0, left, onBreak, volBps: desk ? desk.volBps : null, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
+  const ready = !!env && !!hasProfile && !!desk;
+  const can = ready && gate.status === 'ok';
+  /** Only the one-time 18+ line is missing: the stake row still offers the wallet's money, and picking it asks. */
+  const needsAge = ready && gate.status === 'age';
+  /** The trade's payout on a win, by the program's own formula. */
+  const pays = (call: TradeCall, stakeUsdc: number, lenSecs: number): string | null => {
+    const q = desk ? quote(call, Math.round(stakeUsdc * USDC), lenSecs, desk) : null;
+    return q?.ok && q.multBps ? `${(Math.floor(q.multBps / 100) / 100).toFixed(2)}×` : null;
+  };
+  return { st, start, open, finish, pays, can, needsAge, bal: bal ?? 0, left, onBreak, volBps: desk ? desk.volBps : null, txs: chain.txs, reset: () => { gen.current++; setSt({ s: 'idle' }); } };
 }
 
 type Hedge = {
@@ -286,7 +294,6 @@ const usdc = (units: number) => `${(units / USDC).toFixed(2)} USDC`;
 
 /** One line under the game while the trade runs, and its settlement when it's done. */
 export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hidden?: boolean; st: TradeState; txs: Tx[] }) {
-  const gate = useMoneyGate();
   const [revealed, setRevealed] = useState<string | null>(null);
   // One line while it plays and the net at the end; the numbers and transactions sit behind one tap.
   const [details, setDetails] = useState(false);
@@ -305,7 +312,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
     </View>;
   }
   // No position behind this round (practice money): one quiet line, not a receipt panel.
-  if (st.s === 'none' || (st.s === 'setup' && /^(Sign in|Pick a name)/.test(st.why))) {
+  if (st.s === 'none' || st.s === 'setup') {
     return (
       <View testID="round-strip" style={{ marginTop: 12, gap: 8, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.dim }} />
@@ -313,8 +320,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
       </View>
     );
   }
-  const head = st.s === 'setup' ? 'NO VENUE TRADE'
-    : st.s === 'failed' && !st.key ? 'TRADE OPEN UNCONFIRMED'
+  const head = st.s === 'failed' && !st.key ? 'TRADE OPEN UNCONFIRMED'
     : IS_LOCAL_NET ? 'ROUND TRADE · LOCAL FORK' : IS_MAINNET ? 'ROUND TRADE · MAINNET' : 'ROUND TRADE · DEVNET';
   const call = 'call' in st && st.call ? describe(st.call) : null;
   const line = (k: string, v: string, color: string = C.ink) => (
@@ -324,17 +330,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
     </Row>
   );
   let body: React.ReactNode;
-  if (st.s === 'setup') {
-    body = <>
-      <Txt v="small" color={C.muted}>{st.why}{call ? ` (${call})` : ''}</Txt>
-      {st.age && gate.status === 'age' ? (
-        <Pressable testID="confirm-age" onPress={gate.ask} accessibilityRole="button" hitSlop={6} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-          <Txt v="label" color={C.brandSoft}>Confirm 18+ ›</Txt>
-        </Pressable>
-      ) : null}
-    </>;
-  }
-  else if (st.s === 'failed') body = <View testID="failed-leg"><Txt v="small" color={C.down}>{call}: {st.why}</Txt></View>;
+  if (st.s === 'failed') body = <View testID="failed-leg"><Txt v="small" color={C.down}>{call}: {st.why}</Txt></View>;
   else if (st.s !== 'settled') {
     const what = st.s === 'opening' ? 'opening on Solana…' : st.s === 'live' ? 'live on the MagicBlock rollup' : 'settling on Solana…';
     body = <Txt v="small" color={C.ink}>{st.need ?? call} · {what}</Txt>;
@@ -363,7 +359,7 @@ export function TradeStrip({ st, txs, hidden, stake = 0 }: { stake?: number; hid
     <View testID="round-strip" style={{ marginTop: 12, borderRadius: 18, backgroundColor: C.s2, padding: 12, gap: 8 }}>
       <Txt v="small" color={C.muted} style={{ ...FONT.bold, letterSpacing: 1 }}>{head}</Txt>
       {body}
-      {'call' in st && (st.call?.gameLev ?? 0) > 1 && !('key' in st && st.key) ? <Txt v="small">{st.call!.gameLev}× game · No confirmed venue exposure</Txt> : null}
+      {(IS_LOCAL_NET || IS_MAINNET) && 'call' in st && (st.call?.gameLev ?? 0) > 1 && !('key' in st && st.key) ? <Txt v="small">{st.call!.gameLev}× game · No confirmed venue exposure</Txt> : null}
       {'key' in st && st.key && (details || IS_LOCAL_NET || IS_MAINNET) ? <PhoenixLine stake={stake} gameLev={st.call.gameLev} trade={st.key} done={st.s === 'settled'} /> : null}
       {mine.length || st.s === 'settled' ? (
         <Pressable onPress={() => setDetails((d) => !d)} accessibilityRole="button" hitSlop={6} style={{ alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}>

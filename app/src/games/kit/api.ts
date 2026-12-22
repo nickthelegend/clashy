@@ -22,6 +22,9 @@ export type GameApi = {
    *  real position (perp or prediction, see ./trade-call.ts), opened on chain in the background and settled at the
    *  round's end; a NoTrade says why this round has none. */
   begin: (endsAt?: number, call?: TradeCall | NoTrade | PerpPlan) => Promise<boolean | Started>;
+  /** What the wallet's trade pays on a win for this call, as a multiple of the stake ("2.44×"); null on practice money, where
+   *  the game's own payout holds. */
+  pays?: (call: TradeCall) => string | null;
   openLegs?: (plan: PerpPlan, endsAt: number, window?: number) => void;
   /** Ends the round: pays stake × mult (0 lost, 1 push, 2 a win against Clashy Bot…) with a verdict and receipt. */
   end: (mult: number, verdict: string, lines: Line[]) => void;

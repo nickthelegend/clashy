@@ -3,6 +3,7 @@
 // price across one knocks that side out on the spot and the other side wins 2×. No knockout by the bell: the side in
 // profit on the first price at or after it wins; dead flat is a push.
 // p: { levs: number[] = [5, 10, 25, 50] }
+import { startOf } from '../kit/wallet-round';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -49,12 +50,15 @@ export default function Knockout({ g }: { g: GameApi }) {
     if (!sym) return;
     const m = g.feed.mark(sym);
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
-    const end = Date.now() + def.secs * 1000;
+    const t0 = Date.now();
+    const end = t0 + def.secs * 1000;
     const tk = tickerOf(sym);
     const call = lev <= 100 ? perp(tk, s, lev, `${s} ${tk} ${lev}x to the bell (the game also ends at a knockout)`, { approx: true, gameLev: lev })
       : above(tk, s === 'long' ? 'yes' : 'no', 0, `${tk} ends ${s === 'long' ? 'up' : 'down'}: ${lev}x is over the 100x on-chain cap`, { approx: true, gameLev: lev });
-    if (!(await g.begin(end, call))) return;
-    setSide(s); setEntry(m.p); setStartedAt(Date.now()); setEndsAt(end);
+    const r = await g.begin(end, call);
+    if (!r) return;
+    const b = startOf(r, m.p, t0, def.secs);
+    setSide(s); setEntry(b.p); setStartedAt(Date.now()); setEndsAt(b.endsAt);
   };
 
   const receipt = (exit: number, how: string): Line[] => {

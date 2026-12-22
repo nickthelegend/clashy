@@ -2,6 +2,7 @@
 // Still standing at the bell pays a fixed multiplier priced from the market's live volatility (97% of fair odds),
 // shown for every leverage before you start and locked when you do. A liquidation pays nothing and ends it there.
 // p: { levs: number[], side: 'choose' | 'both' | 'long' | 'short' }
+import { startOf } from '../kit/wallet-round';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -45,8 +46,10 @@ export default function Survive({ g }: { g: GameApi }) {
     const call = d === 'long' ? above(tk, 'yes', -1e4 / lev, `${tk} ends above your ${lev}x liquidation`, { approx: true, gameLev: lev })
       : d === 'short' ? above(tk, 'no', 1e4 / lev, `${tk} ends below your ${lev}x liquidation`, { approx: true, gameLev: lev })
       : inside(tk, 'yes', 1e4 / lev, `${tk} ends inside both ${lev}x liquidations`, { approx: true, gameLev: lev });
-    if (!(await g.begin(end, call))) return;
-    setDir(d); setEntry({ t: t0, p: m.p }); setEndsAt(end); setLocked({ lev, mult });
+    const r = await g.begin(end, call);
+    if (!r) return;
+    const b = startOf(r, m.p, t0, def.secs);
+    setDir(d); setEntry({ t: b.t, p: b.p }); setEndsAt(b.endsAt); setLocked({ lev, mult });
   };
 
   const liqOf = (e: number, l: number, d: Dir) => ({ lo: d === 'short' ? null : e * (1 - 1 / l), hi: d === 'long' ? null : e * (1 + 1 / l) });

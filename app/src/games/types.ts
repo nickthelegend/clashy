@@ -48,7 +48,7 @@ export const QUIZ_LABEL = 'Practice only';
  *  wheel spreads chips on markets the desk cannot quote. Gold Rush's metals are isolated-margin only on Phoenix, so the
  *  cross-margin trader cannot open them, and Pacifica matches off-chain with no on-chain receipt. They live on the Quiz
  *  shelf with the practice label. */
-export const PRACTICE_GAMES: ReadonlySet<string> = new Set(['meme-tower', 'stock-tower', 'sky-tower', 'gold-wheel', 'stock-roulette', 'gold-rush']);
+export const PRACTICE_GAMES: ReadonlySet<string> = new Set(['meme-tower', 'stock-tower', 'sky-tower', 'sol-tower', 'gold-wheel', 'stock-roulette', 'gold-rush']);
 export const isQuiz = (g: { id: string; engine: string }) => QUIZ_ENGINES.has(g.engine) || PRACTICE_GAMES.has(g.id);
 
 export type Category = 'memes' | 'perps' | 'stocks' | 'crypto' | 'party';

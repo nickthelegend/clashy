@@ -105,7 +105,7 @@ export default function UpDown({ g }: { g: GameApi }) {
         <TourTarget id="g-go">
           <CallButtons onUp={() => void go('up')} onDown={() => void go('down')} disabled={!sym || g.busy} />
         </TourTarget>
-        <Note center>Bot takes the other side · right wins 2×</Note>
+        <Note center>Bot takes the other side · right wins {(sym && g.pays?.(above(tickerOf(sym), 'yes', 0, ''))) || '2×'}</Note>
       </View>
     );
   }

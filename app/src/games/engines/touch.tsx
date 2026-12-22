@@ -2,6 +2,7 @@
 // from how much this market has really been moving (odds.ts). Pick one; if the price touches it before the bell you're
 // paid the multiplier, the moment it touches. The bell without a touch: the stake is gone.
 // p: { rings = 3, dir = 'both' | 'up' | 'down' }
+import { startOf } from '../kit/wallet-round';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Row, Txt } from '@/ui/kit';
@@ -43,9 +44,12 @@ export default function Touch({ g }: { g: GameApi }) {
     if (!sym || !ring) return;
     const m = g.feed.mark(sym);
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
-    const end = Date.now() + def.secs * 1000;
-    if (!(await g.begin(end, above(tickerOf(sym), ring.up ? 'yes' : 'no', (ring.up ? 1 : -1) * ring.d * 1e4, `${tickerOf(sym)} ends beyond your target (the game pays on a touch)`, { approx: true })))) return;
-    setEntry(m.p); setLocked(ring); setStartedAt(Date.now()); setEndsAt(end);
+    const t0 = Date.now();
+    const end = t0 + def.secs * 1000;
+    const r = await g.begin(end, above(tickerOf(sym), ring.up ? 'yes' : 'no', (ring.up ? 1 : -1) * ring.d * 1e4, `${tickerOf(sym)} ends beyond your target (the game pays on a touch)`, { approx: true }));
+    if (!r) return;
+    const b = startOf(r, m.p, t0, def.secs);
+    setEntry(b.p); setLocked(ring); setStartedAt(Date.now()); setEndsAt(b.endsAt);
   };
 
   const target = entry && locked ? entry * (locked.up ? 1 + locked.d : 1 - locked.d) : null;

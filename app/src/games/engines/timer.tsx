@@ -5,6 +5,7 @@
 // 1/lev from the entry. P&L = dir · (exit / entry − 1) · lev, as a share of the margin. Once both are out, the better
 // P&L wins 2×; level (both liquidated included) is a push. No price within 15 s of an exit: stake back.
 // p: { lev: number = 100 }
+import { startOf } from '../kit/wallet-round';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -57,10 +58,12 @@ export default function Timer({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end, perp(tickerOf(sym), side, lev, `${side} ${tickerOf(sym)} ${Math.min(lev, 100)}x to the bell (your exit second isn't on chain)`, { approx: true })))) return;
+    const r = await g.begin(end, perp(tickerOf(sym), side, lev, `${side} ${tickerOf(sym)} ${Math.min(lev, 100)}x to the bell (your exit second isn't on chain)`, { approx: true }));
+    if (!r) return;
+    const s = startOf(r, m.p, t0, def.secs);
     // Clashy Bot's secret exit second, picked now in the same range as yours
     const bot = FIRST + Math.floor(Math.random() * (last - FIRST + 1));
-    setRun({ entry: { t: t0, p: m.p }, t0, endsAt: end, side, me: sec, bot });
+    setRun({ entry: { t: s.t, p: s.p }, t0: s.t0, endsAt: s.endsAt, side, me: sec, bot });
   };
 
   // each side's exit: liquidated on the first price past the line before its exit, else the first price at or after it

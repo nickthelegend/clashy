@@ -4,6 +4,7 @@
 // position's equity hits zero it's liquidated on the spot and only the unadded half (if any) comes back.
 // Payout = value ÷ stake.
 // p: { lev?: number = 10 }
+import { startOf } from '../kit/wallet-round';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -62,10 +63,13 @@ export default function AddOnce({ g }: { g: GameApi }) {
     if (!sym) return;
     const e = readEntries(g.feed, [sym]);
     if (!e.ok) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
-    const end = Date.now() + def.secs * 1000;
+    const t0 = Date.now();
+    const end = t0 + def.secs * 1000;
     const st = g.stake;
-    if (!(await g.begin(end, perp(tickerOf(sym), s, lev, `${s} ${tickerOf(sym)} ${Math.min(lev, 100)}x to the bell (the add isn't on chain)`, { approx: true })))) return;
-    setSide(s); setEntry(e.at[sym]!); setStake(st); setStartedAt(Date.now()); setEndsAt(end);
+    const r = await g.begin(end, perp(tickerOf(sym), s, lev, `${s} ${tickerOf(sym)} ${Math.min(lev, 100)}x to the bell (the add isn't on chain)`, { approx: true }));
+    if (!r) return;
+    const b = startOf(r, e.at[sym]!.p, t0, def.secs);
+    setSide(s); setEntry(r === true ? e.at[sym]! : { t: b.t, p: b.p }); setStake(st); setStartedAt(Date.now()); setEndsAt(b.endsAt);
   };
 
   const addNow = () => {

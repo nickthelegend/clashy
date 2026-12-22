@@ -3,6 +3,7 @@
 // replayed. mode: same (one market), reroll (a new random market each call), choose (pick the next market from six).
 // rounds: a gauntlet of exactly that many calls with no cash-out, paying step^rounds only if every call is right.
 // p: { roundSecs: number, step: number, mode: 'same' | 'reroll' | 'choose', rounds?: number }
+import { startOf } from '../kit/wallet-round';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
@@ -65,9 +66,11 @@ export default function Streak({ g }: { g: GameApi }) {
     try {
       const t0 = Date.now();
       // the first call is the streak's real trade (later calls stay in the game)
-      if (!began.current) { if (!(await g.begin(undefined, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} after your first call`, { secs: roundSecs })))) return; began.current = true; } else g.fail(undefined);
+      let r: Awaited<ReturnType<typeof g.begin>> = true;
+      if (!began.current) { r = await g.begin(undefined, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} after your first call`, { secs: roundSecs })); if (!r) return; began.current = true; } else g.fail(undefined);
       setFlash(null);
-      setCur({ sym, call: c, entry: { t: t0, p: m.p }, endsAt: t0 + roundSecs * 1000 });
+      const b = startOf(r, m.p, t0, roundSecs);
+      setCur({ sym, call: c, entry: { t: b.t, p: b.p }, endsAt: b.endsAt });
     } finally { starting.current = false; }
   };
 

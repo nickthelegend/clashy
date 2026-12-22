@@ -6,6 +6,7 @@
 // is no clock: cash out, or pick the next floor's lanes and climb. A miss loses the pot; the top floor pays the climb.
 // No price within 15 s of a floor's end: that floor doesn't count (stake back on floor 1, otherwise the pot is paid).
 // p: { floors: number = 8, floorSecs: number = 10, mode: 'easy' | 'hard' = 'easy' }
+import { startOf } from '../kit/wallet-round';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -107,9 +108,11 @@ export default function Tower({ g }: { g: GameApi }) {
         : !has('down') ? above(tk, 'yes', -bp, `${tk} ends above −${absPct(b)}`, { secs: floorSecs })
         : !has('up') ? above(tk, 'no', bp, `${tk} ends below +${absPct(b)}`, { secs: floorSecs })
         : inside(tk, 'no', bp, `${tk} ends outside ±${absPct(b)}`, { secs: floorSecs });
-      if (!began.current) { if (!(await g.begin(undefined, call))) return; began.current = true; } else g.fail(undefined);
+      let r: Awaited<ReturnType<typeof g.begin>> = true;
+      if (!began.current) { r = await g.begin(undefined, call); if (!r) return; began.current = true; } else g.fail(undefined);
       setFlash(null);
-      setCur({ entry: { t: t0, p: m.p }, endsAt: t0 + floorSecs * 1000, b, lanes: [...picks] });
+      const s = startOf(r, m.p, t0, floorSecs);
+      setCur({ entry: { t: s.t, p: s.p }, endsAt: s.endsAt, b, lanes: [...picks] });
     } finally { starting.current = false; }
   };
 

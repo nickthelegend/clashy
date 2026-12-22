@@ -1,6 +1,7 @@
 // Which games can stake the wallet's USDC on the house desk, and what the player must know first. The trade behind a round is
 // one position settled at the bell; some games have moves it can't follow (an early cash-out, a flip, a second call), so
 // the stake row says so before the tap. Games not listed here never open a trade: their rounds are practice money.
+import type { Started } from './api.ts';
 import { MAX_LEV, coinIndex } from './trade-call.ts';
 
 /** bell: the trade asks the game's own question. ends: the game also scores the way there. open: the game can be left
@@ -14,7 +15,7 @@ const ENGINE: Record<string, WalletKind> = {
 };
 export const WALLET_NOTE: Record<WalletKind, string | undefined> = {
   bell: undefined,
-  ends: 'Your USDC settles at the bell price.',
+  ends: 'Your USDC settles at the bell. It has its own odds.',
   open: 'Your USDC trade stays open until the bell.',
   first: 'Your USDC is on the first call only.',
 };
@@ -41,6 +42,13 @@ export const needsOdds = (def: Def) => !['cashout', 'timer', 'addonce', 'flip'].
 
 /** A price with enough digits that two prices a hair apart never read the same. */
 export const finePx = (n: number) => (n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 4 }) : String(Number(n.toPrecision(6))));
+
+/** Where a round starts: at its trade's own entry and bell when there is one, else at the price and time of the tap. `t` is
+ *  when its price path starts, `t0` the start its clock counts from. */
+export function startOf(r: true | Started, p: number, t0: number, secs: number, now = Date.now()): { p: number; t: number; t0: number; endsAt: number } {
+  if (r === true) return { p, t: t0, t0, endsAt: t0 + secs * 1000 };
+  return { p: r.entry, t: now, t0: r.endsAt - secs * 1000, endsAt: r.endsAt };
+}
 
 type Terms = { kind: number; side: number; entry: number; strikeLo: number; strikeHi: number };
 const line = (v: Terms, px: (raw: number) => string) => (v.kind === 1 ? `${v.side === 1 ? 'above' : 'below'} ${px(v.strikeLo)}` : `${v.side === 1 ? 'inside' : 'outside'} ${px(v.strikeLo)} – ${px(v.strikeHi)}`);

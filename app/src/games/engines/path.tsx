@@ -4,6 +4,7 @@
 // flat if equal. A wrong leg ends the round at once (lost). Every leg right pays 0.97 × 2^legs (3.88× for two, 7.76×
 // for three); a flat leg and no wrong one is a push. No price within 15 s of a leg's end: stake back.
 // p: { legs: 2 | 3 = 2 }
+import { startOf } from '../kit/wallet-round';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -69,8 +70,10 @@ export default function PathPick({ g }: { g: GameApi }) {
     const same = choice.every((x) => x === choice[0]);
     const call = same ? above(tk, choice[0] === 'up' ? 'yes' : 'no', 0, `${tk} ends ${choice[0]} (your path also needs every leg right)`, { approx: true })
       : noTrade('A path that turns has no single direction at the bell');
-    if (!(await g.begin(end, call))) return;
-    setRun({ entry: { t: t0, p: m.p }, t0, endsAt: end });
+    const r = await g.begin(end, call);
+    if (!r) return;
+    const b = startOf(r, m.p, t0, def.secs);
+    setRun({ entry: { t: b.t, p: b.p }, t0: b.t0, endsAt: b.endsAt });
   };
 
   // each leg's end: the first live price at or after its boundary; a wrong leg ends it there

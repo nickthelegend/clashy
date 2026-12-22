@@ -45,6 +45,13 @@ export default function Range({ g }: { g: GameApi }) {
   const label = (s: Side) => (s === 'a' ? copy.a : copy.b);
   const other = (s: Side): Side => (s === 'a' ? 'b' : 'a');
 
+  /** The side as the trade behind a wallet round. */
+  const callOf = (tk: string, w: number, s: Side) => (
+    mode === 'bell' ? inside(tk, s === 'a' ? 'yes' : 'no', w * 1e4, `${tk} ends ${s === 'a' ? 'inside' : 'outside'} ±${absPct(w)} at the bell`)
+      : mode === 'stay' ? inside(tk, s === 'a' ? 'yes' : 'no', w * 1e4, `${tk} ${s === 'a' ? 'inside' : 'outside'} ±${absPct(w)} at the bell (the game also loses on a touch)`, { approx: true })
+      : above(tk, s === 'a' ? 'yes' : 'no', 0, `${tk} ends ${s === 'a' ? 'up' : 'down'} (the game scores the first edge broken)`, { approx: true })
+  );
+
   const go = async (s: Side) => {
     if (!sym) return;
     const m = g.feed.mark(sym);
@@ -53,9 +60,7 @@ export default function Range({ g }: { g: GameApi }) {
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
     const tk = tickerOf(sym);
-    const call = mode === 'bell' ? inside(tk, s === 'a' ? 'yes' : 'no', w * 1e4, `${tk} ends ${s === 'a' ? 'inside' : 'outside'} ±${absPct(w)} at the bell`)
-      : mode === 'stay' ? inside(tk, s === 'a' ? 'yes' : 'no', w * 1e4, `${tk} ${s === 'a' ? 'inside' : 'outside'} ±${absPct(w)} at the bell (the game also loses on a touch)`, { approx: true })
-      : above(tk, s === 'a' ? 'yes' : 'no', 0, `${tk} ends ${s === 'a' ? 'up' : 'down'} (the game scores the first edge broken)`, { approx: true });
+    const call = callOf(tk, w, s);
     const r = await g.begin(end, call);
     if (!r) return;
     setSide(s); setHalf(w);
@@ -107,6 +112,7 @@ export default function Range({ g }: { g: GameApi }) {
 
   if (g.phase === 'setup' || !side || !entry || !sym) {
     const w = sym ? widthOf(sym) : 0;
+    const [paysA, paysB] = (['a', 'b'] as const).map((x) => (sym ? g.pays?.(callOf(tickerOf(sym), w, x)) ?? null : null));
     const p = m?.p;
     const edge = (f: number, lab: string, color: string): Level => ({ p: (p ?? 0) * (1 + f), color, label: lab, fit: true });
     return (
@@ -128,12 +134,21 @@ export default function Range({ g }: { g: GameApi }) {
         {sym ? (
           <Row style={{ gap: 8 }}>
             <StatTile k="Band" v={`±${absPct(w)}`} />
-            <StatTile k="Round" v={lengthLabel(def.secs)} />
-            <StatTile k="Right side" v="2×" />
+            {paysA && paysB ? (
+              <>
+                <StatTile k={`${copy.a} pays`} v={paysA} />
+                <StatTile k={`${copy.b} pays`} v={paysB} />
+              </>
+            ) : (
+              <>
+                <StatTile k="Round" v={lengthLabel(def.secs)} />
+                <StatTile k="Right side" v="2×" />
+              </>
+            )}
           </Row>
         ) : null}
 
-        <Note center>Bot takes the other side · right wins 2×</Note>
+        <Note center>{paysA && paysB ? 'Bot takes the other side' : 'Bot takes the other side · right wins 2×'}</Note>
       </View>
     );
   }

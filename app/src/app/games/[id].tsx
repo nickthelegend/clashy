@@ -89,11 +89,14 @@ export default function GameScreen() {
   const kind = def ? walletKind(def) : null;
   const deskPool = useMemo(() => (def && gt.volBps ? walletPool(poolOf(def.pool), gt.volBps, tickerOf, needsOdds(def), tradingNow) : []), [def, gt.volBps]);
   const tradeable = !!def && !isQuiz(def) && (!perpMode || !!eligibleById[def.id]?.length) && (!IS_MAINNET || REAL_MONEY) && gt.bal >= STAKES[0]
-    && (perpMode ? !!signer && gate.status === 'ok' : gt.can && !!kind && deskPool.length > 0);
+    && (perpMode ? !!signer && gate.status === 'ok' : (gt.can || gt.needsAge) && !!kind && deskPool.length > 0);
   // the daily limit is the program's, so it caps desk trades only
   const most = perpMode ? gt.bal : Math.min(gt.bal, gt.left ?? 0);
   const canStake = tradeable && most >= STAKES[0];
-  const wallet = canStake && useWalletMoney;
+  const needsAge = !perpMode && gt.needsAge;
+  const wallet = canStake && useWalletMoney && !needsAge;
+  // a new player sees their USDC before the first round; picking it asks the one-time 18+ line, and only a yes picks it
+  const chooseMoney = async (on: boolean) => { if (!on || !needsAge || (await gate.ensure())) pickMoney(on); };
   /** The money this round started with: a changed balance or limit can't switch it halfway. */
   const [roundWallet, setRoundWallet] = useState(false);
   const staked = phase === 'setup' && !busy ? wallet : roundWallet;
@@ -149,15 +152,15 @@ export default function GameScreen() {
 
   const begin = useCallback(async (endsAt?: number, call?: TradeCall | NoTrade | PerpPlan) => {
     if (!def) return false;
-    setErr(undefined); setBusy(true); setRoundWallet(wallet);
+    setErr(undefined); setBusy(true);
+    // a call no single trade can carry (a path that turns, chips all over the wheel) is a practice round, and says so
+    const real = wallet && !perpMode && call && (call.kind === 'above' || call.kind === 'inside' || call.kind === 'perp') ? call : null;
+    setRoundWallet(perpMode ? wallet : !!real);
     try {
-      // the trade asks the game's own question: the round starts when it does, with its entry and its bell
+      // with the wallet's money the trade opens first, and the round starts when it does, at its entry and its bell
       let started: Started | undefined;
-      if (wallet && !perpMode && kind === 'bell' && endsAt && call && (call.kind === 'above' || call.kind === 'inside')) {
-        const t: Started = await gt.open(call, stake, Math.round((endsAt - Date.now()) / 1000), GAMES.indexOf(def));
-        started = t;
-      }
-      const run = await pr.startGame({ gameId: def.id, name: def.name, stake, endsAt: started?.endsAt ?? endsAt });
+      if (real) started = await gt.open(real, stake, real.secs ?? Math.round((endsAt! - Date.now()) / 1000), GAMES.indexOf(def));
+      const run = await pr.startGame({ gameId: def.id, name: def.name, stake, endsAt: endsAt && (started?.endsAt ?? endsAt) });
       runId.current = run.id;
       setPhase('live');
       if (started) { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); return started; }
@@ -171,7 +174,7 @@ export default function GameScreen() {
         return true;
       }
       const allowed = def && eligibleById[def.id];
-      const reason = isQuiz(def) ? QUIZ_LABEL : !allowed?.length ? 'No perp market · practice' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
+      const reason = isQuiz(def) ? QUIZ_LABEL : perpMode && !allowed?.length ? 'No perp market · practice' : perpMode && call?.kind !== 'none' && (!allowed?.length || (call && !allowed.some(s => (s.startsWith('k') ? s.slice(1) : s) === call.ticker)))
         ? 'No perp for this call · practice' : signer && !wallet && (perpMode || (gt.can && gt.bal >= stake)) ? PRACTICE_PICKED : IS_MAINNET && !REAL_MONEY ? 'Practice round · no order sent' : null;
       gt.start(reason ? { kind: 'none', why: reason } : call, stake, call && call.kind !== 'none' && call.secs ? call.secs : endsAt ? (endsAt - Date.now()) / 1000 : 0, GAMES.indexOf(def));
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -221,8 +224,9 @@ export default function GameScreen() {
   const api: GameApi = {
     def: engineDef!, feed: phase === 'done' && frozen ? frozenFeed(feed, frozen) : feed, info, stake, balance, phase, busy, round, width: chartW,
     begin, end, abandon, openLegs, fail: setErr,
+    pays: (call) => (staked && !perpMode ? gt.pays(call, stake, call.secs ?? def.secs) : null),
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} minReal={minReal} 
-      wallet={canStake ? { bal: gt.bal, max: most, on: useWalletMoney, pick: pickMoney } : undefined} note={busy && staked && kind === 'bell' ? 'Placing your trade…' : tradeable && gt.left !== null && gt.left < STAKES[0] ? (gt.onBreak ? 'You’re on a break. Practice is open.' : 'Daily limit reached. Practice until tomorrow.') : wallet && !perpMode ? walletNote(def) : undefined} />,
+      wallet={canStake ? { bal: gt.bal, max: most, on: wallet, pick: (on) => void chooseMoney(on) } : undefined} note={busy && staked ? 'Placing your trade…' : tradeable && gt.left !== null && gt.left < STAKES[0] ? (gt.onBreak ? 'You’re on a break. Practice is open.' : 'Daily limit reached. Practice until tomorrow.') : wallet && !perpMode ? walletNote(def) : undefined} />,
   };
   const history = (pr.book?.games ?? []).filter((x) => x.gameId === def.id && x.result !== 'abandoned').slice(0, 20);
   const wins = history.filter((x) => x.result === 'won').length;

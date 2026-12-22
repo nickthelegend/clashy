@@ -112,8 +112,9 @@ export default function Roulette({ g }: { g: GameApi }) {
       : is([2, 3]) ? inside(tk, 'yes', tb.e[3]! * 1e4, `${tk} ends within ±${absPct(tb.e[3]!)}`, { approx: true })
       : is([0, 1, 4, 5]) ? inside(tk, 'no', tb.e[3]! * 1e4, `${tk} ends outside ±${absPct(tb.e[3]!)}`, { approx: true })
       : noTrade('Chips spread over separate slots have no single on-chain position');
-    if (!(await g.begin(end, call))) return;
-    setTable(tb); setEntry({ t: m.t, p: m.p }); setEndsAt(end);
+    const r = await g.begin(end, call);
+    if (!r) return;
+    setTable(tb); setEntry(r === true ? { t: m.t, p: m.p } : { t: Date.now(), p: r.entry }); setEndsAt(r === true ? end : r.endsAt);
   };
 
   if (g.phase === 'setup' || !table || !entry || !endsAt || !sym) {

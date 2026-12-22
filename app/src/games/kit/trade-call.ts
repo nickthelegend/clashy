@@ -405,7 +405,7 @@ export function quote(call: TradeCall, stake: number, lenSecs: number, desk: Des
   const p = winPpm(call, sigmaBps(desk.volBps[coin] ?? 0, len));
   if (p === null) return { ok: false, why: `predictions aren't open on ${TRADE_COINS[coin]} (perps are)` };
   const m = multBps(p, desk.edgeBps, desk.maxMultBps);
-  if (m === null) return { ok: false, why: `no fair odds: a ${(p / 10_000).toFixed(1)}% chance is outside 5–95%` };
+  if (m === null) return { ok: false, why: p < 500_000 ? 'Too unlikely to price. Pick a closer target.' : 'Too likely to price. Pick a riskier target.' };
   const cover = Math.floor((stake * (m - 10_000)) / 10_000);
   if (desk.house < cover) return { ok: false, why: "the house vault can't cover this trade right now" };
   return { ok: true, coin, lenSecs: len, cover, multBps: m, maxPayout: Math.floor((stake * m) / 10_000) };

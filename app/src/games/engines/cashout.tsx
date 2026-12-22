@@ -4,6 +4,7 @@
 // round starts (hidden until the end); the higher cash-out wins 2×, and a liquidation loses. rungs: an early cash-out
 // is only allowed on a rung and pays the highest rung the multiplier is on; the bell pays the live multiplier.
 // p: { lev: number, side: 'long' | 'short' | 'choose', vsBot?: boolean, rungs?: number[] }
+import { startOf } from '../kit/wallet-round';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Row, Txt } from '@/ui/kit';
@@ -49,9 +50,11 @@ export default function Cashout({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     const t0 = Date.now();
     const end = t0 + def.secs * 1000;
-    if (!(await g.begin(end, perp(tickerOf(sym), d, lev, `${d} ${tickerOf(sym)} to the bell (no early cash-out on chain${lev > 100 ? ', leverage capped at 100x' : ''})`, { approx: true })))) return;
-    botAt.current = vsBot ? t0 + (0.1 + Math.random() * 0.9) * def.secs * 1000 : null;
-    setDir(d); setEntry({ t: t0, p: m.p }); setEndsAt(end);
+    const r = await g.begin(end, perp(tickerOf(sym), d, lev, `${d} ${tickerOf(sym)} to the bell (no early cash-out on chain${lev > 100 ? ', leverage capped at 100x' : ''})`, { approx: true }));
+    if (!r) return;
+    const s = startOf(r, m.p, t0, def.secs);
+    botAt.current = vsBot ? s.t0 + (0.1 + Math.random() * 0.9) * def.secs * 1000 : null;
+    setDir(d); setEntry({ t: s.t, p: s.p }); setEndsAt(s.endsAt);
   };
 
   const cashOut = () => {
