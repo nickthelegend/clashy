@@ -204,9 +204,7 @@ The 14 game colours: gold, pink, green, sky, lav, orange, coral, cyan, purple, y
 
 | Piece | What |
 |---|---|
-| `HotCard` | the big card in the Hot carousel |
-| `GameCard` | a game in the grid |
-| `GameChip` | the art-and-name chip in "Jump back in" |
+| `GamePoster` | a game as a poster: its colour, its art, its name (Hot at 330 px, shelves and the grid at 142–176 px) |
 | `Badge` | HOT, NEW, FAST |
 | `InfoChip` | length, opponent, category, your record |
 | `BalancePill` | the practice balance; opens Practice |

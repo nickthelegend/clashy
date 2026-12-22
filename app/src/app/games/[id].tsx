@@ -22,10 +22,10 @@ import { LEG_ENGINES, directional, realBoard, smallestWeight, type PerpPlan } fr
 import { startVenue, restoreVenue, finishVenue, observeVenue, currentVenue, fetchMinStake } from '@/games/kit/venue-round';
 import { TradeStrip, VenueStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { BackBtn, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
+import { BackBtn, Bone, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
 import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { PaperBadge } from '@/ui/practice-kit';
-import { C, FONT, S } from '@/ui/tokens';
+import { C, S } from '@/ui/tokens';
 import { MONEY } from '@/ui/money-copy';
 import { useMoneyGate } from '@/ui/money-gate';
 
@@ -178,7 +178,7 @@ export default function GameScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 8, paddingHorizontal: S.gutter }}>
         <BackBtn onPress={back} />
-        <Pending title="No such game" body="It may have been renamed." action="All games" onAction={() => router.replace('/games' as Href)} />
+        <Pending title="No such game" action="All games" onAction={() => router.replace('/games' as Href)} />
       </View>
     );
   }
@@ -207,8 +207,8 @@ export default function GameScreen() {
             ) : <PaperBadge />}
             <TourTarget id="g-rules">
               <Pressable onPress={() => setRules(true)} accessibilityRole="button" accessibilityLabel="How to play" hitSlop={6}
-                style={({ pressed }) => ({ height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: pressed ? '#24242C' : C.s2, justifyContent: 'center' })}>
-                <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>How to play</Txt>
+                style={({ pressed }) => ({ height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: pressed ? '#2A2A33' : C.s2, justifyContent: 'center' })}>
+                <Txt v="label">How to play</Txt>
               </Pressable>
             </TourTarget>
           </Row>
@@ -219,10 +219,10 @@ export default function GameScreen() {
           <GameHero def={def} record={{ wins, played: history.length, net }} />
         </TourTarget>
 
-        {isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>No perp market · practice</Txt> : null}
+        {!perpMode ? null : isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>No perp market. Practice only.</Txt> : null}
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
         <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 16 }}>
-          {!pr.ready ? <Txt v="small">Loading…</Txt> : <Engine key={round} g={api} />}
+          {!pr.ready ? <Bone w="100%" h={260} r={28} /> : <Engine key={round} g={api} />}
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}

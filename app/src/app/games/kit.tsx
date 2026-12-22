@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePractice } from '@/chain/practice';
 import { GAMES } from '@/games/catalog';
 import {
-  Badge, BalancePill, BigNumber, BotSays, CandleChart, CategoryChips, Choice, Clock, CountUp, GS, GT, GameCard, GameChip, GameHero, Go, Heart, HotCard, InfoChip,
+  Badge, BalancePill, BigNumber, BotSays, CandleChart, CategoryChips, Choice, Clock, CountUp, GS, GT, GameHero, GamePoster, Go, Heart, InfoChip,
   Logo, MarketChart, MarketHead, MarketTile, Note, Panel, Pill, PotBar, PxChart, ResultCard, Ruler, Sides, Slider, StakeRow, StatLine, StatTile, TINTS, Tag, Waiting,
   WarnBanner, fmtPctUnits, fmtPx, fallbackSigma, evenBand, sigmaOf, tickerOf, useClock, useFeed, useGameCandles, useInfo, usd, type GameApi,
 } from '@/games/kit';
@@ -94,15 +94,14 @@ export default function GameKit() {
         </View>
       </Section>
 
-      <Section title="Game cards" code="HotCard · GameCard · GameChip · Badge · InfoChip · CategoryChips">
+      <Section title="Game cards" code="GamePoster · Badge · InfoChip · CategoryChips">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-          {hot.map((x, i) => <HotCard key={x.id} g={x} i={i} w={Math.min(300, width * 0.74)} />)}
+          {hot.map((x) => <GamePoster key={x.id} g={x} w={Math.min(300, width * 0.74)} h={300} />)}
         </ScrollView>
         <Row style={{ gap: 10, alignItems: 'flex-start' }}>
-          {GAMES.slice(-2).map((x) => <GameCard key={x.id} g={x} w={(w - 10) / 2} />)}
+          {GAMES.slice(-2).map((x) => <GamePoster key={x.id} g={x} w={(w - 10) / 2} />)}
         </Row>
         <Row style={{ gap: 8, flexWrap: 'wrap' }}>
-          <GameChip g={GAMES[0]!} />
           <Badge text="Hot" /><Badge text="New" /><Badge text="Fast" />
           <InfoChip text="30 s" /><InfoChip text="vs Clashy Bot" />
         </Row>

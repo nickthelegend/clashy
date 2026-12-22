@@ -3,14 +3,15 @@
 // Each card opens the game (/games/[id]).
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePractice } from '@/chain/practice';
 import { GAMES } from '@/games/catalog';
 import { useFeed } from '@/games/feed';
-import { BalancePill, CategoryChips, GameCard, GameChip, HotCard } from '@/games/kit';
+import { BalancePill, CategoryChips, GamePoster } from '@/games/kit';
 import { CATEGORIES, isQuiz, type Category, type GameDef } from '@/games/types';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
+import { Big } from '@/ui/stage';
 import { BackBtn, Row, SearchBar, Txt } from '@/ui/kit';
 import { C, FONT, S } from '@/ui/tokens';
 
@@ -48,7 +49,8 @@ export default function Games() {
   const cols = maxW >= 1000 ? 4 : maxW >= 700 ? 3 : 2;
   const gap = 10;
   const cardW = (maxW - S.gutter * 2 - gap * (cols - 1)) / cols;
-  const shelfW = Math.min(170, (maxW - S.gutter * 2) / 2.3);
+  const shelfW = Math.min(176, (maxW - S.gutter * 2) / 2.3);
+  const hotW = Math.min(330, width * 0.76);
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -78,21 +80,21 @@ export default function Games() {
               <BalancePill balance={pr.book ? pr.book.balance : null} />
             </TourTarget>
           </Row>
-          <Text style={{ ...FONT.displayB, fontSize: 40, letterSpacing: -1.4, color: C.ink, marginTop: 14, lineHeight: 46 }}>Games</Text>
+          <Big style={{ marginTop: 6 }}>{GAMES.length} games</Big>
         </View>
 
         {/* hot right now */}
         <TourTarget id="games-hot" style={{ marginTop: 16 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 10 }}>
-            {HOT.map((g, i) => <HotCard key={g.id} g={g} i={i} w={Math.min(300, width * 0.74)} />)}
+            {HOT.map((g) => <GamePoster key={g.id} g={g} w={hotW} h={Math.round(hotW * 1.06)} />)}
           </ScrollView>
         </TourTarget>
 
         {recent.length ? (
-          <View style={{ marginTop: 18 }}>
-            <Txt v="label" style={{ paddingHorizontal: S.gutter, fontSize: 18 }}>Recent</Txt>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 8, marginTop: 8 }}>
-              {recent.map((g) => <GameChip key={g.id} g={g} />)}
+          <View style={{ marginTop: 28 }}>
+            <Txt v="h2" style={{ paddingHorizontal: S.gutter }}>Played last</Txt>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: S.gutter, gap, marginTop: 10 }}>
+              {recent.map((g) => <GamePoster key={g.id} g={g} w={shelfW} />)}
             </ScrollView>
           </View>
         ) : null}
@@ -101,7 +103,7 @@ export default function Games() {
           <TourTarget id="games-cats">
             <CategoryChips value={cat} onChange={setCat} items={[{ key: 'all' as Filter, label: 'All', n: GAMES.length }, ...shelves.map((c) => ({ key: c.key as Filter, label: c.label, n: GAMES.filter((g) => shelfKey(g) === c.key).length }))]} />
           </TourTarget>
-          <TourTarget id="games-search"><SearchBar value={q} onChange={setQ} placeholder={`Search ${GAMES.length} games`} /></TourTarget>
+          <TourTarget id="games-search"><SearchBar value={q} onChange={setQ} placeholder="Search games" /></TourTarget>
         </View>
 
         {cat === 'all' && !q.trim() ? (
@@ -111,26 +113,26 @@ export default function Games() {
             if (!n) return null;
             const games = shelfOf(c.key);
             return (
-              <View key={c.key} style={{ marginTop: ci ? 22 : 18 }}>
+              <View key={c.key} style={{ marginTop: ci ? 24 : 20 }}>
                 <Row style={{ justifyContent: 'space-between', paddingHorizontal: S.gutter }}>
-                  <Txt v="label" style={{ fontSize: 18 }}>{c.label} <Txt v="small" color={C.dim} style={{ ...FONT.semi }}>{n}</Txt></Txt>
+                  <Txt v="h2">{c.label}</Txt>
                   <Pressable onPress={() => setCat(c.key as Filter)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`See all ${c.label} games`} style={{ height: 44, justifyContent: 'center' }}>
-                    <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>See all ›</Txt>
+                    <Txt v="label" color={C.brandSoft}>All {n}</Txt>
                   </Pressable>
                 </Row>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: S.gutter, gap }}>
-                  {games.map((g, i) => (ci === 0 && i === 0 ? <TourTarget key={g.id} id="games-card"><GameCard g={g} w={shelfW} /></TourTarget> : <GameCard key={g.id} g={g} w={shelfW} />))}
+                  {games.map((g, i) => (ci === 0 && i === 0 ? <TourTarget key={g.id} id="games-card"><GamePoster g={g} w={shelfW} /></TourTarget> : <GamePoster key={g.id} g={g} w={shelfW} />))}
                 </ScrollView>
               </View>
             );
           })
         ) : (
           <View style={{ paddingHorizontal: S.gutter, marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap }}>
-            {list.map((g) => <GameCard key={g.id} g={g} w={cardW} />)}
-            {!list.length ? <Txt v="small" style={{ paddingVertical: 24 }}>No game matches “{q}”.</Txt> : null}
+            {list.map((g) => <GamePoster key={g.id} g={g} w={cardW} />)}
+            {!list.length ? <Txt v="small" style={{ paddingVertical: 24 }}>No game by that name.</Txt> : null}
           </View>
         )}
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 22, paddingHorizontal: S.gutter, color: C.dim }}>Prices · Phoenix, Pacifica</Txt>
+        <Txt v="small" style={{ textAlign: 'center', marginTop: 26 }}>Prices from Phoenix and Pacifica</Txt>
         {BUILDER ? (
           <Pressable onPress={() => router.push('/games/kit' as Href)} accessibilityRole="link" style={{ alignSelf: 'center', marginTop: 10, height: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
             <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Game kit</Txt>

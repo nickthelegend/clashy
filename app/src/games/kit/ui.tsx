@@ -18,6 +18,7 @@ import type { GameApi } from './api';
 import { fmtPx, fmtSecs, usd } from './format';
 import { GS, GT } from './tokens';
 import { Sprite } from '@/ui/sprite';
+import { Segs } from '@/ui/stage';
 import { MONEY } from '@/ui/money-copy';
 
 /* ---------- markets ---------- */
@@ -197,22 +198,11 @@ export const STAKES = [5, 10, 25, 100] as const;
 export function StakeRow({ value, onChange, balance, disabled, minReal }: { value: number; onChange: (n: number) => void; balance: number; disabled?: boolean; minReal?: number | null }) {
   return (
     <TourTarget id="g-stake">
-      <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
-        <Txt v="small" style={{ ...FONT.semi }}>Stake</Txt>
+      <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+        <Txt v="label">Stake</Txt>
         <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{usd(balance)} practice money</Txt>
       </Row>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {STAKES.map((s) => {
-          const on = s === value;
-          const short = s > balance || (!!minReal && s < minReal);
-          return (
-            <Pressable key={s} onPress={() => { Haptics.selectionAsync(); onChange(s); }} disabled={disabled || short} accessibilityRole="button" accessibilityState={{ selected: on, disabled: disabled || short }} accessibilityLabel={`Stake $${s}`}
-              style={({ pressed }) => ({ flex: 1, height: GS.h.stake, borderRadius: 22, backgroundColor: on ? C.ink : GT.stake, alignItems: 'center', justifyContent: 'center', opacity: short ? 0.35 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-              <Txt v="label" color={on ? '#000' : C.ink} style={{ fontSize: 15 }}>${s}</Txt>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segs name="Stake" items={STAKES} value={value as (typeof STAKES)[number]} onChange={onChange} label={(s) => `$${s}`} off={(s) => (disabled && s !== value) || s > balance || (!!minReal && s < minReal)} />
       {minReal ? <Txt v="small" style={{ marginTop: 6 }}>{MONEY.minOnchain(minReal)}</Txt> : null}
     </TourTarget>
   );

@@ -50,61 +50,14 @@ export function InfoChip({ text, color = C.ink, size = 12 }: { text: string; col
   );
 }
 
-/** The big card of the Hot carousel: art, badge, name, hook, length and opponent. */
-export function HotCard({ g, i = 0, w, onPress = () => openGame(g) }: { g: GameDef; i?: number; w: number; onPress?: () => void }) {
-  return (
-    <Animated.View entering={FadeInDown.delay(i * 50).duration(320)}>
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${g.name}. ${g.hook}`}
-        style={({ pressed }) => ({ width: w, height: 184, borderRadius: GS.radius.hero, overflow: 'hidden', backgroundColor: GT.hero, borderWidth: 1.5, borderColor: `${g.tint}55`, padding: 16, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-        <Image source={artOf(g)} style={{ position: 'absolute', right: 8, top: 10, width: 92, height: 92 }} contentFit="contain" />
-        <Badge text={g.badge ?? 'Hot'} />
-        <View style={{ flex: 1 }} />
-        <Text numberOfLines={1} style={{ ...FONT.displayB, fontSize: 26, letterSpacing: -0.8, color: g.tint }}>{g.name}</Text>
-        <Txt v="small" color={GT.sub} lines={2} style={{ ...FONT.semi, lineHeight: 17 }}>{g.hook}</Txt>
-        <Txt v="small" style={{ marginTop: 3 }}>{lengthOf(g)} · {vsLabel(g)}</Txt>
-      </Pressable>
-    </Animated.View>
-  );
-}
-
-/** A game in the grid: art, badge, name in its colour, two lines of hook, length and opponent. */
-export function GameCard({ g, w, onPress = () => openGame(g) }: { g: GameDef; w: number; onPress?: () => void }) {
+/** A game as a poster: its own colour, the clay art large, and its name. */
+export function GamePoster({ g, w = 142, h, onPress = () => openGame(g) }: { g: GameDef; w?: number; h?: number; onPress?: () => void }) {
+  const H = h ?? Math.round(w * 1.24), art = Math.min(w * 0.8, H - (w > 200 ? 74 : 52)), big = w > 200;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${g.name}. ${g.hook}`}
-      style={({ pressed }) => ({ width: w, minHeight: 196, borderRadius: GS.radius.card, overflow: 'hidden', backgroundColor: pressed ? GT.panelPressed : GT.panel, borderWidth: 1, borderColor: `${g.tint}26`, padding: 12, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Image source={artOf(g)} style={{ width: 64, height: 64 }} contentFit="contain" />
-        {g.badge ? <Badge text={g.badge} /> : null}
-      </Row>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 18, letterSpacing: -0.4, color: g.tint, marginTop: 8 }}>{g.name}</Text>
-      <Txt v="small" color={GT.subCard} lines={2} style={{ marginTop: 2, lineHeight: 17, minHeight: 34 }}>{g.hook}</Txt>
-      <View style={{ flex: 1 }} />
-      <Row style={{ gap: 5, marginTop: 8, overflow: 'hidden' }}>
-        <View style={{ backgroundColor: GT.chip, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" lines={1} color={C.ink} style={{ fontSize: 13, ...FONT.semi }}>{lengthOf(g)}</Txt></View>
-        <View style={{ backgroundColor: GT.chip, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 }}><Txt v="small" color={C.muted} style={{ fontSize: 13, ...FONT.semi }}>{vsLabel(g, true)}</Txt></View>
-      </Row>
-    </Pressable>
-  );
-}
-
-/** A game as a poster: its own colour, the clay art large, and its name. For rows that sell the games, not list them. */
-export function GamePoster({ g, w = 142, onPress = () => openGame(g) }: { g: GameDef; w?: number; onPress?: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${g.name}. ${g.hook}`}
-      style={({ pressed }) => ({ width: w, height: Math.round(w * 1.24), borderRadius: 24, overflow: 'hidden', backgroundColor: g.tint, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <Image source={artOf(g)} style={{ position: 'absolute', top: 8, left: (w - w * 0.8) / 2, width: w * 0.8, height: w * 0.8 }} contentFit="contain" />
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: 12, right: 12, bottom: 12, ...FONT.bold, fontSize: 18, letterSpacing: -0.5, color: '#150A1E', textAlign: 'center' }}>{g.name}</Text>
-    </Pressable>
-  );
-}
-
-/** A round chip with the art and the name ("Jump back in"). */
-export function GameChip({ g, onPress = () => openGame(g) }: { g: GameDef; onPress?: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={g.name}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 48, paddingLeft: 6, paddingRight: 14, borderRadius: 24, backgroundColor: pressed ? '#1C1C24' : '#14141A' })}>
-      <Image source={artOf(g)} style={{ width: 36, height: 36 }} contentFit="contain" />
-      <Txt v="label" color={g.tint} style={{ fontSize: 14 }}>{g.name}</Txt>
+      style={({ pressed }) => ({ width: w, height: H, borderRadius: big ? 30 : 24, overflow: 'hidden', backgroundColor: g.tint, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      <Image source={artOf(g)} style={{ position: 'absolute', top: big ? 14 : 8, left: (w - art) / 2, width: art, height: art }} contentFit="contain" />
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: 12, right: 12, bottom: big ? 18 : 12, ...FONT.bold, fontSize: big ? 28 : g.name.length > 13 ? 15 : 18, letterSpacing: big ? -1 : -0.5, color: '#150A1E', textAlign: 'center' }}>{g.name}</Text>
     </Pressable>
   );
 }
@@ -113,8 +66,7 @@ export function GameChip({ g, onPress = () => openGame(g) }: { g: GameDef; onPre
 export function BalancePill({ balance, onPress = () => router.push('/practice' as Href) }: { balance: number | null; onPress?: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Practice balance"
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.s2, borderRadius: 20, paddingHorizontal: 14, height: 38, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.brand }} />
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: C.s2, borderRadius: 22, paddingHorizontal: 16, height: 44, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>{balance === null ? '…' : usd(balance)}</Txt>
       <Txt v="small">practice</Txt>
     </Pressable>
@@ -129,9 +81,9 @@ export function CategoryChips<K extends string>({ items, value, onChange }: { it
         const on = c.key === value;
         return (
           <Pressable key={c.key} onPress={() => onChange(c.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-            style={({ pressed }) => ({ height: 40, paddingHorizontal: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? C.ink : pressed ? '#1C1C24' : '#15151B' })}>
-            <Txt v="label" color={on ? '#000' : C.ink} style={{ fontSize: 14 }}>{c.label}</Txt>
-            {c.n !== undefined ? <Txt v="small" color={on ? '#444' : C.dim} style={{ fontSize: 13, ...FONT.semi }}>{c.n}</Txt> : null}
+            style={({ pressed }) => ({ height: 46, paddingHorizontal: 18, borderRadius: 23, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? C.ink : pressed ? '#26262E' : '#17171C' })}>
+            <Txt v="label" color={on ? '#000' : C.ink}>{c.label}</Txt>
+            {c.n !== undefined ? <Txt v="small" color={on ? '#444' : C.muted}>{c.n}</Txt> : null}
           </Pressable>
         );
       })}
@@ -140,24 +92,20 @@ export function CategoryChips<K extends string>({ items, value, onChange }: { it
 }
 
 /* ---------- one game ---------- */
-/** A game's hero: art, name, hook, then chips (length, opponent, category and your record). */
+/** A game's hero: its colour, its art, its name and one line, with your record once you have one. */
 export function GameHero({ def, record }: { def: GameDef; record?: { wins: number; played: number; net: number } }) {
   // a friend's game link (?ref=): count the open once per device
   useEffect(() => { countInviteOpen(); }, []);
+  const ink = '#150A1E';
   return (
-    <Animated.View entering={FadeInDown.duration(320)} style={{ borderRadius: GS.radius.hero, overflow: 'hidden', backgroundColor: GT.hero, borderWidth: 1.5, borderColor: `${def.tint}44`, padding: 16 }}>
-      <Row style={{ gap: 14, alignItems: 'center' }}>
-        <Image source={artOf(def)} style={{ width: 84, height: 84 }} contentFit="contain" />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          {/* web ignores adjustsFontSizeToFit, so long names step down a size instead of being cut off */}
-          <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: def.name.length > 14 ? 26 : 32, letterSpacing: -1, color: def.tint, lineHeight: 38 }}>{def.name}</Text>
-          <Txt v="small" color={GT.sub} style={{ ...FONT.semi, fontSize: 14, lineHeight: 19, marginTop: 2 }}>{def.hook}</Txt>
-        </View>
-      </Row>
-      <Row style={{ gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
-        {[lengthOf(def), vsLabel(def), catLabel(def.cat)].map((t) => <InfoChip key={t} text={t} />)}
-        {record?.played ? <InfoChip text={`${record.wins}/${record.played} won · ${record.net >= 0 ? '+' : '−'}${usd(Math.abs(record.net))}`} color={record.net >= 0 ? C.up : C.down} /> : null}
-      </Row>
+    <Animated.View entering={FadeInDown.duration(320)} style={{ borderRadius: 30, overflow: 'hidden', backgroundColor: def.tint, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 148 }}>
+      <Image source={artOf(def)} style={{ width: 138, height: 138, marginLeft: 6 }} contentFit="contain" />
+      <View style={{ flex: 1, minWidth: 0, paddingVertical: 14 }}>
+        {/* web ignores adjustsFontSizeToFit, so long names step down a size instead of being cut off */}
+        <Text numberOfLines={2} style={{ ...FONT.bold, fontSize: def.name.length > 11 ? 26 : 34, lineHeight: def.name.length > 11 ? 29 : 38, letterSpacing: -1.1, color: ink }}>{def.name}</Text>
+        <Text numberOfLines={3} style={{ ...FONT.semi, fontSize: 15, lineHeight: 19, letterSpacing: -0.15, color: ink, opacity: 0.82, marginTop: 3 }}>{def.hook}</Text>
+        <Text style={{ ...FONT.bold, fontSize: 14, color: ink, marginTop: 8, fontVariant: ['tabular-nums'] }}>{record?.played ? `${record.wins}/${record.played} won, ${record.net >= 0 ? '+' : '−'}${usd(Math.abs(record.net))}` : `${lengthOf(def)}, ${vsLabel(def)}`}</Text>
+      </View>
     </Animated.View>
   );
 }
@@ -190,23 +138,23 @@ export function WarnBanner({ text }: { text: string }) {
 /** Shown on stock games while the US market is closed. */
 export function MarketClosedBanner({ def, style }: { def: Pick<GameDef, 'pool'>; style?: StyleProp<ViewStyle> }) {
   if (!isStocky(def) || usMarketOpen()) return null;
-  return <View style={style}><WarnBanner text="US market closed · opens 9:30 ET" /></View>;
+  return <View style={style}><WarnBanner text="US market closed. Opens 9:30 ET" /></View>;
 }
 
 /** How to play: the three numbered lines from the catalog and who you're up against. */
 export function RulesSheet({ def, open, onClose }: { def: GameDef; open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title={def.name} sub={def.hook}>
+    <Sheet open={open} onClose={onClose} title={def.name}>
       <View style={{ gap: 12, paddingBottom: 8 }}>
         {def.how.map((line, i) => (
           <Row key={i} style={{ gap: 12, alignItems: 'flex-start' }}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: `${def.tint}2E`, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ ...FONT.bold, fontSize: 13, color: def.tint }}>{i + 1}</Text>
+            <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: def.tint, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ ...FONT.bold, fontSize: 16, color: '#150A1E' }}>{i + 1}</Text>
             </View>
             <Txt v="body" style={{ flex: 1, lineHeight: 22 }}>{line}</Txt>
           </Row>
         ))}
-        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>Practice money · live prices{def.vs === 'bot' ? ' · bot picks at random' : def.vs === 'bots' ? ' · bots call at random' : ''}</Txt>
+        <Txt v="small" style={{ marginTop: 4, lineHeight: 18 }}>Practice money.{def.vs === 'bot' ? ' The bot picks at random.' : def.vs === 'bots' ? ' The bots call at random.' : ''}</Txt>
       </View>
     </Sheet>
   );
@@ -246,17 +194,17 @@ export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.
     const pct = run.stake > 0 ? ((run.pnl ?? 0) / run.stake) * 100 : undefined;
     const text = won ? `I won ${run.name} on Clashy (${big(amount)} practice money). Your turn, free ⚔️` : `${run.name} on Clashy: think you read it better? Free practice, no sign-in ⚔️`;
     const how = await shareUrl(practiceLink(ref, { slug: `game-${run.gameId}-${r}`, pct, name: run.name }), text);
-    setShareNote(how === 'copied' ? 'Link copied · send it to a friend' : how === 'shared' ? 'Sent · your friend plays free' : undefined);
+    setShareNote(how === 'copied' ? 'Link copied' : how === 'shared' ? 'Sent' : undefined);
   };
   return (
-    <Animated.View entering={ZoomIn.springify().damping(14)} style={{ marginTop: 18, borderRadius: GS.radius.hero, backgroundColor: GT.result, borderWidth: 1.5, borderColor: `${color}66`, padding: 18 }}>
+    <Animated.View entering={ZoomIn.springify().damping(14)} style={{ marginTop: 18, borderRadius: GS.radius.hero, backgroundColor: C.s1, padding: 20 }}>
       {won ? <CoinPop /> : null}
-      <Sprite name={won ? ((run.payout ?? 0) >= 3 * run.stake ? 'bo-trophy' : 'bo-win') : lost ? 'bo-lose' : run.result === 'push' ? 'bo-shrug' : 'bo-idle'} size={92} style={{ position: 'absolute', right: 14, top: 10 }} />
-      <Txt v="small" color={color} style={{ ...FONT.bold, letterSpacing: 1.2 }}>{won ? 'YOU WON' : lost ? 'YOU LOST' : run.result === 'push' ? 'PUSH' : 'NO RESULT'}</Txt>
+      <Sprite name={won ? ((run.payout ?? 0) >= 3 * run.stake ? 'bo-trophy' : 'bo-win') : lost ? 'bo-lose' : run.result === 'push' ? 'bo-shrug' : 'bo-idle'} size={118} style={{ position: 'absolute', right: 12, top: 6 }} />
+      <Txt v="h2">{won ? 'You won' : lost ? 'You lost' : run.result === 'push' ? 'A tie' : 'No result'}</Txt>
       {won || lost
-        ? <CountUp to={amount} ms={won ? 900 : 500} format={big} style={{ ...FONT.displayB, fontSize: 46, letterSpacing: -1.6, color, marginTop: 2, fontVariant: ['tabular-nums'] }} />
-        : <Text style={{ ...FONT.displayB, fontSize: 46, letterSpacing: -1.6, color, marginTop: 2, fontVariant: ['tabular-nums'] }}>{big(0)}</Text>}
-      <Txt v="body" color={C.ink} style={{ marginTop: 2, marginRight: 96 }}>{verdict}</Txt>
+        ? <CountUp to={amount} ms={won ? 900 : 500} format={big} style={{ ...FONT.bold, fontSize: 52, letterSpacing: -2.2, color, marginTop: 2, fontVariant: ['tabular-nums'] }} />
+        : <Text style={{ ...FONT.bold, fontSize: 52, letterSpacing: -2.2, color, marginTop: 2, fontVariant: ['tabular-nums'] }}>{big(0)}</Text>}
+      <Txt v="body" color={C.muted} style={{ marginTop: 2, marginRight: 120 }}>{verdict}</Txt>
       {hot || broke ? (
         <Animated.View entering={ZoomIn.delay(500).springify().damping(10)} exiting={FadeOut} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 10, paddingLeft: 4, paddingRight: 12, height: 32, borderRadius: 16, backgroundColor: hot ? 'rgba(255,159,10,0.16)' : C.s2 }}>
           <Image source={hot ? FX.fire : FX.heartBroken} style={{ width: 26, height: 26 }} contentFit="contain" />
@@ -264,12 +212,12 @@ export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.
         </Animated.View>
       ) : null}
       {run.lines?.length ? (
-        <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" hitSlop={6} style={{ marginTop: 10, alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}>
-          <Txt v="small" color={C.brandSoft}>{open ? 'Hide the round' : 'See the round ›'}</Txt>
+        <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" style={{ marginTop: 4, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
+          <Txt v="label" color={C.brandSoft}>{open ? 'Hide the round' : 'See the round'}</Txt>
         </Pressable>
       ) : null}
       {open && run.lines?.length ? (
-        <View style={{ marginTop: 6, borderTopWidth: 1, borderTopColor: GT.hair, paddingTop: 10, gap: 7 }}>
+        <View style={{ gap: 9 }}>
           {[...run.lines, ['Stake', usd(run.stake)] as Line, ['Paid out', usd(run.payout ?? 0)] as Line].map(([k, v]) => (
             <Row key={k} style={{ justifyContent: 'space-between', gap: 12 }}>
               <Txt v="small">{k}</Txt>
