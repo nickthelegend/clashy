@@ -84,8 +84,8 @@ export default function DiscoverSquads() {
           {myBest && !q && rankOf(myBest.key) > 3 ? <View style={{ marginTop: 10 }}><RankRow s={myBest} rank={rankOf(myBest.key)} mine onPress={() => setOpen(myBest)} /><View style={{ height: 1, backgroundColor: C.line }} /></View> : null}
           <View style={{ height: 8 }} />
           {loading ? <SkeletonRows n={5} square /> : board.status === 'error' ? <ErrorLine msg="Squads are offline right now." onRetry={board.reload} /> : list.length === 0 ? (
-            q ? <Pending art={ART.emptySearch} title="No squads match" action="Start a squad" onAction={() => setCreating(true)} />
-              : <Pending art={ART.clubhouse} title="No squads yet" action="Start a squad" onAction={() => setCreating(true)} />
+            q ? <Pending art={ART.emptySearch} title="No squads match" />
+              : <Pending art={ART.clubhouse} title="No squads yet" />
           ) : (
             // the tour lights the first three rows; the rest follow outside it
             <>
