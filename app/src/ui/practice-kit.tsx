@@ -76,17 +76,14 @@ export function BotPic({ size = 46 }: { size?: number }) {
   return <Image source={BOT_PIC} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#000' }} contentFit="cover" accessibilityLabel="Clashy Bot" />;
 }
 export function BotTag() {
-  return (
-    <View style={{ backgroundColor: 'rgba(171,159,242,0.18)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-      <Txt v="small" color={C.brandSoft} style={{ fontSize: 13, letterSpacing: 0.4 }}>BOT</Txt>
-    </View>
-  );
+  return <Txt v="label" color={C.brandSoft}>Bot</Txt>;
 }
 
+/** Says once, on every practice screen, that no real money is in play. */
 export function PaperBadge() {
   return (
-    <View style={{ backgroundColor: 'rgba(171,159,242,0.16)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-      <Txt v="small" color={C.brandSoft} style={{ fontSize: 13 }}>Practice money</Txt>
+    <View style={{ backgroundColor: C.s2, borderRadius: 14, paddingHorizontal: 12, height: 28, justifyContent: 'center' }}>
+      <Txt v="small" color={C.brandSoft} style={{ ...FONT.semi }}>Practice money</Txt>
     </View>
   );
 }
@@ -101,12 +98,11 @@ export function SideTag({ p }: { p: Pick<Position, 'kind' | 'side' | 'lev'> }) {
   );
 }
 
-export function Stat({ label, value, color, sub }: { label: string; value: string; color?: string; sub?: string }) {
+export function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
-    <View style={{ flex: 1, minWidth: 0, backgroundColor: CARD, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 12 }}>
-      <Txt v="small" style={{ fontSize: 13 }} lines={1}>{label}</Txt>
-      <Txt v="h2" color={color} lines={1} style={{ marginTop: 3, fontVariant: ['tabular-nums'] }}>{value}</Txt>
-      {sub ? <Txt v="small" style={{ fontSize: 13, marginTop: 1 }} lines={1}>{sub}</Txt> : null}
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Txt v="small" lines={1}>{label}</Txt>
+      <Txt v="h2" color={color} lines={1} style={{ marginTop: 2, fontVariant: ['tabular-nums'] }}>{value}</Txt>
     </View>
   );
 }
@@ -114,7 +110,7 @@ export function Stat({ label, value, color, sub }: { label: string; value: strin
 export function Cell({ label, value, color, align = 'left' }: { label: string; value: string; color?: string; align?: 'left' | 'center' | 'right' }) {
   return (
     <View style={{ flex: 1, minWidth: 0, alignItems: align === 'right' ? 'flex-end' : align === 'center' ? 'center' : 'flex-start' }}>
-      <Txt v="small" style={{ fontSize: 13 }}>{label}</Txt>
+      <Txt v="small">{label}</Txt>
       <Txt v="label" color={color} lines={1} style={{ marginTop: 2, fontVariant: ['tabular-nums'] }}>{value}</Txt>
     </View>
   );
@@ -122,8 +118,8 @@ export function Cell({ label, value, color, align = 'left' }: { label: string; v
 
 export function Head({ title, right }: { title: string; right?: string }) {
   return (
-    <Row style={{ justifyContent: 'space-between', marginTop: 28, marginBottom: 10, gap: 10 }}>
-      <Txt v="h2" lines={1} style={{ flexShrink: 1 }}>{title}</Txt>
+    <Row style={{ justifyContent: 'space-between', marginTop: 34, marginBottom: 12, gap: 10 }}>
+      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.95, color: C.ink, flexShrink: 1 }}>{title}</Text>
       {right ? <Txt v="small" lines={1}>{right}</Txt> : null}
     </Row>
   );
@@ -133,18 +129,18 @@ export function Head({ title, right }: { title: string; right?: string }) {
 export function BarBtn({ title, bg, fg, onPress, disabled, h = 54 }: { title: string; bg: string; fg: string; onPress: () => void; disabled?: boolean; h?: number }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={title}
-      style={({ pressed }) => ({ flex: 1, height: h, borderRadius: h / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <Txt v="label" color={fg} lines={1} style={{ fontSize: 16 }}>{title}</Txt>
+      style={({ pressed }) => ({ flex: 1, height: h, borderRadius: 20, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 18, letterSpacing: -0.35, color: fg }}>{title}</Text>
     </Pressable>
   );
 }
 
-export function EmptyCard({ art, title, body, action }: { art: number; title: string; body: string; action?: ReactNode }) {
+export function EmptyCard({ art, title, body, action }: { art: number; title: string; body?: string; action?: ReactNode }) {
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 18, paddingHorizontal: 20, borderRadius: 24, backgroundColor: '#0E0E12' }}>
-      <Image source={art} style={{ width: 72, height: 72 }} contentFit="contain" />
-      <Txt v="label" style={{ marginTop: 6, textAlign: 'center' }}>{title}</Txt>
-      <Txt v="small" style={{ marginTop: 3, textAlign: 'center', lineHeight: 18 }}>{body}</Txt>
+    <View style={{ alignItems: 'center', paddingVertical: 18 }}>
+      <Image source={art} style={{ width: 128, height: 128 }} contentFit="contain" />
+      <Txt v="h2" style={{ marginTop: 6, textAlign: 'center' }}>{title}</Txt>
+      {body ? <Txt v="small" style={{ marginTop: 4, textAlign: 'center' }}>{body}</Txt> : null}
       {action}
     </View>
   );
@@ -248,8 +244,8 @@ export function ShareTrade({ p, pill }: { p: Position | Closed; pill?: boolean }
     );
   return (
     <>
-    <Pressable onPress={go} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade`}
-      style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, backgroundColor: pressed ? '#2A2A33' : '#1F1F26', alignItems: 'center', justifyContent: 'center' })}>
+    <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={`Share your ${p.symbol} trade`}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#2A2A33' : C.s2, alignItems: 'center', justifyContent: 'center' })}>
       <ShareIcon size={15} color={C.ink} />
     </Pressable>
     {sheet}
@@ -267,42 +263,31 @@ export function OpenTrade({ p, px, onClose, onPress }: { p: Position; px?: Px; o
   const liq = liqPrice(p);
   const color = pnl === undefined ? C.muted : pnl >= 0 ? C.up : C.down;
   // a card that isn't a link is a plain view: a disabled wrapper would mark its Close button disabled for assistive tech
-  const card = { backgroundColor: CARD, borderRadius: 22, padding: 14 } as const;
+  const card = { backgroundColor: C.s1, borderRadius: 28, padding: 18 } as const;
   return (
     <Card onPress={onPress} style={card}>
       <Row style={{ gap: 12 }}>
-        <MarketLogo m={p} size={40} />
+        <MarketLogo m={p} size={52} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Row style={{ gap: 6 }}>
-            <Txt v="label" lines={1} style={{ flexShrink: 1 }}>{p.symbol}</Txt>
-            <SideTag p={p} />
-          </Row>
-          <Txt v="small" lines={1} style={{ marginTop: 2 }}>
-            ${p.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })}{p.kind === 'perp' ? ` margin · $${notional(p).toLocaleString('en-US', { maximumFractionDigits: 0 })} size` : ' in'}
-          </Txt>
+          <Txt v="label" lines={1}>{p.symbol}</Txt>
+          <Row style={{ marginTop: 3 }}><SideTag p={p} /></Row>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Txt v="label" color={color} style={{ fontVariant: ['tabular-nums'] }}>{pnl === undefined ? '…' : signedUsd(pnl)}</Txt>
-          <Txt v="small" color={color} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{pct === undefined ? 'waiting for price' : signedPct(pct)}</Txt>
+          <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.9, color, fontVariant: ['tabular-nums'] }}>{pnl === undefined ? '…' : signedUsd(pnl)}</Text>
+          <Txt v="small" color={color} style={{ fontVariant: ['tabular-nums'] }}>{pct === undefined ? 'Waiting for a price' : signedPct(pct)}</Txt>
         </View>
       </Row>
-      <View style={{ height: 1, backgroundColor: HAIR, marginVertical: 12 }} />
-      <Row style={{ gap: 8 }}>
-        <Cell label="Entry" value={fmtPrice(p.entry)} />
-        <Cell label="Live" value={fmtPrice(price)} align="center" />
-        <Cell label="Liquidation" value={liq === null ? 'None' : fmtPrice(liq)} color={liq === null ? C.muted : C.down} align="right" />
+      <Row style={{ gap: 8, marginTop: 16 }}>
+        <Cell label="Money in" value={`$${p.margin.toLocaleString('en-US', { maximumFractionDigits: 2 })}`} />
+        <Cell label="Entry" value={fmtPrice(p.entry)} align="center" />
+        {liq === null ? <Cell label="Now" value={fmtPrice(price)} align="right" /> : <Cell label="Liquidation" value={fmtPrice(liq)} color={C.down} align="right" />}
       </Row>
-      <Row style={{ gap: 10, marginTop: 12 }}>
-        <Txt v="small" lines={2} style={{ flex: 1, fontSize: 13, lineHeight: 16 }}>
-          {p.kind !== 'perp' ? 'Practice spot has no fee'
-            : isBookVenue(p.venue) ? `${VENUES[p.venue].name} · fee ${fmtUsdSmall(p.openFee)} · funding ${fundingText(borrowCost(p))}`
-              : `Fee ${fmtUsdSmall(p.openFee)} · borrow ${fmtUsdSmall(borrowCost(p))} so far`}
-        </Txt>
-        <ShareTrade p={p} pill />
+      <Row style={{ gap: 10, marginTop: 16 }}>
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${p.symbol}`}
-          style={({ pressed }) => ({ height: 44, minWidth: 84, paddingHorizontal: 18, borderRadius: 22, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+          style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: 18, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
           <Txt v="label">Close</Txt>
         </Pressable>
+        <ShareTrade p={p} />
       </Row>
     </Card>
   );
@@ -356,7 +341,7 @@ export function CloseSheet({ p, px, pr, onClose, feed: given }: { p: Position | 
           <Animated.View entering={FadeIn.delay(150)} style={{ alignItems: 'center' }}>
             <Txt v="h2" style={{ marginTop: 16 }}>Trade closed</Txt>
             <Txt v="hero" color={done.pnl >= 0 ? C.up : C.down} style={{ fontSize: 48, marginTop: 2, fontVariant: ['tabular-nums'] }}>{signedUsd(done.pnl)}</Txt>
-            <Txt v="small" style={{ textAlign: 'center' }}>{done.symbol} at {fmtPrice(done.exit)} · paper money, back in your balance</Txt>
+            <Txt v="small" style={{ textAlign: 'center' }}>{done.symbol} at {fmtPrice(done.exit)}, practice money</Txt>
           </Animated.View>
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', marginTop: 22 }}>
             <BarBtn title="Done" bg={C.ink} fg="#000" onPress={onClose} h={56} />
@@ -375,7 +360,7 @@ export function CloseSheet({ p, px, pr, onClose, feed: given }: { p: Position | 
             <Txt v="small">Profit if you close now</Txt>
             <Txt v="hero" color={pnl === undefined ? C.muted : pnl >= 0 ? C.up : C.down} style={{ fontSize: 48, fontVariant: ['tabular-nums'] }}>{pnl === undefined ? '…' : signedUsd(pnl)}</Txt>
           </View>
-          <View style={{ backgroundColor: '#1B1B21', borderRadius: 18, padding: 14, marginTop: 14, gap: 10 }}>
+          <View style={{ marginTop: 18, gap: 12 }}>
             <Line k={onBook ? `Average fill on ${VENUES[q.venue!].name}` : 'Live price'} v={fmtPrice(price)} />
             {onBook ? <Line k="Mark price" v={fmtPrice(px?.usdPrice)} /> : null}
             <Line k="Back to your balance" v={back === undefined ? '…' : `$${back.toFixed(2)}`} />
@@ -413,7 +398,7 @@ export function LiquidatedNotice({ c, onDismiss }: { c: Closed; onDismiss: () =>
     <Animated.View entering={FadeIn.duration(220)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.downBg, borderRadius: 18, padding: 12, marginTop: 14 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" color={C.down}>{c.symbol} {c.side} {c.lev}x was liquidated</Txt>
-        <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>Hit {fmtPrice(c.exit)} · ${c.margin.toFixed(2)} margin lost</Txt>
+        <Txt v="small" style={{ marginTop: 2, lineHeight: 17 }}>Hit {fmtPrice(c.exit)}. You lost ${c.margin.toFixed(2)}.</Txt>
       </View>
       <Pressable onPress={onDismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
     </Animated.View>

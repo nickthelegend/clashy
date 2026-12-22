@@ -171,8 +171,8 @@ function MarketPage({ m, copy }: { m: Market; copy?: CopyArgs }) {
             </Row>
             <Row style={{ gap: 8 }}>
               <Stat label="Holders" value={m.holders !== undefined ? m.holders.toLocaleString('en-US') : '–'} />
-              {m.kind === 'meme' ? <Stat label="Created" value={ago(m.createdAt)} sub={m.organic ? `Organic score: ${m.organic}` : undefined} />
-                : <Stat label="Trading" value="Spot · 1x" sub="Long only" />}
+              {m.kind === 'meme' ? <Stat label="Created" value={ago(m.createdAt)} />
+                : <Stat label="Trading" value="Spot only" />}
             </Row>
             {m.kind === 'meme' ? <Txt v="small" style={{ lineHeight: 17, marginTop: 2 }}>Spot only · can go to zero fast</Txt> : null}
           </View>
@@ -258,8 +258,8 @@ function PerpFacts({ info, error, onRetry }: { info?: PoolInfo; error?: string; 
         <Stat label="Borrow, shorts" value={`${pctRate(info.shortBorrowPctHr)}/hr`} />
       </Row>
       <Row style={{ gap: 8 }}>
-        <Stat label="Open fee" value={pctRate(info.openFeePct)} sub="of position size" />
-        <Stat label="Utilization" value={`${Math.round(info.longUtilPct)}% · ${Math.round(info.shortUtilPct)}%`} sub="longs · shorts" />
+        <Stat label="Open fee" value={pctRate(info.openFeePct)} />
+        <Stat label="Used, long / short" value={`${Math.round(info.longUtilPct)}% / ${Math.round(info.shortUtilPct)}%`} />
       </Row>
       <Row style={{ gap: 8 }}>
         <Stat label="Available to longs" value={fmtUsd(info.longLiquidity, { compact: true })} />

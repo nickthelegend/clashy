@@ -4,101 +4,65 @@
 // moves anywhere on this screen.
 import { router, type Href } from 'expo-router';
 import { useMemo, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { START, VENUES, ago, fmtPrice, signedUsd, summary, useCatalog, useLiquidations, useOrderFills, usePractice, usePrices, type Kind, type Market, type Position, type Px, type Venue } from '@/chain/practice';
+import { VENUES, ago, fmtPrice, signedUsd, summary, useCatalog, useLiquidations, useOrderFills, usePractice, usePrices, type Kind, type Market, type Position, type Px, type Venue } from '@/chain/practice';
 import { VenueChip } from '@/ui/orderbook';
-import { ART, BackBtn, Bone, ChangePill, ErrorLine, LiveDot, Money, Row, SearchBar, SkeletonRows, Txt } from '@/ui/kit';
-import { useDeskColumn } from '@/ui/layout';
+import { ART, BackBtn, Bone, ChangePill, ErrorLine, Money, Row, SearchBar, SkeletonRows, Txt } from '@/ui/kit';
+import { useDeskColumn, useLayout } from '@/ui/layout';
+import { Big, Segs } from '@/ui/stage';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
-import { BarBtn, BotPic, BotTag, CARD, CloseSheet, EmptyCard, Head, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, myTradeHref } from '@/ui/practice-kit';
+import { BarBtn, CloseSheet, EmptyCard, Head, LiquidatedNotice, MarketLogo, OpenTrade, PaperBadge, ShareTrade, SideTag, Stat, myTradeHref } from '@/ui/practice-kit';
 import { Sheet } from '@/ui/sheet';
-import { C, S, fmtUsd } from '@/ui/tokens';
+import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const TABS: { key: Kind; label: string }[] = [
-  { key: 'perp', label: 'Perps' }, { key: 'crypto', label: 'Crypto' }, { key: 'meme', label: 'Memecoins' }, { key: 'stock', label: 'Stocks' },
+  { key: 'perp', label: 'Perps' }, { key: 'crypto', label: 'Crypto' }, { key: 'meme', label: 'Memes' }, { key: 'stock', label: 'Stocks' },
 ];
 const count = (n: number) => n.toLocaleString('en-US');
 const usd2 = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-function Tabs({ value, onChange }: { value: Kind; onChange: (k: Kind) => void }) {
-  return (
-    <View style={{ flexDirection: 'row', backgroundColor: C.s1, borderRadius: 14, padding: 3, gap: 3 }}>
-      {TABS.map((t) => {
-        const on = t.key === value;
-        return (
-          <Pressable key={t.key} onPress={() => onChange(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-            style={{ flex: 1, height: 44, borderRadius: 11, backgroundColor: on ? C.s2 : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-            <Txt v="small" color={on ? C.ink : C.muted} lines={1} style={{ fontSize: 13 }}>{t.label}</Txt>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-function sub(m: Market) {
-  if (m.kind === 'stock') return `${m.ticker ?? `${m.symbol}x`} · tokenized stock`;
-  if (m.kind === 'perp') return m.symbol;
-  if (m.kind === 'meme') return [m.symbol, m.holders !== undefined ? `${count(m.holders)} holders` : null].filter(Boolean).join(' · ');
+function sub(m: Market, px?: Px) {
+  if (m.kind === 'stock') return m.ticker ?? `${m.symbol}x`;
+  if (m.kind === 'meme') { const cap = m.circSupply && px ? m.circSupply * px.usdPrice : m.mcap; return cap !== undefined ? `${fmtUsd(cap, { compact: true })} cap` : m.symbol; }
+  if (m.kind === 'perp') return `Up to ${m.maxLev}x`;
   return m.symbol;
 }
 
-function MarketRow({ m, px, first }: { m: Market; px?: Px; first: boolean }) {
+function MarketRow({ m, px }: { m: Market; px?: Px }) {
   const ch = px?.change24h ?? m.change24h;
-  const mcap = m.kind === 'meme' ? (m.circSupply && px ? m.circSupply * px.usdPrice : m.mcap) : undefined;
   return (
     <Pressable onPress={() => router.push(`/practice/${m.id}` as Href)} accessibilityRole="button" accessibilityLabel={`Practice ${m.name}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: first ? 0 : 1, borderTopColor: '#18181E', backgroundColor: pressed ? '#17171D' : 'transparent' })}>
-      <MarketLogo m={m} size={40} />
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, opacity: pressed ? 0.7 : 1 })}>
+      <MarketLogo m={m} size={50} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Row style={{ gap: 6 }}>
-          <Txt v="label" lines={1} style={{ flexShrink: 1 }}>{m.name}</Txt>
-          {m.kind === 'perp' ? (
-            <View style={{ backgroundColor: 'rgba(171,159,242,0.16)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}>
-              <Txt v="small" color={C.brandSoft} style={{ fontSize: 13 }}>Up to {m.maxLev}x</Txt>
-            </View>
-          ) : null}
+        <Txt v="label" lines={1}>{m.name}</Txt>
+        <Row style={{ gap: 6, marginTop: 2 }}>
+          {m.kind === 'perp' && m.venue ? <VenueChip venue={m.venue} small /> : null}
+          <Txt v="small" lines={1} style={{ flexShrink: 1 }}>{sub(m, px)}</Txt>
         </Row>
-        {m.kind === 'perp' && m.venue ? (
-          <Row style={{ gap: 6, marginTop: 3 }}>
-            <VenueChip venue={m.venue} small />
-            <Txt v="small" lines={1} style={{ flexShrink: 1 }}>{sub(m)}</Txt>
-          </Row>
-        ) : <Txt v="small" lines={1} style={{ marginTop: 2 }}>{sub(m)}</Txt>}
       </View>
       <View style={{ alignItems: 'flex-end', maxWidth: '42%' }}>
-        {px ? <Txt v="num" lines={1}>{fmtPrice(px.usdPrice)}</Txt> : <Bone w={64} h={13} />}
-        {m.kind === 'meme' && mcap !== undefined ? (
-          <Row style={{ gap: 6, marginTop: 3 }}>
-            <Txt v="small" style={{ fontSize: 13 }}>{fmtUsd(mcap, { compact: true })}</Txt>
-            {ch !== undefined ? <ChangePillInline pct={ch} /> : null}
-          </Row>
-        ) : ch !== undefined ? <ChangePill pct={ch} /> : null}
+        {px ? <Txt v="label" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{fmtPrice(px.usdPrice)}</Txt> : <Bone w={64} h={14} />}
+        {ch !== undefined ? <ChangePill pct={ch} /> : null}
       </View>
     </Pressable>
   );
 }
-/** ChangePill without its own top margin, for sitting next to the market cap. */
-const ChangePillInline = ({ pct }: { pct: number }) => <View style={{ marginTop: -3 }}><ChangePill pct={pct} /></View>;
 
-function HistoryRow({ c, first }: { c: import('@/chain/practice').Closed; first: boolean }) {
-  const liq = c.reason === 'liquidated';
+function HistoryRow({ c }: { c: import('@/chain/practice').Closed }) {
   return (
     <Pressable onPress={() => router.push(myTradeHref(c))} accessibilityRole="button" accessibilityLabel={`${c.symbol} trade, ${signedUsd(c.pnl)}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: first ? 0 : 1, borderTopColor: '#18181E', backgroundColor: pressed ? '#17171D' : 'transparent' })}>
-      <MarketLogo m={c} size={34} />
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, opacity: pressed ? 0.7 : 1 })}>
+      <MarketLogo m={c} size={50} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Row style={{ gap: 6 }}>
-          <Txt v="label" lines={1} style={{ flexShrink: 1 }}>{c.symbol}</Txt>
-          <SideTag p={c} />
-          {liq ? <View style={{ backgroundColor: C.downBg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}><Txt v="small" color={C.down} style={{ fontSize: 13 }}>Liquidated</Txt></View> : null}
-        </Row>
-        <Txt v="small" lines={1} style={{ marginTop: 2 }}>{fmtPrice(c.entry)} → {fmtPrice(c.exit)} · {ago(c.closedAt)}</Txt>
+        <Row style={{ gap: 6 }}><Txt v="label" lines={1} style={{ flexShrink: 1 }}>{c.symbol}</Txt><SideTag p={c} /></Row>
+        <Txt v="small" lines={1} color={c.reason === 'liquidated' ? C.down : C.muted}>{c.reason === 'liquidated' ? 'Liquidated ' : ''}{ago(c.closedAt)}</Txt>
       </View>
-      <Txt v="label" color={c.pnl >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{signedUsd(c.pnl)}</Txt>
+      <Txt v="label" color={c.pnl >= 0 ? C.up : C.down} style={{ fontSize: 17, fontVariant: ['tabular-nums'] }}>{signedUsd(c.pnl)}</Txt>
       <ShareTrade p={c} />
     </Pressable>
   );
@@ -108,6 +72,7 @@ export default function PracticeHome() {
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(720);
   const pr = usePractice();
+  const { desk: wide } = useLayout();
   const { cat, error: catErr, reload } = useCatalog();
   const [tab, setTab] = useState<Kind>('perp');
   const [q, setQ] = useState('');
@@ -140,6 +105,10 @@ export default function PracticeHome() {
   const ts = useTourScroll<ComponentRef<typeof ScrollView>>();
   useScreenTour('practice', pr.ready);
 
+  const done = (pr.book?.clashes ?? []).filter((c) => c.result === 'won' || c.result === 'lost');
+  const won = done.filter((c) => c.result === 'won').length;
+  const record = done.length ? `You ${won}, Bot ${done.length - won}` : null;
+
   const doReset = async () => {
     setResetErr(undefined);
     try { await pr.reset(); setResetting(false); } catch (e) { setResetErr((e as Error).message); }
@@ -149,86 +118,57 @@ export default function PracticeHome() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 40 }}>
         <TourScroll value={ts.scroller}>
-        {/* header */}
-        <Row style={{ gap: 12 }}>
+        <Row style={{ gap: 10, height: 48 }}>
           <BackBtn onPress={back} />
-          <Row style={{ flex: 1, gap: 10, minWidth: 0 }}>
-            <Txt v="title" lines={1}>Practice</Txt>
-            <PaperBadge />
-          </Row>
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={() => { setResetErr(undefined); setResetting(true); }} disabled={!pr.ready} accessibilityRole="button" accessibilityLabel="Reset to $10,000"
+            style={({ pressed }) => ({ height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.s2, justifyContent: 'center', opacity: pr.ready ? 1 : 0.5, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+            <Txt v="label">Reset</Txt>
+          </Pressable>
         </Row>
 
-        {/* paper balance */}
-        <TourTarget id="prac-balance" style={{ marginTop: 18 }}>
-        <Animated.View entering={FadeIn.duration(260)} style={{ backgroundColor: CARD, borderRadius: 24, padding: 16 }}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-            <View style={{ flexShrink: 1, minWidth: 0 }}>
-              <Txt v="small">Practice balance</Txt>
-              {s ? <Money value={s.value} size={40} /> : <Bone w={180} h={40} r={10} style={{ marginTop: 4 }} />}
-              {s ? (
-                <Txt v="small" style={{ marginTop: 2 }} lines={1}>
-                  {`${usd2(pr.book!.balance)} cash`}
-                  {pr.book!.open.length ? ` · ${usd2(s.inTrades)} in trades` : ''}
-                  {s.priced ? '' : ' · waiting for prices'}
-                </Txt>
-              ) : null}
-            </View>
-            <Pressable onPress={() => { setResetErr(undefined); setResetting(true); }} disabled={!pr.ready} accessibilityRole="button" accessibilityLabel="Reset to $10,000"
-              style={({ pressed }) => ({ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center', opacity: pr.ready ? 1 : 0.5, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-              <Txt v="small" color={C.ink}>Reset</Txt>
-            </Pressable>
-          </Row>
-          <Row style={{ gap: 8, marginTop: 14 }}>
-            <Stat label="All time" value={s ? signedUsd(s.allTime) : '…'} color={s && s.allTime !== 0 ? (s.allTime > 0 ? C.up : C.down) : undefined} sub={`from $${count(START)}`} />
-            <Stat label="Closed today" value={s ? signedUsd(s.today) : '…'} color={s && s.today !== 0 ? (s.today > 0 ? C.up : C.down) : undefined} sub="realized" />
-            <Stat label="Win rate" value={s && s.winRate !== null ? `${Math.round(s.winRate)}%` : '–'} sub={s ? `${s.wins} of ${s.trades} trades` : ' '} />
+        <TourTarget id="prac-balance" style={{ marginTop: 6 }}>
+        <Animated.View entering={FadeIn.duration(260)}>
+          <View style={{ alignItems: 'center', gap: 6 }}>
+            {s ? <Money value={s.value} size={wide ? 88 : 64} /> : <Bone w={220} h={70} r={18} />}
+            <PaperBadge />
+          </View>
+          <Row style={{ gap: 8, marginTop: 24 }}>
+            <Stat label="All time" value={s ? signedUsd(s.allTime) : '…'} color={s && s.allTime !== 0 ? (s.allTime > 0 ? C.up : C.down) : undefined} />
+            <Stat label="Today" value={s ? signedUsd(s.today) : '…'} color={s && s.today !== 0 ? (s.today > 0 ? C.up : C.down) : undefined} />
+            <Stat label="Wins" value={s && s.winRate !== null ? `${Math.round(s.winRate)}%` : '–'} />
           </Row>
         </Animated.View>
         </TourTarget>
-        <Row style={{ gap: 8, marginTop: 10, paddingHorizontal: 2 }}>
-          <LiveDot color={at ? C.up : C.dim} />
-          <Txt v="small" style={{ flex: 1, lineHeight: 17 }}>Practice money · live prices</Txt>
-        </Row>
         {liq.last ? <LiquidatedNotice c={liq.last} onDismiss={liq.dismiss} /> : null}
 
         {/* the practice clash against the bot */}
-        <TourTarget id="prac-bot" style={{ marginTop: 16 }}>
+        <TourTarget id="prac-bot" style={{ marginTop: 22 }}>
         <Pressable onPress={() => router.push('/practice/clash' as Href)} accessibilityRole="button" accessibilityLabel="Practice clash against Clashy Bot"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 22, backgroundColor: pressed ? '#17171F' : '#121219', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-          <BotPic size={52} />
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', height: 132, paddingLeft: 22, borderRadius: 30, overflow: 'hidden', backgroundColor: '#FF7FB0', transform: [{ scale: pressed ? 0.98 : 1 }] })}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Row style={{ gap: 6 }}><Txt v="label">Clash Clashy Bot</Txt><BotTag /></Row>
-            <Txt v="small" lines={2} style={{ marginTop: 2, lineHeight: 17 }}>
-              {(() => {
-                const done = (pr.book?.clashes ?? []).filter((c) => c.result === 'won' || c.result === 'lost');
-                const won = done.filter((c) => c.result === 'won').length;
-                return done.length ? `You ${won}–${done.length - won} vs the bot` : '60 s rounds · live prices';
-              })()}
-            </Txt>
+            <Text style={{ ...FONT.bold, fontSize: 28, letterSpacing: -1.1, color: '#2A0216' }}>{pr.book?.liveClash ? 'Back to it' : 'Clash the Bot'}</Text>
+            <Text style={{ ...FONT.semi, fontSize: 16, color: '#2A0216', opacity: 0.8 }}>{record ?? '60 seconds'}</Text>
           </View>
-          <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: C.brand, justifyContent: 'center' }}>
-            <Txt v="label" color={C.onBrand}>{pr.book?.liveClash ? 'Resume' : 'Play'}</Txt>
-          </View>
+          <Image source={ART.tileDuel} style={{ width: 130, height: 130, marginRight: 8 }} contentFit="contain" />
         </Pressable>
         </TourTarget>
 
         {/* open trades */}
-        <Head title="Open trades" right={pr.book?.open.length ? `${pr.book.open.length} open` : undefined} />
-        {!pr.book ? <SkeletonRows n={1} square /> : pr.book.open.length === 0 ? (
-          <EmptyCard art={ART.coinsPile} title="No open trades" body="Pick a market below." />
-        ) : (
-          <View style={{ gap: 10 }}>
-            {pr.book.open.map((p) => (
-              <OpenTrade key={p.id} p={p} px={prices[p.mint]} onClose={() => setClosing(p)} onPress={() => router.push(myTradeHref(p))} />
-            ))}
-          </View>
-        )}
+        {pr.book?.open.length ? (
+          <>
+            <Head title="Open trades" />
+            <View style={{ gap: 10 }}>
+              {pr.book.open.map((p) => <OpenTrade key={p.id} p={p} px={prices[p.mint]} onClose={() => setClosing(p)} onPress={() => router.push(myTradeHref(p))} />)}
+            </View>
+          </>
+        ) : null}
 
         {fills.last ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.upBg, borderRadius: 18, padding: 12, marginTop: 14 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Txt v="label" color={C.up}>Limit order filled</Txt>
-              <Txt v="small" style={{ marginTop: 2 }}>{fills.last.symbol} {fills.last.side} {fills.last.lev}x at {fmtPrice(fills.last.entry)} · maker</Txt>
+              <Txt v="small" style={{ marginTop: 2 }}>{fills.last.symbol} {fills.last.side} {fills.last.lev}x at {fmtPrice(fills.last.entry)}</Txt>
             </View>
             <Pressable onPress={fills.dismiss} hitSlop={8} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}><Txt v="small" color={C.ink}>OK</Txt></Pressable>
           </View>
@@ -236,19 +176,19 @@ export default function PracticeHome() {
 
         {orders.length ? (
           <>
-            <Head title="Open orders" right={`${orders.length} resting`} />
-            <View style={{ backgroundColor: CARD, borderRadius: 22, overflow: 'hidden' }}>
-              {orders.map((o, i) => (
+            <Head title="Orders" />
+            <View>
+              {orders.map((o) => (
                 <Pressable key={o.id} onPress={() => router.push(`/practice/${o.marketId}` as Href)}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: i ? 1 : 0, borderTopColor: '#18181E', backgroundColor: pressed ? '#17171D' : 'transparent' })}>
-                  <MarketLogo m={o as unknown as Market} size={34} />
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 74, opacity: pressed ? 0.7 : 1 })}>
+                  <MarketLogo m={o as unknown as Market} size={50} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Row style={{ gap: 6 }}><Txt v="label" lines={1} style={{ flexShrink: 1 }}>{o.symbol}</Txt><SideTag p={{ kind: 'perp', side: o.side, lev: o.lev }} /></Row>
-                    <Txt v="small" lines={1} style={{ marginTop: 2 }}>Limit {fmtPrice(o.limit)} · {usd2(o.margin)} margin · {VENUES[o.venue].name}</Txt>
+                    <Txt v="small" lines={1} style={{ marginTop: 2 }}>{usd2(o.margin)} at {fmtPrice(o.limit)}</Txt>
                   </View>
                   <Pressable onPress={() => { setCancelErr(undefined); pr.cancel(o.id).catch((e) => setCancelErr((e as Error).message)); }} accessibilityRole="button" accessibilityLabel="Cancel order"
-                    style={({ pressed }) => ({ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: '#1F1F26', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-                    <Txt v="small" color={C.ink}>Cancel</Txt>
+                    style={({ pressed }) => ({ height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+                    <Txt v="label">Cancel</Txt>
                   </Pressable>
                 </Pressable>
               ))}
@@ -258,23 +198,21 @@ export default function PracticeHome() {
         ) : null}
 
         {/* markets */}
-        <Head title="Markets" right={!cat ? undefined : query ? `${list.length} results` : 'Live prices'} />
+        <Head title="Markets" />
         <TourTarget id="prac-markets">
-          <Tabs value={tab} onChange={(k) => { setTab(k); setQ(''); }} />
+          <Segs name="Kind of market" items={TABS.map((t) => t.key)} value={tab} onChange={(k) => { setTab(k); setQ(''); }} label={(k) => TABS.find((t) => t.key === k)!.label} />
           <View style={{ marginTop: 10 }}>
-            <SearchBar value={q} onChange={setQ} placeholder="Search stocks, coins, perps, memecoins" />
+            <SearchBar value={q} onChange={setQ} placeholder="Search markets" />
           </View>
         </TourTarget>
         {tab === 'perp' && !query && cat ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -S.gutter }} contentContainerStyle={{ paddingHorizontal: S.gutter, gap: 8 }}>
             {(['all', 'phoenix', 'pacifica', 'jupiter'] as const).map((v) => {
               const on = venue === v;
-              const n = v === 'all' ? cat.perps.length : cat.perps.filter((m) => m.venue === v).length;
               return (
                 <Pressable key={v} onPress={() => setVenue(v)} accessibilityRole="button" accessibilityState={{ selected: on }}
-                  style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, backgroundColor: on ? C.ink : C.s1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Txt v="small" color={on ? '#000' : C.ink}>{v === 'all' ? 'All venues' : VENUES[v].name}</Txt>
-                  <Txt v="small" color={on ? '#444' : C.muted}>{n}</Txt>
+                  style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: on ? '#2B2640' : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Txt v="label" color={on ? C.brandSoft : C.muted}>{v === 'all' ? 'All' : VENUES[v].name}</Txt>
                 </Pressable>
               );
             })}
@@ -286,46 +224,40 @@ export default function PracticeHome() {
         {pxErr ? <ErrorLine msg={pxErr} /> : null}
         <View style={{ marginTop: 10 }}>
           {catErr && !cat ? (
-            <View style={{ backgroundColor: CARD, borderRadius: 24, padding: 14 }}>
-              <ErrorLine msg={catErr} onRetry={reload} />
-            </View>
+            <ErrorLine msg={catErr} onRetry={reload} />
           ) : !cat ? (
-            <View style={{ backgroundColor: CARD, borderRadius: 24, paddingHorizontal: 14 }}><SkeletonRows n={6} /></View>
+            <SkeletonRows n={6} />
           ) : list.length === 0 ? (
             query ? (
-              <EmptyCard art={ART.emptySearch} title={`Nothing called "${q.trim()}"`} body="Try NVDA or SOL." />
+              <EmptyCard art={ART.emptySearch} title="No match" />
             ) : (
-              <EmptyCard art={ART.emptySearch} title="No markets here right now" body={tab === 'meme' ? 'Check back in a minute.' : 'Jupiter returned no markets.'} />
+              <EmptyCard art={ART.emptySearch} title="No markets right now" />
             )
           ) : (
-            <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
-              {list.map((m, i) => <MarketRow key={m.id} m={m} px={prices[m.mint]} first={i === 0} />)}
+            <View>
+              {list.map((m) => <MarketRow key={m.id} m={m} px={prices[m.mint]} />)}
             </View>
           )}
         </View>
-        {cat && !query && tab === 'meme' ? <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>Spot only · memecoins can go to zero</Txt> : null}
+        {cat && !query && tab === 'meme' ? <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>Memecoins can go to zero.</Txt> : null}
         {cat && !query && tab === 'perp' && perpTotal > list.length ? (
-          <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>{`Showing ${list.length} of ${perpTotal} · search for more`}</Txt>
+          <Txt v="small" style={{ marginTop: 8, lineHeight: 17 }}>Search for {perpTotal - list.length} more.</Txt>
         ) : null}
 
         {/* history */}
-        <Head title="History" right={closed.length ? `${closed.length} closed` : undefined} />
-        {!pr.book ? <SkeletonRows n={2} /> : closed.length === 0 ? (
-          <EmptyCard art={ART.emptyLeaderboard} title="No closed trades yet" body="Closed trades land here." />
-        ) : (
-          <View style={{ backgroundColor: CARD, borderRadius: 24, overflow: 'hidden' }}>
-            {shownHistory.map((c, i) => <HistoryRow key={c.id} c={c} first={i === 0} />)}
+        {closed.length ? (
+          <>
+            <Head title="History" />
+            {shownHistory.map((c) => <HistoryRow key={c.id} c={c} />)}
             {closed.length > 10 ? (
-              <Pressable onPress={() => setAllHistory((x) => !x)} style={{ height: 48, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderTopColor: '#18181E' }}>
-                <Txt v="small" color={C.brandSoft}>{allHistory ? 'Show fewer' : `Show all ${closed.length}`}</Txt>
+              <Pressable onPress={() => setAllHistory((x) => !x)} accessibilityRole="button" style={{ height: 52, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt v="label" color={C.brandSoft}>{allHistory ? 'Show fewer' : `All ${closed.length}`}</Txt>
               </Pressable>
             ) : null}
-          </View>
-        )}
+          </>
+        ) : null}
 
-        <Txt v="small" style={{ marginTop: 22, lineHeight: 18, textAlign: 'center' }}>
-          Saved on this device{pr.signedIn ? ' for this wallet' : ''}
-        </Txt>
+        <Txt v="small" style={{ marginTop: 26, textAlign: 'center' }}>Saved on this device</Txt>
         </TourScroll>
       </ScrollView>
 
@@ -333,15 +265,13 @@ export default function PracticeHome() {
 
       <Sheet open={resetting} onClose={() => setResetting(false)}>
         <View style={{ alignItems: 'center', paddingTop: 4 }}>
-          <Txt v="title" style={{ fontSize: 22, textAlign: 'center' }}>Reset to $10,000?</Txt>
-          <Txt v="small" style={{ textAlign: 'center', marginTop: 6, lineHeight: 18 }}>
-            Open trades and history are wiped.
-          </Txt>
+          <Big center size={34}>Reset to $10,000?</Big>
+          <Txt v="body" color={C.muted} style={{ textAlign: 'center', marginTop: 8 }}>This wipes your trades and history.</Txt>
         </View>
         {resetErr ? <ErrorLine msg={resetErr} /> : null}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
-          <BarBtn title="Keep my trades" bg="#1F1F26" fg={C.ink} onPress={() => setResetting(false)} h={52} />
-          <BarBtn title="Reset" bg={C.down} fg="#fff" onPress={doReset} h={52} />
+          <BarBtn title="Keep them" bg={C.s2} fg={C.ink} onPress={() => setResetting(false)} h={58} />
+          <BarBtn title="Reset" bg={C.down} fg="#1F0402" onPress={doReset} h={58} />
         </View>
       </Sheet>
     </View>
