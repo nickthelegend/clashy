@@ -27,6 +27,12 @@ export const PERPS_LEVERAGE = [2, 5, 10, 25, 50] as const;
 export const perpsNonce = (lev: number) => Date.now() * 1000 + Math.max(1, Math.min(100, Math.round(lev)));
 /** The leverage a clash was opened at: 1 for a plain clash. */
 export const clashLev = nonceLev;
+/** A player's score in percent, from the two prices rather than the program's whole basis points: a quiet minute shows
+ *  +0.005% against −0.005%, not two zeros. A tie shows what the program scored. */
+export function duelPct(d: { pnlBps: number[]; entryPrice: number; exitPrice: number; side: number[]; lev: number[]; winner: number }, i: number) {
+  if (!d.entryPrice || !d.exitPrice || !d.side[i] || d.winner === 3) return d.pnlBps[i] / 100;
+  return Math.max(-100, (d.exitPrice / d.entryPrice - 1) * 100 * Math.max(1, d.lev[i]) * (d.side[i] === 2 ? -1 : 1));
+}
 /** Where a leveraged position is liquidated (a 100% loss): entry x (1 - 1/lev) long, entry x (1 + 1/lev) short. */
 export const liqPrice = (entry: number, call: number, lev: number) => (call === 2 ? entry * (1 + 1 / lev) : entry * (1 - 1 / lev));
 

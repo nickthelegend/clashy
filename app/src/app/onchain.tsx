@@ -22,7 +22,7 @@ import { isTestAccount, useProfiles, useRakeBps, winnerTakes } from '@/chain/soc
 import { shareChallenge } from '@/ui/challenge';
 import { Taunts } from '@/ui/taunts';
 import { ArenaStage } from '@/ui/arena-stage';
-import { CallButtons, CoinRoll, CoinToken, LiveBoard, OpenClash, PERPS_LEVERAGE, clashLev, coinName, perpsNonce, symbolsIn } from '@/ui/clash';
+import { CallButtons, CoinRoll, CoinToken, LiveBoard, OpenClash, PERPS_LEVERAGE, clashLev, coinName, duelPct, perpsNonce, symbolsIn } from '@/ui/clash';
 import { CrankBeat, MagicBlockTrack, type MbStep } from '@/ui/magicblock';
 import { ART, BackBtn, Btn, ErrorLine, Row, Txt } from '@/ui/kit';
 import { Big, BigBtn, Dock, ResultStage, Scene, Segs, Wide, dockSpace, fmtScorePct, useSceneH } from '@/ui/stage';
@@ -396,9 +396,10 @@ export default function OnChainDuel() {
   // +3 s: the program needs its own clock strictly past the window, and the chain's clock can trail this device's by a second or two
   const setupLeft = duel && (duel.status === 1 || duel.status === 2) && !duel.onEr ? duel.matchedAt + DUEL_SETUP_SECS + 3 - Date.now() / 1000 : null;
   const me = duel && wallet ? (duel.creator.equals(wallet) ? 0 : duel.joiner.equals(wallet) ? 1 : -1) : -1;
-  const ready = hasPlayer && (bal ?? 0) >= stake;
-  const myPnl = duel && me >= 0 ? duel.pnlBps[me] / 100 : 0;
-  const theirPnl = duel && me >= 0 ? duel.pnlBps[1 - me] / 100 : 0;
+  const canStake = (usdc: number) => hasPlayer && (bal ?? 0) >= usdc;
+  const ready = canStake(stake);
+  const myPnl = duel && me >= 0 ? duelPct(duel, me) : 0;
+  const theirPnl = duel && me >= 0 ? duelPct(duel, 1 - me) : 0;
 
   const sym2 = duel ? (COIN_SYMBOLS[duel.coin] ?? '…') : '…';
   const rivalKey = duel && me >= 0 ? (me === 0 ? duel.joiner : duel.creator) : null;
@@ -410,13 +411,17 @@ export default function OnChainDuel() {
   const others = board.filter((d) => (!wallet || !d.creator.equals(wallet)) && !isTestAccount(names.get(d.creator.toBase58())));
   const signedOut = chain.wallet.status === 'out';
   /** Join an open clash, or say what's missing first: sign in, or a wallet with the stake in it. */
-  const take = (d: DuelView) => (signedOut ? chain.wallet.login?.() : void gate.ensure().then((ok) => ok && (!ready ? setProof(true) : join(d))));
+  const take = (d: DuelView) => (signedOut ? chain.wallet.login?.() : void gate.ensure().then((ok) => ok && (!canStake(d.stake / USDC) ? setProof(true) : join(d))));
   // a challenge link (/c/<duel> or /c/<handle>) puts that clash on top
   const joinKey = typeof params.join === 'string' ? params.join : null;
   const fromName = typeof params.from === 'string' ? params.from.toLowerCase() : null;
   const challenged = joinKey ? board.find((d) => d.key.toBase58() === joinKey) ?? null : null;
   const fromProf = fromName ? [...names.values()].find((p) => p.name === fromName) : undefined;
   const fromClashes = fromProf ? board.filter((d) => d.creator.equals(fromProf.owner)) : [];
+  /** The one clash this link asks you to take: the screen is about it, and the big button accepts it. */
+  const linked = challenged ?? (fromClashes.length === 1 ? fromClashes[0] : null);
+  const dare = linked && !(wallet && linked.creator.equals(wallet)) ? linked : null;
+  const dareName = dare ? names.get(dare.creator.toBase58())?.name ?? 'Someone' : '';
   const share = async (d: DuelView) => {
     const l = clashLev(d.nonce);
     const how = await shareChallenge(d.key, `${fmtUsdc(d.stake)} says I call ${l > 1 ? `${l}× perps` : d.lenSecs >= 3600 ? 'stocks' : 'crypto'} better than you. Clash me on Clashy ⚔️`, wallet ? (names.get(wallet.toBase58())?.name ?? wallet.toBase58().slice(0, 8)) : null);
@@ -433,7 +438,7 @@ export default function OnChainDuel() {
   // the winner's share comes from the program's live fee (config.rakeBps), never a hard-coded rate
   const rake = useRakeBps();
   const bps = rake.status === 'ready' ? rake.data : null;
-  const pot = bps === null ? null : winnerTakes(stake, bps);
+  const pot = bps === null ? null : winnerTakes(dare ? dare.stake / USDC : stake, bps);
   /** What MagicBlock is doing for this clash right now (from the duel account and the keeper; nothing simulated). */
   const mbSteps: MbStep[] = duel && duel.status >= 1 && duel.status <= 5 ? [
     { key: 'vrf', label: 'Coin rolled by MagicBlock VRF', detail: duel.status >= 2 ? coinName(sym2) : 'Rolling…', state: duel.status >= 2 ? 'done' : 'active' },
@@ -479,9 +484,10 @@ export default function OnChainDuel() {
         {duel && active && duel.status === 5 ? (
           /* ---------- the result ---------- */
           <Animated.View entering={FadeIn.duration(240)}>
+            {/* what each player gained or lost on the stake: +5.00 against −5.00, not the whole pot against one stake */}
             <ResultStage end={won ? 'won' : tie ? 'tie' : 'lost'}
               title={won ? (koThem ? 'Knockout!' : 'You win!') : tie ? 'Dead heat' : koMe ? 'Liquidated' : `${rivalName} wins`}
-              amount={won ? (bps === null ? '…' : `+${winnerTakes(duel.stake / USDC, bps).toFixed(2)}`) : tie ? (duel.stake / USDC).toFixed(2) : `−${(duel.stake / USDC).toFixed(2)}`}
+              amount={won ? (bps === null ? '…' : `+${(winnerTakes(duel.stake / USDC, bps) - duel.stake / USDC).toFixed(2)}`) : tie ? (duel.stake / USDC).toFixed(2) : `−${(duel.stake / USDC).toFixed(2)}`}
               sub={`${tie ? `${MONEY.usdc} back` : MONEY.usdc} · ${sym2} ${duel.entryPrice.toFixed(2)} → ${duel.exitPrice.toFixed(2)}`}
               line={[duel.entryPrice, ...hist, duel.exitPrice]} entry={duel.entryPrice}
               you={{ text: 'You', chip: koMe ? 'Liquidated' : fmtScorePct(myPnl) }} them={{ text: rivalName, chip: koThem ? 'Liquidated' : fmtScorePct(theirPnl) }} />
@@ -501,25 +507,39 @@ export default function OnChainDuel() {
               </Row>
             ) : null}
 
-            {joinKey || fromName ? (
+            {dare ? (
+              <Wide>
+                {(w) => (
+                  <ArenaStage w={w} h={sceneH - (desk ? 60 : 84)} line={[]} sky={desk ? 130 : 110} me="bo-idle" them="laser-faceoff" mePlate={{ text: 'You' }} themPlate={{ text: dareName }}>
+                    <View style={{ position: 'absolute', top: 10, left: 0, right: 0, alignItems: 'center' }}>
+                      <Big center>You’ve been{'\n'}challenged</Big>
+                    </View>
+                  </ArenaStage>
+                )}
+              </Wide>
+            ) : joinKey || fromName ? (
               <View style={{ backgroundColor: '#1A1430', borderRadius: 28, padding: 16, marginTop: 10, gap: 12 }}>
                 {!boardReady ? <Txt v="label">Reading the challenge…</Txt>
                   : challenged && wallet && challenged.creator.equals(wallet) ? (
                     <><Txt v="h2">Your challenge is open</Txt><Btn title="Send the link" kind="white" h={52} onPress={() => share(challenged)} /></>
-                  ) : challenged ? <><Txt v="h2">You’ve been challenged</Txt>{clashRow(challenged)}</>
-                  : fromName && fromClashes.length ? <><Txt v="h2">@{fromName} wants a clash</Txt>{fromClashes.map((d) => clashRow(d, fromProf))}</>
+                  ) : fromName && fromClashes.length ? <><Txt v="h2">@{fromName} wants a clash</Txt>{fromClashes.map((d) => clashRow(d, fromProf))}</>
                   : <><Txt v="h2">{fromName ? `@${fromName} isn’t waiting now` : 'That clash is gone'}</Txt><Btn title="Play the bot" kind="white" h={52} onPress={goBot} /></>}
               </View>
             ) : (
               <Scene loop="hero" soft={0.24} h={desk ? 330 : Math.min(270, Math.max(160, winH * 0.27))} />
             )}
 
-            <View style={{ alignItems: 'center', marginTop: joinKey || fromName ? 20 : desk ? -34 : -18 }} accessible accessibilityLabel={pot === null ? 'Reading the prize' : `The winner takes ${usdcAmt(pot)}`}>
+            <View style={{ alignItems: 'center', marginTop: dare ? 6 : joinKey || fromName ? 20 : desk ? -34 : -18 }} accessible accessibilityLabel={pot === null ? 'Reading the prize' : `The winner takes ${usdcAmt(pot)}`}>
               <Txt v="label">Winner takes</Txt>
               <Big size={desk ? 100 : 78} center style={{ fontVariant: ['tabular-nums'] }}>{pot === null ? (rake.status === 'error' ? '?' : '…') : pot.toFixed(2)}</Big>
               <Txt v="label" color={C.muted}>{rake.status === 'error' ? 'Couldn’t read the fee' : MONEY.usdc}</Txt>
             </View>
 
+            {dare ? (
+              <Txt v="label" color={C.muted} style={{ textAlign: 'center', marginTop: 10 }}>
+                {clashLev(dare.nonce) > 1 ? `${clashLev(dare.nonce)}× · ` : dare.lenSecs >= 3600 ? 'Stocks · ' : ''}{dare.lenSecs >= 3600 ? '1 hour' : `${dare.lenSecs} seconds`} · tie pays you back
+              </Txt>
+            ) : <>
             <TourTarget id="clash-modes" style={{ marginTop: 18 }}>
               <Segs items={['crypto', 'perps', 'stocks'] as const} value={mode} onChange={setMode} h={60} name="Game"
                 label={(m) => (
@@ -551,6 +571,7 @@ export default function OnChainDuel() {
                 </Row>
               )}
             </TourTarget>
+            </>}
           </Animated.View>
         ) : duel.status === 0 ? (
           /* ---------- waiting for a rival ---------- */
@@ -654,7 +675,8 @@ export default function OnChainDuel() {
       ) : lobby ? (
         <Dock>
           <TourTarget id="clash-go">
-            <Row><BigBtn title={busy === 'open' ? 'Opening…' : ready ? `Find a rival · ${stakeAmt(stake)}` : signedOut ? 'Sign in to find a rival' : 'Add funds to play'} disabled={!!busy} onPress={ready ? open : signedOut ? () => chain.wallet.login?.() : () => setProof(true)} /></Row>
+            <Row>{dare ? <BigBtn title={busy === 'join' ? 'Joining…' : signedOut ? 'Sign in to clash' : canStake(dare.stake / USDC) ? `Clash ${dareName} · ${stakeAmt(dare.stake / USDC)}` : 'Add funds to play'} disabled={!!busy} onPress={() => take(dare)} />
+              : <BigBtn title={busy === 'open' ? 'Opening…' : ready ? `Find a rival · ${stakeAmt(stake)}` : signedOut ? 'Sign in to find a rival' : 'Add funds to play'} disabled={!!busy} onPress={ready ? open : signedOut ? () => chain.wallet.login?.() : () => setProof(true)} />}</Row>
           </TourTarget>
         </Dock>
       ) : duel.status === 0 && me === 0 ? (

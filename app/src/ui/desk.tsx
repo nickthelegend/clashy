@@ -123,7 +123,7 @@ export function RightRail() {
                   </View>
                   {tag === 'live' ? <Row style={{ gap: 5 }}><LiveDot color={C.down} /><Txt v="small">live</Txt></Row>
                     : tag === 'open' ? <Txt v="small" color={C.brandSoft}>join</Txt>
-                    : tie ? <Txt v="small">refund</Txt> : <Txt v="small" color={C.up} style={{ ...FONT.semi }}>+{rake.status === 'ready' ? winnerTakes(d.stake, rake.data).toFixed(2) : '…'}</Txt>}
+                    : tie ? <Txt v="small">refund</Txt> : <Txt v="small" color={C.up} style={{ ...FONT.semi }}>+{rake.status === 'ready' ? (winnerTakes(d.stake, rake.data) - d.stake).toFixed(2) : '…'}</Txt>}
                 </>
               );
             })()}
