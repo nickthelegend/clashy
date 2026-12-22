@@ -86,9 +86,9 @@ export function Hero() {
     <section className="hero" id="top">
       <div className="wrap hero-in">
         <motion.h1 className="hero-h" {...rise(0)}>
-          Fight your friends,
+          Trading is
           <br />
-          not the house.
+          PvP now.
         </motion.h1>
         <motion.div className="call" {...rise(0.12)}>
           <div className="call-q">
