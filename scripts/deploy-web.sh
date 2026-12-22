@@ -22,10 +22,9 @@ ESBUILD=../chain/node_modules/.bin/esbuild
 "$ESBUILD" api/geo.ts --bundle --platform=node --format=esm --target=node20 --log-level=warning --outfile="$OUT/api/geo.mjs"
 cd "$OUT"
 printf '{"commit":"%s","net":"%s","builtAt":"%s"}\n' "$COMMIT" "$NET" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > version.json
-if [ -d assets/node_modules ]; then
-  mv assets/node_modules assets/nm
-  grep -rl "assets/node_modules/" _expo index.html | while read -r f; do sed -i.bak 's#assets/node_modules/#assets/nm/#g' "$f" && rm "$f.bak"; done
-fi
+# Any depth: a build from a git worktree puts the same files under assets/____Projects/…/app/node_modules/ (Dec 15: only
+# the top-level folder was renamed, Vercel dropped every font and play.clashy.fun stayed black for a week).
+node "$ROOT/scripts/check-web-build.mjs" "$OUT" --fix
 # Mobile Wallet Adapter wallets check app/public/.well-known/assetlinks.json (the APK's signing cert) before they call
 # the Android app verified, and the Solana Mobile verifier accepts only `Content-Type: application/json` exactly. Vercel
 # serves a static .json as `application/json; charset=utf-8`, so the file is served by a function instead.
@@ -42,11 +41,27 @@ cat > vercel.json <<'JSON'
   "cleanUrls": false,
   "rewrites": [
     {
+      "source": "/x/relay/:path*",
+      "destination": "https://clashy-relay.201-18-198-162.sslip.io/:path*"
+    },
+    {
+      "source": "/x/social/:path*",
+      "destination": "https://clashy-social.201-18-198-162.sslip.io/:path*"
+    },
+    {
+      "source": "/x/phoenix/:path*",
+      "destination": "https://clashy-phoenix.201-18-198-162.sslip.io/:path*"
+    },
+    {
+      "source": "/x/lite/:path*",
+      "destination": "https://clashy-lite.201-18-198-162.sslip.io/:path*"
+    },
+    {
       "source": "/.well-known/assetlinks.json",
       "destination": "/api/assetlinks"
     },
     {
-      "source": "/((?!_expo/|assets/|api/|favicon|manifest|apple-touch|version\\.json|\\.well-known/).*)",
+      "source": "/((?!_expo/|assets/|api/|x/|favicon|manifest|apple-touch|version\\.json|\\.well-known/).*)",
       "destination": "/index.html"
     }
   ],
@@ -111,6 +126,8 @@ cat > vercel.json <<'JSON'
 JSON
 [ -f api/assetlinks.mjs ] || { echo "api/assetlinks.mjs missing from the export" >&2; exit 1; }
 vercel deploy --prod --yes --scope team_gwapD8j8P5T3NxIU746NjNxe
+# The deploy isn't done until the live page draws: a browser opens play.clashy.fun and must see the first screen's text.
+[ "$NET" = mainnet ] || node "$ROOT/scripts/check-web-live.mjs" https://play.clashy.fun "$COMMIT"
 echo "deployed $NET build of $COMMIT from $OUT (play.clashy.fun/version.json)"
 # post-deploy (judge 3 round 6, N6-L1): do the docs still say what is live? After a deploy of a new commit they don't
 # until `node scripts/check-live-commits.mjs --write` is run and committed; on mainnet the hosts differ, so devnet only
