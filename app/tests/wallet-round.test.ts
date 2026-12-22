@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { WALLET_NOTE, finePx, needWords, settledWords, walletKind, walletPool } from '../src/games/kit/wallet-round.ts';
+import { GAMES } from '../src/games/catalog.ts';
+import { WALLET_NOTE, finePx, needWords, needsOdds, settledWords, walletKind, walletNote, walletPool } from '../src/games/kit/wallet-round.ts';
 import { TRADE_COINS } from '../src/games/kit/trade-call.ts';
 
 const engine = (e: string) => readFileSync(new URL(`../src/games/engines/${e}.tsx`, import.meta.url), 'utf8');
@@ -45,5 +46,23 @@ test('a wallet round only rolls markets the desk can price', () => {
   assert.deepEqual(walletPool(['SOL', 'NOFEED', 'BTC'], vol, same), ['SOL', 'BTC']);
   assert.deepEqual(walletPool(['1000SHIB', '1000BONK'], vol, same), ['1000SHIB', '1000BONK'], 'the same coin, quoted per 1,000');
   assert.deepEqual(walletPool(['SOL', 'BTC'], vol.map((v, i) => (TRADE_COINS[i] === 'BTC' ? 0 : v)), same), ['SOL']);
-  assert.deepEqual(walletPool(['SOL', 'AAPL'], vol, same, (s) => s !== 'AAPL'), ['SOL']);
+  assert.deepEqual(walletPool(['SOL', 'AAPL'], vol, same, true, (s) => s !== 'AAPL'), ['SOL']);
+});
+
+test('a long or short runs on markets without odds; a yes/no call does not', () => {
+  const vol = TRADE_COINS.map((c) => (c === 'SOL' ? 9 : 0)); // stocks and metals have none on the desk
+  const same = (s: string) => s;
+  const pump = { engine: 'updown' }, gold = { engine: 'cashout', p: { lev: 400 } };
+  assert.deepEqual(walletPool(['SOL', 'NVDA', 'XAU'], vol, same, needsOdds(pump)), ['SOL']);
+  assert.deepEqual(walletPool(['SOL', 'NVDA', 'XAU', 'NOFEED'], vol, same, needsOdds(gold)), ['SOL', 'NVDA', 'XAU']);
+});
+
+test('every Knockout game is above 100x, so its trade is a yes/no call', () => {
+  for (const g of GAMES.filter((x) => x.engine === 'ko')) assert.ok((g.p as { levs: number[] }).levs.every((l) => l > 100), g.id);
+});
+
+test('a game above 100x says what the trade runs at', () => {
+  assert.equal(walletNote({ engine: 'cashout', p: { lev: 500 } }), 'Your USDC trades at 100× until the bell.');
+  assert.equal(walletNote({ engine: 'cashout', p: { lev: 100 } }), WALLET_NOTE.open);
+  assert.equal(walletNote({ engine: 'race' }), undefined);
 });

@@ -1,7 +1,7 @@
 // Which games can stake the wallet's USDC on the house desk, and what the player must know first. The trade behind a round is
 // one position settled at the bell; some games have moves it can't follow (an early cash-out, a flip, a second call), so
 // the stake row says so before the tap. Games not listed here never open a trade: their rounds are practice money.
-import { coinIndex } from './trade-call.ts';
+import { MAX_LEV, coinIndex } from './trade-call.ts';
 
 /** bell: the trade asks the game's own question. ends: the game also scores the way there. open: the game can be left
  *  early, the trade can't. first: only the round's first call is traded. */
@@ -27,6 +27,18 @@ export function walletKind(def: Def): WalletKind | null {
   return ENGINE[def.engine] ?? null;
 }
 
+/** What the stake row says about the trade before the tap. A game above the program's 100x says what the trade runs at. */
+export function walletNote(def: Def): string | undefined {
+  const kind = walletKind(def);
+  const lev = Number((def.p as { lev?: number } | undefined)?.lev ?? 0);
+  if (kind === 'open' && lev > MAX_LEV) return `Your USDC trades at ${MAX_LEV}× until the bell.`;
+  return kind ? WALLET_NOTE[kind] : undefined;
+}
+
+/** A long or short needs no odds, so it runs on every market of the desk; a yes/no call needs a measured volatility. (`ko`
+ *  games are all above 100x, where the trade is a yes/no call.) */
+export const needsOdds = (def: Def) => !['cashout', 'timer', 'addonce', 'flip'].includes(def.engine);
+
 /** A price with enough digits that two prices a hair apart never read the same. */
 export const finePx = (n: number) => (n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 4 }) : String(Number(n.toPrecision(6))));
 
@@ -44,6 +56,6 @@ export function settledWords(v: { kind: number; side: number; entry: number; exi
   return `${sym} ended at ${px(v.exit)}. You needed ${line(v, px)}.`;
 }
 
-/** The markets of a pool the desk can price a trade on: an on-chain feed, and a volatility to work out odds from. */
-export const walletPool = (tickers: string[], volBps: number[], ticker: (sym: string) => string, open: (sym: string) => boolean = () => true) =>
-  tickers.filter((s) => { const i = coinIndex(ticker(s)); return i !== null && (volBps[i] ?? 0) > 0 && open(s); });
+/** The markets of a pool the desk can open this trade on: an on-chain feed and, for a yes/no call, a volatility to price it. */
+export const walletPool = (tickers: string[], volBps: number[], ticker: (sym: string) => string, odds = true, open: (sym: string) => boolean = () => true) =>
+  tickers.filter((s) => { const i = coinIndex(ticker(s)); return i !== null && (!odds || (volBps[i] ?? 0) > 0) && open(s); });

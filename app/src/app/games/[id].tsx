@@ -23,7 +23,7 @@ import { LEG_ENGINES, directional, realBoard, smallestWeight, type PerpPlan } fr
 import { startVenue, restoreVenue, finishVenue, observeVenue, currentVenue, fetchMinStake } from '@/games/kit/venue-round';
 import { TradeStrip, VenueStrip, useGameTrade } from '@/games/kit/useGameTrade';
 import { TRADE_COINS, priceOf, unitOf } from '@/games/kit/trade-call';
-import { WALLET_NOTE, finePx, settledWords, walletKind, walletPool } from '@/games/kit/wallet-round';
+import { finePx, needsOdds, settledWords, walletKind, walletNote, walletPool } from '@/games/kit/wallet-round';
 import { tradingNow } from '@/games/kit/screen';
 import { useOracleFeed } from '@/games/oracle';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
@@ -87,8 +87,8 @@ export default function GameScreen() {
   useEffect(() => { AsyncStorage.getItem(MONEY_KEY).then((v) => { if (v === 'practice') setUseWalletMoney(false); }).catch(() => {}); }, []);
   const pickMoney = (on: boolean) => { setUseWalletMoney(on); AsyncStorage.setItem(MONEY_KEY, on ? 'wallet' : 'practice').catch(() => {}); };
   const kind = def ? walletKind(def) : null;
-  const deskPool = useMemo(() => (def && gt.volBps ? walletPool(poolOf(def.pool), gt.volBps, tickerOf, tradingNow) : []), [def, gt.volBps]);
-  const tradeable = !!def && !isQuiz(def) && !!eligibleById[def.id]?.length && (!IS_MAINNET || REAL_MONEY) && gt.bal >= STAKES[0]
+  const deskPool = useMemo(() => (def && gt.volBps ? walletPool(poolOf(def.pool), gt.volBps, tickerOf, needsOdds(def), tradingNow) : []), [def, gt.volBps]);
+  const tradeable = !!def && !isQuiz(def) && (!perpMode || !!eligibleById[def.id]?.length) && (!IS_MAINNET || REAL_MONEY) && gt.bal >= STAKES[0]
     && (perpMode ? !!signer && gate.status === 'ok' : gt.can && !!kind && deskPool.length > 0);
   // the daily limit is the program's, so it caps desk trades only
   const most = perpMode ? gt.bal : Math.min(gt.bal, gt.left ?? 0);
@@ -222,7 +222,7 @@ export default function GameScreen() {
     def: engineDef!, feed: phase === 'done' && frozen ? frozenFeed(feed, frozen) : feed, info, stake, balance, phase, busy, round, width: chartW,
     begin, end, abandon, openLegs, fail: setErr,
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} minReal={minReal} 
-      wallet={canStake ? { bal: gt.bal, max: most, on: useWalletMoney, pick: pickMoney } : undefined} note={busy && staked && kind === 'bell' ? 'Placing your trade…' : tradeable && gt.left !== null && gt.left < STAKES[0] ? (gt.onBreak ? 'You’re on a break. Practice is open.' : 'Daily limit reached. Practice until tomorrow.') : wallet && !perpMode && kind ? WALLET_NOTE[kind] : undefined} />,
+      wallet={canStake ? { bal: gt.bal, max: most, on: useWalletMoney, pick: pickMoney } : undefined} note={busy && staked && kind === 'bell' ? 'Placing your trade…' : tradeable && gt.left !== null && gt.left < STAKES[0] ? (gt.onBreak ? 'You’re on a break. Practice is open.' : 'Daily limit reached. Practice until tomorrow.') : wallet && !perpMode ? walletNote(def) : undefined} />,
   };
   const history = (pr.book?.games ?? []).filter((x) => x.gameId === def.id && x.result !== 'abandoned').slice(0, 20);
   const wins = history.filter((x) => x.result === 'won').length;
