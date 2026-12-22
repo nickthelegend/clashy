@@ -1,7 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArenaWidget } from '../components/arena/ArenaWidget'
 import { LeaderboardStrip } from '../components/LeaderboardStrip'
-import { StoreBadges } from '../components/StoreBadges'
 import { Wordmark } from '../components/Wordmark'
 import { ClayLoop } from '../components/ClayLoop'
 import { GAME_COUNT, LINE } from '../facts'
@@ -15,79 +14,60 @@ export function ArenaSection() {
     <section id="arena" className="arena-sec">
       <div className="wrap">
         <motion.div className="sec-head" {...r}>
-          <span className="label you">Free demo · live prices</span>
-          <h2>Try a duel. Right now.</h2>
-          <p>
-            A quick match against a practice rival. One coin is rolled for you both, you pick long or short, and the rival
-            takes the other side. Best % in sixty seconds wins. No wallet, no money: practice on real prices.
-          </p>
+          <h2>Or play right here.</h2>
         </motion.div>
         <motion.div {...r}>
           <ArenaWidget />
         </motion.div>
-        <div className="arena-record">
-          <span className="label">Your record · this browser</span>
-          <LeaderboardStrip />
-        </div>
+        <LeaderboardStrip />
       </div>
     </section>
   )
 }
 
-// "Stop fighting the house": the message, then every game mode as a card on a slow rail.
-// Banner art is clay on black; mix-blend lighten lets each card's tint show through the black.
-const MODES: { art: string; name: string; line: string; tint: string; tag: string; video?: string }[] = [
-  { art: 'duel', name: 'Knockout duel', line: 'One rolled coin. Long or short. First KO loses.', tint: '#1a1c4a', tag: 'Free practice above' },
-  { art: 'royale', name: 'Royale', line: 'Up to 16 players. Call up or down each round; a wrong call costs a heart.', tint: '#3a1230', tag: 'On devnet' },
-  { art: 'diamond', name: 'Diamond duel', line: 'Hold longer than the bot. Sell higher.', tint: '#10284a', tag: 'Practice' },
-  { art: 'double', name: 'Double or nothing', line: 'Fifteen-second calls at nearly 2×.', tint: '#3a2a0c', tag: 'Practice' },
-  { art: 'war', name: 'Squad war', line: "Your squad against theirs. Members who enlist stake up to $5 a side, vote by ticket, and two must back each trade; the best return takes the pot.", tint: '#2a1440', tag: 'On devnet', video: 'clan-war-loop' },
-  { art: 'line', name: 'Draw the line', line: 'Draw the next minute. The closest line wins.', tint: '#1a1c4a', tag: 'Practice' },
-  { art: 'cup', name: 'Weekly cup', line: 'The best calls of the week. Top three take the podium.', tint: '#3a2a0c', tag: 'In the app' },
-  { art: 'bounty', name: 'Bounty', line: "Beat a top player's week and take their spot.", tint: '#3a1230', tag: 'Coming' },
+// The games as their own clay scenes on a slow rail; each opens the real game. Banner art is clay on black, so a card's
+// tint shows through it (mix-blend lighten).
+const PLAY = 'https://play.clashy.fun'
+const MODES: { art: string; name: string; to: string; tint: string; tag?: string; video?: string }[] = [
+  { art: 'royale', name: 'Royale', to: '/games/royale', tint: '#3a1230' },
+  { art: 'diamond', name: 'Diamond Duel', to: '/games/diamond-duel', tint: '#10284a' },
+  { art: 'double', name: 'Double or Nothing', to: '/games/double-or-nothing', tint: '#3a2a0c' },
+  { art: 'line', name: 'Draw the Line', to: '/games/draw-line', tint: '#1a1c4a' },
+  { art: 'war', name: 'Squad war', to: '/war', tint: '#2a1440', tag: 'Test money', video: 'clan-war-loop' },
+  { art: 'cup', name: 'Weekly cup', to: '/cup', tint: '#3a2a0c' },
+  { art: 'duel', name: 'Knockout', to: '/games/knockout', tint: '#1a1c4a' },
 ]
 
-function ModeCard({ m }: { m: (typeof MODES)[number] }) {
+function ModeCard({ m, copy }: { m: (typeof MODES)[number]; copy?: boolean }) {
   return (
-    <article className="mode" style={{ background: m.tint }}>
+    <a className="mode" style={{ background: m.tint }} href={PLAY + m.to} aria-hidden={copy} tabIndex={copy ? -1 : undefined}>
       {m.video ? (
         <ClayLoop name={m.video} className="mode-vid" />
       ) : (
         <img src={`/art/banner-${m.art}.webp`} alt="" width="1600" height="900" loading="lazy" />
       )}
-      <div className="mode-tx">
-        <div className="mode-top">
-          <h3>{m.name}</h3>
-          <span className={m.tag === 'Coming' ? 'mode-tag' : 'mode-tag live'}>{m.tag}</span>
-        </div>
-        <p>{m.line}</p>
-      </div>
-    </article>
+      <span className="mode-tx">
+        <b>{m.name}</b>
+        {m.tag ? <span>{m.tag}</span> : null}
+      </span>
+    </a>
   )
 }
 
-export function Break() {
+export function Games() {
   const reduce = useReducedMotion()
   return (
-    <section className="break" id="modes">
-      <div className="wrap break-in">
-        <h2>
-          Stop fighting the house.
-          <br />
-          <span>Fight your friends.</span>
-        </h2>
-        <p>
-          Trading arcades put you against a house pool that keeps your loss. On Clashy a person sits on the other side and
-          Clashy only keeps score. Practice clashes and perps clashes are free today. With mainnet, each player's perps order
-          is a real order from their own wallet, and squad seasons pay prizes that sponsors fund, free to enter. USDC duels (a stake in
-          escrow) run on Solana devnet with test USDC as a tech showcase.
-        </p>
+    <section className="games" id="modes">
+      <div className="wrap games-in">
+        <h2>{GAME_COUNT} games.</h2>
+        <a className="btn btn-white" href={`${PLAY}/games`}>
+          All games
+        </a>
       </div>
       <div className={`modes${reduce ? ' still' : ''}`}>
         <div className="modes-track">
-          {(reduce ? MODES : [...MODES, ...MODES]).map((m, i) => (
-            <ModeCard key={i} m={m} />
-          ))}
+          {MODES.map((m) => <ModeCard key={m.art} m={m} />)}
+          {reduce ? null : MODES.map((m) => <ModeCard key={`${m.art}-2`} m={m} copy />)}
         </div>
       </div>
     </section>
@@ -99,24 +79,16 @@ export function Join() {
   const r = reduce ? {} : rise
   return (
     <section className="join" id="join">
-      <div className="wrap join-in">
-        <motion.h2 {...r}>
-          Find your rival.
-          <br />
-          Make the first move.
-        </motion.h2>
-        <motion.div className="join-side" {...r}>
-          <p>The beta is live in your browser on Solana devnet: practice clashes and {GAME_COUNT} games on live prices, free for everyone. Real perps orders and squad seasons come with mainnet. The Android beta APK is out today; the App Store, Google Play and the Solana dApp Store come next.</p>
-          <a className="btn btn-primary" href="https://play.clashy.fun/practice/clash">
-            Play free
-            <span className="arrow" aria-hidden="true">
-              →
-            </span>
-          </a>
-          <StoreBadges size="sm" stores={['apk', 'apple', 'google', 'solana']} />
-          <span className="sample">Practice money only. No deposits, no stakes.</span>
-        </motion.div>
-      </div>
+      <motion.h2 {...r}>Settle it.</motion.h2>
+      <motion.div className="join-go" {...r}>
+        <a className="btn btn-white" href={`${PLAY}/practice/clash`}>
+          Play free
+        </a>
+        <a className="btn btn-line" href="/download">
+          Get the app
+        </a>
+      </motion.div>
+      <ClayLoop name="hero-duo-loop" className="join-art" />
     </section>
   )
 }

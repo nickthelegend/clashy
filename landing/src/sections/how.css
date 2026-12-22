@@ -1,0 +1,222 @@
+/* One minute in the arena, scrubbed by the scroll (sections/How.tsx).
+   --iw/--ih: the arena picture; --b: how far it hangs below the screen's bottom edge on wide, short windows;
+   --feet: the fighters' ground line from the bottom; --s: a standing fighter's box. */
+.how {
+  position: relative;
+}
+.min-track {
+  height: 420vh;
+}
+.min-track.still {
+  height: 100vh;
+}
+.min-sticky {
+  --iw: 100vw;
+  --ih: calc(var(--iw) * 0.3477);
+  --b: min(0px, calc(56vh - var(--ih)));
+  --feet: calc(var(--b) + var(--ih) * 0.3);
+  --s: min(26vw, 44vh);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.min-say {
+  position: absolute;
+  z-index: 3;
+  inset: 11vh 0 auto;
+  text-align: center;
+}
+.min-t,
+.min-clock {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.min-t {
+  font-size: clamp(48px, 9vw, 148px);
+}
+.min-clock {
+  display: block;
+  font-size: clamp(110px, 25vh, 260px);
+}
+.min-art {
+  position: absolute;
+  left: 50%;
+  bottom: var(--b);
+  width: var(--iw);
+  max-width: none;
+  height: var(--ih);
+  translate: -50% 0;
+}
+/* the platform runs out into the page, as in the app */
+.min-sticky::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(max(0px, var(--b)) + 9vh);
+  background: linear-gradient(transparent, #000 9vh);
+}
+.min-sky {
+  --t: 0;
+  --y: 50%;
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  width: 100%;
+  bottom: calc(var(--b) + var(--ih) * 0.53);
+  height: 32vh;
+}
+.min-sky svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  clip-path: inset(-10px calc((1 - var(--t)) * 100%) 0 0);
+}
+.min-sky path {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke-linejoin: round;
+}
+.min-sky .line {
+  stroke: currentColor;
+  stroke-width: 4;
+}
+.min-sky .fill {
+  fill: currentColor;
+  opacity: 0.1;
+}
+.min-sky .from {
+  stroke: #fff;
+  stroke-opacity: 0.4;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 8;
+}
+.min-sky i {
+  position: absolute;
+  left: calc(var(--t) * 100%);
+  top: var(--y);
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border-radius: 50%;
+  background: currentColor;
+  border: 3px solid #000;
+}
+.min-f {
+  position: absolute;
+  z-index: 2;
+  width: var(--s);
+  height: var(--s);
+  bottom: calc(var(--feet) - var(--s) * 0.06);
+  translate: -50% 0;
+}
+.min-f.me {
+  left: 31%;
+}
+.min-f.them {
+  left: 70%;
+}
+/* where the feet press the clay */
+.min-f::before {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 1%;
+  height: 11%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(58, 31, 20, 0.55), rgba(58, 31, 20, 0));
+}
+.min-fig {
+  position: absolute;
+  inset: 0;
+}
+.plate {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--head) * 100% + 10px);
+  translate: -50% 0;
+  display: inline-flex;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: #fff;
+  white-space: nowrap;
+  transition: bottom 0.25s var(--ease);
+}
+.plate b {
+  font-weight: 600;
+}
+.me .plate {
+  background: #4a57e8;
+}
+.them .plate {
+  background: #c2255f;
+}
+.min-src {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  text-align: center;
+  font-size: 15px;
+  color: #d8d8e0;
+}
+.min-play {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: calc(11vh + clamp(48px, 9vw, 148px) + 22px);
+  translate: -50% 0;
+  min-height: 56px;
+  padding: 0 30px;
+  font-size: 18px;
+}
+@media (max-width: 760px) {
+  .min-track {
+    height: 340vh;
+  }
+  .min-sticky {
+    --iw: 172vw;
+    --ih: calc(var(--iw) * 0.5234);
+    --b: 7vh;
+    --feet: calc(var(--b) + var(--ih) * 0.29);
+    --s: min(54vw, 40vh);
+  }
+  .min-say {
+    inset: 15vh 0 auto;
+  }
+  .min-t {
+    font-size: 13.4vw;
+  }
+  .min-clock {
+    font-size: 34vw;
+  }
+  .min-f.me {
+    left: 25%;
+  }
+  .min-f.them {
+    left: 75%;
+  }
+  .plate {
+    font-size: 16px;
+    padding: 6px 12px;
+    gap: 6px;
+  }
+  .min-sky {
+    bottom: calc(var(--b) + var(--ih) * 0.52);
+    height: 24vh;
+  }
+  .min-play {
+    top: calc(15vh + 15vw + 20px);
+  }
+}

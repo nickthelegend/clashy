@@ -47,3 +47,8 @@ stays on disk unused.
 ape gang, frog army, shark, bull, bear, eagle, dragon, viking, ninja cat, robot fist, octopus on a rocket, lion, cobra,
 rhino, phoenix) in rounded badges with coloured rims, in the same style as the default pfps. They replace the eight
 clay crests. `CRESTS` in `ui/kit.tsx` lists them, and a squad's on-chain crest number picks one.
+
+**Arena (Dec 22):** `app/assets/art/arena-{phone,wide}.webp` (copies in `landing/public/art/`): one clay ring, indigo on
+the left and pink on the right, between two towers, on pure black. Generated with ChatGPT in the same clay as
+`banner-war.webp`. It is an empty stage: `app/src/ui/arena-stage.tsx` and `landing/src/sections/How.tsx` stand Bo and
+LASER on it (sprite strips), and every price, pose and name on top is drawn from real state, never painted in.

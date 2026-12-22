@@ -1,24 +1,17 @@
-import { GAME_COUNT } from '../facts'
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
-import { ClayLoop } from '../components/ClayLoop'
 
 // tab.markets' #features-rail: the heading stays pinned on the left while a rail of coloured
 // feature cards slides in from the right as you scroll down. On phones it becomes a swipeable row.
 
-type Card = { n: string; label: string; title: string; body: string; bg: string; ink: string; ui: React.ReactNode }
-
-// tiles that have a clay animation loop in /video
-const LOOPS = new Set(['duel', 'royale', 'line'])
+type Card = { title: string; sample?: boolean; bg: string; ink: string; ui: React.ReactNode }
 
 const RANKS = ['Rookie', 'Brawler', 'Scrapper', 'Contender', 'Striker', 'Challenger', 'Veteran', 'Champion', 'Elite', 'Legend']
 
 const CARDS: Card[] = [
   {
-    n: '01',
-    label: 'Squads',
     title: 'Your squad vs theirs.',
-    body: 'Pool one chest with your crew and vote every call. In a war, members who enlist stake up to $5 a side and the best return takes the pot. Test USDC on devnet; sponsored seasons come next.',
+    sample: true,
     bg: '#F0468C',
     ink: '#fff',
     ui: (
@@ -32,54 +25,23 @@ const CARDS: Card[] = [
           <img src="/art/crest-bolt.webp" alt="" width="48" height="48" />
         </div>
         <div className="ui-tugn">
-          <span>Sample squad +14%</span>
-          <span>Rival squad +9%</span>
+          <span>+14%</span>
+          <span>+9%</span>
         </div>
       </div>
     ),
   },
   {
-    n: '02',
-    label: 'The arena',
-    title: `${GAME_COUNT} ways to play.`,
-    body: `Knockout duels, Royale, races, snipes, streaks and more: ${GAME_COUNT} games on live prices, free with practice money.`,
-    bg: '#5B6CFF',
-    ink: '#fff',
-    ui: (
-      <div className="ui-modes">
-        {[
-          ['duel', 'Knockout duel'],
-          ['clash', 'Coin clash'],
-          ['diamond', 'Diamond duel'],
-          ['royale', 'Royale'],
-          ['double', 'Double or nothing'],
-          ['war', 'Squad war'],
-        ].map(([t, n]) => (
-          <div key={t} className="ui-mode">
-            {LOOPS.has(t) ? (
-              <ClayLoop name={`tile-${t}-loop`} className="clay-vid" size={64} />
-            ) : (
-              <img src={t === 'clash' ? '/art/coins-pile.webp' : `/art/tile-${t}.webp`} alt="" width="72" height="72" />
-            )}
-            <span>{n}</span>
-          </div>
-        ))}
-      </div>
-    ),
-  },
-  {
-    n: '03',
-    label: 'Streaks',
     title: 'Keep the streak alive.',
-    body: 'Win in a row and the streak climbs. Lose one and it is back to zero.',
+    sample: true,
     bg: '#FFC94A',
     ink: '#1a1405',
     ui: (
       <div className="ui-streak">
         <div className="ui-streak-top">
+          <img src="/art/badge-streak.webp" alt="" width="240" height="240" />
           <b>4</b>
           <span>in a row</span>
-          <img src="/art/badge-streak.webp" alt="" width="84" height="84" />
         </div>
         <div className="ui-wl">
           {['W', 'W', 'L', 'W', 'W', 'W', 'W', '?'].map((x, i) => (
@@ -88,19 +50,16 @@ const CARDS: Card[] = [
             </span>
           ))}
         </div>
-        <span className="ui-note">Design sample</span>
       </div>
     ),
   },
   {
-    n: '04',
-    label: 'Your rank',
     title: 'Climb ten tiers.',
-    body: 'From Rookie to Legend. Points come only from settled clashes.',
     bg: '#C9C2FF',
     ink: '#16123a',
     ui: (
       <div className="ui-ranks">
+        <img className="ui-legend" src="/art/rank-10.webp" alt="" width="240" height="240" />
         {RANKS.map((r, i) => (
           <div key={r} className={`ui-rank${i === 9 ? ' top' : ''}`}>
             <img src={`/art/rank-${i + 1}.webp`} alt="" width="64" height="64" />
@@ -111,10 +70,8 @@ const CARDS: Card[] = [
     ),
   },
   {
-    n: '05',
-    label: 'Chat',
     title: 'Talk trash. Settle it.',
-    body: 'Squad channels and DMs, with stickers and a Clash shortcut in every chat. Messages shown are samples.',
+    sample: true,
     bg: '#FFF3DF',
     ink: '#1b1a24',
     ui: (
@@ -140,10 +97,8 @@ const CARDS: Card[] = [
     ),
   },
   {
-    n: '06',
-    label: 'Leaderboard',
     title: 'Top the board.',
-    body: 'Ten ranks, points from settled clashes. The podium shown is a sample.',
+    sample: true,
     bg: '#16161a',
     ink: '#f5f5f7',
     ui: (
@@ -167,11 +122,8 @@ const CARDS: Card[] = [
 function CardView({ c }: { c: Card }) {
   return (
     <article className="rcard" style={{ background: c.bg, color: c.ink }}>
-      <span className="label rcard-l">
-        {c.n} <b>{c.label}</b>
-      </span>
       <h3>{c.title}</h3>
-      <p>{c.body}</p>
+      {c.sample ? <span className="rcard-s">Sample</span> : null}
       <div className="rcard-ui">{c.ui}</div>
     </article>
   )
@@ -202,17 +154,16 @@ export function Rail() {
       <div className="rail-sticky">
         <motion.div className="rail-head" style={pinned ? { opacity: headFade } : undefined}>
           <h2>
-            Duels are better
+            Bring
             <br />
-            with friends.
+            your
             <br />
-            <span>Squads, streaks and your rank.</span>
+            squad.
           </h2>
-          <p>Everything around the duel that keeps you coming back.</p>
         </motion.div>
         <motion.div className="rail-row" ref={rail} style={pinned ? { x } : undefined}>
           {CARDS.map((c) => (
-            <CardView key={c.n} c={c} />
+            <CardView key={c.title} c={c} />
           ))}
         </motion.div>
       </div>

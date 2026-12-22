@@ -19,16 +19,7 @@ export function LeaderboardStrip({ compact = false }: { compact?: boolean }) {
   }
   const best = rows.length ? Math.max(...rows.map((r) => r.pnl)) : null
 
-  if (!rows.length)
-    return (
-      <div className={`lb lb-empty${compact ? ' compact' : ''}`}>
-        <img src="/art/empty-duels.webp" alt="" width="72" height="72" loading="lazy" />
-        <div>
-          <b>No demo duels yet</b>
-          <span>Play one in the Arena. Your record in this browser shows up here.</span>
-        </div>
-      </div>
-    )
+  if (!rows.length) return null
 
   return (
     <div className={`lb${compact ? ' compact' : ''}`}>

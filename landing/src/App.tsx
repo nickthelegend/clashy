@@ -1,7 +1,7 @@
 import { TopNav, FloatNav, Hero } from './sections/Top'
 import { How } from './sections/How'
 import { Rail } from './sections/Rail'
-import { ArenaSection, Break, Join, Footer } from './sections/Bottom'
+import { ArenaSection, Games, Join, Footer } from './sections/Bottom'
 import { DownloadPage } from './sections/Download'
 import { Waitlist } from './sections/Waitlist'
 import { CreatorsPage, PressPage, SponsorsPage } from './sections/Partners'
@@ -24,10 +24,10 @@ export default function App() {
       <main id="main">
         <Hero />
         <How />
-        <Waitlist />
+        <Games />
         <Rail />
         <ArenaSection />
-        <Break />
+        <Waitlist />
         <Join />
       </main>
       <Footer />

@@ -184,17 +184,15 @@ h3 {
   padding: 0 18px;
 }
 .btn-sm {
-  min-height: 40px;
+  min-height: 44px;
   font-size: 14px;
   padding: 0 16px;
 }
 
 .label {
   font-family: var(--ui);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
 @media (max-width: 720px) {

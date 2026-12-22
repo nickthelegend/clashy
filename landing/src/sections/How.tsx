@@ -1,165 +1,116 @@
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
-import { Money } from '../components/Money'
-import { ClayLoop } from '../components/ClayLoop'
-import { MARKETS, useLivePrice } from '../components/arena/useLivePrice'
+import { Fighter, headOf, preloadPoses, type Pose } from '../components/Fighter'
+import { MARKETS, useLivePrice, type Tick } from '../components/arena/useLivePrice'
+import './how.css'
 
-// tab.markets' "Pick. Decide. Battle." stage: a pinned phone (clay hand) whose screen changes
-// step by step as you scroll, a callout card wired to it, and a segmented control underneath.
-// The phone's blank screen sits at 31.14% / 8.67% / 44.5% x 62.56% of phone-hand.webp.
+// How a clash works, as the clash itself: scroll through one minute in the clay arena. The line is SOL's real last
+// minute (Binance spot), replayed; your fighter's call is the way that minute really went, so the ending is never made up.
+// With no price data there is no line and no price chip, only the fight.
 
-const STEPS = [
-  { k: 'Match', t: 'Get matched.', d: 'Send a friend a link, or clash Clashy Bot right now with no sign-in. One coin is rolled for both of you.' },
-  { k: 'Call', t: 'Make the call.', d: 'Pick a stake and call it: higher or lower, or long or short with leverage in perps mode.' },
-  { k: 'Bell', t: 'One live minute. Then the bell.', d: 'Watch it move on the live price (in practice you can cash out early). At the bell the better call takes the pot; a dead heat refunds.' },
-]
+const START = 0.24, CLOCK = 0.42, BELL = 0.84
+const PLAY = 'https://play.clashy.fun/practice/clash'
+
+type Minute = { p: number[]; up: boolean }
+const lastMinute = (ticks: Tick[]): Minute | null => {
+  if (ticks.length < 20) return null
+  const end = ticks[ticks.length - 1].t
+  const p = ticks.filter((t) => t.t >= end - 60_000).map((t) => t.p)
+  return p.length < 12 ? null : { p, up: p[p.length - 1] >= p[0] }
+}
 
 export function How() {
-  const ref = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
+  const track = useRef<HTMLDivElement>(null)
+  const sky = useRef<HTMLDivElement>(null)
+  const clock = useRef<HTMLSpanElement>(null)
+  const reduce = useReducedMotion()
+  const { ticks } = useLivePrice(MARKETS[0])
+  const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] })
   const [step, setStep] = useState(0)
-  useMotionValueEvent(scrollYProgress, 'change', (v) => setStep(Math.min(2, Math.floor(v * 3))))
+  const [hit, setHit] = useState(false)
+  const [minute, setMinute] = useState<Minute | null>(null)
+  useEffect(() => { if (!reduce) preloadPoses() }, [reduce])
+
+  // the minute is taken once, when the calls are made, and kept to the end; scrolling back up to the start takes a new one
+  const ready = ticks.length >= 20
+  useEffect(() => {
+    if (step === 0) setMinute(null)
+    else setMinute((m) => m ?? lastMinute(ticks))
+  }, [step, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const shape = useMemo(() => {
+    if (!minute) return null
+    // SOL moves in one-cent steps: a five-sample average rounds the stairs off, the first and last price stay exact
+    const n = minute.p.length
+    const p = minute.p.map((v, i) => (i < 2 || i > n - 3 ? v : (minute.p[i - 2] + minute.p[i - 1] + v + minute.p[i + 1] + minute.p[i + 2]) / 5))
+    const lo = Math.min(...p), hi = Math.max(...p), span = hi - lo || hi * 1e-4
+    const y = p.map((v) => 8 + (1 - (v - lo) / span) * 84)
+    const x = (i: number) => (i / (y.length - 1)) * 100
+    return { y, d: y.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(2)},${v.toFixed(2)}`).join('') }
+  }, [minute])
+
+  const paint = (v: number) => {
+    const t = Math.min(1, Math.max(0, (v - CLOCK) / (BELL - CLOCK)))
+    if (clock.current) clock.current.textContent = `0:${String(Math.round(60 * (1 - t))).padStart(2, '0')}`
+    if (sky.current && shape) {
+      const at = t * (shape.y.length - 1), i = Math.floor(at)
+      const y = shape.y[i] + ((shape.y[i + 1] ?? shape.y[i]) - shape.y[i]) * (at - i)
+      sky.current.style.setProperty('--t', String(t))
+      sky.current.style.setProperty('--y', `${y}%`)
+    }
+  }
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    setStep(v < START ? 0 : v < CLOCK ? 1 : v < BELL ? 2 : 3)
+    setHit((v > 0.51 && v < 0.58) || (v > 0.69 && v < 0.76))
+    paint(v)
+  })
+  useEffect(() => { paint(reduce ? 1 : scrollYProgress.get()) }) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const at = reduce ? 3 : step
+  const up = minute?.up ?? true
+  const you: Pose = at === 1 ? (up ? 'bo-long' : 'bo-short') : at === 2 && hit ? 'bo-punch' : at === 3 ? 'bo-win' : 'bo-idle'
+  const them: Pose = at === 1 ? 'laser-taunt' : at === 2 && hit ? 'laser-hit' : at === 3 ? 'laser-ko' : 'laser-idle'
+  const title = ['Pick a rival.', 'Call it.', null, 'Best call wins.'][at]
+  const called = at >= 1
+
   return (
     <section id="how" className="how">
-      <div className="wrap how-head">
-        <h2>
-          Get matched. Make the call.
-          <br />
-          Win at the bell.
-        </h2>
-        <p>Call, a live minute, the bell, the payout. The phone shows sample players on live prices. Practice clashes are free and need no sign-in.</p>
-      </div>
-      <div className="how-track" ref={ref}>
-        <div className="how-sticky">
-          <div className="how-stage">
-            <div className="phone">
-              <img className="phone-img" src="/art/phone-hand.webp" alt="" width="1400" height="1800" />
-              <div className="phone-screen">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={step}
-                    className="ps"
-                    initial={{ opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -14 }}
-                    transition={{ duration: 0.35 }}
-                  >
-                    {step === 0 ? <ScreenPick /> : step === 1 ? <ScreenDecide /> : <ScreenBattle />}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </div>
-            <div className="callout-wire" aria-hidden="true" />
-            <AnimatePresence mode="wait">
-              <motion.div key={step} className="callout" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.35 }}>
-                {step === 2 ? (
-                  <ClayLoop name="tile-duel-loop" className="clay-vid callout-vid" size={56} />
-                ) : (
-                  <img src={['/art/av-nova.webp', '/art/coins-pile.webp'][step]} alt="" width="56" height="56" />
-                )}
-                <span className="label">
-                  0{step + 1} · {STEPS[step].k}
-                </span>
-                <h3>{STEPS[step].t}</h3>
-                <p>{STEPS[step].d}</p>
+      <h2 className="sr">Pick a rival. Call it. One live minute. Best call wins.</h2>
+      <div className={`min-track${reduce ? ' still' : ''}`} ref={track}>
+        <div className="min-sticky">
+          <div className="min-say" aria-hidden="true">
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div key={at} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -40 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+                {title ? <p className="min-t">{title}</p> : <span className="min-clock num" ref={clock}>0:60</span>}
               </motion.div>
             </AnimatePresence>
           </div>
-          <div className="seg3" role="tablist" aria-label="Steps">
-            {STEPS.map((s, i) => (
-              <span key={s.k} role="tab" aria-selected={i === step} className={i === step ? 'on' : i < step ? 'done' : ''}>
-                {s.k}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-      {/* phones and reduced motion: plain stacked steps */}
-      <ol className="how-list">
-        {STEPS.map((s, i) => (
-          <li key={s.k}>
-            <span className="label">0{i + 1} · {s.k}</span>
-            <h3>{s.t}</h3>
-            <p>{s.d}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  )
-}
-
-function ScreenPick() {
-  const people = [
-    ['nova', 'nova', 'sample player'],
-    ['shark', 'rexx', 'sample player'],
-    ['panda', 'bao', 'sample player'],
-    ['wizard', 'merl', 'sample player'],
-  ]
-  return (
-    <div className="ps-pad">
-      <div className="ps-h">Find a duel · sample</div>
-      <div className="ps-q">⚡ Quick match</div>
-      {people.map(([a, n, w]) => (
-        <div className="ps-row" key={n}>
-          <img src={`/art/av-${a}.webp`} alt="" width="34" height="34" />
-          <div>
-            <b>{n}</b>
-            <span>{w}</span>
-          </div>
-          <em>Duel</em>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function ScreenDecide() {
-  const sol = useLivePrice(MARKETS[0])
-  return (
-    <div className="ps-pad">
-      <div className="ps-h">Coin rolled</div>
-      <div className="ps-roll">
-        <img src="/coins/sol.webp" alt="" width="56" height="56" />
-        <b>SOL</b>
-        <span>{sol.price != null ? <Money value={sol.price} decimals={2} /> : 'loading…'}</span>
-        <em>MagicBlock VRF · same coin for both</em>
-      </div>
-      <div className="ps-sides">
-        <span className="long">▲ Long</span>
-        <span>▼ Short</span>
-      </div>
-      <div className="ps-lev">
-        <span>10×</span>
-        <span className="on">25×</span>
-        <span>50×</span>
-      </div>
-      <span className="ps-note">0:08 left to pick · sample</span>
-    </div>
-  )
-}
-
-function ScreenBattle() {
-  const reduce = useReducedMotion()
-  return (
-    <div className="ps-pad">
-      <div className="ps-clock">0:42</div>
-      {[
-        ['nova', 'you · long SOL', 64, '+64%', 'up'],
-        ['shark', 'rexx · short SOL', 22, '−64%', 'down'],
-      ].map(([a, n, w, v, c]) => (
-        <div className="ps-bar" key={n as string}>
-          <img src={`/art/av-${a}.webp`} alt="" width="30" height="30" />
-          <div>
-            <b>{n}</b>
-            <div className="bar">
-              <motion.i initial={reduce ? false : { width: 0 }} animate={{ width: `${w}%` }} transition={{ duration: 1.2, ease: 'easeOut' }} className={c as string} />
+          {shape && at >= 2 ? (
+            <div className={`min-sky ${up ? 'up' : 'down'}`} ref={sky}>
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d={`${shape.d}L100,100L0,100Z`} className="fill" />
+                <path d={`M0,${shape.y[0]}L100,${shape.y[0]}`} className="from" />
+                <path d={shape.d} className="line" />
+              </svg>
+              <i />
             </div>
+          ) : null}
+          <picture>
+            <source media="(max-width: 760px)" srcSet="/art/arena-phone.webp" />
+            <img className="min-art" src="/art/arena-wide.webp" alt="" width="1536" height="534" loading="lazy" />
+          </picture>
+          <div className="min-f me" style={{ '--head': headOf(you) } as React.CSSProperties}>
+            <Fighter pose={you} className="min-fig" />
+            <span className="plate">You{called ? <b>{up ? '▲ Higher' : '▼ Lower'}</b> : null}</span>
           </div>
-          <span className={`num ${c}`}>{v}</span>
+          <div className="min-f them" style={{ '--head': headOf(them) } as React.CSSProperties}>
+            <Fighter pose={them} className="min-fig" />
+            <span className="plate">Rival{called ? <b>{up ? '▼ Lower' : '▲ Higher'}</b> : null}</span>
+          </div>
+          {shape && at === 2 ? <span className="min-src">SOL’s last minute, replayed</span> : null}
+          {at === 3 ? <a className="btn btn-white min-play" href={PLAY}>Play free</a> : null}
         </div>
-      ))}
-      <ClayLoop name="win-loop" className="ps-trophy clay-vid" size={90} />
-      <span className="ps-note">better call at the bell takes the pot</span>
-    </div>
+      </div>
+    </section>
   )
 }
