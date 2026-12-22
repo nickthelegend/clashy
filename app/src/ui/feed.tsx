@@ -104,7 +104,7 @@ export function PostItem({ post, profiles, holdings, prices, me, onReply, onLike
   return (
     <View style={{ flexDirection: 'row', gap: 12, paddingTop: reply ? 6 : 14, paddingBottom: threadBelow ? 0 : 12 }}>
       <View style={{ alignItems: 'center' }}>
-        <Pressable accessibilityRole="button" onPress={() => router.push(`/u/${post.author.toBase58()}` as Href)}><ProfileAvatar p={author} size={reply ? 34 : 42} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${nameOf(author, post.author)}'s profile`} onPress={() => router.push(`/u/${post.author.toBase58()}` as Href)}><ProfileAvatar p={author} size={reply ? 34 : 42} /></Pressable>
         {threadBelow ? <View style={{ width: 2, flex: 1, backgroundColor: C.s2, marginTop: 6, borderRadius: 1 }} /> : null}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>

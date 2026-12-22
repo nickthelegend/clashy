@@ -1,15 +1,18 @@
 // A round's clock and prices (Nov 20): the countdown, entry prices, the first price at or after a moment (the bell, a
 // cut), and a market's path since the entry. Every price comes from the live feed; nothing is filled in.
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { Feed, Tick } from '../feed';
 import type { GameApi } from './api';
 
 /** Seconds left until `endsAt` (ticks five times a second while running). */
 export function useClock(endsAt?: number | null) {
   const [now, setNow] = useState(Date.now());
-  useEffect(() => {
+  // before the first paint: `now` still holds the last tick, and a wait before the start would show as extra time
+  useLayoutEffect(() => {
     if (!endsAt) return;
-    const h = setInterval(() => setNow(Date.now()), 200);
+    const tick = () => setNow(Date.now());
+    tick();
+    const h = setInterval(tick, 200);
     return () => clearInterval(h);
   }, [endsAt]);
   return endsAt ? Math.max(0, (endsAt - now) / 1000) : null;
