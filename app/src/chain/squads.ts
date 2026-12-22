@@ -8,7 +8,7 @@ import { PublicKey } from '@solana/web3.js';
 import { P, base, clanName, er } from './client';
 import { clanLevel, readHoldings, reader, type ChatMsg } from './social';
 import { STOCKS } from './stocks';
-import { warNews } from './war-rules';
+import { ticketShare, warNews } from './war-rules';
 
 /** Chat channels a squad has (the program allows ids 0..3). */
 export const CHANNELS = [
@@ -44,6 +44,7 @@ export async function readMySquads(me: PublicKey): Promise<Squad[]> {
 export type SquadWar = {
   key: PublicKey; squad: PublicKey; rival: PublicKey; rivalName: string; status: number; startTs: number; endTs: number; stake: number;
   weCalled: boolean; captain: boolean; ticket: boolean; enlisted: [number, number]; pool: number | null; won: boolean | null;
+  /** What my ticket pays now that the war is over (USDC base units), 0 before. */ owed: number;
 };
 /** The wars of these squads that still need someone: declared, live, or holding my ticket. */
 export async function readSquadWars(squads: Squad[], me: PublicKey): Promise<SquadWar[]> {
@@ -63,6 +64,7 @@ export async function readSquadWars(squads: Squad[], me: PublicKey): Promise<Squ
       weCalled, captain: s.captain.equals(me), ticket: !!ticket && ticket.side === (weCalled ? 0 : 1),
       enlisted: pool ? [Number(pool.enlisted[0]), Number(pool.enlisted[1])] : [0, 0], pool: pool ? pool.state : null,
       won: w.status !== 2 || w.winner === 3 ? null : (w.winner === 1) === weCalled,
+      owed: pool && ticket && pool.state >= 2 ? ticketShare({ state: pool.state, payout: Number(pool.payout[ticket.side]), enlisted: Number(pool.enlisted[ticket.side]), paid: Number(pool.paid[ticket.side]), tickets: pool.tickets[ticket.side] }, Number(ticket.amount)) : 0,
     };
   }).filter((x) => x.status <= 1 || x.ticket).sort((a, b) => b.status - a.status || b.startTs - a.startTs);
 }

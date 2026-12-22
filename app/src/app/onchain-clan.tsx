@@ -33,7 +33,7 @@ import { Sheet } from '@/ui/sheet';
 import { Badge, Facts, GOLD } from '@/ui/squads/parts';
 import { C, FONT, S, fmtUsd } from '@/ui/tokens';
 import { useMoneyGate } from '@/ui/money-gate';
-import { acceptBlock, captainReadyAt, declaredPhase, fmtSpan, warTradeLine, warTradeState, yesVoterCount } from '@/chain/war-rules';
+import { acceptBlock, captainReadyAt, declaredPhase, fmtSpan, missedEntry, returnNow, suggestBlock, ticketShare, tradePnl, voteSecs, warTradeLine, warTradeState, yesVoterCount } from '@/chain/war-rules';
 import { isTestSquadName } from '@/data/hidden';
 import { LiteCopyButton, LiteSquadCalls, useLiteSquadCalls } from '@/ui/lite-squad';
 
@@ -44,18 +44,17 @@ type PropView = { key: PublicKey; id: number; proposer: PublicKey; coin: number;
 type WarView = { key: PublicKey; a: PublicKey; b: PublicKey; nonce: number; stake: number; startTs: number; endTs: number; duration: number; baseA: number; baseB: number; chestA: number; chestB: number; returnBps: number[]; status: number; winner: number;
   rentPayer: PublicKey;
   /** The enlisted pot (null on a pre-round-3 war): state 0 open, 1 live, 2 settled, 3 refund; per side enlisted USDC. */
-  pool: { state: number; enlisted: number[]; tickets: number[] } | null;
+  pool: { state: number; enlisted: number[]; tickets: number[]; payout: number[]; paid: number[] } | null;
   /** This wallet's enlisted ticket in the war, if any. */
   myTicket: { side: number; amount: number } | null;
   /** Every enlisted ticket (round 5, R5-2: who holds how much of each side, shown read-only on the war card). */
   holders: { wallet: PublicKey; side: number; amount: number }[] };
-type PosView = { key: PublicKey; id: number; coin: number; side: number; lev: number; notional: number; entry: number; exit: number; pnl: number; open: boolean; closedAt: number };
+type PosView = { key: PublicKey; id: number; coin: number; side: number; lev: number; notional: number; entry: number; exit: number; pnl: number; open: boolean; openedAt: number; closedAt: number };
 /** Where an action's error is shown: next to the thing that was tapped. */
 type Spot = 'chest' | 'trades' | 'war' | 'leave';
 
 /** USDC base units to dollars. */
 const usd = (u: number) => u / USDC;
-const VOTE_SECS = 60;
 /** Proposal status of a war trade (round 4): voted by tickets, see chain/programs/clashy/src/state.rs. */
 const WAR_OPEN = 3;
 /** Each squad's war stake, in USDC (at most half its chest). */
@@ -63,7 +62,6 @@ const WAR_STAKE_USDC = 5;
 const WAR_LENGTHS = [{ key: '120', label: '2 min' }, { key: '3600', label: '1 hour' }, { key: '86400', label: '1 day' }] as const;
 const SIZES = [{ key: '2500', label: '25%' }, { key: '5000', label: '50%' }, { key: '10000', label: '100%' }] as const;
 const LEVS = [{ key: '1', label: '1×' }, { key: '5', label: '5×' }, { key: '10', label: '10×' }, { key: '20', label: '20×' }] as const;
-const retBps = (score: number, base: number, chest: number) => (chest ? ((score - base) * 10_000) / chest : 0);
 const pctTxt = (bps: number) => `${bps > 0.5 ? '+' : bps < -0.5 ? '−' : ''}${(Math.abs(bps) / 100).toFixed(2)}%`;
 
 export default function OnchainClan() {
@@ -84,6 +82,7 @@ export default function OnchainClan() {
   const [props, setProps] = useState<PropView[]>([]);
   const [positions, setPositions] = useState<PosView[]>([]);
   const [prices, setPrices] = useState<(number | null)[]>([null, null, null]);
+  const [rivalOpen, setRivalOpen] = useState<Pick<PosView, 'coin' | 'side' | 'lev' | 'notional' | 'entry'>[]>([]);
   const [now, setNow] = useState(Date.now() / 1000);
   const [loadErr, setLoadErr] = useState<string>();
   /** Which wallet + squad the last completed read was for (so the empty state never flashes before the first read). */
@@ -166,19 +165,23 @@ export default function OnchainClan() {
         setMyShares(m ? Number(m.shares) : 0);
         setRules({ ...sq, since: term ? Number(term.since) : null });
         const warRows = [...warsA, ...warsB];
-        const [pools, tickets, allTickets] = await Promise.all([
+        const fight = warRows.find((w) => w.account.status === 1);
+        const [pools, tickets, allTickets, theirs] = await Promise.all([
           rp.account.warPool.fetchMultiple(warRows.map((w) => P.warPool(w.publicKey))),
           rp.account.warTicket.fetchMultiple(warRows.map((w) => P.warTicket(w.publicKey, wallet))),
           // the active wars' tickets (WarTicket.war sits right after the discriminator)
           Promise.all(warRows.map((w) => (w.account.status <= 1 ? rp.account.warTicket.all([{ memcmp: { offset: 8, bytes: w.publicKey.toBase58() } }]) : Promise.resolve([])))),
+          // the rival's open trades, so the live score counts both sides'
+          fight ? rp.account.clanPosition.all(byClan(fight.account.clanA.equals(my.key) ? fight.account.clanB : fight.account.clanA)) : Promise.resolve([]),
         ]);
         if (!alive) return;
+        setRivalOpen(theirs.filter((p) => p.account.open).map((p) => ({ coin: p.account.coin, side: p.account.side, lev: p.account.lev, notional: Number(p.account.notional), entry: Number(p.account.entryPrice) / 1e6 })));
         setWars(warRows.map((w, i) => ({
           key: w.publicKey, a: w.account.clanA, b: w.account.clanB, nonce: Number(w.account.nonce), stake: Number(w.account.stake),
           startTs: Number(w.account.startTs), endTs: Number(w.account.endTs), duration: Number(w.account.duration), baseA: Number(w.account.baseA), baseB: Number(w.account.baseB),
           chestA: Number(w.account.chestA), chestB: Number(w.account.chestB), returnBps: w.account.returnBps.map((x: BN) => Number(x)),
           status: w.account.status, winner: w.account.winner, rentPayer: w.account.rentPayer,
-          pool: pools[i] ? { state: pools[i]!.state, enlisted: pools[i]!.enlisted.map((x: BN) => Number(x)), tickets: pools[i]!.tickets } : null,
+          pool: pools[i] ? { state: pools[i]!.state, enlisted: pools[i]!.enlisted.map((x: BN) => Number(x)), tickets: pools[i]!.tickets, payout: pools[i]!.payout.map((x: BN) => Number(x)), paid: pools[i]!.paid.map((x: BN) => Number(x)) } : null,
           myTicket: tickets[i] ? { side: tickets[i]!.side, amount: Number(tickets[i]!.amount) } : null,
           holders: allTickets[i]!.map((t) => ({ wallet: t.account.wallet, side: t.account.side, amount: Number(t.account.amount) })).sort((x, y) => y.amount - x.amount),
         })).sort((x, y) => y.nonce - x.nonce));
@@ -189,7 +192,7 @@ export default function OnchainClan() {
         })).sort((a, b) => b.id - a.id));
         setPositions(pos.map((p) => ({
           key: p.publicKey, id: Number(p.account.proposal), coin: p.account.coin, side: p.account.side, lev: p.account.lev, notional: Number(p.account.notional),
-          entry: Number(p.account.entryPrice) / 1e6, exit: Number(p.account.exitPrice) / 1e6, pnl: Number(p.account.pnl), open: p.account.open, closedAt: Number(p.account.closedAt),
+          entry: Number(p.account.entryPrice) / 1e6, exit: Number(p.account.exitPrice) / 1e6, pnl: Number(p.account.pnl), open: p.account.open, openedAt: Number(p.account.openedAt), closedAt: Number(p.account.closedAt),
         })).sort((a, b) => Number(b.open) - Number(a.open) || b.id - a.id));
         setLoadedFor(loadKey);
       } catch (e) { if (alive) { setLoadErr(`Cannot read squads from ${NET.label}: ${errText(e)}`); setLoadedFor(loadKey); } }
@@ -214,6 +217,11 @@ export default function OnchainClan() {
   const myWar = warLocked ? wars.find((w) => w.key.equals(mine!.war)) ?? null : null;
   const warLive = myWar?.status === 1;
   const warSide = myWar && mine ? (myWar.a.equals(mine.key) ? 0 : 1) : 0;
+  // what a trade's size is a share of: in a war, what the squad had when it started (the chest plus what was enlisted)
+  const warMoney = myWar ? (warSide === 0 ? myWar.chestA : myWar.chestB) : 0;
+  const tradeMoney = warLive ? warMoney : mine?.chest ?? 0;
+  const cantSuggest = suggestBlock({ now, war: warLive ? myWar : null, ticket: !!myWar?.myTicket, shares: myShares, allShares: mine?.shares ?? 0, captain });
+  const voteFor = voteSecs(now, warLive ? myWar : null);
   const ro = (pubkey: PublicKey) => ({ pubkey, isSigner: false, isWritable: false });
   const seat = () => [ro(mine!.war), ro(P.warTicket(mine!.war, wallet!))];
 
@@ -228,8 +236,8 @@ export default function OnchainClan() {
   const leave = guard('leave', () => onBase(`Leave ${mine!.name}`, () => progs!.base.methods.leaveClan().accountsPartial({ wallet: wallet!, clan: mine!.key, member: P.member(mine!.key, wallet!), rentPayer: sponsor! }).rpc()));
   const propose = guard('propose', async () => {
     const prop = P.proposal(mine!.key, mine!.proposals);
-    const what = `${dir === 1 ? "Long" : "Short"} ${COIN_SYMBOLS[+coin]} ${lev}× · ${+size / 100}% of chest`;
-    await onBase(`Propose ${what}`, () => progs!.base.methods.propose(+coin, dir, +lev, +size, new BN(VOTE_SECS)).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: prop }).remainingAccounts(warLocked ? seat() : []).rpc());
+    const what = `${dir === 1 ? "Long" : "Short"} ${COIN_SYMBOLS[+coin]} ${lev}× · ${+size / 100}% of ${warLive ? 'the squad’s money' : 'chest'}`;
+    await onBase(`Propose ${what}`, () => progs!.base.methods.propose(+coin, dir, +lev, +size, new BN(voteSecs(Date.now() / 1000, warLive ? myWar : null))).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: prop }).remainingAccounts(warLocked ? seat() : []).rpc());
     setProposing(false);
   });
   const vote = (p: PropView, yes: boolean) => guard(`vote-${p.id}`, async () => { await onBase(`Vote ${yes ? 'yes' : 'no'} on #${p.id}`, () => progs!.base.methods.vote(yes).accountsPartial({ wallet: wallet!, payer: sponsor!, clan: mine!.key, member: P.member(mine!.key, wallet!), proposal: p.key, vote: P.vote(p.key, wallet!) }).remainingAccounts(p.status === WAR_OPEN && warLocked ? [...seat(), ro(P.warPool(mine!.war))] : []).rpc()); done(P.vote(p.key, wallet!)); })();
@@ -313,7 +321,9 @@ export default function OnchainClan() {
   const readyAt = rules ? captainReadyAt(rules.since, rules.tenure) : 0;
   const pastWars = wars.filter((w) => w.status === 2).slice(0, 3);
   /** Finished or cancelled wars still holding my ticket (the crank also pays these out on its own). */
-  const toClaim = wars.filter((w) => w.myTicket && w.pool && w.pool.state >= 2);
+  /** What my ticket in a finished war pays; a ticket that lost everything has nothing to collect (the crank closes it). */
+  const owed = (w: WarView) => (w.myTicket && w.pool && w.pool.state >= 2 ? ticketShare({ state: w.pool.state, payout: w.pool.payout[w.myTicket.side]!, enlisted: w.pool.enlisted[w.myTicket.side]!, paid: w.pool.paid[w.myTicket.side]!, tickets: w.pool.tickets[w.myTicket.side]! }, w.myTicket.amount) : 0);
+  const toClaim = wars.filter((w) => owed(w) > 0);
   // the program refuses a war between two squads with one captain; scripts' squads only fight each other
   const rivals = clans.filter((c) => mine && !c.key.equals(mine.key) && !c.captain.equals(mine.captain) && c.war.equals(PublicKey.default) && isTestSquadName(c.name) === isTestSquadName(mine.name) && (!rivalQ.trim() || c.name.toLowerCase().includes(rivalQ.trim().toLowerCase()))).slice(0, 4); // four, so the length and the button stay on screen
 
@@ -398,7 +408,8 @@ export default function OnchainClan() {
 
             {/* trades */}
             <SectionHead title="Squad trades"
-              right={<TourTarget id="clan-propose"><HeadAction label="Suggest one" disabled={!!busy || mine.chest === 0} onPress={() => { setErr(undefined); setProposing(true); }} /></TourTarget>} />
+              right={<TourTarget id="clan-propose"><HeadAction label="Suggest one" disabled={!!busy || !!cantSuggest} onPress={() => { setErr(undefined); setProposing(true); }} /></TourTarget>} />
+            {cantSuggest && (warLive || myShares > 0) ? <Txt v="small" style={{ marginBottom: 10 }}>{cantSuggest}</Txt> : null}
             {errHere('trades')}
             {openProps.map((p) => {
               const left = Math.max(0, Math.ceil(p.deadline - now));
@@ -411,7 +422,7 @@ export default function OnchainClan() {
               const st = war && myWar ? warTradeState({
                 now, deadline: p.deadline, endTs: myWar.endTs, duration: myWar.duration, yes: p.yes, sideEnlisted: weight,
                 sideHolders: myWar.pool?.tickets[warSide] ?? 0, yesVoters: p.yesVoters, coin: p.coin, dir: p.side, lev: p.lev, sizeBps: p.sizeBps,
-                capital: warSide === 0 ? myWar.chestA : myWar.chestB, open: positions.filter((x) => x.open).map((x) => ({ coin: x.coin, side: x.side, lev: x.lev, notional: x.notional })),
+                capital: warMoney, open: positions.filter((x) => x.open).map((x) => ({ coin: x.coin, side: x.side, lev: x.lev, notional: x.notional })),
               }) : null;
               const passed = war ? st?.kind === 'ready' : p.yes > p.no && (left === 0 || p.yes * 2 > mine.shares);
               const failed = (left === 0 && p.yes <= p.no) || now > p.deadline + 3600 || (war && left === 0);
@@ -419,8 +430,8 @@ export default function OnchainClan() {
               const votable = left > 0 && (!st || (st.kind !== 'last-call' && st.kind !== 'expired'));
               const sym = COIN_SYMBOLS[p.coin] ?? '…';
               return (
-                <TradeCard key={p.key.toBase58()} sym={sym} side={p.side} lev={p.lev} sizePct={p.sizeBps / 100} notional={usd((mine.chest * p.sizeBps) / 10_000)}
-                  proposer={names.get(p.proposer.toBase58())} proposerKey={p.proposer.toBase58()} proposerName={nameOf(p.proposer)}
+                <TradeCard key={p.key.toBase58()} sym={sym} side={p.side} lev={p.lev} sizePct={p.sizeBps / 100} notional={usd(((war ? warMoney : mine.chest) * p.sizeBps) / 10_000)}
+                  of={war ? 'squad money' : undefined} proposer={names.get(p.proposer.toBase58())} proposerKey={p.proposer.toBase58()} proposerName={nameOf(p.proposer)}
                   yes={weight ? p.yes / weight : 0} no={weight ? p.no / weight : 0} left={left}>
                   {!p.myVote && votable ? (
                     <Row style={{ gap: 8 }}>
@@ -450,7 +461,7 @@ export default function OnchainClan() {
                   // a war trade's entry is 0 until the crank prices it from the next push (round 5, R5-1)
                   const live = p.open && px && p.entry > 0 ? (p.notional * pnlBps(p.entry, px, p.side, p.lev)) / 10_000 : p.open ? 0 : p.pnl;
                   return (
-                    <PositionCard key={p.key.toBase58()} sym={COIN_SYMBOLS[p.coin] ?? '…'} side={p.side} lev={p.lev} notional={usd(p.notional)} entry={p.entry} now={p.open ? px : p.exit} open={p.open} pnl={usd(Math.round(live))}
+                    <PositionCard key={p.key.toBase58()} sym={COIN_SYMBOLS[p.coin] ?? '…'} side={p.side} lev={p.lev} notional={usd(p.notional)} entry={p.entry} now={p.open ? px : p.exit} open={p.open} missed={missedEntry(p, now)} pnl={usd(Math.round(live))}
                       action={p.open && captain && !did[p.key.toBase58()] && (!warLocked || myWar?.status === 0) ? <Btn title={busy === `close-${p.id}` ? 'Closing…' : 'Close now'} kind="ghost" h={50} disabled={!!busy} onPress={() => at('trades', () => closePos(p))} /> : undefined} />
                   );
                 })}
@@ -470,12 +481,10 @@ export default function OnchainClan() {
               const A = byKey(w.a); const B = byKey(w.b);
               const us = weA ? A : B; const them = weA ? B : A;
               const left = Math.max(0, Math.ceil(w.endTs - now));
-              const rUs = us ? (weA ? retBps(us.score, w.baseA, w.chestA) : retBps(us.score, w.baseB, w.chestB)) : 0;
-              const rThem = them ? (weA ? retBps(them.score, w.baseB, w.chestB) : retBps(them.score, w.baseA, w.chestA)) : 0;
-              // our open trades are not booked yet; show what they would add if closed now
-              const openPnl = positions.filter((p) => p.open && p.entry > 0).reduce((sum, p) => { const px = prices[p.coin]; return sum + (px ? (p.notional * pnlBps(p.entry, px, p.side, p.lev)) / 10_000 : 0); }, 0);
-              const chestStart = weA ? w.chestA : w.chestB;
-              const rUsLive = rUs + (chestStart ? (openPnl * 10_000) / chestStart : 0);
+              // war trades close at the bell, so both live scores count the open ones at the price now
+              const openPnl = (ts: Pick<PosView, 'coin' | 'side' | 'lev' | 'notional' | 'entry'>[]) => ts.reduce((sum, t) => sum + tradePnl(t, prices[t.coin]), 0);
+              const rUs = us ? returnNow(us.score - (weA ? w.baseA : w.baseB), openPnl(positions.filter((p) => p.open)), weA ? w.chestA : w.chestB) : 0;
+              const rThem = them ? returnNow(them.score - (weA ? w.baseB : w.baseA), openPnl(rivalOpen), weA ? w.chestB : w.chestA) : 0;
               const themName = them?.name ?? short((weA ? w.b : w.a).toBase58());
               const live = w.status === 1;
               const phase = live ? null : declaredPhase(now, w.startTs, w.endTs);
@@ -498,7 +507,6 @@ export default function OnchainClan() {
                   </View>
                   <SquadVersus us={us?.crest ?? null} them={them?.crest ?? null} usName={us?.name ?? 'Us'} themName={themName}
                     usScore={live ? pctTxt(rUs) : undefined} themScore={live ? pctTxt(rThem) : undefined} />
-                  {live && Math.abs(rUsLive - rUs) >= 0.5 ? <Txt v="small" color={rUsLive >= 0 ? C.up : C.down} style={{ textAlign: 'center', marginTop: 10 }}>{pctTxt(rUsLive)} with your open trades</Txt> : null}
                   {/* round 5 (R5-2): who holds each side's tickets, read-only (a war trade needs two of a side's members) */}
                   {w.holders.length ? (
                     <Row style={{ marginTop: 14, gap: 10, alignItems: 'flex-start' }}>
@@ -544,6 +552,10 @@ export default function OnchainClan() {
                 </TourTarget>
               );
             })}
+            {toClaim.map((w) => (
+              <Btn key={`claim-${w.key.toBase58()}`} title={busy === `claim-${w.nonce}` ? 'Collecting…' : `Collect ${fmtUsd(usd(owed(w)))}`} h={58}
+                style={{ marginBottom: 14 }} disabled={!!busy} onPress={() => at('war', () => claimWar(w))} />
+            ))}
             {/* a stranger's challenge never stops this squad from calling its own war: only its own declaration or a live war does */}
             {!warLocked ? (
               <TourTarget id="clan-nowar">
@@ -551,10 +563,6 @@ export default function OnchainClan() {
                   : captain ? <Poster w={Math.min(desk ? 420 : 900, colW - 2 * S.gutter)} h={210} size={0.46} bg="#FF7A3D" art={ART.tileWar} title="Challenge a squad" chip={`Up to ${fmtUsd(WAR_STAKE_USDC)} a side`} onPress={() => { setErr(undefined); setChallenging(true); }} /> : null}
               </TourTarget>
             ) : null}
-            {toClaim.map((w) => (
-              <Btn key={`claim-${w.key.toBase58()}`} title={busy === `claim-${w.nonce}` ? 'Claiming…' : w.pool?.state === 3 ? `Take back ${fmtUsd(usd(w.myTicket?.amount ?? 0))}` : `Claim from ${byKey(w.a.equals(mine.key) ? w.b : w.a)?.name ?? 'rival'}`} h={58}
-                style={{ marginBottom: 10 }} disabled={!!busy} onPress={() => at('war', () => claimWar(w))} />
-            ))}
             {pastWars.length ? (
               <View style={{ marginTop: 8 }}>
                 {pastWars.map((w) => {
@@ -615,16 +623,16 @@ export default function OnchainClan() {
           {(['0', '1', '2'] as const).map((k) => <CoinTile key={k} sym={COIN_SYMBOLS[+k]} price={prices[+k] ?? null} on={coin === k} onPress={() => setCoin(k)} />)}
         </Row>
         <View style={{ marginTop: 18 }}><DirPick dir={dir} onChange={setDir} /></View>
-        <Txt v="label" color={C.muted} style={{ marginTop: 18, marginBottom: 8 }}>Of the chest</Txt>
-        {mine ? <Pills items={SIZES.map((s) => ({ key: s.key, label: s.label, sub: fmtUsd(usd((mine.chest * +s.key) / 10_000)) }))} value={size} onChange={setSize} /> : null}
+        <Txt v="label" color={C.muted} style={{ marginTop: 18, marginBottom: 8 }}>{warLive ? 'Of the squad’s money' : 'Of the chest'}</Txt>
+        {mine ? <Pills items={SIZES.map((s) => ({ key: s.key, label: s.label, sub: fmtUsd(usd((tradeMoney * +s.key) / 10_000)) }))} value={size} onChange={setSize} /> : null}
         <Txt v="label" color={C.muted} style={{ marginTop: 18, marginBottom: 8 }}>Leverage</Txt>
         <Pills items={LEVS.map((l) => ({ key: l.key, label: l.label }))} value={lev} onChange={setLev} />
         {err && spot === 'trades' ? <ErrorLine msg={err} /> : null}
         <View style={{ marginTop: 16 }}>
           <BigGo title={busy === 'propose' ? 'Calling…' : `Put ${dir === 1 ? 'long' : 'short'} ${COIN_SYMBOLS[+coin]} ${lev}× to a vote`} color={dir === 1 ? C.up : C.down} fg={dir === 1 ? '#04120A' : '#1F0402'}
-            disabled={!!busy || !mine || mine.chest === 0} onPress={() => at('trades', propose)} />
+            disabled={!!busy || !mine || !!cantSuggest} onPress={() => at('trades', propose)} />
         </View>
-        <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>{mine && mine.chest === 0 ? 'Fill the chest first' : warLive ? `Enlisted members vote for ${VOTE_SECS} s. Two must back it.` : `The squad votes for ${VOTE_SECS} s. The captain places it.`}</Txt>
+        <Txt v="small" style={{ textAlign: 'center', marginTop: 10 }}>{cantSuggest ?? (warLive ? `Enlisted members vote for ${voteFor} s.${(myWar?.pool?.tickets[warSide] ?? 0) > 1 ? ' Two must back it.' : ''}` : `The squad votes for ${voteFor} s. The captain places it.`)}</Txt>
         {/* the program scores a squad trade (Clan.score_pnl); no money moves in or out of the chest */}
         <Txt v="small" style={{ textAlign: 'center', marginTop: 4 }}>Trades move the score, not the money.</Txt>
       </Sheet>

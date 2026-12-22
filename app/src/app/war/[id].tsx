@@ -8,7 +8,8 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NET, PublicKey } from '@/chain/client';
-import { useProfiles } from '@/chain/social';
+import { readPrices, usePoll, useProfiles } from '@/chain/social';
+import { missedEntry, returnNow, tradePnl } from '@/chain/war-rules';
 import { errText, short } from '@/chain/useChain';
 import { WAR_STATUS, accountLink, neverStarted, readWar, txLink, type WarPage, type WarSide, type WarTrade } from '@/chain/war-view';
 import { CoinToken } from '@/ui/clash';
@@ -80,6 +81,12 @@ export default function WarView() {
 function WarBody({ w, now, nameOf }: { w: WarPage; now: number; nameOf: (k: PublicKey) => string }) {
   const [A, B] = w.sides;
   const live = w.status === 1, settled = w.status === 2;
+  // war trades close only at the bell, so the live score counts the open ones at the price now
+  const px = usePoll(() => (live ? readPrices() : Promise.resolve({} as Record<string, number>)), 3000, [live]);
+  const priceOf = (t: WarTrade) => (live && px.status === 'ready' ? px.data[t.coin] ?? null : null);
+  const pnlNow = (t: WarTrade) => (t.open && t.entry !== null && t.notional !== null && t.dir !== null && t.lev !== null && priceOf(t) ? tradePnl({ side: t.dir, lev: t.lev, notional: t.notional, entry: t.entry }, priceOf(t)) : null);
+  const ret = (i: 0 | 1) => { const s = w.sides[i]; return s.ret === null || !live ? s.ret : returnNow((s.ret * s.capital) / 10_000, w.trades.reduce((sum, t) => sum + (t.side === i ? pnlNow(t) ?? 0 : 0), 0), s.capital); };
+  const [ra, rb] = [ret(0), ret(1)];
   const left = Math.max(0, w.endTs - now);
   const legacy = !w.pool;
   const winnerName = w.winner === 1 ? A.name : w.winner === 2 ? B.name : null;
@@ -92,7 +99,7 @@ function WarBody({ w, now, nameOf }: { w: WarPage; now: number; nameOf: (k: Publ
     <>
       <Animated.View entering={FadeInDown.springify()}>
         <Big center size={desk ? 68 : live ? 76 : 44} style={{ fontVariant: ['tabular-nums'], marginTop: 4, marginBottom: 22 }}>{head}</Big>
-        <SquadVersus us={A.crest} them={B.crest} usName={A.name} themName={B.name} usScore={A.ret !== null ? pct(A.ret) : undefined} themScore={B.ret !== null ? pct(B.ret) : undefined} />
+        <SquadVersus us={A.crest} them={B.crest} usName={A.name} themName={B.name} usScore={ra !== null ? pct(ra) : undefined} themScore={rb !== null ? pct(rb) : undefined} />
         <View style={{ marginTop: 26 }}>
           <Facts size={26} items={[
             { k: w.status === 0 ? 'Pot, up to' : 'Pot', v: fmtUsd(2 * stake), color: GOLD },
@@ -103,7 +110,7 @@ function WarBody({ w, now, nameOf }: { w: WarPage; now: number; nameOf: (k: Publ
       </Animated.View>
 
       {w.trades.length ? <SectionHead title="Trades" /> : null}
-      {w.trades.map((t, i) => <TradeRow key={`${t.fireSig ?? i}`} t={t} squad={w.sides[t.side].name} />)}
+      {w.trades.map((t, i) => <TradeRow key={`${t.fireSig ?? i}`} t={t} squad={w.sides[t.side].name} now={priceOf(t)} pnlNow={pnlNow(t)} missed={t.onRecord && t.firedAt !== null && missedEntry({ entry: t.entry ?? 0, open: !!t.open, openedAt: t.firedAt }, now)} />)}
       {w.trades.some((t) => !t.onRecord) ? <Txt v="small" style={{ marginTop: 6 }}>Closed records show no prices.</Txt> : null}
 
       {/* who staked: the tickets, round 3 on */}
@@ -162,19 +169,20 @@ function Holders({ side, nameOf }: { side: WarSide; nameOf: (k: PublicKey) => st
   );
 }
 
-function TradeRow({ t, squad }: { t: WarTrade; squad: string }) {
+function TradeRow({ t, squad, now, pnlNow, missed }: { t: WarTrade; squad: string; /** While it's open: the price now and what it makes at it. */ now: number | null; pnlNow: number | null; missed: boolean }) {
   const up = t.dir === 1;
-  const pending = t.open === true && t.entry === null;
+  const pending = t.open === true && t.entry === null && !missed;
+  const end = t.exit ?? (t.open ? now : null), pnl = t.pnl ?? pnlNow;
   return (
     <Pressable onPress={() => (t.fireSig ? open(txLink(t.fireSig)) : undefined)} disabled={!t.fireSig} accessibilityRole="link"
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 76, opacity: pressed ? 0.7 : 1 })}>
       <CoinToken sym={t.coin} size={52} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt v="label" lines={1}>{t.dir === null ? t.coin : `${up ? 'Long' : 'Short'} ${t.coin}`}{t.lev ? ` ${t.lev}×` : ''}</Txt>
-        <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{squad}{t.onRecord && t.entry !== null ? ` · ${fmtUsd(t.entry)}${t.exit !== null ? ` → ${fmtUsd(t.exit)}` : ''}` : ''}</Txt>
+        <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{squad}{t.onRecord && t.entry !== null ? ` · ${fmtUsd(t.entry)}${end !== null ? ` → ${fmtUsd(end)}` : ''}` : ''}</Txt>
       </View>
-      {t.pnl !== null && !pending ? <Txt v="h2" color={t.pnl > 0 ? C.up : t.pnl < 0 ? C.down : C.ink} style={{ fontVariant: ['tabular-nums'] }}>{fmtSquadScore(usd(t.pnl))}</Txt>
-        : <Txt v="small">{pending ? 'Next price' : t.open ? 'Live' : 'Closed'}</Txt>}
+      {pnl !== null && !pending && !missed ? <Txt v="h2" color={pnl > 0 ? C.up : pnl < 0 ? C.down : C.ink} style={{ fontVariant: ['tabular-nums'] }}>{fmtSquadScore(usd(pnl))}</Txt>
+        : <Txt v="small">{missed ? 'Missed its price' : pending ? 'Next price' : t.open ? 'Live' : 'Closed'}</Txt>}
     </Pressable>
   );
 }

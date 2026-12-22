@@ -81,6 +81,58 @@ export function warTradeLine(s: WarTradeState): string | null {
 /** Distinct wallets that voted yes on a proposal, from its Vote records. */
 export const yesVoterCount = (votes: { voter: string; yes: boolean }[]) => new Set(votes.filter((v) => v.yes).map((v) => v.voter)).size;
 
+/* ---------- the score ---------- */
+
+/** One trade's profit at `price`, in USDC base units, rounded the way the program rounds it (math.rs: pnl_bps, position_pnl). */
+export function tradePnl(t: { side: number; lev: number; notional: number; entry: number }, price: number | null | undefined): number {
+  if (!t.entry || !price) return 0;
+  const move = Math.trunc(((Math.round(price * 1e6) - Math.round(t.entry * 1e6)) * BPS * t.lev) / Math.round(t.entry * 1e6));
+  return Math.trunc((t.notional * Math.max(-BPS, t.side === 2 ? -move : move)) / BPS);
+}
+
+/** WAR_ENTRY_PRICE_SECS: a war trade enters at a price published within this long of its execution. */
+export const WAR_ENTRY_PRICE_SECS = 10;
+/** A war trade that never got its entry price: it closes flat, whatever the market did. The crank reads a price up to 10 s
+ *  after it was published, so twice the window is when no entry can come any more. */
+export const missedEntry = (t: { entry: number; open: boolean; openedAt: number }, now: number) => t.entry <= 0 && (!t.open || now > t.openedAt + 2 * WAR_ENTRY_PRICE_SECS);
+
+/** A side's return so far, in basis points of what it started with (war_return_bps). War trades close only at the bell,
+ *  so the open ones have to count, or a live war reads 0.00% from start to end. */
+export const returnNow = (booked: number, openPnl: number, capital: number) => (capital ? Math.trunc(((booked + openPnl) * BPS) / capital) : 0);
+
+/** What a ticket pays once its war is over (claim_war): its part of its side's payout, or of all the side enlisted when
+ *  the war was called off. The side's last ticket also gets what rounding left behind. */
+export function ticketShare(p: { state: number; payout: number; enlisted: number; paid: number; tickets: number }, amount: number): number {
+  const total = p.state === 2 ? p.payout : p.enlisted;
+  return p.tickets === 1 ? total - p.paid : p.enlisted ? Number((BigInt(total) * BigInt(amount)) / BigInt(p.enlisted)) : 0;
+}
+
+/* ---------- suggesting a trade ---------- */
+
+/** Mirrors constants.rs. */
+export const MIN_VOTE_SECS = 30;
+export const MIN_PROPOSE_BPS = 100;
+/** How long the app lets a squad vote on a trade. */
+export const VOTE_SECS = 60;
+/** The phone's clock and the chain's can differ by a few seconds, and the transaction takes one or two to land. */
+const CLOCK_SLACK = 5;
+
+/** How long the vote may run: a war's votes must end before it stops taking trades, so near the end they get shorter. */
+export const voteSecs = (now: number, war: { endTs: number; duration: number } | null) =>
+  (war ? Math.min(VOTE_SECS, Math.floor(warTradesClose(war.endTs, war.duration) - now) - CLOCK_SLACK) : VOTE_SECS);
+
+/** Why `propose` would refuse this member right now, or null when it would go through. In a live war only enlisted
+ *  members suggest trades; otherwise it takes money in the chest, at least 1% of it unless you are the captain. */
+export function suggestBlock(x: { now: number; war: { endTs: number; duration: number } | null; ticket: boolean; shares: number; allShares: number; captain: boolean }): string | null {
+  if (x.war) {
+    if (!x.ticket) return 'Only enlisted members trade';
+    return voteSecs(x.now, x.war) < MIN_VOTE_SECS ? 'Too late for new trades' : null;
+  }
+  if (x.shares <= 0) return 'Add money to suggest trades';
+  if (!x.captain && x.shares * BPS < x.allShares * MIN_PROPOSE_BPS) return 'Hold 1% of the chest to suggest';
+  return null;
+}
+
 /* ---------- before the war: who can do what, and until when ---------- */
 
 /** Mirrors constants.rs: the rival's captain has this long to start the war once the notice is over. */
@@ -144,9 +196,13 @@ export function warNews(x: {
   enlisted: readonly [number, number];
   /** WarPool.state (2 settled, 3 refund) and whether my side won; null while it runs or when it was a tie. */
   pool: number | null; won: boolean | null;
+  /** What my ticket pays now (ticketShare, USDC base units); 0 when the whole of it was lost. */
+  owed: number;
 }): WarNews | null {
-  if (x.ticket && x.pool === 3) return { title: `War with ${x.rival} called off`, line: 'Your money is waiting', action: 'Claim' };
-  if (x.ticket && x.pool === 2) return { title: x.won === null ? `Tied with ${x.rival}` : x.won ? `You beat ${x.rival}` : `${x.rival} won`, line: 'Your share is waiting', action: 'Claim' };
+  if (x.ticket && (x.pool === 2 || x.pool === 3)) {
+    const title = x.pool === 3 ? `War with ${x.rival} called off` : x.won === null ? `Tied with ${x.rival}` : x.won ? `You beat ${x.rival}` : `${x.rival} won`;
+    return x.owed > 0 ? { title, line: `Collect $${(x.owed / 1e6).toFixed(2)}`, action: 'Claim' } : { title, line: 'Your stake is lost', action: 'Open' };
+  }
   if (x.status === 1) return { title: `War with ${x.rival}`, line: x.endTs > x.now ? `${fmtLeft(x.endTs - x.now)} left` : 'Settling', action: 'Fight' };
   if (x.status !== 0) return null;
   const p = declaredPhase(x.now, x.startTs, x.endTs);

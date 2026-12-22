@@ -126,7 +126,7 @@ test('Start is offered only when accept_war would take it, and otherwise says wh
 });
 
 test('the squad that was challenged is told, and told what to do next', () => {
-  const x = { rival: 'night owls', status: 0, ...called, weCalled: false, captain: false, ticket: false, enlisted: [USDC, USDC] as [number, number], pool: 0, won: null };
+  const x = { rival: 'night owls', status: 0, ...called, weCalled: false, captain: false, ticket: false, enlisted: [USDC, USDC] as [number, number], pool: 0, won: null, owed: 0 };
   const at = (t: number, o = {}) => W.warNews({ ...x, now: T0 + t, ...o });
   assert.deepEqual(at(H), { title: 'night owls wants a war', line: 'Enlist within 11h 0m', action: 'Enlist' });
   assert.deepEqual(at(H, { ticket: true }), { title: 'night owls wants a war', line: 'You’re in', action: 'Open' });
@@ -138,15 +138,16 @@ test('the squad that was challenged is told, and told what to do next', () => {
 });
 
 test('a lapsed challenge goes away for the squad it was sent to, and stays for whoever it still ties up', () => {
-  const x = { rival: 'owls', now: T0 + 3 * DAY, status: 0, ...called, captain: true, enlisted: [0, 0] as [number, number], pool: 0, won: null };
+  const x = { rival: 'owls', now: T0 + 3 * DAY, status: 0, ...called, captain: true, enlisted: [0, 0] as [number, number], pool: 0, won: null, owed: 0 };
   assert.equal(W.warNews({ ...x, weCalled: false, ticket: false }), null);
   assert.equal(W.warNews({ ...x, weCalled: true, ticket: false })!.action, 'Clear');
   assert.equal(W.warNews({ ...x, weCalled: false, ticket: true })!.line, 'Clear it to get your money');
 });
 
 test('money left in a finished war is announced to whoever holds the ticket, and to nobody else', () => {
-  const x = { rival: 'owls', now: T0 + 3 * DAY, ...called, weCalled: true, captain: true, enlisted: [USDC, USDC] as [number, number] };
-  assert.deepEqual(W.warNews({ ...x, status: 2, ticket: true, pool: 2, won: true }), { title: 'You beat owls', line: 'Your share is waiting', action: 'Claim' });
+  const x = { rival: 'owls', now: T0 + 3 * DAY, ...called, weCalled: true, captain: true, enlisted: [USDC, USDC] as [number, number], owed: 1_960_000 };
+  assert.deepEqual(W.warNews({ ...x, status: 2, ticket: true, pool: 2, won: true }), { title: 'You beat owls', line: 'Collect $1.96', action: 'Claim' });
+  assert.deepEqual(W.warNews({ ...x, status: 2, ticket: true, pool: 2, won: false, owed: 0 }), { title: 'owls won', line: 'Your stake is lost', action: 'Open' }, 'nothing to claim, so no Claim button');
   assert.equal(W.warNews({ ...x, status: 2, ticket: true, pool: 2, won: false })!.title, 'owls won');
   assert.equal(W.warNews({ ...x, status: 2, ticket: true, pool: 2, won: null })!.title, 'Tied with owls');
   assert.equal(W.warNews({ ...x, status: 3, ticket: true, pool: 3, won: null })!.title, 'War with owls called off');
@@ -155,4 +156,69 @@ test('money left in a finished war is announced to whoever holds the ticket, and
 
 test('a notice reads as a length, not a countdown', () => {
   assert.deepEqual([DAY, 2 * DAY, H, 12 * H, 90].map(W.fmtSpan), ['1 day', '2 days', '1 hour', '12 hours', '1:30']);
+});
+
+test('a trade can be suggested only when propose would take it', () => {
+  const rs = readFileSync(new URL('../../chain/programs/clashy/src/constants.rs', import.meta.url), 'utf8');
+  for (const name of ['MIN_VOTE_SECS', 'MIN_PROPOSE_BPS'] as const) assert.equal(Number(new RegExp(`pub const ${name}: \\w+ = (\\d+);`).exec(rs)?.[1]), W[name]);
+  assert.match(lib, /now \+ vote_secs <= war_trades_close\(w\)/);
+  const war = { endTs: T0 + H, duration: H }, x = { now: T0, war, ticket: true, shares: 0, allShares: 100, captain: false };
+  assert.equal(W.suggestBlock(x), null, 'the ticket counts in a war, not the chest');
+  assert.match(W.suggestBlock({ ...x, ticket: false, shares: 100, captain: true })!, /enlisted/, 'even the captain needs a ticket');
+  assert.match(W.suggestBlock({ ...x, war: null })!, /Add money/);
+  assert.match(W.suggestBlock({ ...x, war: null, shares: 1, allShares: 101 })!, /1%/);
+  assert.equal(W.suggestBlock({ ...x, war: null, shares: 1, allShares: 101, captain: true }), null);
+  assert.equal(W.suggestBlock({ ...x, war: null, shares: 1 }), null, 'exactly 1% is enough');
+});
+
+test('near a war’s end the vote gets shorter, and stops before the program would refuse it', () => {
+  const war = { endTs: T0 + H, duration: H }, close = W.warTradesClose(war.endTs, war.duration);
+  assert.equal(W.voteSecs(T0, war), W.VOTE_SECS);
+  assert.equal(W.voteSecs(T0, null), W.VOTE_SECS);
+  for (let now = close - 90; now < close; now += 0.5) {
+    const secs = W.voteSecs(now, war), open = W.suggestBlock({ now, war, ticket: true, shares: 0, allShares: 0, captain: false }) === null;
+    assert.equal(open, secs >= W.MIN_VOTE_SECS);
+    if (open) assert.ok(Number.isInteger(secs) && now + 3 + secs <= close, `a vote sent at ${close - now} s to go still fits`);
+  }
+  assert.match(W.suggestBlock({ now: close - 34, war, ticket: true, shares: 0, allShares: 0, captain: false })!, /Too late/);
+});
+
+const math = readFileSync(new URL('../../chain/programs/clashy/src/math.rs', import.meta.url), 'utf8');
+
+test('the live score is what the program would book at this price', () => {
+  assert.match(math, /price as i128 - entry as i128\) \* BPS as i128 \* lev as i128\) \/ entry as i128/);
+  assert.match(math, /\(score_now - score_start\) as i128 \* BPS as i128\) \/ chest_start as i128/);
+  // the war played on the local chain on Dec 23: both squads long SOL 10x from 60.49, marked at 60.58
+  const fox = W.tradePnl({ side: 1, lev: 10, notional: 10 * USDC, entry: 60.49 }, 60.58), owl = W.tradePnl({ side: 1, lev: 10, notional: 12.5 * USDC, entry: 60.49 }, 60.58);
+  assert.equal(fox, 148_000);
+  assert.equal(W.returnNow(0, fox, 20 * USDC), 74);
+  assert.equal(W.returnNow(0, owl, 25 * USDC), 74, 'a tie, as the chain settled it (+0.74% each)');
+  assert.equal(W.tradePnl({ side: 2, lev: 10, notional: 10 * USDC, entry: 60.49 }, 60.58), -148_000, 'a short loses what the long makes');
+  assert.equal(W.tradePnl({ side: 1, lev: 20, notional: USDC, entry: 100 }, 90), -USDC, 'never past the whole size');
+  assert.equal(W.tradePnl({ side: 1, lev: 20, notional: USDC, entry: 0 }, 90), 0, 'no entry price yet');
+  assert.equal(W.tradePnl({ side: 1, lev: 20, notional: USDC, entry: 100 }, null), 0, 'no price now');
+  assert.equal(W.returnNow(USDC, USDC, 0), 0);
+});
+
+test('a ticket is told exactly what claim_war will pay it', () => {
+  assert.match(lib, /if pool\.tickets\[s\] == 1 \{ total - pool\.paid\[s\] \}/);
+  const settled = { state: 2, payout: 10 * USDC, enlisted: 10 * USDC, paid: 0, tickets: 2 };
+  assert.equal(W.ticketShare(settled, 5 * USDC), 5 * USDC, 'Ana after the tie');
+  assert.equal(W.ticketShare({ ...settled, paid: 5 * USDC, tickets: 1 }, 5 * USDC), 5 * USDC);
+  assert.equal(W.ticketShare({ ...settled, payout: 0 }, 5 * USDC), 0, 'a side that risked everything and lost');
+  assert.equal(W.ticketShare({ state: 3, payout: 0, enlisted: 7 * USDC, paid: 0, tickets: 2 }, 2 * USDC), 2 * USDC, 'called off: it all comes back');
+  // whatever the split, a side's tickets together get exactly its payout
+  let pool = { state: 2, payout: 9_999_999, enlisted: 7_000_001, paid: 0, tickets: 3 }, sum = 0;
+  for (const amount of [1_000_000, 2_500_000, 3_500_001]) { const s = W.ticketShare(pool, amount); sum += s; pool = { ...pool, paid: pool.paid + s, tickets: pool.tickets - 1 }; }
+  assert.equal(sum, 9_999_999);
+});
+
+test('a war trade that never got its entry price says so, instead of "$0.00 → $60.59"', () => {
+  const rs = readFileSync(new URL('../../chain/programs/clashy/src/constants.rs', import.meta.url), 'utf8');
+  assert.equal(Number(/pub const WAR_ENTRY_PRICE_SECS: \w+ = (\d+);/.exec(rs)?.[1]), W.WAR_ENTRY_PRICE_SECS);
+  const t = { entry: 0, open: true, openedAt: T0 };
+  assert.equal(W.missedEntry(t, T0 + 5), false, 'still waiting for its price');
+  assert.equal(W.missedEntry(t, T0 + 21), true);
+  assert.equal(W.missedEntry({ ...t, open: false }, T0 + 5), true, 'closed without one');
+  assert.equal(W.missedEntry({ ...t, entry: 60.5 }, T0 + 500), false);
 });

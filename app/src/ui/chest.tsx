@@ -57,8 +57,8 @@ const Chip = ({ text, color = C.muted, bg = C.s2 }: { text: string; color?: stri
 );
 
 /** A squad call: the trade in big type, the clock, and the back / fade tug of war. */
-export function TradeCard({ sym, side, lev = 1, sizePct, notional, proposer, proposerKey, proposerName, yes, no, left, children }: {
-  sym: string; side: number; lev?: number; sizePct: number; notional: number; proposer?: Profile; proposerKey?: string; proposerName: string;
+export function TradeCard({ sym, side, lev = 1, sizePct, of = 'the chest', notional, proposer, proposerKey, proposerName, yes, no, left, children }: {
+  sym: string; side: number; lev?: number; sizePct: number; /** What the size is a share of. */ of?: string; notional: number; proposer?: Profile; proposerKey?: string; proposerName: string;
   /** Fractions of all chest shares. */ yes: number; no: number; left: number; children?: ReactNode;
 }) {
   const up = side === 1;
@@ -68,7 +68,7 @@ export function TradeCard({ sym, side, lev = 1, sizePct, notional, proposer, pro
         <CoinToken sym={sym} size={64} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ ...FONT.bold, fontSize: 28, letterSpacing: -1, color: up ? C.up : C.down }} numberOfLines={1} adjustsFontSizeToFit>{up ? '▲' : '▼'} {sym} {lev}×</Text>
-          <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{fmtUsd(notional)} · {sizePct}% of the chest</Txt>
+          <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{fmtUsd(notional)} · {sizePct}% of {of}</Txt>
         </View>
         <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.9, color: left > 0 ? C.ink : C.muted, fontVariant: ['tabular-nums'] }}>{left > 0 ? fmtLeft(left) : 'Over'}</Text>
       </Row>
@@ -85,19 +85,19 @@ export function TradeCard({ sym, side, lev = 1, sizePct, notional, proposer, pro
 }
 
 /** A trade the squad is in (or was). */
-export function PositionCard({ sym, side, lev = 1, notional, entry, now, open, pnl, action }: {
-  sym: string; side: number; lev?: number; notional: number; entry: number; now: number | null; open: boolean; /** USD */ pnl: number; action?: ReactNode;
+export function PositionCard({ sym, side, lev = 1, notional, entry, now, open, pnl, missed, action }: {
+  sym: string; side: number; lev?: number; notional: number; entry: number; now: number | null; open: boolean; /** USD */ pnl: number; /** Its entry price never came, so it counts 0 (missedEntry). */ missed?: boolean; action?: ReactNode;
 }) {
   const up = side === 1;
   // a war trade has no entry until the crank prices it from the next push (round 5): pending, with no P&L yet
-  const pending = open && entry <= 0;
+  const pending = open && entry <= 0 && !missed;
   return (
     <View>
       <Row style={{ gap: 12, minHeight: 72, opacity: open ? 1 : 0.7 }}>
         <CoinToken sym={sym} size={48} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt v="label" lines={1}>{up ? 'Long' : 'Short'} {sym} {lev}× · {fmtUsd(notional)}</Txt>
-          <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{pending ? 'Fills at the next price' : `${fmtUsd(entry)} → ${now !== null ? fmtUsd(now) : '…'}`}</Txt>
+          <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{missed ? 'Missed its price. Counts 0.' : pending ? 'Fills at the next price' : `${fmtUsd(entry)} → ${now !== null ? fmtUsd(now) : '…'}`}</Txt>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ ...FONT.bold, fontSize: 20, letterSpacing: -0.6, color: pending ? C.muted : tone(pnl), fontVariant: ['tabular-nums'] }}>{pending ? '…' : fmtSquadScore(pnl)}</Text>
