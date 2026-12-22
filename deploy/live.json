@@ -1,6 +1,6 @@
 {
   "note": "What the hosted devnet beta runs, as last checked by scripts/check-live-commits.mjs against the live relay /health and play.clashy.fun/version.json. Docs quote these under <!-- n:vps-commit --> and <!-- n:play-commit --> markers (scripts/doc-numbers.mjs).",
   "vps": "8fac588e9865eb97452cd25836a776d2ea9f1018",
-  "play": "87e77f689e8fb69153dba91375129785784b4017",
-  "checkedAt": "2026-12-22T16:58:53Z"
+  "play": "e1f2df347cf9f153cd79b971d8f570aa610b80b1",
+  "checkedAt": "2026-12-22T18:21:33Z"
 }
