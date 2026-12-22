@@ -98,8 +98,8 @@ export default function Chats() {
               : inbox.loading && !inbox.data ? <SkeletonRows n={5} />
                 : tab === 'messages' ? (
                   threads.length === 0 ? (
-                    <Pending art={ART.emptyChats} title={q ? 'No chats match' : 'No messages yet'}
-                      action={q ? undefined : 'New message'} onAction={() => setComposing(true)} />
+                    <Pending art={ART.emptyChats} title={q ? 'No chats match' : requests ? `${requests} new request${requests === 1 ? '' : 's'}` : 'No messages yet'} primary={!q && requests > 0}
+                      action={q ? undefined : requests ? 'See who' : 'New message'} onAction={() => (requests ? openTab('requests') : setComposing(true))} />
                   ) : threads.map((t, i) => <RowIn key={t.peer} i={i}><ThreadRow t={t} me={me.toBase58()} p={names?.get(t.peer)} name={nameOf(t.peer)} on={desk && t.peer === open} onOpen={pick} /></RowIn>)
                 ) : tab === 'notifications' ? (
                   <Notifications notes={inbox.data?.notifications ?? []} names={names} nameOf={nameOf} onChange={inbox.reload} />

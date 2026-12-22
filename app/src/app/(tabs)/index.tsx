@@ -166,7 +166,7 @@ export default function HomeScreen() {
             </Pressable>
             </TourTarget>
             <TourTarget id="home-bell">
-            <Pressable accessibilityRole="button" onPress={() => router.push('/inbox' as Href)} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/inbox' as Href)} accessibilityLabel="Alerts" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#15151B', alignItems: 'center', justifyContent: 'center' }}>
               <Bell size={18} color={C.ink} />
             </Pressable>
             </TourTarget>
