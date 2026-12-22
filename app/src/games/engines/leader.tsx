@@ -2,7 +2,8 @@ import { paired } from '../kit/perp-plan';
 // Leader (Nov 20): `n` rolled markets and their moves over the last five minutes of the feed, which name the LEADER
 // (best) and the LAGGARD (worst). Call CHASE (the leader beats the laggard again over the round) or FADE (the laggard
 // beats the leader over the round); Clashy Bot takes the other side. At the bell the two moves since the entry decide
-// it: 2× for the right call, level is a push. It waits until there are two minutes of history to look back on.
+// it: 2× for the right call, level is a push. The look back starts from the venue's real 1-minute candles, so a round can
+// start at once; if they don't load it waits until the feed itself has two minutes.
 // p: { n?: number = 5 }
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -11,7 +12,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool, type Feed, type PoolKey, type Tick } from '../feed';
-import { BotSays, Choice, Clock, Logo, MarketHead, Note, Panel, Pill, Tag, Waiting, captureAt, fmtSecs, readEntries, rollMarkets, useClock, type GameApi, type Line } from '../kit';
+import { BotSays, Choice, Clock, Logo, MarketHead, Note, Panel, Pill, Tag, Waiting, candleSyms, captureAt, fmtSecs, readEntries, rollMarkets, useClock, useGameCandles, type GCandle, type GameApi, type Line } from '../kit';
 import { signedPct } from '../odds';
 
 type Call = 'chase' | 'fade';
@@ -19,11 +20,14 @@ const WINDOW = 5 * 60_000;
 const NEED = 2 * 60_000;
 
 /** A market's move over the last five minutes (or as much of them as the feed has). */
-function lookback(feed: Feed, sym: string, now: number) {
-  const h = feed.since(sym, now - WINDOW);
+function lookback(feed: Feed, sym: string, now: number, past?: GCandle[]) {
   const m = feed.mark(sym);
-  if (!h.length || !m) return null;
-  return { span: Math.min(WINDOW, now - h[0]!.t), mv: m.p / h[0]!.p - 1 };
+  if (!m) return null;
+  const h = feed.since(sym, now - WINDOW)[0];
+  // the feed only knows what it has seen since the page opened: the venue's own 1-minute candles fill in the rest
+  const k = past?.find((x) => x.t >= now - WINDOW);
+  const from = k && (!h || k.t < h.t) ? { t: k.t, p: k.o } : h;
+  return from ? { span: Math.min(WINDOW, now - from.t), mv: m.p / from.p - 1 } : null;
 }
 const minutes = (ms: number) => `${Math.max(1, Math.floor(ms / 60_000))} min`;
 
@@ -42,16 +46,22 @@ export default function Leader({ g }: { g: GameApi }) {
   const settled = useRef(false);
   const left = useClock(endsAt);
 
+  const [cand, setCand] = useState<string[] | null>(null);
+  const [bank, setBank] = useState<Record<string, GCandle[]>>({});
+  const past = useGameCandles(cand, '1m', 30);
+  useEffect(() => { if (!cand && live.length >= n) setCand(candleSyms(live, n + 2)); }, [cand, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (past.data) setBank((b) => ({ ...b, ...past.data })); }, [past.data]);
+
   const now = Date.now();
-  const spans = live.map((s) => ({ s, span: lookback(g.feed, s, now)?.span ?? 0 }));
+  const spans = live.map((s) => ({ s, span: lookback(g.feed, s, now, bank[s])?.span ?? 0 }));
   const ready = spans.filter((x) => x.span >= NEED).map((x) => x.s);
   useEffect(() => { if (!syms && ready.length >= n) setSyms(rollMarkets(g.feed, ready, n)); }, [syms, ready.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const reroll = () => setSyms(rollMarkets(g.feed, ready, n));
+  const reroll = () => { setSyms(rollMarkets(g.feed, ready, n)); setCand(candleSyms(live, n + 2)); };
 
   /** The ranking over the window right now: leader first, laggard last. */
   const rank = (at: number) => {
     if (!syms) return null;
-    const rows = syms.map((s) => ({ s, lb: lookback(g.feed, s, at) })).filter((x) => x.lb) as { s: string; lb: { span: number; mv: number } }[];
+    const rows = syms.map((s) => ({ s, lb: lookback(g.feed, s, at, bank[s]) })).filter((x) => x.lb) as { s: string; lb: { span: number; mv: number } }[];
     if (rows.length < 2) return null;
     rows.sort((a, b) => b.lb.mv - a.lb.mv);
     return rows;
@@ -110,7 +120,7 @@ export default function Leader({ g }: { g: GameApi }) {
       const best = spans.map((x) => x.span).sort((a, b) => b - a)[n - 1] ?? 0;
       return (
         <Waiting text={live.length < n ? 'Finding markets with a live price…' : 'Gathering the last few minutes…'}
-          sub={live.length < n ? `${live.length} of ${n} live so far` : `${fmtSecs(best / 1000)} of ${fmtSecs(NEED / 1000)} of history`} progress={best / NEED} tint={def.tint} />
+          sub={live.length < n ? `${live.length} of ${n} live so far` : past.error ? `${fmtSecs(best / 1000)} of ${fmtSecs(NEED / 1000)}` : ''} progress={past.error ? best / NEED : undefined} tint={def.tint} />
       );
     }
     const rows = rank(now);
