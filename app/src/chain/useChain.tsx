@@ -2,7 +2,7 @@
 // account, sponsored Solana and rollup sends with latency, readable errors, and the transaction strip.
 // Players hold USDC only; the sponsor relay pays every fee and rent.
 import idl from './idl.json';
-import { ALREADY_DONE, programCode, programErrorText, stashWait } from './program-error';
+import { ALREADY_DONE, programCode, programErrorText, relayText, stashWait } from './program-error';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
@@ -21,7 +21,7 @@ export const explorer = (sig: string, layer: Tx['layer']) => (IS_LOCAL_NET || la
 /** Readable error: the Anchor error message or the failing program log, not web3's generic wrapper. */
 export function errText(e: unknown): string {
   const plain = plainText(e);
-  return programErrorText(plain, idl.errors) ?? plain;
+  return relayText(plain) ?? programErrorText(plain, idl.errors) ?? plain;
 }
 /** True when a step failed only because the other phone (or the keeper) had already done it. */
 export const alreadyDone = (e: unknown) => programCode(`${plainText(e)} ${(e as { message?: string })?.message ?? ''}`) === ALREADY_DONE;

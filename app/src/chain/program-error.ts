@@ -27,6 +27,23 @@ export function stashWait(raw: string): string | null {
   return m ? `Your Stash opens in ${m[1]} min.` : null;
 }
 
+/** The relay pays every fee, so it caps what one player and one network may cost it a day (chain/scripts/relay-guard.ts).
+ *  Those refusals name instructions ("daily limit reached for declare war (2 a day)"); this says them to a player. Null
+ *  when it isn't one of them. */
+export function relayText(raw: string): string | null {
+  const n = raw.match(/daily limit reached for .* \((\d+) a day\)/)?.[1];
+  if (n) return `You can do that ${n === '1' ? 'once' : `${n} times`} a day. Try tomorrow.`;
+  const wait = raw.match(/new players can create .*? (\d+) min from now/)?.[1];
+  if (wait) return `New players wait 10 minutes. ${wait} min left.`;
+  if (/set up your player first/.test(raw)) return 'Play one game first.';
+  if (/slow down: too many transactions/.test(raw)) return 'Too fast. Wait a minute, then try again.';
+  if (/this wallet already got test USDC today/.test(raw)) return 'You got today’s test USDC. Come back tomorrow.';
+  if (/too many faucet claims/.test(raw)) return 'Too many claims on this network. Try in an hour.';
+  if (/rent budget|new (accounts|wallets) from this network|sponsor is paused for today/.test(raw)) return 'Clashy hit today’s limit here. Try tomorrow.';
+  if (/sponsor is paused/.test(raw)) return 'Clashy can’t send that right now. Try later.';
+  return null;
+}
+
 /** The program's own words for a raw failure, a plain line for one it has no words for, or null when it isn't one. */
 export function programErrorText(raw: string, errors: IdlError[]): string | null {
   const code = programCode(raw);

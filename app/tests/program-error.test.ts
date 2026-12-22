@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ALREADY_DONE, programCode, programErrorText, stashWait } from '../src/chain/program-error.ts';
+import { ALREADY_DONE, programCode, programErrorText, relayText, stashWait } from '../src/chain/program-error.ts';
 
 const { errors } = JSON.parse(readFileSync(new URL('../src/chain/idl.json', import.meta.url), 'utf8')) as { errors: { code: number; name: string; msg: string }[] };
 
@@ -35,4 +35,19 @@ test("a new player hears when their Stash opens, not the relay's list of other t
   assert.ok(said);
   assert.equal(stashWait(said), 'Your Stash opens in 7 min.');
   assert.equal(stashWait('daily limit reached for open stash (1 a day)'), null);
+});
+
+test('every cap the relay can hit is said in plain words, from its own source', () => {
+  const guard = readFileSync(new URL('../../chain/scripts/relay-guard.ts', import.meta.url), 'utf8');
+  // each player-facing refusal (429 and 503, and the "first game" one), with its ${…} parts filled in
+  const raws = [...guard.matchAll(/new Refusal\((?:`([^`]*)`|'([^']*)'), (429|503)\)/g)].map((m) => (m[1] ?? m[2]!).replace(/\$\{RENT_QUOTA[^}]*\}/g, '2').replace(/\$\{Math\.ceil[^}]*\}/g, '7').replace(/\$\{k\.replace\(.*?\)\}/g, 'declare war').replace(/\$\{why\}/g, 'low on SOL'));
+  assert.ok(raws.length >= 11, `found ${raws.length}`);
+  for (const raw of raws) {
+    const said = relayText(raw);
+    assert.ok(said, `no words for: ${raw}`);
+    assert.doesNotMatch(said, /\$|_|relay|rent|sponsor|declare/i);
+  }
+  assert.equal(relayText('daily limit reached for declare war (2 a day)'), 'You can do that 2 times a day. Try tomorrow.');
+  assert.equal(relayText('daily limit reached for open stash (1 a day)'), 'You can do that once a day. Try tomorrow.');
+  assert.equal(relayText('This would go over the daily limit you set'), null, 'the program’s own limit keeps its own words');
 });
