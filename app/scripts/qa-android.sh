@@ -11,6 +11,18 @@ shot() { "$ADB" exec-out screencap -p > "$OUT/$1.png"; }
 link() { "$ADB" shell am start -a android.intent.action.VIEW -d "'clashy://$1'" $P >/dev/null 2>&1; }
 frames() { echo "$1: $(on "dumpsys gfxinfo $P" | grep -E "Total frames|50th perc|95th perc" | sed 's/percentile//' | tr '\n' ' ')"; }
 fresh() { on "dumpsys gfxinfo $P reset" >/dev/null; }
+# a round that started looks nothing like its setup screen (34 % of the picture or more changes; a game stuck on "Finding a live
+# price" changes 0.1 %). On Dec 23 half the games were stuck and nothing had crashed, so this script called it a pass.
+started() {
+  local n; n=$(python3 -I - "$OUT/g-$1-1.png" "$OUT/g-$1-2.png" <<'PY'
+import sys
+from PIL import Image, ImageChops
+a, b = (Image.open(f).convert('L').resize((120, 267)).crop((0, 12, 120, 267)) for f in sys.argv[1:])
+h = ImageChops.difference(a, b).histogram(); print(round(100 * sum(h[24:]) / sum(h)))
+PY
+) || { echo "FAIL: can't compare the pictures (python3 with Pillow is needed)"; bad=1; return; }
+  [ "$n" -ge 15 ] || { echo "FAIL: $1 never started (${n} % of the picture changed)"; bad=1; }
+}
 PID=""
 # the app is still the one that was started: a crash that Android papers over with a restart counts too. The log is kept at once.
 alive() {
@@ -66,11 +78,11 @@ for g in ${GAMES:-pump-or-dump rocket meme-sprint}; do
     price-tower) start="input tap 228 2290; sleep 0.3; input tap 972 2290; sleep 0.4; input tap 600 2480"; next="sleep 1.6";;
   esac
   link "games/$g"; sleep 5; shot "g-$g-1"; on "$start"; sleep 2; fresh
-  on "sleep 1; $next"; sleep 1.5; shot "g-$g-2"; frames "$g"; alive "$g"
+  on "sleep 1; $next"; sleep 1.5; shot "g-$g-2"; frames "$g"; alive "$g"; started "$g"
 done
 
 on "logcat -d" > "$OUT/logcat.txt"; n=$(grep -c "FATAL EXCEPTION" "$OUT/logcat.txt"); echo "crashes: $n · Reanimated failures: $(grep -c 'synchronouslyUpdateUIProps failed' "$OUT/logcat.txt")"
 [ "$n" = 0 ] || { bad=1; grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | cut -c1-200 | head -8; }
 # Android allows an app 100 media sessions, one per sound player; the app keeps one set of 24 and gives it back
 m=$(on "dumpsys media_session" | grep -c "package=$P"); echo "sound players held: $m"; [ "$m" -le 30 ] || { echo "FAIL: sound players are leaking"; bad=1; }
-[ $bad = 0 ] && echo "the app stayed open; now look at the pictures in $OUT"; exit $bad
+[ $bad = 0 ] && echo "the app stayed open and every game started; now look at the pictures in $OUT"; exit $bad
