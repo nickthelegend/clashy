@@ -3,9 +3,10 @@
 // stage.tsx. Free practice: no stake, nothing on chain, and no price that isn't live.
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { AppState, BackHandler, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CallArrow } from '@/ui/clash-hero';
@@ -27,8 +28,8 @@ const num = { fontVariant: ['tabular-nums' as const] };
 const buzz = (s: Haptics.ImpactFeedbackStyle) => { void Haptics.impactAsync(s).catch(() => {}); };
 type Phase = 'ready' | 'count' | 'fight' | 'over';
 type Pop = { id: number; who: 0 | 1; text: string; big: boolean; color: string };
-type Cue = '' | 'hold' | 'letgo' | 'down' | 'quiet';
-const CUES: Record<Exclude<Cue, ''>, string> = { hold: 'Hold the way it moves', letgo: 'Let go!', down: 'Stay down', quiet: 'Price paused' };
+type Cue = '' | 'hold' | 'letgo' | 'down' | 'quiet' | 'leave';
+const CUES: Record<Exclude<Cue, ''>, string> = { hold: 'Hold the way it moves', letgo: 'Let go!', down: 'Stay down', quiet: 'Price paused', leave: 'Back again to leave' };
 
 /** A health bar with a pale trail that drains after the blow, so you see how much it took. */
 function Health({ v, color, right }: { v: SharedValue<number>; color: string; right?: boolean }) {
@@ -86,7 +87,7 @@ export function FightGame() {
   const you = useSharedValue(1), laser = useSharedValue(1), power = useSharedValue(0);
 
   // what the loop reads and writes every frame lives outside React
-  const box = useRef({ tape: null as Tape | null, s: null as FightState | null, ticks: [] as number[], phase: 'ready' as Phase, held: [] as (1 | -1)[], id: 0, secs: 60, price: 0, cue: '' as Cue, fights: 0, shown: 0 });
+  const box = useRef({ tape: null as Tape | null, s: null as FightState | null, ticks: [] as number[], phase: 'ready' as Phase, held: [] as (1 | -1)[], id: 0, secs: 60, price: 0, cue: '' as Cue, fights: 0, shown: 0, backAt: -1e9 });
   useEffect(() => { box.current.phase = phase; }, [phase]);
 
   useEffect(() => {
@@ -152,7 +153,7 @@ export function FightGame() {
             const secs = Math.ceil((FIGHT_MS - s.t) / 1000); if (secs !== g.secs) { g.secs = secs; setLeft(secs); if (secs <= 5) sfx.current?.play('count', { vol: 0.5, rate: 1.2 }); }
             const charging = s.fireAt !== null;
             api.rest(powered(s) && !(charging && !s.side) ? 'fire' : s.side ? 'ready' : charging ? 'duck' : 'idle', charging ? 'charge' : s.laser < s.laserMax * 0.25 ? 'panic' : s.sinceTick < 1e9 && s.t - s.blowAt < 900 && s.combo === 0 && s.taken ? 'taunt' : 'idle');
-            const c: Cue = s.quiet ? 'quiet' : charging ? (s.side ? 'letgo' : 'down') : !s.side && s.landed + s.taken < 3 && g.fights < 3 ? 'hold' : '';
+            const c: Cue = now - g.backAt < 2000 ? 'leave' : s.quiet ? 'quiet' : charging ? (s.side ? 'letgo' : 'down') : !s.side && s.landed + s.taken < 3 && g.fights < 3 ? 'hold' : '';
             if (c !== g.cue) { g.cue = c; setCue(c); }
           }
         }
@@ -207,6 +208,17 @@ export function FightGame() {
     window.addEventListener('keydown', dn); window.addEventListener('keyup', up); window.addEventListener('blur', drop);
     return () => { sub.remove(); window.removeEventListener('keydown', dn); window.removeEventListener('keyup', up); window.removeEventListener('blur', drop); };
   }, [boost, drop, grip]);
+
+  // a thumb held still for a minute mustn't let the screen sleep, and a thumb that slides in from the edge mustn't end the
+  // fight: Android's back asks once while it is on
+  const playing = phase === 'count' || phase === 'fight';
+  useEffect(() => {
+    if (!playing) return;
+    const g = box.current; g.backAt = -1e9;
+    void activateKeepAwakeAsync('fight').catch(() => { /* this browser has no wake lock */ });
+    const back = Platform.OS === 'android' ? BackHandler.addEventListener('hardwareBackPress', () => { const t = performance.now(); if (t - g.backAt < 2000) return false; g.backAt = t; return true; }) : null;
+    return () => { back?.remove(); void deactivateKeepAwake('fight').catch(() => {}); };
+  }, [playing]);
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/arena' as Href));
 
