@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { Row } from '@/ui/kit';
 import { C } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { BotSays, Choice, Clock, MarketHead, Note, Panel, PxChart, RolledPanel, bellPrice, fmtPx, mktLine, mv, tickerOf, useClock, useRolled, above, type GameApi, type Tick } from '../kit';
+import { Choice, MarketHead, Panel, PxChart, RolledPanel, bellPrice, fmtPx, mktLine, mv, tickerOf, useClock, useDock, useRolled, useStage, above, type GameApi, type Tick } from '../kit';
 
 type Call = 'up' | 'down';
 
@@ -45,32 +45,32 @@ export default function Template({ g }: { g: GameApi }) {
     setCall(c); setEntry({ t: m.t, p: m.p }); setEndsAt(at);
   };
 
+  const sym = roll.sym, m = sym ? g.feed.mark(sym) : undefined, sgn = call === 'down' ? -1 : 1;
+  // every render, whatever the phase: how the round is going, for the arena (Bo, LASER, the clock, the price line)
+  useStage(g, {
+    full: g.phase === 'live', sym, entry: entry?.p, from: entry?.t, left, lead: entry && m ? sgn * (m.p / entry.p - 1) * 100 : 0,
+    you: call === 'up' ? '▲ Up' : '▼ Down', rival: call === 'up' ? '▼ Down' : '▲ Up',
+  });
+  // the bar under the thumb: the stake and the call before a round, nothing to press during it
+  useDock(g, g.phase !== 'setup' ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Row style={{ gap: 10 }}>
+          <Choice title="▲ Up" color={C.up} onPress={() => void start('up')} disabled={!sym || g.busy} />
+          <Choice title="▼ Down" color={C.down} onPress={() => void start('down')} disabled={!sym || g.busy} />
+        </Row>
+      </TourTarget>
+    </>
+  ));
+
   if (g.phase === 'setup') {
     return (
       <View style={{ gap: 14 }}>
-        <RolledPanel g={g} sym={roll.sym} shown={roll.shown} onReroll={roll.reroll} sub={`${def.secs} s round`} />
-        {g.stakeRow}
-        <TourTarget id="g-pick">
-          <TourTarget id="g-go">
-            <Row style={{ gap: 10 }}>
-              <Choice title="▲ UP" color={C.up} onPress={() => start('up')} disabled={!roll.sym || g.busy} />
-              <Choice title="▼ DOWN" color={C.down} onPress={() => start('down')} disabled={!roll.sym || g.busy} />
-            </Row>
-          </TourTarget>
-        </TourTarget>
-        <Note center>Clashy Bot takes the other side.</Note>
+        <TourTarget id="g-pick"><RolledPanel g={g} sym={sym} shown={roll.shown} onReroll={roll.reroll} sub={`${def.secs} s round`} /></TourTarget>
+        {sym ? <PxChart g={g} sym={sym} h={150} color={def.tint} /> : null}
       </View>
     );
   }
-  const sym = roll.sym!;
-  return (
-    <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 12 }}>
-        <MarketHead g={g} sym={sym} from={entry?.p} />
-        <PxChart g={g} sym={sym} from={entry?.t} until={g.phase === 'done' ? endsAt ?? undefined : undefined} entry={entry?.p} />
-        {g.phase === 'live' ? <Clock left={left} total={def.secs} tint={def.tint} /> : null}
-      </Panel>
-      <BotSays text={`Clashy Bot took ${call === 'up' ? 'DOWN' : 'UP'}.`} />
-    </View>
-  );
+  return g.phase === 'done' && sym ? <Panel><MarketHead g={g} sym={sym} from={entry?.p} /></Panel> : null;
 }

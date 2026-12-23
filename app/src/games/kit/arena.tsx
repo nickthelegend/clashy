@@ -118,5 +118,5 @@ export function GameArena({ g, out }: { g: GameApi; out: Outcome | null }) {
 export function GameDock({ store, onHeight }: { store: DockStore; onHeight: (h: number) => void }) {
   const node = useSyncExternalStore(store.sub, store.get, store.get);
   useEffect(() => { if (!node) onHeight(0); }, [!node, onHeight]); // eslint-disable-line react-hooks/exhaustive-deps
-  return node ? <Dock><View onLayout={(e) => onHeight(Math.ceil(e.nativeEvent.layout.height) + 44)} style={{ gap: 12 }}>{node}</View></Dock> : null;
+  return node ? <Dock><View testID="game-bar" onLayout={(e) => onHeight(Math.ceil(e.nativeEvent.layout.height) + 44)} style={{ gap: 12 }}>{node}</View></Dock> : null;
 }
