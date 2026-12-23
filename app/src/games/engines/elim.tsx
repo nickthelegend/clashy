@@ -167,11 +167,11 @@ function ElimTile({ g, sym, mv, rank, of, who, next, close }: { g: GameApi; sym:
   return (
     <Animated.View layout={SLIDE} exiting={FadeOutDown.duration(320)} style={{ flexBasis: of === 4 ? (w > 500 ? '22%' : '46%') : w > 500 ? '31%' : '30%', flexGrow: 1 }}>
       <Animated.View accessible accessibilityLabel={`${tickerOf(sym)} ${signedPct(mv, 3)}${next ? ', next out' : ''}`}
-        style={[{ minHeight: GS.h.tile, borderRadius: GS.radius.tile, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: who === 'you' ? GT.selected : GT.raised, borderWidth: 2, borderColor: next ? C.down : who === 'you' ? C.brand : 'transparent' }, shake]}>
+        style={[{ minHeight: GS.h.tile, borderRadius: GS.radius.tile, padding: 10, paddingTop: 26, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: who === 'you' ? GT.selected : GT.raised, borderWidth: 2, borderColor: next ? C.down : who === 'you' ? C.brand : 'transparent' }, shake]}>
         {next ? <View style={{ position: 'absolute', left: 6, top: 6 }}><Tag text="Last" color={C.down} /></View>
           : <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 13, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text>}
         {who ? <View style={{ position: 'absolute', right: 6, top: 6 }}><Tag text={who === 'you' ? 'YOU' : 'BOT'} color={who === 'you' ? C.brand : C.opp} /></View> : null}
-        <Logo sym={sym} info={g.info} size={38} />
+        <Logo sym={sym} info={g.info} size={32} />
         <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(sym)}</Txt>
         <Txt v="small" lines={1} color={mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt>
       </Animated.View>

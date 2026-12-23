@@ -160,7 +160,7 @@ export default function Podium({ g }: { g: GameApi }) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {syms.map((s, i) => {
                 const r = order.indexOf(s);
-                return <MarketTile key={s} g={g} of={n} sym={shown(i) || s} selected={r >= 0} onPress={() => tap(s)} mark={r >= 0 ? <Medal r={r} /> : undefined} />;
+                return <MarketTile key={s} g={g} of={n} sym={shown(i) || s} selected={r >= 0} onPress={() => tap(s)} mark={r >= 0 ? <Medal r={r} /> : null} />;
               })}
             </View>
             <Row style={{ gap: 6, alignItems: 'flex-end' }}>

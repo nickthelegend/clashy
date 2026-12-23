@@ -128,7 +128,7 @@ export default function Draft({ g }: { g: GameApi }) {
     <Animated.View entering={ZoomIn.springify().damping(11).stiffness(240)}>
       {mine.includes(s) ? <Tag text="YOU" color={C.brand} /> : <Tag text="BOT" color={C.opp} />}
     </Animated.View>
-  ) : undefined);
+  ) : null);
 
   if (g.phase === 'setup') {
     const status = snake

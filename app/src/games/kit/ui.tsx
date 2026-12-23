@@ -71,18 +71,18 @@ export function MarketChart({ g, sym, from, entry, h = 200, label = 'Entry', col
 }
 
 /** A market tile in a lineup: logo, ticker, and the live move since `from`. */
-export function MarketTile({ g, sym, from, onPress, selected, mark, disabled, rank, of }: { g: GameApi; sym: string; /** how many tiles are in the lineup: four sit two by two */ of?: number; from?: number; onPress?: () => void; selected?: boolean; mark?: ReactNode; disabled?: boolean; rank?: number }) {
+export function MarketTile({ g, sym, from, onPress, selected, mark, disabled, rank, of }: { g: GameApi; sym: string; /** how many tiles are in the lineup: four sit two by two */ of?: number; from?: number; onPress?: () => void; selected?: boolean; /** A tag in the corner. null keeps its line free, so a tile doesn't jump when it gets one. */ mark?: ReactNode; disabled?: boolean; rank?: number }) {
   const play = usePlay();
   const m = g.feed.mark(sym);
   const mv = from && m ? m.p / from - 1 : undefined;
-  const w = useWindowDimensions().width;
+  const w = useWindowDimensions().width, line = mark !== undefined; // tags stand above the logo, never on it
   return (
     <Animated.View layout={rank === undefined ? undefined : LinearTransition.springify().damping(17).stiffness(180)} style={{ flexBasis: of === 4 ? (w > 500 ? '22%' : '46%') : w > 500 ? '31%' : '30%', flexGrow: 1 }}>
     <Pressable onPress={onPress && (() => { Haptics.selectionAsync(); play('tap'); onPress(); })} disabled={!onPress || disabled} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={nameOf(g.info, sym)} accessibilityState={{ selected: !!selected }}
-      style={({ pressed }) => ({ minHeight: GS.h.tile, borderRadius: GS.radius.tile, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: selected ? GT.selected : GT.raised, borderWidth: 2, borderColor: selected ? C.brand : 'transparent', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+      style={({ pressed }) => ({ minHeight: GS.h.tile, borderRadius: GS.radius.tile, padding: 10, paddingTop: line ? 26 : 10, alignItems: 'center', justifyContent: 'center', gap: line ? 3 : 6, backgroundColor: selected ? GT.selected : GT.raised, borderWidth: 2, borderColor: selected ? C.brand : 'transparent', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       {rank !== undefined ? <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 13, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text> : null}
       {mark ? <View style={{ position: 'absolute', right: 6, top: 6 }}>{mark}</View> : null}
-      <Logo sym={sym} info={g.info} size={38} />
+      <Logo sym={sym} info={g.info} size={line ? 32 : 38} />
       <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(sym)}</Txt>
       <Txt v="small" lines={1} color={mv === undefined ? C.muted : mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>
         {mv === undefined ? fmtPx(m?.p) : signedPct(mv, 2)}

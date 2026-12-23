@@ -116,7 +116,7 @@ export default function Race({ g }: { g: GameApi }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {ranked.map((s, i) => (
           <MarketTile key={s} g={g} of={lineup.length} sym={s} from={entry[s]} rank={i + 1} selected={s === mine}
-            mark={s === mine ? <Tag text="YOU" color={C.brand} /> : s === bot ? <Tag text="BOT" color={C.opp} /> : undefined} />
+            mark={s === mine ? <Tag text="YOU" color={C.brand} /> : s === bot ? <Tag text="BOT" color={C.opp} /> : null} />
         ))}
       </View>
       {mine ? <MarketChart g={g} sym={mine} from={startedAt ?? undefined} entry={entry[mine]} h={160} label={`${tickerOf(mine)} entry`} /> : null}
