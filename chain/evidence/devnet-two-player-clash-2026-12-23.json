@@ -1,0 +1,101 @@
+{
+  "what": "One clash between two test players, played through the web app at phone size on the upgraded program",
+  "program": "FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS",
+  "release": "v2.5.0-devnet",
+  "clash": "5GaQTdxCLYpxTgDmnv21eswkUR2YDGy54aoaXBMErANc",
+  "creator": "BoJ8z18f6bcVhbMCaPw2ngC5exV2zDA5K93ocfcW9Mjz",
+  "joiner": "HuYhQMHLVYJQkwhbFS8vkRXPfcjT4RQjMEzMmRrVgXFE",
+  "stakeTestUsdc": 5,
+  "seconds": 60,
+  "status": 5,
+  "winner": 2,
+  "startTs": 1798030528,
+  "endTs": 1798030588,
+  "transactions": [
+    {
+      "time": "2026-12-23T12:55:05.000Z",
+      "ok": true,
+      "instruction": [
+        "OpenDuel"
+      ],
+      "signature": "5QjstSoEYzJr5b3BSfH4pufdr8NqYCsgsvTh1EjL9EoNss3ZAAyBmnQPBiSEDUycGXBurGmeGzfnzK6bAR6D5EAg",
+      "explorer": "https://explorer.solana.com/tx/5QjstSoEYzJr5b3BSfH4pufdr8NqYCsgsvTh1EjL9EoNss3ZAAyBmnQPBiSEDUycGXBurGmeGzfnzK6bAR6D5EAg?cluster=devnet"
+    },
+    {
+      "time": "2026-12-23T12:55:16.000Z",
+      "ok": true,
+      "instruction": [
+        "JoinDuel"
+      ],
+      "signature": "iH3yMi77Go9zpCwfwaRLSgUTcGjADDucypu8dp59imntyGVwzgKeAsVkJaQzSFCetCyDbHP6RwkAgBzCqr25oHa",
+      "explorer": "https://explorer.solana.com/tx/iH3yMi77Go9zpCwfwaRLSgUTcGjADDucypu8dp59imntyGVwzgKeAsVkJaQzSFCetCyDbHP6RwkAgBzCqr25oHa?cluster=devnet"
+    },
+    {
+      "time": "2026-12-23T12:55:18.000Z",
+      "ok": true,
+      "instruction": [
+        "RequestCoinRoll"
+      ],
+      "signature": "4Xd4JZKuCMds4C5Tv3yz4yHwooQj1dWkZ2tUyoPTHNsWVVxbRrUC1Jx8EigwCVpFGa3UaEjrA66vwEkAzeQxtP2u",
+      "explorer": "https://explorer.solana.com/tx/4Xd4JZKuCMds4C5Tv3yz4yHwooQj1dWkZ2tUyoPTHNsWVVxbRrUC1Jx8EigwCVpFGa3UaEjrA66vwEkAzeQxtP2u?cluster=devnet"
+    },
+    {
+      "time": "2026-12-23T12:55:18.000Z",
+      "ok": true,
+      "instruction": [
+        "CoinRollCallback"
+      ],
+      "signature": "45TAws8DDnMmxvgcrJRKRzk8XSATMUddCTwnnj65T6K2DFDz9RAXZATJCMDf6DGMhghtPwXZZJr6mfUZ41ZgsDer",
+      "explorer": "https://explorer.solana.com/tx/45TAws8DDnMmxvgcrJRKRzk8XSATMUddCTwnnj65T6K2DFDz9RAXZATJCMDf6DGMhghtPwXZZJr6mfUZ41ZgsDer?cluster=devnet"
+    },
+    {
+      "time": "2026-12-23T12:55:18.000Z",
+      "ok": false,
+      "instruction": [],
+      "signature": "5BCsLLwu937xDDiFYLMYuFdrpa3zn2yx9e4968FUfHoN5KL3M3bLTLNCjHYwhKqSopBGsdtZ2V2LJcHesjawsENb",
+      "explorer": "https://explorer.solana.com/tx/5BCsLLwu937xDDiFYLMYuFdrpa3zn2yx9e4968FUfHoN5KL3M3bLTLNCjHYwhKqSopBGsdtZ2V2LJcHesjawsENb?cluster=devnet"
+    },
+    {
+      "time": "2026-12-23T12:55:19.000Z",
+      "ok": false,
+      "instruction": [],
+      "signature": "2NQBNCTEHrA8N1G4RJhAd3x4Ub7PboJ68hh7TpXVwt3Fmj6HGjxT655aEYHPEsNL1uFqUTMsumuMhnuNFowgam9s",
+      "explorer": "https://explorer.solana.com/tx/2NQBNCTEHrA8N1G4RJhAd3x4Ub7PboJ68hh7TpXVwt3Fmj6HGjxT655aEYHPEsNL1uFqUTMsumuMhnuNFowgam9s?cluster=devnet"
+    },
+    {
+      "time": "2026-12-23T12:55:19.000Z",
+      "ok": false,
+      "instruction": [],
+      "signature": "4dwg5rmwjSUUXzhebgEa4r6pPMvi5sVd6jBhADuqhu7MnsaaAJHsSGS6GjFVCxoLg3XyzuN9Ey3Xm6Y2THJjaBUR",
+      "explorer": "https://explorer.solana.com/tx/4dwg5rmwjSUUXzhebgEa4r6pPMvi5sVd6jBhADuqhu7MnsaaAJHsSGS6GjFVCxoLg3XyzuN9Ey3Xm6Y2THJjaBUR?cluster=devnet"
+    },
+    {
+      "time": "2026-12-23T12:55:19.000Z",
+      "ok": true,
+      "instruction": [
+        "OpenPrivatePicks"
+      ],
+      "signature": "3XAb6Wur1Prz8cE6wp7XmfnCLxdvyrYeUEYsqA6cryGW7ZUhQcBfnx3zvJPfbtyuWEoiLjXEpVEzzMQFTefZ7euc",
+      "explorer": "https://explorer.solana.com/tx/3XAb6Wur1Prz8cE6wp7XmfnCLxdvyrYeUEYsqA6cryGW7ZUhQcBfnx3zvJPfbtyuWEoiLjXEpVEzzMQFTefZ7euc?cluster=devnet"
+    },
+    {
+      "time": "2026-12-23T12:55:21.000Z",
+      "ok": true,
+      "instruction": [
+        "DelegatePrivateDuel"
+      ],
+      "signature": "JqxegR1Psb976xVQcMEQfsbhEVR99TbWvq2k7VdAd7hryhGTW2zB15nS6vFLSJjTqQNJzi2EeFYpiEhvaw7nPA1",
+      "explorer": "https://explorer.solana.com/tx/JqxegR1Psb976xVQcMEQfsbhEVR99TbWvq2k7VdAd7hryhGTW2zB15nS6vFLSJjTqQNJzi2EeFYpiEhvaw7nPA1?cluster=devnet"
+    },
+    {
+      "time": "2026-12-23T12:56:29.000Z",
+      "ok": true,
+      "instruction": [
+        "ProcessUndelegation",
+        "SettleDuel"
+      ],
+      "signature": "3Fw1mdfgth7b2o2v1oouX95MV3KWa2FWJDSgXTK1XxZ56Wad6nh5x9PbHZPrfW7RvHhHSK8k8TY48Zr5zd6dRST7",
+      "explorer": "https://explorer.solana.com/tx/3Fw1mdfgth7b2o2v1oouX95MV3KWa2FWJDSgXTK1XxZ56Wad6nh5x9PbHZPrfW7RvHhHSK8k8TY48Zr5zd6dRST7?cluster=devnet"
+    }
+  ]
+}
