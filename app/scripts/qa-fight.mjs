@@ -9,7 +9,7 @@ const phone = kind === 'phone', view = phone ? { width: 390, height: 844 } : { w
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=user-gesture-required', '--mute-audio'] });
 const ctx = await b.newContext({ viewport: view, deviceScaleFactor: 2, hasTouch: phone, isMobile: phone });
 const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p), errs = [];
-p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection to 'ws:\/\/localhost/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|from origin 'http:\/\/localhost:\d+' has been blocked by CORS|WebSocket connection to 'ws:\/\/localhost/.test(m.text())) errs.push(m.text().slice(0, 200)); });
 await p.addInitScript(() => { window.__clashyQa = { frames: [] }; });
 const shot = async (n) => { await p.screenshot({ path: `${out}/${kind}-${n}.png` }); };
 await p.goto(`${base}/fight`); await p.getByRole('button', { name: 'Fight', exact: true }).waitFor({ timeout: 60_000 }); await p.waitForTimeout(1200); await shot('1-start');
@@ -37,7 +37,7 @@ while (Date.now() - t0 < 95_000) {
   if (s.fireIn !== null && s.fireIn < 200 && !held && s.side === 0) await once('6-duck');
   const was = held, t = Date.now(); await go(d); if (d && d !== was && lag.length < 6) { await p.waitForFunction((x) => window.__clashyQa.fight.side === x, d, { timeout: 2000 }); lag.push(Date.now() - t); }
   if (s.landed >= 1 && held) await once('3-hold'); if (s.combo >= 3) await once('4-combo');
-  if (s.power === 100 && !full) { full = 1; await shot('7-full'); if (phone) { await go(0); await p.getByRole('button', { name: 'Double blows' }).tap(); } else await p.keyboard.press('Space'); await p.waitForTimeout(150); await shot('8-power'); }
+  if (s.power === 100 && !full) { full = 1; await shot('7-full'); if (phone) { await go(0); const q = await spot('Double blows'); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...q, id: 2 }] }); await p.waitForTimeout(60); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });   /* it pulses, so the tool's own tap never finds it still */ } else await p.keyboard.press('Space'); await p.waitForTimeout(150); await shot('8-power'); }
   if (s.t > 51_000) await once('9-last');
   await p.waitForTimeout(40);
 }

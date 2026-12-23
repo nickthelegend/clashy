@@ -44,23 +44,25 @@ const Chart = memo(function Chart({ w, h, ref }: { w: number; h: number; ref: Re
   } }), []);
   if (!v || !range.current) return <View style={{ width: w, height: h }} />;
   const { lo, hi } = range.current, y = (p: number) => Math.max(6, Math.min(h - 6, 6 + (1 - (p - lo) / (hi - lo)) * (h - 12))), x = (ago: number) => w * HEAD * (1 - ago / SPAN);
-  let d = '', lx = -99;
+  let d = '', lx = -99, x0 = 0;
   for (const { ago, p } of v.pts) {
     if (ago > SPAN * 1.08) continue;
     const px = x(ago), py = y(p); if (px - lx < 2.5 && ago > 0) continue;
+    if (!d) x0 = px;
     d += `${d ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`; lx = px;
   }
   const end = v.pts[v.pts.length - 1]!, ex = x(0), ey = y(end.p); d += `L${ex.toFixed(1)},${ey.toFixed(1)}`;
+  const edge = w < 600 ? 0 : w * 0.16;                     // a wide arena has a tower on each side: the labels stop before it
   const color = v.tone === 'up' ? C.up : v.tone === 'down' ? C.down : C.brand;
   const mark = (p: number, c: string, text: string) => (
     <>
-      <View style={{ position: 'absolute', left: ex + 12, right: 76, top: y(p) - 1.5, height: 3, borderRadius: 2, backgroundColor: c }} />
-      <Text style={{ ...FONT.bold, position: 'absolute', right: 16, top: y(p) - 11, fontSize: 16, lineHeight: 22, color: c }}>{text}</Text>
+      <View style={{ position: 'absolute', left: ex + 12, right: edge + 76, top: y(p) - 1.5, height: 3, borderRadius: 2, backgroundColor: c }} />
+      <Text style={{ ...FONT.bold, position: 'absolute', right: edge + 16, top: y(p) - 11, fontSize: 16, lineHeight: 22, color: c }}>{text}</Text>
     </>
   );
   return (
     <View pointerEvents="none" style={{ width: w, height: h }}>
-      <ChartLine w={w} h={h} d={d} x={ex} y={ey} color={color} />
+      <ChartLine w={w} h={h} d={d} from={x0} x={ex} y={ey} color={color} />
       {v.hit !== null ? mark(v.hit, C.up, 'Punch') : null}
       {v.hurt !== null ? mark(v.hurt, C.down, 'Ouch') : null}
     </View>

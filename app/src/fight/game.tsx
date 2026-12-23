@@ -225,7 +225,7 @@ export function FightGame() {
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/arena' as Href));
 
-  const barsTop = insets.top + (desk ? 18 : 8), padX = desk ? Math.max(40, (w - 1240) / 2) : 16;
+  const barsTop = insets.top + (desk ? 18 : 8), padX = desk ? Math.max(40, (w - 1240) / 2) : 16, btnX = desk ? Math.max(40, (w - 640) / 2) : 16;
   const controls = (desk ? 168 : 196) + Math.max(insets.bottom, 12);
   const h = Math.max(320, winH - controls);
   const live = phase === 'fight' || phase === 'count' || (phase === 'over' && !!end);
@@ -259,7 +259,7 @@ export function FightGame() {
       {phase === 'count' && count > 0 ? <Animated.View key={count} pointerEvents="none" entering={calm ? FadeIn : ZoomIn.springify().damping(9).stiffness(260)} exiting={FadeOut.duration(120)} style={{ position: 'absolute', left: 0, right: 0, top: h * 0.3, alignItems: 'center' }}><Image source={count === 3 ? FX.n3 : count === 2 ? FX.n2 : FX.n1} style={{ width: 200, height: 200 }} contentFit="contain" accessibilityLabel={`${count}`} /></Animated.View> : null}
 
       {/* the controls */}
-      <View style={{ position: 'absolute', left: padX, right: padX, bottom: Math.max(insets.bottom, 12), height: controls - Math.max(insets.bottom, 12), justifyContent: 'flex-end', gap: 12 }}>
+      <View style={{ position: 'absolute', left: btnX, right: btnX, bottom: Math.max(insets.bottom, 12), height: controls - Math.max(insets.bottom, 12), justifyContent: 'flex-end', gap: 12 }}>
         {phase === 'fight' || phase === 'count' ? (
           <>
             <View pointerEvents="none" style={{ position: 'absolute', top: desk ? -58 : -46, left: 0, right: 0, alignItems: 'center' }}>

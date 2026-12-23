@@ -3,10 +3,10 @@
 import { Canvas, Circle, LinearGradient, Path, vec } from '@shopify/react-native-skia';
 import type { LineProps } from './chart-line';
 
-export function ChartLine({ w, h, d, x, y, color }: LineProps) {
+export function ChartLine({ w, h, d, from, x, y, color }: LineProps) {
   return (
     <Canvas style={{ width: w, height: h }}>
-      <Path path={`${d}L${x},${h}L0,${h}Z`}><LinearGradient start={vec(0, 0)} end={vec(0, h)} colors={[`${color}33`, `${color}00`]} /></Path>
+      <Path path={`${d}L${x},${h}L${from},${h}Z`}><LinearGradient start={vec(0, 0)} end={vec(0, h)} colors={[`${color}33`, `${color}00`]} /></Path>
       <Path path={d} style="stroke" strokeWidth={4} strokeCap="round" strokeJoin="round" color={color} />
       <Circle cx={x} cy={y} r={9.5} color="#000" />
       <Circle cx={x} cy={y} r={6.5} color={color} />
