@@ -126,7 +126,7 @@ export default function Play() {
       </TourTarget>
 
       {/* money, top right, as in every game: the wallet's balance, or the way in */}
-      <TourTarget id="arena-wallet" style={{ position: 'absolute', right: 0, top: insets.top + 12 }}>
+      <TourTarget id="arena-wallet" style={{ position: 'absolute', right: S.gutter, top: insets.top + 12 }}>
         <Pressable onPress={go('/wallet')} accessibilityRole="button" accessibilityLabel={guest ? 'Sign in' : 'Wallet'}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.s2, borderRadius: 22, paddingHorizontal: 16, height: 44, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
           {guest ? null : <Image source={ART.logoUSDC} style={{ width: 20, height: 20 }} />}
