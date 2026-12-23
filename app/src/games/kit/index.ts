@@ -28,6 +28,7 @@ export * from './chart';
 export * from './format';
 export * from './markets';
 export * from './round';
+export * from './turn';
 export * from './freeze';
 export * from './screen';
 export * from './settings';

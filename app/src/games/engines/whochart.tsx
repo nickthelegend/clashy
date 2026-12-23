@@ -8,11 +8,11 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown, FadeInRight, FlipInYRight, ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInRight, ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { CandleChart, GS, GT, Go, Logo, Panel, Pill, Waiting, clampInt, fmtX, mktLine, nameOf, pNum, pStr, pick, poolList, sample, tickerOf, usd, useDock, useGameCandles, usePlay, useStage, noTrade, type CandleTf, type GCandle, type GameApi, type Line } from '../kit';
+import { CandleChart, GS, GT, Go, Logo, Panel, Pill, Waiting, clampInt, fmtX, mktLine, nameOf, pNum, pStr, pick, poolList, sample, tickerOf, usd, useDock, useGameCandles, usePlay, useStage, noTrade, type CandleTf, type GCandle, type GameApi, type Line, turnOver } from '../kit';
 
 type Q = { answer: string; lineup: string[]; cs: GCandle[] };
 /** A right answer shows the name this long before the next chart. */
@@ -156,7 +156,7 @@ export default function WhoChart({ g }: { g: GameApi }) {
       {/* the chart's name: a question until you answer, then the card turns over */}
       <Row style={{ gap: 12, height: 44 }}>
         {picked ? (
-          <Animated.View key={`n${q.answer}`} entering={FlipInYRight.springify().damping(13).stiffness(180)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
+          <Animated.View key={`n${q.answer}`} entering={turnOver()} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
             <Logo sym={q.answer} info={g.info} size={44} />
             <Txt v="title" lines={1} color={picked.right ? C.up : C.down} style={{ flex: 1, fontSize: 24, lineHeight: 30 }}>{nameOf(g.info, q.answer)}</Txt>
           </Animated.View>

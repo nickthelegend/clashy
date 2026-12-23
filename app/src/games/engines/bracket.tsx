@@ -7,14 +7,14 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeInDown, FlipInYRight, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { Segs } from '@/ui/stage';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { coinOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { GT, Go, Logo, MarketTile, Note, Pill, Waiting, captureAt, fmtPx, lengthLabel, readEntries, rollMarkets, useClock, useDock, usePlay, useRoll, useStage, noTrade, type GameApi, type Line } from '../kit';
+import { GT, Go, Logo, MarketTile, Note, Pill, Waiting, captureAt, fmtPx, lengthLabel, readEntries, rollMarkets, useClock, useDock, usePlay, useRoll, useStage, noTrade, type GameApi, type Line, turnOver } from '../kit';
 import { signedPct } from '../odds';
 
 type Slot = string | null;
@@ -221,7 +221,7 @@ function Entrant({ g, x, y, size, sym, art, ring, faded, flip, good, mv, above, 
     <Pressable onPress={onPress && (() => { Haptics.selectionAsync().catch(() => {}); play('tap'); onPress(); })} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={!sym ? 'Not called yet' : onPress ? `Call ${tickerOf(sym)}` : mv !== undefined ? `${tickerOf(sym)} ${signedPct(mv, 3)}` : flip ? `${tickerOf(sym)}, ${good ? 'right' : 'wrong'} so far` : tickerOf(sym)}
       style={({ pressed }) => ({ position: 'absolute', left: x - 34, top: y - box / 2 - (above ? 16 : 0), width: 68, alignItems: 'center', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-      <Animated.View key={`${sym}-${flip ? good : ''}`} entering={!sym ? undefined : flip ? FlipInYRight.duration(300) : ZoomIn.springify().damping(12).stiffness(240)} style={{ alignItems: 'center' }}>
+      <Animated.View key={`${sym}-${flip ? good : ''}`} entering={!sym ? undefined : flip ? turnOver() : ZoomIn.springify().damping(12).stiffness(240)} style={{ alignItems: 'center' }}>
         <View style={{ alignItems: 'center', opacity: faded ? 0.4 : 1 }}>
           {above ? text : null}
           <View style={{ width: box, height: box, borderRadius: box / 2, borderWidth: 2.5, borderStyle: sym ? 'solid' : 'dashed', borderColor: sym ? ring ?? 'transparent' : GT.pillPressed, backgroundColor: sym ? undefined : C.bg, alignItems: 'center', justifyContent: 'center' }}>

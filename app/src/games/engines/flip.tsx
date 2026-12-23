@@ -7,13 +7,13 @@ import { startOf } from '../kit/wallet-round';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FlipInXUp, ZoomIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { CallButtons } from '@/ui/clash';
 import { LiveChart, Row } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, type Tick } from '../feed';
-import { Choice, MarketHead, Pill, Waiting, GT, Note, PxChart, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useDock, usePlay, useRolled, useStage, perp, type GameApi, type Line, type Side } from '../kit';
+import { Choice, MarketHead, Pill, Waiting, GT, Note, PxChart, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useDock, usePlay, useRolled, useStage, perp, type GameApi, type Line, type Side, turnUp } from '../kit';
 import { signedPct } from '../odds';
 import { LevWord } from '../lev-word';
 
@@ -145,7 +145,7 @@ export default function FlipGame({ g }: { g: GameApi }) {
     </>
   ) : g.phase === 'live' && entry ? (
     // the button itself turns over, and stays on its other face
-    <Animated.View key={mine ? 'flipped' : 'ready'} entering={mine ? FlipInXUp.springify().damping(12).stiffness(170) : undefined}>
+    <Animated.View key={mine ? 'flipped' : 'ready'} entering={mine ? turnUp() : undefined}>
       <Row>
         <Choice h={76} color={sideColor(to)} onPress={flipNow} disabled={!!mine || me.liq || !open}
           title={mine ? `Flipped ${to}` : me.liq ? 'Liquidated' : `Flip to ${to}`} sub={mine ? `At ${fmtPx(mine.p)}` : me.liq ? undefined : `Once, at ${fmtPx(m?.p)}`} />

@@ -11,12 +11,12 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FlipInYRight, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { FX } from '@/ui/fx';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { CountUp, GS, GT, Go, Logo, Pill, Waiting, candleTime, fmtPctUnits, fmtX, mktLine, poolList, sample, tickerOf, usd, useDock, usePlay, useStage, noTrade, type GameApi, type Line } from '../kit';
+import { CountUp, GS, GT, Go, Logo, Pill, Waiting, candleTime, fmtPctUnits, fmtX, mktLine, poolList, sample, tickerOf, usd, useDock, usePlay, useStage, noTrade, type GameApi, type Line, turnOver } from '../kit';
 
 type Tile = { sym: string; ch: number; mine: boolean };
 type Board = { tiles: Tile[]; mines: number; at: number };
@@ -224,7 +224,7 @@ function MineTile({ g, t, w, h, state, faceUp, tint, delay, onPress, disabled }:
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
       accessibilityLabel={open ? `${tickerOf(t.sym)}, ${fmtCh(t.ch)} today, ${t.mine ? 'mine' : 'safe'}` : faceUp ? `Flip ${tickerOf(t.sym)}` : 'Flip a face-down tile'}
       style={({ pressed }) => ({ width: w, height: h, borderRadius: r, backgroundColor: GT.raised, transform: [{ scale: pressed && !disabled ? 0.92 : 1 }] })}>
-      <Animated.View key={open ? 'open' : 'down'} entering={open ? FlipInYRight.springify().damping(13).stiffness(170).delay(delay) : undefined}
+      <Animated.View key={open ? 'open' : 'down'} entering={open ? turnOver(delay) : undefined}
         style={{ flex: 1, borderRadius: r, backgroundColor: bg, borderWidth: 2, borderColor: edge, padding: 2, alignItems: 'center', justifyContent: 'center', gap: open ? 1 : small ? 4 : 6 }}>
         {blind ? <Text style={{ ...FONT.displayB, fontSize: Math.round(h * 0.42), color: tint }}>?</Text> : (
           <>
