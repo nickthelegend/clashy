@@ -25,17 +25,25 @@ export CLASHY_BUILD_COMMIT="$(git rev-parse HEAD)" EXPO_PUBLIC_CLASHY_COMMIT="$(
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export TMPDIR="${TMPDIR_OVERRIDE:-/Volumes/Extreme SSD/dev-cache/tmp}"
 mkdir -p "$TMPDIR"
+# the SVG library must carry patches/react-native-svg*.patch, or screens that animate over a chart freeze on Android
+grep -q "Clashy patch: no onSvgLayout" node_modules/react-native-svg/android/src/main/java/com/horcrux/svg/VirtualView.java || { echo "react-native-svg is not patched: run npx patch-package in app/" >&2; exit 1; }
 set -a; . "env/$NET.env"; set +a
 # a store build never carries the device test key
 unset EXPO_PUBLIC_CLASHY_DEV_WALLET
 CI=1 npx expo prebuild --platform android --clean --no-install
 cd android
-./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=1g"
 APK="$PWD/app/build/outputs/apk/release/app-release.apk"
 BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
 "$BT/apksigner" verify --print-certs "$APK" | grep -E "certificate (DN|SHA-256 digest)"
 shasum -a 256 "$APK"
 ls -l "$APK" | awk '{print $5" bytes"}'
+# Gradle can reuse packed code from an earlier build with other settings: the JS inside must name this commit and this network's rollup
+unzip -p "$APK" assets/index.android.bundle > "$TMPDIR/clashy-bundle.js"
+for want in "$CLASHY_BUILD_COMMIT" "${EXPO_PUBLIC_CLASHY_ER#https://}"; do
+  LC_ALL=C grep -aqF "$want" "$TMPDIR/clashy-bundle.js" || { echo "the APK's code doesn't contain $want: it was packed with other settings" >&2; exit 1; }
+done
+rm -f "$TMPDIR/clashy-bundle.js"
 # the stamp must be in the packaged manifest, or the build doesn't count
 STAMP="$("$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -A1 'fun.clashy.commit' | sed -n 's/.*android:value.*="\([0-9a-f]*\)".*/\1/p')"
 [ "$STAMP" = "$CLASHY_BUILD_COMMIT" ] || { echo "the APK's fun.clashy.commit ($STAMP) is not $CLASHY_BUILD_COMMIT" >&2; exit 1; }
