@@ -14,12 +14,12 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { G, Line as SvgLine, Rect } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { BotSays, Clock, GS, GT, MarketHead, Note, Panel, PxChart, QUIET_MS, RolledPanel, Sides, Waiting, captureAt, fallbackSigma, fmtPx, lengthLabel, mktLine, pStr, pathOf, pick, rollable, sigmaOf, tickerOf, useClock, useRolled, noTrade, type Feed, type GameApi, type Line, type Tick } from '../kit';
+import { GS, GT, MarketHead, Note, Pill, PxChart, QUIET_MS, Waiting, captureAt, fallbackSigma, fmtPx, lengthLabel, mktLine, pStr, pathOf, pick, rollable, sigmaOf, tickerOf, useClock, useDock, usePlay, useRolled, useStage, useKnock, noTrade, type Feed, type GameApi, type Line, type Tick } from '../kit';
 
 type Q = 'wick' | 'close' | 'body' | 'range';
 /** 'a' is TOP WICK / TOP HALF / BODY / BIGGER, 'b' the other. */
@@ -48,6 +48,12 @@ function winnerOf(q: Q, k: K, prev: K | null): Call | null {
   else if (q === 'body') s = cmp(bodyOf(k), rangeOf(k) - bodyOf(k), k.o);
   else s = prev ? cmp(rangeOf(k), rangeOf(prev), k.o) : 0;
   return s > 0 ? 'a' : s < 0 ? 'b' : null;
+}
+
+/** How far 'a' is ahead of 'b' right now, as a share of the open: what winnerOf looks at, with its size. */
+function edgeOf(q: Q, k: K, prev: K | null): number {
+  const d = q === 'wick' ? upperOf(k) - lowerOf(k) : q === 'close' ? k.c - k.l - (k.h - k.c) : q === 'body' ? 2 * bodyOf(k) - rangeOf(k) : prev ? rangeOf(k) - rangeOf(prev) : 0;
+  return winnerOf(q, k, prev) === null ? 0 : d / k.o;
 }
 
 /** The round's candle from the feed: the entry, every tick after it up to the bell, and the bell's price. */
@@ -112,10 +118,10 @@ function closeAt(k: K) {
 /* ---------- copy ---------- */
 function copyOf(q: Q, unit: string) {
   switch (q) {
-    case 'wick': return { ask: 'Which wick ends up longer?', a: 'TOP WICK', b: 'BOTTOM WICK', aSub: 'Longer above the body', bSub: 'Longer below the body', won: { a: 'The top wick came out longer.', b: 'The bottom wick came out longer.' } };
-    case 'close': return { ask: 'Where in its range does it close?', a: 'TOP HALF', b: 'BOTTOM HALF', aSub: 'Closes nearer its high', bSub: 'Closes nearer its low', won: { a: 'It closed in the top half.', b: 'It closed in the bottom half.' } };
+    case 'wick': return { ask: 'Which wick ends up longer?', a: 'TOP WICK', b: 'BOTTOM WICK', aSub: 'Longer above the body', bSub: 'Longer below the body', won: { a: 'Top wick was longer.', b: 'Bottom wick was longer.' } };
+    case 'close': return { ask: 'Where in its range does it close?', a: 'TOP HALF', b: 'BOTTOM HALF', aSub: 'Closes nearer its high', bSub: 'Closes nearer its low', won: { a: 'Closed top half.', b: 'Closed bottom half.' } };
     case 'body': return { ask: 'More body, or more wick?', a: 'BODY', b: 'WICK', aSub: 'Body longer than the wicks', bSub: 'Wicks longer than the body', won: { a: 'More body than wick.', b: 'More wick than body.' } };
-    case 'range': return { ask: `Bigger or smaller than the last ${unit}?`, a: 'BIGGER', b: 'SMALLER', aSub: 'More from high to low', bSub: 'Less from high to low', won: { a: `Bigger than the ${unit} before.`, b: `Smaller than the ${unit} before.` } };
+    case 'range': return { ask: `Bigger or smaller than the last ${unit}?`, a: 'BIGGER', b: 'SMALLER', aSub: 'More from high to low', bSub: 'Less from high to low', won: { a: `Bigger than last ${unit}.`, b: `Smaller than last ${unit}.` } };
   }
 }
 
@@ -135,6 +141,8 @@ export default function Candle({ g }: { g: GameApi }) {
   const unit = def.secs === 60 ? 'minute' : lengthLabel(def.secs);
   const copy = copyOf(q, unit);
   const lenMs = def.secs * 1000;
+  const play = usePlay();
+  const { style: knocked, knock } = useKnock();
   const roll = useRolled(g);
   const sym = roll.sym;
   const [call, setCall] = useState<Call | null>(null);
@@ -175,8 +183,9 @@ export default function Candle({ g }: { g: GameApi }) {
     }
     const fl = floorOf(sym, m.p);
     const at = t0 + lenMs;
+    setCall(c); setPrev(pk); setFloor(fl); // before the round, so the arena opens on the real lead
     if (!(await g.begin(at, noTrade("Every candle question depends on the round's high and low, not one price at the bell")))) return;
-    setCall(c); setEntry({ t: m.t, p: m.p }); setPrev(pk); setFloor(fl); setEndsAt(at);
+    setEntry({ t: m.t, p: m.p }); setEndsAt(at);
   };
 
   // the bell: the first price at or after it closes the candle (no deps on purpose; the ref settles it once)
@@ -207,7 +216,7 @@ export default function Candle({ g }: { g: GameApi }) {
     lines.push(['Result', w === null ? 'A tie' : `${copy[w]} wins`]);
     const tk = tickerOf(sym);
     const verdict = w === null
-      ? q !== 'range' && flatOf(k) ? `${tk} never moved, so it's a tie. Stake back.` : "Dead level, so it's a tie. Stake back."
+      ? q !== 'range' && flatOf(k) ? `${tk} never moved. Stake back.` : 'Dead level. Stake back.'
       : `${copy.won[w]} ${w === call ? 'You called it.' : 'Clashy Bot takes it.'}`;
     g.end(w === null ? 1 : w === call ? 2 : 0, verdict, lines);
   });
@@ -218,45 +227,58 @@ export default function Candle({ g }: { g: GameApi }) {
   const kLive: K | null = final ? final.k : inRound ? candleOf(g.feed, sym, entry, undefined, g.phase === 'done' && endsAt ? endsAt : Infinity) : win?.k ?? null;
   const eased = useEased(kLive, `${sym ?? ''}:${inRound ? 'round' : 'setup'}`);
   const fs = Math.min(26, Math.max(15, ((g.width - 12) / 2 - 26) / (Math.max(copy.a.length, copy.b.length) * 0.68)));
+  const ready = q !== 'range' || (!!win && win.cover >= COVER && !flatOf(win.k));
+
+  // who the candle says is ahead, and by how much
+  const other: Call = call === 'a' ? 'b' : 'a';
+  const lead = inRound && kLive && (g.phase === 'live' || final) ? winnerOf(q, kLive, prev) : null;
+  // before the first tick the candle is a dot: nothing in it, so only the last one's size counts
+  const edge = inRound && kLive ? edgeOf(q, kLive, prev) : prev && prev.o ? -rangeOf(prev) / prev.o : 0;
+  const side = g.phase !== 'live' || !inRound || lead === null ? 0 : lead === call ? 1 : -1, was = useRef(0);
+  useEffect(() => {
+    const first = !was.current;
+    if (side) was.current = side;
+    if (first || !side) return;
+    play(side > 0 ? 'combo' : 'block', { vol: 0.6 });
+    knock(side > 0 ? 4 : 9);
+  }, [side]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useStage(g, {
+    strip: true, left, lead: call ? edge * (call === 'a' ? 100 : -100) : undefined, you: call ? short(copy[call]) : undefined, rival: call ? short(copy[other]) : undefined,
+    note: !inRound || (g.phase === 'done' && !final) ? undefined : lead === null ? 'Dead even' : `${short(copy[lead])} ahead`, noteColor: side > 0 ? C.up : side < 0 ? C.down : undefined,
+  });
+  const button = (x: Call) => (
+    <CallButton title={copy[x]} sub={x === 'a' ? copy.aSub : copy.bSub} color={x === 'a' ? def.tint : C.ink} size={fs} art={<Glyph s={SHAPES[q][x]} color={GT.onTint} />} onPress={() => void go(x)} disabled={!ready || g.busy} />
+  );
+  useDock(g, g.phase !== 'setup' || !sym ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Row style={{ gap: 12, alignItems: 'stretch' }}>{button('a')}{button('b')}</Row>
+      </TourTarget>
+    </>
+  ));
+
+  if (!sym) return <Waiting text="Finding a live price…" tint={def.tint} />;
 
   /* ---------- setup ---------- */
   if (!inRound) {
-    const ready = q !== 'range' || (!!win && win.cover >= COVER && !flatOf(win.k));
-    const m = sym ? g.feed.mark(sym) : undefined;
+    const m = g.feed.mark(sym);
     return (
       <View style={{ gap: 14 }}>
-        {g.stakeRow}
-        <TourTarget id="g-pick">
-          <TourTarget id="g-go">
-            <Row style={{ gap: 12, alignItems: 'stretch' }}>
-              <CallButton title={copy.a} sub={copy.aSub} color={def.tint} size={fs} art={<Glyph s={SHAPES[q].a} color={GT.onTint} />} onPress={() => void go('a')} disabled={!sym || !ready || g.busy} />
-              <CallButton title={copy.b} sub={copy.bSub} color={C.ink} size={fs} art={<Glyph s={SHAPES[q].b} color={GT.onTint} />} onPress={() => void go('b')} disabled={!sym || !ready || g.busy} />
-            </Row>
-          </TourTarget>
-        </TourTarget>
-        <RolledPanel g={g} sym={sym} shown={roll.shown} onReroll={g.busy ? undefined : reroll} sub={`${lengthLabel(def.secs)} candle`} />
-        <Panel tint={def.tint} style={{ gap: 12 }}>
-          <View>
-            <Txt v="small" style={{ ...FONT.semi, letterSpacing: 0.6 }}>THE CALL</Txt>
-            <Txt v="h2" style={{ marginTop: 2 }}>{copy.ask}</Txt>
-          </View>
-          {q === 'range' && sym ? (
-            <>
-              {win && eased && m ? (
-                <BigCandle w={g.width - 34} k={eased} q="preview" tint={def.tint} floor={floorOf(sym, m.p)} live px={pxSet([win.k.o, win.k.h, win.k.l, win.k.c]).bare}
-                  captions={[{ title: `Last ${unit}`, value: pctSet([rangeOf(win.k)], win.k.o)(rangeOf(win.k)), color: C.ink }]} />
-              ) : null}
-              {!win || win.cover < COVER ? (
-                <Waiting tint={def.tint} text={`Watching the last ${unit}… ${Math.floor(Math.min(1, (win?.cover ?? 0) / COVER) * 100)}%`} progress={Math.min(1, (win?.cover ?? 0) / COVER)} />
-              ) : flatOf(win.k) ? (
-                <Waiting tint={def.tint} text={`${tickerOf(sym)} hasn't moved in the last ${unit}.`} sub="Roll again or wait." />
-              ) : null}
-            </>
+        <TourTarget id="g-pick" style={{ gap: 14 }}>
+          <Txt v="h2" lines={2}>{copy.ask}</Txt>
+          <MarketHead g={g} sym={roll.shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy} />} />
+          {q !== 'range' ? <PxChart g={g} sym={sym} h={196} color={def.tint} /> : !win || win.cover < COVER ? (
+            <Waiting tint={def.tint} text={`Watching the last ${unit}… ${Math.floor(Math.min(1, (win?.cover ?? 0) / COVER) * 100)}%`} progress={Math.min(1, (win?.cover ?? 0) / COVER)} />
+          ) : flatOf(win.k) ? (
+            <Waiting tint={def.tint} text={`${tickerOf(sym)} hasn't moved in the last ${unit}.`} sub="Roll again or wait." />
+          ) : eased && m ? (
+            <BigCandle w={g.width} h={158} k={eased} q="preview" tint={def.tint} floor={floorOf(sym, m.p)} live px={pxSet([win.k.o, win.k.h, win.k.l, win.k.c]).bare}
+              captions={[{ title: `Last ${unit}`, value: pctSet([rangeOf(win.k)], win.k.o)(rangeOf(win.k)), color: C.ink }]} />
           ) : null}
-        </Panel>
-        {q !== 'range' && sym ? <PxChart g={g} sym={sym} h={140} /> : null}
-
-        <Note center>Starts on your call · bot takes the other</Note>
+        </TourTarget>
+        <Note center>{lengthLabel(def.secs)} candle · right call wins 2×</Note>
       </View>
     );
   }
@@ -264,40 +286,22 @@ export default function Candle({ g }: { g: GameApi }) {
   /* ---------- live and done ---------- */
   const k = kLive!;
   const done = g.phase === 'done';
-  // abandoned (no price at the bell): no side is shown as the winner
-  const void_ = done && !final;
-  const lead = void_ ? null : winnerOf(q, k, prev);
-  const other: Call = call === 'a' ? 'b' : 'a';
   const sideColor = (s: Call) => (s === call ? C.brand : C.opp);
-  const who = lead === null ? null : lead === call ? 'you' : 'bot';
   const px = pxSet([k.o, k.h, k.l, k.c]);
   const captions = q === 'range' && prev ? (() => {
     const f = pctSet([rangeOf(k), rangeOf(prev)], k.o);
     return [{ title: `Last ${unit}`, value: f(rangeOf(prev)), color: C.muted }, { title: `This ${unit}`, value: f(rangeOf(k)), color: lead ? sideColor(lead) : C.ink }];
   })() : undefined;
-  const botLine = who === null ? 'Dead even. Anything can happen.' : who === 'you' ? "You're ahead. The close decides it." : "I'm ahead right now.";
   return (
-    <View style={{ gap: 14 }}>
-      <Panel>
-        <MarketHead g={g} sym={sym} from={entry.p} />
-        <View style={{ marginTop: 12 }}><Clock left={final ? 0 : left} total={def.secs} tint={def.tint} label={done ? 'closed' : 'to the close'} /></View>
-      </Panel>
-      <Panel tint={def.tint} style={{ gap: 10 }}>
-        <Txt v="label" lines={2}>{copy.ask}</Txt>
-        <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 15, color: C.muted }}>
-          {done ? 'Result: ' : 'Right now: '}
-          <Text style={{ ...FONT.bold, color: lead === null ? C.ink : sideColor(lead) }}>{lead === null ? (void_ ? 'NO PRICE AT THE BELL' : done ? 'A TIE' : 'DEAD EVEN') : copy[lead]}</Text>
-        </Text>
-        <BigCandle w={g.width - 34} k={eased ?? k} ghost={prev} q={q} tint={def.tint} floor={floor} live={!done} px={px.bare} lead={lead} sideColor={sideColor} captions={captions} />
-      </Panel>
-      <Sides lead={who}
-        you={{ title: copy[call], color: C.ink, sub: call === 'a' ? copy.aSub : copy.bSub }}
-        bot={{ title: copy[other], color: C.ink, sub: other === 'a' ? copy.aSub : copy.bSub }} />
-      <PxChart g={g} sym={sym} from={entry.t} until={final?.bell.t ?? (done && endsAt ? endsAt : undefined)} entry={entry.p} h={110} />
-      {!done ? <BotSays text={`I took ${copy[other]}. ${botLine}`} /> : null}
-    </View>
+    <Animated.View style={[{ gap: 12 }, knocked]}>
+      <BigCandle w={g.width} h={captions ? 236 : 274} k={eased ?? k} ghost={prev} q={q} tint={def.tint} floor={floor} live={!done} px={px.bare} lead={lead} sideColor={sideColor} captions={captions} />
+      <PxChart g={g} sym={sym} from={entry.t} until={final?.bell.t ?? (done && endsAt ? endsAt : undefined)} entry={entry.p} h={112} />
+    </Animated.View>
   );
 }
+
+/** "TOP WICK" as the arena says it: "Top wick". */
+const short = (title: string) => title[0] + title.slice(1).toLowerCase();
 
 /* ---------- the big candle ---------- */
 type Caption = { title: string; value: string; color: string };
@@ -357,7 +361,7 @@ function BigCandle({ w, h = 220, k, ghost, q, tint, floor, live, px, lead = null
   } else if (q === 'close') {
     labs.push({ y: yc, title: 'Close', value: closeAt(k), color: lead ? on(lead) : C.ink });
   }
-  spread(labs, 32, 16, h - 16);
+  spread(labs, 38, 18, h - 18);
 
   // the tags on the right: C (coloured), and H / L / O unless they're the same price as one already tagged
   const extra: { v: number; letters: string }[] = [];
@@ -394,7 +398,6 @@ function BigCandle({ w, h = 220, k, ghost, q, tint, floor, live, px, lead = null
               </G>
             );
           })() : null}
-          <Rect x={cx - bw / 2 - 6} y={kb.y - 6} width={bw + 12} height={kb.h + 12} rx={12} fill={col} fillOpacity={0.14} />
           <SvgLine x1={cx} x2={cx} y1={yh} y2={yl} stroke={col} strokeWidth={3} strokeLinecap="round" />
           <Rect x={cx - bw / 2} y={kb.y} width={bw} height={kb.h} rx={Math.min(7, kb.h / 2)} fill={col} />
           {q === 'range' || q === 'preview' ? bracket(cx + bw / 2 + 10, yh, yl, tint, 'kb') : null}
@@ -411,10 +414,10 @@ function BigCandle({ w, h = 220, k, ghost, q, tint, floor, live, px, lead = null
           <Text pointerEvents="none" style={{ position: 'absolute', left: 6, top: midY < yo || !openAbove ? midY - 16 : midY + 3, ...FONT.bold, fontSize: 13, color: tint }}>Half way</Text>
         ) : null}
         {labs.map((l) => (
-          <View key={l.title} pointerEvents="none" style={{ position: 'absolute', left: lx, top: l.y - 15, maxWidth: Math.max(40, pw - lx - 2) }}>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: C.muted }}>{l.title}</Text>
-            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13.5, color: l.color, fontVariant: ['tabular-nums'] }}>{l.value}</Text>
-          </View>
+          <Animated.View key={`${l.title}-${l.color}`} entering={l.color === C.muted ? undefined : ZoomIn.springify().damping(11).stiffness(260)} pointerEvents="none" style={{ position: 'absolute', left: lx, top: l.y - 17, maxWidth: Math.max(40, pw - lx - 2) }}>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: C.muted }}>{l.title}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 16, lineHeight: 19, color: l.color, fontVariant: ['tabular-nums'] }}>{l.value}</Text>
+          </Animated.View>
         ))}
         {tags.map((t, i) => (
           <View key={i} pointerEvents="none" style={{ position: 'absolute', right: 2, top: t.y - 10, height: 20, maxWidth: RG - 4, paddingHorizontal: 6, borderRadius: 7, justifyContent: 'center', backgroundColor: t.c ? col : GT.raised }}>
@@ -473,14 +476,14 @@ function useEased(k: K | null, reset: string, ms = 320): K | null {
 }
 
 /* ---------- the call buttons ---------- */
-/** A big call button with its little candle; the title is sized to fit on one line at any width. */
+/** A big call button with its little candle; the title is sized to fit on one line at any width, and the drawing says the rest. */
 function CallButton({ title, sub, color, art, size, onPress, disabled }: { title: string; sub: string; color: string; art: ReactNode; size: number; onPress: () => void; disabled?: boolean }) {
+  const play = usePlay();
   return (
-    <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`} accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 132, borderRadius: GS.radius.card, paddingHorizontal: 10, paddingVertical: 12, backgroundColor: color, alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+    <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); play('tap'); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`} accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 100, borderRadius: GS.radius.card, paddingHorizontal: 10, paddingVertical: 10, backgroundColor: color, alignItems: 'center', justifyContent: 'center', gap: 6, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       {art}
       <Text numberOfLines={1} style={{ ...FONT.display, fontSize: size, letterSpacing: -0.5, color: GT.onTint }}>{title}</Text>
-      <Text numberOfLines={2} style={{ ...FONT.semi, fontSize: 13, textAlign: 'center', color: `${GT.onTint}B8` }}>{sub}</Text>
     </Pressable>
   );
 }

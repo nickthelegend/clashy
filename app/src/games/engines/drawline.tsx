@@ -7,16 +7,19 @@
 // p: { band?: number = 0.1 }
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, Text, View } from 'react-native';
+import { PanResponder, Platform, Text, View } from 'react-native';
+import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
-import { Row, Txt } from '@/ui/kit';
+import { Row } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf } from '../feed';
-import { BotSays, Clock, GT, Go, MarketHead, Note, Panel, Pill, StatTile, Tag, Waiting, fallbackSigma, fmtPx, sigmaOf, useClock, useRolled, noTrade, type GameApi, type Tick } from '../kit';
+import { GT, Go, MarketHead, Pill, Waiting, fallbackSigma, fmtPx, sigmaOf, useClock, useDock, usePlay, useRolled, useStage, noTrade, type GameApi, type Tick } from '../kit';
 
-const H = 300, PAST_MS = 60_000, NOW_X = 0.34, GUT = 6;
+const H = 320, PAST_MS = 60_000, NOW_X = 0.34, GUT = 6;
 type Pt = { f: number; y: number }; // f: 0..1 across the future part; y: price
+/** The pen ticks this many times across the canvas, each a little higher. */
+const PEN = 12;
 
 /** The line as a price at each fraction of the round (straight segments between the drawn points). */
 function at(line: Pt[], f: number): number | null {
@@ -50,6 +53,7 @@ function touches(line: Pt[], ticks: Tick[], t0: number, span: number, band: numb
 export default function DrawLine({ g }: { g: GameApi }) {
   const { def } = g;
   const span = def.secs * 1000;
+  const play = usePlay();
   const { sym, shown, reroll } = useRolled(g);
   const [mine, setMine] = useState<Pt[]>([]);
   const [bot, setBot] = useState<Pt[]>([]);
@@ -88,6 +92,7 @@ export default function DrawLine({ g }: { g: GameApi }) {
       const f = Math.max(0, (x - fx) / fw);
       drawing.current = [{ f: 0, y: frame!.p0 }, ...(f > 0.01 ? [{ f: Math.min(1, f), y: P(y) }] : [])];
       setMine(drawing.current);
+      play('tap', { vol: 0.5, rate: 0.8 });
       Haptics.selectionAsync().catch(() => {});
     },
     onPanResponderMove: (e) => {
@@ -97,6 +102,10 @@ export default function DrawLine({ g }: { g: GameApi }) {
       if (f <= last.f + 0.004) return;
       drawing.current = [...drawing.current, { f, y: P(Math.max(0, Math.min(H, y))) }];
       setMine(drawing.current);
+      const full = last.f < 0.9 && f >= 0.9;
+      if (!full && Math.floor(f * PEN) === Math.floor(last.f * PEN)) return;
+      play(full ? 'perfect' : 'tap', full ? { vol: 0.6 } : { vol: 0.4, rate: 0.8 + f * 0.8 });
+      Haptics.selectionAsync().catch(() => {});
     },
   }), [canDraw, fx, fw, frame?.p0, top, bottom]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -129,14 +138,36 @@ export default function DrawLine({ g }: { g: GameApi }) {
       const ticks = g.feed.since(sym, t0).filter((x) => x.t <= endsAt);
       const a = touches(mine, ticks, t0, span, band).length, b = touches(bot, ticks, t0, span, band).length;
       const lines: [string, string][] = [['Market', `${nameOf(g.info, sym)} (${tickerOf(sym)})`], ['Your touches', `${a} of ${ticks.length} prices`], ['Clashy Bot', `${b} of ${ticks.length} prices`], ['Entry', fmtPx(p0)], ['Price at the bell', fmtPx(mk.p)]];
-      g.end(a === b ? 1 : a > b ? 2 : 0, a === b ? `${a} touches each. Push.` : a > b ? `Your line touched the price ${a} times to ${b}.` : `Clashy Bot's line touched it ${b} times to your ${a}.`, lines);
+      g.end(a === b ? 1 : a > b ? 2 : 0, a === b ? `${a} touches each. Push.` : `Your line touched ${a} times, the bot's ${b}.`, lines);
     } else if (Date.now() > endsAt + 15_000) {
       settled.current = true;
       g.abandon(`No live ${tickerOf(sym)} price came in at the bell, so your stake is back.`);
     }
   });
 
-  if (!sym) return <Waiting text="Finding a market with a live price…" tint={def.tint} />;
+  // each touch is a blow, and on the canvas the newest one bursts
+  const [mineN, botN] = [mineHits.length, botHits.length], lastMine = mineHits[mineN - 1], lastBot = botHits[botN - 1];
+  useEffect(() => {
+    if (!mineN) return;
+    play('combo', { vol: 0.6, rate: Math.min(1.8, 0.9 + 0.06 * mineN) });
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }, [mineN]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (lastBot && lastBot.t !== lastMine?.t) play('block', { vol: 0.5 }); }, [botN]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useStage(g, {
+    strip: true, left, lead: 0, good: mineN, bad: botN, big: t0 ? `${mineN}:${botN}` : undefined, bigColor: mineN > botN ? C.up : mineN < botN ? C.down : C.ink,
+    note: left === null ? undefined : `${Math.ceil(left)} s`, noteColor: left !== null && left <= 5 ? C.down : undefined,
+  });
+  useDock(g, g.phase !== 'setup' || !sym ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title={complete ? 'Lock my line' : mine.length > 1 ? 'Draw to the edge' : 'Draw first'} sub="More touches wins 2×" onPress={() => void lock()} disabled={!complete || g.busy} color={def.tint} ink={GT.onTint} />
+      </TourTarget>
+    </>
+  ));
+
+  if (!sym) return <Waiting text="Finding a live price…" tint={def.tint} />;
 
   // what the canvas draws: the past minute, the drawn lines, the live line and the touches
   const T0 = t0 ?? Date.now();
@@ -147,10 +178,14 @@ export default function DrawLine({ g }: { g: GameApi }) {
   const pastD = pathOf(past.map((x) => ({ x: X(x.t), y: Y(x.p) })));
   const liveD = pathOf([...(p0 ? [{ x: fx, y: Y(p0) }] : []), ...live.map((x) => ({ x: X(x.t), y: Y(x.p) }))]);
   const lastLive = live[live.length - 1];
+  // the two lines are named where they end, a little apart when they end together
+  const endY = (l: Pt[]) => Y(l[l.length - 1].y);
+  const gapY = bot.length && mine.length ? endY(mine) - endY(bot) : 0, push = Math.abs(gapY) < 20 ? (20 - Math.abs(gapY)) / 2 : 0;
+  const nameY = (l: Pt[], dir: number) => Math.max(4, Math.min(H - 44, endY(l) - 22 + dir * push));
 
   const canvas = (
     <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))} {...pan.panHandlers}
-      style={{ height: H, borderRadius: 22, backgroundColor: GT.panel, overflow: 'hidden' }}>
+      style={[{ height: H, borderRadius: 22, backgroundColor: GT.panel, overflow: 'hidden' }, (Platform.OS === 'web' && g.phase === 'setup' ? { touchAction: 'none', cursor: 'crosshair', userSelect: 'none' } : null) as object]}>
       {w > 0 && frame ? (
         <Svg width={w} height={H}>
           <Rect x={fx} y={0} width={w - fx} height={H} fill="#FFFFFF" fillOpacity={g.phase === 'setup' ? 0.035 : 0.02} />
@@ -168,48 +203,36 @@ export default function DrawLine({ g }: { g: GameApi }) {
       ) : null}
       {g.phase === 'setup' && frame && mine.length < 2 ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: fx, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <Text style={{ ...FONT.bold, fontSize: 17, color: C.ink, textAlign: 'center' }}>Draw the next {def.secs} seconds</Text>
-          <Text style={{ ...FONT.medium, fontSize: 13, color: C.muted, textAlign: 'center', marginTop: 4 }}>Drag from now to the edge</Text>
+          <Text style={{ ...FONT.bold, fontSize: 20, lineHeight: 25, letterSpacing: -0.4, color: C.ink, textAlign: 'center' }}>Draw the next {def.secs} seconds</Text>
         </View>
       ) : null}
+      {t0 && mine.length ? <Text pointerEvents="none" style={{ position: 'absolute', right: 10, top: nameY(mine, gapY < 0 ? -1 : 1), ...FONT.bold, fontSize: 14, lineHeight: 18, color: def.tint }}>You</Text> : null}
+      {bot.length ? <Text pointerEvents="none" style={{ position: 'absolute', right: 10, top: nameY(bot, gapY < 0 ? 1 : -1), ...FONT.bold, fontSize: 14, lineHeight: 18, color: C.opp }}>Bot</Text> : null}
+      {g.phase === 'live' && lastBot ? <Burst key={`bb${lastBot.t}`} x={X(lastBot.t)} y={Y(lastBot.p)} color={C.opp} size={26} /> : null}
+      {g.phase === 'live' && lastMine ? <Burst key={`bm${lastMine.t}`} x={X(lastMine.t)} y={Y(lastMine.p)} color={C.up} size={36} /> : null}
       <Text pointerEvents="none" style={{ position: 'absolute', left: fx - 44, width: 40, bottom: 6, textAlign: 'right', ...FONT.bold, fontSize: 13, color: C.ink }}>now</Text>
       <Text pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 6, ...FONT.semi, fontSize: 13, color: C.muted }}>+{def.secs}s</Text>
     </View>
   );
 
-  if (g.phase === 'setup') {
-    return (
-      <View style={{ gap: 14 }}>
-        <Panel><MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy} />} /></Panel>
-        <TourTarget id="g-pick">{canvas}</TourTarget>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Note>{complete ? 'Lock it in, or redraw.' : 'Draw where the price goes.'}</Note>
-          {mine.length ? <Pressable onPress={() => setMine([])} accessibilityRole="button" hitSlop={8}><Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Clear</Txt></Pressable> : null}
-        </Row>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title={complete ? 'Lock my line' : 'Draw first'} sub="More touches wins 2×" onPress={() => void lock()} disabled={!complete || g.busy} color={def.tint} ink={GT.onTint} />
-        </TourTarget>
-      </View>
-    );
-  }
-
-  const ahead = mineHits.length - botHits.length;
+  if (g.phase !== 'setup') return canvas;
   return (
     <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 12 }}>
-        <MarketHead g={g} sym={sym} from={p0 ?? undefined} />
-        <Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} />
-      </Panel>
-      {canvas}
-      <Row style={{ gap: 8 }}>
-        <StatTile k="Your touches" v={String(mineHits.length)} color={mineHits.length ? C.up : undefined} />
-        <StatTile k="Clashy Bot" v={String(botHits.length)} color={botHits.length ? C.opp : undefined} />
-      </Row>
-      <Row style={{ gap: 8, justifyContent: 'center' }}>
-        <Tag text="YOUR LINE" color={def.tint} /><Tag text="CLASHY BOT" color={C.opp} /><Tag text="REAL PRICE" color={C.ink} />
-      </Row>
-      {g.phase === 'live' ? <BotSays text={ahead > 0 ? 'Your line keeps finding it. Lucky.' : ahead < 0 ? 'Mine is closer. Told you.' : 'Even so far. Watch the line.'} /> : null}
+      <MarketHead g={g} sym={shown(0) || sym} right={
+        <Row style={{ gap: 8 }}>
+          {mine.length ? <Pill label="Clear" onPress={() => setMine([])} disabled={g.busy} /> : null}
+          <Pill label="Roll again" onPress={reroll} disabled={g.busy} />
+        </Row>
+      } />
+      <TourTarget id="g-pick">{canvas}</TourTarget>
     </View>
+  );
+}
+
+/** A touch: a ring that springs open on the line. */
+function Burst({ x, y, color, size }: { x: number; y: number; color: string; size: number }) {
+  return (
+    <Animated.View pointerEvents="none" entering={ZoomIn.springify().damping(7).stiffness(260)} exiting={FadeOut.duration(160)}
+      style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: color }} />
   );
 }

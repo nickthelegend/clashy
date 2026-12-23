@@ -6,12 +6,12 @@ import { directional } from '../kit/perp-plan';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
-import { BotSays, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, lengthLabel, mktLine, pStr, roundPath, secsIn, useClock, useRolled, noTrade, type Dot, type GameApi, type Line } from '../kit';
+import { GS, GT, Go, MarketHead, Note, Pill, PxChart, Waiting, absPct, bellPrice, fmtPx, lengthLabel, mktLine, pStr, roundPath, secsIn, useClock, useDock, usePlay, useRolled, useStage, useKnock, noTrade, type Dot, type GameApi, type Line } from '../kit';
 
 /** A tap: when it happened (t), the time of the price it got (tt), and that price. */
 type Tap = { t: number; tt: number; p: number };
@@ -22,6 +22,8 @@ export default function Snipe({ g }: { g: GameApi }) {
   const buy = pStr(g, 'side', ['buy', 'sell'] as const, 'buy') === 'buy';
   const word = buy ? 'BUY' : 'SELL';
   const edge = buy ? 'low' : 'high';
+  const play = usePlay();
+  const { style: knocked, knock } = useKnock();
   const { sym, shown, reroll } = useRolled(g);
   const [entry, setEntry] = useState<Tick | null>(null);
   const [endsAt, setEndsAt] = useState<number | null>(null);
@@ -49,7 +51,8 @@ export default function Snipe({ g }: { g: GameApi }) {
     const m = g.feed.mark(sym);
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     g.fail(undefined);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+    play('perfect', { vol: 0.8 });
     const t: Tap = { t: Date.now(), tt: Math.max(m.t, entry.t), p: m.p };
     tapRef.current = t;
     g.openLegs?.(directional(sym, buy ? 'long' : 'short', 'approximate'), endsAt);
@@ -84,92 +87,102 @@ export default function Snipe({ g }: { g: GameApi }) {
       ['Your tap', mineTap && mine !== null ? tapLine(mineTap, mine) : 'No tap'],
       ["Clashy Bot's tap", tapLine(bot, theirs)],
     ];
-    const verdict = mine === null ? "You didn't tap in time. Clashy Bot takes it."
-      : winner === null ? `You and Clashy Bot got the same price. Push.`
-        : winner === 'you' ? mine === 0 ? `You ${buy ? 'bought the exact low' : 'sold the exact high'}. Clashy Bot was ${absPct(theirs)} off.` : `You were ${absPct(mine)} off the ${edge}. Clashy Bot was ${absPct(theirs)} off.`
-          : `Clashy Bot was closer: ${absPct(theirs)} off the ${edge} to your ${absPct(mine)}.`;
+    const verdict = mine === null ? 'No tap in time. Clashy Bot takes it.'
+      : winner === null ? 'Same price as the bot. Push.'
+        : winner === 'you' && mine === 0 ? `You ${buy ? 'bought the exact low' : 'sold the exact high'}!`
+          : `You were ${absPct(mine)} off, the bot ${absPct(theirs)}.`;
     g.end(winner === null ? 1 : winner === 'you' ? 2 : 0, verdict, lines);
   });
 
   const m = sym ? g.feed.mark(sym) : undefined;
+  // the low (high) so far, up to the close, and how far the price or your tap is from it
+  const path = sym && entry ? roundPath(g, sym, entry, final?.at) : [];
+  const sofar = final ? final.target.p : path.reduce((a, x) => (buy ? Math.min(a, x.p) : Math.max(a, x.p)), entry?.p ?? 0);
+  const offOf = (p: number) => (sofar ? Math.max(0, buy ? p / sofar - 1 : 1 - p / sofar) : 0);
+  const off = offOf(tap?.p ?? m?.p ?? sofar);
+  const open = g.phase === 'live' && !!entry && !final && (left ?? 0) > 0;
+  const warn = open && !tap && (left ?? 99) <= 5;
+  // every new low (high): before your tap it is a chance, after it your price just got worse
+  const [lows, setLows] = useState({ p: 0, missed: 0 });
+  useEffect(() => {
+    if (!open || sofar === lows.p) return;
+    setLows({ p: sofar, missed: lows.missed + (lows.p && tap && off > 0 ? 1 : 0) });
+    if (!lows.p) return;
+    play(tap ? 'block' : 'combo', { vol: 0.5 });
+    knock(tap ? 8 : 4);
+  }, [open, sofar]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (final) play('full', { vol: 0.6 }); }, [final]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (g.phase === 'setup' || !entry || !sym) {
+  // the bot's tap stays secret, so the blows are your own: the shot, and each better price you missed after it
+  useStage(g, {
+    strip: true, left, good: tap ? 1 : 0, bad: lows.missed, danger: warn, you: tap ? (buy ? 'Bought' : 'Sold') : undefined,
+    note: !entry ? undefined : tap ? (off > 0 ? `${absPct(off)} off the ${edge}` : `The ${edge} so far`) : warn ? 'No tap loses' : off > 0 ? `${absPct(off)} off the ${edge}` : `At the ${edge}!`,
+    noteColor: warn ? C.down : off > 0 ? undefined : C.up,
+  });
+  useDock(g, g.phase === 'setup' && sym ? (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title="Open the window" sub={`${def.secs} s to ${buy ? 'buy the dip' : 'sell the top'}`} color={def.tint} ink={GT.onTint} onPress={() => void go()} disabled={!sym || g.busy} />
+      </TourTarget>
+    </>
+  ) : open && !tap ? (
+    <TapButton word={word} sub={`at ${fmtPx(m?.p)}`} color={off > 0 ? def.tint : C.up} beat={warn ? Math.ceil(left ?? 0) : off > 0 ? 0 : sofar} onPress={tapNow} />
+  ) : null);
+
+  if (!sym) return <Waiting text="Finding a live price…" tint={def.tint} />;
+
+  if (g.phase === 'setup' || !entry) {
     return (
       <View style={{ gap: 14 }}>
-        <TourTarget id="g-pick">
-          <RolledPanel g={g} sym={sym} shown={shown} onReroll={reroll} sub={`${def.secs} s window`} />
+        <TourTarget id="g-pick" style={{ gap: 14 }}>
+          <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy} />} />
+          <PxChart g={g} sym={sym} h={284} color={def.tint} />
         </TourTarget>
-        {sym ? <PxChart g={g} sym={sym} h={150} color={def.tint} /> : null}
-        <Row style={{ gap: 8 }}>
-          <StatTile k="Window" v={lengthLabel(def.secs)} />
-          <StatTile k="You tap" v="Once" />
-          <StatTile k="Closer wins" v="2×" />
-        </Row>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title="Open the window" sub={`${def.secs} s to ${buy ? 'buy the dip' : 'sell the top'}`} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={!sym || g.busy} />
-        </TourTarget>
-        <Note center>Closer to the {edge} than the bot wins 2×</Note>
+        <Note center>One tap. Closer to the {edge} wins 2×</Note>
       </View>
     );
   }
 
-  // the low (high) so far, up to the close
-  const path = roundPath(g, sym, entry, final?.at);
-  const sofar = final ? final.target.p : path.reduce((a, x) => (buy ? Math.min(a, x.p) : Math.max(a, x.p)), entry.p);
-  const myOff = tap ? Math.max(0, buy ? tap.p / sofar - 1 : 1 - tap.p / sofar) : null;
-  const open = g.phase === 'live' && !final && (left ?? 0) > 0;
-  const warn = open && !tap && (left ?? 99) <= 5;
   const dots: Dot[] = [];
   if (tap) dots.push({ t: tap.tt, p: tap.p, color: C.brand, label: 'You' });
   if (final) dots.push({ t: final.bot.tt, p: final.bot.p, color: C.opp, label: 'Bot' });
-  const lead = final ? final.winner : null;
-
   return (
-    <View style={{ gap: 14 }}>
-      <Panel>
-        <MarketHead g={g} sym={sym} from={entry.p} />
-        <View style={{ marginTop: 12 }}><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'closed' : open ? 'window open' : 'closing…'} /></View>
-      </Panel>
-      <PxChart g={g} sym={sym} from={entry.t} until={final?.at.t} entry={entry.p} h={200} dots={dots}
-        levels={[{ p: sofar, color: def.tint, label: final ? `Window ${edge}` : `${buy ? 'Low' : 'High'} so far`, solid: true, fit: true }]} />
-      {warn ? (
-        <Animated.View entering={FadeIn.duration(150)}>
-          <Row style={{ gap: 10, backgroundColor: C.downBg, borderRadius: 18, padding: 12 }}>
-            <Text style={{ ...FONT.bold, fontSize: 22, color: C.down, fontVariant: ['tabular-nums'] }}>{Math.ceil(left ?? 0)}s</Text>
-            <Txt v="label" color={C.down} style={{ flex: 1 }}>Tap {word} now, or you lose.</Txt>
-          </Row>
-        </Animated.View>
-      ) : null}
-      {!tap && open ? (
-        <TapButton word={word} sub={`at ${fmtPx(m?.p)}`} color={def.tint} onPress={tapNow} />
-      ) : tap ? (
-        <Panel tint={C.brand} style={{ alignItems: 'center', gap: 4 }}>
-          <Txt v="small" style={{ ...FONT.semi }}>{buy ? 'You bought at' : 'You sold at'}</Txt>
-          <Text style={{ ...FONT.displayB, fontSize: 34, letterSpacing: -1, color: C.ink, fontVariant: ['tabular-nums'] }}>{fmtPx(tap.p)}</Text>
-          <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{secsIn(tap.t, entry.t)} · {myOff === 0 ? `the ${edge} so far` : `${absPct(myOff ?? 0)} off the ${edge}${final ? '' : ' so far'}`}</Txt>
-        </Panel>
-      ) : (
-        <Panel style={{ alignItems: 'center' }}><Txt v="label" color={C.down}>No tap. The window closed.</Txt></Panel>
-      )}
-      {final ? (
-        <Sides lead={lead}
-          you={{ title: final.mine === null ? 'No tap' : `${absPct(final.mine)} off`, color: final.mine === null ? C.down : C.ink, sub: tap ? `${fmtPx(tap.p)}, ${secsIn(tap.t, entry.t)}` : undefined }}
-          bot={{ title: `${absPct(final.theirs)} off`, color: C.ink, sub: `${fmtPx(final.bot.p)}, ${secsIn(final.bot.t, entry.t)}` }} />
-      ) : g.phase !== 'live' ? null : (
-        <BotSays text={tap ? 'Locked. My tap shows at the close.' : `My ${word} tap is random. Revealed at the end.`} />
-      )}
-    </View>
+    <Animated.View style={[{ gap: 10 }, knocked]}>
+      <PxChart g={g} sym={sym} from={entry.t} until={final?.at.t} entry={entry.p} h={304} dots={dots}
+        levels={[{ p: sofar, color: def.tint, label: `${buy ? 'Low' : 'High'}${final ? '' : ' so far'} ${fmtPx(sofar)}`, solid: true, fit: true }]} />
+      {tap ? <Shot who="You" color={C.brand} price={tap.p} off={offOf(tap.p)} /> : null}
+      {final ? <Shot who="Bot" color={C.opp} price={final.bot.p} off={final.theirs} /> : null}
+    </Animated.View>
   );
 }
 
-/** The one big tap. */
-function TapButton({ word, sub, color, onPress }: { word: string; sub: string; color: string; onPress: () => void }) {
+/** One tap, stamped under the chart: whose, the price it got, and how far off it is. */
+function Shot({ who, color, price, off }: { who: string; color: string; price: number; off: number }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${word} now, ${sub}`}
-      style={({ pressed }) => ({ height: 120, borderRadius: 30, backgroundColor: color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <Text style={{ ...FONT.displayB, fontSize: 44, letterSpacing: -1.4, color: '#0A0A0D', lineHeight: 50 }}>{word}</Text>
-      <Text style={{ ...FONT.semi, fontSize: 13, color: 'rgba(10,10,13,0.72)', fontVariant: ['tabular-nums'] }}>{sub}</Text>
-    </Pressable>
+    <Animated.View entering={ZoomIn.springify().damping(11).stiffness(260)}>
+      <Row style={{ gap: 10, height: 48, borderRadius: GS.radius.stat, backgroundColor: GT.raised, paddingHorizontal: 14 }}>
+        <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color }} />
+        <Txt v="label" color={color}>{who}</Txt>
+        <Txt v="label" lines={1} style={{ flex: 1, fontVariant: ['tabular-nums'] }}>{fmtPx(price)}</Txt>
+        <Txt v="label" color={off > 0 ? C.ink : C.up} style={{ fontVariant: ['tabular-nums'] }}>{off > 0 ? `${absPct(off)} off` : 'Exact'}</Txt>
+      </Row>
+    </Animated.View>
+  );
+}
+
+/** The one big tap. It jumps on every new `beat`: a fresh low, or one of the last seconds. */
+function TapButton({ word, sub, color, beat, onPress }: { word: string; sub: string; color: string; beat: number; onPress: () => void }) {
+  const s = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
+  useEffect(() => { if (beat) s.set(withSequence(withTiming(1.05, { duration: 70 }), withSpring(1, { damping: 8, stiffness: 300 }))); }, [beat, s]);
+  return (
+    <Animated.View style={style}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${word} now, ${sub}`}
+        style={({ pressed }) => ({ height: 104, borderRadius: 30, backgroundColor: color, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+        <Text style={{ ...FONT.displayB, fontSize: 44, letterSpacing: -1.4, color: GT.onTint, lineHeight: 50 }}>{word}</Text>
+        <Text style={{ ...FONT.semi, fontSize: 15, color: 'rgba(10,10,13,0.72)', fontVariant: ['tabular-nums'] }}>{sub}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }

@@ -6,11 +6,12 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
-import { BotSays, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Ruler, Sides, Slider, absPct, bellPrice, fmtPx, mktLine, mv, pStr, roundPath, useClock, useRolled, above, noTrade, type GameApi, type Line } from '../kit';
+import { GT, Go, MarketHead, Pill, PxChart, Ruler, Slider, Waiting, absPct, bellPrice, fmtPx, lengthLabel, mktLine, mv, pStr, roundPath, useClock, useDock, usePlay, useRolled, useStage, useKnock, above, noTrade, type GameApi, type Line } from '../kit';
 import { evenMove, sigmaOf } from '../odds';
 
 type Mode = 'bell' | 'peak' | 'price';
@@ -26,11 +27,15 @@ const tri = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 const px = (p: number) => (p >= 1000 ? `$${p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${p.toPrecision(p >= 1 ? 6 : 5)}`);
 
 const TITLE: Record<Mode, string> = { bell: 'Move at the bell', peak: 'Highest move in the round', price: 'Price at the bell' };
+/** What wins, on the button. */
+const WINS: Record<Mode, string> = { bell: 'Closer than the bot wins 2×', peak: 'Closest without going over wins 2×', price: 'Closer than the bot wins 2×' };
 
 export default function Guess({ g }: { g: GameApi }) {
   const { def } = g;
   const mode = pStr(g, 'mode', ['bell', 'peak', 'price'] as const, 'bell');
   const min = mode === 'peak' ? 0 : -1;
+  const play = usePlay();
+  const { style: knocked, knock } = useKnock();
   const { sym, shown, reroll } = useRolled(g);
   const [frac, setFrac] = useState(mode === 'peak' ? 0.33 : 0);
   const [entry, setEntry] = useState<Tick | null>(null);
@@ -57,10 +62,10 @@ export default function Guess({ g }: { g: GameApi }) {
     const call = mode === 'peak' ? noTrade('Peak guesses settle on the highest price during the round, not one price at the bell')
       : Math.abs(you - bot) < 1e-12 ? noTrade('Your guess equals Clashy Bot\'s, so there is no side to take')
       : above(tk, you > bot ? 'yes' : 'no', ((you + bot) / 2) * 1e4, `${tk} ends on your side of the midpoint with Clashy Bot's guess`);
+    setLock({ range, you, bot }); // before the round, so the arena opens on the real lead
     const r = await g.begin(end, call);
     if (!r) return;
     if (r === true) { setEntry({ t: t0, p: m.p }); setEndsAt(end); } else { setEntry({ t: Date.now(), p: r.entry }); setEndsAt(r.endsAt); }
-    setLock({ range, you: frac * range, bot });
   };
 
   /** The number being guessed: the move at the bell, or the highest move so far (0 at the start). */
@@ -100,97 +105,116 @@ export default function Guess({ g }: { g: GameApi }) {
       ['You were off by', off(lock.you)],
       ['Clashy Bot was off by', off(lock.bot)],
     ];
-    const what = mode === 'peak' ? `${tk} peaked at ${mv(a)}.` : mode === 'price' ? `${tk} closed the round at ${px(b.p)}.` : `${tk} moved ${mv(a)}.`;
+    const what = mode === 'peak' ? `${tk} peaked ${mv(a)}.` : mode === 'price' ? `Closed at ${px(b.p)}.` : `${tk} moved ${mv(a)}.`;
     const why = winner === null ? ' Dead heat. Push.'
-      : mode === 'peak' && fin.youOver !== fin.botOver ? winner === 'you' ? ' Clashy Bot went over. You take it.' : ' You went over. Clashy Bot takes it.'
-        : winner === 'you' ? ` Your ${fmtGuess(lock.you, entry.p)} was closer.` : ` Clashy Bot's ${fmtGuess(lock.bot, entry.p)} was closer.`;
+      : mode === 'peak' && fin.youOver !== fin.botOver ? winner === 'you' ? ' The bot went over.' : ' You went over.'
+        : winner === 'you' ? ` Your ${fmtGuess(lock.you, entry.p)} was closer.` : ` The bot's ${fmtGuess(lock.bot, entry.p)} was closer.`;
     g.end(winner === null ? 1 : winner === 'you' ? 2 : 0, what + why, lines);
   });
 
   const m = sym ? g.feed.mark(sym) : undefined;
+  const now = final ? final.actual : sym && entry ? actualOf(roundPath(g, sym, entry), entry.p) : 0;
+  /** How far ahead you are, the way judge() decides it. Peak: a guess the price hasn't reached yet has gone over, so it trails
+   *  by what is left to it; with both reached the higher one leads, with neither the lower. */
+  const aheadOf = (a: number, you: number, bot: number) => {
+    if (mode !== 'peak') return Math.abs(bot - a) - Math.abs(you - a);
+    const yo = you > a, bo = bot > a;
+    return yo !== bo ? (yo ? a - you : bot - a) : yo ? bot - you : you - bot;
+  };
+  const ahead = lock ? aheadOf(now, lock.you, lock.bot) : 0;
+  // the lead changes hands
+  const side = g.phase !== 'live' || !entry ? 0 : Math.sign(ahead), was = useRef(0);
+  useEffect(() => {
+    const first = !was.current;
+    if (side) was.current = side;
+    if (first || !side) return;
+    play(side > 0 ? 'combo' : 'block', { vol: 0.6 });
+    knock(side > 0 ? 4 : 9);
+  }, [side]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (g.phase === 'setup' || !entry || !lock || !sym) {
-    const range = sym ? rangeOf(sym) : MIN_RANGE;
-    const v = frac * range;
-    const base = m?.p ?? 0;
-    const step = (1 - min) / STEPS;
+  useStage(g, {
+    strip: true, left, lead: lock ? ahead * 100 : undefined, you: lock ? mv(lock.you) : undefined, rival: lock ? mv(lock.bot) : undefined,
+    note: entry ? `${mode === 'peak' ? 'Peak' : 'Now'} ${mv(now)}` : undefined, noteColor: ahead > 0 ? C.up : ahead < 0 ? C.down : undefined,
+  });
+  useDock(g, g.phase !== 'setup' || !sym ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title="Lock in my guess" sub={WINS[mode]} color={def.tint} ink={GT.onTint} onPress={() => void go()} disabled={g.busy} />
+      </TourTarget>
+    </>
+  ));
+
+  if (!sym) return <Waiting text="Finding a live price…" tint={def.tint} />;
+
+  if (g.phase === 'setup' || !entry || !lock) {
+    const range = rangeOf(sym), v = frac * range, base = m?.p ?? 0, step = (1 - min) / STEPS;
+    // a click for every step the guess passes, higher as it goes up
+    const move = (f: number) => {
+      const to = clamp(f, min, 1);
+      if (Math.round(to / step) !== Math.round(frac / step)) {
+        play('tap', { vol: 0.5, rate: 1.1 + 0.4 * to });
+        void Haptics.selectionAsync().catch(() => {});
+      }
+      setFrac(to);
+    };
+    const nudge = (k: number) => move(Math.round((frac + k * step) / step) * step);
     return (
       <View style={{ gap: 14 }}>
-        <RolledPanel g={g} sym={sym} shown={shown} onReroll={reroll} sub={`${def.secs} s round`} />
-        {sym && base ? <PxChart g={g} sym={sym} h={140} color={def.tint} levels={[{ p: base * (1 + v), color: C.brand, label: 'Your guess' }]} /> : null}
+        <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy} />} />
+        {base ? (
+          <PxChart g={g} sym={sym} h={172} color={C.ink} band={{ lo: base * (1 + min * range), hi: base * (1 + range), color: def.tint }}
+            levels={[{ p: base * (1 + v), color: def.tint, label: 'Your guess', solid: true, fit: true }]} />
+        ) : null}
         <TourTarget id="g-pick">
-          <Panel tint={def.tint} style={{ gap: 12 }}>
-            <Txt v="small" style={{ ...FONT.semi, textAlign: 'center' }}>Your guess · {TITLE[mode].toLowerCase()}</Txt>
-            <View style={{ alignItems: 'center' }}>
-              <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: 44, letterSpacing: -1.6, color: mode === 'price' ? C.ink : v > 0 ? C.up : v < 0 ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>
-                {base ? fmtGuess(v, base) : '–'}
-              </Text>
-              {mode === 'price' ? <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{mv(v)} from now</Txt> : null}
+          <GuessNum text={base ? fmtGuess(v, base) : '–'} beat={Math.round(frac / step)} color={mode === 'price' ? C.ink : v > 0 ? C.up : v < 0 ? C.down : C.ink} />
+          <Txt v="small" style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}>{mode === 'price' ? `${mv(v)} in ${lengthLabel(def.secs)}` : `${mode === 'peak' ? 'Highest move' : 'Move'} in ${lengthLabel(def.secs)}`}</Txt>
+          <Row style={{ gap: 10, marginTop: 4 }}>
+            <StepBtn label="−" onPress={() => nudge(-1)} disabled={g.busy} />
+            <View style={{ flex: 1 }}>
+              <Slider frac={frac} min={min} onChange={move} disabled={g.busy} label={TITLE[mode]} text={base ? fmtGuess(v, base) : ''} />
             </View>
-            <Row style={{ gap: 10 }}>
-              <StepBtn label="−" onPress={() => setFrac((f) => clamp(Math.round((f - step) / step) * step, min, 1))} disabled={!sym} />
-              <View style={{ flex: 1 }}>
-                <Slider frac={frac} min={min} onChange={setFrac} disabled={!sym} label={TITLE[mode]} text={base ? fmtGuess(v, base) : ''} />
-              </View>
-              <StepBtn label="+" onPress={() => setFrac((f) => clamp(Math.round((f + step) / step) * step, min, 1))} disabled={!sym} />
-            </Row>
-            <Row style={{ justifyContent: 'space-between', paddingHorizontal: 54 }}>
-              <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{mode === 'peak' ? '0%' : mv(-range)}</Txt>
-              <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{mv(range)}</Txt>
-            </Row>
-          </Panel>
+            <StepBtn label="+" onPress={() => nudge(1)} disabled={g.busy} />
+          </Row>
+          <Row style={{ justifyContent: 'space-between', paddingHorizontal: 54 }}>
+            <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{mode === 'peak' ? '0%' : mv(-range)}</Txt>
+            <Txt v="small" style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{mv(range)}</Txt>
+          </Row>
         </TourTarget>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title="Lock in my guess" sub={sym ? `${tickerOf(sym)} · ${def.secs} s` : undefined} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={!sym || g.busy} />
-        </TourTarget>
-        <Note center>{mode === 'peak' ? 'Closest without going over wins 2×' : 'Closer than the bot wins 2×'}</Note>
       </View>
     );
   }
 
-  const path = roundPath(g, sym, entry, final?.at);
-  const now = final ? final.actual : actualOf(path, entry.p);
-  const leadNow = final ? final.winner : judge(now, lock.you, lock.bot);
-  const offNow = (v: number) => (mode === 'peak' && v > now ? `${absPct(v - now)} to go` : `off by ${absPct(v - now)}`);
-  const shownLeft = final ? 0 : left;
-  const guessColor = (v: number) => (mode === 'price' ? C.ink : v > 0 ? C.up : v < 0 ? C.down : C.ink);
-
+  const off = (v: number) => (mode === 'peak' && v > now ? (final ? 'over' : `${absPct(v - now)} to go`) : `${absPct(v - now)} off`);
   return (
-    <View style={{ gap: 14 }}>
-      <Panel>
-        <MarketHead g={g} sym={sym} from={entry.p} />
-        <View style={{ marginTop: 12 }}><Clock left={shownLeft} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></View>
-      </Panel>
-      <PxChart g={g} sym={sym} from={entry.t} until={final?.at.t} entry={entry.p} h={200}
+    <Animated.View style={[{ gap: 10 }, knocked]}>
+      <PxChart g={g} sym={sym} from={entry.t} until={final?.at.t} entry={entry.p} h={316} color={C.ink}
         levels={[
-          { p: entry.p * (1 + lock.you), color: C.brand, label: 'You' },
-          { p: entry.p * (1 + lock.bot), color: C.opp, label: 'Clashy Bot' },
+          { p: entry.p * (1 + lock.you), color: C.brand, label: `You ${fmtGuess(lock.you, entry.p)} · ${off(lock.you)}`, solid: true, fit: true },
+          { p: entry.p * (1 + lock.bot), color: C.opp, label: `Bot ${fmtGuess(lock.bot, entry.p)} · ${off(lock.bot)}`, solid: true, fit: true },
         ]} />
-      <Panel style={{ gap: 6 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt v="small" style={{ ...FONT.semi }}>{final ? (mode === 'peak' ? 'Highest move' : 'Move at the bell') : mode === 'peak' ? 'Highest so far' : 'Move now'}</Txt>
-          <Txt v="small" color={now > 0 ? C.up : now < 0 ? C.down : C.ink} style={{ ...FONT.bold, fontVariant: ['tabular-nums'] }}>{mv(now)}</Txt>
-        </Row>
-        <Ruler min={min * lock.range} max={lock.range} marks={[
-          { v: lock.you, color: C.brand, label: 'You' },
-          { v: lock.bot, color: C.opp, label: 'Bot' },
-          { v: now, color: C.ink, label: final ? (mode === 'peak' ? 'Peak' : 'Bell') : 'Now', big: true },
-        ]} />
-      </Panel>
-      <Sides lead={leadNow}
-        you={{ title: fmtGuess(lock.you, entry.p), color: guessColor(lock.you), sub: final?.youOver ? 'went over' : offNow(lock.you) }}
-        bot={{ title: fmtGuess(lock.bot, entry.p), color: guessColor(lock.bot), sub: final?.botOver ? 'went over' : offNow(lock.bot) }} />
-      {g.phase === 'live' ? <BotSays text={`I guessed ${fmtGuess(lock.bot, entry.p)}. ${leadNow === 'bot' ? "I'm closer right now." : leadNow === 'you' ? "You're closer. For now." : 'Dead even.'}`} /> : null}
-    </View>
+      <Ruler min={min * lock.range} max={lock.range} marks={[
+        { v: lock.you, color: C.brand, label: 'You' },
+        { v: lock.bot, color: C.opp, label: 'Bot' },
+        { v: now, color: C.ink, label: final ? (mode === 'peak' ? 'Peak' : 'Bell') : mode === 'peak' ? 'Peak' : 'Now', big: true },
+      ]} />
+    </Animated.View>
   );
+}
+
+/** Your guess, big. It jumps with every step. */
+function GuessNum({ text, beat, color }: { text: string; beat: number; color: string }) {
+  const s = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
+  useEffect(() => { s.set(withSequence(withTiming(1.07, { duration: 50 }), withSpring(1, { damping: 10, stiffness: 340 }))); }, [beat, s]);
+  return <Animated.Text numberOfLines={1} adjustsFontSizeToFit style={[{ ...FONT.displayB, fontSize: 42, lineHeight: 50, letterSpacing: -1.5, color, textAlign: 'center', fontVariant: ['tabular-nums'] }, style]}>{text}</Animated.Text>;
 }
 
 /** − / + buttons for fine steps. */
 function StepBtn({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable onPress={() => { Haptics.selectionAsync(); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={label === '+' ? 'Guess higher' : 'Guess lower'}
-      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? '#2A2A33' : '#1D1D24', alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 })}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label === '+' ? 'Guess higher' : 'Guess lower'}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? GT.pillPressed : GT.pill, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 })}>
       <Text style={{ ...FONT.bold, fontSize: 22, color: C.ink, lineHeight: 26 }}>{label}</Text>
     </Pressable>
   );
