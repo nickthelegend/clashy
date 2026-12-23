@@ -193,6 +193,18 @@ The 14 game colours: gold, pink, green, sky, lav, orange, coral, cyan, purple, y
 | `Slider` | a draggable value from `min` to 1; pointer and touch, accessible |
 | `Ruler` | a number line with marks on it |
 
+### The arena, the bar and the sounds (`kit/arena.tsx`, `kit/stage-store.ts`, `kit/sound.ts`)
+
+Every round is played under the same arena as a real clash. The game screen draws it; an engine only says how things are going.
+
+| Piece | What |
+|---|---|
+| `useStage(g, show)` | call it on every render: the clock, a big number, who is ahead (`lead`, or `good` and `bad` answers), the two calls, the sky's price line, `strip` for a short arena over a board, `full` when there is no board |
+| `useDock(g, node)` | what sits in the bar under the thumb: the stake and Go before a round, the move to make during it |
+| `usePlay()` | `play('tap')` and the other sounds of `src/fight/sounds.ts`; the kit's buttons already tap |
+
+A swing in `lead`, or one more `good` or `bad`, is a blow. The result lands in the arena, and More games and Play again take the bar over.
+
 ### Charts (`kit/chart.tsx`)
 
 - **`PxChart`:** the live line with any number of level lines (`Level`), a shaded band, tap dots (`Dot`), a pulsing
@@ -212,5 +224,5 @@ The 14 game colours: gold, pink, green, sky, lav, orange, coral, cyan, purple, y
 | `GameHero` | a game's hero, with your record |
 | `MarketClosedBanner`, `WarnBanner`, `usMarketOpen`, `isStocky` | the US-market-closed banner |
 | `RulesSheet` | How to play |
-| `ResultCard` | YOU WON / LOST / PUSH, the P&L, the verdict, the receipt, More games and Play again |
+| `RoundEnd` | under a finished round: the streak, the receipt behind a tap, Share |
 | `vsLabel`, `catLabel`, `openGame` | helpers |

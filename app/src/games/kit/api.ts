@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Feed, Info } from '../feed';
 import type { GameDef } from '../types';
 import type { PerpPlan } from './perp-plan';
+import type { DockStore, StageStore } from './stage-store';
 import type { NoTrade, TradeCall } from './trade-call';
 
 /** One receipt line: label, value. */
@@ -10,6 +11,8 @@ export type Line = [string, string];
 export type Phase = 'setup' | 'live' | 'done';
 /** A wallet round starts when its trade does: the game takes the trade's own entry price and bell. */
 export type Started = { entry: number; endsAt: number };
+/** How a round ended, as the arena shows it. */
+export type Outcome = { end: 'won' | 'lost' | 'tie'; amount: string; says: string; /** Paid three times the stake or more: LASER melts. */ big?: boolean };
 export type GameApi = {
   def: GameDef;
   feed: Feed;
@@ -38,4 +41,8 @@ export type GameApi = {
   stakeRow: ReactNode;
   /** The column width (for charts). */
   width: number;
+  /** The arena over the round: tell it how things are going with useStage (./stage-store.ts). */
+  stage: StageStore;
+  /** The bar under the player's thumb: fill it with useDock (./stage-store.ts). */
+  dock: DockStore;
 };

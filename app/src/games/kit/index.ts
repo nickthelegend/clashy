@@ -11,6 +11,7 @@
 // - candles  useGameCandles, past windows of real 1 m / 5 m candles
 // - ui       Logo, MarketHead, MarketChart, MarketTile, RolledPanel, Clock, Panel, Choice, Go, Pill, BotSays, Note,
 //            StakeRow, Waiting, Tag, BigNumber, StatTile, StatLine, Sides, CountUp, Heart, PotBar
+// - stage    useStage (what the arena shows: clock, lead, calls), GameArena, usePlay (sounds)
 // - chart    PxChart (levels, band, dots), CandleChart
 // - screen   GamePoster, Badge, InfoChip, BalancePill, CategoryChips, GameHero, MarketClosedBanner,
 //            WarnBanner, RulesSheet, ResultCard
@@ -18,6 +19,9 @@
 //
 // docs/GAME-KIT.md shows every piece; /games/kit draws them live.
 export * from './api';
+export * from './arena';
+export * from './sound';
+export * from './stage-store';
 export * from './trade-call';
 export * from './candles';
 export * from './chart';

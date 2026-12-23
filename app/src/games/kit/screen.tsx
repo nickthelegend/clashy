@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { FadeInDown, FadeOut, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import type { GameRun } from '@/chain/practice';
 import { Row, Txt } from '@/ui/kit';
 import { Sheet } from '@/ui/sheet';
@@ -14,11 +14,10 @@ import { C, FONT } from '@/ui/tokens';
 import { artOf } from '../art';
 import { POOLS, poolOf, type PoolKey } from '../feed';
 import { CATEGORIES, type Category, type GameDef } from '../types';
-import type { Line } from './api';
+import type { Line, Outcome } from './api';
 import { lengthOf, usd } from './format';
 import { GS, GT } from './tokens';
-import { Sprite } from '@/ui/sprite';
-import { CountUp, FX } from '@/ui/fx';
+import { FX } from '@/ui/fx';
 import { winStreak } from './streak';
 import { useWallet } from '@/chain/walletCore';
 import { countInviteOpen, myRef } from '@/data/growth';
@@ -163,38 +162,23 @@ export function RulesSheet({ def, open, onClose }: { def: GameDef; open: boolean
   );
 }
 
-/** Coins fly out behind the mascot on a win (off under reduce motion). */
-function CoinPop() {
-  const reduce = useReducedMotion();
-  const o = useSharedValue(0), k = useSharedValue(0.4);
-  useEffect(() => {
-    if (reduce) return;
-    o.value = withSequence(withTiming(1, { duration: 160 }), withDelay(900, withTiming(0, { duration: 600 })));
-    k.value = withTiming(1.25, { duration: 900 });
-  }, [o, k, reduce]);
-  const st = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ scale: k.value }] }));
-  if (reduce) return null;
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: -10, top: -18 }, st]}><Image source={FX.coins} style={{ width: 150, height: 140 }} contentFit="contain" /></Animated.View>;
-}
-
 /** A round played with the wallet's USDC: `net` is what the settled trade paid over the stake, null while it settles. */
 export type WalletResult = { net: number | null; /** the prices that decided it (wallet-round.ts settledWords) */ why?: string };
 
-/** The end of a round: YOU WON / LOST / PUSH, the P&L counting up, the win streak, the verdict, the receipt of real
- *  prices, and what's next. */
-export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.push('/games' as Href), streak, wallet }: { run: GameRun; verdict: string; tint: string; onAgain: () => void; onMore?: () => void; streak?: { now: number; ended: number }; wallet?: WalletResult }) {
+/** How the round ended, for the arena: what it paid, in big type, and why, in one line. Null while a wallet round settles. */
+export function outcomeOf(run: GameRun, verdict: string, wallet?: WalletResult): Outcome | null {
   // with wallet money the settled trade decides, never the game's own reading of the price
-  const settling = wallet?.net === null;
-  const result = !wallet ? run.result : wallet.net === null ? undefined : wallet.net > 0 ? 'won' : wallet.net < 0 ? 'lost' : 'push';
-  const won = result === 'won', lost = result === 'lost';
-  const says = !wallet ? verdict : wallet.why ?? 'Waiting for Solana’s price at the bell.';
-  const color = won ? C.up : lost ? C.down : C.muted;
-  const amount = Math.abs(wallet ? wallet.net ?? 0 : run.pnl ?? 0);
-  const money = (v: number) => (wallet ? v.toFixed(2) : usd(v));
-  const big = (v: number) => (won ? `+${money(v)}` : lost ? `−${money(v)}` : settling ? 'Settling…' : 'Stake back');
-  const hot = won && (streak?.now ?? 0) >= 2;
-  const broke = lost && (streak?.ended ?? 0) >= 2;
-  // The big number says what happened; the round's numbers open on a tap.
+  if (wallet && wallet.net === null) return null;
+  const pnl = wallet ? wallet.net! : run.pnl ?? 0;
+  const end = pnl > 0 ? 'won' as const : pnl < 0 ? 'lost' as const : 'tie' as const;
+  const money = (v: number) => (wallet ? `${v.toFixed(2)} ${MONEY.usdc}` : usd(v));
+  return { end, amount: end === 'won' ? `+${money(pnl)}` : end === 'lost' ? `−${money(-pnl)}` : 'Stake back', says: wallet ? wallet.why ?? '' : verdict, big: end === 'won' && pnl >= 2 * run.stake };
+}
+
+/** Under a finished round: the win streak, the round's numbers behind a tap, and a card to share. */
+export function RoundEnd({ run, out, streak, wallet }: { run: GameRun; out: Outcome | null; streak?: { now: number; ended?: number }; wallet?: boolean }) {
+  const won = out?.end === 'won', lost = out?.end === 'lost';
+  const hot = won && (streak?.now ?? 0) >= 2, broke = lost && (streak?.ended ?? 0) >= 2;
   const [open, setOpen] = useState(false);
   // Share: a practice card for this game (clashy.fun/p/game-<id>-<result>) with the player's code (wallet start or guest)
   const w = useWallet();
@@ -203,33 +187,32 @@ export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.
     const ref = await myRef(w.signer?.publicKey.toBase58().slice(0, 8));
     const r = won ? 'won' : lost ? 'lost' : 'tie';
     const pct = !wallet && run.stake > 0 ? ((run.pnl ?? 0) / run.stake) * 100 : undefined;
-    const text = won ? `I won ${run.name} on Clashy (${big(amount)} ${wallet ? MONEY.usdc : 'practice money'}). Your turn, free ⚔️` : `${run.name} on Clashy: think you read it better? Free practice, no sign-in ⚔️`;
+    const text = won ? `I won ${run.name} on Clashy (${out!.amount}${wallet ? '' : ' practice money'}). Your turn, free ⚔️` : `${run.name} on Clashy: think you read it better? Free practice, no sign-in ⚔️`;
     const how = await shareUrl(practiceLink(ref, { slug: `game-${run.gameId}-${r}`, pct, name: run.name }), text);
     setShareNote(how === 'copied' ? 'Link copied' : how === 'shared' ? 'Sent' : undefined);
   };
   return (
-    <Animated.View entering={ZoomIn.springify().damping(14)} style={{ marginTop: 18, borderRadius: GS.radius.hero, backgroundColor: C.s1, padding: 20 }}>
-      {won ? <CoinPop /> : null}
-      <Sprite name={won ? (amount >= 2 * run.stake ? 'bo-trophy' : 'bo-win') : lost ? 'bo-lose' : result === 'push' ? 'bo-shrug' : 'bo-idle'} size={118} style={{ position: 'absolute', right: 12, top: 6 }} />
-      <Txt v="h2">{won ? 'You won' : lost ? 'You lost' : settling ? 'Round over' : result === 'push' ? 'A tie' : 'No result'}</Txt>
-      {won || lost
-        ? <CountUp to={amount} ms={won ? 900 : 500} format={big} style={{ ...FONT.bold, fontSize: 52, letterSpacing: -2.2, color, marginTop: 2, fontVariant: ['tabular-nums'] }} />
-        : <Text style={{ ...FONT.bold, fontSize: 36, lineHeight: 46, letterSpacing: -1.4, marginRight: 118, color, marginTop: 2, fontVariant: ['tabular-nums'] }}>{big(0)}</Text>}
-      {wallet && (won || lost) ? <Txt v="label" color={C.muted}>{MONEY.usdc}</Txt> : null}
-      <Txt v="body" color={C.muted} style={{ marginTop: 2, marginRight: 120 }}>{says}</Txt>
+    <Animated.View entering={FadeInDown.duration(260)} style={{ marginTop: 14 }}>
       {hot || broke ? (
-        <Animated.View entering={ZoomIn.delay(500).springify().damping(10)} exiting={FadeOut} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 10, paddingLeft: 4, paddingRight: 12, height: 32, borderRadius: 16, backgroundColor: hot ? 'rgba(255,159,10,0.16)' : C.s2 }}>
-          <Image source={hot ? FX.fire : FX.heartBroken} style={{ width: 26, height: 26 }} contentFit="contain" />
-          <Txt v="small" color={hot ? '#FFB340' : C.muted} style={{ ...FONT.bold }}>{hot ? `${streak!.now} wins in a row` : `${streak!.ended}-win streak over`}</Txt>
+        <Animated.View entering={ZoomIn.delay(500).springify().damping(10)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', paddingLeft: 4, paddingRight: 14, height: 38, borderRadius: 19, backgroundColor: hot ? '#2A1A06' : C.s2 }}>
+          <Image source={hot ? FX.fire : FX.heartBroken} style={{ width: 30, height: 30 }} contentFit="contain" />
+          <Txt v="label" color={hot ? '#FFB340' : C.muted}>{hot ? `${streak!.now} wins in a row` : `${streak!.ended}-win streak over`}</Txt>
         </Animated.View>
       ) : null}
-      {run.lines?.length ? (
-        <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" style={{ marginTop: 4, alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
-          <Txt v="label" color={C.brandSoft}>{open ? 'Hide the round' : 'See the round'}</Txt>
-        </Pressable>
-      ) : null}
+      <Row style={{ justifyContent: 'center', gap: 26, marginTop: 4 }}>
+        {run.lines?.length ? (
+          <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Txt v="label" color={C.brandSoft}>{open ? 'Hide the round' : 'See the round'}</Txt>
+          </Pressable>
+        ) : null}
+        {out ? (
+          <Pressable onPress={share} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Txt v="label" color={C.brandSoft}>{shareNote ?? (won ? 'Share this win' : 'Challenge a friend')}</Txt>
+          </Pressable>
+        ) : null}
+      </Row>
       {open && run.lines?.length ? (
-        <View style={{ gap: 9 }}>
+        <View style={{ gap: 9, backgroundColor: C.s1, borderRadius: GS.radius.card, padding: 16, marginTop: 4 }}>
           {[...run.lines, ...(wallet ? [] : [['Stake', usd(run.stake)] as Line, ['Paid out', usd(run.payout ?? 0)] as Line])].map(([k, v]) => (
             <Row key={k} style={{ justifyContent: 'space-between', gap: 12 }}>
               <Txt v="small">{k}</Txt>
@@ -237,19 +220,6 @@ export function ResultCard({ run, verdict, tint, onAgain, onMore = () => router.
             </Row>
           ))}
         </View>
-      ) : null}
-      <Row style={{ gap: 10, marginTop: 16 }}>
-        <Pressable onPress={onMore} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: GS.h.result, borderRadius: 26, backgroundColor: pressed ? GT.pressed : C.s2, alignItems: 'center', justifyContent: 'center' })}>
-          <Txt v="label" color={C.ink}>More games</Txt>
-        </Pressable>
-        <Pressable onPress={onAgain} accessibilityRole="button" style={({ pressed }) => ({ flex: 1.3, height: GS.h.result, borderRadius: 26, backgroundColor: tint, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-          <Txt v="label" color={GT.onTint} style={{ ...FONT.bold }}>Play again</Txt>
-        </Pressable>
-      </Row>
-      {won || lost || result === 'push' ? (
-        <Pressable onPress={share} accessibilityRole="button" hitSlop={6} style={{ marginTop: 10, alignSelf: 'center', minHeight: 36, justifyContent: 'center', paddingHorizontal: 12 }}>
-          <Txt v="label" color={C.brandSoft}>{shareNote ?? (won ? 'Share this win ›' : 'Challenge a friend ›')}</Txt>
-        </Pressable>
       ) : null}
     </Animated.View>
   );

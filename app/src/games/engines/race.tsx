@@ -4,12 +4,12 @@ import { paired } from '../kit/perp-plan';
 // way, or the quietest. Right pick: 2× the stake. Equal: push.
 // p: { n = 4, metric = 'up' | 'down' | 'abs' | 'quiet', pairs?: string[][] }
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Row, Txt } from '@/ui/kit';
-import { C, FONT } from '@/ui/tokens';
+import { C } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey } from '../feed';
-import { BotSays, Clock, Go, MarketChart, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, type GameApi } from '../kit';
+import { Go, MarketChart, MarketTile, Note, Panel, Pill, Tag, fmtPx, rollMarkets, useClock, useDock, useRoll, useStage, type GameApi } from '../kit';
 import { pick, sample, signedPct } from '../odds';
 
 type Metric = 'up' | 'down' | 'abs' | 'quiet';
@@ -36,7 +36,7 @@ export default function Race({ g }: { g: GameApi }) {
     if (pairs) {
       const ok = pairs.filter((pr) => pr.every((s) => g.feed.fresh(s)));
       if (ok.length) setLineup(sample(pick(ok), 2));
-    } else if (live.length >= n) setLineup(sample(live, n));
+    } else if (live.length >= n) setLineup(rollMarkets(g.feed, live, n));
     setMine(null);
   };
   const ready = pairs ? pairs.some((pr) => pr.every((s) => g.feed.fresh(s))) : live.length >= n;
@@ -80,6 +80,17 @@ export default function Race({ g }: { g: GameApi }) {
     }
   });
 
+  const ahead = mine && bot ? score(metric, moveOf(mine)) - score(metric, moveOf(bot)) : 0;
+  useStage(g, { strip: true, left, lead: mine && bot ? ahead * 100 : undefined, you: mine ? tickerOf(mine) : undefined, rival: bot ? tickerOf(bot) : undefined });
+  useDock(g, g.phase !== 'setup' || !lineup ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title={mine ? `Back ${tickerOf(mine)}` : 'Pick one first'} onPress={() => void go()} disabled={!mine || g.busy} color={def.tint} ink="#0A0A0D" />
+      </TourTarget>
+    </>
+  ));
+
   if (!lineup) return <Panel><Note center>Finding markets with a live price…</Note></Panel>;
 
   if (g.phase === 'setup') {
@@ -87,9 +98,7 @@ export default function Race({ g }: { g: GameApi }) {
       <View style={{ gap: 14 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt v="label" style={{ fontSize: 17 }}>{ASK[metric]}</Txt>
-          <Pressable onPress={roll} accessibilityRole="button" style={{ paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
-            <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
-          </Pressable>
+          <Pill label="Roll again" onPress={roll} />
         </Row>
         <TourTarget id="g-pick">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -97,20 +106,13 @@ export default function Race({ g }: { g: GameApi }) {
           </View>
         </TourTarget>
         {mine ? <MarketChart g={g} sym={mine} h={130} color={def.tint} /> : null}
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title={mine ? `Back ${tickerOf(mine)}` : 'Pick one first'} onPress={() => void go()} disabled={!mine || g.busy} color={def.tint} ink="#0A0A0D" />
-        </TourTarget>
-        <Note center>Beat the bot's pick: 2×</Note>
       </View>
     );
   }
 
   const ranked = [...lineup].sort((a, b) => score(metric, moveOf(b)) - score(metric, moveOf(a)));
-  const ahead = mine && bot ? score(metric, moveOf(mine)) - score(metric, moveOf(bot)) : 0;
   return (
     <View style={{ gap: 14 }}>
-      <Panel><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></Panel>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {ranked.map((s, i) => (
           <MarketTile key={s} g={g} of={lineup.length} sym={s} from={entry[s]} rank={i + 1} selected={s === mine}
@@ -118,7 +120,6 @@ export default function Race({ g }: { g: GameApi }) {
         ))}
       </View>
       {mine ? <MarketChart g={g} sym={mine} from={startedAt ?? undefined} entry={entry[mine]} h={160} label={`${tickerOf(mine)} entry`} /> : null}
-      {g.phase === 'live' && bot ? <BotSays text={ahead === 0 ? `Neck and neck with ${tickerOf(bot)}.` : ahead > 0 ? `${tickerOf(mine!)} is ahead of my ${tickerOf(bot)}.` : `My ${tickerOf(bot)} is ahead. For now.`} /> : null}
     </View>
   );
 }

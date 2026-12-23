@@ -9,7 +9,7 @@ import { usePractice } from '@/chain/practice';
 import { GAMES } from '@/games/catalog';
 import {
   Badge, BalancePill, BigNumber, BotSays, CandleChart, CategoryChips, Choice, Clock, CountUp, GS, GT, GameHero, GamePoster, Go, Heart, InfoChip,
-  Logo, MarketChart, MarketHead, MarketTile, Note, Panel, Pill, PotBar, PxChart, ResultCard, Ruler, Sides, Slider, StakeRow, StatLine, StatTile, TINTS, Tag, Waiting,
+  Logo, MarketChart, MarketHead, MarketTile, Note, Panel, Pill, PotBar, PxChart, RoundEnd, GameArena, makeDock, makeStage, outcomeOf, Ruler, Sides, Slider, StakeRow, StatLine, StatTile, TINTS, Tag, Waiting,
   WarnBanner, fmtPctUnits, fmtPx, fallbackSigma, evenBand, sigmaOf, tickerOf, useClock, useFeed, useGameCandles, useInfo, usd, type GameApi,
 } from '@/games/kit';
 import { BackBtn, Row, Txt } from '@/ui/kit';
@@ -52,7 +52,9 @@ export default function GameKit() {
   const candles = useGameCandles([SYM], '1m', 60);
 
   const def = GAMES.find((x) => x.id === 'tap-grid') ?? GAMES[0]!;
+  const [stage] = useState(makeStage), [dock] = useState(makeDock);
   const g: GameApi = {
+    stage, dock,
     def, feed, info, stake, balance: pr.book?.balance ?? 0, phase: 'setup', busy: false, round: 1, width: w,
     begin: async () => false, end: noop, abandon: noop, fail: noop,
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={pr.book?.balance ?? 0} />,
@@ -183,9 +185,8 @@ export default function GameKit() {
         <PotBar g={g} mult={1.9} streak={1} canCash onCash={noop} />
       </Section>
 
-      <Section title="The end of a round" code="ResultCard">
-        {lastRun && lastDef ? <ResultCard run={lastRun} verdict={`Your last ${lastDef.name} round.`} tint={lastDef.tint} onAgain={() => router.push(`/games/${lastDef.id}` as Href)} />
-          : <Note>Play any game and your last result shows here.</Note>}
+      <Section title="The end of a round" code="GameArena, RoundEnd">
+        {lastRun && lastDef ? <><GameArena g={{ ...g, def: lastDef }} out={outcomeOf(lastRun, `Your last ${lastDef.name} round.`)} /><RoundEnd run={lastRun} out={outcomeOf(lastRun, '')} /></> : <Note>Play a game and its result shows here.</Note>}
       </Section>
 
       <Txt v="small" style={{ textAlign: 'center', marginTop: 28, color: C.dim }}>Radii {GS.radius.hero} / {GS.radius.card} / {GS.radius.tile} · controls ≥ 44 px · docs/GAME-KIT.md</Txt>

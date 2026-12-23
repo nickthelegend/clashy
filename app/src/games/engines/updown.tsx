@@ -3,13 +3,12 @@
 // p: { roll?: boolean = true, blind?: boolean, lev?: number (shows the call's P&L at that leverage, for flavour) }
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { CallButtons } from '@/ui/clash';
-import { Row, Txt } from '@/ui/kit';
+import { Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey } from '../feed';
-import { BotSays, Clock, Logo, MarketChart, MarketHead, MarketTile, Note, Panel, Tag, fmtPx, useClock, useRoll, above, type GameApi } from '../kit';
+import { Logo, MarketChart, MarketHead, MarketTile, Note, Panel, fmtPx, rollable, useClock, useDock, useRoll, useStage, above, type GameApi } from '../kit';
 import { pick, signedPct } from '../odds';
 
 type Call = 'up' | 'down';
@@ -31,7 +30,7 @@ export default function UpDown({ g }: { g: GameApi }) {
   const [exit, setExit] = useState<number | null>(null);
 
   // roll a market as soon as the pool has live prices
-  useEffect(() => { if (roll && !sym && live.length) setSym(pick(live)); }, [roll, sym, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (roll && !sym && live.length) setSym(pick(rollable(g, live, 1))); }, [roll, sym, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useRoll(useMemo(() => poolOf(def.pool as PoolKey[]), [def.pool]), roll && sym ? [sym] : null, 800);
 
   const go = async (c: Call) => {
@@ -73,7 +72,23 @@ export default function UpDown({ g }: { g: GameApi }) {
   const m = sym ? g.feed.mark(sym) : undefined;
   const now = exit ?? m?.p;
   const mv = entry && now ? now / entry - 1 : 0;
-  const winning = mv === 0 ? null : (mv > 0) === (call === 'up');
+
+  useStage(g, {
+    left, sym: blind && g.phase === 'live' ? null : sym, entry, from: startedAt, lead: entry && call ? (call === 'up' ? mv : -mv) * 100 : 0,
+    you: call ? (call === 'up' ? '▲ Up' : '▼ Down') : undefined, rival: call ? (call === 'up' ? '▼ Down' : '▲ Up') : undefined,
+    note: blind && g.phase === 'live' ? `Mystery ${signedPct(mv, 3)}` : lev > 1 && entry ? `${signedPct((call === 'up' ? mv : -mv) * lev, 1)} at ${lev}×` : undefined,
+    full: g.phase === 'live', noteColor: mv === 0 ? undefined : (call === 'up') === (mv > 0) ? C.up : C.down,
+  });
+
+  const pays = sym && g.pays?.(above(tickerOf(sym), 'yes', 0, ''));
+  useDock(g, g.phase !== 'setup' ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <CallButtons h={88} onUp={() => void go('up')} onDown={() => void go('down')} disabled={!sym || g.busy} />
+      </TourTarget>
+    </>
+  ));
 
   if (g.phase === 'setup') {
     return (
@@ -89,7 +104,7 @@ export default function UpDown({ g }: { g: GameApi }) {
               <Txt v="title" style={{ fontSize: 24 }}>{blind ? 'Mystery market' : sym ? nameOf(g.info, shown(0) || sym) : 'Rolling…'}</Txt>
               <Note center>{blind ? 'Hidden until the bell' : sym ? `${tickerOf(sym)} · ${fmtPx(m?.p)} · ${def.secs} s round` : 'Finding a market with a live price…'}</Note>
               {!blind && sym ? (
-                <Pressable onPress={() => setSym(pick(live.filter((s) => s !== sym)) ?? sym)} accessibilityRole="button" style={{ paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
+                <Pressable onPress={() => setSym(pick(rollable(g, live.filter((s) => s !== sym), 1)) ?? sym)} accessibilityRole="button" style={{ paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
                   <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
                 </Pressable>
               ) : null}
@@ -101,44 +116,12 @@ export default function UpDown({ g }: { g: GameApi }) {
           )}
         </TourTarget>
         {sym && !blind ? <MarketChart g={g} sym={sym} h={150} /> : null}
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <CallButtons onUp={() => void go('up')} onDown={() => void go('down')} disabled={!sym || g.busy} />
-        </TourTarget>
-        <Note center>Bot takes the other side · right wins {(sym && g.pays?.(above(tickerOf(sym), 'yes', 0, ''))) || '2×'}</Note>
+        <Note center>Right wins {pays || '2×'}</Note>
       </View>
     );
   }
 
-  return (
-    <View style={{ gap: 14 }}>
-      <Panel>
-        {blind && g.phase === 'live' ? (
-          <Row style={{ gap: 12 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#1D1A28', alignItems: 'center', justifyContent: 'center' }}><Txt v="label" color={C.brandSoft}>?</Txt></View>
-            <View style={{ flex: 1 }}><Txt v="label" style={{ fontSize: 17 }}>Mystery market</Txt><Txt v="small" color={mv >= 0 ? C.up : C.down} style={{ ...FONT.semi }}>{signedPct(mv, 3)}</Txt></View>
-          </Row>
-        ) : sym ? <MarketHead g={g} sym={sym} from={entry ?? undefined} /> : null}
-        <View style={{ marginTop: 12 }}><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></View>
-      </Panel>
-      {sym && entry ? <MarketChart g={g} sym={sym} hidden={blind && g.phase === 'live'} from={startedAt ?? undefined} entry={entry} h={200} /> : null}
-      <Row style={{ gap: 10 }}>
-        <Panel style={{ flex: 1, alignItems: 'center', gap: 6 }} tint={winning ? C.up : undefined}>
-          <Tag text="YOU" color={C.brand} />
-          <Txt v="title" color={call === 'up' ? C.up : C.down} style={{ fontSize: 26 }}>{call === 'up' ? '▲ UP' : '▼ DOWN'}</Txt>
-          {lev > 1 ? <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{signedPct((call === 'up' ? mv : -mv) * lev, 1)} at {lev}×</Txt> : null}
-        </Panel>
-        <Panel style={{ flex: 1, alignItems: 'center', gap: 6 }} tint={winning === false ? C.opp : undefined}>
-          <Tag text="CLASHY BOT" color={C.opp} />
-          <Txt v="title" color={call === 'up' ? C.down : C.up} style={{ fontSize: 26 }}>{call === 'up' ? '▼ DOWN' : '▲ UP'}</Txt>
-          {lev > 1 ? <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{signedPct((call === 'up' ? -mv : mv) * lev, 1)} at {lev}×</Txt> : null}
-        </Panel>
-      </Row>
-      {g.phase === 'live' ? (
-        <Animated.View entering={FadeIn}>
-          <BotSays text={winning === null ? 'Dead even. Anything can happen.' : winning ? "You're ahead. Hold your nerve." : "I'm ahead. Bell's coming."} />
-        </Animated.View>
-      ) : null}
-    </View>
-  );
+  // the round is all on the arena: the price in the sky, the clock, the two calls and who is ahead
+  if (!sym || g.phase === 'live') return null;
+  return <Panel><MarketHead g={g} sym={sym} from={entry ?? undefined} /></Panel>;
 }

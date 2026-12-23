@@ -17,6 +17,10 @@ const POLL_MS = 1500;
 export const STALE_MS = 8000;
 const KEEP_MS = 20 * 60_000;
 
+/** Under five price changes a minute on both venues (three minutes of every market, Dec 23). */
+const SLOW = new Set(['XRP', 'PIPPIN', 'TLT', 'BABA', 'TAO', 'LLY', 'CSCO', 'JTO', 'ZK', 'ASTER', 'AAPL', 'NFLX', 'TXN', 'NBIS']);
+/** When the first prices came in. */
+let firstAt: number | undefined;
 const marks = new Map<string, Mark>();
 const hist = new Map<string, Tick[]>();
 let error: string | undefined;
@@ -51,6 +55,7 @@ async function poll() {
     else push(sym, q.mark, t, q.change24h);
   }
   error = errs.length === 2 ? errs[0] : undefined;
+  if (!error) firstAt ??= t;
   emit();
 }
 
@@ -86,12 +91,13 @@ export const feed = {
   error: () => error,
   /** A copy of every market's current mark (the game screen freezes a settled round on it, see kit/freeze.ts). */
   snapshot: (): Map<string, Mark> => new Map(marks),
-  /** Has the market moved at all in the last few minutes? US stocks barely move outside market hours. */
-  moving: (sym: string, ms = 180_000) => {
-    const h = (hist.get(sym) ?? []).filter((x) => Date.now() - x.t < ms);
-    if (h.length < 3) return true;
-    const lo = Math.min(...h.map((x) => x.p)), hi = Math.max(...h.map((x) => x.p));
-    return hi / lo - 1 > 0.00005;
+  /** Is this market moving enough for a round to be fun? Its price has to change about four times a minute (US stocks
+   *  stand still out of hours). Until there are 20 s of prices, the ones that were slow when we measured are out. */
+  moving: (sym: string, ms = 60_000) => {
+    const now = Date.now(), seen = Math.min(ms, now - (firstAt ?? now));
+    if (seen < 20_000) return !SLOW.has(sym);
+    const h = (hist.get(sym) ?? []).filter((x) => now - x.t < ms);
+    return h.filter((x, i) => i > 0 && x.p !== h[i - 1]!.p).length >= Math.max(2, (seen / 60_000) * 4);
   },
 };
 export type Feed = typeof feed & { v?: number };

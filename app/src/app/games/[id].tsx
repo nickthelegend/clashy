@@ -16,7 +16,7 @@ import { QUIZ_LABEL, isQuiz } from '@/games/types';
 import { GAMES } from '@/games/catalog';
 import { ENGINES } from '@/games/engines';
 import { poolOf, tickerOf, useFeed, useInfo } from '@/games/feed';
-import { GameHero, MarketClosedBanner, ResultCard, RulesSheet, StakeRow, STAKES, frozenFeed, freezeNow, winStreak, type Frozen, type GameApi, type Line, type Phase, type Started } from '@/games/kit';
+import { GameArena, GameDock, GameHero, GameSound, MarketClosedBanner, RoundEnd, RulesSheet, makeDock, makeStage, outcomeOf, StakeRow, STAKES, frozenFeed, freezeNow, winStreak, type Frozen, type GameApi, type Line, type Phase, type Started } from '@/games/kit';
 import type { NoTrade, TradeCall } from '@/games/kit/trade-call';
 import { useWallet } from '@/chain/wallet';
 import { LEG_ENGINES, directional, realBoard, smallestWeight, type PerpPlan } from '@/games/kit/perp-plan';
@@ -28,8 +28,11 @@ import { tradingNow } from '@/games/kit/screen';
 import { useOracleFeed } from '@/games/oracle';
 import { TourScroll, TourTarget, useScreenTour, useTourScroll } from '@/tour';
 import { BackBtn, Bone, ErrorLine, Pending, Row, Txt } from '@/ui/kit';
+import { SoundBtn } from '@/fight/sound-btn';
+import { useSfx } from '@/fight/use-sfx';
 import { useDeskColumn, useColumnWidth } from '@/ui/layout';
 import { PaperBadge } from '@/ui/practice-kit';
+import { BigBtn, Dock, dockSpace } from '@/ui/stage';
 import { C, S } from '@/ui/tokens';
 import { MONEY } from '@/ui/money-copy';
 import { useMoneyGate } from '@/ui/money-gate';
@@ -77,6 +80,8 @@ export default function GameScreen() {
   const runId = useRef<string | null>(null);
   // the bell freeze: once the round is settled, the engine draws the prices it was settled on (kit/freeze.ts)
   const [frozen, setFrozen] = useState<Frozen | null>(null);
+  const [stage] = useState(makeStage), [dock] = useState(makeDock), [dockH, setDockH] = useState(0);
+  const sfx = useSfx(true);
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const balance = pr.book?.balance ?? 0;
   const gt = useGameTrade();
@@ -150,6 +155,9 @@ export default function GameScreen() {
   };
   useScreenTour(def ? `game:${def.id}` : 'game:none', !!def && pr.ready);
 
+  // a round starts and ends in the arena, at the top of the screen
+  useEffect(() => { if (phase !== 'setup') ts.scroller.by(-10_000); }, [phase, ts.scroller]);
+
   const begin = useCallback(async (endsAt?: number, call?: TradeCall | NoTrade | PerpPlan) => {
     if (!def) return false;
     setErr(undefined); setBusy(true);
@@ -193,9 +201,8 @@ export default function GameScreen() {
     pr.finishGame(rid, mult, lines).then((run) => {
       setResult({ run, verdict });
       Haptics.notificationAsync(run.result === 'won' ? Haptics.NotificationFeedbackType.Success : run.result === 'lost' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Warning);
-      setTimeout(() => ts.scroller.by(10_000), 120);
     }).catch((e) => setErr(errText(e)));
-  }, [pr, ts.scroller, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pr, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abandon = useCallback((why: string) => {
     const rid = runId.current;
@@ -209,7 +216,7 @@ export default function GameScreen() {
       .catch((e) => setErr(errText(e)));
   }, [pr, def, stake, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const again = () => { setFrozen(null); gt.reset(); setVenueId(null); setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
+  const again = () => { stage.set({}); setFrozen(null); gt.reset(); setVenueId(null); setResult(null); setErr(undefined); setPhase('setup'); setRound((r) => r + 1); ts.scroller.by(-10_000); };
 
   if (!def) {
     return (
@@ -222,7 +229,7 @@ export default function GameScreen() {
 
   const Engine = ENGINES[def.engine];
   const api: GameApi = {
-    def: engineDef!, feed: phase === 'done' && frozen ? frozenFeed(feed, frozen) : feed, info, stake, balance, phase, busy, round, width: chartW,
+    def: engineDef!, feed: phase === 'done' && frozen ? frozenFeed(feed, frozen) : feed, info, stake, balance, phase, busy, round, width: chartW, stage, dock,
     begin, end, abandon, openLegs, fail: setErr,
     pays: (call) => (staked && !perpMode ? gt.pays(call, stake, call.secs ?? def.secs) : null),
     stakeRow: <StakeRow value={stake} onChange={setStake} balance={balance} disabled={phase !== 'setup'} minReal={minReal} 
@@ -237,10 +244,13 @@ export default function GameScreen() {
   const settledMarket = gt.st.s === 'settled' ? gt.st.view.market : 0;
   const unit = gt.st.s === 'settled' ? unitOf(gt.st.call.ticker) : 1;
   const walletResult = !trading ? undefined : gt.st.s === 'settled' ? { net: (gt.st.view.payout - gt.st.view.stake) / USDC, why: settledWords(gt.st.view, TRADE_COINS[gt.st.view.market] ?? '', (raw) => finePx(priceOf(settledMarket, raw) * unit)) } : { net: null };
+  const out = result ? outcomeOf(result.run, result.verdict, walletResult) : null;
 
   return (
+    <GameSound value={sfx}>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }}
-      contentContainerStyle={[{ paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 40 }, col]}>
+      contentContainerStyle={[{ paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + (result ? dockSpace : 40 + dockH) }, col]}>
       <TourScroll value={ts.scroller}>
         <Row style={{ justifyContent: 'space-between' }}>
           <BackBtn onPress={back} />
@@ -250,6 +260,7 @@ export default function GameScreen() {
                 <Txt v="small" color={C.up} style={{ fontSize: 13 }}>{REAL_MONEY ? 'Real USDC' : IS_MAINNET ? 'USDC' : 'Test USDC'}</Txt>
               </View>
             ) : <PaperBadge />}
+            {phase === 'setup' ? null : <SoundBtn />}
             <TourTarget id="g-rules">
               <Pressable onPress={() => setRules(true)} accessibilityRole="button" accessibilityLabel="How to play" hitSlop={6}
                 style={({ pressed }) => ({ height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: pressed ? '#2A2A33' : C.s2, justifyContent: 'center' })}>
@@ -259,25 +270,35 @@ export default function GameScreen() {
           </Row>
         </Row>
 
-        {/* the hero: what this game is */}
-        <TourTarget id="g-hero" style={{ marginTop: 14 }}>
-          <GameHero def={def} record={{ wins, played: history.length, net: wallet || onWallet ? undefined : net }} />
+        {/* before a round: what this game is; from Go on: the arena it's played in */}
+        <TourTarget id="g-hero" style={{ marginTop: phase === 'setup' ? 14 : 6 }}>
+          {phase === 'setup' ? <GameHero def={def} record={{ wins, played: history.length, net: wallet || onWallet ? undefined : net }} /> : <GameArena g={api} out={out} />}
         </TourTarget>
 
         {!perpMode ? null : isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>No perp market. Practice only.</Txt> : null}
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
-        <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 16 }}>
+        <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 14 }}>
           {!pr.ready ? <Bone w="100%" h={260} r={28} /> : <Engine key={`${round}:${String(engineDef!.pool)}`} g={api} />}
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
         {venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
-        {result ? <ResultCard run={result.run} verdict={result.verdict} tint={def.tint} onAgain={again} streak={winStreak(pr.book?.games ?? [])} wallet={walletResult} /> : null}
+        {result ? <RoundEnd run={result.run} out={out} streak={winStreak(pr.book?.games ?? [])} wallet={trading} /> : null}
       </TourScroll>
 
       <RulesSheet def={def} open={rules} onClose={() => setRules(false)} />
     </ScrollView>
+    {result ? (
+      <Dock>
+        <Row style={{ gap: 10 }}>
+          <BigBtn title="More games" onPress={() => router.push('/games' as Href)} bg={C.s2} fg={C.ink} />
+          <BigBtn title="Play again" onPress={again} bg={def.tint} fg="#0A0A0D" />
+        </Row>
+      </Dock>
+    ) : phase === 'done' ? null : <GameDock store={dock} onHeight={setDockH} />}
+    </View>
+    </GameSound>
   );
 }
 
