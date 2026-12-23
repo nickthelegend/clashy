@@ -116,7 +116,7 @@ export default function CapGuess({ g }: { g: GameApi }) {
   useDock(g, !pool.length || g.phase === 'done' ? null : (
     <>
       {g.phase === 'setup' ? g.stakeRow : pot > 1 ? (
-        <Animated.View entering={ZoomIn.springify().damping(12).stiffness(220)}>
+        <Animated.View entering={ZoomIn.springify().mass(1).damping(12).stiffness(220)}>
           <Go title={`Cash out ${usd(g.stake * pot)}`} onPress={cashOut} disabled={counting} color={def.tint} ink={GT.onTint} />
         </Animated.View>
       ) : null}
@@ -137,7 +137,7 @@ export default function CapGuess({ g }: { g: GameApi }) {
   return (
     <View style={{ gap: 14 }}>
       <TourTarget id="g-pick">
-        <Animated.View key={q.m.id} entering={FadeInRight.springify().damping(15).stiffness(180)} style={{ gap: 18 }}>
+        <Animated.View key={q.m.id} entering={FadeInRight.springify().mass(1).damping(15).stiffness(180)} style={{ gap: 18 }}>
           <Row style={{ gap: 14 }}>
             <MarketLogo m={{ kind: 'meme', icon: q.m.icon, symbol: q.m.symbol }} size={84} />
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -158,7 +158,7 @@ function Meter({ label, metric, q, reveal, landed, tint }: { label: string; metr
   // the line sits at 40% of the track, so the furthest number the game deals (2.5 times the line) just fits
   const fill = useSharedValue(0), hit = useSharedValue(1), to = reveal ? Math.min(1, (q.real / q.line) * 0.4) : 0;
   useEffect(() => { fill.set(to > 0 ? withTiming(to, { duration: LAND_MS }) : 0); }, [to, fill]);
-  useEffect(() => { if (landed) { hit.set(1.16); hit.set(withSpring(1, { damping: 7, stiffness: 260 })); } }, [landed, hit]);
+  useEffect(() => { if (landed) { hit.set(1.16); hit.set(withSpring(1, { mass: 1, damping: 7, stiffness: 260 })); } }, [landed, hit]);
   const bar = useAnimatedStyle(() => ({ width: `${fill.get() * 100}%` }));
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: hit.get() }] }));
   const line = fmtMetric(metric, q.line), wide = line.length > 6; // a holder count over 100,000 takes a smaller size

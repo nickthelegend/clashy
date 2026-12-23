@@ -370,7 +370,7 @@ function Discs({ discs, tint }: { discs: Disc[]; tint: string }) {
   return (
     <Row style={{ gap: 4 }} accessible accessibilityLabel={`${n('spare')} of ${discs.length} chips left, ${n('hit')} hit, ${n('miss')} missed`}>
       {discs.map((d, k) => (
-        <Animated.View key={`${k}${d}`} entering={d === 'spare' ? undefined : ZoomIn.springify().damping(8).stiffness(260)}
+        <Animated.View key={`${k}${d}`} entering={d === 'spare' ? undefined : ZoomIn.springify().mass(1).damping(8).stiffness(260)}
           style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: d === 'hit' ? C.up : d === 'miss' ? C.dim : tint, backgroundColor: d === 'spare' ? tint : d === 'hit' ? C.up : 'transparent' }} />
       ))}
     </Row>
@@ -460,7 +460,7 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
               accessibilityLabel={`${secsLabel(c.i, colSecs)}, around ${rowPrice(c.r)}${c.label ? `, ${c.label}` : ''}${c.st === 'hit' ? ', hit' : c.st === 'miss' ? ', missed' : ''}`}
               style={({ pressed }) => ({ position: 'absolute', left: X(ws), top: TOP + c.r * PITCH, width: colW, height: PITCH, padding: GAP, zIndex: c.st === 'hit' ? 1 : 0, transform: [{ scale: pressed ? 0.9 : 1 }] })}>
               {/* a tap drops the chip in with a spring; a miss falls away */}
-              <Animated.View key={chip ? 'chip' : 'cell'} entering={chip && mode === 'live' ? ZoomIn.springify().damping(9).stiffness(260) : undefined} style={{ flex: 1 }}>
+              <Animated.View key={chip ? 'chip' : 'cell'} entering={chip && mode === 'live' ? ZoomIn.springify().mass(1).damping(9).stiffness(260) : undefined} style={{ flex: 1 }}>
                 <Fall on={c.st === 'miss'} by={PITCH * 0.3}>
                   <View style={{ flex: 1, borderRadius: PITCH >= 44 ? 12 : 8, backgroundColor: lk.bg, borderWidth: lk.bw, borderColor: lk.bc, opacity: lk.op, alignItems: 'center', justifyContent: 'center' }}>
                     {c.st === 'hit' ? <Text style={{ ...FONT.bold, fontSize: 15, lineHeight: 16, color: lk.fg }}>✓</Text> : null}

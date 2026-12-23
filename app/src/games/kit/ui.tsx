@@ -77,7 +77,7 @@ export function MarketTile({ g, sym, from, onPress, selected, mark, disabled, ra
   const mv = from && m ? m.p / from - 1 : undefined;
   const w = useWindowDimensions().width, line = mark !== undefined; // tags stand above the logo, never on it
   return (
-    <Animated.View layout={rank === undefined ? undefined : LinearTransition.springify().damping(17).stiffness(180)} style={{ flexBasis: of === 4 ? (w > 500 ? '22%' : '46%') : w > 500 ? '31%' : '30%', flexGrow: 1 }}>
+    <Animated.View layout={rank === undefined ? undefined : LinearTransition.springify().mass(1).damping(22).stiffness(180)} style={{ flexBasis: of === 4 ? (w > 500 ? '22%' : '46%') : w > 500 ? '31%' : '30%', flexGrow: 1 }}>
     <Pressable onPress={onPress && (() => { Haptics.selectionAsync(); play('tap'); onPress(); })} disabled={!onPress || disabled} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={nameOf(g.info, sym)} accessibilityState={{ selected: !!selected }}
       style={({ pressed }) => ({ minHeight: GS.h.tile, borderRadius: GS.radius.tile, padding: 10, paddingTop: line ? 26 : 10, alignItems: 'center', justifyContent: 'center', gap: line ? 3 : 6, backgroundColor: selected ? GT.selected : GT.raised, borderWidth: 2, borderColor: selected ? C.brand : 'transparent', opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
       {rank !== undefined ? <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 13, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text> : null}
@@ -138,7 +138,7 @@ function HotSecs({ left, hot }: { left: number; hot: boolean }) {
   useEffect(() => { if (hot) void Haptics.impactAsync(sec <= 2 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {}); }, [hot, sec]);
   const text = <Text style={{ ...FONT.bold, fontSize: hot ? 34 : 30, letterSpacing: -0.8, color: hot ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{fmtSecs(left)}</Text>;
   if (!hot || reduce) return text;
-  return <Animated.View key={sec} entering={ZoomIn.springify().damping(9).stiffness(260)}>{text}</Animated.View>;
+  return <Animated.View key={sec} entering={ZoomIn.springify().mass(1).damping(9).stiffness(260)}>{text}</Animated.View>;
 }
 
 /** A dark rounded panel (outlined in a colour when `tint` is set). */

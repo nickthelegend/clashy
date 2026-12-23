@@ -289,8 +289,8 @@ function Box({ g, s, i, h, hit, away, place, near, live }: { g: GameApi; s: Squa
   const { tint } = g.def, color = kindColor(s.kind);
   const level = useSharedValue(0), pop = useSharedValue(1), hop = useSharedValue(0);
   useEffect(() => { level.set(withTiming(near, { duration: 450 })); }, [near, level]);
-  useEffect(() => { if (hit) pop.set(withSequence(withTiming(1.12, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 240 }))); }, [hit, pop]);
-  useEffect(() => { if (place >= 0) hop.set(withDelay(200 + place * 130, withSequence(withTiming(-16, { duration: 140 }), withSpring(0, { damping: 7, stiffness: 220 })))); }, [place, hop]);
+  useEffect(() => { if (hit) pop.set(withSequence(withTiming(1.12, { duration: 90 }), withSpring(1, { mass: 1, damping: 7, stiffness: 240 }))); }, [hit, pop]);
+  useEffect(() => { if (place >= 0) hop.set(withDelay(200 + place * 130, withSequence(withTiming(-16, { duration: 140 }), withSpring(0, { mass: 1, damping: 7, stiffness: 220 })))); }, [place, hop]);
   const water = useAnimatedStyle(() => ({ height: `${level.get() * 100}%` }));
   const jump = useAnimatedStyle(() => ({ transform: [{ translateY: hop.get() }, { scale: pop.get() }] }));
   return (
@@ -301,7 +301,7 @@ function Box({ g, s, i, h, hit, away, place, near, live }: { g: GameApi; s: Squa
         <Logo sym={s.sym} info={g.info} size={live ? 34 : 26} />
         <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: hit ? GT.onTint : C.ink }}>{tickerOf(s.sym)}</Text>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 15, lineHeight: 19, color: hit ? GT.onTint : color, fontVariant: ['tabular-nums'] }}>{glyph(s.kind)} {levelText(s)}</Text>
-        {hit ? <Animated.View entering={ZoomIn.springify().damping(8).stiffness(220)} pointerEvents="none" style={{ position: 'absolute', right: 2, top: 2 }}><Image source={FX.sparkle} style={{ width: 34, height: 34 }} contentFit="contain" /></Animated.View> : null}
+        {hit ? <Animated.View entering={ZoomIn.springify().mass(1).damping(8).stiffness(220)} pointerEvents="none" style={{ position: 'absolute', right: 2, top: 2 }}><Image source={FX.sparkle} style={{ width: 34, height: 34 }} contentFit="contain" /></Animated.View> : null}
       </Animated.View>
     </Turn>
   );

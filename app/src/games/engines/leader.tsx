@@ -190,7 +190,7 @@ export default function Leader({ g }: { g: GameApi }) {
   );
 }
 
-const SLIDE = LinearTransition.springify().damping(17).stiffness(180);
+const SLIDE = LinearTransition.springify().mass(1).damping(22).stiffness(180);
 
 /** A market in the ranking: the longer the bar behind it, the bigger its move; it slides when it's overtaken. */
 function RankRow({ g, sym, mv, share, rank, role }: { g: GameApi; sym: string; mv: number; share: number; rank: number; role?: ReactNode }) {

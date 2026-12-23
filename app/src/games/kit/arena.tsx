@@ -59,7 +59,7 @@ function useRoundNoise(f: { me: string; meKey: string; big: number }, left: numb
 function GoPop({ size }: { size: number }) {
   const [on, setOn] = useState(true);
   useEffect(() => { const h = setTimeout(() => setOn(false), 750); return () => clearTimeout(h); }, []);
-  return on ? <Animated.Text entering={ZoomIn.springify().damping(11).stiffness(240)} exiting={FadeOut.duration(140)} style={{ ...FONT.bold, fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * 0.05, color: '#FFC94A', textAlign: 'center' }}>Go!</Animated.Text> : null;
+  return on ? <Animated.Text entering={ZoomIn.springify().mass(1).damping(11).stiffness(240)} exiting={FadeOut.duration(140)} style={{ ...FONT.bold, fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * 0.05, color: '#FFC94A', textAlign: 'center' }}>Go!</Animated.Text> : null;
 }
 
 export function GameArena({ g, out, room = 0 }: { g: GameApi; out: Outcome | null; /** The height the board and the bar leave free: a short board gets a bigger ring. */ room?: number }) {
@@ -87,13 +87,13 @@ export function GameArena({ g, out, room = 0 }: { g: GameApi; out: Outcome | nul
             me={f.me} them={them} meKey={f.meKey} themKey={`${f.themKey}-${them}`} onMeDone={f.onMeDone}
             mePlate={out ? undefined : { text: 'You', chip: s.you }} themPlate={out || (solo && !s.rival) ? undefined : { text: solo ? s.rival! : g.def.vs === 'bots' ? 'Bots' : 'Bot', chip: solo ? undefined : s.rival }}>
             {out ? (
-              <Animated.View entering={ZoomIn.springify().damping(12).stiffness(210)} style={{ position: 'absolute', top: s.strip ? 0 : 6, left: 12, right: 12, alignItems: 'center' }}>
+              <Animated.View entering={ZoomIn.springify().mass(1).damping(12).stiffness(210)} style={{ position: 'absolute', top: s.strip ? 0 : 6, left: 12, right: 12, alignItems: 'center' }}>
                 <Text accessibilityLiveRegion="polite" numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: amount, lineHeight: amount * 1.12, letterSpacing: -amount * 0.045, color: tint, ...num }}>{out.amount}</Text>
                 {s.strip ? null : <Text style={{ ...FONT.semi, fontSize: desk ? 19 : 17, lineHeight: 22, letterSpacing: -0.25, color: C.ink, textAlign: 'center', ...num }}>{out.says}</Text>}
               </Animated.View>
             ) : (
               <View pointerEvents="none" style={{ position: 'absolute', top: s.strip ? 6 : 0, left: s.strip ? (desk ? '36%' : '34%') : 60, right: s.strip ? (desk ? '36%' : '30%') : 60, alignItems: 'center' }}>
-                <Animated.Text key={hot ? `hot-${main}` : 'n'} entering={hot ? ZoomIn.springify().damping(9).stiffness(260) : undefined} numberOfLines={1} accessibilityLabel={s.big ?? (left === null ? undefined : `${Math.ceil(left)} seconds left`)}
+                <Animated.Text key={hot ? `hot-${main}` : 'n'} entering={hot ? ZoomIn.springify().mass(1).damping(9).stiffness(260) : undefined} numberOfLines={1} accessibilityLabel={s.big ?? (left === null ? undefined : `${Math.ceil(left)} seconds left`)}
                   style={{ ...FONT.bold, fontSize: size, lineHeight: size * 1.08, letterSpacing: -size * 0.05, color: hot ? C.down : s.bigColor ?? C.ink, ...num }}>{main}</Animated.Text>
                 {s.note !== undefined
                   ? <Text numberOfLines={s.strip ? 2 : 1} style={{ ...FONT.semi, fontSize: s.strip ? 14 : 18, letterSpacing: -0.25, color: s.noteColor ?? C.ink, textAlign: 'center', ...num }}>{s.note}</Text>

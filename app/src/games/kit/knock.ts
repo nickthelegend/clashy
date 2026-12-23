@@ -6,7 +6,7 @@ export function useKnock() {
   const x = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   const knock = (px: number) => {
-    x.set(withSequence(withTiming(-px, { duration: 45 }), withTiming(px * 0.7, { duration: 55 }), withSpring(0, { damping: 9, stiffness: 340 })));
+    x.set(withSequence(withTiming(-px, { duration: 45 }), withTiming(px * 0.7, { duration: 55 }), withSpring(0, { mass: 1, damping: 9, stiffness: 340 })));
     void Haptics.impactAsync(px > 6 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   };
   return { style, knock };

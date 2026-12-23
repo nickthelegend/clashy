@@ -183,7 +183,7 @@ export default function Podium({ g }: { g: GameApi }) {
           const mine = order.indexOf(s);
           const hit = moved && mine === r;
           return (
-            <Animated.View key={s} layout={LinearTransition.springify().damping(17).stiffness(180)} entering={FadeIn.duration(200)}
+            <Animated.View key={s} layout={LinearTransition.springify().mass(1).damping(22).stiffness(180)} entering={FadeIn.duration(200)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, backgroundColor: hit ? GT.selected : GT.raised, borderRadius: 20, paddingHorizontal: 10 }}>
               <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: MEDAL[r], alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ ...FONT.bold, fontSize: 13, color: GT.onTint }}>{ORD[r]}</Text>
@@ -196,7 +196,7 @@ export default function Podium({ g }: { g: GameApi }) {
               <Txt v="label" color={mv >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt>
               <View style={{ width: 26, alignItems: 'center' }}>
                 {hit ? (
-                  <Animated.View entering={ZoomIn.springify().damping(10).stiffness(260)} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: def.tint, alignItems: 'center', justifyContent: 'center' }}>
+                  <Animated.View entering={ZoomIn.springify().mass(1).damping(10).stiffness(260)} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: def.tint, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ ...FONT.bold, fontSize: 15, color: GT.onTint }}>✓</Text>
                   </Animated.View>
                 ) : null}
@@ -213,7 +213,7 @@ export default function Podium({ g }: { g: GameApi }) {
 
 function Medal({ r }: { r: number }) {
   return (
-    <Animated.View entering={ZoomIn.springify().damping(10).stiffness(260)} style={{ minWidth: 30, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: MEDAL[r], alignItems: 'center', justifyContent: 'center' }}>
+    <Animated.View entering={ZoomIn.springify().mass(1).damping(10).stiffness(260)} style={{ minWidth: 30, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: MEDAL[r], alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ ...FONT.bold, fontSize: 13, color: GT.onTint }}>{ORD[r]}</Text>
     </Animated.View>
   );
@@ -223,7 +223,7 @@ function Medal({ r }: { r: number }) {
 function Step({ g, r, sym, next }: { g: GameApi; r: number; sym: string | null; next: boolean }) {
   return (
     <View accessible accessibilityLabel={`${ORD[r]}: ${sym ? tickerOf(sym) : 'empty'}`} style={{ flex: 1, height: 82, justifyContent: 'flex-end', alignItems: 'center', gap: 4 }}>
-      {sym ? <Animated.View key={sym} entering={FadeInUp.springify().damping(10).stiffness(220)}><Logo sym={sym} info={g.info} size={34} /></Animated.View>
+      {sym ? <Animated.View key={sym} entering={FadeInUp.springify().mass(1).damping(10).stiffness(220)}><Logo sym={sym} info={g.info} size={34} /></Animated.View>
         : <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderStyle: 'dashed', borderColor: next ? MEDAL[r] : GT.pill }} />}
       <View style={{ alignSelf: 'stretch', height: STEP[r], borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: sym || next ? MEDAL[r] : GT.pill, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ ...FONT.bold, fontSize: 13, color: sym || next ? GT.onTint : C.muted }}>{ORD[r]}</Text>
@@ -240,7 +240,7 @@ function Pays({ table, n, tint, now }: { table: Tier[]; n: number; tint: string;
         const on = t === now;
         return (
           <View key={t.k} accessible accessibilityLabel={`${t.label} pays ${fx(t.x)}${t.x === 1 ? ', stake back' : ''}`} style={{ flex: 1, height: 42, borderRadius: 14, backgroundColor: '#1A1A21', overflow: 'hidden' }}>
-            <Animated.View key={on ? 'on' : 'off'} entering={on ? ZoomIn.springify().damping(13).stiffness(240) : undefined} style={{ flex: 1, borderRadius: 14, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? tint : 'transparent' }}>
+            <Animated.View key={on ? 'on' : 'off'} entering={on ? ZoomIn.springify().mass(1).damping(13).stiffness(240) : undefined} style={{ flex: 1, borderRadius: 14, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? tint : 'transparent' }}>
               <Text style={{ ...FONT.semi, fontSize: 14, color: on ? GT.onTint : C.muted }}>{t.k === n ? `All ${n}` : t.k > 1 ? `Top ${t.k}` : 'Winner'}</Text>
               <Text style={{ ...FONT.bold, fontSize: 16, color: on ? GT.onTint : C.ink, fontVariant: ['tabular-nums'] }}>{fx(t.x)}</Text>
             </Animated.View>

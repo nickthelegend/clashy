@@ -206,8 +206,8 @@ function Rungs({ wins, rounds, step, lost, running, ended, tint }: { wins: numbe
         const right = i < wins, miss = lost && i === wins, now = !ended && i === wins;
         const pays = !rounds || i === rounds - 1;
         return (
-          <Animated.View key={i} layout={LinearTransition.springify().damping(17).stiffness(190)} style={{ flex: 1, height: 44 }}>
-            <Animated.View key={right ? 'right' : miss ? 'miss' : 'open'} entering={right || miss ? ZoomIn.springify().damping(8).stiffness(230) : undefined}
+          <Animated.View key={i} layout={LinearTransition.springify().mass(1).damping(22).stiffness(180)} style={{ flex: 1, height: 44 }}>
+            <Animated.View key={right ? 'right' : miss ? 'miss' : 'open'} entering={right || miss ? ZoomIn.springify().mass(1).damping(8).stiffness(230) : undefined}
               style={{ flex: 1, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: right ? C.up : miss ? C.down : GT.raised, borderWidth: 2, borderColor: now ? (running ? C.white : tint) : 'transparent' }}>
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 16, letterSpacing: -0.3, color: right || miss ? GT.onTint : now ? tint : C.muted, fontVariant: ['tabular-nums'] }}>{pays ? fmtX(Math.pow(step, i + 1)) : right ? '✓' : miss ? '✗' : i + 1}</Text>
             </Animated.View>

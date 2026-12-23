@@ -206,7 +206,7 @@ export default function Guess({ g }: { g: GameApi }) {
 function GuessNum({ text, beat, color }: { text: string; beat: number; color: string }) {
   const s = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
-  useEffect(() => { s.set(withSequence(withTiming(1.07, { duration: 50 }), withSpring(1, { damping: 10, stiffness: 340 }))); }, [beat, s]);
+  useEffect(() => { s.set(withSequence(withTiming(1.07, { duration: 50 }), withSpring(1, { mass: 1, damping: 10, stiffness: 340 }))); }, [beat, s]);
   return <Animated.Text numberOfLines={1} adjustsFontSizeToFit style={[{ ...FONT.displayB, fontSize: 42, lineHeight: 50, letterSpacing: -1.5, color, textAlign: 'center', fontVariant: ['tabular-nums'] }, style]}>{text}</Animated.Text>;
 }
 

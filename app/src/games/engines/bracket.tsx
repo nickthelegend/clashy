@@ -151,7 +151,7 @@ export default function Bracket({ g }: { g: GameApi }) {
         <TourTarget id="g-pick">
           <View style={{ gap: 10 }}>
             <Tree g={g} h={220} size={30} rounds={rounds} art={(i, s) => shown(i) || s} sides={(s) => sidesOf(s, syms, picks)} winners={picks} at={at} tint={def.tint} onCall={choose} />
-            <Animated.View key={at} entering={FadeInDown.springify().damping(15).stiffness(220)} style={{ flexDirection: 'row', gap: 8 }}>
+            <Animated.View key={at} entering={FadeInDown.springify().mass(1).damping(15).stiffness(220)} style={{ flexDirection: 'row', gap: 8 }}>
               {sidesOf(at, syms, picks).map((s, k) => (s ? <MarketTile key={s} g={g} of={2} sym={(at < n / 2 && shown(2 * at + k)) || s} selected={picks[at] === s} onPress={() => choose(at, s)} /> : null))}
             </Animated.View>
           </View>
@@ -221,7 +221,7 @@ function Entrant({ g, x, y, size, sym, art, ring, faded, flip, good, mv, above, 
     <Pressable onPress={onPress && (() => { Haptics.selectionAsync().catch(() => {}); play('tap'); onPress(); })} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={!sym ? 'Not called yet' : onPress ? `Call ${tickerOf(sym)}` : mv !== undefined ? `${tickerOf(sym)} ${signedPct(mv, 3)}` : flip ? `${tickerOf(sym)}, ${good ? 'right' : 'wrong'} so far` : tickerOf(sym)}
       style={({ pressed }) => ({ position: 'absolute', left: x - 34, top: y - box / 2 - (above ? 16 : 0), width: 68, alignItems: 'center', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-      <Turn key={`${sym}-${flip ? good : ''}`} on={!!sym && !!flip}><Animated.View entering={!sym || flip ? undefined : ZoomIn.springify().damping(12).stiffness(240)} style={{ alignItems: 'center' }}>
+      <Turn key={`${sym}-${flip ? good : ''}`} on={!!sym && !!flip}><Animated.View entering={!sym || flip ? undefined : ZoomIn.springify().mass(1).damping(12).stiffness(240)} style={{ alignItems: 'center' }}>
         <View style={{ alignItems: 'center', opacity: faded ? 0.4 : 1 }}>
           {above ? text : null}
           <View style={{ width: box, height: box, borderRadius: box / 2, borderWidth: 2.5, borderStyle: sym ? 'solid' : 'dashed', borderColor: sym ? ring ?? 'transparent' : GT.pillPressed, backgroundColor: sym ? undefined : C.bg, alignItems: 'center', justifyContent: 'center' }}>

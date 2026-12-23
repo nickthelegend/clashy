@@ -233,7 +233,7 @@ export default function DrawLine({ g }: { g: GameApi }) {
 /** A touch: a ring that springs open on the line. */
 function Burst({ x, y, color, size }: { x: number; y: number; color: string; size: number }) {
   return (
-    <Animated.View pointerEvents="none" entering={ZoomIn.springify().damping(7).stiffness(260)} exiting={FadeOut.duration(160)}
+    <Animated.View pointerEvents="none" entering={ZoomIn.springify().mass(1).damping(7).stiffness(260)} exiting={FadeOut.duration(160)}
       style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: color }} />
   );
 }

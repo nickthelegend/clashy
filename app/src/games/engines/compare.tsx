@@ -159,7 +159,7 @@ export default function Compare({ g }: { g: GameApi }) {
           {card(B, 1)}
         </Row>
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <Animated.View key={pair.join()} entering={ZoomIn.delay(160).springify().damping(9).stiffness(220)}><Image source={ART.vs} style={{ width: 64, height: 64 }} contentFit="contain" /></Animated.View>
+          <Animated.View key={pair.join()} entering={ZoomIn.delay(160).springify().mass(1).damping(9).stiffness(220)}><Image source={ART.vs} style={{ width: 64, height: 64 }} contentFit="contain" /></Animated.View>
         </View>
       </TourTarget>
       {g.phase === 'done' ? <Note center>{SUB[metric]}</Note> : null}
@@ -176,13 +176,13 @@ function Side({ g, it, i, metric, v, text, top, level, landed, share, picked, di
   const { tint } = g.def;
   const lift = useSharedValue(0), fill = useSharedValue(0);
   const to = !landed || level ? 0 : top ? 1 : -1;
-  useEffect(() => { lift.set(withSpring(to, { damping: 11, stiffness: 190 })); }, [to, lift]);
+  useEffect(() => { lift.set(withSpring(to, { mass: 1, damping: 11, stiffness: 190 })); }, [to, lift]);
   useEffect(() => { fill.set(share > 0 ? withTiming(share, { duration: LAND_MS }) : 0); }, [share, fill]);
   const rise = useAnimatedStyle(() => { const x = lift.get(); return { opacity: 1 + Math.min(0, x) * 0.45, transform: [{ translateY: -8 * x }, { scale: 1 + 0.03 * x }] }; });
   const water = useAnimatedStyle(() => ({ height: `${fill.get() * 100}%` }));
   const edge = picked === 'right' ? (landed ? C.up : C.ink) : picked === 'wrong' ? C.down : picked ? C.ink : 'transparent';
   return (
-    <Animated.View entering={(i === 0 ? FadeInLeft : FadeInRight).springify().damping(15).stiffness(190)} style={{ flex: 1, minWidth: 0 }}>
+    <Animated.View entering={(i === 0 ? FadeInLeft : FadeInRight).springify().mass(1).damping(15).stiffness(190)} style={{ flex: 1, minWidth: 0 }}>
       <Animated.View style={rise}>
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={it ? `${it.name}${text ? `, ${text}` : ''}` : 'Loading'}
           style={({ pressed }) => ({ height: 248, borderRadius: GS.radius.card, overflow: 'hidden', paddingHorizontal: 12, backgroundColor: GT.raised, borderWidth: 3, borderColor: edge, alignItems: 'center', justifyContent: 'center', gap: 6, transform: [{ scale: pressed ? 0.95 : 1 }] })}>

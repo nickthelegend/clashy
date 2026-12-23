@@ -179,7 +179,7 @@ export default function AddOnce({ g }: { g: GameApi }) {
 function Half({ money, state, note, tint }: { money: number; state: 'ready' | 'in' | 'gone'; note: string; tint: string }) {
   const ink = state === 'in' ? GT.onTint : state === 'gone' ? C.down : C.ink;
   return (
-    <Animated.View key={state} entering={state === 'in' ? ZoomIn.springify().damping(8).stiffness(240) : FadeIn.duration(180)}
+    <Animated.View key={state} entering={state === 'in' ? ZoomIn.springify().mass(1).damping(8).stiffness(240) : FadeIn.duration(180)}
       style={{ flex: 1, height: 64, borderRadius: GS.radius.tile, alignItems: 'center', justifyContent: 'center', backgroundColor: state === 'in' ? tint : GT.raised, transform: state === 'gone' ? [{ rotate: '-2deg' }] : undefined }}>
       <Text style={{ ...FONT.bold, fontSize: 22, letterSpacing: -0.6, color: ink, fontVariant: ['tabular-nums'], textDecorationLine: state === 'gone' ? 'line-through' : 'none' }}>{usd(money)}</Text>
       <Txt v="small" lines={1} color={state === 'in' ? GT.onTint : C.muted} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{note}</Txt>

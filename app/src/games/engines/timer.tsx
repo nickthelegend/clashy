@@ -209,7 +209,7 @@ export default function Timer({ g }: { g: GameApi }) {
 function ExitSec({ sec }: { sec: number }) {
   const s = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
-  useEffect(() => { s.set(withSequence(withTiming(1.07, { duration: 50 }), withSpring(1, { damping: 10, stiffness: 340 }))); }, [sec, s]);
+  useEffect(() => { s.set(withSequence(withTiming(1.07, { duration: 50 }), withSpring(1, { mass: 1, damping: 10, stiffness: 340 }))); }, [sec, s]);
   return <Animated.Text style={[{ ...FONT.displayB, fontSize: 44, lineHeight: 52, letterSpacing: -1.6, color: C.ink, textAlign: 'center', fontVariant: ['tabular-nums'] }, style]}>Exit at {sec} s</Animated.Text>;
 }
 
@@ -223,7 +223,7 @@ function Fuse({ w, secs, gone, tint, flags }: { w: number; secs: number; gone: n
         <View style={{ width: x(gone), height: 16, backgroundColor: tint }} />
       </View>
       {flags.map((f) => (
-        <Animated.View key={`${f.who}-${!!f.out}`} entering={ZoomIn.springify().damping(10).stiffness(260)} pointerEvents="none"
+        <Animated.View key={`${f.who}-${!!f.out}`} entering={ZoomIn.springify().mass(1).damping(10).stiffness(260)} pointerEvents="none"
           style={{ position: 'absolute', left: Math.max(0, Math.min(w - 124, x(f.sec) - 62)), width: 124, top: f.top ? 0 : 50, alignItems: 'center' }}>
           <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 15, lineHeight: 24, letterSpacing: -0.2, color: f.color, fontVariant: ['tabular-nums'] }}>{f.who} {f.sec} s{f.out ? <Text style={{ color: pnlColor(f.out.pnl) }}> {shortPct(f.out.pnl, f.out.liq)}</Text> : null}</Text>
         </Animated.View>

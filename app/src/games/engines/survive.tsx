@@ -179,7 +179,7 @@ function Room({ blocks, room, tint, dead }: { blocks: number; room: number; tint
 /** One block: it drops out of its slot when the price takes it, and springs back in. */
 function Block({ on, color }: { on: boolean; color: string }) {
   const gone = useSharedValue(on ? 0 : 1);
-  useEffect(() => { gone.set(withSpring(on ? 0 : 1, on ? { damping: 10, stiffness: 240 } : { damping: 16, stiffness: 120 })); }, [on, gone]);
+  useEffect(() => { gone.set(withSpring(on ? 0 : 1, on ? { mass: 1, damping: 10, stiffness: 240 } : { mass: 1, damping: 16, stiffness: 120 })); }, [on, gone]);
   const st = useAnimatedStyle(() => { const f = gone.get(); return { opacity: 1 - f, transform: [{ translateY: f * 34 }, { rotate: `${f * 38}deg` }] }; });
   return (
     <View style={{ flex: 1, height: 34, borderRadius: 8, backgroundColor: GT.track }}>

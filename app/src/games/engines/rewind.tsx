@@ -252,7 +252,7 @@ function Dir({ g }: { g: GameApi }) {
   useDock(g, g.phase === 'done' || (g.phase === 'setup' && !win) ? null : (
     <>
       {g.phase === 'setup' ? g.stakeRow : streak > 0 ? (
-        <Animated.View entering={ZoomIn.springify().damping(12).stiffness(220)}>
+        <Animated.View entering={ZoomIn.springify().mass(1).damping(12).stiffness(220)}>
           <Go title={`Cash out ${usd(g.stake * mult)}`} onPress={cashOut} disabled={rolling} color={def.tint} ink={GT.onTint} />
         </Animated.View>
       ) : null}
@@ -279,14 +279,14 @@ function Dir({ g }: { g: GameApi }) {
     <View style={{ gap: 10 }}>
       <Row style={{ height: 44, justifyContent: 'space-between', gap: 12 }}>
         {revealed ? (
-          <Animated.View key={log.length} entering={ZoomIn.springify().damping(9).stiffness(240)}>
+          <Animated.View key={log.length} entering={ZoomIn.springify().mass(1).damping(9).stiffness(240)}>
             <Txt v="title" color={b > a ? C.up : C.down} style={{ fontSize: 28, fontVariant: ['tabular-nums'] }}>{b > a ? '▲' : '▼'} {pctMove(a, b)}</Txt>
           </Animated.View>
         ) : <Txt v="h2" lines={1} style={{ flex: 1 }}>Higher or lower, {hide} candles later?</Txt>}
         {revealed && ans?.right && g.phase === 'live' ? <Pill label="Next chart" onPress={nextChart} /> : null}
       </Row>
       <TourTarget id="g-pick">
-        <Animated.View key={`${win.sym}${win.seen[0]!.t}`} entering={FadeInRight.springify().damping(17).stiffness(170)} style={{ gap: 10 }}>
+        <Animated.View key={`${win.sym}${win.seen[0]!.t}`} entering={FadeInRight.springify().mass(1).damping(17).stiffness(170)} style={{ gap: 10 }}>
           <ChartHead g={g} w={win} />
           <CandleChart seen={win.seen} hidden={win.hidden} reveal={!!ans} revealCount={open} w={g.width} h={chartH} tint={def.tint} markLast />
         </Animated.View>
@@ -406,7 +406,7 @@ function Target({ g }: { g: GameApi }) {
         </TourTarget>
       )}
       {lock && revealed ? (
-        <Animated.View entering={ZoomIn.springify().damping(12).stiffness(210)}>
+        <Animated.View entering={ZoomIn.springify().mass(1).damping(12).stiffness(210)}>
           <Row style={{ gap: 8 }}>
             <StatTile k="You were off by" v={px(Math.abs(lock.you - real))} color={C.brand} />
             <StatTile k="The bot was off by" v={px(Math.abs(lock.bot - real))} color={C.opp} />

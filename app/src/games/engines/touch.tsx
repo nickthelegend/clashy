@@ -126,7 +126,7 @@ export default function Touch({ g }: { g: GameApi }) {
       <Row style={{ gap: 6 }} accessibilityLabel={`Closest so far: ${Math.round(near * 100)}% of the way`}>
         {[0, 1, 2, 3].map((k) => (
           <View key={k} style={{ flex: 1, height: 16, borderRadius: 8, backgroundColor: GT.track, overflow: 'hidden' }}>
-            {quarters > k ? <Animated.View entering={ZoomIn.springify().damping(11).stiffness(260)} style={{ height: 16, borderRadius: 8, backgroundColor: color }} />
+            {quarters > k ? <Animated.View entering={ZoomIn.springify().mass(1).damping(11).stiffness(260)} style={{ height: 16, borderRadius: 8, backgroundColor: color }} />
               : quarters === k ? <View style={{ width: `${(near * 4 - k) * 100}%`, height: 16, borderRadius: 8, backgroundColor: color, opacity: 0.5 }} /> : null}
           </View>
         ))}
@@ -178,7 +178,7 @@ function Ladder({ g, sym, secs, rings, picked, onPick, h = 320 }: { g: GameApi; 
 function Chip({ r, top, on, onPress, disabled }: { r: Ring; top: number; on?: boolean; onPress: () => void; disabled?: boolean }) {
   const s = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
-  useEffect(() => { if (on) s.set(withSequence(withTiming(1.14, { duration: 80 }), withSpring(1, { damping: 8, stiffness: 280 }))); }, [on, s]);
+  useEffect(() => { if (on) s.set(withSequence(withTiming(1.14, { duration: 80 }), withSpring(1, { mass: 1, damping: 8, stiffness: 280 }))); }, [on, s]);
   const color = r.up ? C.up : C.down, solid = on !== false, far = `${r.up ? '▲' : '▼'} ${signedPct(r.up ? r.d : -r.d, 2)}`;
   return (
     <Animated.View style={[{ position: 'absolute', right: 0, top, width: CHIP.w, height: CHIP.h }, style]}>

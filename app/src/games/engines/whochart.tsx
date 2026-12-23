@@ -132,7 +132,7 @@ export default function WhoChart({ g }: { g: GameApi }) {
   useDock(g, g.phase === 'done' || (g.phase === 'setup' && !q) ? null : (
     <>
       {g.phase === 'setup' ? g.stakeRow : streak > 0 ? (
-        <Animated.View entering={ZoomIn.springify().damping(12).stiffness(220)}>
+        <Animated.View entering={ZoomIn.springify().mass(1).damping(12).stiffness(220)}>
           <Go title={`Cash out ${usd(g.stake * mult)}`} onPress={cashOut} color={def.tint} ink={GT.onTint} />
         </Animated.View>
       ) : null}
@@ -166,7 +166,7 @@ export default function WhoChart({ g }: { g: GameApi }) {
         {picked?.right && g.phase === 'live' ? <Pill label="Next chart" onPress={next} /> : <Txt v="small">{spanWord(q.cs.length * TF_MIN[tf])}</Txt>}
       </Row>
       <TourTarget id="g-pick">
-        <Animated.View key={`c${q.answer}${q.cs[0]!.t}`} entering={FadeInRight.springify().damping(17).stiffness(170)}>
+        <Animated.View key={`c${q.answer}${q.cs[0]!.t}`} entering={FadeInRight.springify().mass(1).damping(17).stiffness(170)}>
           <CandleChart seen={q.cs} w={g.width} h={chartH} labels={false} tint={def.tint} />
         </Animated.View>
       </TourTarget>
@@ -183,7 +183,7 @@ function Lineup({ g, q, picked, locked, onPick }: { g: GameApi; q: Q; picked: { 
       {q.lineup.map((s, i) => {
         const state = !picked ? 'open' : s === q.answer ? 'right' : s === picked.sym ? 'wrong' : 'off';
         return (
-          <Animated.View key={`${q.answer}${s}`} entering={FadeInDown.delay(i * 45).springify().damping(15).stiffness(200)} style={{ width: w }}>
+          <Animated.View key={`${q.answer}${s}`} entering={FadeInDown.delay(i * 45).springify().mass(1).damping(15).stiffness(200)} style={{ width: w }}>
             <Option g={g} sym={s} state={state} locked={locked} onPress={() => { void Haptics.selectionAsync().catch(() => {}); play('tap'); onPick(s); }} />
           </Animated.View>
         );

@@ -181,7 +181,7 @@ function Chips({ n, tint, size = 24 }: { n: number; tint: string; size?: number 
   return (
     <Row>
       {Array.from({ length: n }, (_, k) => (
-        <Animated.View key={k} entering={FadeInUp.springify().damping(9).stiffness(240)}
+        <Animated.View key={k} entering={FadeInUp.springify().mass(1).damping(9).stiffness(240)}
           style={{ width: size, height: size, borderRadius: size / 2, marginLeft: k ? -size * 0.6 : 0, backgroundColor: tint, borderWidth: 2, borderColor: GT.onTint, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ width: size / 3, height: size / 3, borderRadius: size / 6, backgroundColor: GT.onTint }} />
         </Animated.View>
@@ -231,7 +231,7 @@ function Wheel({ g, sym, t, path, from, until, slot, landed, bets, tint }: {
         return (
           <View key={s} accessible accessibilityLabel={`${say(s)}, ${rangeText(t, s)}, pays ${payText(t.pays[s]!)}, ${n} chip${n === 1 ? '' : 's'}${here ? (landed ? ', it landed here' : ', the ball is here') : ''}`}
             style={{ position: 'absolute', left: 0, right: 0, top: i * LANE_H, height: LANE_H - LANE_GAP, borderRadius: GS.radius.stat, overflow: 'hidden', backgroundColor: here ? `${col}40` : n ? `${tint}1F` : GT.raised }}>
-            {on ? <Animated.View entering={ZoomIn.springify().damping(14).stiffness(200)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: GS.radius.stat, backgroundColor: col }} /> : null}
+            {on ? <Animated.View entering={ZoomIn.springify().mass(1).damping(14).stiffness(200)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: GS.radius.stat, backgroundColor: col }} /> : null}
             <Row style={{ position: 'absolute', right: 12, top: 0, bottom: 0, width: SIDE - 12, justifyContent: 'flex-end', gap: 8 }}>
               <Chips n={n} tint={tint} size={22} />
               <View style={{ alignItems: 'flex-end' }}>

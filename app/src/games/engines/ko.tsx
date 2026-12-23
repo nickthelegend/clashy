@@ -173,7 +173,7 @@ export default function Knockout({ g }: { g: GameApi }) {
         ]} />
         {ko ? (
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-            <Animated.View entering={ZoomIn.springify().damping(8).stiffness(210)}><Image source={ART.ko} style={{ width: 170, height: 170 }} contentFit="contain" accessibilityLabel={out === 'you' ? 'You got knocked out' : 'Clashy Bot is out'} /></Animated.View>
+            <Animated.View entering={ZoomIn.springify().mass(1).damping(8).stiffness(210)}><Image source={ART.ko} style={{ width: 170, height: 170 }} contentFit="contain" accessibilityLabel={out === 'you' ? 'You got knocked out' : 'Clashy Bot is out'} /></Animated.View>
           </View>
         ) : null}
       </View>
@@ -189,7 +189,7 @@ function Ring({ g, sym, at, lev, out }: { g: GameApi; sym: string; at: number; l
   const half = (g.width - 2 * POST - COIN) / 2, mid = g.width / 2;
   const x = useSharedValue(0), fall = useSharedValue(0);
   const step = Math.trunc(at * 4), was = useRef(0);
-  useEffect(() => { x.set(withSpring(at, { damping: 13, stiffness: 170 })); }, [at, x]);
+  useEffect(() => { x.set(withSpring(at, { mass: 1, damping: 13, stiffness: 170 })); }, [at, x]);
   useEffect(() => {
     const up = step > was.current;
     if (step === was.current || out) return;
@@ -199,7 +199,7 @@ function Ring({ g, sym, at, lev, out }: { g: GameApi; sym: string; at: number; l
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!out) return;
-    fall.set(withSpring(1, { damping: 7, stiffness: 130 }));
+    fall.set(withSpring(1, { mass: 1, damping: 7, stiffness: 130 }));
     if (out === 'bot') play('ko', { vol: 0.8 }); // the arena plays your own
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
   }, [out]); // eslint-disable-line react-hooks/exhaustive-deps

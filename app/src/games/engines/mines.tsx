@@ -229,7 +229,7 @@ function MineTile({ g, t, w, h, state, faceUp, tint, delay, onPress, disabled }:
         {blind ? <Text style={{ ...FONT.displayB, fontSize: Math.round(h * 0.42), color: tint }}>?</Text> : (
           <>
             {state === 'boom'
-              ? <Animated.View entering={ZoomIn.delay(140).springify().damping(8).stiffness(220)}><Image source={FX.fire} style={{ width: h * 0.38, height: h * 0.38 }} contentFit="contain" /></Animated.View>
+              ? <Animated.View entering={ZoomIn.delay(140).springify().mass(1).damping(8).stiffness(220)}><Image source={FX.fire} style={{ width: h * 0.38, height: h * 0.38 }} contentFit="contain" /></Animated.View>
               : <View style={{ opacity: state === 'shown' ? 0.55 : 1 }}><Logo sym={t.sym} info={g.info} size={Math.round(h * (open ? 0.32 : 0.42))} /></View>}
             <Txt v="small" lines={1} color={state === 'shown' ? C.muted : C.ink} style={{ ...FONT.semi, fontSize: small ? 13 : 15, lineHeight: small ? 16 : 19 }}>{tickerOf(t.sym)}</Txt>
             {open ? <CountUp to={t.ch} ms={450} size={small ? 13 : 16} color={t.ch >= 0 ? C.up : C.down} fmt={(x) => (x === t.ch ? fmtCh(t.ch) : fmtPctUnits(x, 2))} /> : null}

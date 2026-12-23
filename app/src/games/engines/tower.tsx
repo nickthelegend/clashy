@@ -225,8 +225,8 @@ function Floors({ g, sym, h, floors, hist, at, fell, over, text, tint }: { g: Ga
   /** Each floor is a little narrower than the one under it. */
   const inset = 11 / (floors - 1);
   const y = useSharedValue(at), tilt = useSharedValue(0);
-  useEffect(() => { y.set(fell ? withTiming(0, { duration: 900, easing: Easing.bounce }) : withSpring(at, { damping: 11, stiffness: 170 })); }, [at, fell, y]);
-  useEffect(() => { if (fell) tilt.set(withSpring(1, { damping: 6, stiffness: 150 })); }, [fell, tilt]);
+  useEffect(() => { y.set(fell ? withTiming(0, { duration: 900, easing: Easing.bounce }) : withSpring(at, { mass: 1, damping: 11, stiffness: 170 })); }, [at, fell, y]);
+  useEffect(() => { if (fell) tilt.set(withSpring(1, { mass: 1, damping: 6, stiffness: 150 })); }, [fell, tilt]);
   const hop = useAnimatedStyle(() => ({ transform: [{ translateX: y.get() * inset }, { translateY: (floors - 1 - y.get()) * (fh + gap) }] }));
   const broken = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.get() * 9}deg` }, { translateY: tilt.get() * 4 }] }));
   return (
@@ -235,7 +235,7 @@ function Floors({ g, sym, h, floors, hist, at, fell, over, text, tint }: { g: Ga
         const past = hist[i], now = !over && i === hist.length, top = i === floors - 1;
         return (
           <Animated.View key={i} style={[{ position: 'absolute', left: i * inset, right: i * inset, top: (floors - 1 - i) * (fh + gap), height: fh }, past && !past.right ? broken : null]}>
-            <Animated.View key={past ? 'past' : 'open'} entering={past ? ZoomIn.springify().damping(8).stiffness(230) : undefined}
+            <Animated.View key={past ? 'past' : 'open'} entering={past ? ZoomIn.springify().mass(1).damping(8).stiffness(230) : undefined}
               style={{ flex: 1, borderRadius: 8, borderWidth: 2, borderColor: now ? C.white : 'transparent', backgroundColor: past ? (past.right ? C.up : C.down) : GT.raised, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 7 }}>
               {past ? <Text style={{ position: 'absolute', left: 8, ...FONT.bold, fontSize: 13, lineHeight: 15, color: GT.onTint }}>{GLYPH[past.real]}</Text> : null}
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: fh > 30 ? 15 : 13, lineHeight: fh > 30 ? 18 : 15, letterSpacing: -0.3, color: past ? GT.onTint : top ? GT.gold : now ? tint : C.muted, fontVariant: ['tabular-nums'], textDecorationLine: past && !past.right ? 'line-through' : 'none' }}>{text(i)}</Text>
@@ -252,7 +252,7 @@ function Floors({ g, sym, h, floors, hist, at, fell, over, text, tint }: { g: Ga
 function LaneBtn({ lane, sub, on, now, onPress, disabled }: { lane: Lane; sub?: string; on: boolean; now: boolean; onPress: () => void; disabled?: boolean }) {
   const play = usePlay(), col = COLOR[lane];
   const up = useSharedValue(0);
-  useEffect(() => { up.set(withSpring(now ? 1 : 0, { damping: 11, stiffness: 220 })); }, [now, up]);
+  useEffect(() => { up.set(withSpring(now ? 1 : 0, { mass: 1, damping: 11, stiffness: 220 })); }, [now, up]);
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: -5 * up.get() }, { scale: 1 + 0.04 * up.get() }] }));
   return (
     <Animated.View style={[{ flex: 1 }, st]}>

@@ -415,7 +415,7 @@ function BigCandle({ w, h = 220, k, ghost, q, tint, floor, live, px, lead = null
           <Text pointerEvents="none" style={{ position: 'absolute', left: 6, top: midY < yo || !openAbove ? midY - 16 : midY + 3, ...FONT.bold, fontSize: 13, color: tint }}>Half way</Text>
         ) : null}
         {labs.map((l) => (
-          <Animated.View key={`${l.title}-${l.color}`} entering={l.color === C.muted ? undefined : ZoomIn.springify().damping(11).stiffness(260)} pointerEvents="none" style={{ position: 'absolute', left: lx, top: l.y - 17, maxWidth: Math.max(40, pw - lx - 2) }}>
+          <Animated.View key={`${l.title}-${l.color}`} entering={l.color === C.muted ? undefined : ZoomIn.springify().mass(1).damping(11).stiffness(260)} pointerEvents="none" style={{ position: 'absolute', left: lx, top: l.y - 17, maxWidth: Math.max(40, pw - lx - 2) }}>
             <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: C.muted }}>{l.title}</Text>
             <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 16, lineHeight: 19, color: l.color, fontVariant: ['tabular-nums'] }}>{l.value}</Text>
           </Animated.View>

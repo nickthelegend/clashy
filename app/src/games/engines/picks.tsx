@@ -336,7 +336,7 @@ function Toggle({ call, label, on, tint, wide, disabled, onPress }: { call: Call
   return (
     <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); play('tap', { rate: call === 'more' ? 1.2 : 0.85 }); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, disabled: !!disabled }}
       style={({ pressed }) => ({ width: wide ? 92 : 66, height: 44, borderRadius: 15, backgroundColor: on ? tint : pressed ? GT.pillPressed : GT.pill, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-      <Animated.View key={on ? 'on' : 'off'} entering={on ? ZoomIn.springify().damping(11).stiffness(260) : undefined}>
+      <Animated.View key={on ? 'on' : 'off'} entering={on ? ZoomIn.springify().mass(1).damping(11).stiffness(260) : undefined}>
         <Text style={{ ...FONT.bold, fontSize: 14, color: on ? GT.onTint : C.ink }}>{call === 'more' ? '▲ More' : '▼ Less'}</Text>
       </Animated.View>
     </Pressable>
@@ -373,7 +373,7 @@ function Rungs({ mode, count, n, min, tint }: { mode: Mode; count: number; n: nu
     <Row style={{ gap: 6 }}>
       {cells.map((x) => (
         <View key={`${x.got}/${x.of}`} accessible accessibilityLabel={`${x.got} of ${x.of} right pays ${fx(x.x)}`} style={{ flex: 1, height: 40, borderRadius: 14, backgroundColor: '#1A1A21', overflow: 'hidden' }}>
-          <Animated.View key={x.on ? 'on' : 'off'} entering={x.on ? ZoomIn.springify().damping(13).stiffness(240) : undefined} style={{ flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: x.on ? tint : 'transparent' }}>
+          <Animated.View key={x.on ? 'on' : 'off'} entering={x.on ? ZoomIn.springify().mass(1).damping(13).stiffness(240) : undefined} style={{ flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: x.on ? tint : 'transparent' }}>
             <Text style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: x.on ? GT.onTint : C.muted, fontVariant: ['tabular-nums'] }}>{x.got}/{x.of}</Text>
             <Text style={{ ...FONT.bold, fontSize: 15, lineHeight: 18, color: x.on ? GT.onTint : C.ink, fontVariant: ['tabular-nums'] }}>{fx(x.x)}</Text>
           </Animated.View>

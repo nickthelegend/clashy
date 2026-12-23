@@ -229,7 +229,7 @@ function Board({ g, sym, legSecs, calls, run, endsAt, done, live, onCall, h }: {
             {(['up', 'down'] as const).map((z) => (
               <Pressable key={z} onPress={() => onCall?.(k, z)} disabled={!onCall} accessibilityRole="button" accessibilityLabel={`Leg ${k + 1} ${z}`} accessibilityState={{ selected: x === z, disabled: !onCall }}
                 style={({ pressed }) => ({ position: 'absolute', left: fx + col * k, width: col, top: z === 'up' ? 0 : h / 2, height: h / 2, alignItems: 'center', justifyContent: z === 'up' ? 'flex-start' : 'flex-end', paddingVertical: 14, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-                <Animated.View key={x === z ? 'on' : 'off'} entering={x === z ? ZoomIn.springify().damping(9).stiffness(280) : undefined}>
+                <Animated.View key={x === z ? 'on' : 'off'} entering={x === z ? ZoomIn.springify().mass(1).damping(9).stiffness(280) : undefined}>
                   <Text style={{ ...FONT.bold, fontSize: 30, lineHeight: 36, color: COLOR[z], opacity: x && x !== z ? 0.3 : 1 }}>{GLYPH[z]}</Text>
                 </Animated.View>
               </Pressable>
@@ -241,7 +241,7 @@ function Board({ g, sym, legSecs, calls, run, endsAt, done, live, onCall, h }: {
           <View key={k} pointerEvents="none" style={{ position: 'absolute', left: fx + col * k, width: col, top: 10, bottom: 10, alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ ...FONT.bold, fontSize: 20, lineHeight: 24, color: x ? COLOR[x] : C.ink, opacity: k > now ? 0.5 : 1 }}>{x ? GLYPH[x] : ''}</Text>
             <View style={{ alignItems: 'center' }}>
-              {leg ? <Animated.Text entering={ZoomIn.springify().damping(9).stiffness(240)} style={{ ...FONT.bold, fontSize: leg.real === 'flat' ? 20 : 34, lineHeight: 40, color: leg.real === 'flat' ? GT.sub : leg.real === x ? C.up : C.down }}>{mark(leg, k)}</Animated.Text> : null}
+              {leg ? <Animated.Text entering={ZoomIn.springify().mass(1).damping(9).stiffness(240)} style={{ ...FONT.bold, fontSize: leg.real === 'flat' ? 20 : 34, lineHeight: 40, color: leg.real === 'flat' ? GT.sub : leg.real === x ? C.up : C.down }}>{mark(leg, k)}</Animated.Text> : null}
               {move === undefined ? null : <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 15, color: move > 0 ? C.up : move < 0 ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{mv(move)}</Text>}
             </View>
           </View>

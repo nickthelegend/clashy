@@ -192,7 +192,7 @@ function FlipChart({ g, sym, entry, upto, side, even, out, flips }: { g: GameApi
   const Y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (h - 16);
   const line = Math.max(0, Math.min(h, Y(even)));
   const turn = useSharedValue<number>(dirOf(side));
-  useEffect(() => { turn.set(withSpring(dirOf(side), { damping: 13, stiffness: 110 })); }, [side, turn]);
+  useEffect(() => { turn.set(withSpring(dirOf(side), { mass: 1, damping: 13, stiffness: 110 })); }, [side, turn]);
   const ground = useAnimatedStyle(() => {
     const s = turn.get();
     return s > 0 ? { top: line * (1 - s), height: line * s } : { top: line, height: (h - line) * -s };
@@ -212,7 +212,7 @@ function FlipChart({ g, sym, entry, upto, side, even, out, flips }: { g: GameApi
         const c = x.who === 'you' ? C.brand : C.opp;
         const above = x.who === 'you' ? cy > 34 : cy > h - 34;
         return (
-          <Animated.View key={x.who} entering={ZoomIn.springify().damping(8).stiffness(220)} pointerEvents="none" style={{ position: 'absolute', left: cx - 29, top: cy - 8, width: 58, height: 16, alignItems: 'center' }}>
+          <Animated.View key={x.who} entering={ZoomIn.springify().mass(1).damping(8).stiffness(220)} pointerEvents="none" style={{ position: 'absolute', left: cx - 29, top: cy - 8, width: 58, height: 16, alignItems: 'center' }}>
             <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#000', borderWidth: 3, borderColor: c }} />
             <View style={{ position: 'absolute', left: Math.max(0, Math.min(w - 58, cx - 29)) - (cx - 29), top: above ? -24 : 20, width: 58, alignItems: 'center' }}>
               <View style={{ backgroundColor: c, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 }}>

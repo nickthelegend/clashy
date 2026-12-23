@@ -125,7 +125,7 @@ export default function Draft({ g }: { g: GameApi }) {
   }
 
   const tag = (s: string) => (mine.includes(s) || bot.includes(s) ? (
-    <Animated.View entering={ZoomIn.springify().damping(11).stiffness(240)}>
+    <Animated.View entering={ZoomIn.springify().mass(1).damping(11).stiffness(240)}>
       {mine.includes(s) ? <Tag text="YOU" color={C.brand} /> : <Tag text="BOT" color={C.opp} />}
     </Animated.View>
   ) : null);

@@ -194,7 +194,7 @@ export function RoundEnd({ run, out, streak, wallet }: { run: GameRun; out: Outc
   return (
     <Animated.View entering={FadeInDown.duration(260)} style={{ marginTop: 14 }}>
       {hot || broke ? (
-        <Animated.View entering={ZoomIn.delay(500).springify().damping(10)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', paddingLeft: 4, paddingRight: 14, height: 38, borderRadius: 19, backgroundColor: hot ? '#2A1A06' : C.s2 }}>
+        <Animated.View entering={ZoomIn.delay(500).springify().mass(1).damping(10)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', paddingLeft: 4, paddingRight: 14, height: 38, borderRadius: 19, backgroundColor: hot ? '#2A1A06' : C.s2 }}>
           <Image source={hot ? FX.fire : FX.heartBroken} style={{ width: 30, height: 30 }} contentFit="contain" />
           <Txt v="label" color={hot ? '#FFB340' : C.muted}>{hot ? `${streak!.now} wins in a row` : `${streak!.ended}-win streak over`}</Txt>
         </Animated.View>

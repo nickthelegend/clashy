@@ -141,7 +141,7 @@ export default function Elim({ g }: { g: GameApi }) {
         <Animated.View layout={SLIDE} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
           <Txt v="small" style={{ ...FONT.semi, marginRight: 2 }}>Out</Txt>
           {cuts.map((c) => (
-            <Animated.View key={c.sym} accessible accessibilityLabel={`${tickerOf(c.sym)} out at cut ${c.k}, ${signedPct(c.mv, 3)}`} entering={ZoomIn.springify().damping(12).stiffness(240)}
+            <Animated.View key={c.sym} accessible accessibilityLabel={`${tickerOf(c.sym)} out at cut ${c.k}, ${signedPct(c.mv, 3)}`} entering={ZoomIn.springify().mass(1).damping(12).stiffness(240)}
               style={{ width: 38, height: 38, borderRadius: 14, borderWidth: 2, borderColor: who(c.sym) === 'you' ? C.brand : who(c.sym) === 'bot' ? C.opp : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ opacity: who(c.sym) ? 1 : 0.4 }}><Logo sym={c.sym} info={g.info} size={28} /></View>
             </Animated.View>
@@ -155,7 +155,7 @@ export default function Elim({ g }: { g: GameApi }) {
   );
 }
 
-const SLIDE = LinearTransition.springify().damping(17).stiffness(180);
+const SLIDE = LinearTransition.springify().mass(1).damping(22).stiffness(180);
 
 /** A market still in: its move since the start. The last one is next to go, and shakes as the cut comes; a cut one falls off. */
 function ElimTile({ g, sym, mv, rank, of, who, next, close }: { g: GameApi; sym: string; mv: number; rank: number; of: number; who?: 'you' | 'bot'; next: boolean; close: boolean }) {

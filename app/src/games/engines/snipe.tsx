@@ -160,7 +160,7 @@ export default function Snipe({ g }: { g: GameApi }) {
 /** One tap, stamped under the chart: whose, the price it got, and how far off it is. */
 function Shot({ who, color, price, off }: { who: string; color: string; price: number; off: number }) {
   return (
-    <Animated.View entering={ZoomIn.springify().damping(11).stiffness(260)}>
+    <Animated.View entering={ZoomIn.springify().mass(1).damping(11).stiffness(260)}>
       <Row style={{ gap: 10, height: 48, borderRadius: GS.radius.stat, backgroundColor: GT.raised, paddingHorizontal: 14 }}>
         <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color }} />
         <Txt v="label" color={color}>{who}</Txt>
@@ -175,7 +175,7 @@ function Shot({ who, color, price, off }: { who: string; color: string; price: n
 function TapButton({ word, sub, color, beat, onPress }: { word: string; sub: string; color: string; beat: number; onPress: () => void }) {
   const s = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
-  useEffect(() => { if (beat) s.set(withSequence(withTiming(1.05, { duration: 70 }), withSpring(1, { damping: 8, stiffness: 300 }))); }, [beat, s]);
+  useEffect(() => { if (beat) s.set(withSequence(withTiming(1.05, { duration: 70 }), withSpring(1, { mass: 1, damping: 8, stiffness: 300 }))); }, [beat, s]);
   return (
     <Animated.View style={style}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${word} now, ${sub}`}
