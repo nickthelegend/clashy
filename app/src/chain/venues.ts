@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { L2, Level } from './book-math';
 import { NET } from './client';
+import { within } from './within';
 
 export type { L2, Level } from './book-math';
 
@@ -29,9 +30,12 @@ export class VenueError extends Error {
   status?: number;
   constructor(msg: string, status?: number) { super(msg); this.status = status; }
 }
-async function get<T>(path: string, what: string): Promise<T> {
+async function get<T>(path: string, what: string, ms = 12_000): Promise<T> {
+  return within(ms, (signal) => read<T>(path, what, signal)).catch((e: Error) => { throw e instanceof VenueError ? e : new VenueError(`Can't reach ${what}. Check your connection.`); });
+}
+async function read<T>(path: string, what: string, signal: AbortSignal): Promise<T> {
   let r: Response;
-  try { r = await fetch(`${MKT}${path}`, { headers: { accept: 'application/json' } }); } catch { throw new VenueError(`Can't reach ${what}. Check your connection.`); }
+  try { r = await fetch(`${MKT}${path}`, { headers: { accept: 'application/json' }, signal }); } catch { throw new VenueError(`Can't reach ${what}. Check your connection.`); }
   if (r.status === 429) throw new VenueError(`${what} is rate limiting reads.`, 429);
   if (!r.ok) throw new VenueError(`${what} answered ${r.status}.`, r.status);
   try { return (await r.json()) as T; } catch { throw new VenueError(`${what} sent an answer we couldn't read.`); }
@@ -92,8 +96,10 @@ export async function loadPacifica(): Promise<VenueMarket[]> {
 
 /* ---------- mark prices (for P&L and liquidation, like the venues themselves) ---------- */
 export type VenueQuote = { mark: number; bid?: number; ask?: number; mid?: number; change24h?: number; fundingPctHr?: number; oi?: number; vol24h?: number };
+/** Live prices are asked for again every second or two, so a slow answer is dropped early: a game calls a price stale at 8 s. */
+const QUOTE_MS = 4000;
 export async function phoenixQuotes(): Promise<Record<string, VenueQuote>> {
-  const r = await get<{ markets?: { symbol: string; best_bid?: number; best_ask?: number; mid?: number; mark_price?: number }[] }>('/phoenix/exchange/prices', 'Phoenix prices');
+  const r = await get<{ markets?: { symbol: string; best_bid?: number; best_ask?: number; mid?: number; mark_price?: number }[] }>('/phoenix/exchange/prices', 'Phoenix prices', QUOTE_MS);
   const out: Record<string, VenueQuote> = {};
   for (const m of r.markets ?? []) {
     const mark = num(m.mark_price);
@@ -102,7 +108,7 @@ export async function phoenixQuotes(): Promise<Record<string, VenueQuote>> {
   return out;
 }
 export async function pacificaQuotes(): Promise<Record<string, VenueQuote>> {
-  const r = await get<{ data?: { symbol: string; mark?: string; mid?: string; funding?: string; open_interest?: string; volume_24h?: string; yesterday_price?: string }[] }>('/pacifica/api/v1/info/prices', 'Pacifica prices');
+  const r = await get<{ data?: { symbol: string; mark?: string; mid?: string; funding?: string; open_interest?: string; volume_24h?: string; yesterday_price?: string }[] }>('/pacifica/api/v1/info/prices', 'Pacifica prices', QUOTE_MS);
   const out: Record<string, VenueQuote> = {};
   for (const m of r.data ?? []) {
     const mark = num(m.mark), y = num(m.yesterday_price), f = num(m.funding), oi = num(m.open_interest);

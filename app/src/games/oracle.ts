@@ -6,7 +6,8 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import * as anchor from '@coral-xyz/anchor';
 import idl from '@/chain/idl.json';
 import { MB, PublicKey, er } from '@/chain/client';
-import { tickerOf, type Feed, type Mark, type Tick } from './feed';
+import { within } from '@/chain/within';
+import { STALE_MS, tickerOf, type Feed, type Mark, type Tick } from './feed';
 import { withOracle } from './kit/oracle-view';
 import { TRADE_MARKETS, coinIndex, priceOf, unitOf } from './kit/trade-call';
 
@@ -34,7 +35,7 @@ function decode(owner: PublicKey, data: Buffer): { raw: number; ts: number } {
 
 async function poll(syms: string[]) {
   const idx = syms.map((s) => coinIndex(tickerOf(s))!);
-  const infos = await er.getMultipleAccountsInfo(idx.map((i) => new PublicKey(TRADE_MARKETS[i]!.account)));
+  const infos = await within(STALE_MS, () => er.getMultipleAccountsInfo(idx.map((i) => new PublicKey(TRADE_MARKETS[i]!.account))));
   const t = Date.now();
   infos.forEach((info, k) => {
     if (!info) return;

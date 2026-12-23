@@ -6,6 +6,7 @@
 // answering goes stale, and the games refuse to start or settle on a stale price.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { loadPacifica, loadPhoenix, pacificaQuotes, phoenixQuotes, type VenueMarket } from '@/chain/venues';
+import { whileWatched } from '@/chain/within';
 
 export type Tick = { t: number; p: number };
 export type Mark = { p: number; t: number; ch24?: number };
@@ -26,12 +27,11 @@ const hist = new Map<string, Tick[]>();
 let error: string | undefined;
 let version = 0;
 const subs = new Set<() => void>();
-let users = 0;
-let timer: ReturnType<typeof setTimeout> | undefined;
 
 const emit = () => { version += 1; subs.forEach((f) => f()); };
 function push(sym: string, p: number, t: number, ch24?: number) {
   const prev = marks.get(sym);
+  if (prev && t < prev.t) return; // a slow answer never puts an older price over a newer one
   marks.set(sym, { p, t, ch24: ch24 ?? prev?.ch24 });
   const h = hist.get(sym) ?? [];
   if (!h.length || h[h.length - 1]!.p !== p || t - h[h.length - 1]!.t > 4000) h.push({ t, p });
@@ -59,17 +59,7 @@ async function poll() {
   emit();
 }
 
-function loop() {
-  timer = setTimeout(async () => {
-    try { await poll(); } catch (e) { error = (e as Error).message; emit(); }
-    if (users > 0) loop();
-  }, POLL_MS);
-}
-function start() {
-  users += 1;
-  if (users === 1) { void poll().catch((e: Error) => { error = e.message; emit(); }); loop(); }
-  return () => { users -= 1; if (users <= 0 && timer) { clearTimeout(timer); timer = undefined; } };
-}
+const start = whileWatched(() => poll().catch((e: Error) => { error = e.message; emit(); }), POLL_MS, STALE_MS);
 
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 const snap = () => version;

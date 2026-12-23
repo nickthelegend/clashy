@@ -13,7 +13,9 @@
 // host, so requests caught by that firewall hung forever, filled the slots, and every later devnet read queued behind
 // them: the squad chest kept "Your share 0%" and screens sat on loading bones until the app was restarted. Every request
 // now has a deadline, and the ones still in flight when Clashy comes back to the front are cancelled and sent again
-// (once or twice), so the caller just sees a slower answer. Installed here, before @solana/web3.js captures globalThis.fetch.
+// (once or twice), so the caller just sees a slower answer. The deadline covers the whole answer (Dec 23): since Expo's
+// fetch streams, it settles when the answer starts, and one that stalled halfway kept its caller waiting and its slot
+// taken. Installed here, before @solana/web3.js captures globalThis.fetch.
 import { Buffer } from 'buffer';
 import * as ExpoCrypto from 'expo-crypto';
 import { AppState, Platform } from 'react-native';
@@ -63,17 +65,20 @@ if (Platform.OS === 'android') {
       const cancel = () => { resumed = true; c.abort(); };
       const relayAbort = () => c.abort();
       if (outer) { if (outer.aborted) c.abort(); else outer.addEventListener('abort', relayAbort); }
+      // left running once the answer starts: it ends a body that stalls, and does nothing to one that has arrived
       const t = setTimeout(() => c.abort(), ms);
+      const done = () => { clearTimeout(t); outer?.removeEventListener('abort', relayAbort); };
       inFlight.add(cancel);
       try {
         return await raw(input, { ...init, signal: c.signal });
       } catch (e) {
+        done();
         // cancelled only because Clashy came back to the front: it may have been stuck behind the firewall, or have
         // started a moment before the 'active' event. Send it again (JSON-RPC and relay bodies are plain strings).
         if (resumed && !outer?.aborted && attempt < 2) continue;
         throw e;
       } finally {
-        clearTimeout(t); inFlight.delete(cancel); outer?.removeEventListener('abort', relayAbort);
+        inFlight.delete(cancel);
       }
     }
   }) as typeof fetch;

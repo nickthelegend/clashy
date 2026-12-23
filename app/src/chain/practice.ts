@@ -14,6 +14,7 @@ import {
 } from './venues';
 import { cashOut, settle, type PaperClash } from './clash-rules';
 import { useWallet } from './walletCore';
+import { within } from './within';
 
 // Jupiter's public market data, read through the Clashy relay's shared cache (chain/scripts/sponsor.ts /jup/…) so every
 // player shares one request stream instead of each browser hitting Jupiter's anonymous rate limit.
@@ -130,8 +131,11 @@ export class ApiError extends Error {
   constructor(msg: string, status?: number) { super(msg); this.status = status; }
 }
 async function getJson<T>(url: string, what: string): Promise<T> {
+  return within(12_000, (signal) => readJson<T>(url, what, signal)).catch((e: Error) => { throw e instanceof ApiError ? e : new ApiError(`Can't reach ${what}. Check your connection.`); });
+}
+async function readJson<T>(url: string, what: string, signal: AbortSignal): Promise<T> {
   let r: Response;
-  try { r = await fetch(url, { headers: { accept: 'application/json' } }); } catch { throw new ApiError(`Can't reach ${what}. Check your connection.`); }
+  try { r = await fetch(url, { headers: { accept: 'application/json' }, signal }); } catch { throw new ApiError(`Can't reach ${what}. Check your connection.`); }
   if (r.status === 429) throw new ApiError(`${what} is rate limiting reads.`, 429);
   if (!r.ok) throw new ApiError(`${what} answered ${r.status}.`, r.status);
   try { return (await r.json()) as T; } catch { throw new ApiError(`${what} sent an answer we couldn't read.`); }
