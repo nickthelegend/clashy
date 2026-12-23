@@ -48,7 +48,7 @@ async function play(g) {
       if (c) { r.last = c.n; await tap(c.x); } n++; await p.waitForTimeout(350); ph = await phase();
     }
     r.startTaps = n; if (ph === 'setup') r.bad = `never started (last tap: ${r.last})`;
-    const t1 = Date.now(), max = (g.secs || 90) * 1000 + 60_000; let mid = false;
+    const t1 = Date.now(), max = (g.secs || (g.engine === 'royale' ? 300 : 90)) * 1000 + 60_000; let mid = false;
     while (ph === 'live' && Date.now() - t1 < max) {
       const el = Date.now() - t1; if (!mid && el > Math.min(9000, (g.secs || 12) * 450)) { mid = true; r.live = await fit(); await shot('2-live'); }
       const bs = await buttons(box, bar); if (bs.length && (el < 14_000 || Math.random() < 0.25)) { const c = bs[Math.floor(Math.random() * bs.length)]; await tap(c.x); }
