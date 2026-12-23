@@ -30,7 +30,7 @@ export type GameApi = {
   pays?: (call: TradeCall) => string | null;
   openLegs?: (plan: PerpPlan, endsAt: number, window?: number) => void;
   /** Ends the round: pays stake × mult (0 lost, 1 push, 2 a win against Clashy Bot…) with a verdict and receipt. */
-  end: (mult: number, verdict: string, lines: Line[]) => void;
+  end: (mult: number, verdict: string, lines: Line[], /** ms the board still needs to show why (a number counting up, a card turning): the result waits for it */ reveal?: number) => void;
   /** No fair way to settle (the feed went quiet): the stake comes back. */
   abandon: (why: string) => void;
   /** Shows a problem under the game (undefined clears it). */

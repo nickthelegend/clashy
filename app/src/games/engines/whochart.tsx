@@ -99,7 +99,7 @@ export default function WhoChart({ g }: { g: GameApi }) {
     play(right ? 'perfect' : 'hurt', { vol: 0.75 });
     if (!right) {
       ended.current = true;
-      g.end(0, `It was ${mktLine(g, q.answer)}.`, [...nextLog.slice(-10), ['Streak', `${streak} right`]]);
+      g.end(0, `It was ${mktLine(g, q.answer)}.`, [...nextLog.slice(-10), ['Streak', `${streak} right`]], 700);
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -126,7 +126,7 @@ export default function WhoChart({ g }: { g: GameApi }) {
   const chartH = Math.max(180, Math.min(280, useWindowDimensions().height - 656)); // what the arena and the answers leave
   const locked = !!picked || g.busy || g.phase === 'done', wrong = !!picked && !picked.right;
   useStage(g, {
-    strip: true, hold: 700, big: fmtX(wrong ? 0 : mult), bigColor: wrong ? C.down : streak > 0 ? C.up : undefined, note: wrong ? undefined : `Next ${fmtX(mult * step)}`,
+    strip: true, big: fmtX(wrong ? 0 : mult), bigColor: wrong ? C.down : streak > 0 ? C.up : undefined, note: wrong ? undefined : `Next ${fmtX(mult * step)}`,
     good: streak, bad: wrong ? 1 : 0, danger: streak >= 2, you: picked ? tickerOf(picked.sym) : undefined,
   });
   useDock(g, g.phase === 'done' || (g.phase === 'setup' && !q) ? null : (

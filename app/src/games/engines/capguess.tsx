@@ -91,7 +91,7 @@ export default function CapGuess({ g }: { g: GameApi }) {
     setLog(nextLog);
     if (!right) {
       ended.current = true;
-      g.end(0, `${q.m.symbol} is at ${fmtMetric(metric, q.real)}, ${q.real > q.line ? 'higher' : 'lower'}.`, [...nextLog.slice(-10), ['Streak', `${streak} right`]]);
+      g.end(0, `${q.m.symbol} is at ${fmtMetric(metric, q.real)}, ${q.real > q.line ? 'higher' : 'lower'}.`, [...nextLog.slice(-10), ['Streak', `${streak} right`]], LAND_MS + 350);
       return;
     }
     setStreak((s) => s + 1); setMult((m) => Math.min(50, m * step));
@@ -110,7 +110,7 @@ export default function CapGuess({ g }: { g: GameApi }) {
   const pot = reveal && !landed ? reveal.was : mult, wrong = landed && !!reveal && !reveal.right;
   const locked = !!reveal || ended.current || g.busy || g.phase === 'done';
   useStage(g, {
-    strip: true, hold: LAND_MS + 350, big: fmtX(wrong ? 0 : pot), bigColor: wrong ? C.down : pot > 1 ? C.up : undefined, note: wrong ? undefined : `Next ${fmtX(Math.min(50, pot * step))}`,
+    strip: true, big: fmtX(wrong ? 0 : pot), bigColor: wrong ? C.down : pot > 1 ? C.up : undefined, note: wrong ? undefined : `Next ${fmtX(Math.min(50, pot * step))}`,
     good: streak - (counting ? 1 : 0), bad: wrong ? 1 : 0, danger: streak >= 3, you: reveal ? (reveal.call === 'higher' ? '▲ Higher' : '▼ Lower') : undefined,
   });
   useDock(g, !pool.length || g.phase === 'done' ? null : (

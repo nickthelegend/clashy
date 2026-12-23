@@ -97,7 +97,7 @@ export default function Compare({ g }: { g: GameApi }) {
     if (outcome === 'wrong') {
       ended.current = true;
       const won = i === 0 ? B : A;
-      g.end(0, `${won.ticker} had it.`, [...nextLog.slice(-10), ['Streak', `${streak} right`]]);
+      g.end(0, `${won.ticker} had it.`, [...nextLog.slice(-10), ['Streak', `${streak} right`]], LAND_MS + 350);
       return;
     }
     if (outcome === 'right') { setStreak((s) => s + 1); setMult((m) => Math.min(50, m * step)); }
@@ -116,7 +116,7 @@ export default function Compare({ g }: { g: GameApi }) {
   const counting = reveal?.outcome === 'right' && !landed && g.phase === 'live';
   const pot = reveal && !landed ? reveal.was : mult, wrong = landed && reveal?.outcome === 'wrong', can = streak > 0 && g.phase === 'live' && !counting;
   useStage(g, {
-    strip: true, hold: LAND_MS + 350, big: fmtX(wrong ? 0 : pot), bigColor: wrong ? C.down : pot > 1 ? C.up : undefined,
+    strip: true, big: fmtX(wrong ? 0 : pot), bigColor: wrong ? C.down : pot > 1 ? C.up : undefined,
     note: wrong ? undefined : reveal?.outcome === 'tie' ? 'Level. New pair.' : `Next ${fmtX(Math.min(50, pot * step))}`,
     good: streak - (counting ? 1 : 0), bad: wrong ? 1 : 0, danger: streak >= 3, you: reveal ? (reveal.pick === 0 ? A : B)?.ticker : undefined,
   });

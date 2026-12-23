@@ -194,7 +194,7 @@ export default function GameScreen() {
     } catch (e) { setErr(errText(e)); return false; } finally { setBusy(false); }
   }, [def, pr, stake, gt.start, gt.open, signer, gt.can, gt.bal, wallet, kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const end = useCallback((mult: number, verdict: string, lines: Line[]) => {
+  const end = useCallback((mult: number, verdict: string, lines: Line[], reveal = 0) => {
     const rid = runId.current;
     if (!rid) return;
     runId.current = null;
@@ -203,13 +203,12 @@ export default function GameScreen() {
     if (signer) finishVenue(signer, rid);
     gt.finish();
     pr.finishGame(rid, mult, lines).then((run) => {
-      // a number still counting up or a card still turning finishes before the result is said
       setTimeout(() => {
         setResult({ run, verdict });
         Haptics.notificationAsync(run.result === 'won' ? Haptics.NotificationFeedbackType.Success : run.result === 'lost' ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Warning);
-      }, stage.get().hold ?? 0);
+      }, reveal);
     }).catch((e) => setErr(errText(e)));
-  }, [pr, gt.finish, signer, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pr, gt.finish, signer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abandon = useCallback((why: string) => {
     const rid = runId.current;
