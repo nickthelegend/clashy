@@ -202,6 +202,7 @@ Every round is played under the same arena as a real clash. The game screen draw
 | `useStage(g, show)` | call it on every render: the clock, a big number, who is ahead (`lead`, or `good` and `bad` answers), the two calls, the sky's price line, `strip` for a short arena over a board, `full` when there is no board |
 | `useDock(g, node)` | what sits in the bar under the thumb: the stake and Go before a round, the move to make during it |
 | `usePlay()` | `play('tap')` and the other sounds of `src/fight/sounds.ts`; the kit's buttons already tap |
+| `<Turn>` | a tile that turns over: a squash and a small overshoot, 0.32 s. A new `key` plays it again (`kit/turn.tsx`). No 3D flips: see "Faults to keep out" in [ANIMATIONS.md](ANIMATIONS.md) |
 | `useKnock()` | a sideways knock for the board with a buzz: `style` goes on an `Animated.View`, `knock(px)` when something hits (`kit/knock.ts`) |
 
 A swing in `lead`, or one more `good` or `bad`, is a blow (one answer weighs `ANSWER`, 0.05 points). `ko` says you were wiped out and
