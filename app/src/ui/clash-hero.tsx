@@ -18,13 +18,19 @@ import { C, FONT } from '@/ui/tokens';
 const COIN = 'SOL';
 const STAKE = 10;
 
+/** The arrow on a call button. */
+export const CallArrow = ({ up, size }: { up: boolean; size: number }) => {
+  const c = up ? '#04120A' : '#1F0402';
+  return <View style={{ width: 0, height: 0, borderLeftWidth: size / 2, borderRightWidth: size / 2, borderLeftColor: 'transparent', borderRightColor: 'transparent', ...(up ? { borderBottomWidth: size * 0.75, borderBottomColor: c } : { borderTopWidth: size * 0.75, borderTopColor: c }) }} />;
+};
+
 /** One flat call button: the arrow points where you think the price goes. */
 export function CallBtn({ call, onPress, onIn, disabled, h = 60 }: { call: Call; onPress: () => void; onIn?: () => void; disabled?: boolean; h?: number }) {
   const up = call === 'up';
   return (
     <Pressable onPress={onPress} onPressIn={onIn} onHoverIn={onIn} disabled={disabled} accessibilityRole="button" accessibilityLabel={up ? 'Higher' : 'Lower'}
       style={({ pressed }) => ({ flex: 1, height: h, borderRadius: 20, backgroundColor: up ? C.up : C.down, flexDirection: 'row', gap: 9, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <View style={{ width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', ...(up ? { borderBottomWidth: 12, borderBottomColor: '#04120A' } : { borderTopWidth: 12, borderTopColor: '#1F0402' }) }} />
+      <CallArrow up={up} size={16} />
       <Text style={{ ...FONT.bold, fontSize: 21, letterSpacing: -0.4, color: up ? '#04120A' : '#1F0402' }}>{up ? 'Higher' : 'Lower'}</Text>
     </Pressable>
   );

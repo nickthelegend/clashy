@@ -154,3 +154,6 @@ export const Eye = ({ size = 18, color = '#fff', off }: P & { off?: boolean }) =
     {off ? <Line x1={3} y1={3} x2={21} y2={21} /> : null}
   </Svg>
 );
+export const Sound = ({ size = 22, color = '#fff', off }: P & { off?: boolean }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none"><Path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5H4z" fill={color} stroke={color} strokeWidth={1.6} strokeLinejoin="round" />{off ? <Path d="M16 9.5l5 5m0-5l-5 5" stroke={color} strokeWidth={2.2} strokeLinecap="round" /> : <Path d="M15.6 9a4.2 4.2 0 010 6M18.2 6.4a8 8 0 010 11.2" stroke={color} strokeWidth={2.2} strokeLinecap="round" />}</Svg>
+);

@@ -54,7 +54,15 @@
       "./plugins/with-mwa-queries",
       "./plugins/with-release-signing",
       "./plugins/with-build-stamp",
-      "./plugins/with-okhttp-liveness"
+      "./plugins/with-okhttp-liveness",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

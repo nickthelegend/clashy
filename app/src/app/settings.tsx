@@ -4,6 +4,7 @@
 // the foot. Every value is read from the chain; rows without a real value say so instead of guessing.
 import Constants from 'expo-constants';
 import { PACKS } from '@/stickers';
+import { setMuted, useMuted } from '@/fight/use-sfx';
 import { router, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { useState, type ComponentRef, type ReactNode } from 'react';
@@ -61,6 +62,7 @@ function SettingRow({ art, label, sub, value, onPress, danger, loading, logo }: 
 
 /* ---------- screen ---------- */
 export default function Settings() {
+  const muted = useMuted();
   const insets = useSafeAreaInsets();
   const col = useDeskColumn(640);
   const chain = useChain();
@@ -140,6 +142,7 @@ export default function Settings() {
 
           <Group title="You">
             <SettingRow art={ART.invite} label="Profile and privacy" onPress={go('/edit-profile')} />
+            <SettingRow art={ART.megaphone} label="Sound" value={muted ? 'Off' : 'On'} onPress={() => setMuted(!muted)} />
             <SettingRow art={PACKS[0].cover} label="Stickers" value={`${PACKS.length} packs`} onPress={go('/stickers')} />
             <SettingRow art={ART.clubhouse} label="Your squads" value={n === null ? undefined : String(n)} loading={squads.status === 'loading'} onPress={go('/clans')} />
           </Group>

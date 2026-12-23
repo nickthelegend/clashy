@@ -161,6 +161,7 @@ export default function Root() {
           <Stack.Screen name="squad/[id]" />
           <Stack.Screen name="wallet" />
           <Stack.Screen name="portfolio" />
+          <Stack.Screen name="fight" options={{ gestureEnabled: false, animation: 'fade' }} />
           <Stack.Screen name="practice/index" />
           <Stack.Screen name="practice/clash" />
           <Stack.Screen name="practice/[market]" />

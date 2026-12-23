@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, View, type StyleProp, type ViewStyle } from 'react-native';
 import META from '../../assets/sprites/sprites.json';
 
-const FILES = {
+export const SPRITES = {
   'bo-idle': require('../../assets/sprites/bo-idle.webp'),
   'bo-punch': require('../../assets/sprites/bo-punch.webp'),
   'bo-hit': require('../../assets/sprites/bo-hit.webp'),
@@ -41,13 +41,13 @@ const FILES = {
   'laser-melt': require('../../assets/sprites/laser-melt.webp'),
   'laser-rage': require('../../assets/sprites/laser-rage.webp'),
 };
-export type SpriteName = keyof typeof FILES;
+export type SpriteName = keyof typeof SPRITES;
 type Meta = { frames: number; size: number; fps: number; mode: 'loop' | 'pingpong' | 'once'; head: number };
-const meta = META as Record<SpriteName, Meta>;
+export const spriteMeta = META as Record<SpriteName, Meta>;
 /** Top of the character over the whole animation, in `size`s above the box's bottom edge (for a name plate). */
-export const headOf = (name: SpriteName) => meta[name].head;
+export const headOf = (name: SpriteName) => spriteMeta[name].head;
 /** Each character's idle stance frame size: its other animations are bigger frames at the same scale. */
-const baseOf = (name: SpriteName) => meta[`${name.split('-')[0]}-idle` as SpriteName].size;
+const baseOf = (name: SpriteName) => spriteMeta[`${name.split('-')[0]}-idle` as SpriteName].size;
 
 function order(m: Meta): number[] {
   const f = [...Array(m.frames).keys()];
@@ -59,10 +59,10 @@ function order(m: Meta): number[] {
  * edge of that box, centred. A one-shot animation (punch, hit, ko, lose) holds its last frame and calls onDone.
  * Changing `name` restarts the new animation from its first frame.
  */
-export function Sprite({ name, size = 120, flip = false, onDone, style }: { name: SpriteName; size?: number; flip?: boolean; onDone?: () => void; style?: StyleProp<ViewStyle> }) {
-  const m = meta[name];
+export function Sprite({ name, size = 120, from = 0, flip = false, onDone, style }: { name: SpriteName; size?: number; /** First frame to show: a blow opens on the punch, not the wind-up. */ from?: number; flip?: boolean; onDone?: () => void; style?: StyleProp<ViewStyle> }) {
+  const m = spriteMeta[name];
   const seq = order(m);
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(from);
   const [reduce, setReduce] = useState(false);
   const done = useRef(onDone);
   done.current = onDone;
@@ -74,12 +74,12 @@ export function Sprite({ name, size = 120, flip = false, onDone, style }: { name
   }, []);
 
   useEffect(() => {
-    setI(0);
+    setI(from);
     if (reduce) {
       if (m.mode === 'once') { setI(seq.length - 1); done.current?.(); }
       return;
     }
-    let k = 0;
+    let k = from;
     const h = setInterval(() => {
       k += 1;
       if (m.mode === 'once' && k >= seq.length) { clearInterval(h); done.current?.(); return; }
@@ -93,7 +93,7 @@ export function Sprite({ name, size = 120, flip = false, onDone, style }: { name
   return (
     <View pointerEvents="none" style={[{ width: size, height: size, overflow: 'visible' }, style]}>
       <View style={{ position: 'absolute', width: d, height: d, left: (size - d) / 2, bottom: 0, overflow: 'hidden', transform: flip ? [{ scaleX: -1 }] : undefined }}>
-        <Image source={FILES[name]} style={{ width: d * m.frames, height: d, transform: [{ translateX: -frame * d }] }} contentFit="fill" cachePolicy="memory" />
+        <Image source={SPRITES[name]} style={{ width: d * m.frames, height: d, transform: [{ translateX: -frame * d }] }} contentFit="fill" cachePolicy="memory" />
       </View>
     </View>
   );

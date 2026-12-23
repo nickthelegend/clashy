@@ -13,7 +13,9 @@ const LASER: Record<Pose, SpriteName> = { idle: 'laser-idle', attack: 'laser-att
 /** A lead change smaller than this (in percentage points of P&L) is noise, not a blow. */
 const SWING = 0.004;
 /** At most one exchange of blows this often. */
-const GAP_MS = 1600;
+const GAP_MS = 1100;
+/** A swing this big (percentage points) is the hardest blow there is. */
+const HARD = 0.05;
 
 export type Fight = {
   myPnl: number; theirPnl: number;
@@ -22,8 +24,8 @@ export type Fight = {
   myKo?: boolean; theirKo?: boolean;
 };
 /** What each fighter does right now, for ArenaStage or FightStage. */
-export function useFight({ myPnl, theirPnl, over, myKo = false, theirKo = false }: Fight): { me: SpriteName; them: SpriteName; meKey: string; themKey: string; onMeDone?: () => void } {
-  const [poses, setPoses] = useState<{ me: Pose; them: Pose; n: number }>({ me: 'idle', them: 'idle', n: 0 });
+export function useFight({ myPnl, theirPnl, over, myKo = false, theirKo = false }: Fight): { me: SpriteName; them: SpriteName; meKey: string; themKey: string; big: number; onMeDone?: () => void } {
+  const [poses, setPoses] = useState<{ me: Pose; them: Pose; n: number; big?: number }>({ me: 'idle', them: 'idle', n: 0 });
   const last = useRef({ lead: myPnl - theirPnl, at: 0 });
 
   useEffect(() => {
@@ -33,7 +35,8 @@ export function useFight({ myPnl, theirPnl, over, myKo = false, theirKo = false 
     const swing = lead - last.current.lead;
     if (Math.abs(swing) < SWING || now - last.current.at < GAP_MS) return;
     last.current = { lead, at: now };
-    setPoses((p) => (swing > 0 ? { me: 'attack', them: 'hit', n: p.n + 1 } : { me: 'hit', them: 'attack', n: p.n + 1 }));
+    const big = Math.min(1, 0.25 + Math.abs(swing) / HARD);
+    setPoses((p) => (swing > 0 ? { me: 'attack', them: 'hit', n: p.n + 1, big } : { me: 'hit', them: 'attack', n: p.n + 1, big }));
   }, [myPnl, theirPnl, over]);
 
   useEffect(() => {
@@ -52,7 +55,7 @@ export function useFight({ myPnl, theirPnl, over, myKo = false, theirKo = false 
   // a blow plays once, then both go back to their stance
   const settle = () => { if (!over) setPoses((p) => (p.me === 'idle' && p.them === 'idle' ? p : { me: 'idle', them: 'idle', n: p.n })); };
   return {
-    me: BO[poses.me], them: laser, meKey: `${poses.n}-${poses.me}`, themKey: `${poses.n}-${laser}`,
+    me: BO[poses.me], them: laser, big: poses.big ?? 0.5, meKey: `${poses.n}-${poses.me}`, themKey: `${poses.n}-${laser}`,
     onMeDone: poses.me === 'attack' || poses.me === 'hit' ? settle : undefined,
   };
 }

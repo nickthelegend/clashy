@@ -3,20 +3,20 @@
 // (assets/art/arena-*.webp, docs/ART-3D.md): prices, poses and names are always drawn from real state.
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
-import Svg, { Defs, Ellipse, LinearGradient as SvgGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Svg, { Defs, Ellipse, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
+import { Beam, Bursts, FEET_PAD, Mover, useCamera, useFightStage } from '@/fight/parts';
 import { headOf, Sprite, type SpriteName } from '@/ui/sprite';
 import { smooth } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 
 /** Fractions of each picture's height: where the platform's far edge is, and where fighters put their feet. */
-const ART = {
+export const ARENA = {
   phone: { src: require('../../assets/art/arena-phone.webp'), ratio: 536 / 1024, far: 0.483, feet: 0.71 },
   wide: { src: require('../../assets/art/arena-wide.webp'), ratio: 534 / 1536, far: 0.466, feet: 0.7 },
 } as const;
-/** A sprite frame keeps this much empty space under the feet (PAD in scripts/make-sprites.py). */
-const FEET_PAD = 0.06;
 
 export type Plate = { text: string; chip?: string };
 /** The name over a fighter's head, centred on it, kept inside the stage. */
@@ -29,17 +29,6 @@ function NamePlate({ p, x, bottom, w, color }: { p: Plate; x: number; bottom: nu
         {p.chip ? <Text style={{ ...FONT.semi, fontSize: 14, color: '#fff', opacity: 0.86 }}>{p.chip}</Text> : null}
       </View>
     </View>
-  );
-}
-
-/** Soft contact shadow where a fighter touches the clay. */
-function Shadow({ w, x, y }: { w: number; x: number; y: number }) {
-  const h = w * 0.2;
-  return (
-    <Svg width={w} height={h} style={{ position: 'absolute', left: x - w / 2, top: y - h / 2 }} pointerEvents="none">
-      <Defs><RadialGradient id="feet" cx="50%" cy="50%" rx="50%" ry="50%"><Stop offset="0" stopColor="#3A1F14" stopOpacity={0.55} /><Stop offset="0.6" stopColor="#3A1F14" stopOpacity={0.28} /><Stop offset="1" stopColor="#3A1F14" stopOpacity={0} /></RadialGradient></Defs>
-      <Ellipse cx={w / 2} cy={h / 2} rx={w / 2} ry={h / 2} fill="url(#feet)" />
-    </Svg>
   );
 }
 
@@ -67,11 +56,12 @@ function SkyLine({ data, w, h, entry }: { data: number[]; w: number; h: number; 
   );
 }
 
-export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-idle', meKey, themKey, onMeDone, mePlate, themPlate, children, sky = 0 }: {
+export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-idle', big = 0.5, meKey, themKey, onMeDone, mePlate, themPlate, children, sky = 0 }: {
   w: number; h: number;
   /** Prices, oldest first. */
   line: number[]; entry?: number;
   me?: SpriteName; /** null: nobody there yet. */ them?: SpriteName | null;
+  /** How hard the blow being acted out is, 0 to 1. */ big?: number;
   /** Change a key to replay the same animation. */
   meKey?: string; themKey?: string; onMeDone?: () => void;
   /** Who is fighting: a name (and a record, or "Free") over each head. */
@@ -79,7 +69,7 @@ export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-id
   /** Drawn over the sky (the price, the clock). `sky` is the height it needs: the line starts under it. */
   children?: ReactNode; sky?: number;
 }) {
-  const art = w < 600 ? ART.phone : ART.wide;
+  const art = w < 600 ? ARENA.phone : ARENA.wide;
   const imgW = w < 600 ? w * 1.1 : w;
   const imgH = imgW * art.ratio;
   const top = h - imgH;                       // the picture sits on the stage's bottom edge
@@ -89,15 +79,24 @@ export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-id
   const size = Math.min(w * (w < 600 ? 0.47 : 0.3), Math.max(120, feet - sky - (mePlate ? 26 : 6)));
   const plateAt = (head: number) => h - (feet + size * FEET_PAD) + size * head + 6;
   const meX = w * (w < 600 ? 0.26 : 0.31), themX = w * (w < 600 ? 0.755 : 0.7);
+  const { frame, sparks, api } = useFightStage(useReducedMotion(), false);
+  const cam = useCamera(frame, size);
+  // a blow is the same whoever keeps the score: the puncher lunges, LASER's eyes fire, a knockout goes to slow motion
+  const blow = me === 'bo-punch' ? 'you' : me === 'bo-hit' && them === 'laser-attack' ? 'laser' : them === 'laser-melt' ? 'ko' : me === 'bo-ko' ? 'down' : null;
+  useEffect(() => {
+    if (blow === 'you') api.strike(0, big); else if (blow === 'laser') api.fire(1); else if (blow) api.finish(blow === 'ko', true);
+  }, [blow, meKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={{ width: w, height: h, overflow: 'hidden', backgroundColor: C.bg }}>
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h, transformOrigin: ['50%', feet - size * 0.3, 0] }, cam]}>
       <Image source={art.src} style={{ position: 'absolute', left: (w - imgW) / 2, top, width: imgW, height: imgH }} contentFit="fill" />
       <View style={{ position: 'absolute', left: 0, top: sky }}><SkyLine data={line} w={w} h={Math.max(60, horizon - sky)} entry={entry} /></View>
       <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: imgH * 0.16 }} pointerEvents="none" />
-      <Shadow w={size * 0.72} x={meX} y={feet - 2} />
-      {them ? <Shadow w={size * 0.52} x={themX} y={feet - 2} /> : null}
-      <Sprite key={`me-${meKey ?? ''}-${me}`} name={me} size={size} onDone={onMeDone} style={{ position: 'absolute', left: meX - size / 2, top: feet - size * (1 - FEET_PAD) }} />
-      {them ? <Sprite key={`them-${themKey ?? ''}-${them}`} name={them} size={size} style={{ position: 'absolute', left: themX - size / 2, top: feet - size * (1 - FEET_PAD) }} /> : null}
+      {them ? <Mover laser size={size} x={themX} feet={feet} frame={frame}><Sprite key={`them-${themKey ?? ''}-${them}`} name={them} from={them === 'laser-attack' ? 2 : 0} size={size} /></Mover> : null}
+      <Mover laser={false} size={size} x={meX} feet={feet} frame={frame}><Sprite key={`me-${meKey ?? ''}-${me}`} name={me} from={me === 'bo-punch' ? 2 : 0} size={size} onDone={onMeDone} /></Mover>
+      {them ? <Beam x={themX - size * 0.1} y={feet - size * 0.6} toX={meX + size * 0.16} headY={feet - size * 0.5} overY={feet - size * 0.78} size={size} frame={frame} /> : null}
+      <Bursts xs={[meX + size * 0.1, themX - size * 0.04]} y={feet - size * 0.42} size={size} sparks={sparks} />
+      </Animated.View>
       {mePlate ? <NamePlate p={mePlate} x={meX} w={w} bottom={plateAt(headOf(me))} color="#4A57E8" /> : null}
       {themPlate ? <NamePlate p={themPlate} x={themX} w={w} bottom={plateAt(them ? headOf(them) : 0.42)} color="#C2255F" /> : null}
       {children}

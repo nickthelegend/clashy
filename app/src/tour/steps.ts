@@ -34,7 +34,7 @@ const MAIN: TourStep[] = [
   { title: 'Welcome to the arena.', body: 'Three quick stops, the fight first.', cta: 'Show me around', skip: 'Skip' },
 
   { route: '/arena', chapter: 'Play', target: 'arena-clash', radius: 30, title: '1v1. Best call takes the pot.', body: 'One coin, two sealed calls, 60 seconds.' },
-  { route: '/arena', chapter: 'Play', target: 'arena-practice', radius: 26, title: 'Free practice.', body: 'Clash Clashy Bot on live prices. No sign-in needed.' },
+  { route: '/arena', chapter: 'Play', target: 'arena-practice', radius: 26, title: 'Fight LASER.', body: 'Hold the way the price moves. Free, no sign-in.' },
   { route: '/arena', chapter: 'Squads', target: 'tab-squads', radius: 18, title: 'Stronger together.', body: 'Join a squad, pool a chest, go to war.' },
 
   { title: "You're ready.", body: 'Your first rival is one tap away.', cta: "Let's clash", ctaTo: '/clash', skip: 'Look around' },
