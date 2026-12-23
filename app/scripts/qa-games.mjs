@@ -1,5 +1,6 @@
 // Plays the practice games in real Chrome at phone size, the way a person taps: picks, starts, plays, reads the result.
 //   node scripts/qa-games.mjs <base url> <out dir> [engines | all | id,id…]     PW=<path to playwright-core's index.mjs>  TABS=8
+//   SIZE=1440x900 plays with a mouse at that size instead of a phone's fingers.
 // One game per engine by default. Fails on a console error, a round that never starts or never ends, sideways scroll, text
 // under 13 px, or a setup or live screen that needs scrolling. Start it with node --experimental-strip-types.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -10,10 +11,11 @@ mkdirSync(out, { recursive: true });
 const first = [...new Map([...GAMES].reverse().map((g) => [g.engine, g])).values()].reverse();
 const list = which === 'all' ? GAMES : which === 'engines' ? first : which.split(',').map((x) => GAMES.find((g) => g.id === x) ?? first.find((g) => g.engine === x)).filter(Boolean);
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const [W, H] = (process.env.SIZE ?? '').split('x').map(Number), phone = !W;
 const words = (t) => (t.match(/[A-Za-z]{2,}/g) ?? []).length;
 const NOT = /^(Back|How to play|Roll again|Roll another market|New board|New cards|Practice balance|More games|Play again|Share.*|Challenge.*|See the round|Hide the round|Skip|Next|Done|\$?\d+( test USDC)?|Got it|All games)$/i;
 async function play(g) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true }), p = await ctx.newPage(), errs = [], r = { id: g.id, engine: g.engine, secs: g.secs };
+  const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, hasTouch: true, isMobile: true } : { viewport: { width: W, height: H } }), p = await ctx.newPage(), errs = [], r = { id: g.id, engine: g.engine, secs: g.secs };
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|blocked by CORS|WebSocket connection/.test(m.text())) errs.push(m.text().slice(0, 200)); });
   const shot = (n) => p.screenshot({ path: `${out}/${g.engine}-${g.id}-${n}.jpg`, type: 'jpeg', quality: 80 }).catch(() => {});
   const phase = () => p.evaluate((id) => document.querySelector(`[data-testid^="game-${id}-"]`)?.dataset.testid.split('-').pop() ?? null, g.id).catch(() => null);
@@ -25,7 +27,7 @@ async function play(g) {
     for (const e of [...box.querySelectorAll('*'), ...(bar?.querySelectorAll('*') ?? [])]) if (!small && e.children.length === 0 && e.textContent.trim() && !e.closest('svg') && parseFloat(getComputedStyle(e).fontSize) < 13) small = `${getComputedStyle(e).fontSize} "${e.textContent.trim().slice(0, 24)}"`;
     return { over: Math.max(0, over), small };
   }, g.id).catch(() => ({ over: 0, small: '' }));
-  const tap = async (x) => { await x.tap({ timeout: 1500, force: true }).catch(() => {}); };
+  const tap = async (x) => { await (phone ? x.tap({ timeout: 1500, force: true }) : x.click({ timeout: 1500, force: true })).catch(() => {}); };
   try {
     await p.goto(`${base}/games/${g.id}`); await box.waitFor({ timeout: 40_000 }); await p.waitForTimeout(3500);
     for (let i = 0; i < 5; i++) { const s = p.getByRole('button', { name: 'Skip', exact: true }); if (await s.count()) await tap(s.first()); else break; await p.waitForTimeout(300); }
