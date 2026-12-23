@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePractice, type GameRun } from '@/chain/practice';
 import { errText } from '@/chain/useChain';
@@ -51,7 +51,7 @@ const PRACTICE_PICKED = 'practice';
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const def = useMemo(() => GAMES.find((x) => x.id === id), [id]);
-  const insets = useSafeAreaInsets();
+  const insets = useSafeAreaInsets(), { height } = useWindowDimensions();
   const col = useDeskColumn(720);
   const column = useColumnWidth(720);
   const chartW = column - 2 * S.gutter;
@@ -82,6 +82,8 @@ export default function GameScreen() {
   // the bell freeze: once the round is settled, the engine draws the prices it was settled on (kit/freeze.ts)
   const [frozen, setFrozen] = useState<Frozen | null>(null);
   const [stage] = useState(makeStage), [dock] = useState(makeDock), [dockH, setDockH] = useState(0);
+  // the tallest this round's board has been: the ring takes what it leaves, and never grows and shrinks with it
+  const [board, setBoard] = useState({ round: 0, h: 0 });
   const sfx = useSfx(true);
   useFightersAhead();
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
@@ -246,6 +248,7 @@ export default function GameScreen() {
   const settledMarket = gt.st.s === 'settled' ? gt.st.view.market : 0;
   const unit = gt.st.s === 'settled' ? unitOf(gt.st.call.ticker) : 1;
   const walletResult = !trading ? undefined : gt.st.s === 'settled' ? { net: (gt.st.view.payout - gt.st.view.stake) / USDC, why: settledWords(gt.st.view, TRADE_COINS[gt.st.view.market] ?? '', (raw) => finePx(priceOf(settledMarket, raw) * unit)) } : { net: null };
+  const room = board.round === round ? height - insets.top - 96 - board.h - (dockH || 28 + insets.bottom) - (signer ? 64 : 0) : 0;
   const out = result ? outcomeOf(result.run, result.verdict, walletResult) : null;
 
   return (
@@ -274,12 +277,12 @@ export default function GameScreen() {
 
         {/* before a round: what this game is; from Go on: the arena it's played in */}
         <TourTarget id="g-hero" style={{ marginTop: phase === 'setup' ? 14 : 6 }}>
-          {phase === 'setup' ? <GameHero def={def} record={{ wins, played: history.length, net: wallet || onWallet ? undefined : net }} /> : <GameArena g={api} out={out} />}
+          {phase === 'setup' ? <GameHero def={def} record={{ wins, played: history.length, net: wallet || onWallet ? undefined : net }} /> : <GameArena g={api} out={out} room={room} />}
         </TourTarget>
 
         {!perpMode ? null : isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>No perp market. Practice only.</Txt> : null}
         <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
-        <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 14 }}>
+        <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 14 }} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (phase === 'live') setBoard((b) => (b.round === round && b.h >= h ? b : { round, h })); }}>
           {!pr.ready ? <Bone w="100%" h={260} r={28} /> : <Engine key={`${round}:${String(engineDef!.pool)}`} g={api} />}
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}

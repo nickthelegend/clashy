@@ -62,10 +62,10 @@ function GoPop({ size }: { size: number }) {
   return on ? <Animated.Text entering={ZoomIn.springify().damping(11).stiffness(240)} exiting={FadeOut.duration(140)} style={{ ...FONT.bold, fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * 0.05, color: '#FFC94A', textAlign: 'center' }}>Go!</Animated.Text> : null;
 }
 
-export function GameArena({ g, out }: { g: GameApi; out: Outcome | null }) {
+export function GameArena({ g, out, room = 0 }: { g: GameApi; out: Outcome | null; /** The height the board and the bar leave free: a short board gets a bigger ring. */ room?: number }) {
   const s = useSyncExternalStore(g.stage.sub, g.stage.get, g.stage.get);
   const { desk } = useLayout(), pad = useSafeAreaInsets();
-  const tall = useSceneH(desk ? 380 : 396), whole = useSceneH(desk ? 200 : 178 + pad.top + pad.bottom, desk ? 620 : 700), h = s.strip ? (desk ? 300 : 214) : s.full ? whole : tall;
+  const tall = useSceneH(desk ? 380 : 396), whole = useSceneH(desk ? 200 : 178 + pad.top + pad.bottom, desk ? 620 : 700), h = s.strip ? Math.max(desk ? 300 : 214, Math.min(room, desk ? 420 : 340)) : s.full ? whole : tall;
   const lead = (s.lead ?? 0) + ANSWER * ((s.good ?? 0) - (s.bad ?? 0));
   const ends = out?.end === 'won' ? 1 : out?.end === 'lost' ? -1 : 0;
   const f = useFight({ myPnl: out ? ends : lead, theirPnl: 0, over: !!out, myKo: !!s.ko && ends < 0, theirKo: !!out?.big && ends > 0 });
