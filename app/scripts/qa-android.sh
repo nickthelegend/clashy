@@ -11,7 +11,14 @@ shot() { "$ADB" exec-out screencap -p > "$OUT/$1.png"; }
 link() { "$ADB" shell am start -a android.intent.action.VIEW -d "'clashy://$1'" $P >/dev/null 2>&1; }
 frames() { echo "$1: $(on "dumpsys gfxinfo $P" | grep -E "Total frames|50th perc|95th perc" | sed 's/percentile//' | tr '\n' ' ')"; }
 fresh() { on "dumpsys gfxinfo $P reset" >/dev/null; }
-alive() { [ -n "$(on "pidof $P")" ] && return; echo "FAIL: the app closed during: $1"; bad=1; }
+PID=""
+# the app is still the one that was started: a crash that Android papers over with a restart counts too. The log is kept at once.
+alive() {
+  local now; now=$(on "pidof $P"); [ -n "$PID" ] || PID=$now
+  [ -n "$now" ] && [ "$now" = "$PID" ] && return
+  echo "FAIL: the app closed during: $1"; bad=1; PID=$now
+  on "logcat -d" > "$OUT/crash-${1// /-}.txt"; grep -E -A6 "FATAL EXCEPTION|Fatal signal|has died" "$OUT/crash-${1// /-}.txt" | cut -c1-200 | tail -14
+}
 
 "$SDK/emulator/emulator" -avd "$AVD" -port "$PORT" -read-only -no-window -no-audio -no-boot-anim -no-snapshot -memory 2048 -cores 3 -gpu host > "$OUT/emulator.log" 2>&1 & EMU=$!
 trap '"$ADB" emu kill >/dev/null 2>&1; sleep 3; kill $EMU 2>/dev/null' EXIT
