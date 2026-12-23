@@ -65,7 +65,9 @@ failed because the duel had left the rollup.
   for. The test checks account reads only, not whether the rival can fetch the lock transaction itself.
 - `start_private_duel` refuses to start until both picks are locked. It then copies them into the duel, flips both
   permissions public, starts the clock, schedules the crank and sends the Picks home. `close_pick` returns their rent
-  after settlement. `abandon_private_duel` refunds both stakes if a player never locks.
+  after settlement. `abandon_private_duel` refunds both stakes if a player never locks. Anyone can send it 15 minutes
+  after the match: the keeper looks once a minute (`chain/scripts/stuck-duels.ts`) and the clash screen has a Refund
+  button. Until Dec 23, 2026 nothing sent it, so such a clash kept both stakes locked.
 - This replaces four Solana commit-reveal transactions with one free, instant move per player.
 - Test: `tests/magicblock.test.ts`, "private duel". It checks that a player cannot write the rival's pick (seeds
   constraint), there is no start before both locks, a locked pick cannot change, the picks are copied into the duel at
@@ -103,7 +105,8 @@ failed because the duel had left the rollup.
   `ProcessUndelegation` then `SettleDuel` (duel `3TRqj5wU…`, Nov 25) or `SettleTournament` (Royale `KauWRCg6…`, Nov 26).
 - Attached in `check_duel`, `void_duel`, `tick_duel`, `resolve_round`, `void_tournament`, `tick_round` and
   `abandon_private_duel`. Actions are not atomic. If one ever fails, the game still comes home FINISHED and anyone
-  can call settle by hand (the app does so after 8 s), so money is never stuck.
+  can call settle by hand: the app does so after 8 s, and the keeper pays any game that is still unpaid on its second
+  look a minute later (`settleHomeGames`, `chain/scripts/stuck-duels.ts`).
 - Tests: `tests/magicblock.test.ts` tests 1 to 3 assert that the Magic Action paid and no manual settle was sent. In
   `clashy.test.ts`, `perps.test.ts` and `void.test.ts`, `settledByAction` falls back to a manual settle after 30 s and
   still passes; their Nov 25 logs show "(settled magic action)" where the action paid.

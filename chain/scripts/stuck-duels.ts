@@ -12,19 +12,29 @@
 // A private clash is on the rollup while the two calls are made. If a player walks away there, abort_duel can't reach it;
 // abandon_private_duel can, once both windows are over, and its Magic Action pays both stakes back. Until Dec 23 nothing
 // sent it, so those stakes stayed locked (devnet duel Gp7BpV…: 28 days). abandonStuckDuels does, once a minute.
+//
+// A finished game is paid by the settle Magic Action as it lands on Solana. Actions aren't atomic: when one fails, the
+// game is home and unpaid, and only a player's open screen used to send the settlement. settleHomeGames is the backup
+// (three devnet clashes had waited 31 days for their winners' money).
 import type { Program } from '@coral-xyz/anchor';
 import { PublicKey, type Connection, type Transaction } from '@solana/web3.js';
 import bs58 from 'bs58';
 import type { Clashy } from '../target/types/clashy.ts';
 
 /** duel_status in programs/clashy/src/state.rs. */
-export const D_MATCHED = 1, D_ROLLED = 2;
+export const D_MATCHED = 1, D_ROLLED = 2, D_FINISHED = 4;
+/** tour_status::FINISHED in the same file. */
+export const T_FINISHED = 2;
 /** DUEL_SETUP_SECS and DUEL_REVEAL_SECS in programs/clashy/src/constants.rs. */
 export const DUEL_SETUP_SECS = 600, DUEL_REVEAL_SECS = 300;
 /** Where `status` sits in a Duel account: the 8-byte discriminator, creator and joiner (32 each), nonce and stake (8 each). */
 export const DUEL_STATUS_OFFSET = 8 + 32 + 32 + 8 + 8;
 /** A getProgramAccounts filter for duels at one status. */
 export const duelStatusFilter = (status: number) => ({ memcmp: { offset: DUEL_STATUS_OFFSET, bytes: bs58.encode(Uint8Array.of(status)) } });
+
+/** Where `status` sits in a Tournament account (tests/crank-abort.test.ts checks both offsets against the IDL). */
+export const TOUR_STATUS_OFFSET = 630;
+export const tourStatusFilter = (status: number) => ({ memcmp: { offset: TOUR_STATUS_OFFSET, bytes: bs58.encode(Uint8Array.of(status)) } });
 
 type DuelFields = { status: number; matchedAt: { toString(): string } | number; picksCommitted: number };
 /** Whether abort_duel is open for this duel at `now` (unix seconds), with 5 s of slack for the chain clock. */
@@ -80,6 +90,37 @@ export async function abortStuckDuels(program: Program<Clashy>, base: Connection
       done.push(duel);
       console.log(`${new Date().toISOString()} aborted stuck duel ${duel.toBase58().slice(0, 6)}…: stakes refunded`);
     } catch (e) { console.error(`keeper: abort duel ${duel.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
+  }
+  return done;
+}
+
+/** Pays out finished clashes and Royales that are home on Solana but unpaid (their Magic Action failed). A game is settled
+ *  the second time a scan finds it, so the action and the players' own screens go first; `seen` carries that between
+ *  scans. Anyone may settle: the program pays the winners it recorded. Returns the games it paid. */
+export async function settleHomeGames(program: Program<Clashy>, cfg: { usdcMint: PublicKey; treasury: PublicKey }, seen: Set<string>) {
+  const pda = (...s: Buffer[]) => PublicKey.findProgramAddressSync(s, program.programId)[0];
+  const usdcOf = (owner: PublicKey) => PublicKey.findProgramAddressSync([owner.toBuffer(), TOKEN_PROGRAM.toBuffer(), cfg.usdcMint.toBuffer()], ATA_PROGRAM)[0];
+  const vaultOf = (game: PublicKey) => pda(Buffer.from('vault'), game.toBuffer());
+  const playerOf = (owner: PublicKey) => pda(Buffer.from('player'), owner.toBuffer());
+  const [duels, tours] = await Promise.all([program.account.duel.all([duelStatusFilter(D_FINISHED)]), program.account.tournament.all([tourStatusFilter(T_FINISHED)])]);
+  const jobs = [
+    ...duels.map(({ publicKey: game, account: d }) => ({ game, what: 'clash', send: () => program.methods.settleDuel().accountsPartial({
+      duel: game, vault: vaultOf(game), creatorUsdc: usdcOf(d.creator), joinerUsdc: usdcOf(d.joiner), creatorPlayer: playerOf(d.creator), joinerPlayer: playerOf(d.joiner),
+      treasury: cfg.treasury, rentPayer: d.rentPayer }).rpc() })),
+    ...tours.map(({ publicKey: game, account: t }) => ({ game, what: 'Royale', send: () => program.methods.settleTournament().accountsPartial({
+      tournament: game, vault: vaultOf(game), treasury: cfg.treasury, rentPayer: t.rentPayer })
+      .remainingAccounts(t.players.slice(0, t.count).map((p) => ({ pubkey: usdcOf(p), isSigner: false, isWritable: true }))).rpc() })),
+  ];
+  const now = new Set(jobs.map((j) => j.game.toBase58()));
+  for (const k of seen) if (!now.has(k)) seen.delete(k);
+  const done: PublicKey[] = [];
+  for (const { game, what, send } of jobs) {
+    if (!seen.has(game.toBase58())) { seen.add(game.toBase58()); continue; }
+    try {
+      await send();
+      done.push(game);
+      console.log(`${new Date().toISOString()} settled ${what} ${game.toBase58().slice(0, 6)}…: its Magic Action had not paid`);
+    } catch (e) { console.error(`keeper: settle ${what} ${game.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
   }
   return done;
 }

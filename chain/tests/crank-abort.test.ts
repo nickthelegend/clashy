@@ -15,7 +15,8 @@ import {
   programFor, randomSeed, sha256, sleep, sponsor, tokenBalance, until, usdcAta, usdcOf, usdcPlayer,
 } from './common.ts';
 import {
-  D_MATCHED, D_ROLLED, DUEL_REVEAL_SECS, DUEL_SETUP_SECS, DUEL_STATUS_OFFSET, abandonStuckDuels, abandonable, abortStuckDuels, abortable, duelStatusFilter, stuckDuels,
+  D_MATCHED, D_ROLLED, DUEL_REVEAL_SECS, DUEL_SETUP_SECS, DUEL_STATUS_OFFSET, abandonStuckDuels, abandonable, abortStuckDuels, abortable, duelStatusFilter, settleHomeGames, stuckDuels,
+  TOUR_STATUS_OFFSET, T_FINISHED, tourStatusFilter, D_FINISHED,
 } from '../scripts/stuck-duels.ts';
 
 /** An all-zero value of an IDL type (enough for the Duel account's fields). */
@@ -35,6 +36,40 @@ describe('stuck-duel scan: filter and window (no chain)', () => {
       assert.deepEqual([...bs58.decode(duelStatusFilter(status).memcmp.bytes)], [status]);
       assert.equal(baseProgram.coder.accounts.decode('duel', buf).status, status);
     }
+  });
+
+  test('the same for Tournament.status', async () => {
+    const type = baseProgram.idl.types!.find((t) => t.name === 'tournament')!.type as { fields: { name: string; type: IdlType }[] };
+    const blank = Object.fromEntries(type.fields.map((f) => [camel(f.name), zero(f.type)]));
+    const buf = await baseProgram.coder.accounts.encode('tournament', { ...blank, status: T_FINISHED });
+    assert.equal(buf[TOUR_STATUS_OFFSET], T_FINISHED);
+    assert.deepEqual([...bs58.decode(tourStatusFilter(T_FINISHED).memcmp.bytes)], [T_FINISHED]);
+  });
+
+  test('an unpaid finished game is settled on the second scan, not the first; one paid in between is forgotten', async () => {
+    const [duel, paid, tour, a, b, c, rent, usdcMint, treasury] = Array.from({ length: 9 }, () => Keypair.generate().publicKey);
+    const vault = (g: PublicKey) => PublicKey.findProgramAddressSync([Buffer.from('vault'), g.toBuffer()], baseProgram.programId)[0];
+    let duels = [duel!, paid!]; const sent: { what: string; x: Record<string, PublicKey>; rest?: { pubkey: PublicKey }[] }[] = []; const asked: unknown[] = [];
+    const program = {
+      programId: baseProgram.programId,
+      account: {
+        duel: { all: async (f: unknown) => { asked.push(f); return duels.map((publicKey) => ({ publicKey, account: { creator: a, joiner: b, rentPayer: rent } })); } },
+        tournament: { all: async (f: unknown) => { asked.push(f); return [{ publicKey: tour, account: { players: [a, b, c, PublicKey.default], count: 3, rentPayer: rent } }]; } },
+      },
+      methods: {
+        settleDuel: () => ({ accountsPartial: (x: Record<string, PublicKey>) => ({ rpc: async () => { sent.push({ what: 'duel', x }); return 'sig'; } }) }),
+        settleTournament: () => ({ accountsPartial: (x: Record<string, PublicKey>) => ({ remainingAccounts: (rest: { pubkey: PublicKey }[]) => ({ rpc: async () => { sent.push({ what: 'tour', x, rest }); return 'sig'; } }) }) }),
+      },
+    } as unknown as typeof baseProgram;
+    const seen = new Set<string>(); const cfg = { usdcMint: usdcMint!, treasury: treasury! };
+    assert.deepEqual(await settleHomeGames(program, cfg, seen), []);
+    assert.deepEqual(asked, [[duelStatusFilter(D_FINISHED)], [tourStatusFilter(T_FINISHED)]]);
+    duels = [duel!]; // the other one's Magic Action landed
+    assert.deepEqual((await settleHomeGames(program, cfg, seen)).map(String), [duel, tour].map(String));
+    assert.deepEqual([...seen].sort(), [duel, tour].map(String).sort());
+    assert.equal(sent.length, 2);
+    assert.deepEqual([sent[0]!.x.vault, sent[0]!.x.rentPayer, sent[0]!.x.treasury].map(String), [vault(duel!), rent, treasury].map(String));
+    assert.equal(sent[1]!.rest!.length, 3, 'one USDC account per player, in order, and none for empty seats');
   });
 
   test('the window: setup only, or setup plus reveal once both picks are in; only MATCHED and ROLLED', () => {
