@@ -16,6 +16,9 @@
 // A finished game is paid by the settle Magic Action as it lands on Solana. Actions aren't atomic: when one fails, the
 // game is home and unpaid, and only a player's open screen used to send the settlement. settleHomeGames is the backup
 // (three devnet clashes had waited 31 days for their winners' money).
+//
+// A challenge nobody took and a Royale lobby that never started keep their entries until someone cancels them. The
+// program lets anyone do that once they are over their time; refundExpiredGames does, so no player has to remember.
 import type { Program } from '@coral-xyz/anchor';
 import { PublicKey, type Connection, type Transaction } from '@solana/web3.js';
 import bs58 from 'bs58';
@@ -90,6 +93,36 @@ export async function abortStuckDuels(program: Program<Clashy>, base: Connection
       done.push(duel);
       console.log(`${new Date().toISOString()} aborted stuck duel ${duel.toBase58().slice(0, 6)}…: stakes refunded`);
     } catch (e) { console.error(`keeper: abort duel ${duel.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
+  }
+  return done;
+}
+
+/** TOUR_LOBBY_SECS in programs/clashy/src/constants.rs: how long a Royale lobby may stay open. */
+export const TOUR_LOBBY_SECS = 3_600;
+/** Whether anyone may cancel an open clash or Royale lobby at `now`, with a minute for its creator and the chain clock. */
+export const duelExpired = (d: { status: number; expiresAt: { toString(): string } | number }, now: number) => d.status === 0 && now > Number(d.expiresAt) + 60;
+export const lobbyStale = (t: { status: number; createdAt: { toString(): string } | number }, now: number) => t.status === 0 && now > Number(t.createdAt) + TOUR_LOBBY_SECS + 60;
+
+/** Gives every entry of an expired challenge or a stale Royale lobby back, signed and paid by `program`'s wallet. */
+export async function refundExpiredGames(program: Program<Clashy>, cfg: { usdcMint: PublicKey }, now = Date.now() / 1000) {
+  const vaultOf = (game: PublicKey) => PublicKey.findProgramAddressSync([Buffer.from('vault'), game.toBuffer()], program.programId)[0];
+  const usdcOf = (owner: PublicKey) => PublicKey.findProgramAddressSync([owner.toBuffer(), TOKEN_PROGRAM.toBuffer(), cfg.usdcMint.toBuffer()], ATA_PROGRAM)[0];
+  const signer = program.provider.publicKey!;
+  const [duels, tours] = await Promise.all([program.account.duel.all([duelStatusFilter(0)]), program.account.tournament.all([tourStatusFilter(0)])]);
+  const jobs = [
+    ...duels.filter((x) => duelExpired(x.account, now)).map(({ publicKey: game, account: d }) => ({ game, what: 'challenge', send: () => program.methods.cancelDuel()
+      .accountsPartial({ signer, duel: game, vault: vaultOf(game), creatorUsdc: usdcOf(d.creator), rentPayer: d.rentPayer }).rpc() })),
+    ...tours.filter((x) => lobbyStale(x.account, now)).map(({ publicKey: game, account: t }) => ({ game, what: 'Royale lobby', send: () => program.methods.cancelTournament()
+      .accountsPartial({ signer, tournament: game, vault: vaultOf(game), rentPayer: t.rentPayer })
+      .remainingAccounts(t.players.slice(0, t.count).map((p) => ({ pubkey: usdcOf(p), isSigner: false, isWritable: true }))).rpc() })),
+  ];
+  const done: PublicKey[] = [];
+  for (const { game, what, send } of jobs) {
+    try {
+      await send();
+      done.push(game);
+      console.log(`${new Date().toISOString()} refunded expired ${what} ${game.toBase58().slice(0, 6)}…`);
+    } catch (e) { console.error(`keeper: refund ${what} ${game.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
   }
   return done;
 }

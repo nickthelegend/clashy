@@ -17,7 +17,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HISTORY_FILE, SAMPLE_EVERY_SECS, appendSample, trimSamples } from './price-history.ts';
 import { applyDueChanges } from './apply-due.ts';
-import { abandonStuckDuels, abortStuckDuels, settleHomeGames } from './stuck-duels.ts';
+import { abandonStuckDuels, abortStuckDuels, refundExpiredGames, settleHomeGames } from './stuck-duels.ts';
 import { warBells as makeWarBells } from './war-bells.ts';
 
 // The rake goes to the USDC account of CLASHY_TREASURY (a wallet address); locally, the admin key's.
@@ -295,6 +295,7 @@ while (!stop) {
     if (n % 60 === 15) void abandonStuckDuels(erProgram, (b) => sendEr(b, crank, crank), crank.publicKey).catch((e: Error) => console.error(`abandon: ${e.message.split('\n')[0]}`));
     // a finished game whose settle Magic Action failed: the keeper pays it out, nobody has to come back for it
     if (n % 60 === 0) void settleHomeGames(baseProgram, cfg, unpaid).catch((e: Error) => console.error(`settle: ${e.message.split('\n')[0]}`));
+    if (n % 60 === 50) void refundExpiredGames(baseProgram, cfg).catch((e: Error) => console.error(`refund: ${e.message.split('\n')[0]}`));
     if (n % 60 === 30) void applyDueChanges(crank).catch((e: Error) => console.error(`apply-due: ${e.message.split('\n')[0]}`));
     if (Date.now() - lastSweep >= 3_600_000) { lastSweep = Date.now(); void sweepDuels().catch((e: Error) => console.error(`sweep: ${e.message.split('\n')[0]}`)); }
     if (n % 30 === 0) console.log(`${new Date().toISOString()} pushed ${px.map((p) => (Number(p) / 1e6).toFixed(2)).join(' / ')} · rollup every 1 s, Solana every 5 s`);

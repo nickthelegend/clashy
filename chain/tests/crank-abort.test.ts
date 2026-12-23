@@ -15,7 +15,7 @@ import {
   programFor, randomSeed, sha256, sleep, sponsor, tokenBalance, until, usdcAta, usdcOf, usdcPlayer,
 } from './common.ts';
 import {
-  D_MATCHED, D_ROLLED, DUEL_REVEAL_SECS, DUEL_SETUP_SECS, DUEL_STATUS_OFFSET, abandonStuckDuels, abandonable, abortStuckDuels, abortable, duelStatusFilter, settleHomeGames, stuckDuels,
+  D_MATCHED, D_ROLLED, DUEL_REVEAL_SECS, DUEL_SETUP_SECS, DUEL_STATUS_OFFSET, abandonStuckDuels, abandonable, abortStuckDuels, abortable, duelExpired, duelStatusFilter, lobbyStale, refundExpiredGames, settleHomeGames, TOUR_LOBBY_SECS, stuckDuels,
   TOUR_STATUS_OFFSET, T_FINISHED, tourStatusFilter, D_FINISHED,
 } from '../scripts/stuck-duels.ts';
 
@@ -70,6 +70,29 @@ describe('stuck-duel scan: filter and window (no chain)', () => {
     assert.equal(sent.length, 2);
     assert.deepEqual([sent[0]!.x.vault, sent[0]!.x.rentPayer, sent[0]!.x.treasury].map(String), [vault(duel!), rent, treasury].map(String));
     assert.equal(sent[1]!.rest!.length, 3, 'one USDC account per player, in order, and none for empty seats');
+  });
+
+  test('expired challenges and stale Royale lobbies: every entry goes back; open ones still in time are left', async () => {
+    const [old, open, stale, young, a, b, rent, me, usdcMint] = Array.from({ length: 9 }, () => Keypair.generate().publicKey); const now = 100_000;
+    assert.equal(duelExpired({ status: 0, expiresAt: now - 60 }, now), false);
+    assert.equal(duelExpired({ status: 0, expiresAt: now - 61 }, now), true);
+    assert.equal(lobbyStale({ status: 0, createdAt: now - TOUR_LOBBY_SECS - 60 }, now), false);
+    assert.equal(lobbyStale({ status: 0, createdAt: now - TOUR_LOBBY_SECS - 61 }, now), true);
+    for (const s of [1, 2, 3, 4, 5, 6]) assert.equal(duelExpired({ status: s, expiresAt: 0 }, now) || lobbyStale({ status: s, createdAt: 0 }, now), false, `status ${s}`);
+    const sent: { x: Record<string, PublicKey>; seats?: number }[] = [];
+    const program = {
+      programId: baseProgram.programId, provider: { publicKey: me },
+      account: {
+        duel: { all: async () => [{ publicKey: old, account: { status: 0, expiresAt: now - 500, creator: a, rentPayer: rent } }, { publicKey: open, account: { status: 0, expiresAt: now + 500, creator: a, rentPayer: rent } }] },
+        tournament: { all: async () => [{ publicKey: stale, account: { status: 0, createdAt: 0, players: [a, b, PublicKey.default], count: 2, rentPayer: rent } }, { publicKey: young, account: { status: 0, createdAt: now - 10, players: [a], count: 1, rentPayer: rent } }] },
+      },
+      methods: {
+        cancelDuel: () => ({ accountsPartial: (x: Record<string, PublicKey>) => ({ rpc: async () => { sent.push({ x }); return 'sig'; } }) }),
+        cancelTournament: () => ({ accountsPartial: (x: Record<string, PublicKey>) => ({ remainingAccounts: (r: unknown[]) => ({ rpc: async () => { sent.push({ x, seats: r.length }); return 'sig'; } }) }) }),
+      },
+    } as unknown as typeof baseProgram;
+    assert.deepEqual((await refundExpiredGames(program, { usdcMint: usdcMint! }, now)).map(String), [old, stale].map(String));
+    assert.deepEqual(sent.map((s) => [String(s.x.signer), String(s.x.rentPayer), s.seats]), [[String(me), String(rent), undefined], [String(me), String(rent), 2]]);
   });
 
   test('the window: setup only, or setup plus reveal once both picks are in; only MATCHED and ROLLED', () => {
