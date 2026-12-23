@@ -143,12 +143,20 @@ crossed into the next cell were regenerated or trimmed (the slicer now drops sli
   (native build) on Nov 25: all twelve play; "You gain" then "Bell" ends with the mascot's victory jump and LASER
   slumped.
 
-## Two Android faults to keep out
+## Faults to keep out
 
 - **A spring has to land.** Reanimated reads an angle with `std::stod`, which throws on numbers below about 1e-308 and closes the app.
   A spring that only halves its distance for ever gets there in about 85 seconds. `fight/motion.ts` snaps to the target instead (tested).
 - **Sounds are shared.** Android gives an app 100 media sessions and every sound player takes one. `fight/sfx.ts` keeps one set of 24 for
   all screens and frees it with `release()`; `remove()` alone frees nothing. `scripts/qa-android.sh` fails above 30.
+- **No 3D flips.** Once, after some 30 games in a row, the app closed inside Android's own drawing thread (`GrOpFlushState::doUpload`, a null
+  pointer) 0.1 s after tiles flipped in Red Mines. Ten more tries on that build, four of them on top of 30 or more open games, didn't bring it back, so
+  the cause is a suspicion, not a finding: Reanimated's `FlipInYRight` starts edge-on, a shape with no size drawn in perspective. Nothing in the
+  app uses perspective now. A tile that turns over is `<Turn>` (`games/kit/turn.tsx`), a squash.
+- **On the web, `entering` with a custom `Keyframe` takes the view out of its row** (it ends with `position: absolute`). Use `<Turn>`, a ready-made
+  entrance, or a shared value.
+- **"More games" goes back to the list** (`router.dismissTo('/games')`) instead of opening another one: 33 games on top of each other took the app
+  from 180 MB to 670 MB.
 
 ## Known gaps
 
