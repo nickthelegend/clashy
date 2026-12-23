@@ -58,6 +58,7 @@ for g in ${GAMES:-pump-or-dump rocket meme-sprint}; do
     meme-podium) start="input tap 228 1180; sleep 0.3; input tap 624 1180; sleep 0.3; input tap 1000 1180; sleep 0.5; input tap 600 2480"; next="sleep 1.6";;
     meme-madness) start="$(printf 'input tap 320 1860; sleep 0.45; %.0s' 1 2 3 4 5 6 7) input tap 600 2480"; next="sleep 1.6";;
     draw-line) start="input swipe 380 1440 1160 1240 900; sleep 0.5; input tap 600 2480"; next="sleep 1.6";;
+    more-or-less) start="input tap 752 1252; sleep 0.3; input tap 1024 1432; sleep 0.3; input tap 752 1612; sleep 0.5; input tap 600 2480"; next="sleep 1.6";;
     price-tower) start="input tap 228 2290; sleep 0.3; input tap 972 2290; sleep 0.4; input tap 600 2480"; next="sleep 1.6";;
   esac
   link "games/$g"; sleep 5; shot "g-$g-1"; on "$start"; sleep 2; fresh
