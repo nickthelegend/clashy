@@ -229,7 +229,7 @@ export default function Royale({ g }: { g: GameApi }) {
             {grid}
           </View>
         </TourTarget>
-        <PxChart g={g} sym={sym} h={66} color={def.tint} />
+        <PxChart g={g} sym={sym} h={48} color={def.tint} />
         <Note center>Last one standing wins {fmtX(pot)}</Note>
       </View>
     );
@@ -290,7 +290,7 @@ function SeatTile({ s, max, heart, badge, lostNow, crown }: { s: Seat; max: numb
           <View style={{ position: 'absolute', right: -3, bottom: -2, width: 13, height: 13, borderRadius: 7, backgroundColor: C.muted, borderWidth: 2, borderColor: '#000' }} />
         ) : null}
       </View>
-      {s.you ? null : <Txt v="small" lines={1} color={out ? C.dim : C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{s.name}</Txt>}
+      {s.you ? null : <Txt v="small" lines={1} color={out ? C.dim : C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{s.name.replace(/^Bot (?=[A-Z])/, '')}</Txt>}
       {out ? <Txt v="small" style={{ fontSize: 13 }}>Out in {s.out}</Txt> : (
         <Row style={{ gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
           {Array.from({ length: max }, (_, i) => (

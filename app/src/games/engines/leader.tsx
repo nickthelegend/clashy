@@ -133,7 +133,7 @@ export default function Leader({ g }: { g: GameApi }) {
       {g.stakeRow}
       <TourTarget id="g-go">
         <Row style={{ gap: 12 }}>
-          <Choice title="Chase" sub={`${tickerOf(top.s)} beats ${tickerOf(bottom.s)} again`} color={def.tint} onPress={() => void go('chase')} disabled={flat || g.busy} h={88} />
+          <Choice title="Chase" sub={`${tickerOf(top.s)} beats ${tickerOf(bottom.s)}`} color={def.tint} onPress={() => void go('chase')} disabled={flat || g.busy} h={88} />
           <Choice title="Fade" sub={`${tickerOf(bottom.s)} beats ${tickerOf(top.s)}`} color={C.ink} onPress={() => void go('fade')} disabled={flat || g.busy} h={88} />
         </Row>
       </TourTarget>

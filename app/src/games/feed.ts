@@ -127,6 +127,7 @@ function loadInfo() {
 const NICE: Record<string, string> = {
   kBONK: 'Bonk', kPEPE: 'Pepe', kSHIB: 'Shiba Inu', FARTCOIN: 'Fartcoin', PUMP: 'Pump', WIF: 'dogwifhat', PENGU: 'Pudgy Penguins',
   TRUMP: 'Official Trump', PIPPIN: 'Pippin', USELESS: 'Useless', ANSEM: 'Ansem', SOL: 'Solana', BTC: 'Bitcoin', ETH: 'Ethereum',
+  BCH: 'Bitcoin Cash', XMR: 'Monero', ICP: 'Internet Computer', LDO: 'Lido', STRK: 'Starknet', ZK: 'ZKsync', ASTER: 'Aster', NATGAS: 'Natural gas', PLATINUM: 'Platinum',
   GOLD: 'Gold', SILVER: 'Silver', WTIOIL: 'Crude oil', SPY: 'S&P 500', QQQ: 'Nasdaq 100', EURUSD: 'Euro / dollar', GBPUSD: 'Pound / dollar', USDJPY: 'Dollar / yen',
 };
 /** The display name and logo of each symbol (Phoenix's metadata), loaded once and shared. */
