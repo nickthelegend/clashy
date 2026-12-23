@@ -15,7 +15,7 @@ import {
   programFor, randomSeed, sha256, sleep, sponsor, tokenBalance, until, usdcAta, usdcOf, usdcPlayer,
 } from './common.ts';
 import {
-  D_MATCHED, D_ROLLED, DUEL_REVEAL_SECS, DUEL_SETUP_SECS, DUEL_STATUS_OFFSET, abortStuckDuels, abortable, duelStatusFilter, stuckDuels,
+  D_MATCHED, D_ROLLED, DUEL_REVEAL_SECS, DUEL_SETUP_SECS, DUEL_STATUS_OFFSET, abandonStuckDuels, abandonable, abortStuckDuels, abortable, duelStatusFilter, stuckDuels,
 } from '../scripts/stuck-duels.ts';
 
 /** An all-zero value of an IDL type (enough for the Duel account's fields). */
@@ -46,6 +46,30 @@ describe('stuck-duel scan: filter and window (no chain)', () => {
     assert.equal(abortable(d(D_ROLLED, 0b11), at + DUEL_SETUP_SECS + 6), false, 'both picks in: the reveal window first');
     assert.equal(abortable(d(D_ROLLED, 0b11), at + DUEL_SETUP_SECS + DUEL_REVEAL_SECS + 6), true);
     for (const s of [0, 3, 4, 5, 6]) assert.equal(abortable(d(s), at + 10 * DUEL_SETUP_SECS), false, `status ${s}`);
+  });
+
+  test('on the rollup: only a rolled duel, only once both windows are over', () => {
+    const at = 1_000_000, over = at + DUEL_SETUP_SECS + DUEL_REVEAL_SECS;
+    assert.equal(abandonable({ status: D_ROLLED, matchedAt: at }, over), false);
+    assert.equal(abandonable({ status: D_ROLLED, matchedAt: at }, over + 6), true);
+    for (const s of [0, 1, 3, 4, 5, 6]) assert.equal(abandonable({ status: s, matchedAt: at }, over + 6000), false, `status ${s}`);
+  });
+
+  test('a stuck private duel is sent home with its own two picks; one without picks there, and a fresh one, are left', async () => {
+    const [k, home, fresh, a, b] = Array.from({ length: 5 }, () => Keypair.generate().publicKey);
+    const pick = (d: PublicKey, w: PublicKey) => PublicKey.findProgramAddressSync([Buffer.from('pick'), d.toBuffer(), w.toBuffer()], baseProgram.programId)[0];
+    const row = (publicKey: PublicKey, matchedAt: number) => ({ publicKey, account: { status: D_ROLLED, matchedAt, creator: a, joiner: b } });
+    const sent: Record<string, PublicKey>[] = []; let asked: unknown;
+    const rollup = {
+      programId: baseProgram.programId,
+      account: { duel: { all: async (f: unknown) => { asked = f; return [row(k!, 1000), row(home!, 1000), row(fresh!, 9_500)]; } } },
+      provider: { connection: { getMultipleAccountsInfo: async (ks: PublicKey[]) => ks.map((x) => (x.equals(pick(home!, a!)) || x.equals(pick(home!, b!)) ? null : {})) } },
+      methods: { abandonPrivateDuel: () => ({ accountsPartial: (x: Record<string, PublicKey>) => { sent.push(x); return {}; } }) },
+    } as unknown as typeof baseProgram;
+    const done = await abandonStuckDuels(rollup, async () => 'sig', crankKey.publicKey, 10_000);
+    assert.deepEqual(asked, [duelStatusFilter(D_ROLLED)]);
+    assert.deepEqual(done.map(String), [String(k)]);
+    assert.deepEqual(sent.map((x) => [x.payer, x.duel, x.pickA, x.pickB].map(String)), [[crankKey.publicKey, k, pick(k!, a!), pick(k!, b!)].map(String)]);
   });
 });
 

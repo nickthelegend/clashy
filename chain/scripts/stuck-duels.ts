@@ -8,8 +8,12 @@
 // The scan asks the RPC only for duels at status MATCHED or ROLLED (a memcmp filter on the status byte), not for every
 // duel the program ever made (judge 3 round 4, N-L1). tests/crank-abort.test.ts checks the offset against the IDL and
 // runs a real abort on the local stack.
+//
+// A private clash is on the rollup while the two calls are made. If a player walks away there, abort_duel can't reach it;
+// abandon_private_duel can, once both windows are over, and its Magic Action pays both stakes back. Until Dec 23 nothing
+// sent it, so those stakes stayed locked (devnet duel Gp7BpV…: 28 days). abandonStuckDuels does, once a minute.
 import type { Program } from '@coral-xyz/anchor';
-import { PublicKey, type Connection } from '@solana/web3.js';
+import { PublicKey, type Connection, type Transaction } from '@solana/web3.js';
 import bs58 from 'bs58';
 import type { Clashy } from '../target/types/clashy.ts';
 
@@ -27,8 +31,30 @@ type DuelFields = { status: number; matchedAt: { toString(): string } | number; 
 export const abortable = (d: DuelFields, now: number) => (d.status === D_MATCHED || d.status === D_ROLLED)
   && now > Number(d.matchedAt) + DUEL_SETUP_SECS + (d.picksCommitted === 0b11 ? DUEL_REVEAL_SECS : 0) + 5;
 
+/** Whether abandon_private_duel is open for a duel on the rollup at `now`: the setup and reveal windows are both over. */
+export const abandonable = (d: Pick<DuelFields, 'status' | 'matchedAt'>, now: number) => d.status === D_ROLLED
+  && now > Number(d.matchedAt) + DUEL_SETUP_SECS + DUEL_REVEAL_SECS + 5;
+
+/** Sends abandon_private_duel for every private duel on the rollup whose calls were never both locked in time. `send`
+ *  signs and pays with `payer`. Returns the duels it sent home; a failure on one is logged and the rest go on. */
+export async function abandonStuckDuels(rollup: Program<Clashy>, send: (b: { transaction(): Promise<Transaction> }) => Promise<string>, payer: PublicKey, now = Date.now() / 1000) {
+  const pick = (duel: PublicKey, player: PublicKey) => PublicKey.findProgramAddressSync([Buffer.from('pick'), duel.toBuffer(), player.toBuffer()], rollup.programId)[0];
+  const done: PublicKey[] = [];
+  for (const { publicKey: duel, account: d } of (await rollup.account.duel.all([duelStatusFilter(D_ROLLED)])).filter((x) => abandonable(x.account, now))) {
+    const [pickA, pickB] = [pick(duel, d.creator), pick(duel, d.joiner)];
+    // the rollup also answers for duels that are home on Solana; without their picks here they are abortStuckDuels' to refund
+    if ((await rollup.provider.connection.getMultipleAccountsInfo([pickA, pickB])).some((x) => !x)) continue;
+    try {
+      await send(rollup.methods.abandonPrivateDuel().accountsPartial({ payer, duel, pickA, pickB }));
+      done.push(duel);
+      console.log(`${new Date().toISOString()} abandoned private duel ${duel.toBase58().slice(0, 6)}…: both stakes go back`);
+    } catch (e) { console.error(`keeper: abandon duel ${duel.toBase58().slice(0, 6)}… ${(e as Error).message.split('\n')[0]}`); }
+  }
+  return done;
+}
+
 /** Matched or rolled duels on Solana whose abort window is open at `now`. A duel delegated to the rollup is owned by the
- *  delegation program, so the scan doesn't see it (the keeper's void path handles those). */
+ *  delegation program, so the scan doesn't see it (abandonStuckDuels, or once it is live the keeper's void path). */
 export async function stuckDuels(program: Program<Clashy>, now = Date.now() / 1000) {
   const lists = await Promise.all([D_MATCHED, D_ROLLED].map((s) => program.account.duel.all([duelStatusFilter(s)])));
   return lists.flat().filter(({ account }) => abortable(account, now));
