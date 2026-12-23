@@ -12,7 +12,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool, type Feed, type PoolKey, type Tick } from '../feed';
-import { Choice, GS, GT, Logo, MarketChart, MarketTile, Note, Pill, Tag, Waiting, candleSyms, captureAt, fmtSecs, lengthLabel, readEntries, rollMarkets, useClock, useDock, useGameCandles, useStage, type GCandle, type GameApi, type Line } from '../kit';
+import { Choice, GS, GT, Logo, MarketChart, Note, Pill, Tag, Waiting, candleSyms, captureAt, fmtSecs, lengthLabel, readEntries, rollMarkets, useClock, useDock, useGameCandles, useStage, type GCandle, type GameApi, type Line } from '../kit';
 import { signedPct } from '../odds';
 
 type Call = 'chase' | 'fade';
@@ -175,16 +175,16 @@ export default function Leader({ g }: { g: GameApi }) {
   const duel = a >= b ? [pair.lead, pair.lag] : [pair.lag, pair.lead];
   const others = (syms ?? []).filter((s) => s !== pair.lead && s !== pair.lag && entries[s]);
   return (
-    <View style={{ gap: 14 }}>
+    <View style={{ gap: 12 }}>
       {/* the two that count: whoever is ahead stands on the left, and they swap when the lead does */}
       <Row style={{ gap: 8 }}>
         {duel.map((s, i) => <DuelCard key={s} g={g} sym={s} mv={s === pair.lead ? a : b} role={s === pair.lead ? 'Leader' : 'Laggard'} rank={a === b ? 0 : i + 1} you={s === mine} />)}
       </Row>
       <MarketChart g={g} sym={mine} from={endsAt ? endsAt - def.secs * 1000 : undefined} entry={entries[mine]!.p} h={156} label={`${tickerOf(mine)} entry`} />
       {others.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {others.map((s) => <MarketTile key={s} g={g} of={others.length} sym={s} from={entries[s]!.p} />)}
-        </View>
+        <Row style={{ gap: 8 }}>
+          {others.map((s) => { const p = g.feed.price(s), m = p ? p / entries[s]!.p - 1 : 0; return <Bystander key={s} g={g} sym={s} mv={m} />; })}
+        </Row>
       ) : null}
     </View>
   );
@@ -207,6 +207,20 @@ function RankRow({ g, sym, mv, share, rank, role }: { g: GameApi; sym: string; m
       {role}
       <Txt v="label" color={color} style={{ marginLeft: 'auto', fontVariant: ['tabular-nums'] }}>{signedPct(mv, 2)}</Txt>
     </Animated.View>
+  );
+}
+
+/** A market in the lineup that this call isn't about. */
+function Bystander({ g, sym, mv }: { g: GameApi; sym: string; mv: number }) {
+  return (
+    <View accessible accessibilityLabel={`${nameOf(g.info, sym)}, ${signedPct(mv, 2)}`}
+      style={{ flex: 1, minWidth: 0, height: 52, borderRadius: GS.radius.stat, backgroundColor: GT.raised, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 6 }}>
+      <Logo sym={sym} info={g.info} size={24} />
+      <View style={{ minWidth: 0 }}>
+        <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: C.ink }}>{tickerOf(sym)}</Text>
+        <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: mv >= 0 ? C.up : C.down, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 2)}</Text>
+      </View>
+    </View>
   );
 }
 

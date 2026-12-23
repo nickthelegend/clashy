@@ -251,7 +251,7 @@ export default function GameScreen() {
   const settledMarket = gt.st.s === 'settled' ? gt.st.view.market : 0;
   const unit = gt.st.s === 'settled' ? unitOf(gt.st.call.ticker) : 1;
   const walletResult = !trading ? undefined : gt.st.s === 'settled' ? { net: (gt.st.view.payout - gt.st.view.stake) / USDC, why: settledWords(gt.st.view, TRADE_COINS[gt.st.view.market] ?? '', (raw) => finePx(priceOf(settledMarket, raw) * unit)) } : { net: null };
-  const room = board.round === round ? height - insets.top - 96 - board.h - (dockH || 28 + insets.bottom) - (signer ? 64 : 0) : 0;
+  const room = board.round === round ? height - insets.top - 82 - board.h - (dockH || 28 + insets.bottom) - (signer ? 64 : 0) : 0;
   const out = result ? outcomeOf(result.run, result.verdict, walletResult) : null;
 
   return (
@@ -283,10 +283,13 @@ export default function GameScreen() {
           {phase === 'setup' ? <GameHero def={def} record={{ wins, played: history.length, net: wallet || onWallet ? undefined : net }} /> : <GameArena g={api} out={out} room={room} />}
         </TourTarget>
 
-        {!perpMode ? null : isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>No perp market. Practice only.</Txt> : null}
-        <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
-        <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 14 }} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (phase === 'live') setBoard((b) => (b.round === round && b.h >= h ? b : { round, h })); }}>
-          {!pr.ready ? <Bone w="100%" h={260} r={28} /> : <Engine key={`${round}:${String(engineDef!.pool)}`} g={api} />}
+        {/* measured together: the arena takes only the height that the notes and the board leave */}
+        <View onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (phase === 'live') setBoard((b) => (b.round === round && b.h >= h ? b : { round, h })); }}>
+          {!perpMode ? null : isQuiz(def) ? <Txt v="small" style={{ marginTop: 8 }}>{QUIZ_LABEL}</Txt> : !eligibleById[def.id]?.length ? <Txt v="small" style={{ marginTop: 8 }}>No perp market. Practice only.</Txt> : null}
+          <MarketClosedBanner def={def} style={{ marginTop: 10 }} />
+          <View testID={`game-${def.id}-${phase}`} style={{ marginTop: 14 }}>
+            {!pr.ready ? <Bone w="100%" h={260} r={28} /> : <Engine key={`${round}:${String(engineDef!.pool)}`} g={api} />}
+          </View>
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
