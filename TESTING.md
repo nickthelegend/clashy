@@ -244,7 +244,7 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 | Social server (DMs, follows, archive, NFT profile-picture rules, waitlist, interest form, growth events, the private 18+ confirmation), SQLite, offline | `cd server && npm ci && npm test` | <!-- n:server-tests -->12<!-- /n --> | 10 pass, 2 skipped (the devnet reads, below) | CI on every push |
 | Social server NFT pictures against a real devnet NFT (Metaplex metadata, holder check) | `cd server && npm run test:live` (`CLASHY_LIVE_TESTS=1`) | 3 | 3 pass | Live checks, every 6 h |
 | App typecheck | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | CI on every push |
-| App tests: game pools and catalog, one game count across app and landing, trade-call pricing mirror, trade cards, phone-wallet sign-in (SIWS with real ed25519 signatures), the money gate (geofence list, the `/api/geo` answer and its signed token, fail-closed vs devnet notice, the 18+ confirmation) | `cd app && node --test --experimental-strip-types tests/*.test.ts` | <!-- n:app-tests -->139<!-- /n --> | all pass | CI on every push |
+| App tests: game pools and catalog, one game count across app and landing, trade-call pricing mirror, trade cards, phone-wallet sign-in (SIWS with real ed25519 signatures), the money gate (geofence list, the `/api/geo` answer and its signed token, fail-closed vs devnet notice, the 18+ confirmation) | `cd app && node --test --experimental-strip-types tests/*.test.ts` | <!-- n:app-tests -->144<!-- /n --> | all pass | CI on every push |
 | Relay geofence (G6): money-opening instructions on mainnet need a fresh signed location token (valid, expired, forged, impossible times, blocked country and region, missing secret, wiring), real HMAC-SHA256, no chain | `cd chain && npx tsx --test tests/geo-gate.test.ts` | 9 | 9 pass | CI on every push |
 | Relay limits survive a restart (judge 3 round 4, N-M5): the daily SOL hard stop, each IP's rent share, the new-wallet and per-player caps and faucet claims saved and reloaded; dropped at the UTC day boundary; an unreadable file stops the relay; no chain | `cd chain && npx tsx --test tests/relay-state.test.ts` | 6 | 6 pass (Dec 10, Mac) | On-chain, relay-guards job |
 | The crank's stuck-duel abort (N-L1): the status filter's offset against the IDL coder and the abort window (no chain); on the local stack a matched duel refunded by the crank key after the real 10-minute setup window, open and delegated duels not picked | `cd chain && npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts` | 3 | 2 pass + 1 skipped without a chain (Dec 10, Mac; a validator was in use, so the local-stack case runs first in CI) | On-chain, relay-guards and local-stack jobs |
@@ -518,8 +518,9 @@ in-app duel (100 transactions, 88 on the rollup) is in `chain/evidence/devnet-pr
 
 ## No automated tests
 
-- **The app's screens have no UI or end-to-end tests.** `app/tests/` (21 tests) covers the game pools and catalog,
-  trade-call pricing, trade cards and the phone-wallet sign-in, not the screens. The Nov 27 app changes (the price chart on the pick screen, the tie line, the Clash
+- **The app's screens have no UI or end-to-end tests in CI.** `app/tests/` covers the game pools and catalog, trade-call
+  pricing, trade cards, the phone-wallet sign-in and the fight's rules, motion and price, not the screens. `app/scripts/qa-fight.mjs`
+  plays Fight LASER in a real browser and is run by hand. The Nov 27 app changes (the price chart on the pick screen, the tie line, the Clash
   again fix, the Royale round line, Tap Grid full screen, Draw the Line, the Web Crypto polyfill) are covered only by
   the Nov 27 devnet trails and the demo film. The tie rule itself is the program's (`finish_duel`), and the suites
   above have settled dead heats (`suite-perps-nov26.log`: `winner 3`).
