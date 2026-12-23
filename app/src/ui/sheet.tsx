@@ -27,7 +27,7 @@ export function Sheet({ open, onClose, title, sub, children, height }: { open: b
     .onChange((e) => { y.value = Math.max(0, y.value + e.changeY); })
     .onEnd((e) => {
       if (y.value > 120 || e.velocityY > 900) runOnJS(close)();
-      else y.value = withSpring(0, { damping: 22, stiffness: 220 });
+      else y.value = withSpring(0, { damping: 28, stiffness: 220, mass: 0.9 }); // no bounce: past 0 a gap would show under the sheet
     });
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   const backStyle = useAnimatedStyle(() => ({ opacity: dim.value * 0.66 }));
