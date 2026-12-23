@@ -9,7 +9,8 @@ import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-nati
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { IS_LOCAL_NET, NET, P, PROGRAM_ID, REAL_MONEY } from '@/chain/client';
+import { NET, P, PROGRAM_ID, REAL_MONEY } from '@/chain/client';
+import { explorerUrl } from '@/chain/explorer';
 import { readDesk } from '@/chain/game-trade';
 import { readProfile, reader, usePoll } from '@/chain/social';
 import { useWallet } from '@/chain/wallet';
@@ -158,7 +159,7 @@ export default function Help() {
   const now = Date.now() / 1000;
   const usedToday = p && p.day === Math.floor(now / 86_400) ? p.stakedToday : 0;
   const onBreak = !!p && p.breakUntil > now;
-  const explorer = () => Linking.openURL(`https://explorer.solana.com/address/${PROGRAM_ID.toBase58()}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`);
+  const explorer = () => Linking.openURL(explorerUrl('address', PROGRAM_ID.toBase58(), NET.base));
   const ts = useTourScroll(scroll);
   // the Fees card grows a line once the live rate is read, so the tour waits for it
   useScreenTour('help', rake.status !== 'loading');

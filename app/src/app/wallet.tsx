@@ -7,6 +7,8 @@ import React, { useEffect, useState, type ComponentRef } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IS_LOCAL_NET, IS_MAINNET, NET, PROGRAM_ID, USDC, base, faucetUsdc, usdcAta } from '@/chain/client';
+import { explorerUrl } from '@/chain/explorer';
+import { keysOf, readTxs, tokenMove } from '@/chain/read-tx';
 import { SendUsdc, WalletCard, useChain } from '@/chain/useChain';
 import { GlideMoney, Stagger } from '@/ui/motion';
 import { useDeskColumn } from '@/ui/layout';
@@ -21,19 +23,15 @@ import { DepositSheet } from '@/ui/deposit';
 import { C, FONT, S } from '@/ui/tokens';
 
 type Move = { sig: string; at: number; delta: number; game: boolean; what: string | null };
-const explorerTx = (sig: string) => `https://explorer.solana.com/tx/${sig}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`;
 
 /** The last USDC moves of this wallet's USDC account, from the chain (token balance before/after each transaction). */
 async function history(owner: import('@solana/web3.js').PublicKey): Promise<Move[]> {
   const ata = usdcAta(owner);
   const sigs = await base.getSignaturesForAddress(ata, { limit: 12 });
-  const txs = await Promise.all(sigs.map((s) => base.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' }).catch(() => null)));
+  const txs = await readTxs(NET.base, sigs.map((s) => s.signature));
   return txs.flatMap((tx, i) => {
     if (!tx?.meta) return [];
-    const keys = tx.transaction.message.accountKeys.map((k) => k.pubkey.toBase58());
-    const idx = keys.indexOf(ata.toBase58());
-    const amt = (list: typeof tx.meta.preTokenBalances) => Number(list?.find((b) => b.accountIndex === idx)?.uiTokenAmount.amount ?? 0);
-    const delta = (amt(tx.meta.postTokenBalances) - amt(tx.meta.preTokenBalances)) / USDC;
+    const keys = keysOf(tx), delta = tokenMove(tx, ata.toBase58()) / USDC;
     if (!delta) return [];
     const logs = (tx.meta.logMessages ?? []).join('\n');
     const what = /Instruction: StashInvest/.test(logs) ? 'Invested from the Stash' : /Instruction: StashSave/.test(logs) ? (/Instruction: TransferChecked/.test(logs) ? 'Paid · round-up saved' : 'Saved to the Stash')
@@ -67,6 +65,7 @@ export default function Wallet() {
   const chain = useChain();
   const { wallet, me, bal, busy, guard, faucet, err, tick, refresh } = chain;
   const [moves, setMoves] = useState<Move[] | null>(null);
+  const [lost, setLost] = useState(false);
   const [forkReady, setForkReady] = useState(false);
   const [sending, setSending] = useState(false);
   const { deposit } = useLocalSearchParams<{ deposit?: string }>();
@@ -75,7 +74,7 @@ export default function Wallet() {
   useEffect(() => {
     if (!me) return;
     let alive = true;
-    history(me).then((m) => alive && setMoves(m)).catch(() => alive && setMoves([]));
+    history(me).then((m) => { if (alive) { setMoves(m); setLost(false); } }).catch(() => alive && setLost(true));
     return () => { alive = false; };
   }, [me, tick, bal]);
 
@@ -83,7 +82,7 @@ export default function Wallet() {
   useScreenTour('wallet', !!me && moves !== null);
 
   const getTest = guard('faucet', async () => { await faucetUsdc(me!, wallet.signer); refresh(); });
-  const explorer = () => me && Linking.openURL(`https://explorer.solana.com/address/${me.toBase58()}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`);
+  const explorer = () => me && Linking.openURL(explorerUrl('address', me.toBase58(), NET.base));
 
   return (
     <ScrollView ref={ts.ref} onScroll={ts.onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ ...col, paddingTop: insets.top + 8, paddingHorizontal: S.gutter, paddingBottom: insets.bottom + 30 }}>
@@ -122,10 +121,11 @@ export default function Wallet() {
 
           <TourTarget id="wallet-activity" style={{ marginTop: 26 }}>
           {moves && !moves.length ? null : <Text style={{ ...FONT.bold, fontSize: 26, letterSpacing: -0.95, color: C.ink, marginBottom: 6 }}>Activity</Text>}
-          {moves === null ? <SkeletonRows n={3} /> : moves.length === 0 ? (
+          {lost ? <ErrorLine msg="Couldn’t load your activity." onRetry={refresh} /> : null}
+          {moves === null ? (lost ? null : <SkeletonRows n={3} />) : moves.length === 0 ? (
             <EmptyCard art={ART.coinsPile} title="No activity yet" />
           ) : moves.map((m) => (
-            <Pressable accessibilityRole="button" key={m.sig} onPress={() => Linking.openURL(explorerTx(m.sig))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, opacity: pressed ? 0.6 : 1 })}>
+            <Pressable accessibilityRole="button" key={m.sig} onPress={() => Linking.openURL(explorerUrl('tx', m.sig, NET.base))} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, opacity: pressed ? 0.6 : 1 })}>
               <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: m.delta >= 0 ? C.upBg : C.s2, alignItems: 'center', justifyContent: 'center' }}>
                 {m.delta >= 0 ? <ArrowDown size={18} color={C.up} /> : <ArrowUp size={18} color={C.ink} />}
               </View>

@@ -7,16 +7,15 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 import { PublicKey, type Transaction, Keypair } from '@solana/web3.js';
-import { BN, IS_LOCAL_NET, NET, P, USDC_MINT, base, faucetUsdc, getSponsor, programs, sendSponsored, sendUsdc, usdcBalance } from './client';
+import { BN, NET, P, USDC_MINT, base, faucetUsdc, getSponsor, programs, sendSponsored, sendUsdc, usdcBalance } from './client';
+import { explorerUrl } from './explorer';
 import { useWallet } from './wallet';
 import { Btn, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 
 export type Tx = { sig: string; layer: 'Solana' | 'Rollup'; label: string; ms: number; n?: number };
 export const short = (s: string) => `${s.slice(0, 4)}…${s.slice(-4)}`;
-export const explorer = (sig: string, layer: Tx['layer']) => (IS_LOCAL_NET || layer === 'Rollup'
-  ? `https://explorer.solana.com/tx/${sig}?cluster=custom&customUrl=${encodeURIComponent(layer === 'Rollup' ? NET.er : NET.base)}`
-  : `https://explorer.solana.com/tx/${sig}${/devnet/.test(NET.base) ? '?cluster=devnet' : ''}`);
+export const explorer = (sig: string, layer: Tx['layer']) => explorerUrl('tx', sig, layer === 'Rollup' ? NET.er : NET.base, layer === 'Rollup');
 
 /** Readable error: the Anchor error message or the failing program log, not web3's generic wrapper. */
 export function errText(e: unknown): string {
@@ -204,7 +203,7 @@ export function WalletCard({ chain, need = 1 }: { chain: ReturnType<typeof useCh
   const links: [string, () => void][] = [];
   if (wallet.addFunds) links.push(['Add USDC', wallet.addFunds]);
   if ((bal ?? 0) > 0) links.push([sending ? 'Close' : 'Send USDC', () => setSending((v) => !v)]);
-  links.push(['Explorer', () => void Linking.openURL(`https://explorer.solana.com/address/${me.toBase58()}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`)]);
+  links.push(['Explorer', () => void Linking.openURL(explorerUrl('address', me.toBase58(), NET.base))]);
   if (wallet.exportKey) links.push(['Export key', wallet.exportKey]);
   if (wallet.logout) links.push(['Sign out', wallet.logout]);
   return (

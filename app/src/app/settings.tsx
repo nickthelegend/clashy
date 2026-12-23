@@ -11,7 +11,8 @@ import { useState, type ComponentRef, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IS_LOCAL_NET, NET } from '@/chain/client';
+import { IS_MAINNET, NET } from '@/chain/client';
+import { explorerUrl } from '@/chain/explorer';
 import { readProfile, readStash, usePoll } from '@/chain/social';
 import { readMySquads } from '@/chain/squads';
 import { short, useChain } from '@/chain/useChain';
@@ -77,7 +78,7 @@ export default function Settings() {
 
   const go = (to: string) => () => router.push(to as Href);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/' as Href));
-  const explorer = () => key && Linking.openURL(`https://explorer.solana.com/address/${key}${IS_LOCAL_NET ? `?cluster=custom&customUrl=${encodeURIComponent(NET.base)}` : ''}`);
+  const explorer = () => key && Linking.openURL(explorerUrl('address', String(key), NET.base));
   const copy = async () => {
     if (!key) return;
     try { if (Platform.OS === 'web' && navigator.clipboard) await navigator.clipboard.writeText(key); } catch { return; }
@@ -171,7 +172,7 @@ export default function Settings() {
         <SettingRow label="Responsible play" onPress={go('/legal/responsible')} />
       </Group>
 
-      <Txt v="small" style={{ textAlign: 'center', marginTop: 30 }}>Clashy {VERSION}{COMMIT ? ` (${COMMIT})` : ''}{IS_LOCAL_NET ? ', test network' : ''}</Txt>
+      <Txt v="small" style={{ textAlign: 'center', marginTop: 30 }}>Clashy {VERSION}{COMMIT ? ` (${COMMIT})` : ''}{IS_MAINNET ? '' : ', test network'}</Txt>
       </TourScroll>
     </ScrollView>
   );

@@ -9,7 +9,8 @@ import { Linking, Platform, Pressable, ScrollView, Text, View } from 'react-nati
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PublicKey } from '@solana/web3.js';
-import { COIN_SYMBOLS, IS_LOCAL_NET, NET, P, base, readDuel, type DuelView } from '@/chain/client';
+import { COIN_SYMBOLS, NET, P, base, readDuel, type DuelView } from '@/chain/client';
+import { explorerUrl } from '@/chain/explorer';
 import { reader } from '@/chain/reads';
 import { explorer } from '@/chain/useChain';
 import { useWallet } from '@/chain/wallet';
@@ -42,9 +43,7 @@ const length = (secs: number) => (secs >= 3600 ? `${secs / 3600 === 1 ? '1 hour'
 const price = (n: number) => (n >= 1000 ? fmtUsd(n) : `$${n.toFixed(n >= 100 ? 2 : n >= 1 ? 3 : 4)}`);
 const pct = (bps: number) => `${bps >= 0 ? '+' : '−'}${Math.abs(bps / 100).toFixed(2)}%`;
 /** The explorer page of an account, on the cluster it lives on right now (the rollup while a clash is live there). */
-const explorerAddr = (key: string, onEr: boolean) => `https://explorer.solana.com/address/${key}${IS_LOCAL_NET || onEr
-  ? `?cluster=custom&customUrl=${encodeURIComponent(onEr ? NET.er : NET.base)}`
-  : /devnet/.test(NET.base) ? '?cluster=devnet' : ''}`;
+const explorerAddr = (key: string, onEr: boolean) => explorerUrl('address', key, onEr ? NET.er : NET.base, onEr);
 
 type Match = DuelView & { endTs: number; rakeBps: number };
 /** The clash from wherever it lives, plus the fields `readDuel` leaves out (its end time) and the program's fee. */

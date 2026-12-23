@@ -11,6 +11,8 @@ import { BorshInstructionCoder, type Idl } from '@coral-xyz/anchor';
 import type { PublicKey as PK } from '@solana/web3.js';
 import idl from './idl.json';
 import { COIN_SYMBOLS, NET, P, PublicKey, base, clanName } from './client';
+import { explorerUrl } from './explorer';
+import { keysOf, readTxs as readChain } from './read-tx';
 import { reader } from './reads';
 import { isTestSquadName } from '@/data/hidden';
 
@@ -63,8 +65,8 @@ const LABEL: Record<string, string> = {
 };
 
 /** A Clashy instruction's name and arguments, or null when the IDL can't read it. */
-function decodeIx(data: Uint8Array): { name: string; data: Record<string, unknown> } | null {
-  try { return (coder.decode(Buffer.from(data)) as { name: string; data: Record<string, unknown> } | null) ?? null; } catch { return null; }
+function decodeIx(data: string): { name: string; data: Record<string, unknown> } | null {
+  try { return (coder.decode(data, 'base58') as { name: string; data: Record<string, unknown> } | null) ?? null; } catch { return null; }
 }
 
 type RawTx = { sig: string; at: number; failed: boolean; ixs: { name: string; keys: string[]; data: Record<string, unknown> }[] };
@@ -72,19 +74,18 @@ type RawTx = { sig: string; at: number; failed: boolean; ixs: { name: string; ke
 /** The Clashy instructions in a batch of transactions, decoded with the program's IDL. */
 async function readTxs(sigs: { signature: string; blockTime?: number | null; err: unknown }[]): Promise<RawTx[]> {
   if (!sigs.length) return [];
-  const txs = await base.getTransactions(sigs.map((s) => s.signature), { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+  const txs = await readChain(NET.base, sigs.map((s) => s.signature));
   const program = reader.programId.toBase58();
   // a batched read can come back in any order: each transaction carries its own signature and time
   const bySig = new Map(sigs.map((x) => [x.signature, x]));
   return txs.filter((tx): tx is NonNullable<typeof tx> => !!tx).map((tx) => {
     const sig = tx.transaction.signatures[0];
     const out: RawTx = { sig, at: tx.blockTime ?? bySig.get(sig)?.blockTime ?? 0, failed: !!tx.meta?.err || !!bySig.get(sig)?.err, ixs: [] };
-    const msg = tx.transaction.message;
-    const keys = [...msg.staticAccountKeys, ...(tx.meta?.loadedAddresses?.writable ?? []), ...(tx.meta?.loadedAddresses?.readonly ?? [])].map((k) => k.toBase58());
-    for (const ix of msg.compiledInstructions) {
+    const keys = keysOf(tx);
+    for (const ix of tx.transaction.message.instructions) {
       if (keys[ix.programIdIndex] !== program) continue;
       const d = decodeIx(ix.data);
-      if (d) out.ixs.push({ name: d.name, keys: ix.accountKeyIndexes.map((k) => keys[k]), data: d.data });
+      if (d) out.ixs.push({ name: d.name, keys: ix.accounts.map((k) => keys[k]), data: d.data });
     }
     return out;
   }).sort((x, y) => x.at - y.at);
@@ -200,5 +201,5 @@ export async function readWars(): Promise<WarListRow[]> {
 }
 
 /** A devnet / mainnet explorer link for a transaction. */
-export const txLink = (sig: string) => `https://explorer.solana.com/tx/${sig}${/devnet/.test(NET.base) ? '?cluster=devnet' : ''}`;
-export const accountLink = (k: string) => `https://explorer.solana.com/address/${k}${/devnet/.test(NET.base) ? '?cluster=devnet' : ''}`;
+export const txLink = (sig: string) => explorerUrl('tx', sig, NET.base);
+export const accountLink = (k: string) => explorerUrl('address', k, NET.base);

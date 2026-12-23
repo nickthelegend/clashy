@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IS_LOCAL_NET, MB, NET, P, PROGRAM_ID, er, feedsOf, priceOf } from '@/chain/client';
+import { MB, NET, P, PROGRAM_ID, er, feedsOf, priceOf } from '@/chain/client';
+import { explorerUrl } from '@/chain/explorer';
 import { reader } from '@/chain/reads';
 import { CrankBeat } from '@/ui/magicblock';
 import { BackBtn, ErrorLine, LiveDot, Row, Txt } from '@/ui/kit';
@@ -16,7 +17,7 @@ import { C, FONT, S } from '@/ui/tokens';
 
 const CARD = '#0E0E13';
 const explorer = (addr: string, onEr = false) =>
-  `https://explorer.solana.com/address/${addr}?cluster=${IS_LOCAL_NET ? `custom&customUrl=${encodeURIComponent(onEr ? NET.er : NET.base)}` : onEr ? `custom&customUrl=${encodeURIComponent(NET.er)}` : 'devnet'}`;
+  explorerUrl('address', String(addr), onEr ? NET.er : NET.base, onEr);
 const short = (k: string) => `${k.slice(0, 4)}…${k.slice(-4)}`;
 
 type Keeper = { ticks: number; finished: number };
