@@ -302,7 +302,7 @@ export default function GameScreen() {
     {result ? (
       <Dock>
         <Row style={{ gap: 10 }}>
-          <BigBtn title="More games" onPress={() => router.push('/games' as Href)} bg={C.s2} fg={C.ink} />
+          <BigBtn title="More games" onPress={() => router.dismissTo('/games' as Href)} bg={C.s2} fg={C.ink} />
           <BigBtn title="Play again" onPress={again} bg={def.tint} fg="#0A0A0D" />
         </Row>
       </Dock>
