@@ -12,13 +12,12 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutUp, ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { CallButtons } from '@/ui/clash';
 import { ART, Row, Txt } from '@/ui/kit';
 import { BotPic } from '@/ui/practice-kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf } from '../feed';
-import { Choice, GT, Heart, Logo, MarketHead, Note, Pill, PxChart, Waiting, clampInt, fmtPx, useClock, useDock, usePlay, useRolled, useStage, noTrade, type GameApi, type Line } from '../kit';
+import { Choice, GT, Heart, Logo, MarketHead, Pill, PxChart, Waiting, clampInt, fmtPx, useClock, useDock, usePlay, useRolled, useStage, noTrade, type GameApi, type Line } from '../kit';
 import { fmtX, signedPct } from '../odds';
 
 type Call = 'up' | 'down';
@@ -195,7 +194,10 @@ export default function Royale({ g }: { g: GameApi }) {
     <>
       {g.stakeRow}
       <TourTarget id="g-go">
-        <CallButtons h={88} onUp={() => void call('up')} onDown={() => void call('down')} disabled={!sym || g.busy} />
+        <Row style={{ gap: 12 }}>
+          <Choice title="▲ Higher" sub={`Last one wins ${fmtX(pot)}`} color={C.up} onPress={() => void call('up')} disabled={!sym || g.busy} h={88} />
+          <Choice title="▼ Lower" sub={`Last one wins ${fmtX(pot)}`} color={C.down} onPress={() => void call('down')} disabled={!sym || g.busy} h={88} />
+        </Row>
       </TourTarget>
     </>
   ) : g.phase === 'live' && me.hearts > 0 ? (
@@ -230,7 +232,6 @@ export default function Royale({ g }: { g: GameApi }) {
           </View>
         </TourTarget>
         <PxChart g={g} sym={sym} h={48} color={def.tint} />
-        <Note center>Last one standing wins {fmtX(pot)}</Note>
       </View>
     );
   }

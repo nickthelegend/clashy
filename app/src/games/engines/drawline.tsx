@@ -207,8 +207,8 @@ export default function DrawLine({ g }: { g: GameApi }) {
           <Text style={{ ...FONT.bold, fontSize: 20, lineHeight: 25, letterSpacing: -0.4, color: C.ink, textAlign: 'center' }}>Draw the next {def.secs} seconds</Text>
         </View>
       ) : null}
-      {t0 && mine.length ? <Text pointerEvents="none" style={{ position: 'absolute', right: 10, top: nameY(mine, gapY < 0 ? -1 : 1), ...FONT.bold, fontSize: 14, lineHeight: 18, color: def.tint }}>You</Text> : null}
-      {bot.length ? <Text pointerEvents="none" style={{ position: 'absolute', right: 10, top: nameY(bot, gapY < 0 ? 1 : -1), ...FONT.bold, fontSize: 14, lineHeight: 18, color: C.opp }}>Bot</Text> : null}
+      {t0 && mine.length ? <Text pointerEvents="none" style={{ position: 'absolute', right: 6, paddingHorizontal: 4, borderRadius: 5, overflow: 'hidden', backgroundColor: 'rgba(23,23,28,0.82)', top: nameY(mine, gapY < 0 ? -1 : 1), ...FONT.bold, fontSize: 14, lineHeight: 18, color: def.tint }}>You</Text> : null}
+      {bot.length ? <Text pointerEvents="none" style={{ position: 'absolute', right: 6, paddingHorizontal: 4, borderRadius: 5, overflow: 'hidden', backgroundColor: 'rgba(23,23,28,0.82)', top: nameY(bot, gapY < 0 ? 1 : -1), ...FONT.bold, fontSize: 14, lineHeight: 18, color: C.opp }}>Bot</Text> : null}
       {g.phase === 'live' && lastBot ? <Burst key={`bb${lastBot.t}`} x={X(lastBot.t)} y={Y(lastBot.p)} color={C.opp} size={26} /> : null}
       {g.phase === 'live' && lastMine ? <Burst key={`bm${lastMine.t}`} x={X(lastMine.t)} y={Y(lastMine.p)} color={C.up} size={36} /> : null}
       <Text pointerEvents="none" style={{ position: 'absolute', left: fx - 44, width: 40, bottom: 6, textAlign: 'right', ...FONT.bold, fontSize: 13, color: C.ink }}>now</Text>
