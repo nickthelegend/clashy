@@ -9,11 +9,9 @@ files on the machine that uses them. Mainnet is a separate, unrun procedure: [MA
 `<!-- n:devnet-tag -->v2.5.0-devnet<!-- /n -->`), upgraded at slot <!-- n:devnet-slot -->536,200,799<!-- /n --> (Dec 23 10:54 UTC,
 [upgrade tx](https://explorer.solana.com/tx/2oFs272LqaAoWfAAdwv32uBxzsLfdbNBeQefXAbiybzeRem1Rocxu2Tj6E5HmpNXv6o3sQ7G3YV46kejqPwapVGD?cluster=devnet)),
 program data <!-- n:devnet-data-length -->1,911,000<!-- /n --> bytes ([`chain/deployed/devnet.json`](../chain/deployed/devnet.json)). The
-VPS runs commit `<!-- n:vps-commit -->8fac588<!-- /n -->`'s `chain/`, `bot/` and `deploy/` (relay, crank, indexer, hedger, router and
-watch images stamped with it; the social image `8c423a5`, the last `server/` change), with per-service env files
-(section 1). First redeployed Dec 10 12:37–12:38 UTC after the round-5 upgrade (`4a5d05c`), then at 13:02 UTC for the
-alert-only bot (`env/alerts.env`, an empty file today; the relay and watch no longer load `env/telegram.env`): the crank prices war entries
-(`mark_war_entries`) and marks the bell in slices (`mark_war_bell`), and `watch` reads the 123-instruction IDL.
+VPS runs commit `<!-- n:vps-commit -->67dc1d4<!-- /n -->`'s `chain/`, `bot/`, `server/` and `deploy/` in every service except `lite`
+(relay, crank, indexer, hedger, router, watch and social, redeployed Dec 23 10:59 UTC, minutes after the round-6 upgrade), with per-service env
+files (section 1). The relay and watch don't load `env/telegram.env`; alerts read `env/alerts.env`, an empty file today.
 play.clashy.fun serves `<!-- n:play-commit -->8fc24d5<!-- /n -->` (its `/version.json` gives the build time), with the round-5 war flow, the public war page `/war` and Mainnet Lite (`/lite`, reading the `lite` service at `https://clashy-lite.201-18-198-162.sslip.io`, deployed Dec 12 06:39 UTC from `9d124a0`). The APK on
 `clashy.fun/download` is <!-- n:apk-version -->2.3.0<!-- /n --> (`<!-- n:apk-tag -->android-v2.3.0<!-- /n -->`).
 
@@ -171,14 +169,6 @@ $C ps                               # every service "(healthy)"
 curl -fsS https://clashy-relay.201-18-198-162.sslip.io/health    # "commit" = $SHA, "limits.restored" lists what came back
 curl -fsS https://clashy-social.201-18-198-162.sslip.io/health   # "commit" = the last server/ change
 ```
-
-**The keeper's war-entry fix (Dec 23).** Until v2.5.0 is on devnet the crank container alone runs `8fac588` plus one change
-(branch `keeper-war-entry`), from `deploy/compose.keeper.yml` on the server, put there by
-[deploy/hotfix/keeper-war-entry.sh](../deploy/hotfix/keeper-war-entry.sh); live since
-Dec 23, 03:43 IST. `rollback` puts back the unpatched image, whose keeper files the script first checks are byte for byte the
-ones that were running. A plain
-`$C up -d crank` drops the fix, so either name both compose files or finish the v2.5.0 deploy and delete
-`deploy/compose.keeper.yml`.
 
 Then record what is live, so the "Current state" lines can't lag the deploy (judge 3 round 6, N6-L1):
 
