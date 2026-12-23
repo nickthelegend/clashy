@@ -1,5 +1,6 @@
 // Clash: the look of a real on-chain duel. Big faces, a slot-machine coin roll, giant UP / DOWN calls, a live
 // tug-of-war, and the result. The chain plumbing stays in app/onchain.tsx; this file is only how it looks.
+import { usePlay } from '@/games/kit/sound';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -101,8 +102,9 @@ export function CoinRoll({ pool, landed, size = 150 }: { pool: string[]; landed?
 
 /** The two giant calls. */
 export function CallButtons({ onUp, onDown, disabled, upLabel = 'Higher', downLabel = 'Lower', h = 116 }: { onUp: () => void; onDown: () => void; disabled?: boolean; upLabel?: string; downLabel?: string; /** Under 100 the arrow sits beside the word. */ h?: number }) {
+  const play = usePlay();
   const big = (label: string, up: boolean, on: () => void) => (
-    <Pressable onPress={on} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable onPress={() => { play('tap', { rate: up ? 1.1 : 0.9 }); on(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
       style={({ pressed }) => ({ flex: 1, height: h, flexDirection: h < 100 ? 'row' : 'column', borderRadius: 28, gap: 12, backgroundColor: up ? C.up : C.down, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }], opacity: disabled ? 0.45 : 1 })}>
       <View style={{ width: 0, height: 0, borderLeftWidth: 16, borderRightWidth: 16, borderLeftColor: 'transparent', borderRightColor: 'transparent', ...(up ? { borderBottomWidth: 24, borderBottomColor: '#04120A' } : { borderTopWidth: 24, borderTopColor: '#1F0402' }) }} />
       <Text style={{ ...FONT.bold, fontSize: 28, letterSpacing: -0.8, color: up ? '#04120A' : '#1F0402' }}>{label}</Text>

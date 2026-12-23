@@ -36,3 +36,4 @@ export * from './ui';
 export * from '../odds';
 export * from '../feed';
 export { ART } from '@/ui/kit';
+export * from './knock';

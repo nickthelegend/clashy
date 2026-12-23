@@ -13,6 +13,8 @@ export type StageShow = {
   sym?: string | null; entry?: number | null; from?: number | null;
   /** Something is about to go wrong (a liquidation, the last heart): LASER takes aim. */ danger?: boolean;
   /** You were knocked out (liquidated, blown up), not just outscored. */ ko?: boolean;
+  /** You knocked the bot out. */ beat?: boolean;
+  /** How long the board's own reveal takes (ms): the result waits for it. */ hold?: number;
   /** The board needs the room: a short arena with the number between the fighters. */ strip?: boolean;
   /** There is no board: the arena takes the whole screen. */ full?: boolean;
 };

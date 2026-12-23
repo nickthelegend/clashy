@@ -19,7 +19,7 @@ import type { DockStore, StageShow } from './stage-store';
 const num = { fontVariant: ['tabular-nums'] as 'tabular-nums'[] };
 const clock = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${Math.max(0, Math.ceil(s))}`);
 /** One right or wrong answer weighs as much as the hardest swing of a price. */
-const ANSWER = 0.05;
+export const ANSWER = 0.05;
 /** At most this many points: a longer line isn't clearer at phone width. */
 const POINTS = 70;
 
@@ -68,9 +68,9 @@ export function GameArena({ g, out, room = 0 }: { g: GameApi; out: Outcome | nul
   const tall = useSceneH(desk ? 380 : 396), whole = useSceneH(desk ? 200 : 178 + pad.top + pad.bottom, desk ? 620 : 700), h = s.strip ? Math.max(desk ? 300 : 214, Math.min(room, desk ? 420 : 340)) : s.full ? whole : tall;
   const lead = (s.lead ?? 0) + ANSWER * ((s.good ?? 0) - (s.bad ?? 0));
   const ends = out?.end === 'won' ? 1 : out?.end === 'lost' ? -1 : 0;
-  const f = useFight({ myPnl: out ? ends : lead, theirPnl: 0, over: !!out, myKo: !!s.ko && ends < 0, theirKo: !!out?.big && ends > 0 });
+  const f = useFight({ myPnl: out ? ends : lead, theirPnl: 0, over: !!out, myKo: !!s.ko && ends < 0, theirKo: !!(out?.big || s.beat) && ends > 0 });
   const left = s.left ?? null;
-  useRoundNoise(f, left, out, !!s.ko);
+  useRoundNoise(f, left, out, !!(s.ko || s.beat));
   const hot = left !== null && left > 0 && left <= 5 && s.big === undefined;
   const main = s.big ?? (left === null ? '' : clock(left));
   const full = desk ? 112 : 88, size = s.strip ? (main.length > 6 ? 26 : main.length > 4 ? 34 : main.length > 3 ? 42 : 58) : main.length > 6 ? full * 0.66 : full;
