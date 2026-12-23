@@ -143,6 +143,13 @@ crossed into the next cell were regenerated or trimmed (the slicer now drops sli
   (native build) on Nov 25: all twelve play; "You gain" then "Bell" ends with the mascot's victory jump and LASER
   slumped.
 
+## Two Android faults to keep out
+
+- **A spring has to land.** Reanimated reads an angle with `std::stod`, which throws on numbers below about 1e-308 and closes the app.
+  A spring that only halves its distance for ever gets there in about 85 seconds. `fight/motion.ts` snaps to the target instead (tested).
+- **Sounds are shared.** Android gives an app 100 media sessions and every sound player takes one. `fight/sfx.ts` keeps one set of 24 for
+  all screens and frees it with `release()`; `remove()` alone frees nothing. `scripts/qa-android.sh` fails above 30.
+
 ## Known gaps
 
 1. `coin-drop.json`, `flame.json` and `squad-war.json` still embed raster PNGs (see the scorecard).
