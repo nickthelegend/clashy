@@ -2,7 +2,7 @@
 # Plays a signed build on an emulator with real fingers, at the Seeker's screen size (1200 x 2670), and fails if the app closes.
 #   bash app/scripts/qa-android.sh <app.apk> <out dir>        AVD=<name> (needs a Google APIs image: adb root), PORT=5580, GAMES="id id…"
 # A browser can't stand in for this: UI-thread faults, extra fingers and drawing speed only show on Android.
-# Look at every picture it saves. About three minutes after the emulator has started, and 13 seconds for every game.
+# Look at every picture it saves. About four minutes after the emulator has started, and 13 seconds for every game.
 set -u
 APK="${1:?the .apk}"; OUT="${2:?a folder for the pictures}"; AVD="${AVD:?the emulator to use}"; PORT="${PORT:-5580}"; P=fun.clashy.app
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; ADB="$SDK/platform-tools/adb"; export ANDROID_SERIAL="emulator-$PORT"; mkdir -p "$OUT"; bad=0
@@ -41,6 +41,7 @@ on "$(up 1)"; sleep 0.5; shot 6f-none
 on "input keyevent 4"; sleep 0.4; shot 7-back-asks-once # still the fight, with a question; the long part comes after it, or the fight is over
 L=""; for _ in 1 2 3 4 5 6 7 8; do L="$L $(down 0 $HI) sleep 0.9; $(down 1 $LO) $(up 0) sleep 0.9; $(down 0 $HI) $(up 1) sleep 0.2; $(up 0) sleep 0.6;"; done
 on "$L"; frames "the fight, two thumbs"; alive "the fight"; sleep 30; shot 8-fight-end; alive "the end of the fight"
+sleep 65; alive "95 seconds on the fight's result" # an angle left to shrink for ever used to close the app here
 
 # a round of each game in GAMES: a pick or two, the button in the bar, then taps on the board, like a hurried player
 for g in ${GAMES:-pump-or-dump rocket meme-sprint}; do
@@ -50,4 +51,6 @@ done
 
 on "logcat -d" > "$OUT/logcat.txt"; n=$(grep -c "FATAL EXCEPTION" "$OUT/logcat.txt"); echo "crashes: $n · Reanimated failures: $(grep -c 'synchronouslyUpdateUIProps failed' "$OUT/logcat.txt")"
 [ "$n" = 0 ] || { bad=1; grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | cut -c1-200 | head -8; }
+# Android allows an app 100 media sessions, one per sound player; the app keeps one set of 24 and gives it back
+m=$(on "dumpsys media_session" | grep -c "package=$P"); echo "sound players held: $m"; [ "$m" -le 30 ] || { echo "FAIL: sound players are leaking"; bad=1; }
 [ $bad = 0 ] && echo "the app stayed open; now look at the pictures in $OUT"; exit $bad
