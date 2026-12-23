@@ -59,20 +59,21 @@ export default function DrawLine({ g }: { g: GameApi }) {
   const [bot, setBot] = useState<Pt[]>([]);
   const [t0, setT0] = useState<number | null>(null);
   const [p0, setP0] = useState<number | null>(null);
-  const [frame, setFrame] = useState<{ p0: number; move: number } | null>(null);
+  const [scale, setScale] = useState<{ sym: string; p0: number; move: number } | null>(null);
+  const frame = scale?.sym === sym ? scale : null;
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const left = useClock(endsAt);
   const settled = useRef(false);
   const [w, setW] = useState(0);
   const m = sym ? g.feed.mark(sym) : undefined;
 
-  // the canvas's price scale: fixed while you draw (from the price when the market landed), kept through the round
+  // the canvas's price scale: fixed while you draw (from the price when the market landed), kept through the round. It names its
+  // market, so it is there with the first price: waiting for the next one left the canvas blank in a quiet market
   useEffect(() => {
     if (!sym || frame || !m) return;
     const sg = sigmaOf(g.feed, sym, fallbackSigma(sym));
-    setFrame({ p0: m.p, move: m.p * sg * Math.sqrt(def.secs) });
+    setScale({ sym, p0: m.p, move: m.p * sg * Math.sqrt(def.secs) }); setMine([]);
   }, [sym, m?.p, frame]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setFrame(null); setMine([]); }, [sym]);
 
   const fx = w * NOW_X, fw = w - fx - GUT;
   const top = frame ? frame.p0 + 2.5 * frame.move : 0, bottom = frame ? frame.p0 - 2.5 * frame.move : 0;
