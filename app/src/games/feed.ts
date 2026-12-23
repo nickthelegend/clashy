@@ -114,7 +114,9 @@ function loadInfo() {
     for (const v of phx) m.set(v.sym, { sym: v.sym, name: v.name, icon: v.icon, assetClass: v.assetClass, maxLev: v.maxLev });
     for (const v of pac) {
       const sym = PAC_ALIAS[v.sym] ?? v.sym;
-      if (!m.has(sym)) m.set(sym, { sym, name: v.name, maxLev: v.maxLev });
+      const has = m.get(sym);
+      if (!has) m.set(sym, { sym, name: v.name, icon: v.icon, maxLev: v.maxLev });
+      else if (!has.icon) has.icon = v.icon;
     }
     if (!m.size) { infoP = null; throw new Error("Can't load the market list from Phoenix or Pacifica right now."); }
     return m;

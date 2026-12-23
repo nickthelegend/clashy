@@ -114,7 +114,7 @@ function venueMarket(v: VenueMarket, phxBySym: Map<string, VenueMarket>): Market
   const name = PLAIN[v.sym] ?? (v.name !== v.sym ? v.name : twin?.name ?? v.sym);
   return {
     id: `${v.venue}-${v.sym}`, kind: 'perp', symbol: `${v.sym}-PERP`, name, mint: venueKey(v.venue, v.sym),
-    icon: v.icon ?? twin?.icon, art: ART_OF[v.sym], stockSym: STOCK_SYMS.has(v.sym) ? v.sym : undefined, assetClass: v.assetClass ?? twin?.assetClass,
+    icon: v.venue === 'phoenix' ? v.icon ?? twin?.icon : twin?.icon ?? v.icon, art: ART_OF[v.sym], stockSym: STOCK_SYMS.has(v.sym) ? v.sym : undefined, assetClass: v.assetClass ?? twin?.assetClass,
     maxLev: Math.min(v.maxLev, MAX_PRACTICE_LEV), venue: v.venue, venueSym: v.sym, takerPct: v.takerPct, makerPct: v.makerPct, minUsd: v.minUsd,
   };
 }

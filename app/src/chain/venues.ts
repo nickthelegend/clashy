@@ -86,7 +86,7 @@ export async function loadPacifica(): Promise<VenueMarket[]> {
   return (info.data ?? []).flatMap((m): VenueMarket[] => {
     const maxLev = num(m.max_leverage);
     if (m.instrument_type !== 'perpetual' || !maxLev) return [];
-    return [{ venue: 'pacifica', sym: m.symbol, name: m.symbol, maxLev, takerPct: taker * 100, makerPct: maker * 100, minUsd: num(m.min_order_size) }];
+    return [{ venue: 'pacifica', sym: m.symbol, name: m.symbol, icon: `https://app.pacifica.fi/imgs/tokens/${encodeURIComponent(m.symbol)}.svg`, maxLev, takerPct: taker * 100, makerPct: maker * 100, minUsd: num(m.min_order_size) }];
   });
 }
 
