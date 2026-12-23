@@ -7,24 +7,24 @@ import { directional } from '../kit/perp-plan';
 // you, the round ends there. Last one standing wins (bots + 1) × 0.97 × the stake; if everyone left goes out in the
 // same window, they share it.
 // p: { hearts = 3, bots = 7, callSecs = 10 }
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import { Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeOutUp, ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { CallButtons } from '@/ui/clash';
 import { ART, Row, Txt } from '@/ui/kit';
 import { BotPic } from '@/ui/practice-kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { nameOf, tickerOf, useLivePool } from '../feed';
-import { Choice, Clock, Heart, Logo, MarketChart, MarketHead, Note, Panel, clampInt, fmtPx, rollable, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
-import { fmtX, pick, signedPct } from '../odds';
+import { nameOf, tickerOf } from '../feed';
+import { Choice, GT, Heart, Logo, MarketHead, Note, Pill, PxChart, Waiting, clampInt, fmtPx, useClock, useDock, usePlay, useRolled, useStage, noTrade, type GameApi, type Line } from '../kit';
+import { fmtX, signedPct } from '../odds';
 
 type Call = 'up' | 'down';
 type Seat = { id: string; name: string; tint: string; you?: boolean; hearts: number; out?: number; lostAt?: number };
 type Win = { n: number; lockAt: number; endAt: number; bots: Record<string, Call>; readyAt: Record<string, number>; locked: boolean; start?: number };
-type Last = { n: number; dir: Call | 'flat' | 'void'; from?: number; to?: number; lost: string[]; mine: Call | null };
-type Finish = { kind: 'won' | 'shared' | 'out'; n: number; place: number; k: number };
+type Last = { n: number; dir: Call | 'flat' | 'void'; from?: number; to?: number; lost: string[]; /** Your right calls so far, this window's included. */ right: number };
 
 const NAMES = ['Bot Ape', 'Bot Degen', 'Bot Moon', 'Bot Wagmi', 'Bot Chad', 'Bot Jeet', 'Bot Whale', 'Bot Fomo', 'Bot Hodl', 'Bot Pump', 'Bot Rekt'];
 const TINTS = ['#FFB547', '#5AC8FA', '#BF5AF2', '#FFD66B', '#64D2FF', '#FF9F0A', '#E5A3FF', '#AC8E68', '#7D7AFF', '#9BE1FF', '#F7C1A1'];
@@ -38,8 +38,8 @@ export default function Royale({ g }: { g: GameApi }) {
   const callWin = Math.max(3, Math.round(callSecs / 2));
   const measure = Math.max(3, callSecs - callWin);
   const pot = (nBots + 1) * 0.97;
-  const live = useLivePool(def.pool);
-  const [sym, setSym] = useState<string | null>(null);
+  const { sym, live, shown, reroll } = useRolled(g);
+  const play = usePlay();
   const [seats, setSeats] = useState<Seat[]>(() => [
     { id: 'you', name: 'You', tint: C.brand, you: true, hearts },
     ...Array.from({ length: nBots }, (_, i): Seat => ({ id: `b${i}`, name: NAMES[i] ?? `Bot ${i + 1}`, tint: TINTS[i % TINTS.length]!, hearts })),
@@ -48,15 +48,11 @@ export default function Royale({ g }: { g: GameApi }) {
   const [myCall, setMyCall] = useState<Call | null>(null);
   const [last, setLast] = useState<Last | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [finish, setFinish] = useState<Finish | null>(null);
   const done = useRef(false);
   const resolved = useRef(0);
   const opened = useRef(0);
   const stats = useRef({ right: 0, wrong: 0, missed: 0, flat: 0 });
   const left = useClock(g.phase === 'live' && win ? (win.locked ? win.endAt : win.lockAt) : null);
-
-  useEffect(() => { if (!sym && live.length) setSym(pick(rollable(g, live, 1))); }, [sym, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = useRoll(live, sym ? [sym] : null, 800);
 
   /** A new window: the bots still in draw their calls now (shown when calls close). */
   const open = (n: number, list: Seat[], at: number, closeNow = false): Win => {
@@ -116,22 +112,19 @@ export default function Royale({ g }: { g: GameApi }) {
     const st = stats.current;
     if (!myCall) st.missed += 1; else if (dir === 'flat') st.flat += 1; else if (myCall === dir) st.right += 1; else st.wrong += 1;
     setSeats(next);
-    setLast({ n: w.n, dir, from: start, to: end, lost, mine: myCall });
+    setLast((p) => ({ n: w.n, dir, from: start, to: end, lost, right: (p?.right ?? 0) + (myCall === dir ? 1 : 0) }));
     const me = next.find((s) => s.you)!;
     const alive = next.filter((s) => s.hearts > 0);
     if (me.hearts > 0 && alive.length === 1) {
       done.current = true;
-      setFinish({ kind: 'won', n: w.n, place: 1, k: 1 });
       g.end(pot, `Last one standing after ${w.n} rounds. ${fmtX(pot)}.`, receipt(w.n, start, end, 'Last one standing'));
     } else if (me.hearts <= 0 && alive.length === 0) {
       done.current = true;
       const k = before.length;
-      setFinish({ kind: 'shared', n: w.n, place: 1, k });
-      g.end(pot / k, `Everyone left went out in round ${w.n}. Split ${k} ways: ${fmtX(pot / k)}.`, receipt(w.n, start, end, `Shared ${k} ways`));
+      g.end(pot / k, `All out in round ${w.n}. Split ${k} ways.`, receipt(w.n, start, end, `Shared ${k} ways`));
     } else if (me.hearts <= 0) {
       done.current = true;
       const place = alive.length + 1;
-      setFinish({ kind: 'out', n: w.n, place, k: 0 });
       g.end(0, `Knocked out in round ${w.n}. ${ordinal(place)} of ${seats.length}.`, receipt(w.n, start, end, `${ordinal(place)} of ${seats.length}, out in round ${w.n}`));
     } else {
       setMyCall(null);
@@ -150,7 +143,7 @@ export default function Royale({ g }: { g: GameApi }) {
         if (m.t >= win.endAt) {
           // the feed was quiet for the whole window: nothing fair to judge, so nobody loses a heart
           resolved.current = win.n;
-          setLast({ n: win.n, dir: 'void', lost: [], mine: myCall });
+          setLast((p) => ({ n: win.n, dir: 'void', lost: [], right: p?.right ?? 0 }));
           setMyCall(null);
           setWin(open(win.n + 1, seats, now));
         } else {
@@ -174,9 +167,45 @@ export default function Royale({ g }: { g: GameApi }) {
     }
   });
 
-  if (!sym) return <Panel><Note center>{live.length ? 'Finding a market with a live price…' : 'Loading live prices…'}</Note></Panel>;
-  const m = g.feed.mark(sym);
+  // calls close: every bot shows its call at once
+  useEffect(() => { if (win?.locked && !done.current) play('full', { vol: 0.5 }); }, [win?.n, win?.locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a window was judged: your heart, your right call, or somebody dropping out
+  useEffect(() => {
+    if (!last || last.dir === 'void') return;
+    const hurt = last.lost.includes('you');
+    if (hurt) play('hurt', { vol: 0.8 }); else if (last.dir !== 'flat') play('perfect', { vol: 0.6 });
+    if (g.phase === 'live' && seats.some((s) => !s.you && s.out === last.n)) play('ko', { vol: 0.5 });
+    void Haptics.impactAsync(hurt ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }, [last]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const m = sym ? g.feed.mark(sym) : undefined;
   const me = seats.find((s) => s.you)!;
+  const alive = seats.filter((s) => s.hearts > 0).length;
+  const calling = g.phase === 'live' && !!win && !win.locked;
+  // the clock runs while you call; while a window is judged the number is the move since calls closed, in the colour of your call
+  const mv = win?.start && m ? m.p / win.start - 1 : 0;
+  const good = mv !== 0 && !!myCall && (mv > 0) === (myCall === 'up');
+  useStage(g, {
+    strip: true, left: calling ? left : null, big: !win || calling ? undefined : signedPct(mv, 3), bigColor: good ? C.up : mv !== 0 && myCall ? C.down : C.ink,
+    note: !win ? undefined : calling ? (myCall ? 'Change it?' : 'Call now') : !myCall ? 'No call: −1 heart' : `Judged in ${Math.ceil(left ?? 0)} s`,
+    good: last?.right ?? 0, bad: hearts - me.hearts, danger: g.phase === 'live' && me.hearts === 1, ko: me.hearts <= 0,
+    you: myCall ? (myCall === 'up' ? '▲ Up' : '▼ Down') : undefined, rival: `${alive - (me.hearts > 0 ? 1 : 0)} left`,
+  });
+  useDock(g, g.phase === 'setup' ? (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <CallButtons h={88} onUp={() => void call('up')} onDown={() => void call('down')} disabled={!sym || g.busy} />
+      </TourTarget>
+    </>
+  ) : g.phase === 'live' && me.hearts > 0 ? (
+    <Row style={{ gap: 12 }}>
+      <Choice title="▲ Up" color={C.up} onPress={() => void call('up')} disabled={!calling} selected={myCall ? myCall === 'up' : undefined} h={76} />
+      <Choice title="▼ Down" color={C.down} onPress={() => void call('down')} disabled={!calling} selected={myCall ? myCall === 'down' : undefined} h={76} />
+    </Row>
+  ) : null);
+
+  if (!sym) return <Waiting text={live.length ? 'Finding a market with a live price…' : 'Loading live prices…'} />;
   const now = Date.now();
   const badge = (s: Seat): Call | 'ready' | null => {
     if (!win || s.hearts <= 0) return null;
@@ -184,137 +213,96 @@ export default function Royale({ g }: { g: GameApi }) {
     if (win.locked) return win.bots[s.id] ?? null;
     return now >= (win.readyAt[s.id] ?? Infinity) ? 'ready' : null;
   };
+  const won = g.phase === 'done' && alive === 1 && me.hearts > 0;
   const grid = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {seats.map((s) => <SeatTile key={s.id} s={s} max={hearts} heart={def.tint} badge={badge(s)} lostNow={!!last && s.lostAt === last.n && g.phase === 'live'} />)}
+      {seats.map((s) => <SeatTile key={s.id} s={s} max={hearts} heart={def.tint} badge={badge(s)} lostNow={!!last && s.lostAt === last.n && g.phase === 'live'} crown={won && !!s.you} />)}
     </View>
   );
 
   if (g.phase === 'setup') {
     return (
-      <View style={{ gap: 14 }}>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <CallButtons onUp={() => void call('up')} onDown={() => void call('down')} disabled={g.busy} />
-        </TourTarget>
+      <View style={{ gap: 12 }}>
         <TourTarget id="g-pick">
-          <Panel style={{ gap: 14 }}>
-            <Row style={{ gap: 12 }}>
-              <Logo sym={shown(0) || sym} info={g.info} size={52} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt v="label" lines={1} style={{ fontSize: 18 }}>{nameOf(g.info, shown(0) || sym)}</Txt>
-                <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{tickerOf(sym)} · {fmtPx(m?.p)}</Txt>
-              </View>
-              <Pressable onPress={() => setSym(pick(live.filter((x) => x !== sym)) ?? sym)} accessibilityRole="button" accessibilityLabel="Roll a new market" hitSlop={6}
-                style={({ pressed }) => ({ paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: pressed ? '#24242C' : '#1D1D24', justifyContent: 'center' })}>
-                <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
-              </Pressable>
-            </Row>
+          <View style={{ gap: 12 }}>
+            <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} />} />
             {grid}
-          </Panel>
+          </View>
         </TourTarget>
-        <MarketChart g={g} sym={sym} h={130} />
-
-        <Note center>{callWin} s a call · last standing wins {fmtX(pot)}</Note>
+        <PxChart g={g} sym={sym} h={98} color={def.tint} />
+        <Note center>Last one standing wins {fmtX(pot)}</Note>
       </View>
     );
   }
 
-  // live and done
-  const calling = g.phase === 'live' && !!win && !win.locked;
-  const status = finish ? (finish.kind === 'out' ? `Knocked out in round ${finish.n}` : finish.kind === 'won' ? 'Last one standing' : `Split ${finish.k} ways`)
-    : !win ? '' : calling ? (me.hearts > 0 ? (myCall ? `You called ${myCall === 'up' ? 'UP' : 'DOWN'}. Change it?` : 'Call now') : '')
-    : win.start === undefined ? 'Calls closed' : 'Calls closed. Judging…';
-  const alive = seats.filter((s) => s.hearts > 0).length;
   return (
-    <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 12 }}>
-        <MarketHead g={g} sym={sym} from={win?.start} right={<View style={{ alignItems: 'flex-end' }}><Txt v="small">Round</Txt><Txt v="label" style={{ fontSize: 20 }}>{win?.n ?? 1}</Txt></View>} />
-        <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-          <Txt v="label" lines={1} color={calling && !myCall ? def.tint : C.ink} style={{ flex: 1 }}>{status}</Txt>
-          <Txt v="small">{alive} of {seats.length} left</Txt>
-        </Row>
-        {g.phase === 'live' && win ? <Clock left={left} total={win.locked ? measure : win.n === 1 ? 1 : callWin} tint={def.tint} label={win.locked ? 'to the result' : 'to call'} /> : null}
-      </Panel>
-      {finish ? (
-        <Animated.View entering={ZoomIn.springify().damping(12)} style={{ alignItems: 'center', gap: 4 }}>
-          <Image source={finish.kind === 'out' ? ART.koSkull : ART.crown} style={{ width: 84, height: 84 }} contentFit="contain" />
-          <Text style={{ ...FONT.displayB, fontSize: 28, letterSpacing: -0.8, color: finish.kind === 'out' ? C.ink : def.tint, textAlign: 'center' }}>{status}</Text>
-          <Txt v="small">{finish.kind === 'out' ? `${ordinal(finish.place)} of ${seats.length}` : `${fmtX(finish.kind === 'won' ? pot : pot / finish.k)} your stake`}</Txt>
-        </Animated.View>
-      ) : null}
-      {startedAt ? <MarketChart g={g} sym={sym} from={startedAt} entry={win?.start} label={`Round ${win?.n ?? 1}`} h={170} /> : null}
-      {g.phase === 'live' && me.hearts > 0 ? (
-        <TourTarget id="g-go">
-          <Row style={{ gap: 12 }}>
-            <Choice title="▲ UP" color={C.up} onPress={() => void call('up')} disabled={!calling} selected={myCall ? myCall === 'up' : undefined} h={76} />
-            <Choice title="▼ DOWN" color={C.down} onPress={() => void call('down')} disabled={!calling} selected={myCall ? myCall === 'down' : undefined} h={76} />
-          </Row>
-        </TourTarget>
-      ) : null}
-      {last ? <LastWindow last={last} seats={seats} /> : null}
+    <View style={{ gap: 12 }}>
       {grid}
+      <Row style={{ gap: 8 }}>
+        <Logo sym={sym} info={g.info} size={26} />
+        <Txt v="label" lines={1} style={{ flex: 1, fontVariant: ['tabular-nums'] }}>{tickerOf(sym)} {fmtPx(m?.p)}</Txt>
+        {last ? <LastWindow key={last.n} last={last} /> : null}
+      </Row>
+      {startedAt ? <PxChart g={g} sym={sym} from={startedAt} until={g.phase === 'done' ? Infinity : undefined} entry={win?.start} h={114} /> : null}
     </View>
   );
 }
 
-function LastWindow({ last, seats }: { last: Last; seats: Seat[] }) {
-  const name = (id: string) => seats.find((s) => s.id === id)?.name ?? id;
-  const youLost = last.lost.includes('you');
-  const others = last.lost.filter((id) => id !== 'you').map(name);
-  const who = last.dir === 'void' ? 'The feed went quiet. Round void, no hearts lost.'
-    : !last.lost.length ? 'Nobody lost a heart.'
-    : [youLost ? (last.mine ? 'You' : 'You (no call)') : null, others.length > 2 ? `${others.slice(0, 2).join(', ')} and ${others.length - 2} more` : others.join(' and ')].filter(Boolean).join(', ') + ' lost a heart.';
-  const mv = last.from && last.to ? last.to / last.from - 1 : 0;
+/** How the last window went: which way the price moved, and by how much. */
+function LastWindow({ last }: { last: Last }) {
+  const up = last.dir === 'up', word = last.dir === 'void' ? 'void' : last.dir === 'flat' ? 'flat' : `${up ? '▲' : '▼'} ${signedPct(last.to! / last.from! - 1, 3)}`;
   return (
-    <Animated.View key={last.n} entering={FadeIn.duration(220)}>
-      <Panel style={{ gap: 4, paddingVertical: 12 }}>
-        <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-          <Txt v="small" style={{ ...FONT.semi }}>Round {last.n}</Txt>
-          {last.dir === 'void' ? <Txt v="small">Void</Txt> : (
-            <Txt v="label" color={last.dir === 'up' ? C.up : last.dir === 'down' ? C.down : C.muted} style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}>
-              {last.dir === 'up' ? '▲ UP' : last.dir === 'down' ? '▼ DOWN' : 'FLAT'} {signedPct(mv, 3)}
-            </Txt>
-          )}
-        </Row>
-        <Txt v="small" color={youLost ? C.ink : C.muted}>{who}</Txt>
-      </Panel>
+    <Animated.View entering={ZoomIn.springify().damping(11).stiffness(220)}>
+      <Txt v="label" color={up ? C.up : last.dir === 'down' ? C.down : C.muted} style={{ fontVariant: ['tabular-nums'] }}>Round {last.n} {word}</Txt>
     </Animated.View>
   );
 }
 
-function SeatTile({ s, max, heart, badge, lostNow }: { s: Seat; max: number; heart: string; badge: Call | 'ready' | null; lostNow: boolean }) {
+/** One player: a hit rocks the seat and takes a heart, and the last one knocks it over. */
+function SeatTile({ s, max, heart, badge, lostNow, crown }: { s: Seat; max: number; heart: string; badge: Call | 'ready' | null; lostNow: boolean; crown: boolean }) {
   const out = s.hearts <= 0;
+  const x = useSharedValue(0), drop = useSharedValue(0);
+  useEffect(() => { if (s.lostAt) x.set(withSequence(withTiming(-8, { duration: 45 }), withTiming(8, { duration: 70 }), withTiming(-5, { duration: 60 }), withSpring(0))); }, [s.lostAt, x]);
+  useEffect(() => { if (out) drop.set(withSpring(1, { damping: 9, stiffness: 140 })); }, [out, drop]);
+  const st = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: drop.get() * 5 }, { rotate: `${drop.get() * -4}deg` }, { scale: 1 - drop.get() * 0.07 }] }));
   return (
-    <View accessibilityLabel={`${s.name}, ${s.hearts} of ${max} hearts${out ? ', out' : ''}`}
-      style={{ flexBasis: '22%', flexGrow: 1, minWidth: 70, alignItems: 'center', gap: 5, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 18, backgroundColor: s.you ? '#1B1727' : '#131318', borderWidth: 1.5, borderColor: s.you ? `${C.brand}66` : 'transparent', opacity: out ? 0.38 : 1 }}>
+    <Animated.View accessibilityLabel={`${s.name}, ${s.hearts} of ${max} hearts${out ? ', out' : ''}`}
+      style={[{ flexBasis: '22%', flexGrow: 1, minWidth: 70, height: 100, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 18, backgroundColor: s.you ? GT.selected : GT.raised }, st]}>
       <View>
-        {s.you ? (
-          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ ...FONT.bold, fontSize: 13, color: C.onBrand }}>YOU</Text>
-          </View>
-        ) : (
-          <View style={{ borderRadius: 21, borderWidth: 2, borderColor: s.tint, padding: 1 }}><BotPic size={36} /></View>
-        )}
-        {badge === 'up' || badge === 'down' ? (
-          <Animated.View entering={ZoomIn.duration(180)} style={{ position: 'absolute', right: -7, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: badge === 'up' ? C.up : C.down, borderWidth: 2, borderColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ ...FONT.bold, fontSize: 13, color: '#000' }}>{badge === 'up' ? '▲' : '▼'}</Text>
+        <View style={{ opacity: out ? 0.3 : 1 }}>
+          {s.you ? (
+            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ ...FONT.bold, fontSize: 14, color: C.onBrand }}>You</Text>
+            </View>
+          ) : (
+            <View style={{ borderRadius: 21, borderWidth: 2, borderColor: s.tint, padding: 1 }}><BotPic size={36} /></View>
+          )}
+        </View>
+        {out || crown ? (
+          <Animated.View entering={ZoomIn.springify().damping(8).stiffness(210)} style={{ position: 'absolute', left: crown ? 1 : -3, top: crown ? -24 : -3 }}>
+            <Image source={crown ? ART.crown : ART.koSkull} style={{ width: crown ? 40 : 48, height: crown ? 40 : 48 }} contentFit="contain" />
+          </Animated.View>
+        ) : badge === 'up' || badge === 'down' ? (
+          <Animated.View key={badge} entering={ZoomIn.springify().damping(9).stiffness(240)} style={{ position: 'absolute', right: -9, bottom: -5, width: 26, height: 26, borderRadius: 13, backgroundColor: badge === 'up' ? C.up : C.down, borderWidth: 2, borderColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ ...FONT.bold, fontSize: 13, lineHeight: 17, color: '#000' }}>{badge === 'up' ? '▲' : '▼'}</Text>
           </Animated.View>
         ) : badge === 'ready' ? (
           <View style={{ position: 'absolute', right: -3, bottom: -2, width: 13, height: 13, borderRadius: 7, backgroundColor: C.muted, borderWidth: 2, borderColor: '#000' }} />
         ) : null}
       </View>
-      <Txt v="small" lines={1} color={s.you ? C.brandSoft : C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{s.name}</Txt>
-      {out ? <Txt v="small" style={{ fontSize: 13 }}>Out · R{s.out}</Txt> : (
+      {s.you ? null : <Txt v="small" lines={1} color={out ? C.dim : C.ink} style={{ ...FONT.semi, fontSize: 13 }}>{s.name}</Txt>}
+      {out ? <Txt v="small" style={{ fontSize: 13 }}>Out in {s.out}</Txt> : (
         <Row style={{ gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {Array.from({ length: max }, (_, i) => <Heart key={i} size={12} color={i < s.hearts ? heart : '#2C2C35'} />)}
+          {Array.from({ length: max }, (_, i) => (
+            <Animated.View key={i < s.hearts ? `on${i}` : `off${i}`} entering={i < s.hearts ? undefined : ZoomIn.springify().damping(8)}><Heart size={s.you ? 17 : 14} color={i < s.hearts ? heart : '#2C2C35'} /></Animated.View>
+          ))}
         </Row>
       )}
       {lostNow ? (
-        <Animated.View entering={ZoomIn.springify()} style={{ position: 'absolute', left: 6, top: 6 }}>
-          <Text style={{ ...FONT.bold, fontSize: 13, color: heart }}>−1</Text>
+        <Animated.View key={s.lostAt} entering={FadeInDown.springify()} exiting={FadeOutUp.duration(160)} style={{ position: 'absolute', right: 8, top: 4 }}>
+          <Text style={{ ...FONT.bold, fontSize: 18, color: C.down }}>−1</Text>
         </Animated.View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }

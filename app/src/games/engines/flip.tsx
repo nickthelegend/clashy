@@ -4,16 +4,17 @@
 // up. Down 100% is liquidated and stays there. The better P&L at the bell wins 2×; level is a push.
 // p: { lev?: number = 10 }
 import { startOf } from '../kit/wallet-round';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FlipInXUp, ZoomIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { CallButtons } from '@/ui/clash';
-import { LiveChart, Row, Txt } from '@/ui/kit';
+import { LiveChart, Row } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BotSays, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, Tag, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useRoll, perp, type GameApi, type Line, type Side } from '../kit';
-import { pick, signedPct } from '../odds';
+import { nameOf, tickerOf, type Tick } from '../feed';
+import { Choice, GT, Note, PxChart, RolledPanel, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useDock, usePlay, useRolled, useStage, perp, type GameApi, type Line, type Side } from '../kit';
+import { signedPct } from '../odds';
 import { LevWord } from '../lev-word';
 
 /** The tick a side flipped on. */
@@ -31,12 +32,14 @@ function walk(entry: number, side: Side, lev: number, flip: FlipAt | null, ticks
   return { pnl, liq: false };
 }
 const sideNow = (side: Side, flip: FlipAt | null) => (flip ? otherSide(side) : side);
+const FLAT: Result = { pnl: 0, liq: false };
+const SIDE: Record<Side, string> = { long: 'Long', short: 'Short' };
 
 export default function FlipGame({ g }: { g: GameApi }) {
   const { def } = g;
   const lev = Math.max(1, Number(def.p?.lev ?? 10));
-  const live = useLivePool(def.pool as PoolKey[]);
-  const [sym, setSym] = useState<string | null>(null);
+  const { sym, shown, reroll } = useRolled(g);
+  const play = usePlay();
   const [side, setSide] = useState<Side | null>(null);
   const [entry, setEntry] = useState<Tick | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -48,9 +51,6 @@ export default function FlipGame({ g }: { g: GameApi }) {
   const bell = useRef(new Map<string, Tick>());
   const settled = useRef(false);
   const left = useClock(endsAt);
-
-  useEffect(() => { if (!sym && live.length) setSym(pick(live)); }, [sym, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = useRoll(useMemo(() => poolOf(def.pool as PoolKey[]), [def.pool]), sym ? [sym] : null, 800);
 
   const go = async (s: Side) => {
     if (!sym) return;
@@ -72,6 +72,8 @@ export default function FlipGame({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price to flip at.`); return; }
     g.fail();
     setMine({ t: m.t, p: m.p });
+    play('go', { vol: 0.8 });
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
   };
 
   // Clashy Bot's flip (on the first live price at or after its moment) and the bell
@@ -113,80 +115,68 @@ export default function FlipGame({ g }: { g: GameApi }) {
   });
 
   const m = sym ? g.feed.mark(sym) : undefined;
+  const ticks = sym && entry ? pathOf(g.feed, sym, entry.t, final?.bell.t) : [];
+  const me = final?.me ?? (side && entry ? walk(entry.p, side, lev, mine, ticks) : FLAT);
+  const bot = final?.bot ?? (side && entry ? walk(entry.p, otherSide(side), lev, bots, ticks) : FLAT);
+  const mySide = side && sideNow(side, mine), botSide = side && sideNow(otherSide(side), bots);
+  const open = g.phase === 'live' && !!left && left > 0;
+
+  // the bot's flip is a surprise: you hear it as its mark lands on the chart
+  useEffect(() => {
+    if (!bots) return;
+    play('full', { vol: 0.6 });
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  }, [bots]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (me.liq) play('hurt', { vol: 0.8 }); }, [me.liq]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useStage(g, {
+    strip: true, left, lead: ((me.pnl - bot.pnl) / lev) * 100, danger: me.pnl < -0.6 && !me.liq, ko: me.liq, beat: bot.liq,
+    big: entry ? signedPct(me.pnl, 1) : undefined, bigColor: me.pnl > 0 ? C.up : me.pnl < 0 ? C.down : C.ink,
+    note: left === null ? undefined : `${Math.ceil(left)} s · Bot ${signedPct(bot.pnl, 1)}`,
+    you: mySide ? `${sideGlyph(mySide)} ${SIDE[mySide]}` : undefined, rival: botSide ? `${sideGlyph(botSide)} ${SIDE[botSide]}` : undefined,
+  });
+  const to = side ? otherSide(side) : 'short';
+  useDock(g, g.phase === 'setup' ? (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <CallButtons h={88} upLabel="Long" downLabel="Short" onUp={() => void go('long')} onDown={() => void go('short')} disabled={!sym || g.busy} />
+      </TourTarget>
+    </>
+  ) : g.phase === 'live' && entry ? (
+    // the button itself turns over, and stays on its other face
+    <Animated.View key={mine ? 'flipped' : 'ready'} entering={mine ? FlipInXUp.springify().damping(12).stiffness(170) : undefined}>
+      <Row>
+        <Choice h={76} color={sideColor(to)} onPress={flipNow} disabled={!!mine || me.liq || !open}
+          title={mine ? `Flipped ${to}` : me.liq ? 'Liquidated' : `Flip to ${to}`} sub={mine ? `At ${fmtPx(mine.p)}` : me.liq ? undefined : `Once, at ${fmtPx(m?.p)}`} />
+      </Row>
+    </Animated.View>
+  ) : null);
 
   if (g.phase === 'setup') {
     return (
       <View style={{ gap: 14 }}>
         <TourTarget id="g-pick">
-          <Panel style={{ alignItems: 'center', gap: 10 }}>
-            {sym ? <Logo sym={shown(0) || sym} info={g.info} size={84} /> : <View style={{ width: 84, height: 84 }} />}
-            <Txt v="title" style={{ fontSize: 24, textAlign: 'center' }}>{sym ? nameOf(g.info, shown(0) || sym) : 'Rolling…'}</Txt>
-            <Note center>{sym ? `${tickerOf(sym)} · ${fmtPx(m?.p)} · ${lev}× · ${def.secs} s round` : 'Finding a market with a live price…'}</Note>
-            {sym ? <Pill label="Roll again" onPress={() => setSym(pick(live.filter((s) => s !== sym)) ?? sym)} /> : null}
-          </Panel>
+          <RolledPanel g={g} sym={sym} shown={shown} onReroll={reroll} sub={`${lev}× · ${def.secs} s`} />
         </TourTarget>
-        {sym ? <MarketChart g={g} sym={sym} h={150} /> : null}
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <CallButtons upLabel="LONG" downLabel="SHORT" onUp={() => void go('long')} onDown={() => void go('short')} disabled={!sym || g.busy} />
-        </TourTarget>
-        <Note center>One flip each · better P&L wins 2×</Note>
+        {sym ? <PxChart g={g} sym={sym} h={130} color={def.tint} /> : null}
+        <Note center>One flip each. Better P&L wins 2×</Note>
       </View>
     );
   }
 
-  if (!sym || !side || !entry || !startedAt) return <Note center>Opening your position…</Note>;
-
-  const ticks = final ? pathOf(g.feed, sym, entry.t, final.bell.t) : pathOf(g.feed, sym, entry.t);
-  const botFlip = bots;
-  const me = final?.me ?? walk(entry.p, side, lev, mine, ticks);
-  const bot = final?.bot ?? walk(entry.p, otherSide(side), lev, botFlip, ticks);
-  const lead = me.pnl - bot.pnl;
-  const open = g.phase === 'live' && !!left && left > 0;
-  const mySide = sideNow(side, mine);
-
+  // until the position is open the arena says Go!
+  if (!sym || !mySide || !entry || !startedAt) return null;
   return (
-    <View style={{ gap: 14 }}>
-      <Panel>
-        <MarketHead g={g} sym={sym} from={entry.p} right={<Tag text={`${lev}×`} color={def.tint} />} />
-        <View style={{ marginTop: 12 }}><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></View>
-      </Panel>
-      <FlipChart g={g} sym={sym} entry={entry} upto={final?.bell.t} flips={[mine ? { f: mine, who: 'you' } : null, botFlip ? { f: botFlip, who: 'bot' } : null]} />
-      <Row style={{ gap: 10 }}>
-        <PnlCard who="YOU" color={C.brand} side={side} flip={mine} r={me} ahead={lead > 0} />
-        <PnlCard who="CLASHY BOT" color={C.opp} side={otherSide(side)} flip={botFlip} r={bot} ahead={lead < 0} />
-      </Row>
-      {g.phase === 'live' ? (
-        <>
-          <Go title={mine ? `Flipped to ${sideWord(mySide)}` : me.liq ? 'Liquidated' : `FLIP TO ${sideWord(otherSide(side))}`}
-            sub={mine ? `at ${fmtPx(mine.p)} · locked` : me.liq ? undefined : `at ${fmtPx(m?.p)} · one flip a round`}
-            color={def.tint} ink="#0A0A0D" onPress={flipNow} disabled={!!mine || me.liq || !open} />
-          <Animated.View entering={FadeIn}>
-            <BotSays text={botFlip ? `I flipped to ${sideWord(side)} at ${fmtPx(botFlip.p)}.` : lead === 0 ? 'Dead even. I might flip. I might not.' : lead > 0 ? "You're ahead. I might flip." : "I'm ahead. Your move."} />
-          </Animated.View>
-        </>
-      ) : null}
-    </View>
+    <FlipChart g={g} sym={sym} entry={entry} upto={final?.bell.t} side={mySide} out={me.liq} even={mine ? (mine.p * mine.p) / entry.p : entry.p}
+      flips={[mine ? { f: mine, who: 'you' } : null, bots ? { f: bots, who: 'bot' } : null]} />
   );
 }
 
-function PnlCard({ who, color, side, flip, r, ahead }: { who: string; color: string; side: Side; flip: FlipAt | null; r: Result; ahead: boolean }) {
-  const now = sideNow(side, flip);
-  return (
-    <Panel style={{ flex: 1, alignItems: 'center', gap: 6 }} tint={ahead ? (who === 'YOU' ? C.up : C.opp) : undefined}>
-      <Tag text={who} color={color} />
-      <Txt v="label" color={sideColor(now)} style={{ fontSize: 18 }}>{sideGlyph(now)} {sideWord(now)}</Txt>
-      <Text style={{ ...FONT.displayB, fontSize: 30, letterSpacing: -1, color: r.liq || r.pnl < 0 ? C.down : r.pnl > 0 ? C.up : C.ink, fontVariant: ['tabular-nums'] }}>
-        {r.liq ? '−100%' : signedPct(r.pnl, 1)}
-      </Text>
-      <Txt v="small" lines={2} style={{ textAlign: 'center' }}>{r.liq ? 'Liquidated' : flip ? `Flipped at ${fmtPx(flip.p)}` : 'No flip yet'}</Txt>
-    </Panel>
-  );
-}
-
-/** The round's chart with each flip marked where it happened (LiveChart's own scale, worked out the same way). */
-function FlipChart({ g, sym, entry, upto, flips }: { g: GameApi; sym: string; entry: Tick; upto?: number; flips: ({ f: FlipAt; who: 'you' | 'bot' } | null)[] }) {
-  const h = 200;
+/** The round's chart with each flip marked where it happened (LiveChart's own scale, worked out the same way). The green ground
+ *  is where your P&L is above zero, from `even` up or down; a flip swings it over to the other side of the line. */
+function FlipChart({ g, sym, entry, upto, side, even, out, flips }: { g: GameApi; sym: string; entry: Tick; upto?: number; side: Side; even: number; out: boolean; flips: ({ f: FlipAt; who: 'you' | 'bot' } | null)[] }) {
+  const h = 300;
   const w = g.width;
   const ticks = [entry, ...pathOf(g.feed, sym, entry.t, upto)];
   const data = ticks.map((x) => x.p);
@@ -200,8 +190,18 @@ function FlipChart({ g, sym, entry, upto, flips }: { g: GameApi; sym: string; en
   const pad = (hi - lo) * 0.14; lo -= pad; hi += pad;
   const X = (i: number) => 4 + (i / (data.length - 1)) * (w - 74);
   const Y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (h - 16);
+  const line = Math.max(0, Math.min(h, Y(even)));
+  const turn = useSharedValue<number>(dirOf(side));
+  useEffect(() => { turn.set(withSpring(dirOf(side), { damping: 13, stiffness: 110 })); }, [side, turn]);
+  const ground = useAnimatedStyle(() => {
+    const s = turn.get();
+    return s > 0 ? { top: line * (1 - s), height: line * s } : { top: line, height: (h - line) * -s };
+  });
   return (
     <View style={{ width: w, height: h }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w - 70, height: h, borderRadius: 16, overflow: 'hidden', opacity: out ? 0 : 1 }}>
+        <Animated.View style={[{ position: 'absolute', left: 0, right: 0, backgroundColor: C.upBg }, ground]} />
+      </View>
       <LiveChart data={data} w={w} h={h} refLine={entry.p} refLabel="Entry" times={times} fmt={(v) => fmtPx(v)} />
       {flips.map((x) => {
         if (!x) return null;
@@ -211,11 +211,11 @@ function FlipChart({ g, sym, entry, upto, flips }: { g: GameApi; sym: string; en
         const c = x.who === 'you' ? C.brand : C.opp;
         const above = x.who === 'you' ? cy > 34 : cy > h - 34;
         return (
-          <Animated.View key={x.who} entering={ZoomIn.duration(240)} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }}>
-            <View style={{ position: 'absolute', left: cx - 8, top: cy - 8, width: 16, height: 16, borderRadius: 8, backgroundColor: '#000', borderWidth: 3, borderColor: c }} />
-            <View style={{ position: 'absolute', left: Math.max(0, Math.min(w - 58, cx - 29)), top: above ? cy - 32 : cy + 12, width: 58, alignItems: 'center' }}>
+          <Animated.View key={x.who} entering={ZoomIn.springify().damping(8).stiffness(220)} pointerEvents="none" style={{ position: 'absolute', left: cx - 29, top: cy - 8, width: 58, height: 16, alignItems: 'center' }}>
+            <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: '#000', borderWidth: 3, borderColor: c }} />
+            <View style={{ position: 'absolute', left: Math.max(0, Math.min(w - 58, cx - 29)) - (cx - 29), top: above ? -24 : 20, width: 58, alignItems: 'center' }}>
               <View style={{ backgroundColor: c, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 }}>
-                <Text style={{ ...FONT.bold, fontSize: 13, color: '#0A0A0D' }}>{x.who === 'you' ? 'YOU ⇄' : 'BOT ⇄'}</Text>
+                <Text style={{ ...FONT.bold, fontSize: 13, color: GT.onTint }}>{x.who === 'you' ? 'You ⇄' : 'Bot ⇄'}</Text>
               </View>
             </View>
           </Animated.View>

@@ -4,18 +4,18 @@
 // profit on the first price at or after it wins; dead flat is a push.
 // p: { levs: number[] = [5, 10, 25, 50] }
 import { startOf } from '../kit/wallet-round';
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
-import Svg, { Line as SvgLine, Path } from 'react-native-svg';
+import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { CallButtons } from '@/ui/clash';
 import { ART, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { nameOf, tickerOf, useLivePool } from '../feed';
-import { BotSays, Clock, Logo, MarketChart, MarketHead, Note, Panel, Tag, fmtPx, rollable, useClock, useRoll, above, perp, type GameApi, type Line } from '../kit';
-import { pick, signedPct } from '../odds';
+import { nameOf, tickerOf } from '../feed';
+import { GT, Logo, MarketHead, Note, Pill, PxChart, Waiting, absPct, fmtPx, useClock, useDock, usePlay, useRolled, useStage, above, perp, type Dot, type GameApi, type Line } from '../kit';
+import { signedPct } from '../odds';
 import { LevWord, levWord } from '../lev-word';
 
 type Side = 'long' | 'short';
@@ -27,8 +27,8 @@ export default function Knockout({ g }: { g: GameApi }) {
     const l = Array.isArray(def.p?.levs) ? (def.p!.levs as unknown[]).map(Number).filter((x) => Number.isFinite(x) && x > 1) : [];
     return l.length ? l : [5, 10, 25, 50];
   }, [def.p]);
-  const live = useLivePool(def.pool);
-  const [sym, setSym] = useState<string | null>(null);
+  const { sym, live, shown, reroll } = useRolled(g);
+  const play = usePlay();
   const [lev, setLev] = useState(() => levs[Math.min(1, levs.length - 1)]!);
   const [side, setSide] = useState<Side | null>(null);
   const [entry, setEntry] = useState<number | null>(null);
@@ -38,9 +38,6 @@ export default function Knockout({ g }: { g: GameApi }) {
   const [bellPx, setBellPx] = useState<number | null>(null);
   const left = useClock(endsAt);
   const settled = useRef(false);
-
-  useEffect(() => { if (!sym && live.length) setSym(pick(rollable(g, live, 1))); }, [sym, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = useRoll(live, sym ? [sym] : null, 800);
 
   const longKo = entry ? entry * (1 - 1 / lev) : null;
   const shortKo = entry ? entry * (1 + 1 / lev) : null;
@@ -88,7 +85,7 @@ export default function Knockout({ g }: { g: GameApi }) {
         setKo({ side: out, p: x.p, t: x.t });
         const youOut = out === side;
         g.end(youOut ? 0 : 2,
-          youOut ? `Knocked out at ${fmtPx(x.p)}. Clashy Bot's ${bot} takes it.` : `Clashy Bot's ${bot} got knocked out at ${fmtPx(x.p)}. You win.`,
+          youOut ? `Knocked out at ${fmtPx(x.p)}.` : `Clashy Bot's ${bot} knocked out at ${fmtPx(x.p)}.`,
           receipt(x.p, 'Knockout price'));
         return;
       }
@@ -101,7 +98,7 @@ export default function Knockout({ g }: { g: GameApi }) {
       const mv = m.p / entry - 1;
       const won = mv === 0 ? null : (mv > 0) === (side === 'long');
       g.end(won === null ? 1 : won ? 2 : 0,
-        won === null ? 'Dead flat at the bell. Push.' : won ? `No knockout. Your ${side} is in profit at the bell.` : `No knockout. Clashy Bot's ${bot} is in profit at the bell.`,
+        won === null ? 'Dead flat at the bell. Push.' : won ? `No knockout. Your ${side} ends ahead.` : `No knockout. Clashy Bot's ${bot} ends ahead.`,
         receipt(m.p, 'Price at the bell'));
     } else if (Date.now() > endsAt + 15_000) {
       settled.current = true;
@@ -109,167 +106,124 @@ export default function Knockout({ g }: { g: GameApi }) {
     }
   });
 
-  if (!sym) return <Panel><Note center>{live.length ? 'Finding a market with a live price…' : 'Loading live prices…'}</Note></Panel>;
-  const m = g.feed.mark(sym);
+  const m = sym ? g.feed.mark(sym) : undefined;
+  const px = ko?.p ?? bellPx ?? m?.p;
+  const mv = entry && px ? px / entry - 1 : 0;
+  const mine = side === 'short' ? -mv : mv;
+  /** Where the round stands: −1 is your knockout, 1 is the bot's. It is also your P&L at the multiplier. */
+  const at = Math.max(-1, Math.min(1, mine * lev));
+  const word = (s: Side) => `${s === 'long' ? '▲' : '▼'} ${lev}×`;
+  useStage(g, {
+    strip: true, left, lead: mine * 100, danger: at < -0.6, ko: !!ko && ko.side === side, beat: !!ko && ko.side !== side, you: side ? word(side) : undefined, rival: bot ? word(bot) : undefined,
+    note: entry ? signedPct(at, 1) : undefined, noteColor: at > 0 ? C.up : at < 0 ? C.down : undefined,
+  });
+  useDock(g, g.phase !== 'setup' || !sym ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <CallButtons h={88} upLabel="Long" downLabel="Short" onUp={() => void go('long')} onDown={() => void go('short')} disabled={g.busy} />
+      </TourTarget>
+    </>
+  ));
+
+  if (!sym) return <Waiting text={live.length ? 'Finding a market with a live price…' : 'Loading live prices…'} />;
 
   if (g.phase === 'setup') {
-    const dist = 1 / lev;
+    const pays = lev > 100 ? g.pays?.(above(tickerOf(sym), 'yes', 0, '')) : null;
     return (
       <View style={{ gap: 14 }}>
         <TourTarget id="g-pick">
-          <Panel style={{ gap: 14 }}>
-            <Row style={{ gap: 12 }}>
-              <Logo sym={shown(0) || sym} info={g.info} size={52} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt v="label" lines={1} style={{ fontSize: 18 }}>{nameOf(g.info, shown(0) || sym)}</Txt>
-                <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{tickerOf(sym)} · {fmtPx(m?.p)} · {def.secs} s</Txt>
-              </View>
-              <Pressable onPress={() => setSym(pick(live.filter((s) => s !== sym)) ?? sym)} accessibilityRole="button" accessibilityLabel="Roll a new market" hitSlop={6}
-                style={({ pressed }) => ({ paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: pressed ? '#24242C' : '#1D1D24', justifyContent: 'center' })}>
-                <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
-              </Pressable>
+          <View style={{ gap: 14 }}>
+            <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} />} />
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Txt v="label">{LevWord(Math.max(...levs))}</Txt>
+              <Txt v="small" color={C.ink} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>KO at ±{absPct(1 / lev)}</Txt>
             </Row>
-            <View style={{ gap: 8 }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <Txt v="small" style={{ ...FONT.semi }}>{LevWord(Math.max(...levs))}</Txt>
-                <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>KO at ±{(dist * 100).toFixed(dist >= 0.1 ? 0 : 1)}%</Txt>
-              </Row>
-              <Row style={{ gap: 8 }}>
-                {levs.map((l) => {
-                  const on = l === lev;
-                  return (
-                    <Pressable key={l} onPress={() => setLev(l)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${l} times ${levWord(l)}`}
-                      style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 24, backgroundColor: on ? def.tint : '#1A1A20', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                      <Text style={{ ...FONT.bold, fontSize: 16, color: on ? '#0A0A0D' : C.ink }}>{l}×</Text>
-                    </Pressable>
-                  );
-                })}
-              </Row>
-            </View>
-          </Panel>
+            <Row style={{ gap: 8 }}>
+              {levs.map((l) => {
+                const on = l === lev;
+                return (
+                  <Pressable key={l} onPress={() => { void Haptics.selectionAsync().catch(() => {}); play('tap'); setLev(l); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${l} times ${levWord(l)}`}
+                    style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 26, backgroundColor: on ? def.tint : GT.stake, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+                    <Text style={{ ...FONT.bold, fontSize: 18, color: on ? GT.onTint : C.ink }}>{l}×</Text>
+                  </Pressable>
+                );
+              })}
+            </Row>
+          </View>
         </TourTarget>
-        <MarketChart g={g} sym={sym} h={140} />
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <CallButtons upLabel="LONG" downLabel="SHORT" onUp={() => void go('long')} onDown={() => void go('short')} disabled={g.busy} />
-        </TourTarget>
-        <Note center>Bot takes the other side · first KO loses</Note>
+        {/* the two lines close in on the price as the multiplier goes up */}
+        <PxChart g={g} sym={sym} h={168} color={def.tint} levels={m ? [{ p: m.p * (1 + 1 / lev), color: C.down, label: 'Short KO' }, { p: m.p * (1 - 1 / lev), color: C.down, label: 'Long KO' }] : []} />
+        <Note center>KO the bot or end ahead: {pays || '2×'}</Note>
       </View>
     );
   }
 
-  // live and done (side and entry land right after begin())
-  if (!side || !bot || !entry) return <Panel><Note center>Opening both sides…</Note></Panel>;
-  const px = ko?.p ?? bellPx ?? m?.p ?? entry;
-  const mv = entry ? px / entry - 1 : 0;
-  const pnl = (s: Side) => (ko ? (ko.side === s ? -1 : Math.max(-1, (s === 'long' ? mv : -mv) * lev)) : Math.max(-1, (s === 'long' ? mv : -mv) * lev));
-  const youPnl = pnl(side!), botPnl = pnl(bot!);
-  const away = (s: Side) => (s === 'long' ? (longKo ? px / longKo - 1 : 0) : (shortKo ? shortKo / px - 1 : 0));
+  // side and entry land right after begin(); until then the arena says Go!
+  if (!side || !entry || !startedAt || !longKo || !shortKo) return null;
+  const out = !ko ? undefined : ko.side === side ? 'you' : 'bot';
+  const dots: Dot[] = ko ? [{ t: ko.t, p: ko.p, color: out === 'you' ? C.brand : C.opp, label: 'KO' }] : [];
   return (
     <View style={{ gap: 14 }}>
-      <Panel>
-        <MarketHead g={g} sym={sym} from={entry ?? undefined} />
-        <View style={{ marginTop: 12 }}><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></View>
-      </Panel>
+      <Ring g={g} sym={sym} at={at} lev={lev} out={out} />
       <View>
-        {entry && startedAt && longKo && shortKo ? (
-          <KoChart g={g} sym={sym} from={startedAt} entry={entry} lines={[
-            { p: side === 'long' ? longKo : shortKo, label: 'Your KO', color: C.brand },
-            { p: side === 'long' ? shortKo : longKo, label: 'Bot KO', color: C.opp },
-          ]} />
+        <PxChart g={g} sym={sym} from={startedAt} until={ko?.t ?? (g.phase === 'done' ? Infinity : undefined)} entry={entry} h={250} dots={dots} levels={[
+          { p: side === 'long' ? longKo : shortKo, color: C.brand, label: 'Your KO' },
+          { p: side === 'long' ? shortKo : longKo, color: C.opp, label: 'Bot KO' },
+        ]} />
+        {ko ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+            <Animated.View entering={ZoomIn.springify().damping(8).stiffness(210)}><Image source={ART.ko} style={{ width: 170, height: 170 }} contentFit="contain" accessibilityLabel={out === 'you' ? 'You got knocked out' : 'Clashy Bot is out'} /></Animated.View>
+          </View>
         ) : null}
-        {ko ? <KoBurst you={ko.side === side} /> : null}
       </View>
-      <Row style={{ gap: 10 }}>
-        <Fighter title="YOU" tagColor={C.brand} side={side!} lev={lev} pnl={youPnl} out={ko?.side === side} away={away(side!)} lead={youPnl > botPnl} edge={C.up} />
-        <Fighter title="CLASHY BOT" tagColor={C.opp} side={bot!} lev={lev} pnl={botPnl} out={ko?.side === bot} away={away(bot!)} lead={botPnl > youPnl} edge={C.opp} />
+    </View>
+  );
+}
+
+const COIN = 40, POST = 10, STEPS = [-0.75, -0.5, -0.25, 0.25, 0.5, 0.75];
+/** The rope between the two knockouts. The price shoves the market's coin toward your post (left) or the bot's (right); every
+ *  quarter of the way is a step you hear and feel, and the post it reaches falls over. */
+function Ring({ g, sym, at, lev, out }: { g: GameApi; sym: string; at: number; lev: number; out?: 'you' | 'bot' }) {
+  const play = usePlay();
+  const half = (g.width - 2 * POST - COIN) / 2, mid = g.width / 2;
+  const x = useSharedValue(0), fall = useSharedValue(0);
+  const step = Math.trunc(at * 4), was = useRef(0);
+  useEffect(() => { x.set(withSpring(at, { damping: 13, stiffness: 170 })); }, [at, x]);
+  useEffect(() => {
+    const up = step > was.current;
+    if (step === was.current || out) return;
+    was.current = step;
+    play(up ? 'combo' : 'block', { vol: 0.5, rate: 1 + 0.08 * Math.abs(step) });
+    void Haptics.impactAsync(Math.abs(step) >= 3 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!out) return;
+    fall.set(withSpring(1, { damping: 7, stiffness: 130 }));
+    if (out === 'bot') play('ko', { vol: 0.8 }); // the arena plays your own
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+  }, [out]); // eslint-disable-line react-hooks/exhaustive-deps
+  const coin = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * half }] }));
+  const rope = useAnimatedStyle(() => ({ left: mid + Math.min(0, x.get()) * half, width: Math.abs(x.get()) * half }));
+  const left = useAnimatedStyle(() => ({ transform: [{ rotate: `${-84 * fall.get()}deg` }] }));
+  const right = useAnimatedStyle(() => ({ transform: [{ rotate: `${84 * fall.get()}deg` }] }));
+  const post = (who: 'you' | 'bot') => (
+    <Animated.View style={[{ position: 'absolute', top: 0, [who === 'you' ? 'left' : 'right']: 0, width: POST, height: 56, borderRadius: POST / 2, backgroundColor: who === 'you' ? C.brand : C.opp, transformOrigin: 'bottom' }, out === who ? (who === 'you' ? left : right) : null]} />
+  );
+  const gap = (to: number) => absPct(to / lev);
+  return (
+    <View accessibilityLabel={`Your knockout ${gap(1 + at)} away, Clashy Bot's ${gap(1 - at)} away`} style={{ gap: 6 }}>
+      <View style={{ height: 56 }}>
+        <View style={{ position: 'absolute', left: POST, right: POST, top: 24, height: 8, backgroundColor: GT.track }} />
+        <Animated.View style={[{ position: 'absolute', top: 24, height: 8, backgroundColor: at < 0 ? C.down : C.up }, rope]} />
+        {STEPS.map((k) => <View key={k} style={{ position: 'absolute', left: mid + k * half - 2, top: 18, width: 4, height: 20, borderRadius: 2, backgroundColor: k < 0 ? (at <= k ? C.down : GT.pressed) : at >= k ? C.up : GT.pressed }} />)}
+        {post('you')}{post('bot')}
+        <Animated.View style={[{ position: 'absolute', left: mid - COIN / 2, top: 8, width: COIN, height: COIN }, coin]}><Logo sym={sym} info={g.info} size={COIN} /></Animated.View>
+      </View>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={{ ...FONT.bold, fontSize: 15, color: C.brand, fontVariant: ['tabular-nums'] }}>{out === 'you' ? 'You: KO' : `Your KO ${gap(1 + at)}`}</Text>
+        <Text style={{ ...FONT.bold, fontSize: 15, color: C.opp, fontVariant: ['tabular-nums'] }}>{out === 'bot' ? 'Bot: KO' : `Bot KO ${gap(1 - at)}`}</Text>
       </Row>
-      {g.phase === 'live' ? (
-        <Animated.View entering={FadeIn}>
-          <BotSays text={youPnl === botPnl ? 'Dead even. Who blinks first?' : youPnl > botPnl ? "You're ahead. My KO line is getting closer." : "I'm ahead. Watch your KO line."} />
-        </Animated.View>
-      ) : null}
-    </View>
-  );
-}
-
-function Fighter({ title, tagColor, side, lev, pnl, out, away, lead, edge }: { title: string; tagColor: string; side: Side; lev: number; pnl: number; out: boolean; away: number; lead: boolean; edge: string }) {
-  return (
-    <Panel style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 6, opacity: out ? 0.55 : 1 }} tint={lead && !out ? edge : undefined}>
-      <Tag text={title} color={tagColor} />
-      <Txt v="small" color={side === 'long' ? C.up : C.down} style={{ ...FONT.bold }}>{side === 'long' ? '▲ LONG' : '▼ SHORT'} {lev}×</Txt>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: 34, letterSpacing: -1.2, color: out ? C.down : pnl >= 0 ? C.up : C.down, fontVariant: ['tabular-nums'] }}>
-        {out ? 'KO' : signedPct(pnl, 1)}
-      </Text>
-      <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{out ? 'Knocked out' : `KO ${(Math.max(0, away) * 100).toFixed(2)}% away`}</Txt>
-    </Panel>
-  );
-}
-
-function KoBurst({ you }: { you: boolean }) {
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View entering={ZoomIn.springify().damping(9)} style={{ alignItems: 'center' }}>
-        <Image source={ART.ko} style={{ width: 150, height: 150 }} contentFit="contain" />
-        <Text style={{ ...FONT.displayB, fontSize: 40, letterSpacing: -1.4, color: '#fff', marginTop: -18, textShadowColor: '#000', textShadowRadius: 12 }}>KO!</Text>
-        <Txt v="label" color={you ? C.brand : C.opp} style={{ marginTop: 2 }}>{you ? 'You got knocked out' : 'Clashy Bot is out'}</Txt>
-      </Animated.View>
-    </View>
-  );
-}
-
-type KoLine = { p: number; label: string; color: string };
-/** The round's live line with the entry and both knockout prices. A KO line far outside the price's range is pinned
- *  to the edge with its distance, and comes into view as the price gets close. */
-function KoChart({ g, sym, from, entry, lines, h = 220 }: { g: GameApi; sym: string; from: number; entry: number; lines: KoLine[]; h?: number }) {
-  const w = g.width;
-  const ticks = g.feed.since(sym, from - 1500);
-  const data = ticks.map((x) => x.p);
-  if (data.length === 1) data.push(data[0]!);
-  if (data.length < 2) return <View style={{ width: w, height: h, alignItems: 'center', justifyContent: 'center' }}><Txt v="small">Loading price…</Txt></View>;
-  const last = data[data.length - 1]!;
-  let lo = Math.min(...data, entry), hi = Math.max(...data, entry);
-  const need = entry * 0.0016;
-  if (hi - lo < need) { const mid = (hi + lo) / 2; lo = mid - need / 2; hi = mid + need / 2; }
-  for (const l of lines) {
-    const span = hi - lo;
-    if (l.p < lo && lo - l.p < span * 1.5) lo = l.p;
-    if (l.p > hi && l.p - hi < span * 1.5) hi = l.p;
-  }
-  const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
-  const RG = 74;
-  const X = (i: number) => 4 + (i / (data.length - 1)) * (w - RG);
-  const Y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (h - 16);
-  const d = data.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-  const ex = X(data.length - 1), ey = Y(last);
-  const lc = last >= entry ? C.up : C.down;
-  const inView = lines.filter((l) => l.p >= lo && l.p <= hi);
-  const above = lines.filter((l) => l.p > hi), below = lines.filter((l) => l.p < lo);
-  const pin = (l: KoLine, top: boolean) => (
-    <View key={l.label} style={{ position: 'absolute', left: 6, top: top ? 4 : undefined, bottom: top ? undefined : 4, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#0E0E12', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: `${l.color}66` }}>
-      <Text style={{ ...FONT.bold, fontSize: 13, color: l.color }}>{top ? '▲' : '▼'} {l.label} {fmtPx(l.p)}</Text>
-      <Text style={{ ...FONT.semi, fontSize: 13, color: C.muted }}>{(Math.abs(l.p / last - 1) * 100).toFixed(2)}% away</Text>
-    </View>
-  );
-  return (
-    <View style={{ width: w, height: h }}>
-      <Svg width={w} height={h}>
-        {[0.25, 0.5, 0.75].map((f) => <SvgLine key={f} x1={0} x2={w - RG + 4} y1={h * f} y2={h * f} stroke="#18181C" />)}
-        <SvgLine x1={0} x2={w} y1={Y(entry)} y2={Y(entry)} stroke={C.brandSoft} strokeWidth={1.2} strokeDasharray="5 5" />
-        {inView.map((l) => <SvgLine key={l.label} x1={0} x2={w} y1={Y(l.p)} y2={Y(l.p)} stroke={l.color} strokeWidth={2} strokeDasharray="7 4" />)}
-        <Path d={d} stroke={lc} strokeOpacity={0.25} strokeWidth={7} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <Path d={d} stroke={lc} strokeWidth={2.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
-      <View pointerEvents="none" style={{ position: 'absolute', left: ex - 5, top: ey - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: lc, borderWidth: 2, borderColor: '#000' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
-        <Text style={{ ...FONT.bold, fontSize: 13, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
-      </View>
-      <Text pointerEvents="none" style={{ position: 'absolute', left: 8, top: Math.max(2, Y(entry) - 18), ...FONT.semi, fontSize: 13, color: C.brandSoft }}>Entry</Text>
-      {inView.map((l) => (
-        <Text key={l.label} pointerEvents="none" style={{ position: 'absolute', left: 8, top: Math.max(2, Math.min(h - 16, Y(l.p) + (l.p > entry ? -18 : 4))), ...FONT.bold, fontSize: 13, color: l.color }}>{l.label} {fmtPx(l.p)}</Text>
-      ))}
-      {above.map((l) => pin(l, true))}
-      {below.map((l) => pin(l, false))}
     </View>
   );
 }

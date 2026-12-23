@@ -4,16 +4,16 @@
 // rounds: a gauntlet of exactly that many calls with no cash-out, paying step^rounds only if every call is right.
 // p: { roundSecs: number, step: number, mode: 'same' | 'reroll' | 'choose', rounds?: number }
 import { startOf } from '../kit/wallet-round';
+import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { LinearTransition, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { CallButtons } from '@/ui/clash';
-import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, useLivePool, type Tick } from '../feed';
-import { BigNumber, Clock, Go, MarketHead, MarketTile, Note, Panel, PxChart, RolledPanel, StatTile, Tag, bellPrice, mv, pNum, poolList, pStr, usd, useClock, useRoll, above, type GameApi, type Line } from '../kit';
-import { fmtX, pick, sample } from '../odds';
+import { GT, Go, MarketHead, MarketTile, Note, Pill, PxChart, Waiting, bellPrice, mv, pNum, poolList, pStr, rollMarkets, rollable, usd, useClock, useDock, usePlay, useRoll, useStage, above, type GameApi, type Line } from '../kit';
+import { fmtX, pick } from '../odds';
 
 type Call = 'up' | 'down';
 type Cur = { sym: string; call: Call; entry: Tick; endsAt: number };
@@ -34,19 +34,22 @@ export default function Streak({ g }: { g: GameApi }) {
   const [last, setLast] = useState<Done | null>(null);
   const [calls, setCalls] = useState<Done[]>([]);
   const [wins, setWins] = useState(0);
-  const [flash, setFlash] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
   const left = useClock(cur?.endsAt);
   const began = useRef(false);
   const starting = useRef(false);
   const handled = useRef<number | null>(null);
   const settled = useRef(false);
+  const play = usePlay();
 
+  /** Markets that are moving now: one to call, or six to choose from. */
+  const one = (from: string[]) => pick(rollable(g, from, 1));
+  const six = () => rollMarkets(g.feed, live, Math.min(6, live.length)) ?? [];
   // the first market (same / reroll) or the first six tiles (choose), as soon as the pool has live prices
   useEffect(() => {
     if (!live.length) return;
-    if (mode === 'choose') { if (!sym && !cur && tiles.length < Math.min(6, live.length)) setTiles(sample(live, 6)); }
-    else if (!sym) setSym(pick(live));
+    if (mode === 'choose') { if (!sym && !cur && tiles.length < Math.min(6, live.length)) setTiles(six()); }
+    else if (!sym) setSym(one(live));
   }, [live.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useRoll(all, mode !== 'choose' && sym ? [sym] : null, 700);
 
@@ -67,8 +70,11 @@ export default function Streak({ g }: { g: GameApi }) {
       const t0 = Date.now();
       // the first call is the streak's real trade (later calls stay in the game)
       let r: Awaited<ReturnType<typeof g.begin>> = true;
-      if (!began.current) { r = await g.begin(undefined, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} after your first call`, { secs: roundSecs })); if (!r) return; began.current = true; } else g.fail(undefined);
-      setFlash(null);
+      if (!began.current) { r = await g.begin(undefined, above(tickerOf(sym), c === 'up' ? 'yes' : 'no', 0, `${tickerOf(sym)} ends ${c} after your first call`, { secs: roundSecs })); if (!r) return; began.current = true; } else {
+        g.fail(undefined);
+        play('go', { vol: 0.7 });
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      }
       const b = startOf(r, m.p, t0, roundSecs);
       setCur({ sym, call: c, entry: { t: b.t, p: b.p }, endsAt: b.endsAt });
     } finally { starting.current = false; }
@@ -83,7 +89,7 @@ export default function Streak({ g }: { g: GameApi }) {
     const tk = tickerOf(cur.sym);
     if (b === 'quiet') {
       settled.current = true;
-      if (!gauntlet && wins > 0) g.end(mult, `No live ${tk} price came in at the bell, so that call doesn't count. You keep the pot.`, linesOf(calls, wins));
+      if (!gauntlet && wins > 0) g.end(mult, `No live ${tk} price. You keep the pot.`, linesOf(calls, wins));
       else g.abandon(`No live ${tk} price came in at the bell, so your stake is back.`);
       return;
     }
@@ -93,7 +99,7 @@ export default function Streak({ g }: { g: GameApi }) {
     const done: Done = { sym: cur.sym, call: cur.call, entry: cur.entry, exit, result };
     const h = [...calls, done];
     setCalls(h); setLast(done); setCur(null);
-    if (result === 'flat') { setFlash(`${tk} didn't move. Call it again.`); return; }
+    if (result === 'flat') return;
     if (result === 'wrong') {
       settled.current = true; setLost(true);
       g.end(0, `${tk} went ${move > 0 ? 'up' : 'down'}. The streak ends at ${wins}.`, linesOf(h, wins));
@@ -106,9 +112,8 @@ export default function Streak({ g }: { g: GameApi }) {
       g.end(Math.pow(step, rounds), `All ${rounds} calls right. ${fmtX(Math.pow(step, rounds))}.`, linesOf(h, w));
       return;
     }
-    setFlash(`${tk} went ${move > 0 ? 'up' : 'down'}. Pot ×${step}.`);
-    if (mode === 'reroll') { const o = live.filter((s) => s !== cur.sym); if (o.length) setSym(pick(o)); }
-    if (mode === 'choose') { setTiles(sample(live, 6)); setSym(null); }
+    if (mode === 'reroll') { const o = live.filter((s) => s !== cur.sym); if (o.length) setSym(one(o)); }
+    if (mode === 'choose') { setTiles(six()); setSym(null); }
   });
 
   const cashOut = () => {
@@ -117,94 +122,98 @@ export default function Streak({ g }: { g: GameApi }) {
     g.end(mult, `Cashed out after ${wins} right call${wins === 1 ? '' : 's'}: ${fmtX(mult)}.`, linesOf(calls, wins));
   };
 
-  const between = !cur && g.phase !== 'done';
-  const showSym = cur?.sym ?? (g.phase === 'done' ? last?.sym : sym) ?? null;
-  const picker = mode === 'choose' ? (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {tiles.length ? tiles.map((s) => <MarketTile key={s} g={g} sym={s} selected={s === sym} onPress={() => setSym(s)} />)
-        : <Panel style={{ flex: 1, alignItems: 'center' }}><Note center>Finding markets with a live price…</Note></Panel>}
-    </View>
-  ) : g.phase === 'setup' ? (
-    <RolledPanel g={g} sym={sym} shown={shown} onReroll={mode === 'same' ? () => { const o = live.filter((s) => s !== sym); if (o.length) setSym(pick(o)); } : undefined} sub={mode === 'reroll' ? 'a new market every call' : `${roundSecs} s calls`} />
-  ) : sym ? (
-    <Panel><MarketHead g={g} sym={sym} right={mode === 'reroll' ? <Tag text="NEXT MARKET" color={def.tint} /> : undefined} /></Panel>
-  ) : null;
+  // a call landed: the higher the climb, the higher the note
+  useEffect(() => {
+    if (!last) return;
+    if (last.result === 'flat') { play('block', { vol: 0.5 }); return; }
+    const right = last.result === 'right';
+    play(right ? 'perfect' : 'hurt', right ? { vol: 0.7, rate: Math.min(1.6, 0.93 + 0.07 * wins) } : { vol: 0.8 });
+    if (right) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  }, [last]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (g.phase === 'setup') {
+  const m = cur ? g.feed.mark(cur.sym) : undefined;
+  /** This call so far: 1 right, −1 wrong, 0 not moved. */
+  const now = cur && m ? Math.sign((m.p / cur.entry.p - 1) * (cur.call === 'up' ? 1 : -1)) : 0;
+  useEffect(() => {
+    if (!now) return;
+    play(now > 0 ? 'combo' : 'block', { vol: 0.4 });
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }, [now, cur?.entry.t]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const between = g.phase === 'live' && !cur && calls.length > 0;
+  const s = left === null ? 0 : Math.ceil(left);
+  useStage(g, {
+    strip: true, left, good: wins, bad: lost ? 1 : 0, danger: now < 0, ko: lost && wins > 0, big: usd(lost ? 0 : pot), bigColor: lost ? C.down : wins > 0 ? C.up : C.ink,
+    note: cur ? `${tickerOf(cur.sym)} · ${s} s` : !last ? undefined : last.result === 'flat' ? 'Flat. Call again' : `${tickerOf(last.sym)} ${mv(last.exit.p / last.entry.p - 1)}`,
+    noteColor: cur || !last || last.result === 'flat' ? undefined : last.result === 'right' ? C.up : C.down, you: cur ? (cur.call === 'up' ? '▲ Up' : '▼ Down') : undefined,
+  });
+  const callBtns = <CallButtons h={g.phase === 'setup' ? 88 : 76} onUp={() => void startCall('up')} onDown={() => void startCall('down')} disabled={!sym || g.busy} />;
+  useDock(g, g.phase === 'setup' ? (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">{callBtns}</TourTarget>
+    </>
+  ) : between ? (
+    <>
+      {!gauntlet && wins > 0 ? <Go title={`Cash out ${usd(pot)}`} color={def.tint} ink={GT.onTint} onPress={cashOut} /> : null}
+      {callBtns}
+    </>
+  ) : null);
+
+  const rungs = <Rungs wins={wins} rounds={rounds} step={step} lost={lost} running={!!cur} ended={g.phase === 'done'} tint={def.tint} />;
+  if (g.phase === 'setup' || between) {
+    const reroll = () => { const o = live.filter((x) => x !== sym); if (o.length) setSym(one(o)); };
     return (
       <View style={{ gap: 14 }}>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <CallButtons onUp={() => void startCall('up')} onDown={() => void startCall('down')} disabled={!sym || g.busy} />
+        {rungs}
+        <TourTarget id="g-pick">
+          {sym ? (
+            <View style={{ gap: 12 }}>
+              <MarketHead g={g} sym={shown(0) || sym} right={mode === 'choose' ? <Pill label="Change" onPress={() => setSym(null)} /> : mode === 'same' && !between ? <Pill label="Roll again" onPress={reroll} /> : undefined} />
+              <PxChart g={g} sym={sym} h={between ? 172 : 180} color={def.tint} />
+            </View>
+          ) : tiles.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {tiles.map((x) => <MarketTile key={x} g={g} sym={x} onPress={() => setSym(x)} />)}
+            </View>
+          ) : <Waiting text="Finding markets with a live price…" />}
         </TourTarget>
-        <TourTarget id="g-pick">{picker}</TourTarget>
-        {sym ? <PxChart g={g} sym={sym} h={140} color={def.tint} /> : null}
-        <Row style={{ gap: 8 }}>
-          <StatTile k="Right call" v={`Pot ×${step}`} />
-          {gauntlet ? <StatTile k={`All ${rounds} right`} v={fmtX(Math.pow(step, rounds))} /> : <StatTile k="Each call" v={`${roundSecs} s`} />}
-        </Row>
-
-        <Note center>{gauntlet ? `${rounds} in a row pays ${fmtX(Math.pow(step, rounds))}` : 'One miss loses the pot.'}</Note>
+        {mode === 'choose' && !sym ? <Note center>Pick a market, then call it</Note> : between ? null : <Note center>{gauntlet ? `All ${rounds} right pays ${fmtX(Math.pow(step, rounds))}` : 'One miss loses the pot'}</Note>}
       </View>
     );
   }
 
+  // a call in play, or the last one once it's over
+  const shot = cur ?? last;
   return (
     <View style={{ gap: 14 }}>
-      <Panel tint={def.tint} style={{ gap: 10 }}>
-        <BigNumber value={lost ? usd(0) : usd(pot)} color={lost ? C.down : wins > 0 ? C.up : C.ink}
-          sub={lost ? `Missed after ${wins} right` : `${wins} right · ${fmtX(mult)} your stake${gauntlet ? ` · ${rounds - wins} to go` : ''}`} />
-        <Dots wins={wins} rounds={rounds} lost={lost} ended={g.phase === 'done'} running={!!cur} tint={def.tint} step={step} />
-      </Panel>
-      {flash && between ? (
-        <Animated.View key={flash} entering={FadeIn.duration(200)}>
-          <Txt v="label" color={flash.includes("didn't move") ? C.ink : C.up} style={{ textAlign: 'center' }}>{flash}</Txt>
-        </Animated.View>
-      ) : null}
-      {cur ? (
-        <>
-          <Panel>
-            <MarketHead g={g} sym={cur.sym} from={cur.entry.p}
-              right={<Text style={{ ...FONT.bold, fontSize: 18, color: cur.call === 'up' ? C.up : C.down }}>{cur.call === 'up' ? '▲ UP' : '▼ DOWN'}</Text>} />
-            <View style={{ marginTop: 12 }}><Clock left={left} total={roundSecs} tint={def.tint} label={gauntlet ? `call ${wins + 1} of ${rounds}` : `call ${wins + 1}`} /></View>
-          </Panel>
-          <PxChart g={g} sym={cur.sym} from={cur.entry.t} entry={cur.entry.p} h={190} />
-        </>
-      ) : g.phase === 'done' ? (
-        showSym && last ? <PxChart g={g} sym={showSym} from={last.entry.t} until={last.exit.t} entry={last.entry.p} h={170} /> : null
-      ) : (
-        <>
-          {picker}
-          {sym ? <PxChart g={g} sym={sym} h={150} color={def.tint} /> : null}
-          <CallButtons onUp={() => void startCall('up')} onDown={() => void startCall('down')} disabled={!sym || g.busy} />
-          {!gauntlet && wins > 0 ? (
-            <Go title={`CASH OUT ${usd(pot)}`} sub={`${fmtX(mult)} your stake`} color={def.tint} ink="#0A0A0D" onPress={cashOut} />
-          ) : null}
-          <Note center>{gauntlet ? `Call ${wins + 1} of ${rounds} · no cash-out yet` : mode === 'choose' ? 'Pick a market, then call it.' : 'Call again or cash out.'}</Note>
-        </>
-      )}
+      {rungs}
+      {shot ? <PxChart g={g} sym={shot.sym} from={shot.entry.t} until={cur ? undefined : last?.exit.t} entry={shot.entry.p} h={cur ? 300 : 220} color={cur ? (now > 0 ? C.up : now < 0 ? C.down : C.brand) : lost ? C.down : C.up} /> : null}
     </View>
   );
 }
 
-/** The streak so far: a dot per right call, the one in play, and (gauntlet) the calls still to come. */
-function Dots({ wins, rounds, lost, ended, running, tint, step }: { wins: number; rounds: number; lost: boolean; ended: boolean; running: boolean; tint: string; step: number }) {
-  const n = rounds > 0 ? rounds : wins + (ended && !lost ? 0 : 1);
+/** The climb: what each right call makes of your stake. It slides along as you go up, the rung you land on pops, and a miss
+ *  shakes the lot. A gauntlet shows every call, and pays on the last one only. */
+function Rungs({ wins, rounds, step, lost, running, ended, tint }: { wins: number; rounds: number; step: number; lost: boolean; running: boolean; ended: boolean; tint: string }) {
+  const n = rounds || 4, from = rounds ? 0 : Math.max(0, wins - 1);
+  const x = useSharedValue(0);
+  useEffect(() => { if (lost) x.set(withSequence(withTiming(-9, { duration: 45 }), withRepeat(withTiming(9, { duration: 70 }), 5, true), withTiming(0, { duration: 45 }))); }, [lost, x]);
+  const shake = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
-    <Row style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-      {Array.from({ length: n }, (_, i) => {
-        const right = i < wins;
-        const miss = lost && i === wins;
-        const now = !ended && i === wins;
+    <Animated.View accessibilityLabel={`${wins} right${rounds ? ` of ${rounds}` : ''}, the next one makes it ${fmtX(Math.pow(step, wins + 1))}`} style={[{ flexDirection: 'row', gap: 6 }, shake]}>
+      {Array.from({ length: n }, (_, k) => from + k).map((i) => {
+        const right = i < wins, miss = lost && i === wins, now = !ended && i === wins;
+        const pays = !rounds || i === rounds - 1;
         return (
-          <Animated.View key={i} entering={right ? ZoomIn.springify().damping(12) : undefined}
-            style={{ minWidth: 34, height: 34, borderRadius: 17, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: right ? C.up : miss ? C.down : '#17171D', borderWidth: 2, borderColor: now ? (running ? '#fff' : tint) : 'transparent' }}>
-            <Text style={{ ...FONT.bold, fontSize: right || miss ? 15 : 12, color: right || miss ? '#0A0A0D' : now ? tint : C.dim }}>
-              {right ? '✓' : miss ? '✗' : now && rounds === 0 ? `×${step}` : i + 1}
-            </Text>
+          <Animated.View key={i} layout={LinearTransition.springify().damping(17).stiffness(190)} style={{ flex: 1, height: 44 }}>
+            <Animated.View key={right ? 'right' : miss ? 'miss' : 'open'} entering={right || miss ? ZoomIn.springify().damping(8).stiffness(230) : undefined}
+              style={{ flex: 1, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: right ? C.up : miss ? C.down : GT.raised, borderWidth: 2, borderColor: now ? (running ? C.white : tint) : 'transparent' }}>
+              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 16, letterSpacing: -0.3, color: right || miss ? GT.onTint : now ? tint : C.muted, fontVariant: ['tabular-nums'] }}>{pays ? fmtX(Math.pow(step, i + 1)) : right ? '✓' : miss ? '✗' : i + 1}</Text>
+            </Animated.View>
           </Animated.View>
         );
       })}
-    </Row>
+    </Animated.View>
   );
 }

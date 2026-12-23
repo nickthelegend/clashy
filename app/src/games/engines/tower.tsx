@@ -8,13 +8,13 @@
 // p: { floors: number = 8, floorSecs: number = 10, mode: 'easy' | 'hard' = 'easy' }
 import { startOf } from '../kit/wallet-round';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import { Row, Txt } from '@/ui/kit';
+import Animated, { Easing, ZoomIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { Row } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, MarketHead, Note, Panel, PxChart, RolledPanel, Tag, absPct, bellPrice, fallbackSigma, fmtPx, mktLine, mv, pNum, pStr, pick, rollable, sigmaOf, tickerOf, usd, useClock, useRolled, above, inside, type GameApi, type Level, type Line, type Tick } from '../kit';
+import { GS, GT, Go, Logo, MarketHead, Pill, PxChart, Waiting, absPct, bellPrice, fallbackSigma, fmtPx, mktLine, mv, pNum, pStr, sigmaOf, tickerOf, usd, useClock, useDock, usePlay, useRolled, useStage, above, inside, type GameApi, type Level, type Line, type Tick } from '../kit';
 
 type Lane = 'down' | 'flat' | 'up';
 type Floor = { entry: Tick; endsAt: number; b: number; lanes: Lane[] };
@@ -22,6 +22,8 @@ type Cleared = Floor & { exit: Tick; real: Lane; right: boolean };
 
 const LANES: readonly Lane[] = ['down', 'flat', 'up'];
 const WORD: Record<Lane, string> = { down: 'DOWN', flat: 'FLAT', up: 'UP' };
+/** The same words as the player reads them (receipts keep the capitals). */
+const NAME: Record<Lane, string> = { down: 'Down', flat: 'Flat', up: 'Up' };
 const GLYPH: Record<Lane, string> = { down: '▼', flat: '▬', up: '▲' };
 const COLOR: Record<Lane, string> = { down: C.down, flat: GT.sub, up: C.up };
 /** Φ⁻¹(2/3): a move this many σ√t either way leaves each of the three lanes an even third. */
@@ -29,7 +31,7 @@ const Z = 0.4307;
 const STEP_EASY = 0.97 * 1.5;
 const STEP_HARD = 0.97 * 3;
 
-/** A multiplier short enough for the tower's left column: 1.46, 13.8, 209, 5.14K. */
+/** A multiplier short enough for a floor of the tower: 1.46, 13.8, 209, 5.14K. */
 function fx(m: number) {
   const r = (d: number) => Math.round(m * 10 ** d + 1e-7) / 10 ** d;
   if (m < 10) return r(2).toFixed(2);
@@ -48,27 +50,17 @@ export default function Tower({ g }: { g: GameApi }) {
   const hard = pStr(g, 'mode', ['easy', 'hard'] as const, 'easy') === 'hard';
   const need = hard ? 1 : 2;
   const step = hard ? STEP_HARD : STEP_EASY;
-  const roll = useRolled(g);
-  const sym = roll.sym;
+  const { sym, shown, reroll } = useRolled(g);
+  const play = usePlay();
   const [picks, setPicks] = useState<Lane[]>([]);
   const [cur, setCur] = useState<Floor | null>(null);
   const [hist, setHist] = useState<Cleared[]>([]);
   const [out, setOut] = useState<'fell' | 'cashed' | 'top' | null>(null);
-  const [flash, setFlash] = useState<string | null>(null);
   const left = useClock(cur?.endsAt);
   const began = useRef(false);
   const starting = useRef(false);
   const handled = useRef<number | null>(null);
   const settled = useRef(false);
-  const fixed = useRef(false);
-
-  // the first roll lands on any live market; prefer one that's really moving (US stocks sit still after hours)
-  useEffect(() => {
-    if (fixed.current || !sym) return;
-    fixed.current = true;
-    if (!g.feed.moving(sym)) { const o = roll.live.filter((s) => s !== sym && g.feed.moving(s)); if (o.length) roll.setSym(pick(o)); }
-  }, [sym]); // eslint-disable-line react-hooks/exhaustive-deps
-  const reroll = () => { const o = rollable(g, roll.live, 2).filter((s) => s !== sym); if (o.length) roll.setSym(pick(o)); };
 
   const wins = hist.filter((f) => f.right).length;
   const mult = step ** wins;
@@ -109,8 +101,10 @@ export default function Tower({ g }: { g: GameApi }) {
         : !has('up') ? above(tk, 'no', bp, `${tk} ends below +${absPct(b)}`, { secs: floorSecs })
         : inside(tk, 'no', bp, `${tk} ends outside ±${absPct(b)}`, { secs: floorSecs });
       let r: Awaited<ReturnType<typeof g.begin>> = true;
-      if (!began.current) { r = await g.begin(undefined, call); if (!r) return; began.current = true; } else g.fail(undefined);
-      setFlash(null);
+      if (!began.current) { r = await g.begin(undefined, call); if (!r) return; began.current = true; } else {
+        g.fail(undefined);
+        play('go', { vol: 0.7 });
+      }
       const s = startOf(r, m.p, t0, floorSecs);
       setCur({ entry: { t: s.t, p: s.p }, endsAt: s.endsAt, b, lanes: [...picks] });
     } finally { starting.current = false; }
@@ -126,7 +120,7 @@ export default function Tower({ g }: { g: GameApi }) {
     if (bell === 'quiet') {
       settled.current = true;
       setCur(null);
-      if (wins > 0) { setOut('cashed'); g.end(mult, `No live ${tk} price came at the floor's end, so it doesn't count. You keep the pot.`, receipt(hist)); }
+      if (wins > 0) { setOut('cashed'); g.end(mult, `No live ${tk} price. You keep the pot.`, receipt(hist)); }
       else g.abandon(`No live ${tk} price came at the floor's end, so your stake is back.`);
       return;
     }
@@ -137,7 +131,7 @@ export default function Tower({ g }: { g: GameApi }) {
     setHist(h); setCur(null);
     if (!right) {
       settled.current = true; setOut('fell');
-      g.end(0, `${tk} landed ${WORD[real]} (${mv(move)}). You fell from floor ${h.length}.`, receipt(h));
+      g.end(0, `${tk} landed ${NAME[real].toLowerCase()}. You fell from floor ${h.length}.`, receipt(h));
       return;
     }
     if (wins + 1 >= floors) {
@@ -146,7 +140,6 @@ export default function Tower({ g }: { g: GameApi }) {
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setFlash(`${WORD[real]} (${mv(move)}). Floor ${h.length} cleared: pot ×${fx(step ** (wins + 1))}.`);
   });
 
   const cashOut = () => {
@@ -157,146 +150,121 @@ export default function Tower({ g }: { g: GameApi }) {
 
   const m = sym ? g.feed.mark(sym) : undefined;
   const last = hist[hist.length - 1];
-  // the floor in play (running, or being picked); none once the climb is over
-  const idx = out ? -1 : hist.length;
-  const previewB = sym ? bandOf(sym) : 0;
-  const b = cur?.b ?? previewB;
-  const nowLane = cur && m ? laneOf(m.p / cur.entry.p - 1, cur.b) : null;
-  const edges = (base: number, bb: number): Level[] => [
-    { p: base * (1 + bb), color: C.up, label: `UP past ${fmtPx(base * (1 + bb))}`, fit: true },
-    { p: base * (1 - bb), color: C.down, label: `DOWN past ${fmtPx(base * (1 - bb))}`, fit: true },
-  ];
-
-  const laneRow = (
-    <Row style={{ gap: 6, flex: 1 }}>
-      {LANES.map((l) => (
-        <LaneBtn key={l} lane={l} sub={sym ? edge(l, b) : undefined} on={cur ? cur.lanes.includes(l) : picks.includes(l)} now={nowLane === l}
-          onPress={() => tap(l)} disabled={!!cur || !sym || g.busy || g.phase === 'done'} />
-      ))}
-    </Row>
-  );
-
-  const tower = (
-    <Panel tint={def.tint} style={{ gap: 6, padding: 12 }}>
-      <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-        <Txt v="label" style={{ fontSize: 15 }}>
-          {out === 'top' ? 'Top of the tower' : out === 'fell' ? `Fell on floor ${hist.length}` : out === 'cashed' ? `Cashed out on floor ${wins}` : `Floor ${idx + 1} of ${floors}`}
-        </Txt>
-        <Txt v="small" color={wins > 0 && out !== 'fell' ? def.tint : C.muted} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>
-          {g.phase === 'setup' ? `${hard ? 'Hard' : 'Easy'} · top ×${fx(step ** floors)}` : `Pot ${out === 'fell' ? usd(0) : usd(pot)}`}
-        </Txt>
-      </Row>
-      {Array.from({ length: floors }, (_, k) => floors - 1 - k).map((i) => {
-        const top = i === floors - 1;
-        const done = hist[i];
-        if (i === idx && g.phase !== 'setup') {
-          return (
-            <Row key={i} style={{ gap: 6, alignItems: 'stretch' }}>
-              <MultCell text={`×${fx(multAt(i))}`} color={top ? GT.gold : def.tint} big />
-              <TourTarget id="g-pick" style={{ flex: 1 }}>{laneRow}</TourTarget>
-            </Row>
-          );
-        }
-        return (
-          <Row key={i} style={{ gap: 6 }}>
-            <MultCell text={`×${fx(multAt(i))}`} color={done ? (done.right ? C.up : C.down) : top ? GT.gold : C.dim} struck={!!done && !done.right} />
-            {LANES.map((l) => <SmallCell key={l} lane={l} lit={done?.real === l} mine={!!done && done.lanes.includes(l)} past={!!done} />)}
-          </Row>
-        );
-      })}
-    </Panel>
-  );
-
-  if (g.phase === 'setup') {
-    return (
-      <View style={{ gap: 14 }}>
-        {g.stakeRow}
-        <TourTarget id="g-pick">{laneRow}</TourTarget>
-        <TourTarget id="g-go">
-          <Go title="Climb" sub={picks.length === need ? `${lanesWord(picks)} · floor 1 · ${floorSecs} s` : hard ? 'Pick one lane first' : 'Pick two lanes first'}
-            color={def.tint} ink={GT.onTint} onPress={() => void climb()} disabled={!sym || g.busy || picks.length !== need} />
-        </TourTarget>
-        <RolledPanel g={g} sym={sym} shown={roll.shown} onReroll={reroll} sub={`${floors} floors of ${floorSecs} s`} />
-        {sym && m ? <PxChart g={g} sym={sym} h={140} color={def.tint} band={{ lo: m.p * (1 - previewB), hi: m.p * (1 + previewB), color: GT.sub }} levels={edges(m.p, previewB)} /> : null}
-        {tower}
-
-        <Note center>{hard ? 'One lane' : 'Two lanes'} a floor · miss and you fall</Note>
-      </View>
-    );
-  }
-
   const between = !cur && g.phase === 'live' && !out && hist.length > 0;
-  const shownFloor = cur ?? last;
+  const previewB = sym ? bandOf(sym) : 0;
+  const nowLane = cur && m ? laneOf(m.p / cur.entry.p - 1, cur.b) : null;
+  /** This floor so far: 1 in one of your lanes, −1 out of them. */
+  const on = !cur || !nowLane ? 0 : cur.lanes.includes(nowLane) ? 1 : -1;
+
+  // the price crosses into your lane, or out of it
+  const was = useRef(0);
+  useEffect(() => {
+    if (was.current && on && on !== was.current) {
+      play(on > 0 ? 'combo' : 'block', { vol: 0.5 });
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
+    was.current = on;
+  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a floor cleared sounds higher than the one below it
+  useEffect(() => {
+    if (last) play(last.right ? 'perfect' : 'hurt', last.right ? { vol: 0.7, rate: Math.min(1.6, 0.93 + 0.07 * hist.length) } : { vol: 0.8 });
+  }, [hist.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const floor = `Floor ${Math.min(hist.length + 1, floors)} of ${floors}`;
+  useStage(g, {
+    strip: true, left, good: wins, bad: out === 'fell' ? 1 : 0, danger: on < 0, ko: out === 'fell', big: usd(out === 'fell' ? 0 : pot), bigColor: out === 'fell' ? C.down : wins > 0 ? C.up : C.ink,
+    note: cur ? `${floor} · ${Math.ceil(left ?? 0)} s` : between && last ? `${NAME[last.real]} ${mv(last.exit.p / last.entry.p - 1)}` : undefined, noteColor: between ? C.up : undefined,
+    you: cur ? cur.lanes.map((l) => GLYPH[l]).join(' ') : undefined,
+  });
+
+  const lanes = (
+    <TourTarget id="g-pick">
+      <Row style={{ gap: 8 }}>
+        {LANES.map((l) => (
+          <LaneBtn key={l} lane={l} sub={sym ? edge(l, cur?.b ?? previewB) : undefined} on={(cur?.lanes ?? picks).includes(l)} now={nowLane === l} onPress={() => tap(l)} disabled={!!cur || !sym || g.busy} />
+        ))}
+      </Row>
+    </TourTarget>
+  );
+  const ready = picks.length === need;
+  const go = (
+    <Go title={ready ? (between ? `Climb to ×${fx(multAt(hist.length))}` : 'Climb') : hard ? 'Pick one lane' : 'Pick two lanes'} color={between ? C.brand : def.tint} ink={GT.onTint}
+      onPress={() => void climb()} disabled={!sym || g.busy || !ready} />
+  );
+  // the lanes stay under the thumb the whole climb; while a floor runs they show where the price is
+  useDock(g, g.phase === 'setup' ? <>{g.stakeRow}{lanes}<TourTarget id="g-go">{go}</TourTarget></>
+    : between ? <>{lanes}<Row style={{ gap: 8 }}><View style={{ flex: 1.25 }}><Go title={`Cash out ${usd(pot)}`} color={def.tint} ink={GT.onTint} onPress={cashOut} disabled={g.busy || wins < 1} /></View><View style={{ flex: 1 }}>{go}</View></Row></>
+      : cur ? lanes : null);
+
+  if (!sym) return <Waiting text="Finding a market with a live price…" />;
+  // the floor on the chart: the one in play, the last one once the climb is over, else the next one from here
+  const shot = cur ?? (g.phase === 'done' ? last : undefined);
+  const base = shot?.entry.p ?? m?.p, b = shot?.b ?? previewB;
+  const levels: Level[] = base ? [
+    { p: base * (1 + b), color: C.up, label: `Up past ${fmtPx(base * (1 + b))}`, fit: true },
+    { p: base * (1 - b), color: C.down, label: `Down past ${fmtPx(base * (1 - b))}`, fit: true },
+  ] : [];
+  const h = g.phase === 'setup' ? 216 : 292;
   return (
     <View style={{ gap: 14 }}>
-      {sym ? (
-        <Panel style={{ gap: 12 }}>
-          <MarketHead g={g} sym={sym} from={cur?.entry.p ?? (g.phase === 'done' ? last?.entry.p : undefined)}
-            right={cur ? <Text style={{ ...FONT.bold, fontSize: 15, color: C.ink }}>{lanesWord(cur.lanes)}</Text> : undefined} />
-          {cur ? <Clock left={left} total={floorSecs} tint={def.tint} label={`floor ${hist.length + 1} of ${floors}`} /> : null}
-        </Panel>
-      ) : null}
-      {sym && cur ? (
-        <PxChart g={g} sym={sym} from={cur.entry.t} entry={cur.entry.p} h={200} band={{ lo: cur.entry.p * (1 - cur.b), hi: cur.entry.p * (1 + cur.b), color: GT.sub }} levels={edges(cur.entry.p, cur.b)} />
-      ) : sym && g.phase === 'done' && shownFloor && last ? (
-        <PxChart g={g} sym={sym} from={last.entry.t} until={last.exit.t} entry={last.entry.p} h={180} band={{ lo: last.entry.p * (1 - last.b), hi: last.entry.p * (1 + last.b), color: GT.sub }} levels={edges(last.entry.p, last.b)} />
-      ) : sym && m ? (
-        <PxChart g={g} sym={sym} h={150} color={def.tint} band={{ lo: m.p * (1 - previewB), hi: m.p * (1 + previewB), color: GT.sub }} levels={edges(m.p, previewB)} />
-      ) : null}
-      {flash && between ? (
-        <Animated.View key={flash} entering={FadeIn.duration(200)}>
-          <Txt v="label" color={C.up} style={{ textAlign: 'center' }}>{flash}</Txt>
-        </Animated.View>
-      ) : null}
-      {tower}
-      {between ? (
-        <>
-          <Go title="Next floor" sub={picks.length === need ? `${lanesWord(picks)} · ×${fx(multAt(hist.length))} if right` : hard ? 'Pick a lane' : 'Pick two lanes'}
-            onPress={() => void climb()} disabled={g.busy || picks.length !== need} />
-          <Go title={`Cash out ${usd(pot)}`} sub={`×${fx(mult)} your stake`} color={def.tint} ink={GT.onTint} onPress={cashOut} disabled={g.busy || wins < 1} />
-          <Note center>No clock between floors.</Note>
-        </>
-      ) : null}
+      {g.phase === 'setup' ? <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} />} /> : null}
+      <Row style={{ gap: 12 }}>
+        <Floors g={g} sym={sym} h={h} floors={floors} hist={hist} at={out === 'fell' ? 0 : Math.min(floors - 1, out === 'cashed' ? wins - 1 : hist.length)} fell={out === 'fell'} over={!!out} text={(i) => `×${fx(multAt(i))}`} tint={def.tint} />
+        <PxChart g={{ ...g, width: g.width - TOWER - 12 }} sym={sym} h={h} from={shot?.entry.t} until={cur ? undefined : g.phase === 'done' ? last?.exit.t : undefined} entry={shot?.entry.p}
+          color={on > 0 ? C.up : on < 0 ? C.down : shot ? undefined : def.tint} band={base ? { lo: base * (1 - b), hi: base * (1 + b), color: GT.sub } : undefined} levels={levels} />
+      </Row>
     </View>
   );
 }
 
-/** A floor's pot multiplier, in the tower's left column. */
-function MultCell({ text, color, big, struck }: { text: string; color: string; big?: boolean; struck?: boolean }) {
+const TOWER = 108;
+/** The tower itself, every floor of it: what each one pays, the lane each past one landed in, and the market's coin on the floor you're
+ *  on. A right call hops it up a floor; a miss breaks the floor and it drops to the ground. */
+function Floors({ g, sym, h, floors, hist, at, fell, over, text, tint }: { g: GameApi; sym: string; h: number; floors: number; hist: Cleared[]; at: number; fell: boolean; over: boolean; text: (i: number) => string; tint: string }) {
+  const gap = 3, fh = (h - gap * (floors - 1)) / floors, coin = Math.min(26, fh - 2);
+  /** Each floor is a little narrower than the one under it. */
+  const inset = 11 / (floors - 1);
+  const y = useSharedValue(at), tilt = useSharedValue(0);
+  useEffect(() => { y.set(fell ? withTiming(0, { duration: 900, easing: Easing.bounce }) : withSpring(at, { damping: 11, stiffness: 170 })); }, [at, fell, y]);
+  useEffect(() => { if (fell) tilt.set(withSpring(1, { damping: 6, stiffness: 150 })); }, [fell, tilt]);
+  const hop = useAnimatedStyle(() => ({ transform: [{ translateX: y.get() * inset }, { translateY: (floors - 1 - y.get()) * (fh + gap) }] }));
+  const broken = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.get() * 9}deg` }, { translateY: tilt.get() * 4 }] }));
   return (
-    <View style={{ width: 50, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 2 }}>
-      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: big ? 14 : 12, color, fontVariant: ['tabular-nums'], textDecorationLine: struck ? 'line-through' : 'none' }}>{text}</Text>
+    <View accessibilityLabel={`${hist.filter((f) => f.right).length} of ${floors} floors cleared`} style={{ width: TOWER, height: h }}>
+      {Array.from({ length: floors }, (_, i) => {
+        const past = hist[i], now = !over && i === hist.length, top = i === floors - 1;
+        return (
+          <Animated.View key={i} style={[{ position: 'absolute', left: i * inset, right: i * inset, top: (floors - 1 - i) * (fh + gap), height: fh }, past && !past.right ? broken : null]}>
+            <Animated.View key={past ? 'past' : 'open'} entering={past ? ZoomIn.springify().damping(8).stiffness(230) : undefined}
+              style={{ flex: 1, borderRadius: 8, borderWidth: 2, borderColor: now ? C.white : 'transparent', backgroundColor: past ? (past.right ? C.up : C.down) : GT.raised, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 7 }}>
+              {past ? <Text style={{ position: 'absolute', left: 8, ...FONT.bold, fontSize: 13, lineHeight: 15, color: GT.onTint }}>{GLYPH[past.real]}</Text> : null}
+              <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: fh > 30 ? 15 : 13, lineHeight: fh > 30 ? 18 : 15, letterSpacing: -0.3, color: past ? GT.onTint : top ? GT.gold : now ? tint : C.muted, fontVariant: ['tabular-nums'], textDecorationLine: past && !past.right ? 'line-through' : 'none' }}>{text(i)}</Text>
+            </Animated.View>
+          </Animated.View>
+        );
+      })}
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 6, top: (fh - coin) / 2, width: coin, height: coin }, hop]}><Logo sym={sym} info={g.info} size={coin} /></Animated.View>
     </View>
   );
 }
 
-/** One lane of a floor that isn't in play: the real lane lit on a played floor, your lanes outlined in lavender. */
-function SmallCell({ lane, lit, mine, past }: { lane: Lane; lit: boolean; mine: boolean; past: boolean }) {
-  const col = COLOR[lane];
-  return (
-    <View style={{ flex: 1, height: past ? 30 : 24, borderRadius: GS.radius.chip, backgroundColor: lit ? col : GT.raised, borderWidth: 2, borderColor: mine ? C.brand : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3, color: lit ? GT.onTint : past ? C.muted : C.dim }}>
-        {lit && mine ? `✓ ${WORD[lane]}` : WORD[lane]}
-      </Text>
-    </View>
-  );
-}
-
-/** A lane on the floor in play: tap to pick it (two in easy mode); solid when picked; NOW marks where the price is. */
+/** A lane: tap to pick it (two in easy mode). While the floor runs, the lane the price is in stands up with a white edge. */
 function LaneBtn({ lane, sub, on, now, onPress, disabled }: { lane: Lane; sub?: string; on: boolean; now: boolean; onPress: () => void; disabled?: boolean }) {
-  const col = COLOR[lane];
-  const ink: ReactNode = now ? <Tag text="NOW" color={on ? GT.onTint : col} /> : <Text style={{ ...FONT.bold, fontSize: 14, color: on ? GT.onTint : col, lineHeight: 17 }}>{GLYPH[lane]}</Text>;
+  const play = usePlay(), col = COLOR[lane];
+  const up = useSharedValue(0);
+  useEffect(() => { up.set(withSpring(now ? 1 : 0, { damping: 11, stiffness: 220 })); }, [now, up]);
+  const st = useAnimatedStyle(() => ({ transform: [{ translateY: -5 * up.get() }, { scale: 1 + 0.04 * up.get() }] }));
   return (
-    <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress(); }} disabled={disabled} accessibilityRole="button"
-      accessibilityLabel={`${WORD[lane]}${sub ? `, ${sub}` : ''}`} accessibilityState={{ selected: on, disabled: !!disabled }}
-      style={({ pressed }) => ({
-        flex: 1, minWidth: 0, minHeight: 78, borderRadius: GS.radius.tile, paddingHorizontal: 4, paddingVertical: 8, gap: 3,
-        backgroundColor: on ? col : GT.raised, borderWidth: 2, borderColor: on ? C.white : now ? col : 'transparent',
-        alignItems: 'center', justifyContent: 'center', opacity: disabled && !on && !now ? 0.5 : 1, transform: [{ scale: pressed ? 0.96 : 1 }],
-      })}>
-      <View style={{ height: 17, justifyContent: 'center' }}>{ink}</View>
-      <Text numberOfLines={1} style={{ ...FONT.display, fontSize: 19, letterSpacing: -0.4, color: on ? GT.onTint : C.ink }}>{WORD[lane]}</Text>
-      {sub ? <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: on ? GT.onTint : C.muted, opacity: on ? 0.72 : 1, fontVariant: ['tabular-nums'] }}>{sub}</Text> : null}
-    </Pressable>
+    <Animated.View style={[{ flex: 1 }, st]}>
+      <Pressable onPress={() => { void Haptics.selectionAsync().catch(() => {}); play('tap'); onPress(); }} disabled={disabled} accessibilityRole="button"
+        accessibilityLabel={`${WORD[lane]}${sub ? `, ${sub}` : ''}${now ? ', the price is here' : ''}`} accessibilityState={{ selected: on, disabled: !!disabled }}
+        style={({ pressed }) => ({
+          height: 64, borderRadius: GS.radius.tile, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? col : GT.raised, borderWidth: 2, borderColor: now ? C.white : 'transparent',
+          opacity: disabled && !on && !now ? 0.55 : 1, transform: [{ scale: pressed ? 0.95 : 1 }],
+        })}>
+        <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 19, letterSpacing: -0.4, color: on ? GT.onTint : col }}>{GLYPH[lane]} {NAME[lane]}</Text>
+        {sub ? <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: on ? GT.onTint : C.muted, opacity: on ? 0.72 : 1, fontVariant: ['tabular-nums'] }}>{sub}</Text> : null}
+      </Pressable>
+    </Animated.View>
   );
 }

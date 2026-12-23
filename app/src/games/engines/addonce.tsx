@@ -5,16 +5,17 @@
 // Payout = value ÷ stake.
 // p: { lev?: number = 10 }
 import { startOf } from '../kit/wallet-round';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import { useEffect, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { CallButtons } from '@/ui/clash';
 import { Row, Txt } from '@/ui/kit';
-import { C } from '@/ui/tokens';
+import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BigNumber, Clock, Go, Logo, MarketChart, MarketHead, Note, Panel, Pill, StatLine, Tag, captureAt, dirOf, fmtPx, pathOf, readEntries, sideColor, sideGlyph, sideWord, usd, useClock, useRoll, perp, type GameApi, type Line, type Side } from '../kit';
-import { fmtX, pick, signedPct } from '../odds';
+import { nameOf, tickerOf, type Tick } from '../feed';
+import { Choice, GS, GT, Note, PxChart, RolledPanel, absPct, captureAt, dirOf, fmtPx, pathOf, readEntries, sideGlyph, sideWord, usd, useClock, useDock, usePlay, useRolled, useStage, perp, type Dot, type GameApi, type Level, type Line, type Side } from '../kit';
+import { fmtX, signedPct } from '../odds';
 
 type State = { value: number; pos: number; reserve: number; liq: boolean; liqAt?: Tick };
 
@@ -42,8 +43,8 @@ function liqPrice(side: Side, lev: number, e1: number, e2?: number) {
 export default function AddOnce({ g }: { g: GameApi }) {
   const { def } = g;
   const lev = Math.max(1, Number(def.p?.lev ?? 10));
-  const live = useLivePool(def.pool as PoolKey[]);
-  const [sym, setSym] = useState<string | null>(null);
+  const { sym, shown, reroll } = useRolled(g);
+  const play = usePlay();
   const [side, setSide] = useState<Side | null>(null);
   const [entry, setEntry] = useState<Tick | null>(null);
   const [stake, setStake] = useState(0);
@@ -55,9 +56,6 @@ export default function AddOnce({ g }: { g: GameApi }) {
   const settled = useRef(false);
   const left = useClock(endsAt);
   const half = g.stake / 2;
-
-  useEffect(() => { if (!sym && live.length) setSym(pick(live)); }, [sym, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = useRoll(useMemo(() => poolOf(def.pool as PoolKey[]), [def.pool]), sym ? [sym] : null, 800);
 
   const go = async (s: Side) => {
     if (!sym) return;
@@ -78,6 +76,8 @@ export default function AddOnce({ g }: { g: GameApi }) {
     if (!m || !g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price to add at.`); return; }
     g.fail();
     setAdd({ t: m.t, p: m.p });
+    play('combo', { vol: 0.8 });
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
   };
 
   const settle = (s: State, upto: number, lines: Line[], verdict: string) => {
@@ -102,7 +102,7 @@ export default function AddOnce({ g }: { g: GameApi }) {
     ];
     if (s.liq && s.liqAt && s.liqAt.t < endsAt) {
       settle(s, s.liqAt.t, [...base, ['Liquidated at', fmtPx(s.liqAt.p)], ['Value', usd(s.value)]],
-        add ? `Liquidated at ${fmtPx(s.liqAt.p)}.` : `Liquidated at ${fmtPx(s.liqAt.p)}. The half you never added comes back.`);
+        add ? `Liquidated at ${fmtPx(s.liqAt.p)}.` : `Liquidated at ${fmtPx(s.liqAt.p)}. Your other half is back.`);
       return;
     }
     if (now < endsAt) return;
@@ -119,63 +119,70 @@ export default function AddOnce({ g }: { g: GameApi }) {
   });
 
   const m = sym ? g.feed.mark(sym) : undefined;
+  const s = final?.s ?? (sym && side && entry && stake ? walk(entry.p, add, side, lev, stake / 2, pathOf(g.feed, sym, entry.t)) : null);
+  const pnl = s ? s.value - stake : 0;
+  const liqNow = side && entry ? liqPrice(side, lev, entry.p, add?.p) : null;
+  const liqIfAdd = side && entry && !add && m ? liqPrice(side, lev, entry.p, m.p) : null;
+  const dist = liqNow && m ? Math.abs(m.p / liqNow - 1) : null;
+  const open = g.phase === 'live' && !!left && left > 0 && !s?.liq;
+  useStage(g, {
+    // measured on the first half, so once both are in the same move hits twice as hard
+    strip: true, left, lead: s ? (pnl / (stake / 2) / lev) * 100 : 0, danger: !s?.liq && dist !== null && dist < 0.25 / lev, ko: s?.liq,
+    big: s ? usd(s.value) : undefined, bigColor: s?.liq || pnl < -0.004 ? C.down : pnl > 0.004 ? C.up : C.ink,
+    note: s && left !== null ? `${Math.ceil(left)} s · ${fmtX(s.value / stake)}` : undefined, you: side ? `${sideGlyph(side)} ${lev}×` : undefined,
+  });
+  useDock(g, g.phase === 'setup' ? (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <CallButtons h={88} upLabel="Long" downLabel="Short" onUp={() => void go('long')} onDown={() => void go('short')} disabled={!sym || g.busy} />
+      </TourTarget>
+    </>
+  ) : g.phase === 'live' && s ? (
+    <Row>
+      <Choice h={76} color={def.tint} onPress={addNow} disabled={!!add || !open}
+        title={add ? 'Doubled' : s.liq ? 'Liquidated' : `Add ${usd(stake / 2)}`} sub={add ? `At ${fmtPx(add.p)}` : s.liq ? undefined : `Once, at ${fmtPx(m?.p)}`} />
+    </Row>
+  ) : null);
 
   if (g.phase === 'setup') {
     return (
       <View style={{ gap: 14 }}>
         <TourTarget id="g-pick">
-          <Panel style={{ alignItems: 'center', gap: 10 }}>
-            {sym ? <Logo sym={shown(0) || sym} info={g.info} size={84} /> : <View style={{ width: 84, height: 84 }} />}
-            <Txt v="title" style={{ fontSize: 24, textAlign: 'center' }}>{sym ? nameOf(g.info, shown(0) || sym) : 'Rolling…'}</Txt>
-            <Note center>{sym ? `${tickerOf(sym)} · ${fmtPx(m?.p)} · ${lev}× · ${def.secs} s round` : 'Finding a market with a live price…'}</Note>
-            {sym ? <Pill label="Roll again" onPress={() => setSym(pick(live.filter((s) => s !== sym)) ?? sym)} /> : null}
-          </Panel>
+          <RolledPanel g={g} sym={sym} shown={shown} onReroll={reroll} sub={`${lev}× · ${def.secs} s`} />
         </TourTarget>
-        {sym ? <MarketChart g={g} sym={sym} h={150} /> : null}
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <CallButtons upLabel="LONG" downLabel="SHORT" onUp={() => void go('long')} onDown={() => void go('short')} disabled={!sym || g.busy} />
-        </TourTarget>
-        <Note center>{usd(half)} now · ADD {usd(half)} later</Note>
+        {sym ? <PxChart g={g} sym={sym} h={130} color={def.tint} /> : null}
+        <Note center>{usd(half)} now, {usd(half)} when you add</Note>
       </View>
     );
   }
 
-  if (!sym || !side || !entry || !startedAt || !stake) return <Note center>Opening your position…</Note>;
-
-  const s = final?.s ?? walk(entry.p, add, side, lev, stake / 2, pathOf(g.feed, sym, entry.t));
-  const pnl = s.value - stake;
-  const liqNow = liqPrice(side, lev, entry.p, add?.p);
-  const liqIfAdd = !add && m ? liqPrice(side, lev, entry.p, m.p) : null;
-  const open = g.phase === 'live' && !!left && left > 0 && !s.liq;
-  const dist = liqNow && m ? Math.abs(m.p / liqNow - 1) : null;
-
+  // until the position is open the arena says Go!
+  if (!sym || !side || !entry || !startedAt || !s) return null;
+  const levels: Level[] = [];
+  if (liqNow) levels.push({ p: liqNow, color: C.down, label: dist !== null && !s.liq ? `Liquidation, ${absPct(dist)} away` : 'Liquidation' });
+  if (open && liqIfAdd) levels.push({ p: liqIfAdd, color: C.muted, label: 'If you add now' });
+  const dots: Dot[] = add ? [{ t: add.t, p: add.p, color: def.tint, label: 'Added' }] : [];
+  if (s.liq && s.liqAt) dots.push({ t: s.liqAt.t, p: s.liqAt.p, color: C.down, label: 'KO' });
   return (
     <View style={{ gap: 14 }}>
-      <Panel>
-        <MarketHead g={g} sym={sym} from={entry.p} right={<Tag text={`${sideGlyph(side)} ${sideWord(side)} ${lev}×`} color={sideColor(side)} />} />
-        <View style={{ marginTop: 12 }}><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></View>
-      </Panel>
-      <Panel style={{ alignItems: 'center' }} tint={s.liq ? C.down : undefined}>
-        <BigNumber value={usd(s.value)} color={s.liq || pnl < -0.004 ? C.down : pnl > 0.004 ? C.up : C.ink} sub={s.liq ? 'Liquidated' : `${fmtX(s.value / stake)} of your ${usd(stake)} stake`} />
-      </Panel>
-      <MarketChart g={g} sym={sym} from={startedAt} entry={entry.p} h={170} />
-      <Panel style={{ gap: 9 }}>
-        <StatLine label="In the position" value={add ? `${usd(stake)} (both halves)` : `${usd(stake / 2)} (half)`} />
-        <StatLine label="Entry" value={add ? `${fmtPx(entry.p)} and ${fmtPx(add.p)}` : fmtPx(entry.p)} />
-        <StatLine label="Liquidation price" value={liqNow ? `${fmtPx(liqNow)}${dist !== null && !s.liq ? ` · ${(dist * 100).toFixed(2)}% away` : ''}` : 'None'} color={dist !== null && dist < 0.25 / lev ? C.down : undefined} />
-        {!add && open && liqIfAdd ? <StatLine label="Liquidation if you add now" value={fmtPx(liqIfAdd)} /> : null}
-      </Panel>
-      {g.phase === 'live' ? (
-        <Animated.View entering={FadeIn} style={{ gap: 8 }}>
-          {!add && open ? <Txt v="label" color={def.tint} style={{ textAlign: 'center' }}>Adding costs another {usd(stake / 2)}</Txt> : null}
-          <Go title={add ? `Added at ${fmtPx(add.p)}` : s.liq ? 'Liquidated' : `ADD at ${fmtPx(m?.p)}`} sub={add ? 'Position doubled' : s.liq ? undefined : `Puts in the other ${usd(stake / 2)}`}
-            color={def.tint} ink="#0A0A0D" onPress={addNow} disabled={!!add || !open} />
-        </Animated.View>
-      ) : null}
-      {g.phase === 'live' && !add ? (
-        <Row style={{ justifyContent: 'center' }}><Note center>Unused {usd(stake / 2)} returns at the bell.</Note></Row>
-      ) : null}
+      <Row style={{ gap: 8 }}>
+        <Half money={stake / 2} state={s.liq ? 'gone' : 'in'} note={s.liq ? 'Gone' : `In at ${fmtPx(entry.p)}`} tint={def.tint} />
+        <Half money={stake / 2} state={!add ? 'ready' : s.liq ? 'gone' : 'in'} note={!add ? (g.phase === 'done' ? 'Back to you' : 'Back if unused') : s.liq ? 'Gone' : `In at ${fmtPx(add.p)}`} tint={def.tint} />
+      </Row>
+      <PxChart g={g} sym={sym} from={startedAt} until={final?.upto ?? (g.phase === 'done' ? Infinity : undefined)} entry={entry.p} h={246} levels={levels} dots={dots} />
     </View>
+  );
+}
+
+/** Half the stake: waiting on the side, slammed into the position, or lost with it. */
+function Half({ money, state, note, tint }: { money: number; state: 'ready' | 'in' | 'gone'; note: string; tint: string }) {
+  const ink = state === 'in' ? GT.onTint : state === 'gone' ? C.down : C.ink;
+  return (
+    <Animated.View key={state} entering={state === 'in' ? ZoomIn.springify().damping(8).stiffness(240) : FadeIn.duration(180)}
+      style={{ flex: 1, height: 64, borderRadius: GS.radius.tile, alignItems: 'center', justifyContent: 'center', backgroundColor: state === 'in' ? tint : GT.raised, transform: state === 'gone' ? [{ rotate: '-2deg' }] : undefined }}>
+      <Text style={{ ...FONT.bold, fontSize: 22, letterSpacing: -0.6, color: ink, fontVariant: ['tabular-nums'], textDecorationLine: state === 'gone' ? 'line-through' : 'none' }}>{usd(money)}</Text>
+      <Txt v="small" lines={1} color={state === 'in' ? GT.onTint : C.muted} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{note}</Txt>
+    </Animated.View>
   );
 }

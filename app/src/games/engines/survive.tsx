@@ -6,16 +6,19 @@ import { startOf } from '../kit/wallet-round';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
-import { BigNumber, Choice, Clock, Go, MarketHead, Note, Panel, PxChart, RolledPanel, absPct, bellPrice, fmtPx, mktLine, pNums, pStr, roundPath, secsIn, usd, useClock, useRolled, above, inside, type Dot, type GameApi, type Level, type Line } from '../kit';
+import { Choice, GS, GT, Go, MarketHead, Note, Pill, PxChart, Waiting, absPct, bellPrice, fmtPx, mktLine, pNums, pStr, roundPath, secsIn, usd, useClock, useDock, usePlay, useRolled, useStage, above, inside, type Dot, type GameApi, type Level, type Line } from '../kit';
 import { fmtX, pStay, pTouch, payoutFor, sigmaOf } from '../odds';
 import { LevWord, levWord } from '../lev-word';
 
 type Dir = 'long' | 'short' | 'both';
 type Final = { at: Tick; dead: boolean };
+/** The room to the liquidation price, cut into this many blocks. */
+const BLOCKS = 10;
 
 export default function Survive({ g }: { g: GameApi }) {
   const { def } = g;
@@ -79,14 +82,41 @@ export default function Survive({ g }: { g: GameApi }) {
       dead ? ['Liquidated', `${fmtPx(dead.p)}, ${secsIn(dead.t, entry.t)}`] : ['Price at the bell', fmtPx(bell!.p)],
       ['Closest call', `${absPct(worst)} of ${absPct(1 / locked.lev)}`],
     ];
-    if (dead) g.end(0, `${tickerOf(sym)} hit your liquidation price ${secsIn(dead.t, entry.t)}.`, lines);
-    else g.end(locked.mult, `Still standing at the bell on ${locked.lev}×. ${fmtX(locked.mult)}.`, lines);
+    if (dead) g.end(0, `${tickerOf(sym)} liquidated you ${secsIn(dead.t, entry.t)}.`, lines);
+    else g.end(locked.mult, `Still standing at ${locked.lev}×. Paid ${fmtX(locked.mult)}.`, lines);
   });
 
   const m = sym ? g.feed.mark(sym) : undefined;
+  const pay = payFor(lev);
+  const cur = final ? final.at.p : m?.p ?? entry?.p;
+  const d = locked ? 1 / locked.lev : 1;
+  const move = entry && cur ? cur / entry.p - 1 : 0;
+  /** The way left to the nearest liquidation price, as a share of the price. */
+  const room = final?.dead ? 0 : Math.max(0, Math.min(dir === 'short' ? Infinity : d + move, dir === 'long' ? Infinity : d - move));
+  const blocks = final?.dead ? 0 : Math.max(1, Math.min(BLOCKS, Math.ceil((room / d) * BLOCKS - 1e-9)));
+  useStage(g, {
+    // every block lost is a blow on you, every one won back is yours
+    strip: true, left, bad: BLOCKS - blocks, danger: blocks <= 3, ko: final?.dead,
+    note: locked ? `Pays ${usd(g.stake * locked.mult)}` : undefined, you: locked ? `${dir === 'both' ? '' : dir === 'short' ? '▼ ' : '▲ '}${locked.lev}×` : undefined,
+  });
+  useDock(g, g.phase !== 'setup' ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        {sideP === 'choose' ? (
+          <Row style={{ gap: 12 }}>
+            <Choice title="▲ Long" sub={sym ? `Pays ${fmtX(pay)}` : undefined} color={C.up} onPress={() => void go('long', pay)} disabled={!sym || g.busy} h={88} />
+            <Choice title="▼ Short" sub={sym ? `Pays ${fmtX(pay)}` : undefined} color={C.down} onPress={() => void go('short', pay)} disabled={!sym || g.busy} h={88} />
+          </Row>
+        ) : (
+          <Go title={`Start at ${lev}×${both ? '' : ` ${sideP}`}`} sub={sym ? `Pays ${fmtX(pay)}` : undefined} color={def.tint} ink={GT.onTint} onPress={() => void go(sideP, pay)} disabled={!sym || g.busy} />
+        )}
+      </TourTarget>
+    </>
+  ));
 
-  if (g.phase === 'setup' || !dir || !entry || !locked || !sym) {
-    const pay = payFor(lev);
+  if (g.phase === 'setup') {
+    if (!sym) return <Waiting text="Finding a market with a live price…" />;
     const p = m?.p;
     const preview: Level[] = p ? [
       ...(sideP !== 'short' ? [{ p: p * (1 - 1 / lev), color: C.down, label: sideP === 'choose' ? 'Long liquidation' : 'Liquidation' }] : []),
@@ -94,80 +124,80 @@ export default function Survive({ g }: { g: GameApi }) {
     ] : [];
     return (
       <View style={{ gap: 14 }}>
-        <RolledPanel g={g} sym={sym} shown={shown} onReroll={reroll} sub={`${def.secs} s round`} />
+        <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} />} />
         <TourTarget id="g-pick">
-          <View style={{ gap: 8 }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Txt v="small" style={{ ...FONT.semi }}>Multiplier</Txt>
-              <Txt v="small" style={{ fontSize: 13 }}>pays · liquidation</Txt>
-            </Row>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {levs.map((l) => <LevTile key={l} lev={l} pay={sym ? payFor(l) : null} both={both} on={l === lev} tint={def.tint} onPress={() => setLev(l)} />)}
-            </View>
-          </View>
+          <Row style={{ gap: 8, alignItems: 'stretch' }}>
+            {levs.map((l) => <LevTile key={l} lev={l} pay={payFor(l)} both={both} on={l === lev} tint={def.tint} onPress={() => setLev(l)} />)}
+          </Row>
         </TourTarget>
-        {sym ? <PxChart g={g} sym={sym} h={150} color={def.tint} levels={preview} /> : null}
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          {sideP === 'choose' ? (
-            <Row style={{ gap: 12 }}>
-              <Choice title="▲ LONG" sub={`${lev}× · pays ${fmtX(pay)}`} color={C.up} onPress={() => void go('long', pay)} disabled={!sym || g.busy} />
-              <Choice title="▼ SHORT" sub={`${lev}× · pays ${fmtX(pay)}`} color={C.down} onPress={() => void go('short', pay)} disabled={!sym || g.busy} />
-            </Row>
-          ) : (
-            <Go title={`Start at ${lev}×${both ? '' : ` ${sideP}`}`} sub={sym ? `Alive at the bell pays ${fmtX(pay)}` : undefined} color={def.tint} ink="#0A0A0D" onPress={() => void go(sideP, pay)} disabled={!sym || g.busy} />
-          )}
-        </TourTarget>
-        <Note center>Liquidated pays nothing.</Note>
+        {/* the lines close in on the price as the multiplier goes up */}
+        <PxChart g={g} sym={sym} h={164} color={def.tint} levels={preview} />
+        <Note center>Liquidated pays nothing</Note>
       </View>
     );
   }
 
+  // until the position is open the arena says Go!
+  if (!sym || !dir || !entry || !locked) return null;
   const { lo, hi } = liqOf(entry.p, locked.lev, dir);
-  const cur = final ? final.at.p : m?.p ?? entry.p;
-  const d = 1 / locked.lev;
-  const toLo = lo !== null ? cur / entry.p - 1 + d : Infinity; // distance left to each liquidation price
-  const toHi = hi !== null ? d - (cur / entry.p - 1) : Infinity;
-  const room = Math.max(0, Math.min(toLo, toHi));
-  const health = final?.dead ? 0 : Math.max(0, Math.min(1, room / d));
-  const shownLeft = final ? Math.max(0, (endsAt! - final.at.t) / 1000) : left;
   const levels: Level[] = [lo, hi].filter((x): x is number => x !== null).map((p) => ({ p, color: C.down, label: 'Liquidation' }));
-  const dots: Dot[] = final?.dead ? [{ t: final.at.t, p: final.at.p, color: C.down, label: 'Liquidated' }] : [];
-  const color = final?.dead ? C.down : final ? C.up : C.ink;
-
+  const dots: Dot[] = final?.dead ? [{ t: final.at.t, p: final.at.p, color: C.down, label: 'KO' }] : [];
   return (
     <View style={{ gap: 14 }}>
-      <Panel>
-        <MarketHead g={g} sym={sym} from={entry.p} />
-        <View style={{ marginTop: 12 }}><Clock left={shownLeft} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></View>
-      </Panel>
-      <Panel tint={def.tint} style={{ gap: 10 }}>
-        <BigNumber value={final?.dead ? '0×' : fmtX(locked.mult)} color={color}
-          sub={final?.dead ? 'Liquidated' : final ? 'Survived' : `${locked.lev}× ${dir === 'both' ? 'both ways' : dir} · pays ${usd(g.stake * locked.mult)} at the bell`} />
-        <View style={{ gap: 6 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Txt v="small" style={{ ...FONT.semi }}>{final?.dead ? 'Liquidated' : 'Room to liquidation'}</Txt>
-            <Txt v="small" color={health < 0.3 ? C.down : C.ink} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{final?.dead ? secsIn(final.at.t, entry.t) : absPct(room)}</Txt>
-          </Row>
-          <View style={{ height: 10, borderRadius: 5, backgroundColor: '#1C1C22', overflow: 'hidden' }}>
-            <View style={{ height: 10, borderRadius: 5, width: `${health * 100}%`, backgroundColor: health < 0.3 ? C.down : def.tint }} />
-          </View>
-        </View>
-      </Panel>
-      <PxChart g={g} sym={sym} from={entry.t} until={final?.at.t} entry={entry.p} h={200} levels={levels} dots={dots} />
+      <Room blocks={blocks} room={room} tint={def.tint} dead={!!final?.dead} />
+      <PxChart g={g} sym={sym} from={entry.t} until={final?.at.t ?? (g.phase === 'done' ? Infinity : undefined)} entry={entry.p} h={300} levels={levels} dots={dots} />
     </View>
   );
 }
 
-function LevTile({ lev, pay, both, on, tint, onPress }: { lev: number; pay: number | null; both: boolean; on: boolean; tint: string; onPress: () => void }) {
-  const ink = on ? '#0A0A0D' : C.ink;
+/** What stands between you and the liquidation price: a wall of blocks. The price knocks them out one by one, and they climb
+ *  back when it turns. */
+function Room({ blocks, room, tint, dead }: { blocks: number; room: number; tint: string; dead: boolean }) {
+  const play = usePlay(), was = useRef(blocks);
+  useEffect(() => {
+    const lost = blocks < was.current;
+    if (blocks === was.current) return;
+    was.current = blocks;
+    if (dead) return; // the arena plays the knockout
+    play(!lost ? 'combo' : blocks <= 3 ? 'hurt' : 'block', { vol: lost ? 0.6 : 0.45, rate: lost ? 1 : 0.8 + 0.05 * blocks });
+    void Haptics.impactAsync(lost && blocks <= 3 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }, [blocks]); // eslint-disable-line react-hooks/exhaustive-deps
+  const color = blocks <= 3 ? C.down : tint;
   return (
-    <Pressable onPress={() => { Haptics.selectionAsync(); onPress(); }} accessibilityRole="button" accessibilityState={{ selected: on }}
-      accessibilityLabel={`${lev}× ${levWord(lev)}${pay ? `, pays ${fmtX(pay)}` : ''}`}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '22%', minWidth: 72, minHeight: 96, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? tint : '#15151B', borderWidth: 2, borderColor: on ? '#fff' : 'transparent', transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <Text numberOfLines={1} style={{ ...FONT.displayB, fontSize: 24, letterSpacing: -0.6, color: ink }}>{lev}×</Text>
-      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 15, color: on ? ink : tint, fontVariant: ['tabular-nums'] }}>{pay ? fmtX(pay) : '–'}</Text>
-      <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: on ? 'rgba(10,10,13,0.7)' : C.muted, fontVariant: ['tabular-nums'] }}>{both ? '±' : ''}{absPct(1 / lev)}</Text>
+    <View accessibilityLabel={dead ? 'Liquidated' : `${absPct(room)} to liquidation`} style={{ gap: 8 }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Txt v="label">{dead ? 'Liquidated' : 'To liquidation'}</Txt>
+        <Text style={{ ...FONT.bold, fontSize: 20, letterSpacing: -0.4, color: blocks <= 3 ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{absPct(room)}</Text>
+      </Row>
+      <Row style={{ gap: 4 }}>
+        {Array.from({ length: BLOCKS }, (_, i) => <Block key={i} on={i < blocks} color={color} />)}
+      </Row>
+    </View>
+  );
+}
+
+/** One block: it drops out of its slot when the price takes it, and springs back in. */
+function Block({ on, color }: { on: boolean; color: string }) {
+  const gone = useSharedValue(on ? 0 : 1);
+  useEffect(() => { gone.set(withSpring(on ? 0 : 1, on ? { damping: 10, stiffness: 240 } : { damping: 16, stiffness: 120 })); }, [on, gone]);
+  const st = useAnimatedStyle(() => { const f = gone.get(); return { opacity: 1 - f, transform: [{ translateY: f * 34 }, { rotate: `${f * 38}deg` }] }; });
+  return (
+    <View style={{ flex: 1, height: 34, borderRadius: 8, backgroundColor: GT.track }}>
+      <Animated.View style={[{ flex: 1, borderRadius: 8, backgroundColor: color }, st]} />
+    </View>
+  );
+}
+
+function LevTile({ lev, pay, both, on, tint, onPress }: { lev: number; pay: number; both: boolean; on: boolean; tint: string; onPress: () => void }) {
+  const play = usePlay();
+  const ink = on ? GT.onTint : C.ink;
+  return (
+    <Pressable onPress={() => { void Haptics.selectionAsync().catch(() => {}); play('tap'); onPress(); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+      accessibilityLabel={`${lev}× ${levWord(lev)}, pays ${fmtX(pay)}`}
+      style={({ pressed }) => ({ flex: 1, height: 92, borderRadius: GS.radius.tile, alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: on ? tint : GT.raised, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 24, letterSpacing: -0.6, color: ink }}>{lev}×</Text>
+      <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 15, color: on ? ink : tint, fontVariant: ['tabular-nums'] }}>Pays {fmtX(pay)}</Text>
+      <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: on ? 'rgba(10,10,13,0.7)' : C.muted, fontVariant: ['tabular-nums'] }}>{both ? '±' : ''}{absPct(1 / lev)} away</Text>
     </Pressable>
   );
 }
