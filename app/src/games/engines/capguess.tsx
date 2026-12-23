@@ -4,20 +4,23 @@
 // loses it. Cash out any time after the first right answer. The real number is never on screen before you answer.
 // The stake is taken at the first answer.
 // p: { metric: 'mcap' | 'holders' = 'mcap', step = 1.9 }
+import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInRight, ZoomIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import type { Market } from '@/chain/practice';
 import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { MarketLogo } from '@/ui/practice-kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Choice, CountUp, Note, Panel, PotBar, Tag, fmtMetric, nice, useMemes, noTrade, type GameApi, type Line } from '../kit';
+import { Choice, CountUp, GT, Go, Note, Panel, Waiting, fmtMetric, nice, usd, useDock, useMemes, usePlay, useStage, noTrade, type GameApi, type Line } from '../kit';
 import { fmtX, pick } from '../odds';
 
 type Metric = 'mcap' | 'holders';
 type Q = { m: Market; real: number; line: number };
 type Call = 'higher' | 'lower';
+/** The real number climbs for this long; then it's right or wrong, and Bo or LASER lands the blow. */
+const LAND_MS = 620;
 
 /** A line on the chosen side of the real number: × 0.4–0.8 (it's higher) or × 1.25–2.5 (it's lower), two figures. */
 function lineFor(real: number, metric: Metric) {
@@ -33,11 +36,11 @@ function lineFor(real: number, metric: Metric) {
 export default function CapGuess({ g }: { g: GameApi }) {
   const { def } = g;
   const metric: Metric = def.p?.metric === 'holders' ? 'holders' : 'mcap';
-  const label = metric === 'holders' ? 'Holders' : 'Market cap';
   const step = Number(def.p?.step) > 1 ? Number(def.p?.step) : 1.9;
   const memes = useMemes(true);
   const [q, setQ] = useState<Q | null>(null);
-  const [reveal, setReveal] = useState<{ call: Call; right: boolean } | null>(null);
+  /** `was` is the pot's multiplier before this answer. */
+  const [reveal, setReveal] = useState<{ call: Call; right: boolean; was: number } | null>(null);
   const [streak, setStreak] = useState(0);
   const [mult, setMult] = useState(1);
   const [log, setLog] = useState<Line[]>([]);
@@ -45,6 +48,20 @@ export default function CapGuess({ g }: { g: GameApi }) {
   const recent = useRef<string[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const play = usePlay();
+  const [landed, setLanded] = useState(false);
+  useEffect(() => {
+    if (!reveal) { setLanded(false); return; }
+    const h = setTimeout(() => {
+      setLanded(true);
+      if (!reveal.right) return;
+      play('perfect', { vol: 0.7 });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }, LAND_MS);
+    return () => clearTimeout(h);
+  }, [reveal]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the next coin comes in (the arena already sounds the first one)
+  useEffect(() => { if (q && g.phase === 'live') play('go', { vol: 0.5 }); }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // coins with a real number big enough to make a line from
   const pool = (memes.memes ?? []).filter((m) => (metric === 'holders' ? (m.holders ?? 0) >= 20 : (m.mcap ?? 0) >= 1000));
@@ -67,13 +84,14 @@ export default function CapGuess({ g }: { g: GameApi }) {
     if (!q || reveal || ended.current || g.busy) return;
     if (g.phase === 'setup' && !(await g.begin(undefined, noTrade('Market caps and holders are not a tradable price')))) return;
     const right = (call === 'higher') === (q.real > q.line);
-    setReveal({ call, right });
+    setReveal({ call, right, was: mult });
+    if (!right) play('hurt', { vol: 0.8 });
     const row: Line = [`${log.length + 1}. ${q.m.symbol}`, `${fmtMetric(metric, q.real)} vs ${fmtMetric(metric, q.line)} · ${call} · ${right ? 'right' : 'wrong'}`];
     const nextLog = [...log, row];
     setLog(nextLog);
     if (!right) {
       ended.current = true;
-      g.end(0, `${q.m.symbol} is at ${fmtMetric(metric, q.real)}, ${q.real > q.line ? 'higher' : 'lower'}.${streak ? ` The ${streak}-streak is gone.` : ''}`, [...nextLog.slice(-10), ['Streak', `${streak} right`]]);
+      g.end(0, `${q.m.symbol} is at ${fmtMetric(metric, q.real)}, ${q.real > q.line ? 'higher' : 'lower'}.`, [...nextLog.slice(-10), ['Streak', `${streak} right`]]);
       return;
     }
     setStreak((s) => s + 1); setMult((m) => Math.min(50, m * step));
@@ -87,51 +105,80 @@ export default function CapGuess({ g }: { g: GameApi }) {
     g.end(mult, `Cashed out a ${streak}-streak at ${fmtX(mult)}.`, [...log.slice(-10), ['Streak', `${streak} right`], ['Multiplier', fmtX(mult)]]);
   };
 
-  if (memes.error) return <Panel><ErrorLine msg={memes.error} onRetry={memes.retry} /></Panel>;
-  if (!memes.memes) return <Panel><Note center>Loading pump.fun coins…</Note></Panel>;
-  if (!pool.length) return <Panel><ErrorLine msg={`Jupiter didn't send any pump.fun coins with ${metric === 'holders' ? 'a holder count' : 'a market cap'} right now.`} onRetry={memes.retry} /></Panel>;
-  if (!q) return <Panel><Note center>Picking a coin…</Note></Panel>;
-
+  // while the number is still climbing, the arena and the button hold the pot from before the answer
+  const counting = !!reveal?.right && !landed && g.phase === 'live';
+  const pot = reveal && !landed ? reveal.was : mult, wrong = landed && !!reveal && !reveal.right;
   const locked = !!reveal || ended.current || g.busy || g.phase === 'done';
-  return (
-    <View style={{ gap: 14 }}>
-      <Panel tint={def.tint} style={{ alignItems: 'center', gap: 10, paddingVertical: 20 }}>
-        <Animated.View key={q.m.id} entering={FadeInDown.duration(280)} style={{ alignItems: 'center', gap: 8, width: '100%' }}>
-          <MarketLogo m={{ kind: 'meme', icon: q.m.icon, symbol: q.m.symbol }} size={84} />
-          <Txt v="title" lines={1} style={{ fontSize: 24, textAlign: 'center' }}>{q.m.name}</Txt>
-          <Row style={{ gap: 6 }}>
-            <Txt v="small" style={{ ...FONT.semi }}>${q.m.symbol}</Txt>
-            <Tag text="PUMP.FUN" color={C.brandSoft} />
-          </Row>
-          <View style={{ marginTop: 6, alignItems: 'center' }}>
-            <Txt v="small">{label}: higher or lower than</Txt>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: 48, letterSpacing: -1.6, color: def.tint, fontVariant: ['tabular-nums'], lineHeight: 56 }}>{fmtMetric(metric, q.line)}</Text>
-          </View>
-          <View style={{ minHeight: 62, alignItems: 'center', justifyContent: 'center' }}>
-            {reveal ? (
-              <Animated.View entering={FadeIn.duration(200)} style={{ alignItems: 'center' }}>
-                <Txt v="small">Real {label.toLowerCase()}</Txt>
-                <CountUp to={q.real} size={32} color={reveal.right ? C.up : C.down} fmt={(x) => (x === q.real ? fmtMetric(metric, q.real) : fmtMetric(metric, x))} />
-              </Animated.View>
-            ) : <Txt v="small" color={C.dim}>Revealed when you answer</Txt>}
-          </View>
+  useStage(g, {
+    strip: true, hold: LAND_MS + 350, big: fmtX(wrong ? 0 : pot), bigColor: wrong ? C.down : pot > 1 ? C.up : undefined, note: wrong ? undefined : `Next ${fmtX(Math.min(50, pot * step))}`,
+    good: streak - (counting ? 1 : 0), bad: wrong ? 1 : 0, danger: streak >= 3, you: reveal ? (reveal.call === 'higher' ? '▲ Higher' : '▼ Lower') : undefined,
+  });
+  useDock(g, !pool.length || g.phase === 'done' ? null : (
+    <>
+      {g.phase === 'setup' ? g.stakeRow : pot > 1 ? (
+        <Animated.View entering={ZoomIn.springify().damping(12).stiffness(220)}>
+          <Go title={`Cash out ${usd(g.stake * pot)}`} onPress={cashOut} disabled={counting} color={def.tint} ink={GT.onTint} />
         </Animated.View>
-      </Panel>
-      {g.phase === 'setup' ? g.stakeRow : null}
-      <TourTarget id="g-pick">
+      ) : null}
+      <TourTarget id="g-go">
         <Row style={{ gap: 12 }}>
-          <Choice title="▲ HIGHER" color={C.up} onPress={() => void answer('higher')} disabled={locked} selected={reveal ? reveal.call === 'higher' : undefined} h={88} />
-          <Choice title="▼ LOWER" color={C.down} onPress={() => void answer('lower')} disabled={locked} selected={reveal ? reveal.call === 'lower' : undefined} h={88} />
+          <Choice title="▲ Higher" color={C.up} onPress={() => void answer('higher')} disabled={locked || !q} selected={reveal ? reveal.call === 'higher' : undefined} h={84} />
+          <Choice title="▼ Lower" color={C.down} onPress={() => void answer('lower')} disabled={locked || !q} selected={reveal ? reveal.call === 'lower' : undefined} h={84} />
         </Row>
       </TourTarget>
-      <View style={{ minHeight: 22, alignItems: 'center' }}>
-        {reveal ? (
-          <Animated.View key={log.length} entering={ZoomIn.delay(600).springify()}>
-            <Txt v="label" color={reveal.right ? C.up : C.down}>{reveal.right ? `Right. Pot ×${step}` : 'Wrong. The pot is gone.'}</Txt>
-          </Animated.View>
-        ) : <Txt v="small">{g.phase === 'setup' ? 'Answer to start.' : 'Next coin. Higher or lower?'}</Txt>}
+    </>
+  ));
+
+  if (memes.error) return <Panel><ErrorLine msg={memes.error} onRetry={memes.retry} /></Panel>;
+  if (!memes.memes) return <Waiting text="Loading pump.fun coins…" tint={def.tint} />;
+  if (!pool.length) return <Panel><ErrorLine msg={`Jupiter didn't send any pump.fun coins with ${metric === 'holders' ? 'a holder count' : 'a market cap'} right now.`} onRetry={memes.retry} /></Panel>;
+  if (!q) return <Waiting text="Picking a coin…" tint={def.tint} />;
+
+  return (
+    <View style={{ gap: 14 }}>
+      <TourTarget id="g-pick">
+        <Animated.View key={q.m.id} entering={FadeInRight.springify().damping(15).stiffness(180)} style={{ gap: 18 }}>
+          <Row style={{ gap: 14 }}>
+            <MarketLogo m={{ kind: 'meme', icon: q.m.icon, symbol: q.m.symbol }} size={84} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Txt v="title" lines={1} style={{ fontSize: 26 }}>{q.m.name}</Txt>
+              <Txt v="label" lines={1} color={C.muted}>${q.m.symbol}</Txt>
+            </View>
+          </Row>
+          <Meter label={metric === 'holders' ? 'Holders' : 'Market cap'} metric={metric} q={q} reveal={reveal} landed={landed} tint={def.tint} />
+        </Animated.View>
+      </TourTarget>
+      {g.phase === 'done' ? <Note center>pump.fun coins · Jupiter</Note> : null}
+    </View>
+  );
+}
+
+/** The line across the middle and, once you've answered, the real number climbing past it or stopping short. */
+function Meter({ label, metric, q, reveal, landed, tint }: { label: string; metric: Metric; q: Q; reveal: { right: boolean } | null; landed: boolean; tint: string }) {
+  // the line sits at 40% of the track, so the furthest number the game deals (2.5 times the line) just fits
+  const fill = useSharedValue(0), hit = useSharedValue(1), to = reveal ? Math.min(1, (q.real / q.line) * 0.4) : 0;
+  useEffect(() => { fill.set(to > 0 ? withTiming(to, { duration: LAND_MS }) : 0); }, [to, fill]);
+  useEffect(() => { if (landed) { hit.set(1.16); hit.set(withSpring(1, { damping: 7, stiffness: 260 })); } }, [landed, hit]);
+  const bar = useAnimatedStyle(() => ({ width: `${fill.get() * 100}%` }));
+  const pop = useAnimatedStyle(() => ({ transform: [{ scale: hit.get() }] }));
+  const line = fmtMetric(metric, q.line), wide = line.length > 6; // a holder count over 100,000 takes a smaller size
+  const color = !reveal || !landed ? C.ink : reveal.right ? C.up : C.down;
+  return (
+    <View>
+      <Row style={{ alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flexShrink: 1 }}>
+          <Txt v="label" color={C.muted}>{label}</Txt>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: wide ? 42 : 52, lineHeight: 60, letterSpacing: -2, color: tint, fontVariant: ['tabular-nums'] }}>{line}</Text>
+        </View>
+        <Animated.View style={[{ height: 60, justifyContent: 'center', alignItems: 'flex-end' }, pop]}>
+          {reveal ? <CountUp to={q.real} ms={LAND_MS} size={wide ? 28 : 34} color={color} fmt={(x) => fmtMetric(metric, x)} />
+            : <Text style={{ ...FONT.displayB, fontSize: 44, color: C.dim }}>?</Text>}
+        </Animated.View>
+      </Row>
+      <View style={{ height: 34, borderRadius: 17, backgroundColor: GT.raised, overflow: 'hidden', marginTop: 12 }}>
+        <Animated.View style={[{ height: 34, backgroundColor: color === C.ink ? C.brand : color }, bar]} />
+        <View style={{ position: 'absolute', left: '40%', marginLeft: -2, top: 0, bottom: 0, width: 4, backgroundColor: tint }} />
       </View>
-      <PotBar g={g} mult={mult} streak={streak} canCash={streak > 0 && g.phase === 'live'} onCash={cashOut} />
     </View>
   );
 }

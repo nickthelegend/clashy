@@ -12,15 +12,17 @@
 // them is in. After the last column: payout = (unused chips + the multipliers of the cells that hit) / chips.
 // p: { cols = 5, colSecs = 5, rows = 7, chips = 5 }   (def.secs = (cols + 1) × colSecs)
 import * as Haptics from 'expo-haptics';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Image } from 'expo-image';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { ZoomIn, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Animated, { Easing, FadeIn, ZoomIn, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Svg, { Line, Path } from 'react-native-svg';
+import { FX } from '@/ui/fx';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, QUIET_MS, StatTile, Waiting, absPct, clampInt, fallbackSigma, fmtPx, mktLine, sigmaOf, tickerOf, usd, useClock, useRolled, noTrade, type GameApi, type Line as RLine, type Tick } from '../kit';
+import { GS, GT, Go, Logo, MarketHead, Pill, QUIET_MS, Waiting, absPct, clampInt, fallbackSigma, fmtPx, mktLine, sigmaOf, tickerOf, usd, useClock, useDock, usePlay, useRolled, useStage, noTrade, type GameApi, type Line as RLine, type Tick } from '../kit';
 
 /** Monte Carlo paths per pricing (the second half mirrors the first). */
 const PATHS = 500;
@@ -30,8 +32,8 @@ const TICK_MS = 1500;
 const TAP_LEAD = 1500;
 /** A cell more likely than this is shut. */
 const MAX_P = 0.88;
-/** Row pitch (every cell's tap area is this tall), top pad, column-label foot, price gutter, gap between cells. */
-const PITCH = 44, TOP = 6, FOOT = 20, GUT = 58, GAP = 2;
+/** Top pad, column-label foot, gap between cells. */
+const TOP = 6, FOOT = 20, GAP = 2;
 
 type Grid = { t0: number; P0: number; h: number; sigma: number };
 type Chip = { i: number; r: number; mult: number };
@@ -54,7 +56,6 @@ const dpOf = (h: number) => Math.max(0, Math.min(8, Math.ceil(-Math.log10(h))));
 /** One more decimal when a row is under three units of the last digit, so a band's edges read true. */
 const bandDp = (h: number) => { const d = dpOf(h); return Math.min(9, h * 10 ** d < 3 ? d + 1 : d); };
 const num = (v: number, dp: number) => v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
-const listOf = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const secsLabel = (i: number, colSecs: number) => `+${(i + 1) * colSecs}–${(i + 2) * colSecs}s`;
 
 /** `n` paths of `width` standard normal draws (Box–Muller). The second half mirrors the first, so up and down price alike. */
@@ -232,7 +233,7 @@ export default function Tapgrid({ g }: { g: GameApi }) {
       const dp = bandDp(grid.h);
       const n = placed.length;
       const verdict = hits.length
-        ? `${hits.length} of ${n} cell${n === 1 ? '' : 's'} hit: ${listOf(hits.map((c) => fmtM(c.mult)))}.`
+        ? `${hits.length} of ${n} cell${n === 1 ? '' : 's'} hit.`
         : `None of your ${n} cell${n === 1 ? '' : 's'} hit.`;
       g.end(mult, verdict, [
         ...head,
@@ -263,27 +264,43 @@ export default function Tapgrid({ g }: { g: GameApi }) {
   };
 
   const [full, setFull] = useState(false);
-  const wasLive = useRef(false);
-  useEffect(() => {
-    const live = g.phase === 'live' && !!grid;
-    if (live && !wasLive.current) setFull(true);
-    wasLive.current = live;
-    if (g.phase === 'done') { const h = setTimeout(() => setFull(false), 2600); return () => clearTimeout(h); }
-  }, [g.phase, grid]);
+  const { height } = useWindowDimensions();
+  const play = usePlay();
+  const hits = placed.filter((c) => res[keyOf(c.i, c.r)] === true), missed = placed.filter((c) => res[keyOf(c.i, c.r)] === false).length;
+  useEffect(() => { if (hits.length) play('perfect', { vol: 0.8, rate: Math.min(1.5, 0.9 + hits.length * 0.1) }); }, [hits.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (missed) play('block', { vol: 0.6 }); }, [missed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tap = (i: number, r: number, mult: number) => {
     if (g.phase !== 'live' || !grid || !sym || g.busy || settled.current) return;
     if (!g.feed.fresh(sym)) { g.fail(`Waiting for a live ${tickerOf(sym)} price.`); return; }
     if (windowOf(grid, colSecs, i).ws - Date.now() < TAP_LEAD) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    play('tap', { rate: 1 + placed.length * 0.08 });
     setPlaced((prev) => (prev.length >= chips || prev.some((c) => c.i === i && c.r === r) ? prev : [...prev, { i, r, mult }]));
   };
-
-  if (!sym) return <Waiting text="Finding a market with a live price…" tint={def.tint} />;
 
   const mode: Mode = g.phase === 'setup' || !grid || !entry || !endsAt ? 'preview' : g.phase === 'done' ? 'done' : 'live';
   const now = endsAt && left !== null ? endsAt - left * 1000 : 0;
   const spare = chips - placed.length;
+  /** What the round pays if nothing more hits: the chips still in hand and the cells hit so far. */
+  const pot = ((spare + hits.reduce((x, c) => x + c.mult, 0)) / chips) * g.stake;
+  const dead = !spare && !hits.length;
+  useStage(g, {
+    strip: true, left, big: usd(pot), bigColor: pot > g.stake ? C.up : undefined,
+    note: mode !== 'live' ? undefined : fresh ? `${Math.ceil(left ?? 0)} s` : 'Waiting for a price',
+    good: hits.length, bad: missed, danger: dead && placed.length - missed === 1, ko: mode === 'done' && dead,
+  });
+  useDock(g, g.phase !== 'setup' || !sym ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title="Open the grid" sub={`${chips} chips · ${usd(g.stake / chips)} each`} onPress={() => void open()} disabled={!mk || g.busy} color={def.tint} ink={GT.onTint} />
+      </TourTarget>
+    </>
+  ));
+
+  if (!sym) return <Waiting text="Finding a market with a live price…" tint={def.tint} />;
+
   const cells: Cell[] = [];
   if (gr) {
     for (let i = 0; i < cols; i++) {
@@ -308,67 +325,55 @@ export default function Tapgrid({ g }: { g: GameApi }) {
     ? mergeTicks(g.feed.since(sym, gr.t0 - span * 1000), entry ? [entry] : [], log, mk ? [{ t: mk.t, p: mk.p }] : []).filter((x) => finalT === null || x.t <= finalT)
     : [];
 
+  const phone = g.width < 560;
   if (mode === 'preview') {
     return (
       <View style={{ gap: 14 }}>
-        <Panel>
-          <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy || g.phase !== 'setup'} />} />
-        </Panel>
+        <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy || g.phase !== 'setup'} />} />
         <TourTarget id="g-pick">
           {gr && odds ? (
-            <GridView w={g.width} rows={rows} cols={cols} colSecs={colSecs} gr={gr} mode="preview" endsAt={null} now={0} path={drawn} cells={cells} tint={def.tint} onTap={() => {}} />
+            <GridView w={g.width} rows={rows} cols={cols} colSecs={colSecs} gr={gr} mode="preview" now={0} path={drawn} cells={cells} tint={def.tint} onTap={() => {}} pitch={33} visCols={phone ? 4.5 : undefined} />
           ) : (
             <Waiting text={`Waiting for a live ${tickerOf(sym)} price…`} tint={def.tint} />
           )}
-        </TourTarget>
-        <Note center>Open the grid, then tap cells.</Note>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title="Open the grid" sub={`${chips} chips · ${usd(g.stake / chips)} each`} onPress={() => void open()} disabled={!mk || g.busy || g.phase !== 'setup'} color={def.tint} ink={GT.onTint} />
         </TourTarget>
       </View>
     );
   }
 
-  const hits = placed.filter((c) => res[keyOf(c.i, c.r)] === true);
-  const won = hits.reduce((s, c) => s + c.mult, 0) * (g.stake / chips);
   const tk = tickerOf(sym);
-  const note = mode === 'live' ? (!fresh ? `Waiting for a live ${tk} price…` : spare ? 'Tap cells ahead of the line.' : 'All chips down. Watch the line.') : null;
+  const discs = Array.from({ length: chips }, (_, k): Disc => { const c = placed[k], v = c && res[keyOf(c.i, c.r)]; return !c ? 'spare' : v === undefined ? 'down' : v ? 'hit' : 'miss'; });
+  const board = (w: number, pitch: number, visCols?: number) => (
+    <GridView key={mode} w={w} rows={rows} cols={cols} colSecs={colSecs} gr={grid!} mode={mode} now={now} path={drawn} cells={cells} tint={def.tint} onTap={tap} pitch={pitch} visCols={visCols} />
+  );
   return (
-    <View style={{ gap: 14 }}>
-      <FullGrid open={full} onClose={() => setFull(false)} tint={def.tint} sym={tk} price={mk?.p ?? entry!.p} from={entry!.p} left={left} done={mode === 'done'}
-        spare={spare} chips={chips} hits={hits.length} placed={placed.length} won={won} note={note}
-        grid={(gw, pitch) => <GridView w={gw} rows={rows} cols={cols} colSecs={colSecs} gr={grid!} mode={mode} endsAt={endsAt} now={now} path={drawn} cells={cells} tint={def.tint} onTap={tap} pitch={pitch} visCols={3.2} />} />
-      <Panel style={{ gap: 12 }}>
-        <MarketHead g={g} sym={sym} from={entry!.p} />
-        <Clock left={left} total={span} tint={def.tint} label={mode === 'done' ? 'done' : 'left'} />
-        <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-          <Row style={{ gap: 8 }}>
-            <Txt v="label" style={{ fontVariant: ['tabular-nums'] }}>Chips {spare} of {chips}</Txt>
-            <Row style={{ gap: 4 }}>
-              {Array.from({ length: chips }, (_, k) => (
-                <View key={k} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: k < spare ? def.tint : 'transparent', borderWidth: 1.5, borderColor: k < spare ? def.tint : C.dim }} />
-              ))}
-            </Row>
-          </Row>
-          <Txt v="small" lines={1} style={{ flexShrink: 1, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{usd(g.stake / chips)} a chip</Txt>
-        </Row>
-      </Panel>
-      <View>
-        <GridView w={g.width} rows={rows} cols={cols} colSecs={colSecs} gr={grid!} mode={mode} endsAt={endsAt} now={now} path={drawn} cells={cells} tint={def.tint} onTap={tap} />
-        {mode === 'live' ? (
-          <Pressable onPress={() => setFull(true)} accessibilityRole="button" accessibilityLabel="Play full screen" hitSlop={8}
-            style={{ position: 'absolute', left: 8, top: 8, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#000000AA', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={{ ...FONT.bold, fontSize: 14, color: C.ink }}>⤢</Text><Text style={{ ...FONT.semi, fontSize: 13, color: C.ink }}>Full screen</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      <Row style={{ gap: 8 }}>
-        <StatTile k="Hits" v={`${hits.length} of ${placed.length}`} color={hits.length ? C.up : undefined} />
-        <StatTile k="Won so far" v={usd(won)} color={won > 0 ? C.up : undefined} />
+    <View style={{ gap: 12 }}>
+      <FullGrid open={full && mode === 'live'} onClose={() => setFull(false)} rows={rows} tint={def.tint} sym={tk} price={mk?.p ?? entry!.p} from={entry!.p} left={left}
+        discs={discs} pot={usd(pot)} up={pot > g.stake} stale={!fresh} grid={(w, pitch) => board(w, pitch, 3.2)} />
+      <Row style={{ height: 44, gap: 10 }}>
+        <Logo sym={sym} info={g.info} size={32} />
+        <Txt v="label" lines={1} style={{ flexShrink: 1 }}>{tk}</Txt>
+        <Discs discs={discs} tint={def.tint} />
+        <View style={{ flex: 1 }} />
+        {mode === 'live' ? <Pill label="Full screen" onPress={() => setFull(true)} /> : null}
       </Row>
-      {note ? <Note center>{note}</Note> : null}
+      {/* what the arena and the row above leave of the window */}
+      {board(g.width, Math.max(44, Math.min(60, Math.floor((height - 506) / rows))), phone ? 3.2 : undefined)}
     </View>
+  );
+}
+
+type Disc = 'spare' | 'down' | 'hit' | 'miss';
+/** Your chips: full while they're in your hand, hollow once they're on the grid, green when their cell hits. */
+function Discs({ discs, tint }: { discs: Disc[]; tint: string }) {
+  const n = (d: Disc) => discs.filter((x) => x === d).length;
+  return (
+    <Row style={{ gap: 4 }} accessible accessibilityLabel={`${n('spare')} of ${discs.length} chips left, ${n('hit')} hit, ${n('miss')} missed`}>
+      {discs.map((d, k) => (
+        <Animated.View key={`${k}${d}`} entering={d === 'spare' ? undefined : ZoomIn.springify().damping(8).stiffness(260)}
+          style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 3, borderColor: d === 'hit' ? C.up : d === 'miss' ? C.dim : tint, backgroundColor: d === 'spare' ? tint : d === 'hit' ? C.up : 'transparent' }} />
+      ))}
+    </Row>
   );
 }
 
@@ -387,54 +392,55 @@ function lookOf(st: State, tint: string): { bg: string; bc: string; bw: number; 
 }
 
 /**
- * The grid: a fixed "now" line at 30% of the width, the price line (with a soft glow) to its left, and the columns to
- * its right sliding left as the seconds pass (the whole world layer moves on the UI thread, so it glides). The grid
- * fits the width at the start; at the end it slides back so the whole round shows.
+ * The grid: a fixed "now" line, the price line to its left and the columns to its right, sliding left as the seconds pass.
+ * Once the round is over it draws every column across the whole width.
  */
-function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, onTap, pitch = PITCH, visCols }: {
-  w: number; rows: number; cols: number; colSecs: number; gr: Grid; mode: Mode; endsAt: number | null; now: number;
+function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, onTap, pitch: PITCH, visCols }: {
+  w: number; rows: number; cols: number; colSecs: number; gr: Grid; mode: Mode; now: number;
   path: Tick[]; cells: Cell[]; tint: string; onTap: (i: number, r: number, mult: number) => void;
-  /** Row height (the full-screen grid uses the whole phone). */
-  pitch?: number;
-  /** How many columns fit ahead of the now line (full screen: fewer, bigger cells that slide in); default: all of them. */
+  /** Row height: every cell's tap area is this tall. */
+  pitch: number;
+  /** How many columns fit ahead of the now line (fewer: bigger cells that slide in); default: all of them. */
   visCols?: number;
 }) {
-  const PITCH = pitch;
   const span = (cols + 1) * colSecs * 1000;
+  const mid = (rows - 1) / 2, dp = dpOf(gr.h);
+  const rowPrice = (r: number) => num(gr.P0 + (mid - r) * gr.h, dp);
+  /** The price gutter: as wide as the longest price at 13 px. */
+  const GUT = Math.max(58, Math.ceil(Math.max(rowPrice(0).length, rowPrice(rows - 1).length) * 7.8) + 8);
   const nowX = Math.round(w * (visCols ? 0.22 : 0.3));
-  const ppm = (w - GUT - nowX) / (visCols ? Math.min(span, visCols * colSecs * 1000) : span);
-  const colW = colSecs * 1000 * ppm;
+  const colW = mode === 'done' ? (w - GUT) / (cols + 0.5) : (w - GUT - nowX) / Math.min(cols + 1, visCols ?? cols + 1);
+  const ppm = colW / (colSecs * 1000);
   const gridH = rows * PITCH;
   const H = TOP + gridH + FOOT;
-  const mid = (rows - 1) / 2;
   const X = (t: number) => nowX + (t - gr.t0) * ppm;
   const Y = (p: number) => Math.max(TOP + 1, Math.min(TOP + gridH - 1, TOP + (mid + 0.5 - (p - gr.P0) / gr.h) * PITCH));
   const worldW = Math.ceil(nowX + (span + QUIET_MS + 10_000) * ppm + GUT);
-  const dp = dpOf(gr.h);
-  const fs = colW >= 64 && PITCH >= 60 ? 17 : 13;
   /** Narrow cells (short columns on a phone) drop the × so the multiplier never cuts off. */
   const narrow = colW < 34;
+  const fs = colW >= 60 && PITCH >= 44 ? 17 : 13;
   const shown = (label: string) => (narrow ? label.replace('×', '') : label);
-  const gid = `tg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
-  // Board position is game time. Reduced-motion preferences must never advance it to the bell.
-  const shift = mode === 'done' ? (w - GUT) / 2 - nowX - (colSecs * 1000 + span) * ppm / 2
-    : mode === 'live' ? -Math.max(0, now - gr.t0) * ppm : 0;
+  // The board's position is game time: it glides to where the clock says it is now, never ahead of it (so a phone with
+  // reduced motion only loses the glide). At the end the first column starts a quarter column in.
+  const shift = mode === 'done' ? -nowX - 0.75 * colW : mode === 'live' ? -Math.max(0, now - gr.t0) * ppm : 0;
+  const slide = useSharedValue(shift);
+  useEffect(() => { slide.set(withTiming(shift, { duration: 200, easing: Easing.linear })); }, [shift, slide]);
+  const world = useAnimatedStyle(() => ({ transform: [{ translateX: slide.get() }] }));
   const pulse = useSharedValue(1);
   useEffect(() => {
-    pulse.value = withRepeat(withTiming(2.4, { duration: 1100 }), -1, false);
+    pulse.set(withRepeat(withTiming(2.4, { duration: 1100 }), -1, false));
     return () => { cancelAnimation(pulse); };
   }, [pulse]);
-  const ring = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }], opacity: 1.4 - pulse.value / 2 }));
+  const ring = useAnimatedStyle(() => ({ transform: [{ scale: pulse.get() }], opacity: 1.4 - pulse.get() / 2 }));
 
   const pts = path.map((x) => `${X(x.t).toFixed(1)},${Y(x.p).toFixed(1)}`);
   const d = pts.length > 1 ? `M${pts.join(' L')}` : '';
   const head = path[path.length - 1];
   const hx = head ? X(head.t) : 0, hy = head ? Y(head.p) : 0;
-  const rowPrice = (r: number) => num(gr.P0 + (mid - r) * gr.h, dp);
 
   return (
-    <View style={{ width: w, height: H, borderRadius: GS.radius.tile, backgroundColor: GT.panel, overflow: 'hidden' }}>
+    <Animated.View entering={FadeIn.duration(260)} style={{ width: w, height: H, borderRadius: GS.radius.tile, backgroundColor: GT.panel, overflow: 'hidden' }}>
       {/* the row lines, under everything */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
         <Svg width={w} height={H}>
@@ -443,26 +449,26 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
       </View>
 
       {/* the world: cells, column labels and the price line, all in the grid's own time; it slides left */}
-      <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, top: 0, width: worldW, height: H }, { transform: [{ translateX: shift }] }]}>
+      <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, top: 0, width: worldW, height: H }, world]}>
         {cells.map((c) => {
           const { ws } = windowOf(gr, colSecs, c.i);
-          const lk = lookOf(c.st, tint);
+          const lk = lookOf(c.st, tint), chip = c.st === 'placed' || c.st === 'running' || c.st === 'hit' || c.st === 'miss';
           const can = c.st === 'open' && c.mult !== null;
           return (
             <Pressable key={keyOf(c.i, c.r)} disabled={!can} onPress={() => { if (c.mult !== null) onTap(c.i, c.r, c.mult); }}
-              accessibilityRole="button" accessibilityState={{ disabled: !can, selected: c.st === 'placed' || c.st === 'running' || c.st === 'hit' || c.st === 'miss' }}
+              accessibilityRole="button" accessibilityState={{ disabled: !can, selected: chip }}
               accessibilityLabel={`${secsLabel(c.i, colSecs)}, around ${rowPrice(c.r)}${c.label ? `, ${c.label}` : ''}${c.st === 'hit' ? ', hit' : c.st === 'miss' ? ', missed' : ''}`}
-              style={({ pressed }) => ({ position: 'absolute', left: X(ws), top: TOP + c.r * PITCH, width: colW, height: PITCH, padding: GAP, transform: [{ scale: pressed ? 0.9 : 1 }] })}>
-              <View style={{ flex: 1, borderRadius: PITCH >= 60 ? 14 : 9, backgroundColor: lk.bg, borderWidth: lk.bw, borderColor: lk.bc, opacity: lk.op, alignItems: 'center', justifyContent: 'center' }}>
-                {c.st === 'hit' ? (
-                  <Animated.View entering={ZoomIn.duration(240)} style={{ alignItems: 'center' }}>
-                    <Text style={{ ...FONT.bold, fontSize: PITCH >= 60 ? 22 : 14, lineHeight: PITCH >= 60 ? 24 : 16, color: GT.onTint }}>✓</Text>
-                    <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, lineHeight: 15, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{shown(c.label)}</Text>
-                  </Animated.View>
-                ) : (
-                  <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: fs, letterSpacing: narrow ? -0.5 : 0, color: lk.fg, fontVariant: ['tabular-nums'] }}>{shown(c.label)}</Text>
-                )}
-              </View>
+              style={({ pressed }) => ({ position: 'absolute', left: X(ws), top: TOP + c.r * PITCH, width: colW, height: PITCH, padding: GAP, zIndex: c.st === 'hit' ? 1 : 0, transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+              {/* a tap drops the chip in with a spring; a miss falls away */}
+              <Animated.View key={chip ? 'chip' : 'cell'} entering={chip && mode === 'live' ? ZoomIn.springify().damping(9).stiffness(260) : undefined} style={{ flex: 1 }}>
+                <Fall on={c.st === 'miss'} by={PITCH * 0.3}>
+                  <View style={{ flex: 1, borderRadius: PITCH >= 44 ? 12 : 8, backgroundColor: lk.bg, borderWidth: lk.bw, borderColor: lk.bc, opacity: lk.op, alignItems: 'center', justifyContent: 'center' }}>
+                    {c.st === 'hit' ? <Text style={{ ...FONT.bold, fontSize: 15, lineHeight: 16, color: lk.fg }}>✓</Text> : null}
+                    <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: c.st === 'hit' ? 13 : fs, letterSpacing: narrow ? -0.5 : 0, color: lk.fg, fontVariant: ['tabular-nums'] }}>{shown(c.label)}</Text>
+                  </View>
+                </Fall>
+              </Animated.View>
+              {c.st === 'hit' && mode === 'live' ? <Burst size={96} x={colW / 2} y={PITCH / 2} /> : null}
             </Pressable>
           );
         })}
@@ -477,8 +483,7 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
         })}
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
           <Svg width={worldW} height={H}>
-            {d ? <Path d={d} stroke={tint} strokeOpacity={0.3} strokeWidth={8} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
-            {d ? <Path d={d} stroke={C.ink} strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
+            {d ? <Path d={d} stroke={C.ink} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" /> : null}
           </Svg>
         </View>
         {head && mode !== 'done' ? (
@@ -487,86 +492,83 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
         {head ? <View pointerEvents="none" style={{ position: 'absolute', left: hx - 5, top: hy - 5, width: 10, height: 10, borderRadius: 5, backgroundColor: C.ink, borderWidth: 2, borderColor: tint }} /> : null}
       </Animated.View>
 
-      {/* fixed on top: the left fade, the now line and the price's row */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
-        <Svg width={w} height={H}>
-          <Defs>
-            <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor={GT.panel} stopOpacity={1} />
-              <Stop offset="1" stopColor={GT.panel} stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <Rect x={0} y={0} width={26} height={H} fill={`url(#${gid})`} />
-          {mode !== 'done' ? (
-            <>
-              <Line x1={nowX} x2={nowX} y1={TOP} y2={TOP + gridH} stroke={C.ink} strokeOpacity={0.45} strokeWidth={1.2} strokeDasharray="3 4" />
-              {head ? <Line x1={0} x2={w - GUT} y1={hy} y2={hy} stroke={C.ink} strokeOpacity={0.16} strokeWidth={1} strokeDasharray="2 4" /> : null}
-            </>
-          ) : null}
-        </Svg>
-      </View>
+      {/* fixed on top: the now line and the price's row */}
+      {mode !== 'done' ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+          <Svg width={w} height={H}>
+            <Line x1={nowX} x2={nowX} y1={TOP} y2={TOP + gridH} stroke={C.ink} strokeOpacity={0.45} strokeWidth={1.2} strokeDasharray="3 4" />
+            {head ? <Line x1={0} x2={w - GUT} y1={hy} y2={hy} stroke={C.ink} strokeOpacity={0.16} strokeWidth={1} strokeDasharray="2 4" /> : null}
+          </Svg>
+        </View>
+      ) : null}
       {mode !== 'done' ? (
         <Text pointerEvents="none" style={{ position: 'absolute', left: nowX - 40, width: 36, top: TOP + gridH + 3, textAlign: 'right', ...FONT.bold, fontSize: 13, color: C.ink }}>now</Text>
       ) : null}
 
       {/* the price gutter: each row's price and the live price tag */}
       <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, width: GUT, height: H, backgroundColor: GT.panel, borderLeftWidth: 1, borderLeftColor: GT.hair }}>
-        {Array.from({ length: rows }, (_, r) => {
-          const txt = rowPrice(r);
-          return (
-            <Text key={r} numberOfLines={1} style={{ position: 'absolute', left: 2, right: 4, top: TOP + r * PITCH + PITCH / 2 - 9, textAlign: 'right', ...FONT.semi, fontSize: txt.length > 7 ? 11 : 13, color: C.muted, fontVariant: ['tabular-nums'] }}>{txt}</Text>
-          );
-        })}
+        {Array.from({ length: rows }, (_, r) => (
+          <Text key={r} numberOfLines={1} style={{ position: 'absolute', left: 2, right: 4, top: TOP + r * PITCH + PITCH / 2 - 9, textAlign: 'right', ...FONT.semi, fontSize: 13, color: C.muted, fontVariant: ['tabular-nums'] }}>{rowPrice(r)}</Text>
+        ))}
         {head && mode !== 'done' ? (
           <View style={{ position: 'absolute', left: 2, right: 2, top: Math.max(TOP, Math.min(TOP + gridH - 18, hy - 9)), height: 18, borderRadius: 6, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: num(head.p, dp).length > 7 ? 11 : 13, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{num(head.p, dp)}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{num(head.p, dp)}</Text>
           </View>
         ) : null}
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
-/** The grid on the whole phone while a round runs: a slim bar (close, market, clock, chips), the grid, and the score. */
-function FullGrid({ open, onClose, tint, sym, price, from, left, done, spare, chips, hits, placed, won, note, grid }: {
-  open: boolean; onClose: () => void; tint: string; sym: string; price: number; from: number; left: number | null; done: boolean;
-  spare: number; chips: number; hits: number; placed: number; won: number; note: string | null;
-  grid: (w: number, pitch: number) => React.ReactNode;
+/** A missed chip drops by `by` where it stood. */
+function Fall({ on, by, children }: { on: boolean; by: number; children: ReactNode }) {
+  const y = useSharedValue(0);
+  useEffect(() => { y.set(on ? withTiming(by, { duration: 320, easing: Easing.in(Easing.quad) }) : 0); }, [on, by, y]);
+  const st = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
+  return <Animated.View style={[{ flex: 1 }, st]}>{children}</Animated.View>;
+}
+
+/** Coins flying out of a cell that hit, once. */
+function Burst({ size, x, y }: { size: number; x: number; y: number }) {
+  const p = useSharedValue(0);
+  useEffect(() => { p.set(withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) })); }, [p]);
+  const st = useAnimatedStyle(() => { const v = p.get(); return { opacity: v < 0.6 ? 1 : (1 - v) / 0.4, transform: [{ scale: 0.4 + 0.8 * v }] }; });
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - size / 2, top: y - size / 2 }, st]}>
+      <Image source={FX.coins} style={{ width: size, height: size }} contentFit="contain" />
+    </Animated.View>
+  );
+}
+
+/** The grid on the whole phone: it covers the arena, so the market, the clock, the chips and the pot are here too. */
+function FullGrid({ open, onClose, rows, tint, sym, price, from, left, discs, pot, up, stale, grid }: {
+  open: boolean; onClose: () => void; rows: number; tint: string; sym: string; price: number; from: number; left: number | null;
+  discs: Disc[]; pot: string; up: boolean; stale: boolean; grid: (w: number, pitch: number) => ReactNode;
 }) {
   const { width, height } = useWindowDimensions();
   const ins = useSafeAreaInsets();
   const gw = Math.min(width, 560) - 16;
-  const pitch = Math.max(44, Math.floor((height - ins.top - ins.bottom - 64 - 92 - TOP - FOOT) / 7));
+  const pitch = Math.max(44, Math.floor((height - ins.top - ins.bottom - 134 - TOP - FOOT) / rows));
   const pct = from ? ((price - from) / from) * 100 : 0;
   return (
     <Modal visible={open} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: ins.top + 6, paddingBottom: ins.bottom + 8, alignItems: 'center' }}>
         <Row style={{ width: gw, height: 52, gap: 10 }}>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Exit full screen" hitSlop={8}
-            style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: GT.raised, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Exit full screen"
+            style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: pressed ? GT.pillPressed : GT.pill, alignItems: 'center', justifyContent: 'center' })}>
             <Text style={{ ...FONT.bold, fontSize: 16, color: C.ink }}>✕</Text>
           </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 17, color: C.ink }}>{sym} <Text style={{ fontVariant: ['tabular-nums'] }}>{num(price, price < 10 ? 4 : 2)}</Text></Text>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: pct >= 0 ? C.up : C.down, fontVariant: ['tabular-nums'] }}>{pct >= 0 ? '+' : ''}{pct.toFixed(3)}% this round</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 17, color: C.ink, fontVariant: ['tabular-nums'] }}>{sym} {num(price, price < 10 ? 4 : 2)}</Text>
+            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: stale ? C.muted : pct >= 0 ? C.up : C.down, fontVariant: ['tabular-nums'] }}>{stale ? 'Waiting for a price' : `${pct >= 0 ? '+' : ''}${pct.toFixed(3)}%`}</Text>
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={{ ...FONT.bold, fontSize: 22, color: done ? C.muted : tint, fontVariant: ['tabular-nums'] }}>{done ? 'done' : left !== null ? `${Math.ceil(left)}s` : ''}</Text>
-            <Row style={{ gap: 3 }}>
-              {Array.from({ length: chips }, (_, k) => <View key={k} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: k < spare ? tint : 'transparent', borderWidth: 1.5, borderColor: k < spare ? tint : C.dim }} />)}
-            </Row>
-          </View>
+          <Text style={{ ...FONT.displayB, fontSize: 28, color: tint, fontVariant: ['tabular-nums'] }}>{left !== null ? `${Math.ceil(left)} s` : ''}</Text>
         </Row>
-        <View style={{ marginTop: 8 }}>{grid(gw, pitch)}</View>
-        <Row style={{ width: gw, marginTop: 10, gap: 8 }}>
-          <View style={{ flex: 1, backgroundColor: GT.raised, borderRadius: 16, padding: 10 }}>
-            <Txt v="small">Hits</Txt><Text style={{ ...FONT.bold, fontSize: 18, color: hits ? C.up : C.ink }}>{hits} of {placed}</Text>
-          </View>
-          <View style={{ flex: 1, backgroundColor: GT.raised, borderRadius: 16, padding: 10 }}>
-            <Txt v="small">Won so far</Txt><Text style={{ ...FONT.bold, fontSize: 18, color: won > 0 ? C.up : C.ink }}>{usd(won)}</Text>
-          </View>
+        <View style={{ marginVertical: 8 }}>{grid(gw, pitch)}</View>
+        <Row style={{ width: gw, height: 44, justifyContent: 'space-between' }}>
+          <Discs discs={discs} tint={tint} />
+          <Text style={{ ...FONT.displayB, fontSize: 28, color: up ? C.up : C.ink, fontVariant: ['tabular-nums'] }}>{pot}</Text>
         </Row>
-        {note ? <Txt v="small" style={{ marginTop: 6, textAlign: 'center' }}>{note}</Txt> : null}
       </View>
     </Modal>
   );

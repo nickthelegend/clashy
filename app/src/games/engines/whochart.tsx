@@ -7,18 +7,17 @@
 // p: { tf: '1m' | '5m' = '1m', choices = 4, candles = 60, step = 2.5 }
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeInDown, FadeInRight, FlipInYRight, ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { ErrorLine, Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { CandleChart, GS, GT, Logo, Panel, Pill, PotBar, Waiting, clampInt, fmtX, mktLine, nameOf, pNum, pStr, pick, poolList, sample, tickerOf, useGameCandles, noTrade, type CandleTf, type GCandle, type GameApi, type Line } from '../kit';
+import { CandleChart, GS, GT, Go, Logo, Panel, Pill, Waiting, clampInt, fmtX, mktLine, nameOf, pNum, pStr, pick, poolList, sample, tickerOf, usd, useDock, useGameCandles, usePlay, useStage, noTrade, type CandleTf, type GCandle, type GameApi, type Line } from '../kit';
 
 type Q = { answer: string; lineup: string[]; cs: GCandle[] };
 /** A right answer shows the name this long before the next chart. */
 const NEXT_MS = 1600;
 const TF_MIN: Record<CandleTf, number> = { '1m': 1, '5m': 5 };
-const TF_WORD: Record<CandleTf, string> = { '1m': '1-minute candles', '5m': '5-minute candles' };
 /** "last hour", "last 4 hours", "last 45 minutes" */
 const spanWord = (mins: number) => (mins === 60 ? 'last hour' : mins % 60 === 0 ? `last ${mins / 60} hours` : `last ${mins} minutes`);
 /** No move at all, or barely a few distinct closes: a chart like that can't be told apart. */
@@ -59,6 +58,9 @@ export default function WhoChart({ g }: { g: GameApi }) {
   const tries = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const play = usePlay();
+  // the next chart comes in (the arena already sounds the first one)
+  useEffect(() => { if (q && g.phase === 'live') play('go', { vol: 0.5 }); }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // deal a question once this set's candles are in (no deps on purpose; the guards make it run once per question)
   useEffect(() => {
@@ -94,9 +96,10 @@ export default function WhoChart({ g }: { g: GameApi }) {
     const row: Line = [`${log.length + 1}. Chart`, `${tickerOf(q.answer)} · you said ${tickerOf(sym)} · ${right ? 'right' : 'wrong'}`];
     const nextLog = [...log, row];
     setLog(nextLog);
+    play(right ? 'perfect' : 'hurt', { vol: 0.75 });
     if (!right) {
       ended.current = true;
-      g.end(0, `It was ${mktLine(g, q.answer)}.${streak ? ` The ${streak}-streak is gone.` : ''}`, [...nextLog.slice(-10), ['Streak', `${streak} right`]]);
+      g.end(0, `It was ${mktLine(g, q.answer)}.`, [...nextLog.slice(-10), ['Streak', `${streak} right`]]);
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -120,98 +123,97 @@ export default function WhoChart({ g }: { g: GameApi }) {
     g.end(mult, `Cashed out a ${streak}-streak at ${fmtX(mult)}.`, [...log.slice(-10), ['Streak', `${streak} right`], ['Multiplier', fmtX(mult)]]);
   };
 
-  const potBar = <PotBar g={g} mult={mult} streak={streak} canCash={streak > 0 && g.phase === 'live'} onCash={cashOut} />;
-  const ask = (
-    <View style={{ alignItems: 'center', gap: 2 }}>
-      <Txt v="h2" style={{ fontSize: 21, textAlign: 'center' }}>Which market drew this chart?</Txt>
-      <Txt v="small">{TF_WORD[tf]}, {spanWord((q?.cs.length ?? n) * TF_MIN[tf])}</Txt>
-    </View>
-  );
+  const chartH = Math.max(180, Math.min(280, useWindowDimensions().height - 656)); // what the arena and the answers leave
+  const locked = !!picked || g.busy || g.phase === 'done', wrong = !!picked && !picked.right;
+  useStage(g, {
+    strip: true, hold: 700, big: fmtX(wrong ? 0 : mult), bigColor: wrong ? C.down : streak > 0 ? C.up : undefined, note: wrong ? undefined : `Next ${fmtX(mult * step)}`,
+    good: streak, bad: wrong ? 1 : 0, danger: streak >= 2, you: picked ? tickerOf(picked.sym) : undefined,
+  });
+  useDock(g, g.phase === 'done' || (g.phase === 'setup' && !q) ? null : (
+    <>
+      {g.phase === 'setup' ? g.stakeRow : streak > 0 ? (
+        <Animated.View entering={ZoomIn.springify().damping(12).stiffness(220)}>
+          <Go title={`Cash out ${usd(g.stake * mult)}`} onPress={cashOut} color={def.tint} ink={GT.onTint} />
+        </Animated.View>
+      ) : null}
+      {q ? <TourTarget id="g-go"><Lineup g={g} q={q} picked={picked} locked={locked} onPick={(s) => void answer(s)} /></TourTarget> : null}
+    </>
+  ));
 
   /* ---------- loading and errors ---------- */
   if (!q) {
     const err = few ?? cands.error;
-    const box = err ? (
+    return err ? (
       <Panel style={{ gap: 10, alignItems: 'center' }}>
         <ErrorLine msg={err} />
         <Pill label="Try again" onPress={retry} />
       </Panel>
     ) : <Waiting text={g.phase === 'setup' ? 'Loading real charts…' : 'Loading the next chart…'} tint={def.tint} />;
-    return <View style={{ gap: 14 }}>{ask}{box}{g.phase !== 'setup' ? potBar : null}</View>;
   }
 
-  const cols = 2;
-  const gap = 10;
-  const tileW = Math.floor((g.width - gap * (cols - 1)) / cols);
-  const locked = !!picked || g.busy || g.phase === 'done';
   return (
-    <View style={{ gap: 14 }}>
-      {ask}
-      <Panel tint={def.tint} style={{ padding: 12, gap: 10 }}>
-        <Row style={{ gap: 10, minHeight: 36 }}>
-          {picked ? (
-            <Animated.View key={`n${q.answer}`} entering={ZoomIn.springify()} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-              <Logo sym={q.answer} info={g.info} size={36} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt v="label" lines={1}>{nameOf(g.info, q.answer)} <Text style={{ color: C.muted }}>{tickerOf(q.answer)}</Text></Txt>
-                <Txt v="small" lines={1} color={picked.right ? C.up : C.down} style={{ fontSize: 13, ...FONT.semi }}>{picked.right ? 'You named it.' : 'This was the chart.'}</Txt>
-              </View>
-            </Animated.View>
-          ) : (
-            <>
-              <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: `${def.tint}26`, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ ...FONT.displayB, fontSize: 18, color: def.tint }}>?</Text>
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt v="label" lines={1}>Mystery market</Txt>
-                <Txt v="small" lines={1} style={{ fontSize: 13 }}>No name, no prices, no times</Txt>
-              </View>
-            </>
-          )}
-        </Row>
-        <Animated.View key={`c${q.answer}${q.cs[0]!.t}`} entering={FadeIn.duration(260)}>
-          <CandleChart seen={q.cs} w={g.width - 24} h={200} labels={false} tint={def.tint} />
-        </Animated.View>
-      </Panel>
-      {g.phase === 'setup' ? g.stakeRow : null}
-      <TourTarget id="g-pick">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
-          {q.lineup.map((s, i) => {
-            const isAnswer = picked && s === q.answer;
-            const isWrong = picked && !picked.right && s === picked.sym;
-            const edge = isAnswer ? C.up : isWrong ? C.down : 'transparent';
-            const bg = isAnswer ? C.upBg : isWrong ? C.downBg : GT.raised;
-            return (
-              <Animated.View key={`${q.answer}${s}`} entering={FadeInDown.delay(i * 50).duration(240)} style={{ width: tileW }}>
-                <Pressable onPress={() => { Haptics.selectionAsync(); void answer(s); }} disabled={locked} accessibilityRole="button" accessibilityLabel={`${nameOf(g.info, s)} (${tickerOf(s)})`}
-                  style={({ pressed }) => ({
-                    minHeight: 92, borderRadius: GS.radius.tile, padding: 10, backgroundColor: bg, borderWidth: 2, borderColor: edge, flexDirection: 'row', alignItems: 'center', gap: 10,
-                    opacity: picked && !isAnswer && !isWrong ? 0.45 : g.busy ? 0.6 : 1, transform: [{ scale: pressed && !locked ? 0.96 : 1 }],
-                  })}>
-                  <Logo sym={s} info={g.info} size={40} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Txt v="label" lines={1} style={{ fontSize: 16 }}>{tickerOf(s)}</Txt>
-                    <Txt v="small" lines={2} style={{ fontSize: 13, lineHeight: 16 }}>{nameOf(g.info, s)}</Txt>
-                  </View>
-                </Pressable>
-              </Animated.View>
-            );
-          })}
-        </View>
-      </TourTarget>
-      <View style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ gap: 12 }}>
+      {/* the chart's name: a question until you answer, then the card turns over */}
+      <Row style={{ gap: 12, height: 44 }}>
         {picked ? (
-          picked.right ? (
-            <Animated.View key={log.length} entering={ZoomIn.springify()}>
-              <Row style={{ gap: 12 }}>
-                <Txt v="label" color={C.up}>Right. Pot ×{step}</Txt>
-                {g.phase === 'live' ? <Pill label="Next chart" onPress={next} /> : null}
-              </Row>
-            </Animated.View>
-          ) : <Animated.View entering={ZoomIn.springify()}><Txt v="label" color={C.down}>Wrong. The pot is gone.</Txt></Animated.View>
-        ) : <Txt v="small">{g.phase === 'setup' ? 'Tap one to start.' : 'Which one is it?'}</Txt>}
-      </View>
-      {potBar}
+          <Animated.View key={`n${q.answer}`} entering={FlipInYRight.springify().damping(13).stiffness(180)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
+            <Logo sym={q.answer} info={g.info} size={44} />
+            <Txt v="title" lines={1} color={picked.right ? C.up : C.down} style={{ flex: 1, fontSize: 24, lineHeight: 30 }}>{nameOf(g.info, q.answer)}</Txt>
+          </Animated.View>
+        ) : (
+          <Txt v="h2" lines={1} style={{ flex: 1, fontSize: 21 }}>Which market is this?</Txt>
+        )}
+        {picked?.right && g.phase === 'live' ? <Pill label="Next chart" onPress={next} /> : <Txt v="small">{spanWord(q.cs.length * TF_MIN[tf])}</Txt>}
+      </Row>
+      <TourTarget id="g-pick">
+        <Animated.View key={`c${q.answer}${q.cs[0]!.t}`} entering={FadeInRight.springify().damping(17).stiffness(170)}>
+          <CandleChart seen={q.cs} w={g.width} h={chartH} labels={false} tint={def.tint} />
+        </Animated.View>
+      </TourTarget>
+      {g.phase === 'done' ? <Lineup g={g} q={q} picked={picked} locked onPick={() => {}} /> : null}
     </View>
+  );
+}
+
+/** The markets to pick from, two by two: under the thumb while you play, under the chart once it's over. */
+function Lineup({ g, q, picked, locked, onPick }: { g: GameApi; q: Q; picked: { sym: string; right: boolean } | null; locked: boolean; onPick: (sym: string) => void }) {
+  const play = usePlay(), gap = 8, w = Math.floor((g.width - gap) / 2);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
+      {q.lineup.map((s, i) => {
+        const state = !picked ? 'open' : s === q.answer ? 'right' : s === picked.sym ? 'wrong' : 'off';
+        return (
+          <Animated.View key={`${q.answer}${s}`} entering={FadeInDown.delay(i * 45).springify().damping(15).stiffness(200)} style={{ width: w }}>
+            <Option g={g} sym={s} state={state} locked={locked} onPress={() => { void Haptics.selectionAsync().catch(() => {}); play('tap'); onPick(s); }} />
+          </Animated.View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** One market. The right one jumps, a wrong pick shakes its head. */
+function Option({ g, sym, state, locked, onPress }: { g: GameApi; sym: string; state: 'open' | 'right' | 'wrong' | 'off'; locked: boolean; onPress: () => void }) {
+  const x = useSharedValue(0), y = useSharedValue(0);
+  useEffect(() => {
+    if (state === 'right') y.set(withSequence(withTiming(-10, { duration: 110 }), withTiming(0, { duration: 190 })));
+    if (state === 'wrong') x.set(withSequence(withTiming(-8, { duration: 45 }), withTiming(8, { duration: 70 }), withTiming(-6, { duration: 70 }), withTiming(6, { duration: 70 }), withTiming(0, { duration: 45 })));
+  }, [state, x, y]);
+  const move = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }] }));
+  return (
+    <Animated.View style={move}>
+      <Pressable onPress={onPress} disabled={locked} accessibilityRole="button" accessibilityLabel={`${nameOf(g.info, sym)} (${tickerOf(sym)})`} accessibilityState={{ selected: state === 'wrong' || state === 'right', disabled: locked }}
+        style={({ pressed }) => ({
+          height: 64, borderRadius: GS.radius.tile, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2,
+          backgroundColor: state === 'right' ? C.upBg : state === 'wrong' ? C.downBg : GT.raised, borderColor: state === 'right' ? C.up : state === 'wrong' ? C.down : 'transparent',
+          opacity: state === 'off' ? 0.45 : g.busy ? 0.6 : 1, transform: [{ scale: pressed && !locked ? 0.95 : 1 }],
+        })}>
+        <Logo sym={sym} info={g.info} size={40} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 16, letterSpacing: -0.25, color: C.ink }}>{tickerOf(sym)}</Text>
+          <Txt v="small" lines={1} style={{ fontSize: 13 }}>{nameOf(g.info, sym)}</Txt>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }

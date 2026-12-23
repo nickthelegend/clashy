@@ -6,14 +6,16 @@
 // payoutFor(that chance). Three cards are dealt; picking one is the decision.
 // p: { markets?: number = 3 }
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
-import { Row, Txt } from '@/ui/kit';
+import Animated, { FlipInYRight, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { FX } from '@/ui/fx';
+import { Row } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { fallbackSigma, nameOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { Clock, Go, Logo, Note, Panel, Pill, Waiting, captureAt, fmtPx, pathOf, readEntries, rollMarkets, useClock, noTrade, type GameApi, type Line } from '../kit';
+import { fallbackSigma, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
+import { GS, GT, Go, Logo, Pill, Waiting, captureAt, pathOf, readEntries, rollMarkets, useClock, useDock, usePlay, useStage, noTrade, type GameApi, type Line } from '../kit';
 import { fmtPct, fmtX, payoutFor, pStay, pTouch, sample, sigmaOf, signedPct } from '../odds';
 
 type Kind = 'up' | 'down' | 'either';
@@ -181,7 +183,7 @@ export default function Bingo({ g }: { g: GameApi }) {
     if (syms.every((s) => bell.current.has(s))) {
       settled.current = true;
       setFinal({ mask, line: -1 });
-      g.end(0, `No line by the bell. Best was ${bestLine(mask)} of 3.`, lines());
+      g.end(0, `No line. Best was ${bestLine(mask)} of 3.`, lines());
     } else if (now > endsAt + 15_000) {
       settled.current = true;
       const miss = syms.find((s) => !bell.current.has(s))!;
@@ -189,112 +191,118 @@ export default function Bingo({ g }: { g: GameApi }) {
     }
   });
 
+  const paths = syms && entries && endsAt ? Object.fromEntries(syms.map((s) => [s, pathOf(g.feed, s, entries[s]!.t, bell.current.get(s)?.t ?? endsAt - 1)])) : null;
+  const mask = final?.mask ?? (card && entries && paths ? hitsOf(card, entries, paths) : 0);
+  const line = final?.line ?? lineOf(mask), hits = popcount(mask);
+  /** Squares that would finish a line right now. */
+  const away = line >= 0 ? [] : LINES.flatMap((l) => { const open = l.filter((i) => !(mask & (1 << i))); return open.length === 1 ? open : []; });
+  const play = usePlay();
+  useEffect(() => {
+    if (!hits) return;
+    play('perfect', { vol: 0.7, rate: Math.min(1.6, 0.9 + hits * 0.1) });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  }, [hits]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const c = cards?.[sel];
+  useStage(g, {
+    strip: true, left, good: hits, danger: left !== null && left < 10 && line < 0,
+    note: !card ? undefined : away.length ? `One away\nfrom ${fmtX(card.mult)}` : `Line pays\n${fmtX(card.mult)}`,
+  });
+  useDock(g, g.phase !== 'setup' || !c ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title="Play this card" sub={`A line pays ${fmtX(c.mult)}, ${fmtPct(c.chance, 0)} chance`} color={def.tint} ink={GT.onTint} onPress={() => void go()} disabled={g.busy} />
+      </TourTarget>
+    </>
+  ));
+
   if (g.phase === 'setup') {
     if (!syms) return <Waiting text="Finding markets with a live price…" tint={def.tint} />;
-    if (!cards) return <Waiting text="Dealing three cards…" tint={def.tint} />;
-    const c = cards[sel]!;
+    if (!cards || !c) return <Waiting text="Dealing three cards…" tint={def.tint} />;
     return (
-      <View style={{ gap: 14 }}>
-        <Panel style={{ gap: 10 }}>
-          {syms.map((s) => (
-            <Row key={s} style={{ gap: 10 }}>
-              <Logo sym={s} info={g.info} size={30} />
-              <Txt v="label" lines={1} style={{ flex: 1 }}>{nameOf(g.info, s)}</Txt>
-              <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{fmtPx(g.feed.price(s))}</Txt>
-            </Row>
-          ))}
-          <View style={{ alignItems: 'center' }}><Pill label="New cards" onPress={reroll} /></View>
-        </Panel>
-        <TourTarget id="g-pick">
-          <View style={{ gap: 10 }}>
-            <Row style={{ gap: 8 }}>
-              {cards.map((x, i) => {
-                const on = i === sel;
-                return (
-                  <Pressable key={i} onPress={() => { Haptics.selectionAsync(); setSel(i); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Card ${i + 1}, a line pays ${fmtX(x.mult)}`}
-                    style={({ pressed }) => ({ flex: 1, minHeight: 60, borderRadius: 20, backgroundColor: on ? def.tint : '#15151B', alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-                    <Text style={{ ...FONT.displayB, fontSize: 22, letterSpacing: -0.6, color: on ? '#0A0A0D' : C.ink, fontVariant: ['tabular-nums'] }}>{fmtX(x.mult)}</Text>
-                    <Text style={{ ...FONT.semi, fontSize: 13, color: on ? 'rgba(10,10,13,0.7)' : C.muted }}>Card {i + 1}</Text>
-                  </Pressable>
-                );
-              })}
-            </Row>
-            <Grid g={g} card={c} tint={def.tint} />
-          </View>
-        </TourTarget>
-        <Note center>{fmtPct(c.chance, 0)} chance of a line</Note>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title="Play this card" sub={`A line pays ${fmtX(c.mult)}`} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={g.busy} />
-        </TourTarget>
-      </View>
+      <TourTarget id="g-pick" style={{ gap: 10 }}>
+        <Row style={{ gap: 8 }}>
+          {cards.map((x, i) => {
+            const on = i === sel;
+            return (
+              <Pressable key={i} onPress={() => { void Haptics.selectionAsync().catch(() => {}); play('tap'); setSel(i); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Card ${i + 1}, a line pays ${fmtX(x.mult)}`}
+                style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: GS.radius.stat, backgroundColor: on ? def.tint : GT.raised, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+                <Text style={{ ...FONT.displayB, fontSize: 21, letterSpacing: -0.6, color: on ? GT.onTint : C.ink, fontVariant: ['tabular-nums'] }}>{fmtX(x.mult)}</Text>
+              </Pressable>
+            );
+          })}
+          <Pill label="New cards" onPress={reroll} />
+        </Row>
+        <Grid key={`${c.at}-${sel}`} g={g} card={c} h={78} />
+      </TourTarget>
     );
   }
 
-  if (!syms || !entries || !card) return <Note center>Dealing your card…</Note>;
+  if (!syms || !entries || !card) return <Waiting text="Dealing your card…" tint={def.tint} />;
 
-  const paths = Object.fromEntries(syms.map((s) => [s, pathOf(g.feed, s, entries[s]!.t, bell.current.get(s)?.t ?? endsAt! - 1)]));
-  const mask = final?.mask ?? hitsOf(card, entries, paths);
-  const line = final?.line ?? lineOf(mask);
-
+  const moveOf = (s: string) => { const p = bell.current.get(s)?.p ?? g.feed.price(s); return p ? p / entries[s]!.p - 1 : 0; };
   return (
-    <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 12 }}>
-        <Row style={{ gap: 8 }}>
-          {syms.map((s) => {
-            const p = bell.current.get(s)?.p ?? g.feed.price(s);
-            const mv = p ? p / entries[s]!.p - 1 : 0;
-            return (
-              <View key={s} style={{ flex: 1, alignItems: 'center', gap: 4, minWidth: 0 }}>
-                <Logo sym={s} info={g.info} size={30} />
-                <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi }}>{tickerOf(s)}</Txt>
-                <Txt v="small" lines={1} color={mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt>
+    <View style={{ gap: 12 }}>
+      <Row style={{ gap: 8 }}>
+        {syms.map((s) => {
+          const mv = moveOf(s);
+          return (
+            <Row key={s} style={{ flex: 1, minWidth: 0, gap: 8, justifyContent: 'center' }}>
+              <Logo sym={s} info={g.info} size={32} />
+              <View style={{ flexShrink: 1 }}>
+                <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 14, color: C.ink }}>{tickerOf(s)}</Text>
+                <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 14, color: mv > 0 ? C.up : mv < 0 ? C.down : C.muted, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Text>
               </View>
-            );
-          })}
-        </Row>
-        <Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} />
-      </Panel>
-      <Grid g={g} card={card} tint={def.tint} mask={mask} line={line} />
-      <Panel style={{ alignItems: 'center', gap: 2 }}>
-        <Txt v="label" color={line >= 0 ? C.up : C.ink}>{line >= 0 ? `Bingo! ${LINE_NAMES[line]}` : `Best line: ${bestLine(mask)} of 3`}</Txt>
-        <Txt v="small">{popcount(mask)} of 9 squares · a line pays {fmtX(card.mult)}</Txt>
-      </Panel>
+            </Row>
+          );
+        })}
+      </Row>
+      <Grid g={g} card={card} h={116} mask={mask} line={line} away={away} moveOf={moveOf} />
     </View>
   );
 }
 
 const popcount = (m: number) => { let n = 0; for (let i = 0; i < 9; i++) if (m & (1 << i)) n += 1; return n; };
 
-/** The 3×3 card. Marked squares fill with the game colour; the winning line lights up. */
-function Grid({ g, card, tint, mask = 0, line = -1 }: { g: GameApi; card: Card; tint: string; mask?: number; line?: number }) {
-  const win = line >= 0 ? LINES[line]! : [];
+/** How close a move is to a square's level: 0 nowhere, 1 there. */
+const nearOf = (s: Square, mv: number) => Math.max(0, Math.min(1, (s.kind === 'up' ? mv : s.kind === 'down' ? -mv : Math.abs(mv)) / s.d));
+
+/** The 3×3 card. While the round runs a square fills up as its price nears the level and drains as it backs off. */
+function Grid({ g, card, h, mask = 0, line = -1, away = [], moveOf }: { g: GameApi; card: Card; h: number; mask?: number; line?: number; away?: number[]; moveOf?: (sym: string) => number }) {
   return (
     <View style={{ gap: 8 }}>
       {[0, 1, 2].map((r) => (
-        <Row key={r} style={{ gap: 8, alignItems: 'stretch' }}>
+        <Row key={r} style={{ gap: 8 }}>
           {[0, 1, 2].map((c) => {
-            const i = r * 3 + c;
-            const s = card.squares[i]!;
-            const hit = !!(mask & (1 << i));
-            const inWin = win.includes(i);
-            return (
-              <View key={c} accessibilityLabel={`${tickerOf(s.sym)} ${levelText(s)}${hit ? ', hit' : ''}`}
-                style={{ flex: 1, minWidth: 0, minHeight: 88, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: hit ? `${tint}2E` : '#15151B', borderWidth: 2, borderColor: inWin ? '#fff' : hit ? tint : 'transparent' }}>
-                <Logo sym={s.sym} info={g.info} size={24} />
-                <Txt v="small" color={C.ink} lines={1} style={{ ...FONT.semi, fontSize: 13 }}>{tickerOf(s.sym)}</Txt>
-                <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 14, color: kindColor(s.kind), fontVariant: ['tabular-nums'] }}>{glyph(s.kind)} {levelText(s)}</Text>
-                {hit ? (
-                  <Animated.View entering={ZoomIn.duration(260)} style={{ position: 'absolute', right: 6, top: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ ...FONT.bold, fontSize: 13, color: '#0A0A0D' }}>✓</Text>
-                  </Animated.View>
-                ) : null}
-                {inWin ? <Animated.View entering={FadeIn.duration(300)} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 16, backgroundColor: `${tint}22` }} /> : null}
-              </View>
-            );
+            const i = r * 3 + c, s = card.squares[i]!;
+            return <Box key={c} g={g} s={s} i={i} h={h} hit={!!(mask & (1 << i))} away={away.includes(i)} place={line >= 0 ? LINES[line]!.indexOf(i) : -1} near={moveOf ? nearOf(s, moveOf(s.sym)) : 0} live={!!moveOf} />;
           })}
         </Row>
       ))}
     </View>
+  );
+}
+
+/** One square: hit, it lights up in the game's colour and jumps; `place` is where it stands in the winning line (−1: it doesn't). */
+function Box({ g, s, i, h, hit, away, place, near, live }: { g: GameApi; s: Square; i: number; h: number; hit: boolean; away: boolean; place: number; near: number; live: boolean }) {
+  const { tint } = g.def, color = kindColor(s.kind);
+  const level = useSharedValue(0), pop = useSharedValue(1), hop = useSharedValue(0);
+  useEffect(() => { level.set(withTiming(near, { duration: 450 })); }, [near, level]);
+  useEffect(() => { if (hit) pop.set(withSequence(withTiming(1.12, { duration: 90 }), withSpring(1, { damping: 7, stiffness: 240 }))); }, [hit, pop]);
+  useEffect(() => { if (place >= 0) hop.set(withDelay(200 + place * 130, withSequence(withTiming(-16, { duration: 140 }), withSpring(0, { damping: 7, stiffness: 220 })))); }, [place, hop]);
+  const water = useAnimatedStyle(() => ({ height: `${level.get() * 100}%` }));
+  const jump = useAnimatedStyle(() => ({ transform: [{ translateY: hop.get() }, { scale: pop.get() }] }));
+  return (
+    <Animated.View entering={FlipInYRight.delay(i * 30).springify().damping(14).stiffness(180)} style={{ flex: 1, minWidth: 0 }}>
+      <Animated.View accessible accessibilityLabel={`${tickerOf(s.sym)} ${levelText(s)}${hit ? ', hit' : ''}`}
+        style={[{ height: h, borderRadius: 18, overflow: 'hidden', paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: live ? 5 : 1, backgroundColor: hit ? tint : GT.raised, borderWidth: 3, borderColor: place >= 0 ? C.white : away ? tint : 'transparent' }, jump]}>
+        {hit ? null : <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: `${color}33` }, water]} />}
+        <Logo sym={s.sym} info={g.info} size={live ? 34 : 26} />
+        <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: hit ? GT.onTint : C.ink }}>{tickerOf(s.sym)}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 15, lineHeight: 19, color: hit ? GT.onTint : color, fontVariant: ['tabular-nums'] }}>{glyph(s.kind)} {levelText(s)}</Text>
+        {hit ? <Animated.View entering={ZoomIn.springify().damping(8).stiffness(220)} pointerEvents="none" style={{ position: 'absolute', right: 2, top: 2 }}><Image source={FX.sparkle} style={{ width: 34, height: 34 }} contentFit="contain" /></Animated.View> : null}
+      </Animated.View>
+    </Animated.View>
   );
 }

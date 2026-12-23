@@ -8,13 +8,15 @@
 // The stake is taken at the first flip.
 // p: { tiles: 16 | 9 = 16, mines: 'red' (the worst) | 'green' (the best) = 'red', count (4 of 16, 2 of 9), faceUp = true }
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn, FlipInEasyY, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { FlipInYRight, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
+import { FX } from '@/ui/fx';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { CountUp, GS, GT, Logo, Pill, PotBar, Waiting, candleTime, fmtPctUnits, fmtX, mktLine, poolList, sample, tickerOf, noTrade, type GameApi, type Line } from '../kit';
+import { CountUp, GS, GT, Go, Logo, Pill, Waiting, candleTime, fmtPctUnits, fmtX, mktLine, poolList, sample, tickerOf, usd, useDock, usePlay, useStage, noTrade, type GameApi, type Line } from '../kit';
 
 type Tile = { sym: string; ch: number; mine: boolean };
 type Board = { tiles: Tile[]; mines: number; at: number };
@@ -61,6 +63,7 @@ export default function Mines({ g }: { g: GameApi }) {
   const ended = useRef(false);
   const starting = useRef(false);
   const flips = useRef<number[]>([]); // the handlers' copy of `flipped`, so fast taps never drop a flip
+  const play = usePlay();
   const shakeX = useSharedValue(0);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.get() }] }));
 
@@ -109,13 +112,16 @@ export default function Mines({ g }: { g: GameApi }) {
     if (t.mine) {
       ended.current = true;
       setBoom(i);
+      play('hurt', { vol: 0.8 });
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
       shakeX.set(withSequence(withTiming(-8, { duration: 45 }), withRepeat(withTiming(8, { duration: 70 }), 5, true), withTiming(0, { duration: 45 })));
-      g.end(0, `${tickerOf(t.sym)} is ${fmtCh(t.ch)} today. Mine.${before > 0 ? ` The ${fmtX(potAt(before, N, board.mines))} pot is gone.` : ''}`,
+      g.end(0, `${tickerOf(t.sym)} is ${fmtCh(t.ch)} today. Mine.`,
         linesFor(board, order, [['Safe flips', String(before)], ['Pot', 'Lost']]));
       return;
     }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     const safe = order.length;
+    play('combo', { vol: 0.8, rate: Math.min(2, 0.9 + 0.1 * safe) }); // each safe flip in a row rings a little higher
     if (safe === N - board.mines) {
       ended.current = true;
       const x = potAt(safe, N, board.mines);
@@ -132,6 +138,25 @@ export default function Mines({ g }: { g: GameApi }) {
   };
 
   const fresh = () => { g.fail(undefined); setBoard(null); setNone(null); };
+
+  const shut = N - k; // tiles still face down
+  useStage(g, {
+    strip: true, big: fmtX(boom === null ? pot : 0), bigColor: boom !== null ? C.down : k > 0 ? C.up : undefined,
+    note: boom !== null || shut <= m ? undefined : `Next ${fmtX(potAt(k + 1, N, m))}\n${m} mines in ${shut}`,
+    good: k, bad: boom === null ? 0 : 1, ko: boom !== null, danger: k > 0 && m * 3 >= shut,
+  });
+  useDock(g, !board ? null : g.phase === 'setup' ? (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Txt v="label" style={{ textAlign: 'center' }}>First safe flip: <Text style={{ color: def.tint }}>{fmtX(potAt(1, N, m))}</Text></Txt>
+      </TourTarget>
+    </>
+  ) : (
+    <TourTarget id="g-go">
+      <Go title={k > 0 ? `Cash out ${usd(g.stake * pot)}` : 'Flip a tile'} onPress={cashOut} disabled={k < 1 || boom !== null || g.phase !== 'live'} color={def.tint} ink={GT.onTint} />
+    </TourTarget>
+  ));
 
   /* ---------- no board yet ---------- */
   if (!board) {
@@ -157,88 +182,60 @@ export default function Mines({ g }: { g: GameApi }) {
   const over = g.phase === 'done' || boom !== null;
   const gap = 8;
   const boardW = Math.min(g.width, cols === 4 ? 420 : 372);
-  const size = Math.floor((boardW - gap * (cols - 1)) / cols);
+  const w = Math.floor((boardW - gap * (cols - 1)) / cols);
+  const h = g.width > 500 ? w : Math.min(w, cols === 4 ? 70 : 100); // on a phone the whole board sits above the stake
   const locked = over || g.busy;
-  const potBar = <PotBar g={g} mult={pot} streak={k} streakLabel="Safe flips" canCash={k > 0 && g.phase === 'live' && boom === null} onCash={cashOut} />;
-  const nextX = k < N - m ? potAt(k + 1, N, m) : null;
 
   return (
-    <View style={{ gap: 14 }}>
-      <Row style={{ gap: 12, justifyContent: 'space-between' }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="h2" style={{ fontSize: 21 }}>
-            <Text style={{ color: C.down }}>{m} of {N}</Text> are mines: today's {word}
-          </Txt>
-          <Txt v="small">24 h change on Pacifica · {faceUp ? 'face up' : 'face down'}</Txt>
-        </View>
-        {g.phase === 'setup' ? <Pill label="New board" onPress={fresh} disabled={g.busy} /> : null}
-      </Row>
-      {g.phase === 'setup' ? g.stakeRow : null}
-      {g.phase !== 'setup' ? potBar : null}
+    <View style={{ gap: 12 }}>
+      {g.phase === 'setup' ? (
+        <Row style={{ gap: 12, justifyContent: 'space-between' }}>
+          <Txt v="h2" style={{ flex: 1, fontSize: 21 }}>Dodge today’s <Text style={{ color: C.down }}>{m} {word}</Text></Txt>
+          <Pill label="New board" onPress={fresh} disabled={g.busy} />
+        </Row>
+      ) : null}
       <TourTarget id="g-pick" style={{ alignItems: 'center' }}>
         <Animated.View style={[{ width: boardW, flexDirection: 'row', flexWrap: 'wrap', gap }, shakeStyle]}>
           {board.tiles.map((t, i) => {
             const mine = flipped.includes(i);
             const state: TileState = mine ? (i === boom ? 'boom' : 'safe') : over ? 'shown' : 'down';
             return (
-              <MineTile key={t.sym} g={g} t={t} size={size} state={state} faceUp={faceUp} tint={def.tint} delay={over && !mine ? 60 + i * 28 : 0}
-                onPress={() => void flip(i)} disabled={locked || mine} />
+              <MineTile key={t.sym} g={g} t={t} w={w} h={h} state={state} faceUp={faceUp} tint={def.tint} delay={over && !mine ? 60 + i * 28 : 0}
+                onPress={() => { play('tap'); void flip(i); }} disabled={locked || mine} />
             );
           })}
         </Animated.View>
       </TourTarget>
-      {g.phase === 'setup' ? potBar : null}
-      <View style={{ minHeight: 22, alignItems: 'center' }}>
-        {boom !== null ? (
-          <Animated.View entering={ZoomIn.springify()}><Txt v="label" color={C.down}>Mine. The pot is gone.</Txt></Animated.View>
-        ) : g.phase === 'done' ? (
-          <Animated.View entering={FadeIn.duration(220)}><Txt v="label" color={C.up}>Banked at {fmtX(pot)}.</Txt></Animated.View>
-        ) : g.phase === 'setup' ? (
-          <Txt v="small">First safe flip pays {fmtX(potAt(1, N, m))}</Txt>
-        ) : nextX !== null ? (
-          <Animated.View key={k} entering={FadeIn.duration(220)}><Txt v="small">Next safe flip: <Text style={{ ...FONT.bold, color: def.tint }}>{fmtX(nextX)}</Text></Txt></Animated.View>
-        ) : null}
-      </View>
-
     </View>
   );
 }
 
 type TileState = 'down' | 'safe' | 'boom' | 'shown';
-/** One tile: the market face up (logo, ticker) or a "?" face down; flipped, its 24 h change counts up. */
-function MineTile({ g, t, size, state, faceUp, tint, delay, onPress, disabled }: {
-  g: GameApi; t: Tile; size: number; state: TileState; faceUp: boolean; tint: string; delay: number; onPress: () => void; disabled: boolean;
+/** One tile: the market face up (logo, ticker) or a "?" face down. Flipped, the whole tile turns over and its 24 h change
+ *  counts up; the mine you hit is on fire and the other mines are red. */
+function MineTile({ g, t, w, h, state, faceUp, tint, delay, onPress, disabled }: {
+  g: GameApi; t: Tile; w: number; h: number; state: TileState; faceUp: boolean; tint: string; delay: number; onPress: () => void; disabled: boolean;
 }) {
-  const open = state !== 'down';
-  const bg = state === 'safe' ? C.upBg : state === 'boom' ? `${C.down}4D` : !open && !faceUp ? `${tint}1F` : GT.raised;
-  const edge = state === 'safe' ? C.up : state === 'boom' ? C.down : !open && !faceUp ? `${tint}55` : 'transparent';
-  const glow = state === 'safe' ? C.up : state === 'boom' ? C.down : undefined;
-  const small = size < 90;
+  const open = state !== 'down', blind = !open && !faceUp;
+  const bg = state === 'safe' ? C.upBg : state === 'boom' ? `${C.down}4D` : state === 'shown' && t.mine ? C.downBg : blind ? `${tint}1F` : GT.raised;
+  const edge = state === 'safe' ? C.up : state === 'boom' ? C.down : blind ? `${tint}55` : 'transparent';
+  const small = h < 90, r = small ? GS.radius.stat : GS.radius.tile;
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button"
       accessibilityLabel={open ? `${tickerOf(t.sym)}, ${fmtCh(t.ch)} today, ${t.mine ? 'mine' : 'safe'}` : faceUp ? `Flip ${tickerOf(t.sym)}` : 'Flip a face-down tile'}
-      style={({ pressed }) => ({
-        width: size, height: size, borderRadius: small ? GS.radius.stat : GS.radius.tile, backgroundColor: bg, borderWidth: 2, borderColor: edge,
-        alignItems: 'center', justifyContent: 'center', padding: 4, opacity: state === 'shown' ? 0.62 : 1,
-        transform: [{ scale: pressed && !disabled ? 0.94 : 1 }],
-        shadowColor: glow, shadowOpacity: glow ? 0.55 : 0, shadowRadius: 12, shadowOffset: { width: 0, height: 0 },
-      })}>
-      {!open ? (
-        faceUp ? (
-          <View style={{ alignItems: 'center', gap: small ? 4 : 6 }}>
-            <Logo sym={t.sym} info={g.info} size={Math.round(size * 0.4)} />
-            <Txt v="label" lines={1} style={{ fontSize: small ? 12.5 : 14 }}>{tickerOf(t.sym)}</Txt>
-          </View>
-        ) : <Text style={{ ...FONT.displayB, fontSize: Math.round(size * 0.38), color: tint }}>?</Text>
-      ) : (
-        <Animated.View key="open" entering={FlipInEasyY.duration(320).delay(delay)} style={{ alignItems: 'center', gap: 2, width: '100%' }}>
-          <Logo sym={t.sym} info={g.info} size={Math.round(size * 0.3)} />
-          <Txt v="small" lines={1} color={C.ink} style={{ ...FONT.semi, fontSize: small ? 11 : 12.5 }}>{tickerOf(t.sym)}</Txt>
-          <View style={{ height: small ? 18 : 22, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>
-            <CountUp to={t.ch} size={small ? 13 : 16} color={t.ch >= 0 ? C.up : C.down} fmt={(x) => (x === t.ch ? fmtCh(t.ch) : fmtPctUnits(x, 2))} />
-          </View>
-        </Animated.View>
-      )}
+      style={({ pressed }) => ({ width: w, height: h, borderRadius: r, backgroundColor: GT.raised, transform: [{ scale: pressed && !disabled ? 0.92 : 1 }] })}>
+      <Animated.View key={open ? 'open' : 'down'} entering={open ? FlipInYRight.springify().damping(13).stiffness(170).delay(delay) : undefined}
+        style={{ flex: 1, borderRadius: r, backgroundColor: bg, borderWidth: 2, borderColor: edge, padding: 2, alignItems: 'center', justifyContent: 'center', gap: open ? 1 : small ? 4 : 6 }}>
+        {blind ? <Text style={{ ...FONT.displayB, fontSize: Math.round(h * 0.42), color: tint }}>?</Text> : (
+          <>
+            {state === 'boom'
+              ? <Animated.View entering={ZoomIn.delay(140).springify().damping(8).stiffness(220)}><Image source={FX.fire} style={{ width: h * 0.38, height: h * 0.38 }} contentFit="contain" /></Animated.View>
+              : <View style={{ opacity: state === 'shown' ? 0.55 : 1 }}><Logo sym={t.sym} info={g.info} size={Math.round(h * (open ? 0.32 : 0.42))} /></View>}
+            <Txt v="small" lines={1} color={state === 'shown' ? C.muted : C.ink} style={{ ...FONT.semi, fontSize: small ? 13 : 15, lineHeight: small ? 16 : 19 }}>{tickerOf(t.sym)}</Txt>
+            {open ? <CountUp to={t.ch} ms={450} size={small ? 13 : 16} color={t.ch >= 0 ? C.up : C.down} fmt={(x) => (x === t.ch ? fmtCh(t.ch) : fmtPctUnits(x, 2))} /> : null}
+          </>
+        )}
+      </Animated.View>
     </Pressable>
   );
 }
