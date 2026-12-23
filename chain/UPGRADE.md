@@ -1,14 +1,24 @@
-# Upgrading the devnet program (round 2, then rounds 3, 4 and 5)
+# Upgrading the devnet program (rounds 2 to 6)
 
 The exact steps to move devnet's Clashy program (`FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS`) to the round-2 audit
 build (docs/AUDIT.md, "Dec 9 round 2"). The program, the hosted crank and relay, and the web app must move together
 (docs/DEPLOY-RUNBOOK.md section 2). Nothing here has been run on devnet. Key files are named by path and never opened or
 printed. Measured on Dec 9 2026.
 
+## Round 6 upgrade (Dec 23, program `239693f`)
+
+**Done on Dec 23:** upgraded at slot <!-- n:devnet-slot -->536,200,799<!-- /n --> (10:54 UTC, [tx](https://explorer.solana.com/tx/2oFs272LqaAoWfAAdwv32uBxzsLfdbNBeQefXAbiybzeRem1Rocxu2Tj6E5HmpNXv6o3sQ7G3YV46kejqPwapVGD?cluster=devnet)), the same way as round 5 (Agave 4.5 CLI, no extend).
+The gate was run first: `scripts/onchain-green.sh` green on `92c5130`, whose `chain/` is this one ([run](https://github.com/KristenAB/clashy/actions/runs/51302250447)). Program data is
+now <!-- n:devnet-data-length -->1,911,000<!-- /n --> bytes, the executable hash `<!-- n:devnet-exec-sha256 -->6dfe4089<!-- /n -->…`, no buffer is left over, and the deployer paid 0.072 SOL net (11.1606 to 11.0890).
+Tag `<!-- n:devnet-tag -->v2.5.0-devnet<!-- /n -->` is the security.txt `source_release`.
+
+Section 3's admin steps were already in force and only read back: guard yes, rake 0 bps, squad rules 259200 s and 86400 s,
+nothing due. No migration: round 6 changes no account layout. `devnet-livecheck.ts`: 22 PASS, no FAIL.
+
 ## Round 5 upgrade (Dec 10, program `11e83ec`)
 
 The round-5 build (docs/AUDIT.md, "Dec 10 round 5") goes on devnet the same way (sections 0–2: `build-v3.sh`, Agave 4.5
-CLI, no extend: SIMD-0433 lets `Upgrade` grow the program data). **Done on Dec 10:** upgraded at slot <!-- n:devnet-slot -->531,542,835<!-- /n --> (12:29 UTC, [tx](https://explorer.solana.com/tx/5WXJJ6dnYbWaHsd3QvS7yKfpi7iyzRVYSr2i4NEKtpz6jRuSeptpVBgg6nDkdXQcbwmyEPLmc3hocVTTnQNgSZX3?cluster=devnet)), program data now <!-- n:devnet-data-length -->1,886,936<!-- /n --> bytes, no buffer left over; the 40 old-layout squad records migrated right after (7 transactions, rent payer the sponsor); the deployer (also the admin) paid 0.149 SOL net for both (11.8045 → 11.6552 SOL: the larger program data's rent, about 0.14 SOL, the records' extra rent and fees); `verify-build.sh` reports MATCH (executable hash `<!-- n:devnet-exec-sha256 -->dd6c4c34<!-- /n -->…`) and the live check 22/22 PASS. Tag `<!-- n:devnet-tag -->v2.4.0-devnet<!-- /n -->` (annotated, on `11e83ec`) is the security.txt `source_release`; it must be pushed with the commits.
+CLI, no extend: SIMD-0433 lets `Upgrade` grow the program data). **Done on Dec 10:** upgraded at slot 531,542,835 (12:29 UTC, [tx](https://explorer.solana.com/tx/5WXJJ6dnYbWaHsd3QvS7yKfpi7iyzRVYSr2i4NEKtpz6jRuSeptpVBgg6nDkdXQcbwmyEPLmc3hocVTTnQNgSZX3?cluster=devnet)), program data now 1,886,936 bytes, no buffer left over; the 40 old-layout squad records migrated right after (7 transactions, rent payer the sponsor); the deployer (also the admin) paid 0.149 SOL net for both (11.8045 → 11.6552 SOL: the larger program data's rent, about 0.14 SOL, the records' extra rent and fees); `verify-build.sh` reports MATCH (executable hash `dd6c4c34…`) and the live check 22/22 PASS. Tag `v2.4.0-devnet` (annotated, on `11e83ec`) is the security.txt `source_release`; it must be pushed with the commits.
 
 **Before the upgrade:** devnet had no live war, no open squad position and one open proposal; the one declared war
 (`2hhvFW…`, the e2e war `h7afdg`, notice until Dec 11 07:04:30 UTC, 2+2 tickets) was declared on the round-3 program,
@@ -158,7 +168,7 @@ cd chain
 anchor build                                    # IDL + types (and the v0 .so the local stack has always run)
 cmp target/idl/clashy.json ../app/src/chain/idl.json && cmp target/types/clashy.ts ../app/src/chain/idl-types.ts
 bash scripts/build-v3.sh                        # the devnet artifact: target/deploy-v3/clashy.so, checks e_flags = 3
-solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: <!-- n:devnet-data-length -->1,886,936<!-- /n --> since the round-5 upgrade (Dec 10; chain/deployed/devnet.json)
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: <!-- n:devnet-data-length -->1,911,000<!-- /n --> since the round-5 upgrade (Dec 10; chain/deployed/devnet.json)
 ```
 
 On `b6cc171`'s program source: **1,706,256 bytes**, `e_flags` 3, sha256

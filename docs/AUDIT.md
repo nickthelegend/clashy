@@ -9,8 +9,8 @@ covering game trades, the keeper and cranks, private picks and session keys is s
 The round-6 contracts judge (research/clashy-dec9/judge-2-contracts-r6.md) found no new High. It found a Medium (R6-1,
 one war position the crank can't price voids the whole war, so the losing side can turn its loss into a refund, PoC-V,
 confirmed), three Lows (R6-2, R6-3, R6-4) and an Info (R6-5). Playing the app end to end on Dec 22 added two more
-(R6-6, R6-7). R6-1, R6-4, R6-6 and R6-7 are fixed; R6-2, R6-3 and R6-5 are open and described below. **Not deployed yet:** devnet still runs `v2.4.0-devnet`; this build is `v2.5.0-devnet` once the
-On-chain run is green on its commit and the upgrade is done.
+(R6-6, R6-7). R6-1, R6-4, R6-6 and R6-7 are fixed; R6-2, R6-3 and R6-5 are open and described below. **Deployed:** this
+build (`v2.5.0-devnet`) is on devnet since Dec 23 10:54 UTC ([upgrade tx](https://explorer.solana.com/tx/2oFs272LqaAoWfAAdwv32uBxzsLfdbNBeQefXAbiybzeRem1Rocxu2Tj6E5HmpNXv6o3sQ7G3YV46kejqPwapVGD?cluster=devnet)), after a green On-chain run on its commit.
 
 **Who you trust now (replaces round 5's residual 4):** a war is refunded only when **no coin at all** had a base price in
 the 10 s after its end, which means the crank was down. When any coin had one, anyone can show it while the feed

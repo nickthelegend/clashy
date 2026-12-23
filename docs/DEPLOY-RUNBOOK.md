@@ -5,10 +5,10 @@ backend, web app, landing, APK. Environment variables are named, never given val
 files on the machine that uses them. Mainnet is a separate, unrun procedure: [MAINNET.md](MAINNET.md).
 
 **Current state** (the commits under markers are checked against the live services by
-`node scripts/check-live-commits.mjs`, section 4): devnet runs the SBPF v3 build of `11e83ec` (round 5, tag
-`<!-- n:devnet-tag -->v2.4.0-devnet<!-- /n -->`), upgraded at slot <!-- n:devnet-slot -->531,542,835<!-- /n --> (Dec 10 12:29 UTC,
-[upgrade tx](https://explorer.solana.com/tx/5WXJJ6dnYbWaHsd3QvS7yKfpi7iyzRVYSr2i4NEKtpz6jRuSeptpVBgg6nDkdXQcbwmyEPLmc3hocVTTnQNgSZX3?cluster=devnet)),
-program data <!-- n:devnet-data-length -->1,886,936<!-- /n --> bytes ([`chain/deployed/devnet.json`](../chain/deployed/devnet.json)). The
+`node scripts/check-live-commits.mjs`, section 4): devnet runs the SBPF v3 build of `239693f` (round 6, tag
+`<!-- n:devnet-tag -->v2.5.0-devnet<!-- /n -->`), upgraded at slot <!-- n:devnet-slot -->536,200,799<!-- /n --> (Dec 23 10:54 UTC,
+[upgrade tx](https://explorer.solana.com/tx/2oFs272LqaAoWfAAdwv32uBxzsLfdbNBeQefXAbiybzeRem1Rocxu2Tj6E5HmpNXv6o3sQ7G3YV46kejqPwapVGD?cluster=devnet)),
+program data <!-- n:devnet-data-length -->1,911,000<!-- /n --> bytes ([`chain/deployed/devnet.json`](../chain/deployed/devnet.json)). The
 VPS runs commit `<!-- n:vps-commit -->8fac588<!-- /n -->`'s `chain/`, `bot/` and `deploy/` (relay, crank, indexer, hedger, router and
 watch images stamped with it; the social image `8c423a5`, the last `server/` change), with per-service env files
 (section 1). First redeployed Dec 10 12:37–12:38 UTC after the round-5 upgrade (`4a5d05c`), then at 13:02 UTC for the
@@ -122,7 +122,7 @@ cd chain
 anchor build                                   # IDL + types; the IDL must equal app/src/chain/idl.json
 cmp <(node -p 'JSON.stringify(require("./target/idl/clashy.json"))') <(node -p 'JSON.stringify(require("../app/src/chain/idl.json"))')
 bash scripts/build-v3.sh                       # target/deploy-v3/clashy.so, e_flags 3 (5a4d50f: 1,832,632 bytes)
-solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: <!-- n:devnet-data-length -->1,886,936<!-- /n --> since the round-5 upgrade (slot <!-- n:devnet-slot -->531,542,835<!-- /n -->)
+solana program show FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS -u devnet   # Data Length: <!-- n:devnet-data-length -->1,911,000<!-- /n --> since the round-6 upgrade (slot <!-- n:devnet-slot -->536,200,799<!-- /n -->)
 export PATH="/Volumes/Extreme SSD/dev-cache/agave-4.5.0-rc.1/solana-release/bin:$PATH"   # Solana CLI 4.5.0-rc.1
 solana program deploy target/deploy-v3/clashy.so --program-id FQKy8fTDjciqwzTfo5Ae7Qt6iT3Fi9fhtY6aR2gg1wdS \
   --upgrade-authority .keys/devnet-deployer.json --keypair .keys/devnet-deployer.json -u devnet
