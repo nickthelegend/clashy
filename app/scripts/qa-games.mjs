@@ -28,6 +28,11 @@ async function play(g) {
     return { over: Math.max(0, over), small };
   }, g.id).catch(() => ({ over: 0, small: '' }));
   const tap = async (x) => { await (phone ? x.tap({ timeout: 1500, force: true }) : x.click({ timeout: 1500, force: true })).catch(() => {}); };
+  const drag = async (pts) => {
+    if (!phone) { await p.mouse.move(...pts[0]); await p.mouse.down(); for (const q of pts.slice(1)) { await p.mouse.move(...q); await p.waitForTimeout(30); } return p.mouse.up(); }
+    const c = await ctx.newCDPSession(p), send = (type, q) => c.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1] }] : [] });
+    await send('touchStart', pts[0]); for (const q of pts.slice(1)) { await send('touchMove', q); await p.waitForTimeout(30); } await send('touchEnd'); await c.detach();
+  };
   try {
     await p.goto(`${base}/games/${g.id}`); await box.waitFor({ timeout: 40_000 }); await p.waitForTimeout(3500);
     for (let i = 0; i < 5; i++) { const s = p.getByRole('button', { name: 'Skip', exact: true }); if (await s.count()) await tap(s.first()); else break; await p.waitForTimeout(300); }
@@ -35,7 +40,13 @@ async function play(g) {
     r.words = words(await p.evaluate(() => { const o = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) { const e = n.parentElement, q = e.getBoundingClientRect(); if (q.top < innerHeight && q.bottom > 0 && q.width && getComputedStyle(e).visibility !== 'hidden') o.push(n.textContent); } return o.join(' '); }));
     const t0 = Date.now(); let ph = await phase(), n = 0;
     // like a person: one pick after another until the button in the bar can be pressed, then that button
-    while (ph === 'setup' && Date.now() - t0 < 45_000) { const go = (await buttons(bar)).at(-1), picks = go && n > 0 ? [] : await buttons(box), c = picks.length ? picks[n % picks.length] : go; if (c) { r.last = c.n; await tap(c.x); } n++; await p.waitForTimeout(350); ph = await phase(); }
+    while (ph === 'setup' && Date.now() - t0 < 45_000) {
+      // Draw the Line starts from a drawing: a slow finger (or mouse) across the right side of its canvas
+      if (g.engine === 'drawline' && n % 4 === 0) { const q = await box.boundingBox(); if (q) { const x = (k) => q.x + q.width * (0.4 + 0.56 * k / 14), y = (k) => q.y + 200 + 45 * Math.sin(k / 2.2); await drag(Array.from({ length: 15 }, (_, k) => [x(k), y(k)])); r.last = 'drawing'; } }
+      const inBar = await buttons(bar), go = inBar.at(-1), stuck = go && go.n === r.last;   // the same button twice: it is a choice, not the start
+      const picks = stuck ? [...await buttons(box), ...inBar] : go && n > 0 ? [] : await buttons(box), c = picks.length ? picks[n % picks.length] : go;
+      if (c) { r.last = c.n; await tap(c.x); } n++; await p.waitForTimeout(350); ph = await phase();
+    }
     r.startTaps = n; if (ph === 'setup') r.bad = `never started (last tap: ${r.last})`;
     const t1 = Date.now(), max = (g.secs || 90) * 1000 + 60_000; let mid = false;
     while (ph === 'live' && Date.now() - t1 < max) {
