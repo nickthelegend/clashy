@@ -1,0 +1,46 @@
+#!/bin/bash
+# Plays a signed build on an emulator with real fingers, at the Seeker's screen size (1200 x 2670), and fails if the app closes.
+#   bash app/scripts/qa-android.sh <app.apk> <out dir>        AVD=<name> (needs a Google APIs image: adb root), PORT=5580
+# A browser can't stand in for this: UI-thread faults, extra fingers and drawing speed only show on Android.
+# Look at every picture it saves. It takes about three minutes after the emulator has started.
+set -u
+APK="${1:?the .apk}"; OUT="${2:?a folder for the pictures}"; AVD="${AVD:?the emulator to use}"; PORT="${PORT:-5580}"; P=fun.clashy.app
+SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; ADB="$SDK/platform-tools/adb"; export ANDROID_SERIAL="emulator-$PORT"; mkdir -p "$OUT"; bad=0
+on() { "$ADB" shell "$1" 2>/dev/null | tr -d '\r'; }
+shot() { "$ADB" exec-out screencap -p > "$OUT/$1.png"; }
+link() { "$ADB" shell am start -a android.intent.action.VIEW -d "'clashy://$1'" $P >/dev/null 2>&1; }
+frames() { echo "$1: $(on "dumpsys gfxinfo $P" | grep -E "Total frames|50th perc|95th perc" | sed 's/percentile//' | tr '\n' ' ')"; }
+fresh() { on "dumpsys gfxinfo $P reset" >/dev/null; }
+alive() { [ -n "$(on "pidof $P")" ] && return; echo "FAIL: the app closed during: $1"; bad=1; }
+
+"$SDK/emulator/emulator" -avd "$AVD" -port "$PORT" -read-only -no-window -no-audio -no-boot-anim -no-snapshot -memory 2048 -cores 3 -gpu host > "$OUT/emulator.log" 2>&1 & EMU=$!
+trap '"$ADB" emu kill >/dev/null 2>&1; sleep 3; kill $EMU 2>/dev/null' EXIT
+for _ in $(seq 90); do [ "$(on 'getprop sys.boot_completed')" = 1 ] && break; sleep 2; done
+[ "$(on 'getprop sys.boot_completed')" = 1 ] || { echo "the emulator never started"; exit 1; }
+"$ADB" root >/dev/null; sleep 2; "$ADB" wait-for-device; [ "$(on whoami)" = root ] || { echo "this image has no adb root, so no real fingers"; exit 1; }
+on "wm size 1200x2670; wm density 480"; "$ADB" install -r "$APK" | tail -1; sleep 6; "$ADB" logcat -c
+
+echo "opens from its icon: $(on "am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity" | grep TotalTime) ms"; sleep 4; shot 1-first
+link arena; sleep 5; shot 2-play
+link "practice/clash?coin=BTC&call=up"; sleep 12; fresh; sleep 10; frames "a clash"; shot 3-clash; sleep 42; shot 4-clash-end; alive "a practice clash"
+
+# fingers: the emulator's touch device takes several at once; x and y run from 0 to 32767
+W=1200; H=2670; DEV=$(on "getevent -pl" | awk '/add device/{d=$4} /ABS_MT_SLOT/{print d; exit}'); [ -n "$DEV" ] || { echo "no touch device"; exit 1; }
+xy() { echo "sendevent $DEV 3 47 $1; sendevent $DEV 3 53 $(($2 * 32767 / W)); sendevent $DEV 3 54 $(($3 * 32767 / H));"; }
+down() { echo "sendevent $DEV 3 47 $1; sendevent $DEV 3 57 $((100 + $1)); $(xy "$1" "$2" "$3") sendevent $DEV 3 58 600; sendevent $DEV 1 330 1; sendevent $DEV 0 0 0;"; }
+move() { echo "$(xy "$1" "$2" "$3") sendevent $DEV 0 0 0;"; }
+up() { echo "sendevent $DEV 3 47 $1; sendevent $DEV 3 57 -1; sendevent $DEV 0 0 0;"; }
+HI="300 2420"; LO="900 2420"
+link fight; sleep 8; shot 5-ready; on "input tap 600 2500"; sleep 4.6; fresh
+on "$(down 0 $HI)"; sleep 0.5; shot 6a-higher
+on "$(down 1 $LO)"; sleep 0.5; shot 6b-second-thumb-is-lower
+on "$(up 1)"; sleep 0.5; shot 6c-back-to-higher
+on "$(down 1 $LO) $(up 0)"; sleep 0.5; shot 6d-rolled-to-lower
+on "$(move 1 600 2420) $(move 1 $HI)"; sleep 0.5; shot 6e-slid-to-higher
+on "$(up 1)"; sleep 0.5; shot 6f-none
+L=""; for _ in 1 2 3 4 5 6 7 8; do L="$L $(down 0 $HI) sleep 0.9; $(down 1 $LO) $(up 0) sleep 0.9; $(down 0 $HI) $(up 1) sleep 0.2; $(up 0) sleep 0.6;"; done
+on "$L"; frames "the fight, two thumbs"; alive "the fight"; on "input keyevent 4"; sleep 0.3; shot 7-back-asks-once; sleep 25; shot 8-fight-end; alive "the end of the fight"
+
+on "logcat -d" > "$OUT/logcat.txt"; n=$(grep -c "FATAL EXCEPTION" "$OUT/logcat.txt"); echo "crashes: $n · Reanimated failures: $(grep -c 'synchronouslyUpdateUIProps failed' "$OUT/logcat.txt")"
+[ "$n" = 0 ] || { bad=1; grep -A3 "FATAL EXCEPTION" "$OUT/logcat.txt" | cut -c1-200 | head -8; }
+[ $bad = 0 ] && echo "the app stayed open; now look at the pictures in $OUT"; exit $bad
