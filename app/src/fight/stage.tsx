@@ -3,9 +3,9 @@
 // this file only draws it. The money rounds' own arena is ui/arena-stage.tsx; both share the same art.
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { ARENA } from '@/ui/arena-stage';
 import { SPRITES, spriteMeta, type SpriteName } from '@/ui/sprite';
@@ -14,13 +14,13 @@ import { BO_SHEETS, LASER_SHEETS, type Frame, type Spark } from './motion';
 import { Beam, Bursts, Mover, useCamera } from './parts';
 
 /** One sheet of a fighter: always mounted, so a new pose never flashes empty; only the sheet in use is visible. */
-function Sheet({ name, i, size, frame, laser }: { name: SpriteName; i: number; size: number; frame: SharedValue<Frame>; laser: boolean }) {
+function Sheet({ name, i, size, frame, laser, onReady }: { name: SpriteName; i: number; size: number; frame: SharedValue<Frame>; laser: boolean; onReady?: () => void }) {
   const m = spriteMeta[name], d = (size * m.size) / spriteMeta[laser ? 'laser-idle' : 'bo-idle'].size;
   const show = useAnimatedStyle(() => ({ opacity: (laser ? frame.get().lSheet : frame.get().bSheet) === i ? 1 : 0 }));
   const roll = useAnimatedStyle(() => ({ transform: [{ translateX: (laser ? frame.get().lSheet : frame.get().bSheet) === i ? -(laser ? frame.get().lFrame : frame.get().bFrame) * d : 0 }] }));
   return (
     <Animated.View style={[{ position: 'absolute', width: d, height: d, left: (size - d) / 2, bottom: 0, overflow: 'hidden' }, show]}>
-      <Animated.View style={[{ width: d * m.frames, height: d }, roll]}><Image source={SPRITES[name]} style={{ width: d * m.frames, height: d }} contentFit="fill" cachePolicy="memory" /></Animated.View>
+      <Animated.View style={[{ width: d * m.frames, height: d }, roll]}><Image source={SPRITES[name]} onLoad={onReady} onError={onReady} style={{ width: d * m.frames, height: d }} contentFit="fill" cachePolicy="memory" /></Animated.View>
     </Animated.View>
   );
 }
@@ -72,6 +72,13 @@ const Chart = memo(function Chart({ w, h, ref }: { w: number; h: number; ref: Re
   );
 });
 
+/** The scene comes in as one picture: once the arena and both fighters are loaded, or after three seconds whatever is there. */
+function useCurtain(pieces: number) {
+  const o = useSharedValue(0), left = useRef(pieces);
+  const open = useCallback(() => { o.set(withTiming(1, { duration: 220 })); }, [o]);
+  useEffect(() => { const h = setTimeout(open, 3000); return () => clearTimeout(h); }, [open]);
+  return { style: useAnimatedStyle(() => ({ opacity: o.get() })), one: useCallback(() => { if (--left.current === 0) open(); }, [open]) };
+}
 /** Where everything stands, from the size of the stage alone. */
 function geom(w: number, h: number) {
   const phone = w < 600, art = phone ? ARENA.phone : ARENA.wide;
@@ -83,15 +90,15 @@ function geom(w: number, h: number) {
 export const FightStage = memo(function FightStage({ w, h, top, quiet, frame, sparks, chart }: { w: number; h: number; top: number; /** Behind a title: the line steps back. */ quiet: boolean; frame: SharedValue<Frame>; sparks: SharedValue<Spark[]>; chart: Ref<ChartApi> }) {
   const { art, imgW, imgH, at, feet, size, meX, themX } = geom(w, h);
   const eye = { x: themX - size * 0.1, y: feet - size * 0.6 }, chartH = Math.max(120, feet - size * 0.72 - top);
-  const cam = useCamera(frame, size);
+  const cam = useCamera(frame, size), curtain = useCurtain(3);
   const hurt = useAnimatedStyle(() => ({ opacity: frame.get().flash * 0.26 }));
   return (
     <View style={{ width: w, height: h, overflow: 'hidden', backgroundColor: '#000' }}>
-      <Animated.View style={[{ width: w, height: h, transformOrigin: ['50%', feet - size * 0.3, 0] }, cam]}>
-        <Image source={art.src} style={{ position: 'absolute', left: (w - imgW) / 2, top: at, width: imgW, height: imgH }} contentFit="fill" />
+      <Animated.View style={[{ width: w, height: h, transformOrigin: ['50%', feet - size * 0.3, 0] }, cam, curtain.style]}>
+        <Image source={art.src} onLoad={curtain.one} onError={curtain.one} style={{ position: 'absolute', left: (w - imgW) / 2, top: at, width: imgW, height: imgH }} contentFit="fill" />
         <View style={{ position: 'absolute', left: 0, top, opacity: quiet ? 0.22 : 1 }}><Chart ref={chart} w={w} h={chartH} /></View>
         <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: imgH * 0.14 }} pointerEvents="none" />
-        {[true, false].map((laser) => <Mover key={`${laser}`} laser={laser} size={size} x={laser ? themX : meX} feet={feet} frame={frame}>{(laser ? LASER_SHEETS : BO_SHEETS).map((n, i) => <Sheet key={n} name={n} i={i} size={size} frame={frame} laser={laser} />)}</Mover>)}
+        {[true, false].map((laser) => <Mover key={`${laser}`} laser={laser} size={size} x={laser ? themX : meX} feet={feet} frame={frame}>{(laser ? LASER_SHEETS : BO_SHEETS).map((n, i) => <Sheet key={n} name={n} i={i} size={size} frame={frame} laser={laser} onReady={i === 0 ? curtain.one : undefined} />)}</Mover>)}
         <Beam x={eye.x} y={eye.y} toX={meX + size * 0.16} headY={feet - size * 0.5} overY={feet - size * 0.78} size={size} frame={frame} />
         <Bursts xs={[meX + size * 0.1, themX - size * 0.04]} y={feet - size * 0.42} size={size} sparks={sparks} />
       </Animated.View>
