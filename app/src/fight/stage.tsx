@@ -94,7 +94,7 @@ export const FightStage = memo(function FightStage({ w, h, top, quiet, frame, sp
       <Animated.View style={[{ width: w, height: h, transformOrigin: ['50%', feet - size * 0.3, 0] }, cam, curtain.style]}>
         <Image source={art.src} onLoad={curtain.one} onError={curtain.one} style={{ position: 'absolute', left: (w - imgW) / 2, top: at, width: imgW, height: imgH }} contentFit="fill" />
         <View style={{ position: 'absolute', left: 0, top, opacity: quiet ? 0.22 : 1 }}><Chart ref={chart} w={w} h={chartH} /></View>
-        <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: imgH * 0.14 }} pointerEvents="none" />
+        <LinearGradient colors={['rgba(0,0,0,0)', '#000000', '#000000']} locations={[0, (imgH * 0.14 - 3) / (imgH * 0.14 + 24), 1]} style={{ position: 'absolute', left: -24, right: -24, bottom: -24, height: imgH * 0.14 + 24 }} pointerEvents="none" />
         {[true, false].map((laser) => <Mover key={`${laser}`} laser={laser} size={size} x={laser ? themX : meX} feet={feet} frame={frame}>{(laser ? LASER_SHEETS : BO_SHEETS).map((n, i) => <Sheet key={n} name={n} i={i} size={size} frame={frame} laser={laser} onReady={i === 0 ? curtain.one : undefined} />)}</Mover>)}
         <Beam x={eye.x} y={eye.y} toX={meX + size * 0.16} headY={feet - size * 0.5} overY={feet - size * 0.78} size={size} frame={frame} />
         <Bursts xs={[meX + size * 0.1, themX - size * 0.04]} y={feet - size * 0.42} size={size} sparks={sparks} />

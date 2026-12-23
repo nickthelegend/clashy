@@ -47,8 +47,9 @@ export function Wide({ style, children }: { style?: StyleProp<ViewStyle>; childr
       {box.w > 0 ? (
         <View style={{ width: box.w, marginLeft: box.dx }}>
           {children(box.w)}
-          {desk ? <LinearGradient colors={['#000', 'rgba(0,0,0,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: fade }} pointerEvents="none" /> : null}
-          {desk ? <LinearGradient colors={['rgba(0,0,0,0)', '#000']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: fade }} pointerEvents="none" /> : null}
+          {/* each fade is solid black before it reaches the picture's edge and runs past it, or a hairline of picture shows there */}
+          {desk ? <LinearGradient colors={['#000', 'rgba(0,0,0,0)']} locations={[0.04, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', left: -2, top: -2, bottom: -2, width: fade + 2 }} pointerEvents="none" /> : null}
+          {desk ? <LinearGradient colors={['rgba(0,0,0,0)', '#000']} locations={[0, 0.96]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ position: 'absolute', right: -2, top: -2, bottom: -2, width: fade + 2 }} pointerEvents="none" /> : null}
         </View>
       ) : null}
     </View>

@@ -94,7 +94,8 @@ export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-id
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: w, height: h, transformOrigin: ['50%', feet - size * 0.3, 0] }, cam]}>
       <Image source={art.src} style={{ position: 'absolute', left: (w - imgW) / 2, top, width: imgW, height: imgH }} contentFit="fill" />
       <View style={{ position: 'absolute', left: 0, top: sky }}><SkyLine data={line} w={w} h={Math.max(60, horizon - sky)} entry={entry} /></View>
-      <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: imgH * 0.16 }} pointerEvents="none" />
+      {/* black well before the edge and 24 px past it: the camera drifts, and would lift a fade that stops there off the picture */}
+      <LinearGradient colors={['rgba(0,0,0,0)', '#000000', '#000000']} locations={[0, (imgH * 0.16 - 3) / (imgH * 0.16 + 24), 1]} style={{ position: 'absolute', left: -24, right: -24, bottom: -24, height: imgH * 0.16 + 24 }} pointerEvents="none" />
       {them ? <Mover laser size={size} x={themX} feet={feet} frame={frame}><Fighter name={them} run={themKey} from={them === 'laser-attack' ? 2 : 0} size={size} live={live} /></Mover> : null}
       <Mover laser={false} size={size} x={meX} feet={feet} frame={frame}><Fighter name={me} run={meKey} from={me === 'bo-punch' ? 2 : 0} size={size} live={live} onDone={onMeDone} /></Mover>
       {them ? <Beam x={themX - size * 0.1} y={feet - size * 0.6} toX={meX + size * 0.16} headY={feet - size * 0.5} overY={feet - size * 0.78} size={size} frame={frame} /> : null}
