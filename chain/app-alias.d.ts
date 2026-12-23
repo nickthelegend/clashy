@@ -10,3 +10,7 @@ declare module '@/chain/venues' {
   export function phoenixQuotes(): Promise<Record<string, VenueQuote>>;
   export function pacificaQuotes(): Promise<Record<string, VenueQuote>>;
 }
+/** And its poll loop, app/src/chain/within.ts. */
+declare module '@/chain/within' {
+  export function whileWatched(read: () => Promise<void>, ms: number, limit: number): () => () => void;
+}
