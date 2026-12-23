@@ -9,6 +9,7 @@ import { createAssociatedTokenAccountIdempotent, getAssociatedTokenAddressSync, 
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Clashy } from '../target/types/clashy.ts';
+import { sendFast } from '../scripts/send-fast.ts';
 
 const idl = JSON.parse(readFileSync(new URL('../target/idl/clashy.json', import.meta.url), 'utf8'));
 export const BASE_URL = process.env.CLASHY_BASE ?? 'http://127.0.0.1:8999';
@@ -584,7 +585,7 @@ export async function pushBasePrices(prices?: bigint[], skip: number[] = []): Pr
   if (!live.length) return px;
   const ixs = await Promise.all(live.map(({ i, b }) => baseProgram.methods.pushBasePrice(new BN(b.price.toString()), new BN(b.ts)).accountsPartial({ crank: crank.publicKey, feed: P.baseFeed(i) }).remainingAccounts(bandMeta(i)).instruction()));
   try {
-    await sendAndConfirmTransaction(base, new Transaction().add(...ixs), [crank], { commitment: 'confirmed' });
+    await sendFast(base, new Transaction().add(...ixs), [crank]);
   } catch (e) {
     for (const { i } of live) lastPush.delete(P.baseFeed(i).toBase58());
     throw e;

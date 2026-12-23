@@ -90,7 +90,7 @@ jobs:
       - run: npx tsc -p .
       # Mainnet Lite: the scoring and refusal rules replayed on real transactions recorded on the mainnet fork (offline)
       - name: Mainnet Lite rules on the recorded fork transactions and real Jupiter Perps mainnet transactions
-        run: npx tsx --test tests/mainnet-lite.test.ts tests/jupiter-legs.test.ts
+        run: npx tsx --test tests/mainnet-lite.test.ts tests/jupiter-legs.test.ts tests/send-fast.test.ts
 
   bot-offline-tests:
     name: ClashyBot replies and scam filter (offline)

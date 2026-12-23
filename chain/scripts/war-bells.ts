@@ -17,7 +17,8 @@
 // (every ticket refunded). Round 6 (R6-4): every window here is read on the chain's clock, not this machine's.
 // tests/crank-warbell.test.ts checks the offset against the IDL and runs a real war through it on the local stack.
 import type { Program } from '@coral-xyz/anchor';
-import { PublicKey, SYSVAR_CLOCK_PUBKEY, Transaction, sendAndConfirmTransaction, type Connection, type Keypair } from '@solana/web3.js';
+import { PublicKey, SYSVAR_CLOCK_PUBKEY, Transaction, type Connection, type Keypair } from '@solana/web3.js';
+import { sendFast } from './send-fast.ts';
 import bs58 from 'bs58';
 import type { Clashy } from '../target/types/clashy.ts';
 
@@ -125,7 +126,7 @@ export function warBells(d: WarBellDeps) {
           }
           for (const slice of slices(priced)) {
             const ix = await d.program.methods.markWarEntries().accountsPartial({ crank: d.crank.publicKey, war }).remainingAccounts(pairs(slice)).instruction();
-            await sendAndConfirmTransaction(d.base, new Transaction().add(ix), [d.crank], { commitment: 'confirmed' });
+            await sendFast(d.base, new Transaction().add(ix), [d.crank]);
             log(`war ${key.slice(0, 6)}… ${slice.length} entr${slice.length === 1 ? 'y' : 'ies'} priced`);
             acted += slice.length;
           }
@@ -151,7 +152,7 @@ export function warBells(d: WarBellDeps) {
           const ready = open.filter(({ account: p }) => atBell(p.coin) || Number(p.entryPrice) === 0);
           for (const slice of slices(ready)) {
             const ix = await d.program.methods.markWarBell().accountsPartial({ crank: d.crank.publicKey, war, ...clans }).remainingAccounts(pairs(slice)).instruction();
-            await sendAndConfirmTransaction(d.base, new Transaction().add(ix), [d.crank], { commitment: 'confirmed' });
+            await sendFast(d.base, new Transaction().add(ix), [d.crank]);
             acted += slice.length;
           }
           if (ready.length) log(`war ${key.slice(0, 6)}… ${ready.length} position(s) marked at the bell in ${slices(ready).length} transaction(s)`);

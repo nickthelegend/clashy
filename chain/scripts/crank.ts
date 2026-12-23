@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { HISTORY_FILE, SAMPLE_EVERY_SECS, appendSample, trimSamples } from './price-history.ts';
 import { applyDueChanges } from './apply-due.ts';
 import { abandonStuckDuels, abortStuckDuels, refundExpiredGames, settleHomeGames } from './stuck-duels.ts';
+import { background, inTurn } from './send-fast.ts';
 import { warBells as makeWarBells } from './war-bells.ts';
 
 // The rake goes to the USDC account of CLASHY_TREASURY (a wallet address); locally, the admin key's.
@@ -134,8 +135,10 @@ async function keepTrades(now: number) {
 /** Round 4 (R4-3): squad wars' open positions are marked at the bell and the war settled (or voided when no coin
  *  had a price at the bell) by this crank: scripts/war-bells.ts, tested in tests/crank-warbell.test.ts. Round 5 (R5-1): it also prices
  *  each war trade's entry from a push published after the execution. */
+/** Solana price pushes go one after another: the loop's every 5 s and the wars' own. */
+const baseTurn = inTurn();
 const warBells = makeWarBells({
-  program: baseProgram, base, crank, treasury: cfg.treasury, P, pushBasePrices, voidGraceSecs: VOID_GRACE_SECS, coinCount: cfg.coinCount,
+  program: baseProgram, base, crank, treasury: cfg.treasury, P, pushBasePrices: () => baseTurn(() => pushBasePrices()), voidGraceSecs: VOID_GRACE_SECS, coinCount: cfg.coinCount,
   onPush: () => { health.lastBasePushAt = Date.now(); },
 });
 
@@ -268,11 +271,19 @@ let lastTrim = Date.now();
 const unpaid = new Set<string>(); // finished games seen home but unpaid on the last scan (settleHomeGames)
 process.on('SIGINT', () => { stop = true; });
 process.on('SIGTERM', () => { stop = true; });
+// Neither may hold up the rollup prices: a game is scored only at a price published within 2 s of its bell
+const failOnce = (e: Error) => {
+  const msg = e.message.split('\n')[0]!;
+  if (msg !== keeperOff) console.error(`${new Date().toISOString()} keeper: ${msg}`);
+  keeperOff = msg;
+};
+const inBackground = background(failOnce);
+const basePush = background((e) => { health.pushErrors++; health.lastError = e.message.split('\n')[0]!; console.error(`${new Date().toISOString()} Solana prices: ${health.lastError}`); });
 while (!stop) {
   const t0 = Date.now();
   try {
     const px = await pushPrices().then((p) => { health.lastPushAt = Date.now(); return p; }, (e: Error) => { health.pushErrors++; health.lastError = e.message.split('\n')[0]; throw e; });
-    if (n % 5 === 0) { await pushBasePrices(px); health.lastBasePushAt = Date.now(); }
+    if (n % 5 === 0) basePush(() => baseTurn(() => pushBasePrices(px)).then(() => { health.lastBasePushAt = Date.now(); }));
     if (Date.now() - lastSample >= SAMPLE_EVERY_SECS * 1000) {
       lastSample = Date.now();
       appendSample({ t: Math.floor(lastSample / 1000), p: Object.fromEntries(COINS.map((c, i) => [c.symbol, Number(px[i]) / PRICE_SCALE])) });
@@ -280,13 +291,9 @@ while (!stop) {
     if (Date.now() - lastTrim >= 3_600_000) { lastTrim = Date.now(); trimSamples(); }
     {
       // every second (round 3, R3-5: a bell is scored only at a price published within 2 s after it, so a backup check
-      // every 2 s could miss it and void the game). The keeper never stops the price pushes: its own failures are logged
-      // once and the loop goes on
-      await keep().then(() => { keeperOff = ''; health.lastKeepAt = Date.now(); }).catch((e: Error) => {
-        const msg = e.message.split('\n')[0];
-        if (msg !== keeperOff) console.error(`${new Date().toISOString()} keeper: ${msg}`);
-        keeperOff = msg;
-      });
+      // every 2 s could miss it and void the game). The keeper never stops the price pushes: it runs beside them, one pass
+      // at a time, and its own failures are logged once
+      inBackground(() => keep().then(() => { keeperOff = ''; health.lastKeepAt = Date.now(); }));
     }
     // audit N-6 (round 2): a due admin change is applied within a minute, so it never holds up game starts
     // a matched duel that never reached the rollup refunds both stakes once its setup window has passed (scripts/stuck-duels.ts)
