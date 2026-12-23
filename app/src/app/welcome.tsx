@@ -117,13 +117,13 @@ function NameStep({ onDone, onGuest }: { onDone: () => void; onGuest: () => void
 }
 
 /** One slide: the clay scene from edge to edge, two words and one line. */
-function Slide({ loop, title, body, w, h }: { loop: ClayName; title: string; body: string; w: number; h: number }) {
+function Slide({ loop, title, body, w, h, on }: { loop: ClayName; title: string; body: string; w: number; h: number; on: boolean }) {
   const { desk } = useLayout();
   const side = (flip: boolean) => <LinearGradient colors={['#000', 'rgba(0,0,0,0)']} start={{ x: flip ? 1 : 0, y: 0 }} end={{ x: flip ? 0 : 1, y: 0 }} style={{ position: 'absolute', top: 0, bottom: 0, width: w * 0.16, ...(flip ? { right: 0 } : { left: 0 }) }} pointerEvents="none" />;
   return (
     <View style={{ width: w }}>
       <View style={{ width: w, height: h, overflow: 'hidden' }}>
-        <ClayLoop name={loop} width={w} height={h} cover />
+        <ClayLoop name={loop} width={w} height={h} cover still={!on} />
         <LinearGradient colors={['rgba(0,0,0,0)', '#000']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: h * 0.26 }} pointerEvents="none" />
         {desk ? side(false) : null}{desk ? side(true) : null}
       </View>
@@ -172,7 +172,8 @@ export default function Welcome() {
             onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / w))}
             keyExtractor={(s) => s.title}
             getItemLayout={(_, k) => ({ length: w, offset: w * k, index: k })}
-            renderItem={({ item }) => <Slide {...item} w={w} h={h} />}
+            extraData={i}
+            renderItem={({ item, index }) => <Slide {...item} w={w} h={h} on={index === i} />}
           />
           <Row style={{ gap: 6, justifyContent: 'center', marginBottom: 18 }}>
             {SLIDES.map((s, k) => <View key={s.title} style={{ width: k === i ? 22 : 6, height: 6, borderRadius: 3, backgroundColor: k === i ? C.ink : '#333' }} />)}

@@ -28,6 +28,10 @@ for _ in $(seq 90); do [ "$(on 'getprop sys.boot_completed')" = 1 ] && break; sl
 on "wm size 1200x2670; wm density 480"; "$ADB" install -r "$APK" | tail -1; sleep 6; "$ADB" logcat -c
 
 echo "opens from its icon: $(on "am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.MainActivity" | grep TotalTime) ms"; sleep 4; shot 1-first
+# the clay art has to be there in every picture, not now and then: a screen without it packs far smaller
+art() { local k n big=0; for k in 1 2 3 4 5 6; do shot "$1-$k"; sleep 0.7; n=$(wc -c < "$OUT/$1-$k.png"); [ "$n" -gt $big ] && big=$n; done
+  for k in 1 2 3 4 5 6; do n=$(wc -c < "$OUT/$1-$k.png"); [ $((n * 100)) -ge $((big * 70)) ] || { echo "FAIL: the art is missing in $1-$k ($n of $big bytes)"; bad=1; }; done; }
+art 1-first; link chats; sleep 6; art 1-chats
 link arena; sleep 5; shot 2-play
 link "practice/clash?coin=BTC&call=up"; sleep 12; fresh; sleep 10; frames "a clash"; shot 3-clash; sleep 42; shot 4-clash-end; alive "a practice clash"
 
