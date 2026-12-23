@@ -83,7 +83,7 @@ export function GameArena({ g, out, room = 0 }: { g: GameApi; out: Outcome | nul
     <View>
       <Wide>
         {(w) => (
-          <ArenaStage w={w} h={h} live sky={s.strip ? 40 : desk ? 176 : 142} line={skyLine(g, s)} entry={s.entry ?? undefined} big={f.big}
+          <ArenaStage w={w} h={h} live edge={s.strip && w < 600} sky={s.strip ? 40 : desk ? 176 : 142} line={skyLine(g, s)} entry={s.entry ?? undefined} big={f.big}
             me={f.me} them={them} meKey={f.meKey} themKey={`${f.themKey}-${them}`} onMeDone={f.onMeDone}
             mePlate={out ? undefined : { text: 'You', chip: s.you }} themPlate={out || (solo && !s.rival) ? undefined : { text: solo ? s.rival! : g.def.vs === 'bots' ? 'Bots' : 'Bot', chip: solo ? undefined : s.rival }}>
             {out ? (

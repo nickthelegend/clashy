@@ -19,11 +19,12 @@ export const ARENA = {
 } as const;
 
 export type Plate = { text: string; chip?: string };
-/** The name over a fighter's head, centred on it, kept inside the stage. */
-function NamePlate({ p, x, bottom, w, color }: { p: Plate; x: number; bottom: number; w: number; color: string }) {
+/** The name over a fighter's head, centred on it, kept inside the stage. With `edge` it stands against its own side instead, so a
+ *  long name can't reach the number between the fighters. */
+function NamePlate({ p, x, bottom, w, color, edge }: { p: Plate; x: number; bottom: number; w: number; color: string; edge?: boolean }) {
   const half = Math.min(x, w - x, 110) - 8;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: x - half, width: half * 2, bottom, alignItems: 'center' }}>
+    <View pointerEvents="none" style={[{ position: 'absolute', bottom }, !edge ? { left: x - half, width: half * 2, alignItems: 'center' } : x < w / 2 ? { left: 8, width: w * 0.36, alignItems: 'flex-start' } : { right: 8, width: w * 0.36, alignItems: 'flex-end' }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 11, borderRadius: 14, backgroundColor: color }}>
         <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 14, letterSpacing: -0.1, color: '#fff', flexShrink: 1 }}>{p.text}</Text>
         {p.chip ? <Text style={{ ...FONT.semi, fontSize: 14, color: '#fff', opacity: 0.86 }}>{p.chip}</Text> : null}
@@ -56,7 +57,7 @@ function SkyLine({ data, w, h, entry }: { data: number[]; w: number; h: number; 
   );
 }
 
-export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-idle', big = 0.5, meKey, themKey, onMeDone, mePlate, themPlate, children, sky = 0, live = entry !== undefined }: {
+export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-idle', big = 0.5, meKey, themKey, onMeDone, mePlate, themPlate, edge, children, sky = 0, live = entry !== undefined }: {
   w: number; h: number;
   /** Prices, oldest first. */
   line: number[]; entry?: number;
@@ -67,6 +68,7 @@ export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-id
   meKey?: string; themKey?: string; onMeDone?: () => void;
   /** Who is fighting: a name (and a record, or "Free") over each head. */
   mePlate?: Plate; themPlate?: Plate;
+  /** A number stands between the fighters: keep the names to the outer sides. */ edge?: boolean;
   /** Drawn over the sky (the price, the clock). `sky` is the height it needs: the line starts under it. */
   children?: ReactNode; sky?: number;
 }) {
@@ -98,8 +100,8 @@ export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-id
       {them ? <Beam x={themX - size * 0.1} y={feet - size * 0.6} toX={meX + size * 0.16} headY={feet - size * 0.5} overY={feet - size * 0.78} size={size} frame={frame} /> : null}
       <Bursts xs={[meX + size * 0.1, themX - size * 0.04]} y={feet - size * 0.42} size={size} sparks={sparks} />
       </Animated.View>
-      {mePlate ? <NamePlate p={mePlate} x={meX} w={w} bottom={plateAt(headOf(me))} color="#4A57E8" /> : null}
-      {themPlate ? <NamePlate p={themPlate} x={themX} w={w} bottom={plateAt(them ? headOf(them) : 0.42)} color="#C2255F" /> : null}
+      {mePlate ? <NamePlate p={mePlate} x={meX} w={w} bottom={plateAt(headOf(me))} color="#4A57E8" edge={edge} /> : null}
+      {themPlate ? <NamePlate p={themPlate} x={themX} w={w} bottom={plateAt(them ? headOf(them) : 0.42)} color="#C2255F" edge={edge} /> : null}
       {children}
     </View>
   );

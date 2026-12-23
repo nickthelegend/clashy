@@ -199,10 +199,10 @@ function RankRow({ g, sym, mv, share, rank, role }: { g: GameApi; sym: string; m
   const bar = useAnimatedStyle(() => ({ width: `${len.get() * 100}%` as `${number}%` }));
   return (
     <Animated.View layout={SLIDE} accessible accessibilityLabel={`${rank}, ${nameOf(g.info, sym)}, ${signedPct(mv, 2)}`}
-      style={{ height: 50, borderRadius: GS.radius.stat, backgroundColor: GT.raised, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
+      style={{ height: 45, borderRadius: GS.radius.stat, backgroundColor: GT.raised, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: `${color}26` }, bar]} />
       <Text style={{ ...FONT.bold, fontSize: 13, width: 20, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text>
-      <Logo sym={sym} info={g.info} size={32} />
+      <Logo sym={sym} info={g.info} size={30} />
       <Txt v="label" lines={1}>{tickerOf(sym)}</Txt>
       {role}
       <Txt v="label" color={color} style={{ marginLeft: 'auto', fontVariant: ['tabular-nums'] }}>{signedPct(mv, 2)}</Txt>
