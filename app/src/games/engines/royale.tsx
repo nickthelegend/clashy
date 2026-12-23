@@ -3,7 +3,8 @@ import { directional } from '../kit/perp-plan';
 // player still in calls UP or DOWN (the bots at random). Calls close halfway through the window and the call is judged
 // on the rest of it: the first live price at or after the close against the first at or after the window's end, so
 // nobody calls on a move they've already seen. Your first call closes round 1 at once and takes the stake. A wrong
-// call costs a heart; a flat window costs nobody one; missing your call costs you one. Out at zero hearts: if that's
+// call costs a heart; a flat window costs nobody one (two in a row and the round moves to a market that is moving, six
+// and the stake comes back, or a stock at night would keep it going for ever); missing your call costs you one. Out at zero hearts: if that's
 // you, the round ends there. Last one standing wins (bots + 1) × 0.97 × the stake; if everyone left goes out in the
 // same window, they share it.
 // p: { hearts = 3, bots = 7, callSecs = 10 }
@@ -17,13 +18,14 @@ import { BotPic } from '@/ui/practice-kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf } from '../feed';
+import { afterDeadRounds } from '../kit/dead';
 import { Choice, GT, Heart, Logo, MarketHead, Pill, PxChart, Waiting, clampInt, fmtPx, useClock, useDock, usePlay, useRolled, useStage, noTrade, type GameApi, type Line } from '../kit';
 import { fmtX, signedPct } from '../odds';
 
 type Call = 'up' | 'down';
 type Seat = { id: string; name: string; tint: string; you?: boolean; hearts: number; out?: number; lostAt?: number };
 type Win = { n: number; lockAt: number; endAt: number; bots: Record<string, Call>; readyAt: Record<string, number>; locked: boolean; start?: number };
-type Last = { n: number; dir: Call | 'flat' | 'void'; from?: number; to?: number; lost: string[]; /** Your right calls so far, this window's included. */ right: number };
+type Last = { n: number; dir: Call | 'flat' | 'void'; /** The next window is on another market. */ moved?: boolean; from?: number; to?: number; lost: string[]; /** Your right calls so far, this window's included. */ right: number };
 
 const NAMES = ['Bot Ape', 'Bot Degen', 'Bot Moon', 'Bot Wagmi', 'Bot Chad', 'Bot Jeet', 'Bot Whale', 'Bot Fomo', 'Bot Hodl', 'Bot Pump', 'Bot Rekt'];
 const TINTS = ['#FFB547', '#5AC8FA', '#BF5AF2', '#FFD66B', '#64D2FF', '#FF9F0A', '#E5A3FF', '#AC8E68', '#7D7AFF', '#9BE1FF', '#F7C1A1'];
@@ -37,7 +39,7 @@ export default function Royale({ g }: { g: GameApi }) {
   const callWin = Math.max(3, Math.round(callSecs / 2));
   const measure = Math.max(3, callSecs - callWin);
   const pot = (nBots + 1) * 0.97;
-  const { sym, live, shown, reroll } = useRolled(g);
+  const { sym, setSym, live, shown, reroll } = useRolled(g);
   const play = usePlay();
   const [seats, setSeats] = useState<Seat[]>(() => [
     { id: 'you', name: 'You', tint: C.brand, you: true, hearts },
@@ -50,6 +52,7 @@ export default function Royale({ g }: { g: GameApi }) {
   const done = useRef(false);
   const resolved = useRef(0);
   const opened = useRef(0);
+  const dead = useRef(0), tried = useRef<string[]>([]);
   const stats = useRef({ right: 0, wrong: 0, missed: 0, flat: 0 });
   const left = useClock(g.phase === 'live' && win ? (win.locked ? win.endAt : win.lockAt) : null);
 
@@ -79,10 +82,21 @@ export default function Royale({ g }: { g: GameApi }) {
     setMyCall(c);
   };
 
+  /** A window nobody could lose. Says whether the next one is on another market, or null when the round is over. */
+  const deadWindow = (): boolean | null => {
+    dead.current += 1; tried.current = [...new Set([...tried.current, sym!])];
+    const others = live.filter((s) => !tried.current.includes(s) && g.feed.fresh(s)), moving = others.filter((s) => g.feed.moving(s)), from = moving.length ? moving : others;
+    const next = afterDeadRounds(dead.current, from.length);
+    if (next === 'stop') { done.current = true; g.abandon(`No price moved for ${dead.current} rounds.`); return null; }
+    if (next === 'stay') return false;
+    setSym(from[Math.floor(Math.random() * from.length)]!); setStartedAt(Date.now() - 30_000);
+    return true;
+  };
+
   const receipt = (n: number, from: number | undefined, to: number | undefined, finishLine: string): Line[] => {
     const st = stats.current;
     return [
-      ['Market', `${nameOf(g.info, sym!)} (${tickerOf(sym!)})`],
+      ['Market', [...new Set([...tried.current, sym!])].map((s) => `${nameOf(g.info, s)} (${tickerOf(s)})`).join(', then ')],
       ['Players', `You and ${nBots} bots, ${hearts} hearts each`],
       ['Rounds', String(n)],
       ['Your calls', `${st.right} right · ${st.wrong} wrong · ${st.missed} missed${st.flat ? ` · ${st.flat} flat` : ''}`],
@@ -111,7 +125,9 @@ export default function Royale({ g }: { g: GameApi }) {
     const st = stats.current;
     if (!myCall) st.missed += 1; else if (dir === 'flat') st.flat += 1; else if (myCall === dir) st.right += 1; else st.wrong += 1;
     setSeats(next);
-    setLast((p) => ({ n: w.n, dir, from: start, to: end, lost, right: (p?.right ?? 0) + (myCall === dir ? 1 : 0) }));
+    let moved: boolean | null = false;
+    if (dir === 'flat' && !lost.length) { moved = deadWindow(); if (moved === null) return; } else dead.current = 0;
+    setLast((p) => ({ n: w.n, dir, moved: !!moved, from: start, to: end, lost, right: (p?.right ?? 0) + (myCall === dir ? 1 : 0) }));
     const me = next.find((s) => s.you)!;
     const alive = next.filter((s) => s.hearts > 0);
     if (me.hearts > 0 && alive.length === 1) {
@@ -142,7 +158,8 @@ export default function Royale({ g }: { g: GameApi }) {
         if (m.t >= win.endAt) {
           // the feed was quiet for the whole window: nothing fair to judge, so nobody loses a heart
           resolved.current = win.n;
-          setLast((p) => ({ n: win.n, dir: 'void', lost: [], right: p?.right ?? 0 }));
+          const moved = deadWindow(); if (moved === null) return;
+          setLast((p) => ({ n: win.n, dir: 'void', moved, lost: [], right: p?.right ?? 0 }));
           setMyCall(null);
           setWin(open(win.n + 1, seats, now));
         } else {
@@ -251,9 +268,9 @@ export default function Royale({ g }: { g: GameApi }) {
 
 /** How the last window went: which way the price moved, and by how much. */
 function LastWindow({ last }: { last: Last }) {
-  const up = last.dir === 'up', word = last.dir === 'void' ? 'void' : last.dir === 'flat' ? 'flat' : `${up ? '▲' : '▼'} ${signedPct(last.to! / last.from! - 1, 3)}`;
+  const up = last.dir === 'up', word = last.moved ? 'flat, new market' : last.dir === 'void' ? 'void' : last.dir === 'flat' ? 'flat' : `${up ? '▲' : '▼'} ${signedPct(last.to! / last.from! - 1, 3)}`;
   return (
-    <Animated.View entering={ZoomIn.springify().damping(11).stiffness(220)}>
+    <Animated.View entering={ZoomIn.springify().mass(1).damping(11).stiffness(220)}>
       <Txt v="label" color={up ? C.up : last.dir === 'down' ? C.down : C.muted} style={{ fontVariant: ['tabular-nums'] }}>Round {last.n} {word}</Txt>
     </Animated.View>
   );
@@ -264,7 +281,7 @@ function SeatTile({ s, max, heart, badge, lostNow, crown }: { s: Seat; max: numb
   const out = s.hearts <= 0;
   const x = useSharedValue(0), drop = useSharedValue(0);
   useEffect(() => { if (s.lostAt) x.set(withSequence(withTiming(-8, { duration: 45 }), withTiming(8, { duration: 70 }), withTiming(-5, { duration: 60 }), withSpring(0))); }, [s.lostAt, x]);
-  useEffect(() => { if (out) drop.set(withSpring(1, { damping: 9, stiffness: 140 })); }, [out, drop]);
+  useEffect(() => { if (out) drop.set(withSpring(1, { mass: 1, damping: 9, stiffness: 140 })); }, [out, drop]);
   const st = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: drop.get() * 5 }, { rotate: `${drop.get() * -4}deg` }, { scale: 1 - drop.get() * 0.07 }] }));
   return (
     <Animated.View accessibilityLabel={`${s.name}, ${s.hearts} of ${max} hearts${out ? ', out' : ''}`}
@@ -280,11 +297,11 @@ function SeatTile({ s, max, heart, badge, lostNow, crown }: { s: Seat; max: numb
           )}
         </View>
         {out || crown ? (
-          <Animated.View entering={ZoomIn.springify().damping(8).stiffness(210)} style={{ position: 'absolute', left: crown ? 1 : -3, top: crown ? -24 : -3 }}>
+          <Animated.View entering={ZoomIn.springify().mass(1).damping(8).stiffness(210)} style={{ position: 'absolute', left: crown ? 1 : -3, top: crown ? -24 : -3 }}>
             <Image source={crown ? ART.crown : ART.koSkull} style={{ width: crown ? 40 : 48, height: crown ? 40 : 48 }} contentFit="contain" />
           </Animated.View>
         ) : badge === 'up' || badge === 'down' ? (
-          <Animated.View key={badge} entering={ZoomIn.springify().damping(9).stiffness(240)} style={{ position: 'absolute', right: -9, bottom: -5, width: 26, height: 26, borderRadius: 13, backgroundColor: badge === 'up' ? C.up : C.down, borderWidth: 2, borderColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
+          <Animated.View key={badge} entering={ZoomIn.springify().mass(1).damping(9).stiffness(240)} style={{ position: 'absolute', right: -9, bottom: -5, width: 26, height: 26, borderRadius: 13, backgroundColor: badge === 'up' ? C.up : C.down, borderWidth: 2, borderColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ ...FONT.bold, fontSize: 13, lineHeight: 17, color: '#000' }}>{badge === 'up' ? '▲' : '▼'}</Text>
           </Animated.View>
         ) : badge === 'ready' ? (
@@ -295,7 +312,7 @@ function SeatTile({ s, max, heart, badge, lostNow, crown }: { s: Seat; max: numb
       {out ? <Txt v="small" style={{ fontSize: 13 }}>Out in {s.out}</Txt> : (
         <Row style={{ gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
           {Array.from({ length: max }, (_, i) => (
-            <Animated.View key={i < s.hearts ? `on${i}` : `off${i}`} entering={i < s.hearts ? undefined : ZoomIn.springify().damping(8)}><Heart size={s.you ? 17 : 14} color={i < s.hearts ? heart : '#2C2C35'} /></Animated.View>
+            <Animated.View key={i < s.hearts ? `on${i}` : `off${i}`} entering={i < s.hearts ? undefined : ZoomIn.springify().mass(1).damping(8)}><Heart size={s.you ? 17 : 14} color={i < s.hearts ? heart : '#2C2C35'} /></Animated.View>
           ))}
         </Row>
       )}

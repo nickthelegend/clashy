@@ -71,7 +71,7 @@ round state.
 | compare | instant: two markets, which did better today (signed 24 h change; or bigger cap, deeper liquidity, more holders); right grows the pot by `step`; cash out any time | `metric`: `ch24` / `mcap` / `liquidity` / `holders`; `step` |
 | capguess | instant: one pump.fun coin, is its market cap (holders, price) above or below a number; chain and cash out | `metric`: `mcap` / `holders`; `step` |
 | ko | leveraged 1v1: you pick side and leverage, bot takes the other side at the same leverage; first liquidated loses; else P&L at the bell | `levs` |
-| royale | you and 7 bots, 3 hearts each; a call every `callSecs`; a wrong call costs a heart; last one standing wins (bots + 1) × 0.97 = 7.76× (shared on a tie); calls close halfway through each window and the second half decides it, so nobody can watch the move and then call | `hearts`, `bots`, `callSecs` |
+| royale | you and 7 bots, 3 hearts each; a call every `callSecs`; a wrong call costs a heart; last one standing wins (bots + 1) × 0.97 = 7.76× (shared on a tie); calls close halfway through each window and the second half decides it, so nobody can watch the move and then call; two windows in a row with no move switch the round to another market, and six give the stake back | `hearts`, `bots`, `callSecs` |
 | flip | open a side; flip it once at any moment; bot flips at a random moment (or not); the better P&L at the bell wins 2× | `lev` |
 | addonce | solo: open a leveraged side; one tap doubles it at the current price; payout = the position's value at the bell (0 if liquidated) | `lev` |
 | bingo | a 3×3 card of price events on 3 markets; a line before the bell pays live odds (Monte Carlo from live volatility) | `markets` (default 3) |
