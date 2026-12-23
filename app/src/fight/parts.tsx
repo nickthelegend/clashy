@@ -28,8 +28,8 @@ const still: Frame = draw(newSim());
 const NO_SPARKS: Spark[] = [];
 
 /** The moving parts, and the calls that move them. `always` keeps the frames running (a fight); without it they run only
- *  while something moves, so an arena at rest costs the phone nothing. */
-export function useFightStage(calm: boolean, always: boolean) {
+ *  while something moves, so an arena at rest costs the phone nothing. `seen` false holds an `always` one still. */
+export function useFightStage(calm: boolean, always: boolean, seen = true) {
   const sim = useSharedValue<Sim | null>(null), frame = useSharedValue<Frame>(still), sparks = useSharedValue<Spark[]>(NO_SPARKS);
   const loop = useFrameCallback((i) => {
     'worklet';
@@ -41,6 +41,7 @@ export function useFightStage(calm: boolean, always: boolean) {
   }, always);
   const rest_ = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(rest_.current), []);
+  useEffect(() => { if (always) loop.setActive(seen); }, [always, seen, loop]);
   const api = useMemo<StageApi>(() => {
     const wake = () => { if (always) return; loop.setActive(true); clearTimeout(rest_.current); rest_.current = setTimeout(() => loop.setActive(false), 2600); };
     const on = <A extends unknown[]>(f: (m: Sim, ...a: A) => void) => (...a: A) => { wake(); scheduleOnUI((...b: A) => { 'worklet'; const m = sim.get() ?? newSim(calm); if (sim.get() === null) sim.set(m); f(m, ...b); }, ...a); };

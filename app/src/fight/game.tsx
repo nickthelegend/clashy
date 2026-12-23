@@ -4,7 +4,7 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { router, type Href } from 'expo-router';
+import { router, useIsFocused, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -68,7 +68,7 @@ export function FightGame() {
   const { width: w, height: winH } = useWindowDimensions();
   const { desk } = useLayout();
   const calm = useReducedMotion();
-  const { frame, sparks, api } = useFightStage(calm, true);
+  const { frame, sparks, api } = useFightStage(calm, true, useIsFocused());
   const chart = useRef<ChartApi>(null);
   const [save, setSave] = useState<FightSave>(NEW_SAVE);
   const [coin, setCoin] = useState<Coin>('BTC');
