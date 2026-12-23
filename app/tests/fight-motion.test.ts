@@ -1,9 +1,8 @@
 // How the fight moves, checked as numbers: answers inside 100 ms, everyone comes back to their mark, nothing explodes.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advance, BO, CONTACT_MS, draw, finish, fire, LASER, newSim, rest, startCharge, strike, takeSide } from '../src/fight/motion.ts';
+import { advance, BO, BO_SHEETS, CONTACT_MS, draw, finish, fire, LASER, LASER_SHEETS, newSim, rest, startCharge, strike, takeSide } from '../src/fight/motion.ts';
 import META from '../assets/sprites/sprites.json' with { type: 'json' };
-import { BO_SHEETS, LASER_SHEETS } from '../src/fight/motion.ts';
 
 test('every clip points at frames its sheet has', () => {
   const m = META as Record<string, { frames: number }>;

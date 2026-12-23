@@ -2,7 +2,6 @@
 // and the calls that set them off. The fight (stage.tsx) and the real clashes (ui/arena-stage.tsx) both use them, so a money
 // round feels the same as practice. What moves and how far is worked out in motion.ts on the UI thread.
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import { scheduleOnUI } from 'react-native-worklets';

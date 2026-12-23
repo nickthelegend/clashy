@@ -6,6 +6,7 @@
 // Clashy Bot is a bot and is always shown as one. It takes the other side of every call (./clash-rules.ts).
 import { useEffect, useState } from 'react';
 import { COIN_SYMBOLS, P, er, base } from './client';
+import { addPrice, seenFor, type FeedPrice, type Seen } from './feed-seen';
 import { reader } from './reads';
 
 export const BOT_NAME = 'Clashy Bot';
@@ -23,7 +24,7 @@ export type { Call, PaperClash } from './clash-rules';
 export { CASH_OUT_CUT, CASH_OUT_FROM, CASH_OUT_UNTIL, botCall, canCashOut, cashOut, cashOutIsMaxLoss, fairValue, knockout, koPrice, settle, sideReturns, sigmaPerSec } from './clash-rules';
 
 /* ---------- the live price: the rollup feed, as the real clash reads it ---------- */
-export type FeedPrice = { price: number; at: number };
+export type { FeedPrice } from './feed-seen';
 export async function readFeedPrice(coin: PracticeCoin): Promise<FeedPrice | null> {
   const i = COIN_SYMBOLS.indexOf(coin);
   const info = (await er.getAccountInfo(P.feed(i)).catch(() => null)) ?? (await base.getAccountInfo(P.feed(i)).catch(() => null));
@@ -37,26 +38,24 @@ export const feedFresh = (f?: FeedPrice | null) => !!f && Date.now() / 1000 - f.
 /** Live feed price for a coin, read once a second, with the prices seen so far (for the bot and the chart). `on` false
  *  stops the reads (a screen that stays mounted behind another) and keeps what was seen. */
 export function useFeedPrice(coin: PracticeCoin, on = true) {
-  const [last, setLast] = useState<FeedPrice | null>(null);
-  const [seen, setSeen] = useState<{ t: number; p: number }[]>([]);
-  const [error, setError] = useState<string>();
-  useEffect(() => { setLast(null); setSeen([]); }, [coin]);
+  const [got, setGot] = useState<Seen<PracticeCoin>>({ coin, last: null, seen: [] });
   useEffect(() => {
     if (!on) return;
     let alive = true;
+    const fail = (error: string) => setGot((g) => ({ ...seenFor(g, coin), error }));
     const run = async () => {
       try {
         const f = await readFeedPrice(coin);
         if (!alive) return;
-        if (!f) { setError(`No ${coin} price feed on this network yet.`); return; }
-        setLast(f); setError(undefined);
-        setSeen((s) => (s.length && s[s.length - 1].t === f.at ? s : [...s, { t: f.at, p: f.price }].slice(-600)));
-      } catch (e) { if (alive) setError(`Can't read the ${coin} price feed: ${(e as Error).message}`); }
+        if (!f) { fail(`No ${coin} price feed on this network yet.`); return; }
+        setGot((g) => addPrice(g, coin, f));
+      } catch (e) { if (alive) fail(`Can't read the ${coin} price feed: ${(e as Error).message}`); }
     };
     run();
     const h = setInterval(run, 1000);
     return () => { alive = false; clearInterval(h); };
   }, [coin, on]);
+  const { last, seen, error } = seenFor(got, coin);
   return { last, seen, error, fresh: feedFresh(last) };
 }
 

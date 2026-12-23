@@ -79,7 +79,7 @@ export default function PracticeClash() {
     return () => clearInterval(h);
   }, [live?.id, result, pr.ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const rolling = spin !== null;
-  const feed = useFeedPrice(coin);
+  const feed = useFeedPrice(live?.coin ?? coin);                    // a round in play is priced on its own coin, whatever the lobby shows
   const price = feed.last?.price ?? null;
 
   const history = pr.book?.clashes ?? [];
