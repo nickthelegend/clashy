@@ -41,10 +41,13 @@ function push(sym: string, p: number, t: number, ch24?: number) {
 
 async function poll() {
   const t = Date.now();
-  const [phx, pac] = await Promise.all([phoenixQuotes().catch((e: Error) => e), pacificaQuotes().catch((e: Error) => e)]);
+  // Phoenix's prices go in as they arrive, so a slow Pacifica can't age them; screens hear of both at once unless it is slow
+  let slow: ReturnType<typeof setTimeout> | undefined;
+  const fromPhoenix = phoenixQuotes().then((q) => { for (const [sym, x] of Object.entries(q)) push(sym, x.mark, t); slow = setTimeout(emit, 500); return q; });
+  const [phx, pac] = await Promise.all([fromPhoenix.catch((e: Error) => e), pacificaQuotes().catch((e: Error) => e)]);
+  clearTimeout(slow);
   const errs: string[] = [];
   if (phx instanceof Error) errs.push(phx.message);
-  else for (const [sym, q] of Object.entries(phx)) push(sym, q.mark, t);
   if (pac instanceof Error) errs.push(pac.message);
   else for (const [raw, q] of Object.entries(pac)) {
     const sym = PAC_ALIAS[raw] ?? raw;

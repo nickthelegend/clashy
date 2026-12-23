@@ -96,8 +96,9 @@ export async function loadPacifica(): Promise<VenueMarket[]> {
 
 /* ---------- mark prices (for P&L and liquidation, like the venues themselves) ---------- */
 export type VenueQuote = { mark: number; bid?: number; ask?: number; mid?: number; change24h?: number; fundingPctHr?: number; oi?: number; vol24h?: number };
-/** Live prices are asked for again every second or two, so a slow answer is dropped early: a game calls a price stale at 8 s. */
-const QUOTE_MS = 4000;
+/** Live prices are asked for again every second or two, so a slow answer is dropped early: two late ones in
+ *  a row (3 + 1.5 + 3 s) still come in under the 8 s at which a game calls a price stale. */
+const QUOTE_MS = 3000;
 export async function phoenixQuotes(): Promise<Record<string, VenueQuote>> {
   const r = await get<{ markets?: { symbol: string; best_bid?: number; best_ask?: number; mid?: number; mark_price?: number }[] }>('/phoenix/exchange/prices', 'Phoenix prices', QUOTE_MS);
   const out: Record<string, VenueQuote> = {};
