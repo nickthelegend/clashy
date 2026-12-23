@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { Row } from '@/ui/kit';
 import { C } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Choice, MarketHead, Panel, PxChart, RolledPanel, bellPrice, fmtPx, mktLine, mv, tickerOf, useClock, useDock, useRolled, useStage, above, type GameApi, type Tick } from '../kit';
+import { Choice, MarketHead, Panel, Pill, PxChart, Waiting, bellPrice, fmtPx, mktLine, mv, tickerOf, useClock, useDock, useRolled, useStage, above, type GameApi, type Tick } from '../kit';
 
 type Call = 'up' | 'down';
 
@@ -67,8 +67,8 @@ export default function Template({ g }: { g: GameApi }) {
   if (g.phase === 'setup') {
     return (
       <View style={{ gap: 14 }}>
-        <TourTarget id="g-pick"><RolledPanel g={g} sym={sym} shown={roll.shown} onReroll={roll.reroll} sub={`${def.secs} s round`} /></TourTarget>
-        {sym ? <PxChart g={g} sym={sym} h={150} color={def.tint} /> : null}
+        <TourTarget id="g-pick">{sym ? <MarketHead g={g} sym={roll.shown(0) || sym} right={<Pill label="Roll again" onPress={roll.reroll} disabled={g.busy} />} /> : <Waiting text="Finding a live price…" tint={def.tint} />}</TourTarget>
+        {sym ? <PxChart g={g} sym={sym} h={232} color={def.tint} /> : null}
       </View>
     );
   }
