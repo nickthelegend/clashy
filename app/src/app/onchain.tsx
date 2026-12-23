@@ -41,6 +41,8 @@ const fmtUsdc = (units: number, dp = 2) => usdcAmt(units / USDC, dp);
 type Secrets = { seed: number[]; salt?: number[]; side?: number; lev?: number; locked?: boolean };
 /** The program's DUEL_SETUP_SECS: after this a matched duel that never reached the rollup can be aborted. */
 const DUEL_SETUP_SECS = 600;
+/** And its DUEL_REVEAL_SECS on top: after both, a private clash on the rollup where a player never made a call goes home. */
+const DUEL_REVEAL_SECS = 300;
 /** Each player's stake, in USDC. */
 const STAKE_USDC = 5;
 /** Three kinds of clash: a 60 s call on crypto, a slow one-hour call on a real stock (both without leverage), or perps:
@@ -406,13 +408,18 @@ export default function OnChainDuel() {
   // both stakes refunded (or, if only one player revealed after both locked, that player takes the pot)
   const abort = guard('abort', async () => {
     if (!progs || !duel || !sponsor) return;
+    if (duel.onEr) { // the settle Magic Action pays both stakes back as it lands on Solana
+      await onEr('Refund a clash nobody played', progs.er.methods.abandonPrivateDuel().accountsPartial({ payer: sponsor, duel: duel.key, pickA: P.pick(duel.key, duel.creator), pickB: P.pick(duel.key, duel.joiner) }));
+      return;
+    }
     const cfg = await progs.base.account.config.fetch(P.config);
     await onBase('Abort the stuck duel · refund', () => progs.base.methods.abortDuel().accountsPartial({
       duel: duel.key, vault: P.vault(duel.key), creatorUsdc: usdcAta(duel.creator), joinerUsdc: usdcAta(duel.joiner), treasury: cfg.treasury, rentPayer: sponsor,
     }).rpc());
   });
   // +3 s: the program needs its own clock strictly past the window, and the chain's clock can trail this device's by a second or two
-  const setupLeft = duel && (duel.status === 1 || duel.status === 2) && !duel.onEr ? duel.matchedAt + DUEL_SETUP_SECS + 3 - Date.now() / 1000 : null;
+  const refundAfter = duel?.onEr ? DUEL_SETUP_SECS + DUEL_REVEAL_SECS : DUEL_SETUP_SECS;
+  const setupLeft = duel && (duel.onEr ? duel.status === 2 : duel.status === 1 || duel.status === 2) ? duel.matchedAt + refundAfter + 3 - Date.now() / 1000 : null;
   const me = duel && wallet ? (duel.creator.equals(wallet) ? 0 : duel.joiner.equals(wallet) ? 1 : -1) : -1;
   const canStake = (usdc: number) => hasPlayer && (bal ?? 0) >= usdc;
   const ready = canStake(stake);
@@ -524,7 +531,7 @@ export default function OnChainDuel() {
                 <Image source={ART.stash} style={{ width: 52, height: 52 }} contentFit="contain" />
                 <View style={{ flex: 1 }}>
                   <Txt v="label">{fmtUsdc(duel.stake)} is back</Txt>
-                  <Txt v="small">{duel.joiner.equals(PublicKey.default) ? 'No rival came in time' : 'The clash never started'}</Txt>
+                  <Txt v="small">{duel.joiner.equals(PublicKey.default) ? 'No rival came in time' : duel.startTs ? 'No fair price came' : 'The clash never started'}</Txt>
                 </View>
               </Row>
             ) : null}
@@ -680,7 +687,7 @@ export default function OnChainDuel() {
         )}
         {!lobby ? (
           <>
-            {setupLeft !== null && setupLeft < DUEL_SETUP_SECS - 30 ? (
+            {setupLeft !== null && setupLeft < refundAfter - 30 ? (
               setupLeft <= 0
                 ? <Btn title={busy === 'abort' ? 'Refunding…' : `Refund ${fmtUsdc(duel.stake)}`} kind="white" h={56} style={{ marginTop: 18 }} disabled={!!busy} onPress={abort} />
                 : <Txt v="small" style={{ marginTop: 14, textAlign: 'center', fontVariant: ['tabular-nums'] }}>Refund opens in {Math.floor(setupLeft / 60)}:{String(Math.floor(setupLeft % 60)).padStart(2, '0')}</Txt>

@@ -8,6 +8,7 @@ import type { PublicKey } from '@solana/web3.js';
 import idl from './idl.json';
 import type { Clashy } from './idl-types';
 import { NET, P, base, clanName } from './client';
+import { SETTLED, duelStatusOf } from './duel-status';
 import { isTestName, isTestSquadName } from '@/data/hidden';
 
 export const reader = new Program<Clashy>(idl as Clashy, { connection: base } as unknown as anchor.Provider);
@@ -55,7 +56,7 @@ export async function readMyDuels(me: PublicKey): Promise<DuelRow[]> {
     reader.account.duel.all([{ memcmp: { offset: 8, bytes: me.toBase58() } }]),
     reader.account.duel.all([{ memcmp: { offset: 40, bytes: me.toBase58() } }]),
   ]);
-  return [...mine, ...joined].filter((d) => d.account.status === 5).map(({ publicKey, account: d }) => {
+  return [...mine, ...joined].filter((d) => duelStatusOf(d.account) === SETTLED).map(({ publicKey, account: d }) => {
     const i = d.creator.equals(me) ? 0 : 1;
     return {
       key: publicKey, rival: i === 0 ? d.joiner : d.creator, coin: d.coin, stake: Number(d.stake) / 1e6,
@@ -102,7 +103,7 @@ export async function readFeed(): Promise<Feed> {
   const now = Date.now() / 1000;
   const [duels, wars, clans] = await Promise.all([reader.account.duel.all(), reader.account.war.all(), reader.account.clan.all()]);
   const row = ({ publicKey, account: d }: (typeof duels)[number]): FeedDuel => ({
-    key: publicKey, creator: d.creator, joiner: d.joiner, status: d.status, coin: d.coin, stake: Number(d.stake) / 1e6,
+    key: publicKey, creator: d.creator, joiner: d.joiner, status: duelStatusOf(d), coin: d.coin, stake: Number(d.stake) / 1e6,
     pnlBps: d.pnlBps.map((x) => Number(x)), winner: d.winner, ko: d.ko, ts: Number(d.endTs || d.startTs || d.expiresAt), entry: Number(d.entryPrice) / 1e6, exit: Number(d.exitPrice) / 1e6,
   });
   const name = new Map(clans.map((c) => [c.publicKey.toBase58(), clanName(c.account.name)]));
@@ -110,7 +111,7 @@ export async function readFeed(): Promise<Feed> {
     open: duels.filter((d) => d.account.status === 0 && Number(d.account.expiresAt) > now).map(row).sort((a, b) => b.ts - a.ts),
     // a duel on the rollup reads as status 2 (rolled) on Solana until it commits back; picks revealed means it is playing
     live: duels.filter((d) => d.account.status === 3 || (d.account.status === 2 && d.account.picksRevealed === 3)).map(row),
-    settled: duels.filter((d) => d.account.status === 5).map(row).sort((a, b) => b.ts - a.ts).slice(0, 12),
+    settled: duels.filter((d) => duelStatusOf(d.account) === SETTLED).map(row).sort((a, b) => b.ts - a.ts).slice(0, 12),
     wars: wars.filter((w) => w.account.status === 2 && !isTestSquadName(name.get(w.account.clanA.toBase58())) && !isTestSquadName(name.get(w.account.clanB.toBase58()))).map((w) => ({
       a: name.get(w.account.clanA.toBase58()) ?? '?', b: name.get(w.account.clanB.toBase58()) ?? '?', winner: w.account.winner,
       returns: w.account.returnBps.map((x) => Number(x)), pot: (Number(w.account.stake) * 2) / 1e6, ts: Number(w.account.endTs),

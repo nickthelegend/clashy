@@ -13,6 +13,7 @@ import * as anchor from '@coral-xyz/anchor';
 import { BN, Program } from '@coral-xyz/anchor';
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, TransactionInstruction, VersionedTransaction } from '@solana/web3.js';
 import './backend-route';
+import { duelStatusOf } from './duel-status';
 import idl from './idl.json';
 import { geoTokenForRelay } from './geo';
 import { ed25519 } from '@noble/curves/ed25519';
@@ -394,7 +395,7 @@ export async function readDuel(prog: Program<Clashy>, key: PublicKey): Promise<D
   if (!info || !(onEr || info.owner.equals(PROGRAM_ID))) return null;
   const d = prog.coder.accounts.decode('duel', info.data);
   return {
-    key, creator: d.creator, joiner: d.joiner, nonce: Number(d.nonce), stake: Number(d.stake), status: d.status, coin: d.coin,
+    key, creator: d.creator, joiner: d.joiner, nonce: Number(d.nonce), stake: Number(d.stake), status: duelStatusOf(d), coin: d.coin,
     lenSecs: d.lenSecs, expiresAt: Number(d.expiresAt), side: [...d.side], lev: [...d.lev], picksCommitted: d.picksCommitted,
     picksRevealed: d.picksRevealed, seedsRevealed: d.seedsRevealed, vrfPending: d.vrfPending, entryPrice: Number(d.entryPrice) / 1e6, exitPrice: Number(d.exitPrice) / 1e6,
     startTs: Number(d.startTs), pnlBps: d.pnlBps.map((x: BN) => Number(x)), ko: d.ko, winner: d.winner, onEr, matchedAt: Number(d.matchedAt), poolMask: d.poolMask,

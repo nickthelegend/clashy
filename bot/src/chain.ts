@@ -38,7 +38,7 @@ export type Knockout = {
 /** Settled duels, newest first. `ko` = the loser was liquidated (knocked out) before the bell. */
 export async function settledDuels(since = 0): Promise<Knockout[]> {
   const all = await acc.duel.all();
-  return all.filter(({ account: d }: any) => d.status === DUEL_SETTLED && Number(d.endTs) > since)
+  return all.filter(({ account: d }: any) => d.status === DUEL_SETTLED && d.winner !== 0 && Number(d.endTs) > since) // no winner: refunded, nobody beat anybody
     .map(({ publicKey, account: d }: any) => {
       const w = d.winner === 2 ? 1 : 0;
       const players = [d.creator.toBase58(), d.joiner.toBase58()];
