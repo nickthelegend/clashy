@@ -25,7 +25,7 @@ Every piece the games are drawn with is in one kit: see [GAME-KIT.md](GAME-KIT.m
 | `app/src/app/games/index.tsx` | the Games page (categories, search) |
 | `app/src/app/games/[id].tsx` | one game: its banner, then the arena over the engine's board, the bar under the thumb, How to play, the first-visit tour |
 | `app/scripts/qa-games.mjs` | plays one game per engine (or all) in Chrome at phone size, saves pictures, checks that every screen fits |
-| `app/scripts/qa-android.sh` | plays the signed Android app on an emulator with real touches: a clash, the fight with two thumbs, then the games in `GAMES`. Fails if the app closes |
+| `app/scripts/qa-android.sh` | plays the signed Android app on an emulator with real touches: a clash, the fight with two thumbs, then the games in `GAMES`. Fails if the app closes or a game never starts |
 | `app/src/app/games/kit.tsx` | /games/kit: every kit piece, live |
 
 ## The engine contract

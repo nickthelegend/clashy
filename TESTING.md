@@ -525,8 +525,12 @@ in-app duel (100 transactions, 88 on the rollup) is in `chain/evidence/devnet-pr
   again fix, the Royale round line, Tap Grid full screen, Draw the Line, the Web Crypto polyfill) are covered only by
   the Nov 27 devnet trails and the demo film. The tie rule itself is the program's (`finish_duel`), and the suites
   above have settled dead heats (`suite-perps-nov26.log`: `winner 3`).
-- **The 165 practice games** have no per-game test (the catalog test checks every game can deal the lineup it asks for). `practice-clash.test.ts` covers the practice clash rules and the
-  live feeds; `markets.test.ts` covers the live order books.
+- **The 165 practice games** are not played in CI. Two scripts play one game from each of the 33 engines by hand:
+  `app/scripts/qa-games.mjs` plays each to its result in Chrome (phone and desktop size; fails on a game that never ends,
+  a console error or a first screen over 45 words), and `app/scripts/qa-android.sh` starts each in the signed APK on an
+  emulator (fails if the app closes or a game never starts). The other games of an engine share its code and differ in
+  market, length and odds; the catalog test checks each can deal its lineup. `practice-clash.test.ts` covers the practice
+  clash rules and the live feeds; `markets.test.ts` covers the live order books. Nobody has judged the sounds by ear.
 - **`chain/scripts/close-war-trades.ts`** has no test and no stored run log. The program rule it relies on (any closer
   after the war window, `close_position`) is not covered by a test either; the attack test only checks that a
   non-captain cannot close before the window ends.
