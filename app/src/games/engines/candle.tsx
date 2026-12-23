@@ -368,7 +368,8 @@ function BigCandle({ w, h = 220, k, ghost, q, tint, floor, live, px, lead = null
   for (const [letter, v] of [['H', k.h], ['L', k.l], ['O', k.o]] as const) {
     if (v === k.c) continue;
     const same = extra.find((e) => e.v === v);
-    if (same) same.letters += `·${letter}`; else extra.push({ v, letters: letter });
+    if (same) { if (letter !== 'O') same.letters += `·${letter}`; } // the open is already named on the left
+    else extra.push({ v, letters: letter });
   }
   const tags = [{ y: yc, text: px(k.c), c: true }, ...extra.map((e) => ({ y: Y(e.v), text: `${e.letters} ${px(e.v)}`, c: false }))];
   spread(tags, 21, 11, h - 11);

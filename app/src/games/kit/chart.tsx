@@ -14,6 +14,9 @@ import { fmtPx, mv, secsIn } from './format';
 import { GT } from './tokens';
 
 /* ---------- the chart ---------- */
+/** A level's name: on its own dark patch, so the price line never runs through the words. */
+const NAME = { position: 'absolute', ...FONT.bold, fontSize: 13, lineHeight: 16, paddingHorizontal: 4, borderRadius: 5, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.66)' } as const;
+
 export type Level = { p: number; color: string; label?: string; solid?: boolean; /** always fit it in view */ fit?: boolean };
 export type Dot = { t: number; p: number; color: string; label: string };
 
@@ -101,7 +104,7 @@ export function PxChart({ g, sym, from, until, h = 200, entry, levels = [], band
       <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
         <Text style={{ ...FONT.bold, fontSize: 13, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
       </View>
-      {labels.map((l, i) => <Text key={i} pointerEvents="none" numberOfLines={1} style={{ position: 'absolute', left: 8, top: l.y, maxWidth: w - RG - 12, ...FONT.bold, fontSize: 13, color: l.color }}>{l.text}</Text>)}
+      {labels.map((l, i) => <Text key={i} pointerEvents="none" numberOfLines={1} style={[NAME, { left: 4, top: l.y, maxWidth: w - RG - 12, color: l.color }]}>{l.text}</Text>)}
       {off.map((l, i) => {
         const above = l.p > hi;
         return (
@@ -206,7 +209,7 @@ export function CandleChart({ seen, hidden = [], reveal = false, revealCount, w,
         </View>
       ) : null}
       {tags.map((l, i) => (
-        <Text key={`t${i}`} pointerEvents="none" numberOfLines={1} style={{ position: 'absolute', left: 6, top: l.y, maxWidth: w - RG - 10, ...FONT.bold, fontSize: 13, color: l.color }}>{l.text}</Text>
+        <Text key={`t${i}`} pointerEvents="none" numberOfLines={1} style={[NAME, { left: 2, top: l.y, maxWidth: w - RG - 10, color: l.color }]}>{l.text}</Text>
       ))}
     </View>
   );
