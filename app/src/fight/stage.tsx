@@ -16,8 +16,8 @@ import { Beam, Bursts, Mover, useCamera } from './parts';
 /** One sheet of a fighter: always mounted, so a new pose never flashes empty; only the sheet in use is visible. */
 function Sheet({ name, i, size, frame, laser }: { name: SpriteName; i: number; size: number; frame: SharedValue<Frame>; laser: boolean }) {
   const m = spriteMeta[name], d = (size * m.size) / spriteMeta[laser ? 'laser-idle' : 'bo-idle'].size;
-  const show = useAnimatedStyle(() => ({ opacity: (laser ? frame.value.lSheet : frame.value.bSheet) === i ? 1 : 0 }));
-  const roll = useAnimatedStyle(() => ({ transform: [{ translateX: (laser ? frame.value.lSheet : frame.value.bSheet) === i ? -(laser ? frame.value.lFrame : frame.value.bFrame) * d : 0 }] }));
+  const show = useAnimatedStyle(() => ({ opacity: (laser ? frame.get().lSheet : frame.get().bSheet) === i ? 1 : 0 }));
+  const roll = useAnimatedStyle(() => ({ transform: [{ translateX: (laser ? frame.get().lSheet : frame.get().bSheet) === i ? -(laser ? frame.get().lFrame : frame.get().bFrame) * d : 0 }] }));
   return (
     <Animated.View style={[{ position: 'absolute', width: d, height: d, left: (size - d) / 2, bottom: 0, overflow: 'hidden' }, show]}>
       <Animated.View style={[{ width: d * m.frames, height: d }, roll]}><Image source={SPRITES[name]} style={{ width: d * m.frames, height: d }} contentFit="fill" cachePolicy="memory" /></Animated.View>
@@ -84,7 +84,7 @@ export const FightStage = memo(function FightStage({ w, h, top, quiet, frame, sp
   const { art, imgW, imgH, at, feet, size, meX, themX } = geom(w, h);
   const eye = { x: themX - size * 0.1, y: feet - size * 0.6 }, chartH = Math.max(120, feet - size * 0.72 - top);
   const cam = useCamera(frame, size);
-  const hurt = useAnimatedStyle(() => ({ opacity: frame.value.flash * 0.26 }));
+  const hurt = useAnimatedStyle(() => ({ opacity: frame.get().flash * 0.26 }));
   return (
     <View style={{ width: w, height: h, overflow: 'hidden', backgroundColor: '#000' }}>
       <Animated.View style={[{ width: w, height: h, transformOrigin: ['50%', feet - size * 0.3, 0] }, cam]}>

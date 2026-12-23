@@ -3,6 +3,7 @@
 // clashes, the top three players, the last results. A section with nothing in it isn't drawn.
 import type React from 'react';
 import { router, type Href } from 'expo-router';
+import { useFightLevel } from '@/fight/use-level';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -85,6 +86,7 @@ export default function Play() {
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const top = board.status === 'ready' ? board.data.filter((p) => names.has(p.owner.toBase58()) && !isTestAccount(names.get(p.owner.toBase58()))).slice(0, 3) : [];
 
+  const level = useFightLevel();
   const { desk } = useLayout();
   const { width, height } = useWindowDimensions();
   const cols = desk ? 4 : 2;
@@ -94,7 +96,7 @@ export default function Play() {
     { id: 'arena-own', title: 'Perps clash', chip: 'Practice', bg: '#FF7DB3', node: <Sprite name="bo-rocket" size={desk ? 170 : 136} />, to: '/practice/own', label: 'Perps clash, practice. Each side opens its own perps order; the best return in 60 seconds wins.' },
     { id: 'arena-royale', title: 'Royale', chip: `${stakeAmt(2)} in`, bg: '#FFC94A', art: ART.tileRoyale, to: '/onchain-royale' },
     { id: 'arena-cup', title: 'Weekly Cup', chip: cupLeft(), bg: '#C4B5FF', art: ART.tileCup, to: '/cup', label: `Weekly Cup, ends in ${cupLeft()}` },
-    { id: 'arena-practice', title: 'Fight LASER', chip: 'Free', bg: '#8CE8B8', node: <Sprite name="laser-taunt" size={desk ? 165 : 130} />, to: '/fight', label: 'Fight LASER, free. Sixty seconds on a live price.' },
+    { id: 'arena-practice', title: 'Fight LASER', chip: level > 1 ? `Level ${level} · Free` : 'Free', bg: '#8CE8B8', node: <Sprite name="laser-taunt" size={desk ? 165 : 130} />, to: '/fight', label: 'Fight LASER, free. Sixty seconds on a live price.' },
     { id: 'arena-allgames', title: `${GAMES.length} games`, chip: 'Free', bg: '#F1E4CB', art: ENGINE_ART.cashout, to: '/games' },
     { id: 'arena-perps', title: '50× duel', chip: MONEY.usdc, bg: '#FF9A6B', art: ENGINE_ART.race, to: '/clash?mode=perps', label: `USDC duel, up to 50 times leverage, ${MONEY.usdc}` },
     { id: 'arena-season', title: 'Season 0', chip: 'Opens Jan 2027', bg: '#8FD3FF', art: ART.week, to: '/season' },

@@ -33,10 +33,10 @@ const CUES: Record<Exclude<Cue, ''>, string> = { hold: 'Hold the way it moves', 
 
 /** A health bar with a pale trail that drains after the blow, so you see how much it took. */
 function Health({ v, color, right }: { v: SharedValue<number>; color: string; right?: boolean }) {
-  const now = useAnimatedStyle(() => ({ width: `${v.value * 100}%` }));
+  const now = useAnimatedStyle(() => ({ width: `${v.get() * 100}%` }));
   const lag = useSharedValue(1);
-  const trail = useAnimatedStyle(() => { if (lag.value < v.value) lag.value = v.value; return { width: `${Math.max(v.value, lag.value) * 100}%` }; });
-  useEffect(() => { const h = setInterval(() => { lag.value = withTiming(v.value, { duration: 420, easing: Easing.out(Easing.quad) }); }, 520); return () => clearInterval(h); }, [lag, v]);
+  const trail = useAnimatedStyle(() => { if (lag.get() < v.get()) lag.set(v.get()); return { width: `${Math.max(v.get(), lag.get()) * 100}%` }; });
+  useEffect(() => { const h = setInterval(() => { lag.set(withTiming(v.get(), { duration: 420, easing: Easing.out(Easing.quad) })); }, 520); return () => clearInterval(h); }, [lag, v]);
   const side = right ? { left: 0 } : { right: 0 };
   return (
     <View style={{ height: 18, borderRadius: 9, backgroundColor: '#26242F', overflow: 'hidden' }}>
@@ -48,16 +48,16 @@ function Health({ v, color, right }: { v: SharedValue<number>; color: string; ri
 /** A blow's number: jumps up off the fighter and is gone in under a second. */
 function PopText({ p, x, y, desk }: { p: Pop; x: number; y: number; desk: boolean }) {
   const t = useSharedValue(0), o = useSharedValue(1);
-  useEffect(() => { t.value = withSpring(1, { damping: 11, stiffness: 260 }); o.value = withDelay(430, withTiming(0, { duration: 240 })); }, [t, o]);
-  const st = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateY: -34 * t.value }, { scale: 0.5 + 0.5 * t.value }] }));
+  useEffect(() => { t.set(withSpring(1, { damping: 11, stiffness: 260 })); o.set(withDelay(430, withTiming(0, { duration: 240 }))); }, [t, o]);
+  const st = useAnimatedStyle(() => ({ opacity: o.get(), transform: [{ translateY: -34 * t.get() }, { scale: 0.5 + 0.5 * t.get() }] }));
   const size = (p.big ? 54 : 38) * (desk ? 1.25 : 1);
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x - 120, width: 240, top: y - size, alignItems: 'center' }, st]}><Text style={{ ...FONT.bold, fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * 0.05, color: p.color, ...num }}>{p.text}</Text></Animated.View>;
 }
 /** The combo, which kicks on every blow. */
 function Combo({ n }: { n: number }) {
   const s = useSharedValue(1);
-  useEffect(() => { if (n > 1) s.value = withSequence(withTiming(1.35, { duration: 50 }), withSpring(1, { damping: 9, stiffness: 300 })); }, [n, s]);
-  const st = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  useEffect(() => { if (n > 1) s.set(withSequence(withTiming(1.35, { duration: 50 }), withSpring(1, { damping: 9, stiffness: 300 }))); }, [n, s]);
+  const st = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
   if (n < 2) return null;
   return <Animated.View style={[{ alignSelf: 'flex-start', transformOrigin: 'left' }, st]}><Text style={{ ...FONT.bold, fontSize: 32, lineHeight: 36, letterSpacing: -1, color: '#FFC94A', ...num }}>{n} hits</Text></Animated.View>;
 }
@@ -76,6 +76,7 @@ export function FightGame() {
   const [count, setCount] = useState(3);
   const [left, setLeft] = useState(FIGHT_MS / 1000);
   const [price, setPrice] = useState<number | null>(null);
+  const [armed, setArmed] = useState(false);          // the coin's own speed is known, so blows can be sized
   const [side, setSide] = useState<Side>(0);
   const [cue, setCue] = useState<Cue>('');
   const [combo, setCombo] = useState(0);
@@ -96,7 +97,7 @@ export function FightGame() {
     return () => { on = false; };
   }, []);
   useEffect(() => {
-    const g = box.current, t = new Tape(coin); g.tape = t; g.ticks = []; setFeed('connecting'); setPrice(null);
+    const g = box.current, t = new Tape(coin); g.tape = t; g.ticks = []; setFeed('connecting'); setPrice(null); setArmed(false);
     t.onTick = (p) => { g.ticks.push(p); }; t.onState = setFeed; t.open();
     return () => { t.close(); if (g.tape === t) g.tape = null; };
   }, [coin]);
@@ -116,15 +117,15 @@ export function FightGame() {
           api.strike(0, big); fx?.play((['punch1', 'punch2', 'punch3'] as const)[s.landed % 3]!, { vol: 0.55 + 0.45 * big, rate: 0.96 + (s.landed % 4) * 0.03 });
           if (e.combo > 1) fx?.play('combo', { vol: 0.5, rate: Math.min(2, 0.9 + e.combo * 0.12) });
           buzz(big > 0.6 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium);
-          say(1, `${e.dmg}`, e.power ? '#FFC94A' : C.ink, big > 0.6); laser.value = withTiming(s.laser / s.laserMax, { duration: 90 });
+          say(1, `${e.dmg}`, e.power ? '#FFC94A' : C.ink, big > 0.6); laser.set(withTiming(s.laser / s.laserMax, { duration: 90 }));
         } else {
           api.strike(1, big); fx?.play('hurt', { vol: 0.6 + 0.4 * big, rate: 1.05 - 0.15 * big }); buzz(Haptics.ImpactFeedbackStyle.Heavy);
-          say(0, `${e.dmg}`, C.down, big > 0.6); you.value = withTiming(s.you / HP, { duration: 90 });
+          say(0, `${e.dmg}`, C.down, big > 0.6); you.set(withTiming(s.you / HP, { duration: 90 }));
         }
         setCombo(e.combo);
       } else if (e.k === 'charge') { api.charge(e.ms); fx?.play('charge', { vol: 0.6, rate: 1350 / e.ms }); } else if (e.k === 'beam') {
         fx?.stop('charge'); fx?.play('burn', { vol: e.hit === 'burn' ? 0.9 : 0.4 }); api.fire(e.hit === 'burn' ? 1 : 0);
-        if (e.hit === 'burn') { say(0, `${e.dmg}`, C.down, true); you.value = withTiming(s.you / HP, { duration: 90 }); setCombo(0); buzz(Haptics.ImpactFeedbackStyle.Heavy); } else if (e.hit === 'perfect') { slam(FX.perfect); fx?.play('perfect'); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); } else { fx?.play('block', { vol: 0.7 }); buzz(Haptics.ImpactFeedbackStyle.Light); }
+        if (e.hit === 'burn') { say(0, `${e.dmg}`, C.down, true); you.set(withTiming(s.you / HP, { duration: 90 })); setCombo(0); buzz(Haptics.ImpactFeedbackStyle.Heavy); } else if (e.hit === 'perfect') { slam(FX.perfect); fx?.play('perfect'); void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); } else { fx?.play('block', { vol: 0.7 }); buzz(Haptics.ImpactFeedbackStyle.Light); }
       } else if (e.k === 'full') { setFull(true); fx?.play('full'); } else if (e.k === 'power') { if (e.on) { fx?.play('power'); buzz(Haptics.ImpactFeedbackStyle.Heavy); } } else if (e.k === 'last') { fx?.music(1.14); } else if (e.k === 'quiet') { fx?.music(e.on ? null : s.last ? 1.14 : 1); } else if (e.k === 'end') {
         fx?.music(null); fx?.stop('charge'); fx?.play(e.ko ? 'ko' : 'bell'); api.finish(e.win, e.ko); buzz(Haptics.ImpactFeedbackStyle.Heavy);
         g.held = []; setSide(0); g.cue = ''; setCue(''); setFull(false); if (e.ko) slam(FX.ko, 1500);
@@ -134,7 +135,7 @@ export function FightGame() {
         g.phase = 'over';
       }
     }
-    power.value = withTiming(powered(s) ? 1 - (s.t - (s.powerUntil - 6000)) / 6000 : s.power / 100, { duration: 120 });
+    power.set(withTiming(powered(s) ? 1 - (s.t - (s.powerUntil - 6000)) / 6000 : s.power / 100, { duration: 120 }));
   }, [api, laser, power, say, slam, you]);
 
   // the loop: real ticks in, time forward, the picture out
@@ -148,7 +149,7 @@ export function FightGame() {
       if (s && g.phase === 'fight' && !s.over) {
         if (dt > 1000) { if (ticks.length) s.price = ticks[ticks.length - 1]!; g.held = []; hold(s, 0); api.side(0); setSide(0); } else {   // the app was in the background: nobody lost anything
           const ev: FightEvent[] = []; for (const p of ticks) ev.push(...tick(s, p)); ev.push(...step(s, dt));
-          if (ev.length) handle(ev, s); else if (powered(s) && n % 6 === 0) power.value = withTiming((s.powerUntil - s.t) / 6000, { duration: 120 });
+          if (ev.length) handle(ev, s); else if (powered(s) && n % 6 === 0) power.set(withTiming((s.powerUntil - s.t) / 6000, { duration: 120 }));
           if (!s.over) {
             const secs = Math.ceil((FIGHT_MS - s.t) / 1000); if (secs !== g.secs) { g.secs = secs; setLeft(secs); if (secs <= 5) sfx.current?.play('count', { vol: 0.5, rate: 1.2 }); }
             const charging = s.fireAt !== null;
@@ -158,6 +159,7 @@ export function FightGame() {
           }
         }
       }
+      if (n % 20 === 0 && g.phase === 'ready' && t && t.sigma() !== null) setArmed(true);
       if (n % 2 === 0 && t?.points.length) {
         const at = performance.now(), last = t.points[t.points.length - 1]!;
         const lines = s && g.phase === 'fight' ? blowLines(s) : null, sig = s && g.phase !== 'ready' ? s.sigma : (g.shown ||= t.sigma() ?? 0);
@@ -174,7 +176,7 @@ export function FightGame() {
 
   const start = useCallback(() => {
     const g = box.current, t = g.tape; if (!t || t.state !== 'live' || t.price === null || t.sigma() === null) return;
-    sfx.current?.unlock(); api.reset(); g.shown = 0; you.value = withTiming(1, { duration: 250 }); laser.value = withTiming(1, { duration: 250 }); power.value = 0;
+    sfx.current?.unlock(); api.reset(); g.shown = 0; you.set(withTiming(1, { duration: 250 })); laser.set(withTiming(1, { duration: 250 })); power.set(0);
     setEnd(null); setPops([]); setCombo(0); setFull(false); setLeft(60); g.secs = 60; g.s = null; setCount(3); setPhase('count');
   }, [api, laser, power, you]);
   useEffect(() => {
@@ -276,7 +278,7 @@ export function FightGame() {
           <>
             {feed === 'down' ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text accessibilityRole="alert" style={{ ...FONT.semi, fontSize: 18, color: C.ink }}>No live price</Text><BigBtn title="Retry" flex={false} h={48} bg={C.s2} fg={C.ink} onPress={() => box.current.tape?.retry()} /></View>
               : <Segs items={COINS} value={coin} onChange={(c) => { box.current.shown = 0; setCoin(c); }} label={(c) => c} name="Coin" />}
-            <View style={{ flexDirection: 'row' }}><BigBtn title={feed === 'live' && price !== null ? 'Fight' : 'Loading price'} h={64} disabled={feed !== 'live' || price === null} onPress={start} /></View>
+            <View style={{ flexDirection: 'row' }}><BigBtn title={feed === 'live' && price !== null && armed ? 'Fight' : 'Loading price'} h={64} disabled={feed !== 'live' || price === null || !armed} onPress={start} /></View>
           </>
         ) : end ? (
           <Animated.View entering={FadeIn.duration(220)} style={{ gap: 12 }}>
@@ -310,10 +312,10 @@ function Ending({ end, top, desk }: { end: { win: boolean; ko: boolean; best: nu
 }
 /** ⚡ fills with every blow. Full, it becomes a button: six seconds of double blows, both ways. */
 function PowerBar({ v, full, onPress, hint }: { v: SharedValue<number>; full: boolean; onPress: () => void; hint?: string }) {
-  const fill = useAnimatedStyle(() => ({ width: `${v.value * 100}%` }));
+  const fill = useAnimatedStyle(() => ({ width: `${v.get() * 100}%` }));
   const p = useSharedValue(1);
-  useEffect(() => { p.value = full ? withRepeat(withSequence(withTiming(1.025, { duration: 260 }), withTiming(1, { duration: 260 })), -1) : withTiming(1, { duration: 120 }); }, [full, p]);
-  const beat = useAnimatedStyle(() => ({ transform: [{ scale: p.value }] }));
+  useEffect(() => { p.set(full ? withRepeat(withSequence(withTiming(1.025, { duration: 260 }), withTiming(1, { duration: 260 })), -1) : withTiming(1, { duration: 120 })); }, [full, p]);
+  const beat = useAnimatedStyle(() => ({ transform: [{ scale: p.get() }] }));
   return (
     <Animated.View style={beat}>
       <Pressable onPress={onPress} disabled={!full} accessibilityRole="button" accessibilityState={{ disabled: !full }} accessibilityLabel={full ? 'Double blows' : 'Power filling'}
