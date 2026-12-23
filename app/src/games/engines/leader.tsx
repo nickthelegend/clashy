@@ -180,7 +180,7 @@ export default function Leader({ g }: { g: GameApi }) {
       <Row style={{ gap: 8 }}>
         {duel.map((s, i) => <DuelCard key={s} g={g} sym={s} mv={s === pair.lead ? a : b} role={s === pair.lead ? 'Leader' : 'Laggard'} rank={a === b ? 0 : i + 1} you={s === mine} />)}
       </Row>
-      <MarketChart g={g} sym={mine} from={endsAt ? endsAt - def.secs * 1000 : undefined} entry={entries[mine]!.p} h={180} label={`${tickerOf(mine)} entry`} />
+      <MarketChart g={g} sym={mine} from={endsAt ? endsAt - def.secs * 1000 : undefined} entry={entries[mine]!.p} h={156} label={`${tickerOf(mine)} entry`} />
       {others.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {others.map((s) => <MarketTile key={s} g={g} of={others.length} sym={s} from={entries[s]!.p} />)}

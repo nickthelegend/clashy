@@ -229,7 +229,7 @@ export default function Royale({ g }: { g: GameApi }) {
             {grid}
           </View>
         </TourTarget>
-        <PxChart g={g} sym={sym} h={98} color={def.tint} />
+        <PxChart g={g} sym={sym} h={66} color={def.tint} />
         <Note center>Last one standing wins {fmtX(pot)}</Note>
       </View>
     );

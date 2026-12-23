@@ -11,7 +11,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, type Tick } from '../feed';
-import { Choice, Go, Note, PxChart, RolledPanel, Sides, StatTile, absPct, bellPrice, fmtPx, mktLine, pBool, pNum, pNums, pStr, roundPath, secsIn, usd, useClock, useDock, useRolled, useStage, perp, type Dot, type GameApi, type Line } from '../kit';
+import { Choice, Go, MarketHead, Note, Pill, PxChart, Sides, Waiting, StatTile, absPct, bellPrice, fmtPx, mktLine, pBool, pNum, pNums, pStr, roundPath, secsIn, usd, useClock, useDock, useRolled, useStage, perp, type Dot, type GameApi, type Line } from '../kit';
 import { fmtX } from '../odds';
 import { LevWord } from '../lev-word';
 
@@ -181,9 +181,9 @@ export default function Cashout({ g }: { g: GameApi }) {
     return (
       <View style={{ gap: 14 }}>
         <TourTarget id="g-pick">
-          <RolledPanel g={g} sym={sym} shown={shown} onReroll={reroll} sub={`${def.secs} s round`} />
+          {sym ? <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy} />} /> : <Waiting text="Finding a live price…" tint={def.tint} />}
         </TourTarget>
-        {sym ? <PxChart g={g} sym={sym} h={150} color={def.tint} /> : null}
+        {sym ? <PxChart g={g} sym={sym} h={176} color={def.tint} /> : null}
         <Row style={{ gap: 8 }}>
           <StatTile k={LevWord(lev)} v={`${lev}×`} />
           <StatTile k="Liquidated after" v={`${absPct(1 / lev)} against`} />
