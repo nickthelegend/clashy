@@ -54,47 +54,80 @@ function order(m: Meta): number[] {
   return m.mode === 'pingpong' ? [...f, ...f.slice(1, -1).reverse()] : f;
 }
 
+function useStill() {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((r) => alive && setStill(r)).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  return still;
+}
+
+/** Steps through one animation from `from`, again whenever `run` changes. A one-shot stops on its last frame and says so. */
+function useFrames(name: SpriteName, run: string, from: number, onDone?: () => void) {
+  const m = spriteMeta[name], still = useStill(), key = `${name}|${run}`;
+  const [at, setAt] = useState({ key, i: from });
+  const done = useRef(onDone);
+  useEffect(() => { done.current = onDone; });
+  useEffect(() => {
+    const n = order(m).length;
+    if (still) { if (m.mode === 'once') done.current?.(); return; }
+    let k = from;
+    const h = setInterval(() => {
+      k += 1;
+      if (m.mode === 'once' && k >= n) { clearInterval(h); done.current?.(); return; }
+      setAt({ key, i: k % n });
+    }, 1000 / m.fps);
+    return () => clearInterval(h);
+  }, [key, still]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seq = order(m), i = still ? (m.mode === 'once' ? seq.length - 1 : 0) : at.key === key ? at.i : from;
+  return seq[Math.min(i, seq.length - 1)]!;
+}
+
+/** One animation's strip of frames, showing one of them, standing on the box's bottom edge. */
+function Strip({ name, size, frame, flip = false, hidden = false, onReady }: { name: SpriteName; size: number; frame: number; flip?: boolean; hidden?: boolean; onReady?: () => void }) {
+  const m = spriteMeta[name], d = (size * m.size) / baseOf(name);           // this animation's frame on screen
+  return (
+    <View style={{ position: 'absolute', width: d, height: d, left: (size - d) / 2, bottom: 0, overflow: 'hidden', opacity: hidden ? 0 : 1, transform: flip ? [{ scaleX: -1 }] : undefined }}>
+      <Image source={SPRITES[name]} onLoad={onReady} onError={onReady} style={{ width: d * m.frames, height: d, transform: [{ translateX: -frame * d }] }} contentFit="fill" cachePolicy="memory" />
+    </View>
+  );
+}
+
 /**
  * Plays one sprite animation. `size` is the on-screen size of a standing frame; the character stands on the bottom
  * edge of that box, centred. A one-shot animation (punch, hit, ko, lose) holds its last frame and calls onDone.
  * Changing `name` restarts the new animation from its first frame.
  */
-export function Sprite({ name, size = 120, from = 0, flip = false, onDone, style }: { name: SpriteName; size?: number; /** First frame to show: a blow opens on the punch, not the wind-up. */ from?: number; flip?: boolean; onDone?: () => void; style?: StyleProp<ViewStyle> }) {
-  const m = spriteMeta[name];
-  const seq = order(m);
-  const [i, setI] = useState(from);
-  const [reduce, setReduce] = useState(false);
-  const done = useRef(onDone);
-  done.current = onDone;
+export function Sprite({ name, size = 120, flip = false, onDone, style }: { name: SpriteName; size?: number; flip?: boolean; onDone?: () => void; style?: StyleProp<ViewStyle> }) {
+  const frame = useFrames(name, '', 0, onDone);
+  return <View pointerEvents="none" style={[{ width: size, height: size, overflow: 'visible' }, style]}><Strip name={name} size={size} frame={frame} flip={flip} /></View>;
+}
 
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((r) => alive && setReduce(r)).catch(() => {});
-    return () => { alive = false; };
-  }, []);
-
-  useEffect(() => {
-    setI(from);
-    if (reduce) {
-      if (m.mode === 'once') { setI(seq.length - 1); done.current?.(); }
-      return;
-    }
-    let k = from;
-    const h = setInterval(() => {
-      k += 1;
-      if (m.mode === 'once' && k >= seq.length) { clearInterval(h); done.current?.(); return; }
-      setI(k % seq.length);
-    }, 1000 / m.fps);
-    return () => clearInterval(h);
-  }, [name, reduce]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const d = (size * m.size) / baseOf(name);           // this animation's frame on screen
-  const frame = seq[Math.min(i, seq.length - 1)];
+/** Every pose a round can call for, loaded ahead so a blow is on screen the moment it lands. */
+const POSES = {
+  bo: ['bo-idle', 'bo-punch', 'bo-hit', 'bo-win', 'bo-lose', 'bo-ko'],
+  laser: ['laser-idle', 'laser-attack', 'laser-hit', 'laser-taunt', 'laser-panic', 'laser-rage', 'laser-win', 'laser-lose', 'laser-ko', 'laser-melt'],
+} as const satisfies Record<string, readonly SpriteName[]>;
+/**
+ * A fighter who changes pose in the middle of a round. A new pose's picture takes a few frames to load; until it is there the
+ * old one stays, so nobody blinks out as the blow lands. Poses stay loaded, and `live` loads the whole set ahead. `run`
+ * replays the same pose; `from` is its first frame (a blow opens on the punch, not the wind-up).
+ */
+export function Fighter({ name, run = '', from = 0, size, live = false, onDone }: { name: SpriteName; run?: string; from?: number; size: number; live?: boolean; onDone?: () => void }) {
+  const [act, setAct] = useState({ name, run, from });
+  const [ready, setReady] = useState<SpriteName[]>([]);
+  const [kept, setKept] = useState<SpriteName[]>([name]);
+  const ahead = live ? POSES[name.startsWith('bo-') ? 'bo' : 'laser'] : null;
+  const need = [name, ...(ahead ?? [])].filter((n) => !kept.includes(n));
+  if (need.length) setKept([...kept, ...need]);
+  if ((act.name !== name || act.run !== run) && (ready.includes(name) || !ready.includes(act.name))) setAct({ name, run, from });
+  const now = act.name === name && act.run === run;
+  const frame = useFrames(act.name, act.run, act.from, () => { if (now) onDone?.(); });
   return (
-    <View pointerEvents="none" style={[{ width: size, height: size, overflow: 'visible' }, style]}>
-      <View style={{ position: 'absolute', width: d, height: d, left: (size - d) / 2, bottom: 0, overflow: 'hidden', transform: flip ? [{ scaleX: -1 }] : undefined }}>
-        <Image source={SPRITES[name]} style={{ width: d * m.frames, height: d, transform: [{ translateX: -frame * d }] }} contentFit="fill" cachePolicy="memory" />
-      </View>
+    <View pointerEvents="none" style={{ width: size, height: size, overflow: 'visible' }}>
+      {kept.map((n) => <Strip key={n} name={n} size={size} frame={n === act.name ? frame : 0} hidden={n !== act.name} onReady={() => setReady((r) => (r.includes(n) ? r : [...r, n]))} />)}
     </View>
   );
 }

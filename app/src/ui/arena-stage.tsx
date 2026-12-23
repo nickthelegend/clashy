@@ -8,7 +8,7 @@ import { Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { Beam, Bursts, FEET_PAD, Mover, useCamera, useFightStage } from '@/fight/parts';
-import { headOf, Sprite, type SpriteName } from '@/ui/sprite';
+import { Fighter, headOf, type SpriteName } from '@/ui/sprite';
 import { smooth } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 
@@ -92,8 +92,8 @@ export function ArenaStage({ w, h, line, entry, me = 'bo-idle', them = 'laser-id
       <Image source={art.src} style={{ position: 'absolute', left: (w - imgW) / 2, top, width: imgW, height: imgH }} contentFit="fill" />
       <View style={{ position: 'absolute', left: 0, top: sky }}><SkyLine data={line} w={w} h={Math.max(60, horizon - sky)} entry={entry} /></View>
       <LinearGradient colors={['rgba(0,0,0,0)', '#000000']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: imgH * 0.16 }} pointerEvents="none" />
-      {them ? <Mover laser size={size} x={themX} feet={feet} frame={frame}><Sprite key={`them-${themKey ?? ''}-${them}`} name={them} from={them === 'laser-attack' ? 2 : 0} size={size} /></Mover> : null}
-      <Mover laser={false} size={size} x={meX} feet={feet} frame={frame}><Sprite key={`me-${meKey ?? ''}-${me}`} name={me} from={me === 'bo-punch' ? 2 : 0} size={size} onDone={onMeDone} /></Mover>
+      {them ? <Mover laser size={size} x={themX} feet={feet} frame={frame}><Fighter name={them} run={themKey} from={them === 'laser-attack' ? 2 : 0} size={size} live={entry !== undefined} /></Mover> : null}
+      <Mover laser={false} size={size} x={meX} feet={feet} frame={frame}><Fighter name={me} run={meKey} from={me === 'bo-punch' ? 2 : 0} size={size} live={entry !== undefined} onDone={onMeDone} /></Mover>
       {them ? <Beam x={themX - size * 0.1} y={feet - size * 0.6} toX={meX + size * 0.16} headY={feet - size * 0.5} overY={feet - size * 0.78} size={size} frame={frame} /> : null}
       <Bursts xs={[meX + size * 0.1, themX - size * 0.04]} y={feet - size * 0.42} size={size} sparks={sparks} />
       </Animated.View>
