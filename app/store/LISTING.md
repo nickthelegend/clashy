@@ -58,6 +58,17 @@ minutes side by side, and the app loads faster. Sign in with your phone's wallet
 Phantom, Solflare); practice needs no sign-in. (2.2.0's squad-war votes and trades are refused by the round-5 program;
 this version fixes that.)
 
+## What's new (next: 2.4.0, versionCode 5, not released)
+
+- **Fight LASER.** Sixty seconds you play: hold Higher or Lower on the live price, duck his shot, fill the bar for double
+  blows. Beat him and he comes back a level tougher. Free, no sign-in.
+- Clashes move, sound and buzz with every blow. One switch turns sound off.
+- Squad wars show the live score and exact payouts, and tell the squad that was challenged.
+- Every screen redrawn with fewer words and bigger art.
+
+Before this version is submitted: build and open the signed APK, take the nine screenshots again (they show the Dec 10
+screens), and move the text above into the section before it.
+
 ## Testing notes for reviewers
 
 - Install a Solana wallet app that supports Mobile Wallet Adapter (Phantom, Solflare, or Seed Vault on a Seeker) and
