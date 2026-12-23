@@ -13,6 +13,7 @@ import type { SpriteName } from '@/ui/sprite';
 import { ArenaStage, type Plate } from './arena-stage';
 import { ClayLoop, type ClayName } from './clay';
 import { useFight, type Fight } from './fight';
+import { SoundBtn } from '@/fight/sound-btn';
 import { useSfx } from '@/fight/use-sfx';
 import { Row, Txt } from './kit';
 import { useDeskColumn, useLayout } from './layout';
@@ -159,13 +160,17 @@ const clock = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(Math.flo
 export type SideInfo = { name: string; /** 1 = up or long, 2 = down or short. */ call: number; lev?: number; score: number; out?: boolean; /** One quiet line under the score. */ note?: string };
 const callText = (s: SideInfo) => (s.lev && s.lev > 1 ? `${s.call === 2 ? 'Short' : 'Long'} ${s.lev}×` : s.call === 2 ? '▼ Lower' : '▲ Higher');
 
-/** What a round sounds like: the blows, the last five seconds, the bell. The scores are the chain's; this only plays them. */
-function useRoundSound(f: { meKey: string; me: SpriteName; big: number }, over: boolean, you: SideInfo, them: SideInfo) {
+/** What a round sounds and feels like: the blows, the last five seconds, the bell. The scores are the chain's; this only plays them. */
+function useRoundSound(f: { meKey: string; me: SpriteName; big: number }, over: boolean, left: number | null, you: SideInfo, them: SideInfo) {
   const sfx = useSfx(true), n = useRef(0), live = useRef(!over);
   useEffect(() => {
+    if (f.me !== 'bo-punch' && f.me !== 'bo-hit') return;
     if (f.me === 'bo-punch') sfx.current?.play((['punch1', 'punch2', 'punch3'] as const)[n.current++ % 3]!, { vol: 0.45 + 0.45 * f.big });
-    else if (f.me === 'bo-hit') sfx.current?.play('burn', { vol: 0.35 + 0.4 * f.big });
+    else sfx.current?.play('burn', { vol: 0.35 + 0.4 * f.big });
+    void Haptics.impactAsync(f.big > 0.6 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   }, [f.meKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const secs = left === null || over ? 0 : Math.ceil(left);
+  useEffect(() => { if (secs >= 1 && secs <= 5) sfx.current?.play('count', { vol: 0.5, rate: 1.2 }); }, [secs, sfx]);
   useEffect(() => {
     if (!over) { live.current = true; return; }
     if (!live.current) return;                       // opened after the bell: nothing just happened
@@ -184,7 +189,7 @@ export function RoundStage({ you, them, line, entry, price, sym, left, over }: {
   const { desk } = useLayout();
   const acting: Fight = { myPnl: you.score, theirPnl: them.score, over, myKo: you.out, theirKo: them.out };
   const f = useFight(acting);
-  useRoundSound(f, over, you, them);
+  useRoundSound(f, over, left, you, them);
   const big = desk ? 128 : 96;
   const move = price && entry ? ((price - entry) / entry) * 100 : 0;
   const lead = Math.max(-1, Math.min(1, (you.score - them.score) * 40));
@@ -201,6 +206,7 @@ export function RoundStage({ you, them, line, entry, price, sym, left, over }: {
           <ArenaStage w={w} h={h} sky={desk ? 186 : 146} line={line} entry={entry}
             me={f.me} them={f.them} big={f.big} meKey={f.meKey} themKey={f.themKey} onMeDone={f.onMeDone}
             mePlate={{ text: you.name, chip: callText(you) }} themPlate={{ text: them.name, chip: callText(them) }}>
+            <View style={{ position: 'absolute', top: 6, right: S.gutter, zIndex: 1 }}><SoundBtn /></View>
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' }}>
               <Text accessibilityLabel={left === null ? 'Settling' : `${Math.ceil(left)} seconds left`} style={{ ...FONT.bold, fontSize: over ? big * 0.6 : big, lineHeight: big * 1.06, letterSpacing: -big * 0.05, color: C.ink, ...num }}>{over ? 'Bell!' : left === null ? '…' : clock(left)}</Text>
               <Text style={{ ...FONT.semi, fontSize: desk ? 21 : 18, letterSpacing: -0.35, color: C.ink, ...num }}>

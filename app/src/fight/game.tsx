@@ -11,7 +11,7 @@ import Animated, { Easing, FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useReduced
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CallArrow } from '@/ui/clash-hero';
 import { FX } from '@/ui/fx';
-import { Back, Bolt, Sound as SoundIcon } from '@/ui/icons';
+import { Back, Bolt } from '@/ui/icons';
 import { Press } from '@/ui/kit';
 import { useLayout } from '@/ui/layout';
 import { BigBtn, Segs } from '@/ui/stage';
@@ -22,7 +22,8 @@ import { after, loadFight, NEW_SAVE, storeFight, type FightSave } from './save';
 import { useFightStage } from './parts';
 import { FightStage, numberSpot, type ChartApi } from './stage';
 import { COINS, Tape, type Coin, type TapeState } from './tape';
-import { setMuted, useMuted, useSfx } from './use-sfx';
+import { SoundBtn } from './sound-btn';
+import { useSfx } from './use-sfx';
 
 const num = { fontVariant: ['tabular-nums' as const] };
 const buzz = (s: Haptics.ImpactFeedbackStyle) => { void Haptics.impactAsync(s).catch(() => {}); };
@@ -84,7 +85,7 @@ export function FightGame() {
   const [pops, setPops] = useState<Pop[]>([]);
   const [stamp, setStamp] = useState<{ id: number; src: number } | null>(null);
   const [end, setEnd] = useState<{ win: boolean; ko: boolean; best: number; ducks: number } | null>(null);
-  const sfx = useSfx(false), muted = useMuted();
+  const sfx = useSfx(false);
   const you = useSharedValue(1), laser = useSharedValue(1), power = useSharedValue(0);
 
   // what the loop reads and writes every frame lives outside React
@@ -242,7 +243,7 @@ export function FightGame() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 56 }}>
           <Press onPress={leave} label="Back" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center' }}><Back size={22} color={C.ink} /></Press>
           <Text accessibilityLabel={`${left} seconds left`} style={{ ...FONT.bold, fontSize: 54, lineHeight: 58, letterSpacing: -2.4, color: left <= 10 && live ? C.down : C.ink, ...num }}>{live ? left : 60}</Text>
-          <Press onPress={() => setMuted(!muted)} label={muted ? 'Sound on' : 'Sound off'} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.s2, alignItems: 'center', justifyContent: 'center' }}><SoundIcon size={22} color={C.ink} off={muted} /></Press>
+          <SoundBtn />
         </View>
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
           <View style={{ flex: 1, gap: 4 }}><Health v={you} color="#5B6CFF" /><Text style={{ ...FONT.bold, fontSize: 16, color: C.ink }}>You</Text></View>
