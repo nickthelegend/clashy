@@ -17,7 +17,7 @@ async function play(g) {
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|blocked by CORS|WebSocket connection/.test(m.text())) errs.push(m.text().slice(0, 200)); });
   const shot = (n) => p.screenshot({ path: `${out}/${g.engine}-${g.id}-${n}.jpg`, type: 'jpeg', quality: 80 }).catch(() => {});
   const phase = () => p.evaluate((id) => document.querySelector(`[data-testid^="game-${id}-"]`)?.dataset.testid.split('-').pop() ?? null, g.id).catch(() => null);
-  const box = p.locator(`[data-testid^="game-${g.id}-"]`), play = p.locator(`[data-testid^="game-${g.id}-"], [data-testid="game-bar"]`), buttons = async () => { const o = []; for (const x of await play.locator('[role=button],[role=radio],[role=adjustable],button').all()) { const n = ((await x.getAttribute('aria-label').catch(() => null)) ?? (await x.textContent().catch(() => '')) ?? '').trim(); if (await x.getAttribute('aria-disabled').catch(() => 'true') !== 'true' && !NOT.test(n)) o.push({ x, n }); } return o; };
+  const box = p.locator(`[data-testid^="game-${g.id}-"]`), bar = p.locator('[data-testid="game-bar"]'), buttons = async (...where) => { const o = []; for (const w of where) for (const x of await w.locator('[role=button],[role=radio],[role=adjustable],button').all()) { const n = ((await x.getAttribute('aria-label').catch(() => null)) ?? (await x.textContent().catch(() => '')) ?? '').trim(); if (await x.getAttribute('aria-disabled').catch(() => 'true') !== 'true' && !NOT.test(n)) o.push({ x, n }); } return o; };
   // what the bar hides at the bottom of the screen (0: everything fits), and the smallest text anybody has to read
   const fit = () => p.evaluate((id) => {
     const box = document.querySelector(`[data-testid^="game-${id}-"]`), bar = document.querySelector('[data-testid="game-bar"]'); if (!box) return { over: 0, small: '' };
@@ -32,12 +32,13 @@ async function play(g) {
     await p.waitForTimeout(400); await shot('1-setup'); r.setup = await fit();
     r.words = words(await p.evaluate(() => { const o = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) { const e = n.parentElement, q = e.getBoundingClientRect(); if (q.top < innerHeight && q.bottom > 0 && q.width && getComputedStyle(e).visibility !== 'hidden') o.push(n.textContent); } return o.join(' '); }));
     const t0 = Date.now(); let ph = await phase(), n = 0;
-    while (ph === 'setup' && Date.now() - t0 < 45_000) { const bs = await buttons(); if (bs.length) { const big = bs.at(-1), pickFrom = bs.length > 1 && n % 2 === 0 ? bs.slice(0, -1) : [big]; const c = pickFrom[Math.floor(Math.random() * pickFrom.length)]; r.last = c.n; await tap(c.x); } n++; await p.waitForTimeout(350); ph = await phase(); }
+    // like a person: one pick after another until the button in the bar can be pressed, then that button
+    while (ph === 'setup' && Date.now() - t0 < 45_000) { const go = (await buttons(bar)).at(-1), picks = go && n > 0 ? [] : await buttons(box), c = picks.length ? picks[n % picks.length] : go; if (c) { r.last = c.n; await tap(c.x); } n++; await p.waitForTimeout(350); ph = await phase(); }
     r.startTaps = n; if (ph === 'setup') r.bad = `never started (last tap: ${r.last})`;
     const t1 = Date.now(), max = (g.secs || 90) * 1000 + 60_000; let mid = false;
     while (ph === 'live' && Date.now() - t1 < max) {
       const el = Date.now() - t1; if (!mid && el > Math.min(9000, (g.secs || 12) * 450)) { mid = true; r.live = await fit(); await shot('2-live'); }
-      const bs = await buttons(); if (bs.length && (el < 14_000 || Math.random() < 0.25)) { const c = bs[Math.floor(Math.random() * bs.length)]; await tap(c.x); }
+      const bs = await buttons(box, bar); if (bs.length && (el < 14_000 || Math.random() < 0.25)) { const c = bs[Math.floor(Math.random() * bs.length)]; await tap(c.x); }
       await p.waitForTimeout(g.secs ? 1400 : 800); ph = await phase();
     }
     if (ph === 'live') r.bad = `never ended after ${Math.round((Date.now() - t1) / 1000)} s`;

@@ -23,15 +23,18 @@ Every piece the games are drawn with is in one kit: see [GAME-KIT.md](GAME-KIT.m
 | `app/src/games/engines/_template.tsx` | a complete small engine to copy |
 | `app/src/games/engines/*.tsx` | one file per engine, default export `({ g }: { g: GameApi }) => JSX` |
 | `app/src/app/games/index.tsx` | the Games page (categories, search) |
-| `app/src/app/games/[id].tsx` | one game: hero, engine, result card with receipt, How to play sheet, first-visit tour |
+| `app/src/app/games/[id].tsx` | one game: its banner, then the arena over the engine's board, the bar under the thumb, How to play, the first-visit tour |
+| `app/scripts/qa-games.mjs` | plays one game per engine (or all) in Chrome at phone size, saves pictures, checks that every screen fits |
 | `app/src/app/games/kit.tsx` | /games/kit: every kit piece, live |
 
 ## The engine contract
 The game screen renders `<Engine key={round} g={g} />`; a new round remounts the engine, so plain `useState` is the
 round state.
 
-- `g.phase`: `'setup'` → the engine shows its choices, `{g.stakeRow}` and its start control. `'live'` → the round.
-  `'done'` → the final state stays on screen while the result card shows below.
+- `g.phase`: `'setup'` → the engine shows its choices; `{g.stakeRow}` and its start control go in the bar (`useDock`). `'live'` →
+  the round. `'done'` → the final state stays on screen; the result lands in the arena and Play again takes the bar.
+- `useStage(g, {…})` on every render says how the round is going: the clock, a big number, who is ahead. The arena turns it
+  into blows between Bo and LASER, sounds and vibration ([GAME-KIT.md](GAME-KIT.md)).
 - `await g.begin(endsAt?)` takes the stake. It returns false and shows the reason itself when it can't (no balance).
   Read the entry price(s) **before** calling it and refuse to start on a stale price
   (`g.feed.fresh(sym)` false → `g.fail('Waiting for a live … price.')`).
