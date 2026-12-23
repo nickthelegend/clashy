@@ -17,7 +17,7 @@ import { useLayout } from '@/ui/layout';
 import { BigBtn, Segs } from '@/ui/stage';
 import { C, FONT, fmtUsd } from '@/ui/tokens';
 import { BLOW, blowLines, chargeMs, FIGHT_MS, hold, newFight, powered, step, tick, usePower as spendPower, HP, type FightEvent, type FightState, type Side } from './engine';
-import { Hold } from './hold';
+import { Hold, Pad } from './hold';
 import { after, loadFight, NEW_SAVE, storeFight, type FightSave } from './save';
 import { useFightStage } from './parts';
 import { FightStage, numberSpot, type ChartApi } from './stage';
@@ -191,12 +191,13 @@ export function FightGame() {
   }, [phase, count, save.level, api, slam]);
 
   // hands: the last side touched counts; letting go of it falls back to one still held
-  const grip = useCallback((d: 1 | -1, down: boolean) => {
-    const g = box.current; g.held = down ? [...g.held.filter((x) => x !== d), d] : g.held.filter((x) => x !== d);
+  const hands = useCallback((held: (1 | -1)[]) => {
+    const g = box.current; g.held = held;
     const now: Side = g.held[g.held.length - 1] ?? 0, s = g.s;
     if (!s || g.phase !== 'fight' || s.over) return;
     if (now !== s.side) { hold(s, now); api.side(now); setSide(now); if (now) { sfx.current?.play('tap'); void Haptics.selectionAsync().catch(() => {}); } }
   }, [api]);
+  const grip = useCallback((d: 1 | -1, down: boolean) => { const rest = box.current.held.filter((x) => x !== d); hands(down ? [...rest, d] : rest); }, [hands]);
   const boost = useCallback(() => { const g = box.current, s = g.s; if (!s || g.phase !== 'fight') return; const ev = spendPower(s); if (ev.length) { setFull(false); handle(ev, s); } }, [handle]);
   const drop = useCallback(() => { for (const d of [...box.current.held]) grip(d, false); }, [grip]);
   useEffect(() => {
@@ -265,6 +266,7 @@ export function FightGame() {
             <View pointerEvents="none" style={{ position: 'absolute', top: desk ? -58 : -46, left: 0, right: 0, alignItems: 'center' }}>
               {cue && !(cue === 'letgo' && chargeShort && level > 7) ? <View style={{ height: 44, borderRadius: 22, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: cue === 'letgo' ? C.down : cue === 'down' ? '#2A2833' : C.brand }}><Text accessibilityLiveRegion="polite" style={{ ...FONT.bold, fontSize: 20, letterSpacing: -0.4, color: cue === 'letgo' ? '#1F0402' : cue === 'down' ? C.ink : C.onBrand }}>{CUES[cue]}</Text></View> : null}
             </View>
+            <Pad onSides={hands} onPower={boost} powerH={50} buttonsH={desk ? 92 : 116} gap={12}>
             <PowerBar v={power} full={full} onPress={boost} hint={desk ? 'Space' : undefined} />
             <View style={{ flexDirection: 'row', gap: 12 }}>
               {([1, -1] as const).map((d) => (
@@ -274,6 +276,7 @@ export function FightGame() {
                 </Hold>
               ))}
             </View>
+            </Pad>
           </>
         ) : phase === 'ready' ? (
           <>
