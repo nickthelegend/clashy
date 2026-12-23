@@ -62,6 +62,7 @@ this version fixes that.)
 
 - **Fight LASER.** Sixty seconds you play: hold Higher or Lower on the live price, duck his shot, fill the bar for double
   blows. Beat him and he comes back a level tougher. Free, no sign-in.
+- All 165 practice games are fought in the same arena: every right call is a blow, and the button sits under your thumb.
 - Clashes move, sound and buzz with every blow. One switch turns sound off.
 - Squad wars show the live score and exact payouts, and tell the squad that was challenged.
 - Every screen redrawn with fewer words and bigger art.
