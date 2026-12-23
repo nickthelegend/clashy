@@ -8,7 +8,7 @@ attack and game suites). After the upgrade the dumped bytes equal the build, and
 
 | Suite | Tests | Result |
 |---|---|---|
-| `audit` | 22 | 20 pass, 1 skipped, 1 fail in the full run: PoC-M fired its war trade on a 30-second-old price, which round 6 refuses. The test now pushes a price first, as the crank does, and passes on its own; the full suite was not run again after that one-line change |
+| `audit` | 22 | Here: 20 pass, 1 skipped, 1 fail (PoC-M fired its war trade on a 30-second-old price, which round 6 refuses). The test now pushes a price first, as the crank does; the full suite then passed on GitHub in the On-chain run above |
 | `crank-warbell` (with the dead price feed, PoC-V; and a trade placed seconds after a war starts) | 5 | 5 pass |
 | `crank-abort` | 3 | 3 pass |
 | `trades` | 12 | 12 pass |
@@ -34,7 +34,7 @@ app and waits to start.
 It found one bug in the crank: it listed live wars every 30 seconds, but a war trade must get its entry price within 10, so a
 trade placed in a war's first half minute was never priced and counted 0 (a 20x long against a 20x short ended "tied, 0.00%").
 The crank now also reads declared wars every second once they can start. The new `crank-warbell` test fails on the old code
-("crank log: nothing") and passes on the new. The devnet keeper has run the fix since Dec 23, 03:43 IST (deploy/hotfix/keeper-war-entry.sh).
+("crank log: nothing") and passes on the new. The devnet keeper has run the fix since Dec 23, 03:43 IST.
 
 ## December 12: Mainnet Lite (after the Dec 8 deadline)
 
