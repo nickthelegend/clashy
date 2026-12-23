@@ -158,6 +158,15 @@ export function rest(m: Sim, bo: BoClip, laser: LaserClip) {
   if (m.laserRest !== laser) { const was = m.laserRest; m.laserRest = laser; if (m.laserClip === was) setLaser(m, laser); }
 }
 
+/** A copy of the sparks to hand to the drawing. It lives here because the React Compiler lifts small inner functions out of a
+ *  hook, and Android closes the app when UI-thread code calls one (tests/ui-thread.test.ts). */
+export function sparksOf(m: Sim): Spark[] {
+  'worklet';
+  const out: Spark[] = [];
+  for (const s of m.sparks) out.push({ t: s.t, who: s.who, big: s.big, seed: s.seed });
+  return out;
+}
+
 /** What to draw this frame. */
 export type Frame = {
   bx: number; by: number; br: number; bsx: number; bsy: number; bSheet: number; bFrame: number;

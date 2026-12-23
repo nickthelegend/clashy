@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, Polygon, RadialGradient, Stop } from 'react-native-svg';
 import { scheduleOnUI } from 'react-native-worklets';
-import { advance, draw, finish, fire, newSim, rest, startCharge, strike, takeSide, type BoClip, type Frame, type LaserClip, type Sim, type Spark } from './motion';
+import { advance, draw, finish, fire, newSim, rest, sparksOf, startCharge, strike, takeSide, type BoClip, type Frame, type LaserClip, type Sim, type Spark } from './motion';
 
 /** A sprite frame keeps this much empty space under the feet (PAD in scripts/make-sprites.py). */
 export const FEET_PAD = 0.06;
@@ -37,7 +37,7 @@ export function useFightStage(calm: boolean, always: boolean) {
     if (sim.get() === null) sim.set(m);
     advance(m, i.timeSincePreviousFrame ?? 16);
     frame.set(draw(m));
-    if (m.sparks.length || sparks.get().length) sparks.set(m.sparks.map((s) => ({ ...s })));
+    if (m.sparks.length || sparks.get().length) sparks.set(sparksOf(m));
   }, always);
   const rest_ = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(rest_.current), []);
