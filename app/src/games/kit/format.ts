@@ -15,7 +15,7 @@ export function fmtPx(p?: number) {
 
 /* ---------- time ---------- */
 export const fmtSecs = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${Math.ceil(s)}s`);
-export const lengthLabel = (secs: number) => (secs <= 0 ? 'Instant' : secs < 60 ? `${secs} s` : secs < 3600 ? `${Math.round(secs / 60)} min` : `${Math.round(secs / 3600)} h`);
+export const lengthLabel = (secs: number) => (secs <= 0 ? 'Instant' : secs < 120 && secs !== 60 ? `${secs} s` : secs < 3600 ? `${Math.round(secs / 60)} min` : `${Math.round(secs / 3600)} h`);
 /** The clock on a game's card: its round, or each call's length for games of quick calls. */
 export const lengthOf = (d: Pick<GameDef, 'secs' | 'engine' | 'p'>) =>
   d.engine === 'streak' ? `${d.p?.roundSecs ?? 10} s calls`
