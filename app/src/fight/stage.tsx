@@ -6,10 +6,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { ARENA } from '@/ui/arena-stage';
 import { SPRITES, spriteMeta, type SpriteName } from '@/ui/sprite';
 import { C, FONT } from '@/ui/tokens';
+import { ChartLine } from './chart-line';
 import { BO_SHEETS, LASER_SHEETS, type Frame, type Spark } from './motion';
 import { Beam, Bursts, Mover, useCamera } from './parts';
 
@@ -60,12 +60,7 @@ const Chart = memo(function Chart({ w, h, ref }: { w: number; h: number; ref: Re
   );
   return (
     <View pointerEvents="none" style={{ width: w, height: h }}>
-      <Svg width={w} height={h}>
-        <Defs><SvgGradient id="tape" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={color} stopOpacity={0.2} /><Stop offset="1" stopColor={color} stopOpacity={0} /></SvgGradient></Defs>
-        <Path d={`${d}L${ex},${h}L0,${h}Z`} fill="url(#tape)" />
-        <Path d={d} stroke={color} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <Circle cx={ex} cy={ey} r={8} fill={color} stroke="#000" strokeWidth={3} />
-      </Svg>
+      <ChartLine w={w} h={h} d={d} x={ex} y={ey} color={color} />
       {v.hit !== null ? mark(v.hit, C.up, 'Punch') : null}
       {v.hurt !== null ? mark(v.hurt, C.down, 'Ouch') : null}
     </View>
