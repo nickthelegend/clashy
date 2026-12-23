@@ -81,6 +81,17 @@ export function PxChart({ g, sym, from, until, h = 200, entry, levels = [], band
     labels.push({ y: Math.max(2, Math.min(h - 16, y)), text: l.label, color: l.color });
   }
 
+  // a dot's name sits over it, or under it when the top or another dot's name is in the way
+  const tagY: number[] = [];
+  dots.forEach((x, i) => {
+    const cx = X(x.t), cy = Y(x.p), at = (under: boolean) => (under ? cy + 10 : cy - 30);
+    let under = cy < 34;
+    if (!under && at(true) < h - 22 && dots.slice(0, i).some((o, j) => Math.abs(X(o.t) - cx) < 60 && Math.abs(tagY[j]! - at(false)) < 22)) under = true;
+    tagY.push(at(under));
+  });
+  /** A level's name moves to the right end of its line when a dot's name is on its place. */
+  const pushed = (y: number) => dots.some((x, i) => X(x.t) < 170 && Math.abs(tagY[i]! - y) < 22);
+
   return (
     <View style={{ width: w, height: h }}>
       <Svg width={w} height={h}>
@@ -104,7 +115,7 @@ export function PxChart({ g, sym, from, until, h = 200, entry, levels = [], band
       <View pointerEvents="none" style={{ position: 'absolute', right: 4, top: Math.max(2, Math.min(h - 24, ey - 11)), backgroundColor: lc, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 }}>
         <Text style={{ ...FONT.bold, fontSize: 13, color: '#000' }}>{last >= 1000 ? last.toLocaleString('en-US', { maximumFractionDigits: 0 }) : last.toPrecision(5)}</Text>
       </View>
-      {labels.map((l, i) => <Text key={i} pointerEvents="none" numberOfLines={1} style={[NAME, { left: 4, top: l.y, maxWidth: w - RG - 12, color: l.color }]}>{l.text}</Text>)}
+      {labels.map((l, i) => <Text key={i} pointerEvents="none" numberOfLines={1} style={[NAME, pushed(l.y) ? { right: RG + 4 } : { left: 4 }, { top: l.y, maxWidth: w - RG - 12, color: l.color }]}>{l.text}</Text>)}
       {off.map((l, i) => {
         const above = l.p > hi;
         return (
@@ -114,9 +125,9 @@ export function PxChart({ g, sym, from, until, h = 200, entry, levels = [], band
         );
       })}
       {dots.map((x, i) => {
-        const cx = X(x.t), cy = Y(x.p);
+        const cx = X(x.t);
         return (
-          <View key={`d${i}`} pointerEvents="none" style={{ position: 'absolute', left: Math.max(0, Math.min(w - 104, cx - 52)), top: cy < 34 ? cy + 10 : cy - 30, width: 104, alignItems: 'center' }}>
+          <View key={`d${i}`} pointerEvents="none" style={{ position: 'absolute', left: Math.max(0, Math.min(w - 104, cx - 52)), top: tagY[i], width: 104, alignItems: 'center' }}>
             <View style={{ backgroundColor: x.color, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 }}>
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: GT.onTint }}>{x.label}</Text>
             </View>

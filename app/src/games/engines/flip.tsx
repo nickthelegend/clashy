@@ -13,7 +13,7 @@ import { LiveChart, Row } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, type Tick } from '../feed';
-import { Choice, MarketHead, Pill, Waiting, GT, Note, PxChart, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useDock, usePlay, useRolled, useStage, perp, type GameApi, type Line, type Side, turnUp } from '../kit';
+import { Choice, MarketHead, Pill, Waiting, GT, Note, PxChart, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useDock, usePlay, useRolled, useStage, perp, type GameApi, type Line, type Side, Turn } from '../kit';
 import { signedPct } from '../odds';
 import { LevWord } from '../lev-word';
 
@@ -145,12 +145,12 @@ export default function FlipGame({ g }: { g: GameApi }) {
     </>
   ) : g.phase === 'live' && entry ? (
     // the button itself turns over, and stays on its other face
-    <Animated.View key={mine ? 'flipped' : 'ready'} entering={mine ? turnUp() : undefined}>
+    <Turn up key={mine ? 'flipped' : 'ready'} on={!!mine}>
       <Row>
         <Choice h={76} color={sideColor(to)} onPress={flipNow} disabled={!!mine || me.liq || !open}
           title={mine ? `Flipped ${to}` : me.liq ? 'Liquidated' : `Flip to ${to}`} sub={mine ? `At ${fmtPx(mine.p)}` : me.liq ? undefined : `Once, at ${fmtPx(m?.p)}`} />
       </Row>
-    </Animated.View>
+    </Turn>
   ) : null);
 
   if (g.phase === 'setup') {
@@ -197,17 +197,18 @@ function FlipChart({ g, sym, entry, upto, side, even, out, flips }: { g: GameApi
     const s = turn.get();
     return s > 0 ? { top: line * (1 - s), height: line * s } : { top: line, height: (h - line) * -s };
   });
+  // where each flip sits; the entry line's name steps aside when a flip's tag would land on it
+  const spots = flips.map((x) => { let i = 0; if (x) for (let k = 0; k < ticks.length; k++) if (ticks[k]!.t <= x.f.t) i = k; return x ? { x: X(i), y: Y(x.f.p) } : null; });
+  const named = !spots.some((s) => s && s.x < 90 && Math.abs(s.y - Y(entry.p)) < 48);
   return (
     <View style={{ width: w, height: h }}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w - 70, height: h, borderRadius: 16, overflow: 'hidden', opacity: out ? 0 : 1 }}>
         <Animated.View style={[{ position: 'absolute', left: 0, right: 0, backgroundColor: C.upBg }, ground]} />
       </View>
-      <LiveChart data={data} w={w} h={h} refLine={entry.p} refLabel="Entry" times={times} fmt={(v) => fmtPx(v)} />
-      {flips.map((x) => {
+      <LiveChart data={data} w={w} h={h} refLine={entry.p} refLabel={named ? 'Entry' : undefined} times={times} fmt={(v) => fmtPx(v)} />
+      {flips.map((x, k) => {
         if (!x) return null;
-        let i = 0;
-        for (let k = 0; k < ticks.length; k++) if (ticks[k]!.t <= x.f.t) i = k;
-        const cx = X(i), cy = Y(x.f.p);
+        const { x: cx, y: cy } = spots[k]!;
         const c = x.who === 'you' ? C.brand : C.opp;
         const above = x.who === 'you' ? cy > 34 : cy > h - 34;
         return (

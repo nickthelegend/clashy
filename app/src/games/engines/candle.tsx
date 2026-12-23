@@ -421,7 +421,7 @@ function BigCandle({ w, h = 220, k, ghost, q, tint, floor, live, px, lead = null
           </Animated.View>
         ))}
         {tags.map((t, i) => (
-          <View key={i} pointerEvents="none" style={{ position: 'absolute', right: 2, top: t.y - 10, height: 20, maxWidth: RG - 4, paddingHorizontal: 6, borderRadius: 7, justifyContent: 'center', backgroundColor: t.c ? col : GT.raised }}>
+          <View key={i} pointerEvents="none" style={{ position: 'absolute', right: 2, top: t.y - 10, height: 20, maxWidth: RG + 40, paddingHorizontal: 6, borderRadius: 7, justifyContent: 'center', backgroundColor: t.c ? col : GT.raised }}>
             <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: t.c ? GT.onTint : C.muted, fontVariant: ['tabular-nums'] }}>{t.text}</Text>
           </View>
         ))}
