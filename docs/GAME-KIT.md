@@ -155,7 +155,7 @@ The 14 game colours: gold, pink, green, sky, lav, orange, coral, cyan, purple, y
 |---|---|
 | `Logo` | a market's real logo, a stock wordmark, or its initial |
 | `MarketHead` | logo, name, price and the move since the entry |
-| `MarketTile` | a lineup tile: logo, ticker, live move; rank, a mark, selected |
+| `MarketTile` | a lineup tile: logo, ticker, live move; rank, selected, a tag above the logo (`mark`; pass `null` to keep its line free) |
 | `RolledPanel` | the setup's market card with Roll again |
 | `MarketChart` | the live line with the entry (`LiveChart`) |
 
@@ -202,8 +202,13 @@ Every round is played under the same arena as a real clash. The game screen draw
 | `useStage(g, show)` | call it on every render: the clock, a big number, who is ahead (`lead`, or `good` and `bad` answers), the two calls, the sky's price line, `strip` for a short arena over a board, `full` when there is no board |
 | `useDock(g, node)` | what sits in the bar under the thumb: the stake and Go before a round, the move to make during it |
 | `usePlay()` | `play('tap')` and the other sounds of `src/fight/sounds.ts`; the kit's buttons already tap |
+| `useKnock()` | a sideways knock for the board with a buzz: `style` goes on an `Animated.View`, `knock(px)` when something hits (`kit/knock.ts`) |
 
-A swing in `lead`, or one more `good` or `bad`, is a blow. The result lands in the arena, and More games and Play again take the bar over.
+A swing in `lead`, or one more `good` or `bad`, is a blow (one answer weighs `ANSWER`, 0.05 points). `ko` says you were wiped out and
+`beat` that you wiped the bot out, not just outscored it. The result lands in the arena, and More games and Play again take the bar over.
+When the board still has to show why (a number counting up, a card turning), pass that time to `g.end` as its last argument.
+
+A board taller than the screen makes the arena shrink to its smallest size first: keep a phone's board under about 420 px.
 
 ### Charts (`kit/chart.tsx`)
 

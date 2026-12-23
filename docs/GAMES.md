@@ -40,7 +40,7 @@ round state.
   (`g.feed.fresh(sym)` false → `g.fail('Waiting for a live … price.')`).
 - `g.end(mult, verdict, lines)` settles: payout = stake × mult (0 lost, 1 push, 2 a win against Clashy Bot, any
   fixed multiplier for solo games). `verdict` is one short sentence. `lines` is the receipt: `[label, value][]` with
-  real prices (entry, price at the bell, move…).
+  real prices (entry, price at the bell, move…). A last number holds the result back that many ms while the board shows why.
 - `g.abandon(why)` refunds when there's no fair way to settle. Use it if no fresh price arrives within 15 s of the bell.
 - Settle on the **first tick at or after the bell**: `const m = g.feed.mark(sym); if (Date.now() >= endsAt && m && m.t >= endsAt) …`.
   Run the bell check in a `useEffect` with no deps (the feed re-renders every 1.5 s and `useClock` every 200 ms), guarded
