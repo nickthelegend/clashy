@@ -54,10 +54,12 @@ const Chart = memo(function Chart({ w, h, ref }: { w: number; h: number; ref: Re
   const end = v.pts[v.pts.length - 1]!, ex = x(0), ey = y(end.p); d += `L${ex.toFixed(1)},${ey.toFixed(1)}`;
   const edge = w < 600 ? 0 : w * 0.16;                     // a wide arena has a tower on each side: the labels stop before it
   const color = v.tone === 'up' ? C.up : v.tone === 'down' ? C.down : C.brand;
+  // the lines stay at their prices; when they are close (or both off the scale while it eases) the two names keep 20 px apart
+  const apart = v.hit !== null && v.hurt !== null ? Math.max(0, 20 - Math.abs(y(v.hit) - y(v.hurt))) : 0, low = v.hit !== null && v.hurt !== null ? Math.min(v.hit, v.hurt) : null;
   const mark = (p: number, c: string, text: string) => (
     <>
       <View style={{ position: 'absolute', left: ex + 12, right: edge + 76, top: y(p) - 1.5, height: 3, borderRadius: 2, backgroundColor: c }} />
-      <Text style={{ ...FONT.bold, position: 'absolute', right: edge + 16, top: y(p) - 11, fontSize: 16, lineHeight: 22, color: c }}>{text}</Text>
+      <Text style={{ ...FONT.bold, position: 'absolute', right: edge + 16, top: y(p) - 11 + (p === low ? apart : 0), fontSize: 16, lineHeight: 22, color: c }}>{text}</Text>
     </>
   );
   return (

@@ -505,9 +505,9 @@ function GridView({ w, rows, cols, colSecs, gr, mode, now, path, cells, tint, on
         <Text pointerEvents="none" style={{ position: 'absolute', left: nowX - 40, width: 36, top: TOP + gridH + 3, textAlign: 'right', ...FONT.bold, fontSize: 13, color: C.ink }}>now</Text>
       ) : null}
 
-      {/* the price gutter: each row's price and the live price tag */}
+      {/* the price gutter: each row's price and the live price tag; a row's price steps aside while the tag is on it */}
       <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, width: GUT, height: H, backgroundColor: GT.panel, borderLeftWidth: 1, borderLeftColor: GT.hair }}>
-        {Array.from({ length: rows }, (_, r) => (
+        {Array.from({ length: rows }, (_, r) => head && mode !== 'done' && Math.abs(TOP + r * PITCH + PITCH / 2 - Math.max(TOP + 9, Math.min(TOP + gridH - 9, hy))) < 18 ? null : (
           <Text key={r} numberOfLines={1} style={{ position: 'absolute', left: 2, right: 4, top: TOP + r * PITCH + PITCH / 2 - 9, textAlign: 'right', ...FONT.semi, fontSize: 13, color: C.muted, fontVariant: ['tabular-nums'] }}>{rowPrice(r)}</Text>
         ))}
         {head && mode !== 'done' ? (
