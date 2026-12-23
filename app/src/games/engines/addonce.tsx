@@ -14,7 +14,7 @@ import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, type Tick } from '../feed';
-import { Choice, GS, GT, Note, PxChart, RolledPanel, absPct, captureAt, dirOf, fmtPx, pathOf, readEntries, sideGlyph, sideWord, usd, useClock, useDock, usePlay, useRolled, useStage, perp, type Dot, type GameApi, type Level, type Line, type Side } from '../kit';
+import { Choice, MarketHead, Pill, Waiting, GS, GT, Note, PxChart, absPct, captureAt, dirOf, fmtPx, pathOf, readEntries, sideGlyph, sideWord, usd, useClock, useDock, usePlay, useRolled, useStage, perp, type Dot, type GameApi, type Level, type Line, type Side } from '../kit';
 import { fmtX, signedPct } from '../odds';
 
 type State = { value: number; pos: number; reserve: number; liq: boolean; liqAt?: Tick };
@@ -149,10 +149,10 @@ export default function AddOnce({ g }: { g: GameApi }) {
     return (
       <View style={{ gap: 14 }}>
         <TourTarget id="g-pick">
-          <RolledPanel g={g} sym={sym} shown={shown} onReroll={reroll} sub={`${lev}× · ${def.secs} s`} />
+          {sym ? <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy} />} /> : <Waiting text="Finding a live price…" tint={def.tint} />}
         </TourTarget>
-        {sym ? <PxChart g={g} sym={sym} h={130} color={def.tint} /> : null}
-        <Note center>{usd(half)} now, {usd(half)} when you add</Note>
+        {sym ? <PxChart g={g} sym={sym} h={232} color={def.tint} /> : null}
+        <Note center>{lev}× · {def.secs} s · {usd(half)} now, {usd(half)} when you add</Note>
       </View>
     );
   }

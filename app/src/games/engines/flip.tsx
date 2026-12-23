@@ -13,7 +13,7 @@ import { LiveChart, Row } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, type Tick } from '../feed';
-import { Choice, GT, Note, PxChart, RolledPanel, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useDock, usePlay, useRolled, useStage, perp, type GameApi, type Line, type Side } from '../kit';
+import { Choice, MarketHead, Pill, Waiting, GT, Note, PxChart, captureAt, dirOf, fmtPx, otherSide, pathOf, readEntries, sideColor, sideGlyph, sideWord, useClock, useDock, usePlay, useRolled, useStage, perp, type GameApi, type Line, type Side } from '../kit';
 import { signedPct } from '../odds';
 import { LevWord } from '../lev-word';
 
@@ -157,10 +157,10 @@ export default function FlipGame({ g }: { g: GameApi }) {
     return (
       <View style={{ gap: 14 }}>
         <TourTarget id="g-pick">
-          <RolledPanel g={g} sym={sym} shown={shown} onReroll={reroll} sub={`${lev}× · ${def.secs} s`} />
+          {sym ? <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={reroll} disabled={g.busy} />} /> : <Waiting text="Finding a live price…" tint={def.tint} />}
         </TourTarget>
-        {sym ? <PxChart g={g} sym={sym} h={130} color={def.tint} /> : null}
-        <Note center>One flip each. Better P&L wins 2×</Note>
+        {sym ? <PxChart g={g} sym={sym} h={232} color={def.tint} /> : null}
+        <Note center>{lev}× · {def.secs} s · better P&L wins 2×</Note>
       </View>
     );
   }
