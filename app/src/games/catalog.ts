@@ -70,7 +70,7 @@ function rules(e: EngineId, secs: number, p: P, vs: GameDef['vs']): [string, str
       if (p.rounds) return [`${num(p, 'rounds', 5)} calls of ${len(r)} each, up or down.`, 'Every one has to be right.', `All right pays ${Math.round(Math.pow(st, num(p, 'rounds', 5)))}×. One miss: gone.`];
       return [`Calls of ${len(r)} each, up or down${p.mode === 'reroll' ? ', on a new market every time' : p.mode === 'choose' ? ', on a market you pick each time' : ''}.`, `Every right call grows the pot ${st}×.`, 'Cash out between calls. One miss loses the pot.'];
     }
-    case 'podium': return [`${num(p, 'n', 3)} markets race for ${len(secs)}.`, 'Put them in finishing order.', 'Exact order pays most. Payouts show first.', `Random orders pay back ${num(p, 'n', 3) === 5 ? '97.5' : '100'}% on average.`];
+    case 'podium': return [`${num(p, 'n', 3)} markets race for ${len(secs)}.`, 'Put them in finishing order.', `Exact order pays most. A random one pays back ${num(p, 'n', 3) === 5 ? '97.5' : '100'}% on average.`];
     case 'draft': return [`${num(p, 'n', 8)} markets are on the board.`, p.snake ? `You and ${bot} take turns picking ${num(p, 'k', 3)} each.` : `Draft ${num(p, 'k', 3)}. ${bot} gets ${num(p, 'k', 3)} of the rest.`, `After ${len(secs)}, the better average move wins 2×.`];
     case 'snipe': return p.side === 'sell'
       ? [`A ${len(secs)} window opens.`, `Tap SELL once, near the top. ${bot} taps at random.`, 'Closer to the high wins 2×. No tap loses.']
