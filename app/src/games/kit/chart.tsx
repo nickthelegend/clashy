@@ -113,7 +113,7 @@ export function PxChart({ g, sym, from, until, h = 200, entry, levels = [], band
       {dots.map((x, i) => {
         const cx = X(x.t), cy = Y(x.p);
         return (
-          <View key={`d${i}`} pointerEvents="none" style={{ position: 'absolute', left: Math.max(0, Math.min(w - 64, cx - 32)), top: cy < 34 ? cy + 10 : cy - 30, width: 64, alignItems: 'center' }}>
+          <View key={`d${i}`} pointerEvents="none" style={{ position: 'absolute', left: Math.max(0, Math.min(w - 104, cx - 52)), top: cy < 34 ? cy + 10 : cy - 30, width: 104, alignItems: 'center' }}>
             <View style={{ backgroundColor: x.color, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 2 }}>
               <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: GT.onTint }}>{x.label}</Text>
             </View>

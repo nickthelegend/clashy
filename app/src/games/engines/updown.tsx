@@ -2,13 +2,13 @@
 // for the same stake. At the bell the first live price decides it: right doubles the stake, a flat market is a push.
 // p: { roll?: boolean = true, blind?: boolean, lev?: number (shows the call's P&L at that leverage, for flavour) }
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { CallButtons } from '@/ui/clash';
 import { Txt } from '@/ui/kit';
-import { C, FONT } from '@/ui/tokens';
+import { C } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey } from '../feed';
-import { Logo, MarketChart, MarketHead, MarketTile, Note, Panel, fmtPx, rollable, useClock, useDock, useRoll, useStage, above, type GameApi } from '../kit';
+import { MarketChart, MarketHead, MarketTile, Note, Panel, Pill, Waiting, fmtPx, rollable, useClock, useDock, useRoll, useStage, above, type GameApi } from '../kit';
 import { pick, signedPct } from '../odds';
 
 type Call = 'up' | 'down';
@@ -94,28 +94,23 @@ export default function UpDown({ g }: { g: GameApi }) {
     return (
       <View style={{ gap: 14 }}>
         <TourTarget id="g-pick">
-          {roll ? (
+          {blind ? (
             <Panel style={{ alignItems: 'center', gap: 10 }}>
-              {blind ? (
-                <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: '#1D1A28', alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt v="title" color={C.brandSoft} style={{ fontSize: 40 }}>?</Txt>
-                </View>
-              ) : sym ? <Logo sym={shown(0) || sym} info={g.info} size={84} /> : <View style={{ width: 84, height: 84 }} />}
-              <Txt v="title" style={{ fontSize: 24 }}>{blind ? 'Mystery market' : sym ? nameOf(g.info, shown(0) || sym) : 'Rolling…'}</Txt>
-              <Note center>{blind ? 'Hidden until the bell' : sym ? `${tickerOf(sym)} · ${fmtPx(m?.p)} · ${def.secs} s round` : 'Finding a market with a live price…'}</Note>
-              {!blind && sym ? (
-                <Pressable onPress={() => setSym(pick(rollable(g, live.filter((s) => s !== sym), 1)) ?? sym)} accessibilityRole="button" style={{ paddingHorizontal: 18, height: 44, borderRadius: 22, backgroundColor: '#1D1D24', justifyContent: 'center' }}>
-                  <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
-                </Pressable>
-              ) : null}
+              <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: '#1D1A28', alignItems: 'center', justifyContent: 'center' }}>
+                <Txt v="title" color={C.brandSoft} style={{ fontSize: 40 }}>?</Txt>
+              </View>
+              <Txt v="title" style={{ fontSize: 24 }}>Mystery market</Txt>
+              <Note center>{sym ? 'Hidden until the bell' : 'Finding a market with a live price…'}</Note>
             </Panel>
+          ) : roll ? (
+            sym ? <MarketHead g={g} sym={shown(0) || sym} right={<Pill label="Roll again" onPress={() => setSym(pick(rollable(g, live.filter((s) => s !== sym), 1)) ?? sym)} disabled={g.busy} />} /> : <Waiting text="Finding a live price…" tint={def.tint} />
           ) : (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {live.slice(0, 9).map((s) => <MarketTile key={s} g={g} sym={s} selected={s === sym} onPress={() => setSym(s)} />)}
             </View>
           )}
         </TourTarget>
-        {sym && !blind ? <MarketChart g={g} sym={sym} h={150} /> : null}
+        {sym && !blind ? <MarketChart g={g} sym={sym} h={roll ? 232 : 150} /> : null}
         <Note center>Right wins {pays || '2×'}</Note>
       </View>
     );

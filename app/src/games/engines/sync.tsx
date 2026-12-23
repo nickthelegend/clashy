@@ -249,7 +249,7 @@ function DualChart({ w, series, h = 200 }: { w: number; series: Series[]; h?: nu
   };
   // tags at each line's end, pushed apart so they never sit on each other
   const tags = series.map((s) => { const e = s.pts[s.pts.length - 1]!; return { s, y: Y(e.v), v: e.v }; }).sort((a, b) => a.y - b.y);
-  const TAG = 32;
+  const TAG = 38;
   const ys = tags.map((t) => Math.max(0, Math.min(h - TAG, t.y - TAG / 2)));
   for (let i = 1; i < ys.length; i++) if (ys[i]! - ys[i - 1]! < TAG + 2) ys[i] = ys[i - 1]! + TAG + 2;
   for (let i = ys.length - 1; i >= 0; i--) { if (ys[i]! > h - TAG) ys[i] = h - TAG; if (i > 0 && ys[i]! - ys[i - 1]! < TAG + 2) ys[i - 1] = ys[i]! - TAG - 2; }
@@ -265,8 +265,8 @@ function DualChart({ w, series, h = 200 }: { w: number; series: Series[]; h?: nu
       <Text pointerEvents="none" style={{ position: 'absolute', left: 6, top: Math.max(2, Math.min(h - 16, Y(0) - 16)), ...FONT.semi, fontSize: 13, color: C.brandSoft }}>0%</Text>
       {tags.map((t, i) => (
         <View key={t.s.sym} pointerEvents="none" style={{ position: 'absolute', right: 2, top: ys[i], width: RG - 8, height: TAG, borderRadius: 8, backgroundColor: GT.raised, borderWidth: 1, borderColor: `${t.s.color}88`, paddingHorizontal: 6, justifyContent: 'center' }}>
-          <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, color: t.s.color }}>{tickerOf(t.s.sym)}</Text>
-          <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: t.v > 0 ? C.up : t.v < 0 ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{mv(t.v)}</Text>
+          <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 13, lineHeight: 16, color: t.s.color }}>{tickerOf(t.s.sym)}</Text>
+          <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: t.v > 0 ? C.up : t.v < 0 ? C.down : C.ink, fontVariant: ['tabular-nums'] }}>{mv(t.v)}</Text>
         </View>
       ))}
     </View>
