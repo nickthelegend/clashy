@@ -4,6 +4,7 @@
 // Round 5 (judge 2, R5-1/R5-3): during the war the crank prices each war trade's entry from a push published after its
 // execution, and at the bell it marks positions in slices of 8.
 //   - No chain: the filter's offset is where the IDL puts War.status.
+//   - Local stack: a trade placed right after a war starts is priced in time (Dec 23: it used to wait for the 30 s listing).
 //   - Local stack (bash scripts/localnet.sh): a real 90 s war with a position on each side (A long SOL, B short SOL),
 //     entries priced, marked and settled by the routine the crank runs, signed with the crank key, nothing by hand;
 //     and the judge's PoC-T: a side tries 20 positions (10 open, the 11th refused), 20 positions in all are marked in
@@ -57,7 +58,7 @@ describe('the crank prices war entries, marks the war at the bell and settles it
   }
 
   /** Two fresh squads at war for `secs`, each with its captain as the only ticket holder (25% of a 20 USDC chest). */
-  async function liveWar(tag: string, secs: number) {
+  async function liveWar(tag: string, secs: number, beforeStart: () => Promise<unknown> = async () => {}) {
     const { tenure, notice } = await squadRules();
     const [capA, capB] = [await newPlayer(), await newPlayer()];
     const [nameA, nameB] = [`${tag}-a-${Date.now().toString(36)}`, `${tag}-b-${Date.now().toString(36)}`];
@@ -75,6 +76,7 @@ describe('the crank prices war entries, marks the war at the bell and settles it
     await enlist(capA, clanA, war, (await sharesOf(capA, clanA)).divn(4)).rpc();
     await enlist(capB, clanB, war, (await sharesOf(capB, clanB)).divn(4)).rpc();
     await untilChain((await baseProgram.account.war.fetch(war)).startTs.toNumber() + notice);
+    await beforeStart();
     await (await acceptWar(capB, war)).rpc();
     return { capA, capB, clanA, clanB, war };
   }
@@ -97,6 +99,29 @@ describe('the crank prices war entries, marks the war at the bell and settles it
     const done = (async () => { while (!stop) { await tick(await chainNow()).catch((e) => console.log(`  crank tick: ${(e as Error).message.split('\n')[0]}`)); await sleep(1_000); } })();
     return async () => { stop = true; await done; };
   }
+
+  test('a trade placed seconds after a war starts gets its entry price: the crank knew the war while it was only declared', { timeout: 5 * 60_000 }, async (ctx) => {
+    if (!(await base.getAccountInfo(P.config).catch(() => null))) return ctx.skip('needs the local stack (bash scripts/localnet.sh)');
+    const cfg = await ensureSetup(authority.publicKey);
+    const { lines, make } = crankRoutine();
+    const tick = make(cfg.treasury);
+    // the crank's own clock stands still after this listing, so its next one (30 s later) never comes to the rescue
+    let listed = 0;
+    const { capA, clanA, war } = await liveWar('early', 60, async () => { listed = await chainNow(); await tick(listed); });
+    await pushBasePrices();
+    await proposeWarTrade(capA, clanA, war, 0, 0, 1, 5, 5000, 30).rpc();
+    await voteWarTrade(capA, clanA, war, 0, true).rpc();
+    await (await executeWarTrade(capA, clanA, war, 0, 0)).rpc();
+    const opened = Number((await baseProgram.account.clanPosition.fetch(P.position(clanA, 0))).openedAt);
+    while ((await chainNow()) <= opened + 10) { await tick(listed + 1); await sleep(1_000); }
+    const pos = await baseProgram.account.clanPosition.fetch(P.position(clanA, 0));
+    assert.ok(Number(pos.entryPrice) > 0, `priced inside its 10 s window (crank log: ${lines.join(' | ') || 'nothing'})`);
+    // and it counts: the war runs to its bell and settles, so nothing is left for the next test
+    const deadline = Date.now() + 150_000;
+    while (Date.now() < deadline && (await baseProgram.account.war.fetch(war)).status === W_LIVE) { await tick(listed + 1); await sleep(1_000); }
+    assert.equal((await baseProgram.account.war.fetch(war)).status, 2, `settled (crank log: ${lines.join(' | ')})`);
+    assert.ok(Number((await baseProgram.account.clanPosition.fetch(P.position(clanA, 0))).exitPrice) > 0, 'marked at the bell');
+  });
 
   test('a 90 s war, one position each side: entries priced after execution, both marked at a price published after the end, then settled, by the crank key', { timeout: 10 * 60_000 }, async (ctx) => {
     if (!(await base.getAccountInfo(P.config).catch(() => null))) return ctx.skip('needs the local stack (bash scripts/localnet.sh)');
@@ -228,8 +253,13 @@ describe('the crank prices war entries, marks the war at the bell and settles it
 
     // R6-4: A's first trade misses its entry window (nobody prices it for 10 s); its second is priced in the same batch
     const late = await trade(capA, clanA, 0, 0, 1);
-    await untilChain((await baseProgram.account.clanPosition.fetch(late)).openedAt.toNumber() + 11);
+    const lateAt = (await baseProgram.account.clanPosition.fetch(late)).openedAt.toNumber();
+    // a price is stamped with this machine's clock, which can be a second behind the chain's: wait for both
+    await untilChain(lateAt + 11);
+    while (Date.now() / 1000 < lateAt + 11.5) await sleep(200);
     await pushBasePrices();
+    const stamped = (await baseProgram.account.priceFeed.fetch(P.baseFeed(0))).updatedAt.toNumber();
+    assert.ok(stamped > lateAt + 10, `the only price around was published ${stamped - lateAt} s after the trade, past its window`);
     await assert.rejects(async () => (await markEntries(war, [late])).rpc(), /NoEntryPending/, 'nothing left to price in it');
     const good = await trade(capA, clanA, 1, 0, 1);
     // B goes long the coin whose feed will die

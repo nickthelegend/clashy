@@ -172,6 +172,14 @@ curl -fsS https://clashy-relay.201-18-198-162.sslip.io/health    # "commit" = $S
 curl -fsS https://clashy-social.201-18-198-162.sslip.io/health   # "commit" = the last server/ change
 ```
 
+**The keeper's war-entry fix (Dec 23).** Until v2.5.0 is on devnet the crank container alone runs `8fac588` plus one change
+(branch `keeper-war-entry`), from `deploy/compose.keeper.yml` on the server, put there by
+[deploy/hotfix/keeper-war-entry.sh](../deploy/hotfix/keeper-war-entry.sh); live since
+Dec 23, 03:43 IST. `rollback` puts back the unpatched image, whose keeper files the script first checks are byte for byte the
+ones that were running. A plain
+`$C up -d crank` drops the fix, so either name both compose files or finish the v2.5.0 deploy and delete
+`deploy/compose.keeper.yml`.
+
 Then record what is live, so the "Current state" lines can't lag the deploy (judge 3 round 6, N6-L1):
 
 ```bash

@@ -8,7 +8,7 @@ devnet still runs v2.4.0. Run on this Mac on a local ledger (MagicBlock 1.1.1), 
 | Suite | Tests | Result |
 |---|---|---|
 | `audit` | 22 | 20 pass, 1 skipped, 1 fail in the full run: PoC-M fired its war trade on a 30-second-old price, which round 6 refuses. The test now pushes a price first, as the crank does, and passes on its own; the full suite was not run again after that one-line change |
-| `crank-warbell` (with the dead price feed, PoC-V) | 4 | 4 pass |
+| `crank-warbell` (with the dead price feed, PoC-V; and a trade placed seconds after a war starts) | 5 | 5 pass |
 | `crank-abort` | 3 | 3 pass |
 | `trades` | 12 | 12 pass |
 | `perps` | 3 | 3 pass |
@@ -22,7 +22,18 @@ devnet still runs v2.4.0. Run on this Mac on a local ledger (MagicBlock 1.1.1), 
 Played by hand on devnet with signed-in throwaway players, through the app: 1v1 clash (win, loss, tie, cancel, link challenge,
 rematch), a squad from creation through deposits, a vote, a trade and its close to a member taking out their share and leaving,
 DMs, a two-seat Royale to its payout, a call with a like and a reply, and game rounds on
-crypto, a US stock (GOOGL) and AI coins with test USDC. Not played this way: a war between two squads, and the phone builds.
+crypto, a US stock (GOOGL) and AI coins with test USDC. Not played this way: the phone builds.
+
+**A squad war, played through the app** (Dec 23, local chain with a 4-minute notice; three signed-in throwaway players, two
+squads): call, the rival told in the inbox, enlist on both sides, start, a trade suggested, voted and placed by each side, the
+bell, settlement 0.6 s later, and every ticket collected to the cent ($95, $95 and $80 in the three wallets). Also calling a
+war off with everyone enlisted, and the refunds. On devnet, where the notice is a day, a war was called and enlisted through the
+app and waits to start.
+
+It found one bug in the crank: it listed live wars every 30 seconds, but a war trade must get its entry price within 10, so a
+trade placed in a war's first half minute was never priced and counted 0 (a 20x long against a 20x short ended "tied, 0.00%").
+The crank now also reads declared wars every second once they can start. The new `crank-warbell` test fails on the old code
+("crank log: nothing") and passes on the new. The devnet keeper has run the fix since Dec 23, 03:43 IST (deploy/hotfix/keeper-war-entry.sh).
 
 ## December 12: Mainnet Lite (after the Dec 8 deadline)
 
@@ -233,7 +244,7 @@ against the repo on every push by `node scripts/doc-numbers.mjs` (CI job `doc-nu
 | Social server (DMs, follows, archive, NFT profile-picture rules, waitlist, interest form, growth events, the private 18+ confirmation), SQLite, offline | `cd server && npm ci && npm test` | <!-- n:server-tests -->12<!-- /n --> | 10 pass, 2 skipped (the devnet reads, below) | CI on every push |
 | Social server NFT pictures against a real devnet NFT (Metaplex metadata, holder check) | `cd server && npm run test:live` (`CLASHY_LIVE_TESTS=1`) | 3 | 3 pass | Live checks, every 6 h |
 | App typecheck | `cd app && npx tsc --noEmit -p .` | type check | clean (exit 0) | CI on every push |
-| App tests: game pools and catalog, one game count across app and landing, trade-call pricing mirror, trade cards, phone-wallet sign-in (SIWS with real ed25519 signatures), the money gate (geofence list, the `/api/geo` answer and its signed token, fail-closed vs devnet notice, the 18+ confirmation) | `cd app && node --test --experimental-strip-types tests/*.test.ts` | <!-- n:app-tests -->107<!-- /n --> | all pass | CI on every push |
+| App tests: game pools and catalog, one game count across app and landing, trade-call pricing mirror, trade cards, phone-wallet sign-in (SIWS with real ed25519 signatures), the money gate (geofence list, the `/api/geo` answer and its signed token, fail-closed vs devnet notice, the 18+ confirmation) | `cd app && node --test --experimental-strip-types tests/*.test.ts` | <!-- n:app-tests -->139<!-- /n --> | all pass | CI on every push |
 | Relay geofence (G6): money-opening instructions on mainnet need a fresh signed location token (valid, expired, forged, impossible times, blocked country and region, missing secret, wiring), real HMAC-SHA256, no chain | `cd chain && npx tsx --test tests/geo-gate.test.ts` | 9 | 9 pass | CI on every push |
 | Relay limits survive a restart (judge 3 round 4, N-M5): the daily SOL hard stop, each IP's rent share, the new-wallet and per-player caps and faucet claims saved and reloaded; dropped at the UTC day boundary; an unreadable file stops the relay; no chain | `cd chain && npx tsx --test tests/relay-state.test.ts` | 6 | 6 pass (Dec 10, Mac) | On-chain, relay-guards job |
 | The crank's stuck-duel abort (N-L1): the status filter's offset against the IDL coder and the abort window (no chain); on the local stack a matched duel refunded by the crank key after the real 10-minute setup window, open and delegated duels not picked | `cd chain && npx tsx --test --test-concurrency=1 tests/crank-abort.test.ts` | 3 | 2 pass + 1 skipped without a chain (Dec 10, Mac; a validator was in use, so the local-stack case runs first in CI) | On-chain, relay-guards and local-stack jobs |

@@ -6,8 +6,11 @@
 // the feed follow (the pushed price is more than ENTRY_LAG_BPS off the market), it leaves the entry unpriced and the
 // trade closes flat, so nobody profits from a lagging feed. Round 5 (R5-3): the bell is marked in slices of
 // MARK_BATCH positions (mark_war_bell skips positions already marked), so any number of positions fits the window.
-// scripts/crank.ts runs this every second: live wars are listed every 30 s (a memcmp on War.status, not every war the
-// program ever made), and each live war's positions every tick; from a war's end it pushes fresh base prices once, marks
+// scripts/crank.ts runs this every second: live and declared wars are listed every 30 s (a memcmp on War.status, not every
+// war the program ever made). A declared war goes live the moment its rival's captain starts it and its first trade can
+// land seconds later, so while a war can be started it is read every tick: waiting for the next listing left every trade
+// of a war's first half minute past its 10 s entry window, and it never counted (found Dec 23, playing a war through the
+// app). Each live war's positions are read every tick; from a war's end it pushes fresh base prices once, marks
 // the open positions and settles the war. Round 6 (R6-1): it also rings the war's bell (ring_war_bell: any coin's price from
 // the bell window), and a position whose coin had no price then closes at that coin's last price once the marking window
 // (120 s) is over (close_unmarked), so one dead feed never voids a war. Only a war with no bell price at all is voided
@@ -33,6 +36,9 @@ export const ENTRY_DELAY_SECS = 1, WAR_ENTRY_PRICE_SECS = 10;
 export const WAR_BELL_PRICE_SECS = 10;
 /** War.winner of a live war whose bell price was shown on chain (WAR_BELL_RUNG): it can't be voided any more. */
 export const WAR_BELL_RUNG = 4;
+/** The rival's captain has this long to start a war once its notice is over (WAR_ACCEPT_SECS), so it can go live from
+ *  `end_ts` minus this until `end_ts`. */
+export const WAR_ACCEPT_SECS = 86_400;
 /** A pushed base price further than this from the market (bps) is a feed the band holds back: no entry is priced at it. */
 export const ENTRY_LAG_BPS = 10n;
 
@@ -60,6 +66,7 @@ export type WarBellDeps = {
 export function warBells(d: WarBellDeps) {
   const log = d.log ?? ((s: string) => console.log(`${new Date().toISOString()} ${s}`));
   let liveWars: Awaited<ReturnType<typeof d.program.account.war.all>> = [];
+  let declared: typeof liveWars = [];
   let liveWarsAt = 0;
   const bellPushed = new Set<string>(), rung = new Set<string>(), warned = new Set<string>();
   const warErr = new Map<string, string>();
@@ -73,12 +80,25 @@ export function warBells(d: WarBellDeps) {
   const slices = <T,>(rows: T[]) => Array.from({ length: Math.ceil(rows.length / MARK_BATCH) }, (_, i) => rows.slice(i * MARK_BATCH, (i + 1) * MARK_BATCH));
   return async function tick(wall: number) {
     if (wall - liveWarsAt > 30) {
+      // declared first, live second: a war that starts between the two reads is in at least one of them
+      declared = await d.program.account.war.all([warStatusFilter(W_DECLARED)]);
       liveWars = await d.program.account.war.all([warStatusFilter(W_LIVE)]);
       liveWarsAt = wall;
     }
     let acted = 0;
-    if (!liveWars.length) return acted;
+    if (!liveWars.length && !declared.length) return acted;
     const now = await chainClock();
+    // the declared wars that can be started right now: one that has been is live from this tick, not from the next listing
+    const startable = declared.filter(({ account: w }) => now >= Number(w.endTs) - WAR_ACCEPT_SECS && now <= Number(w.endTs));
+    if (startable.length) {
+      const fresh = await d.program.account.war.fetchMultiple(startable.map((w) => w.publicKey));
+      startable.forEach((w, i) => {
+        const account = fresh[i];
+        if (account?.status === W_DECLARED) return;
+        declared = declared.filter((x) => x !== w);
+        if (account?.status === W_LIVE && !liveWars.some((x) => x.publicKey.equals(w.publicKey))) liveWars.push({ publicKey: w.publicKey, account });
+      });
+    }
     for (const { publicKey: war, account: w } of liveWars) {
       const end = Number(w.endTs);
       const key = war.toBase58();
