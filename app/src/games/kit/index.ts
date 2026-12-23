@@ -11,6 +11,7 @@
 // - candles  useGameCandles, past windows of real 1 m / 5 m candles
 // - ui       Logo, MarketHead, MarketChart, MarketTile, RolledPanel, Clock, Panel, Choice, Go, Pill, BotSays, Note,
 //            StakeRow, Waiting, Tag, BigNumber, StatTile, StatLine, Sides, CountUp, Heart, PotBar
+// - turn     Turn (a tile that turns over when its key changes)
 // - stage    useStage (what the arena shows: clock, lead, calls), GameArena, usePlay (sounds)
 // - chart    PxChart (levels, band, dots), CandleChart
 // - screen   GamePoster, Badge, InfoChip, BalancePill, CategoryChips, GameHero, MarketClosedBanner,

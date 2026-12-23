@@ -15,7 +15,7 @@ import { Row } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { fallbackSigma, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { GS, GT, Go, Logo, Pill, Waiting, captureAt, pathOf, readEntries, rollMarkets, useClock, useDock, usePlay, useStage, noTrade, type GameApi, type Line, turnOver } from '../kit';
+import { GS, GT, Go, Logo, Pill, Waiting, captureAt, pathOf, readEntries, rollMarkets, useClock, useDock, usePlay, useStage, noTrade, type GameApi, type Line, Turn } from '../kit';
 import { fmtPct, fmtX, payoutFor, pStay, pTouch, sample, sigmaOf, signedPct } from '../odds';
 
 type Kind = 'up' | 'down' | 'either';
@@ -294,7 +294,7 @@ function Box({ g, s, i, h, hit, away, place, near, live }: { g: GameApi; s: Squa
   const water = useAnimatedStyle(() => ({ height: `${level.get() * 100}%` }));
   const jump = useAnimatedStyle(() => ({ transform: [{ translateY: hop.get() }, { scale: pop.get() }] }));
   return (
-    <Animated.View entering={turnOver(i * 30)} style={{ flex: 1, minWidth: 0 }}>
+    <Turn delay={i * 30} style={{ flex: 1, minWidth: 0 }}>
       <Animated.View accessible accessibilityLabel={`${tickerOf(s.sym)} ${levelText(s)}${hit ? ', hit' : ''}`}
         style={[{ height: h, borderRadius: 18, overflow: 'hidden', paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: live ? 5 : 1, backgroundColor: hit ? tint : GT.raised, borderWidth: 3, borderColor: place >= 0 ? C.white : away ? tint : 'transparent' }, jump]}>
         {hit ? null : <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: `${color}33` }, water]} />}
@@ -303,6 +303,6 @@ function Box({ g, s, i, h, hit, away, place, near, live }: { g: GameApi; s: Squa
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 15, lineHeight: 19, color: hit ? GT.onTint : color, fontVariant: ['tabular-nums'] }}>{glyph(s.kind)} {levelText(s)}</Text>
         {hit ? <Animated.View entering={ZoomIn.springify().damping(8).stiffness(220)} pointerEvents="none" style={{ position: 'absolute', right: 2, top: 2 }}><Image source={FX.sparkle} style={{ width: 34, height: 34 }} contentFit="contain" /></Animated.View> : null}
       </Animated.View>
-    </Animated.View>
+    </Turn>
   );
 }

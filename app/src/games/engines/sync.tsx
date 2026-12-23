@@ -6,12 +6,11 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import Svg, { Circle, Line as SvgLine, Path } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Choice, GS, GT, Logo, Note, Panel, Pill, TINTS, bellPrice, fmtPx, lengthLabel, mv, nameOf, pathOf, pick, poolList, readEntries, rollMarkets, tickerOf, useClock, useDock, useLivePool, usePlay, useRoll, useStage, noTrade, type GameApi, type Line, type Tick, turnUp } from '../kit';
+import { Choice, GS, GT, Logo, Note, Panel, Pill, TINTS, bellPrice, fmtPx, lengthLabel, mv, nameOf, pathOf, pick, poolList, readEntries, rollMarkets, tickerOf, useClock, useDock, useLivePool, usePlay, useRoll, useStage, noTrade, type GameApi, type Line, type Tick, Turn } from '../kit';
 
 type Call = 'same' | 'split';
 type Run = { entry: Record<string, Tick>; t0: number; endsAt: number };
@@ -214,9 +213,9 @@ function Way({ g, sym, move, line }: { g: GameApi; sym: string; move: number; li
   return (
     <View accessible accessibilityLabel={`${nameOf(g.info, sym)} ${way > 0 ? 'up' : way < 0 ? 'down' : 'flat'}, ${mv(move)}`}
       style={{ flex: 1, minWidth: 0, height: 96, borderRadius: GS.radius.card, backgroundColor: GT.raised, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
-      <Animated.View key={way} entering={turnUp()} style={{ width: 52, height: 60, borderRadius: 18, backgroundColor: way ? color : GT.pill, alignItems: 'center', justifyContent: 'center' }}>
+      <Turn up key={way} style={{ width: 52, height: 60, borderRadius: 18, backgroundColor: way ? color : GT.pill, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ ...FONT.bold, fontSize: 26, color: way ? GT.onTint : C.muted }}>{way > 0 ? '▲' : way < 0 ? '▼' : '='}</Text>
-      </Animated.View>
+      </Turn>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <Row style={{ gap: 6 }}>
           <Logo sym={sym} info={g.info} size={22} />

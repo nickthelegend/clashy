@@ -14,7 +14,7 @@ import { Segs } from '@/ui/stage';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { coinOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { GT, Go, Logo, MarketTile, Note, Pill, Waiting, captureAt, fmtPx, lengthLabel, readEntries, rollMarkets, useClock, useDock, usePlay, useRoll, useStage, noTrade, type GameApi, type Line, turnOver } from '../kit';
+import { GT, Go, Logo, MarketTile, Note, Pill, Waiting, captureAt, fmtPx, lengthLabel, readEntries, rollMarkets, useClock, useDock, usePlay, useRoll, useStage, noTrade, type GameApi, type Line, Turn } from '../kit';
 import { signedPct } from '../odds';
 
 type Slot = string | null;
@@ -221,7 +221,7 @@ function Entrant({ g, x, y, size, sym, art, ring, faded, flip, good, mv, above, 
     <Pressable onPress={onPress && (() => { Haptics.selectionAsync().catch(() => {}); play('tap'); onPress(); })} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={!sym ? 'Not called yet' : onPress ? `Call ${tickerOf(sym)}` : mv !== undefined ? `${tickerOf(sym)} ${signedPct(mv, 3)}` : flip ? `${tickerOf(sym)}, ${good ? 'right' : 'wrong'} so far` : tickerOf(sym)}
       style={({ pressed }) => ({ position: 'absolute', left: x - 34, top: y - box / 2 - (above ? 16 : 0), width: 68, alignItems: 'center', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-      <Animated.View key={`${sym}-${flip ? good : ''}`} entering={!sym ? undefined : flip ? turnOver() : ZoomIn.springify().damping(12).stiffness(240)} style={{ alignItems: 'center' }}>
+      <Turn key={`${sym}-${flip ? good : ''}`} on={!!sym && !!flip}><Animated.View entering={!sym || flip ? undefined : ZoomIn.springify().damping(12).stiffness(240)} style={{ alignItems: 'center' }}>
         <View style={{ alignItems: 'center', opacity: faded ? 0.4 : 1 }}>
           {above ? text : null}
           <View style={{ width: box, height: box, borderRadius: box / 2, borderWidth: 2.5, borderStyle: sym ? 'solid' : 'dashed', borderColor: sym ? ring ?? 'transparent' : GT.pillPressed, backgroundColor: sym ? undefined : C.bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -230,7 +230,7 @@ function Entrant({ g, x, y, size, sym, art, ring, faded, flip, good, mv, above, 
           {above ? null : text}
         </View>
         {mv === undefined ? null : <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: mv >= 0 ? C.up : C.down, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Text>}
-      </Animated.View>
+      </Animated.View></Turn>
     </Pressable>
   );
 }

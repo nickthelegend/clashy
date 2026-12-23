@@ -22,7 +22,7 @@ import Animated, { FadeIn, ZoomIn, useAnimatedStyle, useSharedValue, withTiming 
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { GS, GT, Go, Logo, MarketChart, Pill, QUIET_MS, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useDock, useLivePool, usePlay, useStage, type Feed, type GameApi, type Line, turnUp } from '../kit';
+import { GS, GT, Go, Logo, MarketChart, Pill, QUIET_MS, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useDock, useLivePool, usePlay, useStage, type Feed, type GameApi, type Line, Turn } from '../kit';
 
 type Kind = 'price' | 'move';
 type Call = 'more' | 'less';
@@ -293,9 +293,9 @@ export default function Picks({ g }: { g: GameApi }) {
                 <Row style={{ gap: 10 }}>
                   <Txt v="label" lines={1} color={color} style={{ fontVariant: ['tabular-nums'] }}>{delta === undefined ? '–' : out === 'void' ? (final ? 'Void' : 'On the line') : mvFine(delta)}</Txt>
                   {/* the verdict on this line: it flips each time the price crosses the number, and once more at the bell, one by one */}
-                  <Animated.View key={`${out}${final ? '-bell' : ''}`} entering={turnUp(final ? i * 110 : 0)} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: out === null || out === 'void' ? GT.pill : color, alignItems: 'center', justifyContent: 'center' }}>
+                  <Turn up key={`${out}${final ? '-bell' : ''}`} delay={final ? i * 110 : 0} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: out === null || out === 'void' ? GT.pill : color, alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ ...FONT.bold, fontSize: 20, color: out === null || out === 'void' ? C.muted : GT.onTint }}>{out === null ? '–' : out === 'void' ? '=' : out === c ? '✓' : '✗'}</Text>
-                  </Animated.View>
+                  </Turn>
                 </Row>
               }
               meter={p === undefined ? undefined : <Meter l={l} p={p} call={c} color={color} />} />
