@@ -66,6 +66,8 @@ this version fixes that.)
 - Clashes move, sound and buzz with every blow. One switch turns sound off.
 - Squad wars show the live score and exact payouts, and tell the squad that was challenged.
 - Every screen redrawn with fewer words and bigger art.
+- Fixed: prices could stop for good after switching apps, wins were missing from the wallet history, and explorer links
+  opened the wrong network.
 
 Before this version is submitted: build and open the signed APK, take the nine screenshots again (they show the Dec 10
 screens), and move the text above into the section before it.
