@@ -10,18 +10,20 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeInUp, ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, MarketHead, Note, Panel, Pill, PxChart, RolledPanel, StatTile, bellPrice, clampInt, fallbackSigma, fmtPx, fmtX, mktLine, sigmaOf, tickerOf, usd, useClock, useRolled, above, inside, noTrade, absPct, mv, type GameApi, type Level, type Line, type Tick } from '../kit';
-
+import { GS, GT, Go, Logo, Note, Panel, Pill, bellPrice, clampInt, fallbackSigma, fmtPx, fmtX, mktLine, pathOf, sigmaOf, tickerOf, usd, useClock, useDock, usePlay, useRolled, useStage, above, inside, noTrade, absPct, mv, type GameApi, type Line, type Tick } from '../kit';
 import { rouletteTable } from '../odds';
 
+/** The receipt's names for the slots, lowest first; `say` is how the board writes them. */
 const NAMES = ['BIG DROP', 'DROP', 'DIP', 'RISE', 'JUMP', 'BIG JUMP'] as const;
+const say = (s: number) => `${NAMES[s]![0]}${NAMES[s]!.slice(1).toLowerCase()}`;
+/** The slots as the board stacks them: the biggest jump on top, the biggest drop at the bottom. */
+const LANES = [5, 4, 3, 2, 1, 0];
 type Table = ReturnType<typeof rouletteTable>;
-/** Gap between the strip's segments. */
-const SEG_GAP = 4;
 
 const pctOf = (x: number, dp: number) => (x === 0 ? '0%' : `${x > 0 ? '+' : '−'}${(Math.abs(x) * 100).toFixed(dp)}%`);
 const payText = (m: number) => `${m.toFixed(1)}×`;
@@ -39,7 +41,7 @@ function ballAt(move: number, e: number[]) {
   const lo = s === 0 ? e[0]! - tail : e[s - 1]!, hi = s === 5 ? e[4]! + tail : e[s]!;
   return { s, f: Math.max(0, Math.min(1, (move - lo) / (hi - lo))) };
 }
-const upSlot = (s: number) => s >= 3;
+const slotColor = (s: number) => (s >= 3 ? C.up : C.down);
 
 export default function Roulette({ g }: { g: GameApi }) {
   const { def } = g;
@@ -52,6 +54,7 @@ export default function Roulette({ g }: { g: GameApi }) {
   const [final, setFinal] = useState<{ bell: Tick; move: number } | null>(null);
   const left = useClock(endsAt);
   const settled = useRef(false);
+  const play = usePlay();
   const placed = bets.reduce((a, b) => a + b, 0);
   const spare = chips - placed;
   // the slots, from this market's live volatility (locked at the spin)
@@ -92,7 +95,8 @@ export default function Roulette({ g }: { g: GameApi }) {
 
   const add = (s: number) => {
     if (g.phase !== 'setup' || g.busy) return;
-    if (spare <= 0) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); return; }
+    if (spare <= 0) { play('block', { vol: 0.6 }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {}); return; }
+    play('tap', { rate: 1 + placed * 0.08 }); // each chip clicks a little higher than the last
     Haptics.selectionAsync().catch(() => {});
     setBets((b) => (b.reduce((x, y) => x + y, 0) >= chips ? b : b.map((x, i) => (i === s ? x + 1 : x))));
   };
@@ -117,139 +121,137 @@ export default function Roulette({ g }: { g: GameApi }) {
     setTable(tb); setEntry(r === true ? { t: m.t, p: m.p } : { t: Date.now(), p: r.entry }); setEndsAt(r === true ? end : r.endsAt);
   };
 
-  if (g.phase === 'setup' || !table || !entry || !endsAt || !sym) {
-    const wide = g.width >= 600;
-    const lines = wide ? [[0, 1, 2, 3, 4, 5]] : [[0, 1, 2], [3, 4, 5]];
-    return (
-      <View style={{ gap: 14 }}>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title="Spin" sub={placed ? `${placed} chip${placed === 1 ? '' : 's'} on the table` : 'Place a chip first'} onPress={() => void spin()}
-            disabled={!sym || !placed || g.busy || g.phase !== 'setup'} color={def.tint} ink={GT.onTint} />
-        </TourTarget>
-        <RolledPanel g={g} sym={sym} shown={shown} onReroll={g.phase === 'setup' && !g.busy ? reroll : undefined} sub={`${def.secs} s round`} />
-        <TourTarget id="g-pick">
-          <View style={{ gap: 8 }}>
-            {shownTable ? lines.map((ln, k) => (
-              <Row key={k} style={{ gap: 8, alignItems: 'stretch' }}>
-                {ln.map((s) => (
-                  <SlotCard key={s} name={NAMES[s]!} pay={shownTable.pays[s]!} range={rangeText(shownTable, s)} up={upSlot(s)} n={bets[s]!} tint={def.tint}
-                    onPress={() => add(s)} disabled={g.busy || g.phase !== 'setup'} />
-                ))}
-              </Row>
-            )) : null}
-          </View>
-        </TourTarget>
-        <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Txt v="label" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{spare ? `${spare} of ${chips} chips left` : 'All chips placed'}</Txt>
-            <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{usd(g.stake / chips)} a chip</Txt>
-          </View>
-          <Pill label="Clear chips" onPress={() => setBets([0, 0, 0, 0, 0, 0])} disabled={!placed || g.busy || g.phase !== 'setup'} />
-        </Row>
+  // the round: the slot the move is in right now (or at the bell), and what that pays
+  const m = sym ? g.feed.mark(sym) : undefined;
+  const move = final ? final.move : m && entry ? m.p / entry.p - 1 : 0;
+  const ball = table ? ballAt(move, table.e) : null;
+  const flat = move === 0;
+  const multNow = flat || !ball || !table ? 1 : (spare + bets[ball.s]! * table.pays[ball.s]!) / chips;
+  useStage(g, {
+    strip: true, left: final ? 0 : left, good: multNow > 1 ? 1 : 0, bad: multNow < 1 ? 1 : 0, danger: multNow < 1 && left !== null && left <= 6,
+    big: table ? fmtX(multNow) : undefined, bigColor: multNow > 1 ? C.up : multNow < 1 ? C.down : C.ink,
+    note: table && sym ? `${tickerOf(sym)} ${pctOf(move, table.dp)}, ${Math.ceil(left ?? 0)} s` : undefined,
+  });
+  // the ball clicks into the next slot
+  useEffect(() => {
+    if (g.phase !== 'live' || !entry) return;
+    play('tap', { vol: 0.8, rate: 1.5 });
+    void Haptics.selectionAsync().catch(() => {});
+  }, [ball?.s]); // eslint-disable-line react-hooks/exhaustive-deps
+  useDock(g, g.phase !== 'setup' ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title={placed ? `Spin for ${def.secs} s` : 'Place a chip first'} sub={placed && spare ? `${spare} unused ${spare === 1 ? 'chip comes' : 'chips come'} back` : `${chips} chips, ${usd(g.stake / chips)} each`}
+          onPress={() => void spin()} disabled={!sym || !placed || g.busy} color={def.tint} ink={GT.onTint} />
+      </TourTarget>
+    </>
+  ));
 
-        <Note center>Unused chips come back.</Note>
+  if (!sym || !shownTable) return <Panel><Note center>Finding a market with a live price…</Note></Panel>;
+
+  if (g.phase === 'setup' || !table || !entry || !endsAt || !ball) {
+    const locked = g.busy || g.phase !== 'setup';
+    return (
+      <View style={{ gap: 10 }}>
+        <Row style={{ gap: 10 }}>
+          <Logo sym={shown(0) || sym} info={g.info} size={36} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Txt v="label" lines={1}>{tickerOf(shown(0) || sym)}</Txt>
+            <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{fmtPx(m?.p)}</Txt>
+          </View>
+          <Pill label="Clear chips" onPress={() => setBets([0, 0, 0, 0, 0, 0])} disabled={!placed || locked} />
+          <Pill label="Roll again" onPress={reroll} disabled={locked} />
+        </Row>
+        <TourTarget id="g-pick">
+          <View style={{ gap: 5 }}>
+            {LANES.map((s) => <Slot key={s} s={s} pay={shownTable.pays[s]!} range={rangeText(shownTable, s)} n={bets[s]!} tint={def.tint} onPress={() => add(s)} disabled={locked} />)}
+          </View>
+        </TourTarget>
       </View>
     );
   }
 
-  const m = g.feed.mark(sym);
-  const move = final ? final.move : m ? m.p / entry.p - 1 : 0;
-  const ball = ballAt(move, table.e);
-  const flat = move === 0;
-  const multNow = flat ? 1 : (spare + bets[ball.s]! * table.pays[ball.s]!) / chips;
-  const lv = (x: number): Level => ({ p: entry.p * (1 + x), color: x > 0 ? C.up : C.down, label: pctOf(x, table.dp), fit: true });
-  const inner = ball.s > 0 && ball.s < 5 && !flat ? { lo: entry.p * (1 + table.e[ball.s - 1]!), hi: entry.p * (1 + table.e[ball.s]!), color: def.tint } : undefined;
+  const path = [entry, ...pathOf(g.feed, sym, entry.t, final?.bell.t)].map((x) => ({ t: x.t, ...ballAt(x.p / entry.p - 1, table.e) }));
+  return <Wheel g={g} sym={sym} t={table} path={path} from={entry.t} until={endsAt} slot={flat ? null : ball.s} landed={!!final} bets={bets} tint={def.tint} />;
+}
+
+/** Your chips on a slot, one over the next; each drops in from above. */
+function Chips({ n, tint, size = 24 }: { n: number; tint: string; size?: number }) {
   return (
-    <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 12 }}>
-        <MarketHead g={g} sym={sym} from={entry.p} />
-        <Clock left={final ? 0 : left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} />
-      </Panel>
-      <Panel style={{ gap: 10 }}>
-        <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-          <Txt v="label">{final ? 'Where it landed' : 'The ball'}</Txt>
-          <Txt v="small" lines={1} color={flat ? C.ink : upSlot(ball.s) ? C.up : C.down} style={{ ...FONT.semi }}>{flat ? 'Dead flat' : NAMES[ball.s]}</Txt>
-        </Row>
-        <BallStrip slot={ball.s} f={ball.f} flat={flat} bets={bets} pays={table.pays} tint={def.tint} landed={!!final} />
-      </Panel>
-      <PxChart g={g} sym={sym} from={entry.t} until={final?.bell.t} entry={entry.p} h={200} band={inner}
-        levels={[lv(table.e[4]!), lv(table.e[3]!), lv(table.e[1]!), lv(table.e[0]!)]} />
-      <Row style={{ gap: 8 }}>
-        <StatTile k={final ? 'Move at the bell' : 'Move now'} v={pctOf(move, table.dp)} color={flat ? undefined : move > 0 ? C.up : C.down} />
-        <StatTile k="Chips there" v={flat ? '–' : `${bets[ball.s]}`} />
-        <StatTile k={final ? 'Paid' : 'Pays now'} v={fmtX(multNow)} color={multNow > 1 ? C.up : multNow < 1 ? C.down : undefined} />
-      </Row>
-    </View>
+    <Row>
+      {Array.from({ length: n }, (_, k) => (
+        <Animated.View key={k} entering={FadeInUp.springify().damping(9).stiffness(240)}
+          style={{ width: size, height: size, borderRadius: size / 2, marginLeft: k ? -size * 0.6 : 0, backgroundColor: tint, borderWidth: 2, borderColor: GT.onTint, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: size / 3, height: size / 3, borderRadius: size / 6, backgroundColor: GT.onTint }} />
+        </Animated.View>
+      ))}
+    </Row>
   );
 }
 
-/** One slot in the setup: its name, payout and range; a tap adds a chip (shown as dots). */
-function SlotCard({ name, pay, range, up, n, tint, onPress, disabled }: { name: string; pay: number; range: string; up: boolean; n: number; tint: string; onPress: () => void; disabled?: boolean }) {
+/** One slot before the spin: its range and what it pays; a tap drops a chip on it. */
+function Slot({ s, pay, range, n, tint, onPress, disabled }: { s: number; pay: number; range: string; n: number; tint: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled: !!disabled, selected: n > 0 }}
-      accessibilityLabel={`${name}, pays ${payText(pay)}, ${range}, ${n} chip${n === 1 ? '' : 's'}`}
-      style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 128, borderRadius: GS.radius.tile, paddingVertical: 12, paddingHorizontal: 8, backgroundColor: n ? `${tint}14` : GT.raised, borderWidth: 2, borderColor: n ? tint : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 4, opacity: disabled ? 0.6 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3, color: up ? C.up : C.down }}>{name}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: 24, letterSpacing: -0.6, color: C.ink, fontVariant: ['tabular-nums'] }}>{payText(pay)}</Text>
-      <Text numberOfLines={2} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: C.muted, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{range}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 3, minHeight: 8, marginTop: 2 }}>
-        {Array.from({ length: n }, (_, k) => <View key={k} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tint }} />)}
+      accessibilityLabel={`${NAMES[s]}, pays ${payText(pay)}, ${range}, ${n} chip${n === 1 ? '' : 's'}`}
+      style={({ pressed }) => ({ height: 52, borderRadius: GS.radius.stat, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: n ? `${tint}1F` : GT.raised, borderWidth: 2, borderColor: n ? tint : 'transparent', opacity: disabled ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 15, letterSpacing: -0.2, color: slotColor(s) }}>{say(s)}</Text>
+        <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: C.muted, fontVariant: ['tabular-nums'] }}>{range}</Text>
       </View>
+      <Chips n={n} tint={tint} />
+      <Text style={{ ...FONT.bold, fontSize: 20, letterSpacing: -0.5, minWidth: 58, textAlign: 'right', color: C.ink, fontVariant: ['tabular-nums'] }}>{payText(pay)}</Text>
     </Pressable>
   );
 }
 
-/** The six slots as a strip with your chips on them and the ball (the live move) gliding along it. */
-function BallStrip({ slot, f, flat, bets, pays, tint, landed }: { slot: number; f: number; flat: boolean; bets: number[]; pays: number[]; tint: string; landed: boolean }) {
-  const [w, setW] = useState(0);
-  const seg = w > 0 ? (w - 5 * SEG_GAP) / 6 : 0;
-  const target = slot * (seg + SEG_GAP) + f * seg;
-  const x = useSharedValue(0);
-  const ready = useRef(false);
+const LANE_H = 72, LANE_GAP = 4, SIDE = 134, BALL = 32;
+/** The table while the ball rolls: the six slots stacked, and the live move drawn across them from the spin (left) to the
+ *  bell (right), so the slot it runs into is the slot that pays. Your chips sit at the end of their lanes. */
+function Wheel({ g, sym, t, path, from, until, slot, landed, bets, tint }: {
+  g: GameApi; sym: string; t: Table; path: { t: number; s: number; f: number }[]; from: number; until: number; /** null: dead flat */ slot: number | null; landed: boolean; bets: number[]; tint: string;
+}) {
+  const w = g.width, run = w - SIDE - BALL - 8;
+  const pts = path.map((q) => ({
+    x: BALL / 2 + Math.max(0, Math.min(1, (q.t - from) / Math.max(1, until - from))) * run,
+    y: (5 - q.s) * LANE_H + 3 + (1 - q.f) * (LANE_H - LANE_GAP - 6),
+  }));
+  const end = pts[pts.length - 1]!;
+  const x = useSharedValue(end.x), y = useSharedValue(end.y);
   useEffect(() => {
-    if (!w) return;
-    if (!ready.current) { ready.current = true; x.value = target; return; }
-    x.value = withTiming(target, { duration: 650, easing: Easing.out(Easing.cubic) });
-  }, [target, w, x]);
-  const ballStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - 13 }] }));
+    x.set(withTiming(end.x, { duration: 380, easing: Easing.out(Easing.cubic) }));
+    y.set(withTiming(end.y, { duration: 380, easing: Easing.out(Easing.cubic) }));
+  }, [end.x, end.y, x, y]);
+  const roll = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() - BALL / 2 }, { translateY: y.get() - BALL / 2 }] }));
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ gap: 6 }}>
-      {/* your chips */}
-      <Row style={{ gap: SEG_GAP, height: 22 }}>
-        {bets.map((n, s) => (
-          <View key={s} style={{ flex: 1, alignItems: 'center' }}>
-            {n ? (
-              <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: tint, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: GT.panel }}>
-                <Text style={{ ...FONT.bold, fontSize: 13, color: GT.onTint, fontVariant: ['tabular-nums'] }}>{n}</Text>
+    <View style={{ width: w, height: 6 * LANE_H }}>
+      {LANES.map((s, i) => {
+        const here = s === slot, on = here && landed, col = slotColor(s), n = bets[s]!;
+        return (
+          <View key={s} accessible accessibilityLabel={`${say(s)}, ${rangeText(t, s)}, pays ${payText(t.pays[s]!)}, ${n} chip${n === 1 ? '' : 's'}${here ? (landed ? ', it landed here' : ', the ball is here') : ''}`}
+            style={{ position: 'absolute', left: 0, right: 0, top: i * LANE_H, height: LANE_H - LANE_GAP, borderRadius: GS.radius.stat, overflow: 'hidden', backgroundColor: here ? `${col}40` : n ? `${tint}1F` : GT.raised }}>
+            {on ? <Animated.View entering={ZoomIn.springify().damping(14).stiffness(200)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: GS.radius.stat, backgroundColor: col }} /> : null}
+            <Row style={{ position: 'absolute', right: 12, top: 0, bottom: 0, width: SIDE - 12, justifyContent: 'flex-end', gap: 8 }}>
+              <Chips n={n} tint={tint} size={22} />
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={{ ...FONT.semi, fontSize: 13, color: on ? GT.onTint : col }}>{say(s)}</Text>
+                <Text style={{ ...FONT.bold, fontSize: 18, letterSpacing: -0.4, color: on ? GT.onTint : C.ink, fontVariant: ['tabular-nums'] }}>{payText(t.pays[s]!)}</Text>
               </View>
-            ) : null}
+            </Row>
           </View>
-        ))}
-      </Row>
-      {/* the slots and the ball */}
-      <View style={{ height: 44, justifyContent: 'center' }}>
-        <Row style={{ gap: SEG_GAP, height: 44 }}>
-          {bets.map((_, s) => {
-            const here = s === slot && !flat;
-            const col = upSlot(s) ? C.up : C.down;
-            const solid = here && landed;
-            return <View key={s} style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: solid ? col : `${col}${here ? '4D' : '1A'}`, borderWidth: here ? 1.5 : 0, borderColor: col }} />;
-          })}
-        </Row>
-        {w > 0 ? (
-          <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 9, width: 26, height: 26, borderRadius: 13, backgroundColor: C.ink, borderWidth: 4, borderColor: tint }, ballStyle]} />
-        ) : null}
-      </View>
-      {/* names and payouts */}
-      <Row style={{ gap: SEG_GAP, alignItems: 'flex-start' }}>
-        {bets.map((_, s) => (
-          <View key={s} style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
-            <Text numberOfLines={2} style={{ ...FONT.bold, fontSize: 13, lineHeight: 16, textAlign: 'center', color: upSlot(s) ? C.up : C.down }}>{NAMES[s]}</Text>
-            <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: C.muted, fontVariant: ['tabular-nums'] }}>{payText(pays[s]!)}</Text>
-          </View>
-        ))}
-      </Row>
+        );
+      })}
+      {/* the moves that split the slots */}
+      {[4, 3, 1, 0].map((k) => (
+        <Text key={k} pointerEvents="none" style={{ position: 'absolute', left: 8, top: (5 - k) * LANE_H - LANE_GAP / 2 - 8, ...FONT.semi, fontSize: 13, lineHeight: 16, color: C.muted, fontVariant: ['tabular-nums'] }}>{pctOf(t.e[k]!, t.dp)}</Text>
+      ))}
+      <Svg width={w} height={6 * LANE_H} style={{ position: 'absolute' }} pointerEvents="none">
+        <Path d={pts.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')} stroke={C.ink} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: BALL, height: BALL, borderRadius: BALL / 2, borderWidth: 2, borderColor: C.ink, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }, roll]}>
+        <Logo sym={sym} info={g.info} size={BALL - 6} />
+      </Animated.View>
     </View>
   );
 }

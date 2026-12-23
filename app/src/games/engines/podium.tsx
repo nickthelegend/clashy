@@ -3,14 +3,14 @@
 // The table is shown before you play; on a random order it pays back at most your stake on average (checked below).
 // A dead heat that changes the payout has no fair finish, so it refunds.
 // p: { n: 3 | 4 | 5 = 3 }
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+import Animated, { FadeIn, FadeInUp, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { nameOf, tickerOf, useLivePool } from '../feed';
-import { Clock, Go, Logo, MarketTile, Note, Panel, bellPrices, clampInt, fmtPx, rollable, useClock, noTrade, type GameApi, type Line } from '../kit';
+import { tickerOf, useLivePool } from '../feed';
+import { GT, Go, Logo, MarketChart, MarketTile, Note, Panel, Pill, bellPrices, clampInt, fmtPx, lengthLabel, poolList, rollable, useClock, useDock, useRoll, useStage, noTrade, type GameApi, type Line } from '../kit';
 import { sample, signedPct } from '../odds';
 
 /** A line of the payout table: the first `k` places in your exact order pay `x` × the stake. */
@@ -37,13 +37,14 @@ function evOf(n: number) {
 }
 // Enumerated over every order: n=3 (5 + 1) / 6 = 1.000 · n=4 (20 + 3 + 4 × 0.25) / 24 = 1.000 ·
 // n=5 (100 + 6 + 22 × 0.5) / 120 = 0.975. Dev builds check it on load: no table may pay over 1 on a random order.
-const EV: Record<number, number> = { 3: evOf(3), 4: evOf(4), 5: evOf(5) };
-if (__DEV__) for (const n of [3, 4, 5]) if (EV[n]! > 1 + 1e-9) console.error(`Podium: the n=${n} table pays ${EV[n]!.toFixed(4)}× on a random order (over 1).`);
+if (__DEV__) for (const n of [3, 4, 5]) if (evOf(n) > 1 + 1e-9) console.error(`Podium: the n=${n} table pays ${evOf(n).toFixed(4)}× on a random order (over 1).`);
 
 const ORD = ['1st', '2nd', '3rd', '4th', '5th'];
 /** 5×, 0.25×, 100× (the table's own numbers, no padding). */
 const fx = (x: number) => `${x}×`;
 const MEDAL = ['#FFD66B', '#D9DEE6', '#E0A472', C.muted, C.muted];
+/** How tall each step of the podium is. */
+const STEP = [44, 36, 29, 24, 24];
 
 export default function Podium({ g }: { g: GameApi }) {
   const { def } = g;
@@ -61,6 +62,7 @@ export default function Podium({ g }: { g: GameApi }) {
   const bell = useRef<Record<string, number>>({});
 
   useEffect(() => { if (!syms && live.length >= n) setSyms(sample(rollable(g, live, n), n)); }, [syms, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = useRoll(useMemo(() => poolList(def.pool), [def.pool]), syms, 850);
 
   const reroll = () => { setOrder(range(n).map(() => null)); setSyms(sample(rollable(g, live, n), n)); };
   const tap = (s: string) => setOrder((o) => {
@@ -116,121 +118,135 @@ export default function Podium({ g }: { g: GameApi }) {
     const verdict = !hit ? `${winner} won it. Not your pick for 1st.`
       : hit.k === n ? `Called the whole podium. ${fx(hit.x)}.`
       : hit.k > 1 ? `${hit.label}. ${fx(hit.x)}.`
-      : hit.x >= 1 ? `${winner} won, as you said. Wrong order after that: stake back.`
-      : `${winner} won, as you said. Wrong order after that: ${fx(hit.x)} back.`;
+      : hit.x >= 1 ? `${winner} won, as you said. Stake back.`
+      : `${winner} won, as you said. ${fx(hit.x)} back.`;
     g.end(hit?.x ?? 0, verdict, lines);
   });
+
+  // the standings, best move first, and the line of the table your order hits as they stand
+  const priceOf = (s: string) => (final ? final.px[s] : g.feed.mark(s)?.p);
+  const moveOf = (s: string) => { const p = priceOf(s), e = entries?.[s]; return p && e ? p / e - 1 : 0; };
+  const standing = !syms ? [] : final ? final.finish.map((i) => syms[i]!) : [...syms].sort((a, b) => moveOf(b) - moveOf(a));
+  const moved = standing.some((s) => moveOf(s) !== 0); // until the first price moves there is no order to judge
+  const now = syms && moved ? lineHit(n, order.map((s) => syms.indexOf(s!)), standing.map((s) => syms.indexOf(s))) : null;
+  // the arena counts it in steps: the whole order, a win, the stake back, a part of it, nothing
+  const step = !moved ? 0 : !now ? -2 : now.x < 1 ? -1 : now.x === 1 ? 0 : now.k === n ? 2 : 1;
+  useStage(g, {
+    strip: true, left: final ? 0 : left, good: Math.max(0, step), bad: Math.max(0, -step), danger: step === -2 && left !== null && left <= 8,
+    big: moved ? fx(now?.x ?? 0) : undefined, bigColor: step > 0 ? C.up : step < 0 ? C.down : C.ink, note: moved && left !== null ? `${Math.ceil(left)} s` : undefined,
+  });
+  useDock(g, g.phase !== 'setup' || !syms ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title={full ? 'Lock the order' : `Place ${order.filter((s) => !s).length} more`} sub={`${lengthLabel(def.secs)} race`} onPress={() => void go()} disabled={!full || g.busy} color={def.tint} ink={GT.onTint} />
+      </TourTarget>
+    </>
+  ));
 
   if (!syms) {
     return <Panel><Note center>{live.length ? `Finding ${n} markets with a live price…` : 'Loading live prices…'}</Note></Panel>;
   }
 
   if (g.phase === 'setup') {
-    const placed = order.filter(Boolean).length;
     return (
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 8 }}>
+        <Row style={{ justifyContent: 'space-between', gap: 10 }}>
+          <Txt v="label" style={{ fontSize: 17 }}>{full ? 'Order set.' : `Who comes ${ORD[order.indexOf(null)]}?`}</Txt>
+          <Pill label="Roll again" onPress={reroll} />
+        </Row>
         <TourTarget id="g-pick">
-          <Panel style={{ gap: 12 }}>
-            <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Txt v="h2">Call the finish</Txt>
-                <Txt v="small">{full ? 'Order set. Tap one to change it.' : `Tap the ${ORD[order.indexOf(null)]} place finisher.`}</Txt>
-              </View>
-              <Pressable onPress={reroll} accessibilityRole="button" accessibilityLabel="Roll new markets" hitSlop={6}
-                style={({ pressed }) => ({ paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: pressed ? '#24242C' : '#1D1D24', justifyContent: 'center' })}>
-                <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
-              </Pressable>
-            </Row>
+          <View style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {syms.map((s) => {
+              {syms.map((s, i) => {
                 const r = order.indexOf(s);
-                return (
-                  <MarketTile key={s} g={g} sym={s} selected={r >= 0} onPress={() => tap(s)}
-                    mark={r >= 0 ? <Medal r={r} /> : undefined} />
-                );
+                return <MarketTile key={s} g={g} of={n} sym={shown(i) || s} selected={r >= 0} onPress={() => tap(s)} mark={r >= 0 ? <Medal r={r} /> : undefined} />;
               })}
             </View>
-            <Row style={{ gap: 6 }}>
-              {order.map((s, r) => (
-                <View key={r} style={{ flex: 1, minWidth: 0, height: 52, borderRadius: 16, backgroundColor: s ? '#1B1824' : '#121217', borderWidth: 1, borderColor: s ? `${MEDAL[r]}55` : '#22222A', borderStyle: s ? 'solid' : 'dashed', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                  <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3, color: MEDAL[r] }}>{ORD[r]}</Text>
-                  {s ? <Txt v="label" lines={1} style={{ fontSize: 13 }}>{tickerOf(s)}</Txt> : <Txt v="small" style={{ fontSize: 13 }}>–</Txt>}
-                </View>
-              ))}
+            <Row style={{ gap: 6, alignItems: 'flex-end' }}>
+              {order.map((s, r) => <Step key={r} g={g} r={r} sym={s} next={r === order.indexOf(null)} />)}
             </Row>
-          </Panel>
+          </View>
         </TourTarget>
-        <PayTable table={table} tint={def.tint} />
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title={full ? 'Lock the order' : `Place ${n - placed} more`} sub={`${def.secs} s race`} onPress={() => void go()} disabled={!full || g.busy} color={def.tint} ink="#0A0A0D" />
-        </TourTarget>
-        <Note center>A random order pays back {Math.round(EV[n]! * 1000) / 10}% on average.</Note>
+        <Pays table={table} n={n} tint={def.tint} />
       </View>
     );
   }
 
-  // live and done: the standings, best move first
-  const priceOf = (s: string) => (final ? final.px[s] : g.feed.mark(s)?.p);
-  const moveOf = (s: string) => { const p = priceOf(s), e = entries?.[s]; return p && e ? p / e - 1 : 0; };
-  const standing = final ? final.finish.map((i) => syms[i]!) : [...syms].sort((a, b) => moveOf(b) - moveOf(a));
-  const now = lineHit(n, order.map((s) => syms.indexOf(s!)), standing.map((s) => syms.indexOf(s)));
+  const first = order[0]!;
   return (
-    <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 12 }}>
-        <Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} />
-        <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-          <Txt v="small">{g.phase === 'done' ? 'Finish' : 'Right now'}</Txt>
-          <Txt v="label" color={now ? def.tint : C.muted} style={{ fontSize: 14 }}>{now ? `${now.label} · ${fx(now.x)}` : 'No line yet'}</Txt>
-        </Row>
-      </Panel>
+    <View style={{ gap: 10 }}>
+      <Pays table={table} n={n} tint={def.tint} now={now} />
       <View style={{ gap: 8 }}>
         {standing.map((s, r) => {
           const mv = moveOf(s);
           const mine = order.indexOf(s);
-          const hit = mine === r;
+          const hit = moved && mine === r;
           return (
-            <Animated.View key={s} layout={LinearTransition.duration(300)} entering={FadeIn.duration(200)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#131318', borderRadius: 20, padding: 10, borderWidth: 1.5, borderColor: hit ? `${def.tint}AA` : 'transparent' }}>
-              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: `${MEDAL[r]}22`, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ ...FONT.bold, fontSize: 13, color: MEDAL[r] }}>{ORD[r]}</Text>
+            <Animated.View key={s} layout={LinearTransition.springify().damping(17).stiffness(180)} entering={FadeIn.duration(200)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 58, backgroundColor: hit ? GT.selected : GT.raised, borderRadius: 20, paddingHorizontal: 10 }}>
+              <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: MEDAL[r], alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ ...FONT.bold, fontSize: 13, color: GT.onTint }}>{ORD[r]}</Text>
               </View>
-              <Logo sym={s} info={g.info} size={36} />
+              <Logo sym={s} info={g.info} size={34} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt v="label" lines={1}>{nameOf(g.info, s)}</Txt>
-                <Txt v="small" lines={1} color={hit ? def.tint : C.muted}>You said {ORD[mine]}{hit ? ' ✓' : ''}</Txt>
+                <Txt v="label" lines={1}>{tickerOf(s)}</Txt>
+                <Txt v="small" lines={1} color={hit ? def.tint : C.muted}>You said {ORD[mine]}</Txt>
               </View>
               <Txt v="label" color={mv >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt>
+              <View style={{ width: 26, alignItems: 'center' }}>
+                {hit ? (
+                  <Animated.View entering={ZoomIn.springify().damping(10).stiffness(260)} style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: def.tint, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ ...FONT.bold, fontSize: 15, color: GT.onTint }}>✓</Text>
+                  </Animated.View>
+                ) : null}
+              </View>
             </Animated.View>
           );
         })}
       </View>
+      {/* every line of the table needs the winner right, so its chart is the one to watch */}
+      {entries && endsAt && n < 5 ? <MarketChart g={g} sym={first} from={endsAt - def.secs * 1000} entry={entries[first]} h={n === 3 ? 170 : 130} label={`${tickerOf(first)} entry`} /> : null}
     </View>
   );
 }
 
 function Medal({ r }: { r: number }) {
   return (
-    <View style={{ minWidth: 30, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: MEDAL[r], alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ ...FONT.bold, fontSize: 13, color: '#0A0A0D' }}>{ORD[r]}</Text>
+    <Animated.View entering={ZoomIn.springify().damping(10).stiffness(260)} style={{ minWidth: 30, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: MEDAL[r], alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ ...FONT.bold, fontSize: 13, color: GT.onTint }}>{ORD[r]}</Text>
+    </Animated.View>
+  );
+}
+
+/** One step of the podium: the market you put there drops onto it. */
+function Step({ g, r, sym, next }: { g: GameApi; r: number; sym: string | null; next: boolean }) {
+  return (
+    <View accessible accessibilityLabel={`${ORD[r]}: ${sym ? tickerOf(sym) : 'empty'}`} style={{ flex: 1, height: 82, justifyContent: 'flex-end', alignItems: 'center', gap: 4 }}>
+      {sym ? <Animated.View key={sym} entering={FadeInUp.springify().damping(10).stiffness(220)}><Logo sym={sym} info={g.info} size={34} /></Animated.View>
+        : <View style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderStyle: 'dashed', borderColor: next ? MEDAL[r] : GT.pill }} />}
+      <View style={{ alignSelf: 'stretch', height: STEP[r], borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: sym || next ? MEDAL[r] : GT.pill, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ ...FONT.bold, fontSize: 13, color: sym || next ? GT.onTint : C.muted }}>{ORD[r]}</Text>
+      </View>
     </View>
   );
 }
 
-function PayTable({ table, tint }: { table: Tier[]; tint: string }) {
+/** What each line pays. During the round the one your order hits as it stands is lit. */
+function Pays({ table, n, tint, now }: { table: Tier[]; n: number; tint: string; now?: Tier | null }) {
   return (
-    <Panel style={{ gap: 8, paddingVertical: 14 }}>
-      <Txt v="small" style={{ ...FONT.semi, letterSpacing: 0.6 }}>PAYS</Txt>
-      {table.map((t) => (
-        <Row key={t.label} style={{ justifyContent: 'space-between', gap: 10 }}>
-          <Txt v="body" lines={1} style={{ flex: 1 }}>{t.label}</Txt>
-          <Txt v="label" color={t.x >= 1 ? tint : C.ink} style={{ fontVariant: ['tabular-nums'] }}>{fx(t.x)}{t.x === 1 ? ' (stake back)' : ''}</Txt>
-        </Row>
-      ))}
-      <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-        <Txt v="body" color={C.muted} style={{ flex: 1 }}>Anything else</Txt>
-        <Txt v="label" color={C.muted}>0×</Txt>
-      </Row>
-    </Panel>
+    <Row style={{ gap: 6 }}>
+      {table.map((t) => {
+        const on = t === now;
+        return (
+          <View key={t.k} accessible accessibilityLabel={`${t.label} pays ${fx(t.x)}${t.x === 1 ? ', stake back' : ''}`} style={{ flex: 1, height: 42, borderRadius: 14, backgroundColor: '#1A1A21', overflow: 'hidden' }}>
+            <Animated.View key={on ? 'on' : 'off'} entering={on ? ZoomIn.springify().damping(13).stiffness(240) : undefined} style={{ flex: 1, borderRadius: 14, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? tint : 'transparent' }}>
+              <Text style={{ ...FONT.semi, fontSize: 14, color: on ? GT.onTint : C.muted }}>{t.k === n ? `All ${n}` : t.k > 1 ? `Top ${t.k}` : 'Winner'}</Text>
+              <Text style={{ ...FONT.bold, fontSize: 16, color: on ? GT.onTint : C.ink, fontVariant: ['tabular-nums'] }}>{fx(t.x)}</Text>
+            </Animated.View>
+          </View>
+        );
+      })}
+    </Row>
   );
 }

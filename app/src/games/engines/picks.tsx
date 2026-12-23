@@ -18,11 +18,11 @@ import { directional } from '../kit/perp-plan';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FlipInXUp, ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { Clock, GS, GT, Go, Logo, Note, Panel, Pill, QUIET_MS, Tag, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useLivePool, type Feed, type GameApi, type Line } from '../kit';
+import { GS, GT, Go, Logo, MarketChart, Pill, QUIET_MS, Waiting, bellPrices, clampInt, evenMove, fallbackSigma, fmtPx, lengthLabel, readEntries, rollMarkets, sample, sigmaOf, signedPct, tickerOf, usd, useClock, useDock, useLivePool, usePlay, useStage, type Feed, type GameApi, type Line } from '../kit';
 
 type Kind = 'price' | 'move';
 type Call = 'more' | 'less';
@@ -126,6 +126,8 @@ export default function Picks({ g }: { g: GameApi }) {
   const [locked, setLocked] = useState<Locked[] | null>(null);
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [final, setFinal] = useState<Final | null>(null);
+  /** The line whose chart is up during the round: tap another to see that one. */
+  const [look, setLook] = useState<string | null>(null);
   const left = useClock(endsAt);
   const settled = useRef(false);
   const bell = useRef<Record<string, number>>({});
@@ -200,12 +202,39 @@ export default function Picks({ g }: { g: GameApi }) {
     if (voids) lines.push(['Void', `${voids} (landed on the number)`]);
     lines.push(['Right', `${right} of ${counted.length}`], ['Multiplier', counted.length < 2 ? '1× (stake back)' : fx(mult)]);
     const verdict = counted.length < 2
-      ? counted.length === 0 ? 'Every pick landed right on its number. Stake back.' : 'Only one pick counted after the voids. Stake back.'
+      ? counted.length === 0 ? 'Every pick hit its number. Stake back.' : 'Only one pick counted. Stake back.'
       : right === counted.length ? `All ${counted.length} right. ${fx(mult)}.`
       : mult > 0 ? `${right} of ${counted.length} right. Flex pays ${fx(mult)}.`
       : `${right} of ${counted.length} right. ${used === 'power' ? 'Power needs every one.' : 'Flex allows one miss.'}`;
     g.end(mult, verdict, lines);
   });
+
+  // each picked line as it stands: over or under its number right now, or at the bell once it's in
+  const mine = locked?.filter((l) => calls[l.sym]) ?? [];
+  const states = mine.map((l): { p?: number; out: Outcome | null } => {
+    const f = final?.[l.sym];
+    if (f) return f;
+    const m = g.feed.mark(l.sym);
+    return m ? { p: m.p, out: outcomeOf(l, m.p) } : { out: null };
+  });
+  const right = mine.filter((l, i) => states[i]!.out === calls[l.sym]).length;
+  const counted = states.filter((x) => x.out && x.out !== 'void').length;
+  const nowPays = payFor(slip, counted, right);
+  const long = def.secs % 60 ? `${def.secs} s` : lengthLabel(def.secs);
+  useStage(g, {
+    strip: true, left: final ? 0 : left, good: right, bad: counted - right, danger: !!locked && nowPays === 0 && left !== null && left <= 8,
+    big: locked ? `${right}/${mine.length}` : undefined, bigColor: nowPays > 1 ? C.up : nowPays > 0 ? C.ink : C.down,
+    note: locked ? `Pays ${fx(nowPays)}, ${Math.ceil(left ?? 0)} s` : undefined,
+  });
+  useDock(g, g.phase !== 'setup' || !board ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title={count >= min ? `Lock ${count} picks · ${fx(top)}` : `Pick ${min - count} more`} sub={count >= min ? `${usd(g.stake)} pays ${play === 'flex' ? 'up to ' : ''}${usd(g.stake * top)} · ${long}` : `${long} round`}
+          onPress={() => void go()} disabled={count < min || g.busy} color={def.tint} ink={GT.onTint} />
+      </TourTarget>
+    </>
+  ));
 
   if (!board) {
     const short = live.length < n;
@@ -220,202 +249,159 @@ export default function Picks({ g }: { g: GameApi }) {
   /* ---------- setup ---------- */
   if (g.phase === 'setup' || !locked) {
     return (
-      <View style={{ gap: 14 }}>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <View style={{ gap: 12 }}>
-            {flexOK ? <ModeToggle mode={play} canFlex={count >= 3} onChange={setMode} tint={def.tint} disabled={g.busy} /> : null}
-            <PayPanel mode={play} count={count} n={n} min={min} tint={def.tint} />
-            <Go title={count >= min ? `Lock ${count} picks · ${fx(top)}` : `Pick ${min - count} more`}
-              sub={count >= min ? `${usd(g.stake)} pays ${play === 'flex' ? 'up to ' : ''}${usd(g.stake * top)} · ${lengthLabel(def.secs)}` : `${lengthLabel(def.secs)} round`}
-              onPress={() => void go()} disabled={count < min || g.busy} color={def.tint} ink={GT.onTint} />
-          </View>
-        </TourTarget>
+      <View style={{ gap: 10 }}>
+        <Row style={{ justifyContent: 'space-between', gap: 10 }}>
+          {flexOK ? <ModeToggle mode={play} canFlex={count >= 3} onChange={setMode} tint={def.tint} disabled={g.busy} /> : <Txt v="label" style={{ fontSize: 17 }}>{`Pick ${min} or more`}</Txt>}
+          <Pill label="New board" onPress={reroll} disabled={g.busy} />
+        </Row>
+        <Rungs mode={play} count={count} n={n} min={min} tint={def.tint} />
         <TourTarget id="g-pick">
-          <View style={{ gap: 10 }}>
-            <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt v="h2">The board</Txt>
-                <Txt v="small" lines={1}>{count ? `${count} picked` : `Pick More or Less on ${min} or more`}</Txt>
-              </View>
-              <Pill label="New board" onPress={reroll} disabled={g.busy} />
-            </Row>
+          <View style={{ gap: 6 }}>
             {board.map((b) => {
-              const m = g.feed.mark(b.sym);
-              const num = b.kind === 'price' ? fmtPx(m?.p) : movePct(moveLine(b.sym));
+              const priced = !!g.feed.mark(b.sym), tk = tickerOf(b.sym), c = calls[b.sym];
+              const num = b.kind === 'price' ? fmtPx(g.feed.mark(b.sym)?.p) : `±${movePct(moveLine(b.sym))}`;
               return (
-                <LineCard key={b.sym} g={g} prop={b} num={num} sub={b.kind === 'price' ? 'price at the bell' : 'moves, either way'} picked={calls[b.sym]}
+                <LineRow key={b.sym} g={g} sym={b.sym} top={b.kind === 'price' ? tk : `${tk} moves`} num={num} bg={c ? GT.selected : GT.raised}
                   right={
                     <Row style={{ gap: 6 }}>
-                      <Toggle label="MORE" glyph="▲" on={calls[b.sym] === 'more'} tint={def.tint} wide={g.width > 500} disabled={g.busy || !m} onPress={() => toggle(b.sym, 'more')} />
-                      <Toggle label="LESS" glyph="▼" on={calls[b.sym] === 'less'} tint={def.tint} wide={g.width > 500} disabled={g.busy || !m} onPress={() => toggle(b.sym, 'less')} />
+                      {(['more', 'less'] as const).map((x) => (
+                        <Toggle key={x} call={x} label={`${callWord(x)} than ${num} on ${tk}`} on={c === x} tint={def.tint} wide={g.width > 500} disabled={g.busy || !priced} onPress={() => toggle(b.sym, x)} />
+                      ))}
                     </Row>
                   } />
               );
             })}
           </View>
         </TourTarget>
-
-        <Note center>Exact hits are dropped.</Note>
       </View>
     );
   }
 
   /* ---------- live and done ---------- */
-  const chosen = slip;
-  const mine = locked.filter((l) => calls[l.sym]);
-  const stateOf = (l: Locked): { p?: number; out: Outcome | null } => {
-    const f = final?.[l.sym];
-    if (f) return f;
-    const m = g.feed.mark(l.sym);
-    return m ? { p: m.p, out: outcomeOf(l, m.p) } : { out: null };
-  };
-  const states = mine.map(stateOf);
-  const counted = states.filter((s) => s.out && s.out !== 'void').length;
-  const right = mine.filter((l, i) => states[i]!.out === calls[l.sym]).length;
-  const nowPays = payFor(chosen, counted, right);
-  const done = g.phase === 'done';
+  const chart = mine.length > 4 ? undefined : mine.find((l) => l.sym === look) ?? mine[0];
   return (
     <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 12 }}>
-        <Clock left={final ? 0 : left} total={def.secs} tint={def.tint} label={done ? 'done' : 'to the bell'} />
-        <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Txt v="small" lines={1}>{`${playMode(chosen, mine.length) === 'flex' ? 'Flex' : 'Power'} · ${mine.length} picks`}</Txt>
-            <Txt v="label" lines={1}>{`${right} of ${mine.length} ${done ? 'right' : 'winning'}`}</Txt>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Txt v="small">{done ? 'Paid' : 'If it ended now'}</Txt>
-            <Txt v="label" color={nowPays > 1 ? def.tint : C.muted} style={{ fontVariant: ['tabular-nums'] }}>{fx(nowPays)}</Txt>
-          </View>
-        </Row>
-      </Panel>
-      <View style={{ gap: 10 }}>
-        {locked.map((l) => {
-          const c = calls[l.sym];
-          if (!c) {
-            const num = l.kind === 'price' ? fmtPx(Number.isFinite(l.line) ? l.line : undefined) : movePct(l.line);
-            return <LineCard key={l.sym} g={g} prop={l} num={num} sub={l.kind === 'price' ? 'price at the bell' : 'moves, either way'} dim />;
-          }
-          const s = stateOf(l);
-          const f = pxSet([l.line, s.p ?? l.line]);
-          const num = l.kind === 'price' ? f(l.line) : movePct(l.line);
-          const word = final ? 'Bell' : 'Now';
-          const sub = l.kind === 'price' ? (s.p !== undefined ? `${word} ${f(s.p)}` : 'price at the bell') : 'moves, either way';
-          const delta = s.p === undefined ? undefined : l.kind === 'price' ? s.p / l.line - 1 : s.p / l.entry - 1;
-          const win = s.out === c, flat = s.out === 'void';
-          const color = s.out === null ? C.muted : flat ? C.muted : win ? C.up : C.down;
-          const status = s.out === null ? '–' : `${flat ? '=' : win ? '✓' : '✗'} ${delta === undefined ? '' : flat ? (final ? 'void' : 'on the line') : mvFine(delta)}`;
+      <View style={{ gap: 8 }}>
+        {mine.map((l, i) => {
+          const c = calls[l.sym]!, { p, out } = states[i]!;
+          const delta = p === undefined ? undefined : p / (l.kind === 'price' ? l.line : l.entry) - 1;
+          const color = out === null || out === 'void' ? C.muted : out === c ? C.up : C.down;
           return (
-            <LineCard key={l.sym} g={g} prop={l} num={num} sub={sub} picked={c} outline={s.out === null || flat ? undefined : color}
+            <LineRow key={l.sym} g={g} sym={l.sym} top={tickerOf(l.sym)} bg={GT.raised} onPress={chart ? () => setLook(l.sym) : undefined}
+              sub={`${callWord(c)} than ${l.kind === 'price' ? pxSet([l.line, p ?? l.line])(l.line) : `±${movePct(l.line)}`}`}
               right={
-                <View style={{ alignItems: 'flex-end', gap: 5, maxWidth: 124 }}>
-                  <Tag text={`${c === 'more' ? '▲' : '▼'} ${c.toUpperCase()}`} color={def.tint} />
-                  <Txt v="label" lines={1} color={color} style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}>{status}</Txt>
-                </View>
+                <Row style={{ gap: 10 }}>
+                  <Txt v="label" lines={1} color={color} style={{ fontVariant: ['tabular-nums'] }}>{delta === undefined ? '–' : out === 'void' ? (final ? 'Void' : 'On the line') : mvFine(delta)}</Txt>
+                  {/* the verdict on this line: it flips each time the price crosses the number, and once more at the bell, one by one */}
+                  <Animated.View key={`${out}${final ? '-bell' : ''}`} entering={FlipInXUp.delay(final ? i * 110 : 0).duration(320)} style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: out === null || out === 'void' ? GT.pill : color, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ ...FONT.bold, fontSize: 20, color: out === null || out === 'void' ? C.muted : GT.onTint }}>{out === null ? '–' : out === 'void' ? '=' : out === c ? '✓' : '✗'}</Text>
+                  </Animated.View>
+                </Row>
               }
-              meter={s.p !== undefined ? <Meter l={l} p={s.p} color={color} /> : undefined} />
+              meter={p === undefined ? undefined : <Meter l={l} p={p} call={c} color={color} />} />
           );
         })}
       </View>
+      {chart && endsAt ? <MarketChart g={g} sym={chart.sym} from={endsAt - def.secs * 1000} entry={chart.entry} h={150} label={`${tickerOf(chart.sym)} entry`} /> : null}
     </View>
   );
 }
 
 /* ---------- pieces ---------- */
-/** One line on the board: logo, ticker, the number, what it is, and the controls (or the live state) on the right. */
-function LineCard({ g, prop, num, sub, picked, right, meter, dim, outline }: {
-  g: GameApi; prop: Prop; num: string; sub: string; picked?: Call; right?: ReactNode; meter?: ReactNode; dim?: boolean; outline?: string;
-}) {
+/** One line on the board: logo, ticker, the number, and the controls (or how it stands) on the right. */
+function LineRow({ g, sym, top, num, sub, right, meter, bg, onPress }: { g: GameApi; sym: string; top: string; num?: string; sub?: string; right: ReactNode; meter?: ReactNode; bg: string; onPress?: () => void }) {
+  const play = usePlay();
   return (
-    <Animated.View entering={FadeIn.duration(200)}
-      style={{ backgroundColor: picked ? GT.selected : GT.raised, borderRadius: GS.radius.tile, paddingVertical: 12, paddingHorizontal: 12, gap: 10, borderWidth: 1.5, borderColor: outline ? `${outline}88` : picked ? `${C.brand}55` : 'transparent', opacity: dim ? 0.4 : 1 }}>
-      <Row style={{ gap: 10 }}>
-        <Logo sym={prop.sym} info={g.info} size={36} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(prop.sym)}</Txt>
-          <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 19, letterSpacing: -0.5, color: C.ink, fontVariant: ['tabular-nums'] }}>{num}</Text>
-          <Txt v="small" lines={1} style={{ fontSize: 13 }}>{sub}</Txt>
-        </View>
-        {right}
-      </Row>
-      {meter}
+    <Animated.View entering={FadeIn.duration(200)}>
+      <Pressable onPress={onPress && (() => { Haptics.selectionAsync().catch(() => {}); play('tap'); onPress(); })} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? `Chart of ${top}` : undefined}
+        style={{ minHeight: 54, justifyContent: 'center', backgroundColor: bg, borderRadius: GS.radius.tile, paddingVertical: meter ? 9 : 4, paddingHorizontal: 10, gap: 7 }}>
+        <Row style={{ gap: 10 }}>
+          <Logo sym={sym} info={g.info} size={32} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Txt v={num ? 'small' : 'label'} lines={1}>{top}</Txt>
+            {num ? <Text numberOfLines={1} style={{ ...FONT.bold, fontSize: 17, letterSpacing: -0.4, color: C.ink, fontVariant: ['tabular-nums'] }}>{num}</Text> : null}
+            {sub ? <Txt v="small" lines={1} style={{ fontVariant: ['tabular-nums'] }}>{sub}</Txt> : null}
+          </View>
+          {right}
+        </Row>
+        {meter}
+      </Pressable>
     </Animated.View>
   );
 }
 
-/** MORE / LESS: tap to pick, tap again to clear. */
-function Toggle({ label, glyph, on, tint, wide, disabled, onPress }: { label: string; glyph: string; on: boolean; tint: string; wide: boolean; disabled?: boolean; onPress: () => void }) {
+/** More / Less: tap to pick, tap again to clear. More taps high, Less taps low. */
+function Toggle({ call, label, on, tint, wide, disabled, onPress }: { call: Call; label: string; on: boolean; tint: string; wide: boolean; disabled?: boolean; onPress: () => void }) {
+  const play = usePlay();
   return (
-    <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, disabled: !!disabled }}
-      style={({ pressed }) => ({ width: wide ? 86 : 60, height: 52, borderRadius: 16, backgroundColor: on ? tint : pressed ? GT.pillPressed : GT.pill, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-      <Text style={{ ...FONT.bold, fontSize: 13, color: on ? GT.onTint : C.muted }}>{glyph}</Text>
-      <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.3, color: on ? GT.onTint : C.ink }}>{label}</Text>
+    <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); play('tap', { rate: call === 'more' ? 1.2 : 0.85 }); onPress(); }} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, disabled: !!disabled }}
+      style={({ pressed }) => ({ width: wide ? 92 : 66, height: 44, borderRadius: 15, backgroundColor: on ? tint : pressed ? GT.pillPressed : GT.pill, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+      <Animated.View key={on ? 'on' : 'off'} entering={on ? ZoomIn.springify().damping(11).stiffness(260) : undefined}>
+        <Text style={{ ...FONT.bold, fontSize: 14, color: on ? GT.onTint : C.ink }}>{call === 'more' ? '▲ More' : '▼ Less'}</Text>
+      </Animated.View>
     </Pressable>
   );
 }
 
 /** Power / Flex (Flex from 3 picks). */
 function ModeToggle({ mode, canFlex, onChange, tint, disabled }: { mode: Mode; canFlex: boolean; onChange: (m: Mode) => void; tint: string; disabled?: boolean }) {
+  const play = usePlay();
   const seg = (m: Mode, label: string, sub: string) => {
     const on = mode === m;
     const off = disabled || (m === 'flex' && !canFlex);
     return (
-      <Pressable key={m} onPress={() => { Haptics.selectionAsync().catch(() => {}); onChange(m); }} disabled={off} accessibilityRole="button" accessibilityLabel={`${label}: ${sub}`} accessibilityState={{ selected: on, disabled: off }}
-        style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 18, backgroundColor: on ? tint : pressed ? GT.pillPressed : 'transparent', alignItems: 'center', justifyContent: 'center', opacity: off && !on ? 0.4 : 1 })}>
+      <Pressable key={m} onPress={() => { Haptics.selectionAsync().catch(() => {}); play('tap'); onChange(m); }} disabled={off} accessibilityRole="button" accessibilityLabel={`${label}: ${sub}`} accessibilityState={{ selected: on, disabled: off }}
+        style={({ pressed }) => ({ width: 82, height: 44, borderRadius: 22, backgroundColor: on ? tint : pressed ? GT.pillPressed : 'transparent', alignItems: 'center', justifyContent: 'center', opacity: off && !on ? 0.4 : 1 })}>
         <Text style={{ ...FONT.bold, fontSize: 15, color: on ? GT.onTint : C.ink }}>{label}</Text>
-        <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, color: on ? `${GT.onTint}B8` : C.muted }}>{sub}</Text>
       </Pressable>
     );
   };
   return (
-    <View style={{ flexDirection: 'row', gap: 4, padding: 4, backgroundColor: GT.raised, borderRadius: 22 }}>
+    <View style={{ flexDirection: 'row', gap: 4, padding: 4, backgroundColor: GT.raised, borderRadius: 26 }}>
       {seg('power', 'Power', 'Every pick hits')}
       {seg('flex', 'Flex', canFlex ? 'One miss still pays' : 'From 3 picks')}
     </View>
   );
 }
 
-/** The payout table for the slip as it stands: Power's ladder (your count lit), or Flex for your count. */
-function PayPanel({ mode, count, n, min, tint }: { mode: Mode; count: number; n: number; min: number; tint: string }) {
-  const rows: { label: string; x: number; on: boolean }[] = [];
-  if (mode === 'flex') {
-    const f = FLEX[count]!;
-    rows.push({ label: `${count} of ${count} right`, x: f.all, on: true }, { label: `${count - 1} of ${count} right`, x: f.one, on: true });
-  } else {
-    for (let k = Math.max(2, min); k <= n; k++) rows.push({ label: `${k} picks, all right`, x: POWER[k]!, on: k === count });
-  }
+/** What the slip pays: Power's ladder with your count lit, or Flex's two lines for your count. "3/3" is three right of three. */
+function Rungs({ mode, count, n, min, tint }: { mode: Mode; count: number; n: number; min: number; tint: string }) {
+  const cells = mode === 'flex'
+    ? [{ got: count, of: count, x: FLEX[count]!.all, on: true }, { got: count - 1, of: count, x: FLEX[count]!.one, on: true }]
+    : Array.from({ length: n - Math.max(2, min) + 1 }, (_, i) => Math.max(2, min) + i).map((k) => ({ got: k, of: k, x: POWER[k]!, on: k === count }));
   return (
-    <Panel style={{ gap: 4, paddingVertical: 12 }}>
-      <Txt v="small" style={{ ...FONT.semi, letterSpacing: 0.6, marginBottom: 4 }}>PAYS</Txt>
-      {rows.map((r) => (
-        <Row key={r.label} style={{ justifyContent: 'space-between', gap: 10, minHeight: 34, paddingHorizontal: 10, borderRadius: 12, backgroundColor: r.on && mode === 'power' ? GT.selected : 'transparent' }}>
-          <Txt v="body" lines={1} color={r.on ? C.ink : C.muted} style={{ flex: 1 }}>{r.label}</Txt>
-          <Txt v="label" color={r.on ? tint : C.muted} style={{ fontVariant: ['tabular-nums'] }}>{fx(r.x)}</Txt>
-        </Row>
+    <Row style={{ gap: 6 }}>
+      {cells.map((x) => (
+        <View key={`${x.got}/${x.of}`} accessible accessibilityLabel={`${x.got} of ${x.of} right pays ${fx(x.x)}`} style={{ flex: 1, height: 40, borderRadius: 14, backgroundColor: '#1A1A21', overflow: 'hidden' }}>
+          <Animated.View key={x.on ? 'on' : 'off'} entering={x.on ? ZoomIn.springify().damping(13).stiffness(240) : undefined} style={{ flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: x.on ? tint : 'transparent' }}>
+            <Text style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: x.on ? GT.onTint : C.muted, fontVariant: ['tabular-nums'] }}>{x.got}/{x.of}</Text>
+            <Text style={{ ...FONT.bold, fontSize: 15, lineHeight: 18, color: x.on ? GT.onTint : C.ink, fontVariant: ['tabular-nums'] }}>{fx(x.x)}</Text>
+          </Animated.View>
+        </View>
       ))}
-      <Row style={{ justifyContent: 'space-between', gap: 10, minHeight: 30, paddingHorizontal: 10 }}>
-        <Txt v="body" color={C.muted} style={{ flex: 1 }}>Anything else</Txt>
-        <Txt v="label" color={C.muted}>0×</Txt>
-      </Row>
-    </Panel>
+    </Row>
   );
 }
 
-/** Less ← the line → More: where the live price (or move) sits against the line. */
-function Meter({ l, p, color }: { l: Locked; p: number; color: string }) {
+/** Less ← the number → More: your half is lit, and the dot glides to where the live price (or move) sits. */
+function Meter({ l, p, call, color }: { l: Locked; p: number; call: Call; color: string }) {
   const x = l.kind === 'price'
     ? 0.5 + 0.5 * Math.max(-1, Math.min(1, (p / l.line - 1) / (2 * l.scale)))
     : Math.max(0, Math.min(1, Math.abs(p / l.entry - 1) / (2 * l.line)));
+  const at = useSharedValue(x);
+  useEffect(() => { at.set(withTiming(x, { duration: 420 })); }, [x, at]);
+  const dot = useAnimatedStyle(() => ({ left: `${at.get() * 100}%` as `${number}%` }));
+  const end = (c: Call) => <Text style={{ ...FONT.semi, fontSize: 13, color: c === call ? C.ink : C.dim }}>{callWord(c)}</Text>;
   return (
     <Row style={{ gap: 8 }}>
-      <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.4, color: C.muted }}>LESS</Text>
-      <View style={{ flex: 1, height: 14, justifyContent: 'center' }}>
-        <View style={{ height: 4, borderRadius: 2, backgroundColor: GT.track }} />
-        <View style={{ position: 'absolute', left: '50%', marginLeft: -1, top: 1, width: 2, height: 12, borderRadius: 1, backgroundColor: C.dim }} />
-        <View style={{ position: 'absolute', left: `${x * 100}%`, marginLeft: -6, top: 1, width: 12, height: 12, borderRadius: 6, backgroundColor: color, borderWidth: 2, borderColor: C.bg }} />
+      {end('less')}
+      <View style={{ flex: 1, height: 16, justifyContent: 'center' }}>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: GT.track }} />
+        <View style={{ position: 'absolute', left: call === 'more' ? '50%' : 0, right: call === 'more' ? 0 : '50%', height: 6, borderRadius: 3, backgroundColor: `${color}55` }} />
+        <View style={{ position: 'absolute', left: '50%', marginLeft: -1, top: 1, width: 2, height: 14, borderRadius: 1, backgroundColor: C.muted }} />
+        <Animated.View style={[{ position: 'absolute', marginLeft: -7, top: 1, width: 14, height: 14, borderRadius: 7, backgroundColor: color, borderWidth: 2, borderColor: C.bg }, dot]} />
       </View>
-      <Text style={{ ...FONT.bold, fontSize: 13, letterSpacing: 0.4, color: C.muted }}>MORE</Text>
+      {end('more')}
     </Row>
   );
 }

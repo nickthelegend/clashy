@@ -5,14 +5,16 @@
 // bracket; more right calls than Clashy Bot wins 2×, level is a push.
 // p: { n?: 8 | 4 = 8 }
 import * as Haptics from 'expo-haptics';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeInDown, FlipInYRight, ZoomIn } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
+import { Segs } from '@/ui/stage';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BotSays, Clock, Go, Logo, Note, Panel, Pill, Tag, Waiting, captureAt, fmtPx, readEntries, rollMarkets, useClock, useRoll, noTrade, type GameApi, type Line } from '../kit';
+import { coinOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
+import { GT, Go, Logo, MarketTile, Note, Pill, Waiting, captureAt, fmtPx, lengthLabel, readEntries, rollMarkets, useClock, useDock, usePlay, useRoll, useStage, noTrade, type GameApi, type Line } from '../kit';
 import { signedPct } from '../odds';
 
 type Slot = string | null;
@@ -24,8 +26,6 @@ function roundsOf(n: number) {
   for (let c = n / 2; c >= 1; c /= 2) { rounds.push(Array.from({ length: c }, (_, i) => start + i)); start += c; }
   return rounds;
 }
-const roundName = (fromEnd: number) => (fromEnd === 0 ? 'Final' : fromEnd === 1 ? 'Semi-finals' : fromEnd === 2 ? 'Quarter-finals' : 'Round of 16');
-const shortName = (fromEnd: number, i: number) => (fromEnd === 0 ? 'Final' : `${fromEnd === 1 ? 'SF' : fromEnd === 2 ? 'QF' : 'R16'} ${i + 1}`);
 
 export default function Bracket({ g }: { g: GameApi }) {
   const { def } = g;
@@ -42,6 +42,9 @@ export default function Bracket({ g }: { g: GameApi }) {
   const bell = useRef(new Map<string, Tick>());
   const settled = useRef(false);
   const left = useClock(endsAt);
+  const play = usePlay();
+  /** Whose bracket is up during the round. */
+  const [view, setView] = useState<'you' | 'bot'>('you');
 
   /** Who plays match `s`: two seeded markets in the first round, else the winners of its two feeder matches. */
   const sidesOf = (s: number, syms: string[], winners: Slot[]): [Slot, Slot] => {
@@ -64,7 +67,7 @@ export default function Bracket({ g }: { g: GameApi }) {
 
   const choose = (s: number, sym: string) => {
     if (!syms || g.phase !== 'setup') return;
-    Haptics.selectionAsync();
+    if (s === matches - 1) play('full', { vol: 0.6 }); // a champion
     const next = [...picks];
     next[s] = sym;
     // a changed call clears later calls that no longer have that market in the match
@@ -106,8 +109,8 @@ export default function Bracket({ g }: { g: GameApi }) {
         ...[...syms].sort((a, b) => mv[b]! - mv[a]!).map((s): Line => [tickerOf(s), `${fmtPx(entries[s]!.p)} → ${fmtPx(bell.current.get(s)!.p)} · ${signedPct(mv[s]!, 3)}`]),
       ];
       if (mine === theirs) g.end(1, `${mine} right calls each. Push.`, lines);
-      else if (mine > theirs) g.end(2, `${mine} right calls to Clashy Bot's ${theirs}. ${tickerOf(champ)} took the bracket.`, lines);
-      else g.end(0, `Clashy Bot called ${theirs} to your ${mine}. ${tickerOf(champ)} took the bracket.`, lines);
+      else if (mine > theirs) g.end(2, `${mine} right calls to Clashy Bot's ${theirs}.`, lines);
+      else g.end(0, `Clashy Bot called ${theirs} to your ${mine}.`, lines);
     } else if (now > endsAt + 15_000) {
       settled.current = true;
       const miss = syms.find((s) => !bell.current.has(s))!;
@@ -115,149 +118,119 @@ export default function Bracket({ g }: { g: GameApi }) {
     }
   });
 
+  // the real bracket so far: from the live moves (or the bell's, once settled), and how many calls each side has right
+  const mv = !syms || !entries ? null : final ?? Object.fromEntries(syms.map((s) => { const p = g.feed.price(s); return [s, p ? p / entries[s]!.p - 1 : 0]; }));
+  const real = syms && mv && Object.values(mv).some((x) => x !== 0) ? resolve(syms, mv) : null; // no price has moved yet: nobody leads
+  const right = (calls: Slot[] | null) => (real && calls ? calls.filter((p, i) => p === real[i]).length : 0);
+  const mine = right(picks), theirs = right(bot);
+  const called = picks.filter(Boolean).length;
+  useStage(g, {
+    strip: true, left: final ? 0 : left, good: mine, bad: theirs, big: entries ? `${mine}–${theirs}` : undefined, bigColor: mine > theirs ? C.up : mine < theirs ? C.down : C.ink,
+    note: left === null ? undefined : `${Math.ceil(left)} s`,
+  });
+  useDock(g, g.phase !== 'setup' || !syms ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title={called === matches ? 'Lock in my bracket' : `Call ${matches - called} more`} sub={`${lengthLabel(def.secs)} · beat the bot's bracket for 2×`} color={def.tint} ink={GT.onTint} onPress={() => void go()} disabled={called < matches || g.busy} />
+      </TourTarget>
+    </>
+  ));
+
   if (!syms) return <Waiting text={`Finding ${n} markets with a live price…`} sub={`${live.length} of ${n} live so far`} progress={live.length / n} tint={def.tint} />;
 
-  const wide = g.width > 560;
-  const called = picks.filter(Boolean).length;
-
   if (g.phase === 'setup') {
+    // the match to call now: the first one without a winner; the final stays up once the bracket is full
+    const at = called === matches ? matches - 1 : picks.indexOf(null);
     return (
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 10 }}>
         <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-          <Txt v="small" style={{ flex: 1 }}>Bigger move at the bell wins</Txt>
+          <Txt v="label" lines={1} style={{ flex: 1, fontSize: 17 }}>{called === matches ? `${tickerOf(picks[matches - 1]!)} takes it all.` : 'Who climbs more?'}</Txt>
           <Pill label="Roll again" onPress={reroll} />
         </Row>
         <TourTarget id="g-pick">
-          <View style={{ gap: 12 }}>
-            {rounds.map((r, ri) => (
-              <Panel key={ri} style={{ gap: 10 }}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <Txt v="label" color={def.tint}>{roundName(rounds.length - 1 - ri)}</Txt>
-                  <Txt v="small" style={{ fontVariant: ['tabular-nums'] }}>{r.filter((s) => picks[s]).length} of {r.length} called</Txt>
-                </Row>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {r.map((s, i) => {
-                    const [a, b] = sidesOf(s, syms, picks);
-                    const label = shortName(rounds.length - 1 - ri, i);
-                    const j = ri > 0 ? rounds[ri]!.indexOf(s) : 0;
-                    const wait = (k: number) => `Winner of ${shortName(rounds.length - ri, k)}`;
-                    return (
-                      <View key={s} style={{ flexBasis: wide ? '48%' : '100%', flexGrow: 1, gap: 6 }}>
-                        <Txt v="small" style={{ ...FONT.semi, fontSize: 13 }}>{label}</Txt>
-                        <Row style={{ gap: 6 }}>
-                          <SideBtn g={g} sym={a && ri === 0 ? shown(2 * s) || a : a} waiting={ri > 0 ? wait(2 * j) : ''} picked={!!a && picks[s] === a} dim={!!picks[s] && picks[s] !== a} tint={def.tint} onPress={a ? () => choose(s, a) : undefined} />
-                          <Text style={{ ...FONT.bold, fontSize: 13, color: C.dim }}>vs</Text>
-                          <SideBtn g={g} sym={b && ri === 0 ? shown(2 * s + 1) || b : b} waiting={ri > 0 ? wait(2 * j + 1) : ''} picked={!!b && picks[s] === b} dim={!!picks[s] && picks[s] !== b} tint={def.tint} onPress={b ? () => choose(s, b) : undefined} />
-                        </Row>
-                      </View>
-                    );
-                  })}
-                </View>
-              </Panel>
-            ))}
+          <View style={{ gap: 10 }}>
+            <Tree g={g} h={220} size={30} rounds={rounds} art={(i, s) => shown(i) || s} sides={(s) => sidesOf(s, syms, picks)} winners={picks} at={at} tint={def.tint} onCall={choose} />
+            <Animated.View key={at} entering={FadeInDown.springify().damping(15).stiffness(220)} style={{ flexDirection: 'row', gap: 8 }}>
+              {sidesOf(at, syms, picks).map((s, k) => (s ? <MarketTile key={s} g={g} of={2} sym={(at < n / 2 && shown(2 * at + k)) || s} selected={picks[at] === s} onPress={() => choose(at, s)} /> : null))}
+            </Animated.View>
           </View>
         </TourTarget>
-        <Note center>Beat the bot's bracket: 2×</Note>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title="Lock in my bracket" sub={called === matches ? `${def.secs} s to the bell` : `${called} of ${matches} called`} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={called < matches || g.busy} />
-        </TourTarget>
       </View>
     );
   }
 
-  if (!entries || !bot) return <Note center>Locking in your bracket…</Note>;
+  if (!entries || !bot || !mv) return <Note center>Locking in your bracket…</Note>;
 
-  // the real bracket so far: from the live moves (or the bell's, once settled)
-  const mv = final ?? Object.fromEntries(syms.map((s) => { const p = g.feed.price(s); return [s, p ? p / entries[s]!.p - 1 : 0]; }));
-  const real = resolve(syms, mv);
-  const mine = picks.filter((p, i) => p === real[i]).length;
-  const theirs = bot.filter((p, i) => p === real[i]).length;
-  const done = !!final;
-
+  const calls = view === 'you' ? picks : bot;
   return (
     <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 12 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt v="small" style={{ ...FONT.semi }}>{done ? 'Final score' : 'If it ended now'}</Txt>
-          <Row style={{ gap: 8 }}>
-            <Tag text={`YOU ${mine}`} color={C.brand} />
-            <Tag text={`BOT ${theirs}`} color={C.opp} />
-          </Row>
-        </Row>
-        <Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} />
-      </Panel>
-      {rounds.map((r, ri) => {
-        return (
-          <Panel key={ri} style={{ gap: 10 }}>
-            <Txt v="label" color={def.tint}>{roundName(rounds.length - 1 - ri)}</Txt>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {r.map((s, i) => {
-                const [a, b] = sidesOf(s, syms, real);
-                const w = real[s];
-                const mp = picks[s], bp = bot[s];
-                return (
-                  <View key={s} style={{ flexBasis: wide ? '48%' : '100%', flexGrow: 1, gap: 6 }}>
-                    <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-                      <Txt v="small" style={{ ...FONT.semi, fontSize: 13 }}>{shortName(rounds.length - 1 - ri, i)}</Txt>
-                      <Txt v="small" lines={1} style={{ fontSize: 13, flexShrink: 1 }}>
-                        <Text style={{ color: C.brand, ...FONT.semi }}>You {mp ? tickerOf(mp) : '–'}{mp === w ? ' ✓' : ''}</Text>
-                        <Text style={{ color: C.dim }}>  ·  </Text>
-                        <Text style={{ color: C.opp, ...FONT.semi }}>Bot {bp ? tickerOf(bp) : '–'}{bp === w ? ' ✓' : ''}</Text>
-                      </Txt>
-                    </Row>
-                    <Row style={{ gap: 6 }}>
-                      <LiveSide g={g} sym={a} mv={a ? mv[a] : undefined} lead={!!a && a === w} tint={def.tint} />
-                      <Text style={{ ...FONT.bold, fontSize: 13, color: C.dim }}>vs</Text>
-                      <LiveSide g={g} sym={b} mv={b ? mv[b] : undefined} lead={!!b && b === w} tint={def.tint} />
-                    </Row>
-                  </View>
-                );
-              })}
-            </View>
-          </Panel>
-        );
-      })}
-      {g.phase === 'live' ? (
-        <Animated.View entering={FadeIn}>
-          <BotSays text={mine === theirs ? 'Level on calls. Every tick counts.' : mine > theirs ? 'Your bracket is ahead. For now.' : 'My random bracket is winning.'} />
-        </Animated.View>
-      ) : null}
+      <Segs name="Bracket" items={['you', 'bot'] as const} value={view} onChange={(v) => { play('tap'); setView(v); }} label={(v) => (v === 'you' ? 'Your bracket' : "Bot's bracket")} />
+      <Tree key={view} g={g} h={390} size={38} rounds={rounds} sides={(s) => sidesOf(s, syms, calls)} winners={calls} real={real} mv={mv} tint={def.tint} />
     </View>
   );
 }
 
-/** One side of a match in setup: tap to call it. */
-function SideBtn({ g, sym, waiting, picked, dim, tint, onPress }: { g: GameApi; sym: Slot; waiting: string; picked: boolean; dim: boolean; tint: string; onPress?: () => void }) {
-  if (!sym) {
-    return (
-      <View style={{ flex: 1, minWidth: 0, minHeight: 56, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#2A2A33', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
-        <Txt v="small" lines={2} style={{ fontSize: 13, textAlign: 'center' }}>{waiting}</Txt>
-      </View>
+/** The bracket as a tree: the markets down both sides, each call one step nearer the middle, the champion on top. Before the
+ *  round a tap on a market calls it for its match. During it, a call is green while the real bracket agrees with it. */
+function Tree({ g, h, size, rounds, sides, winners, at, art, real, mv, tint, onCall }: {
+  g: GameApi; h: number; size: number; rounds: number[][]; sides: (s: number) => [Slot, Slot]; winners: Slot[]; /** the match being called */ at?: number;
+  art?: (i: number, s: string) => string; real?: Slot[] | null; mv?: Record<string, number>; tint: string; onCall?: (s: number, sym: string) => void;
+}) {
+  const w = Math.min(g.width, 560), cols = rounds.length * 2, cw = w / cols, last = rounds.length - 1, mid = h / 2 - 8;
+  const top = { x: w / 2, y: mid - Math.max(62, h * 0.2) };
+  /** Where a round's i-th market stands: its logo's centre. */
+  const spot = (r: number, i: number) => {
+    const half = rounds[r]!.length, l = i < half;
+    return { x: ((l ? r : cols - 1 - r) + 0.5) * cw, y: (((i % half) + 0.5) / half) * h - 8, l };
+  };
+  const lines: { d: string; on: boolean; ok: boolean }[] = [], nodes: ReactNode[] = [];
+  rounds.forEach((ms, r) => ms.forEach((s, j) => sides(s).forEach((sym, k) => {
+    const i = 2 * j + k, p = spot(r, i), won = !!sym && winners[s] === sym, ok = !!real && real[s] === sym;
+    const out = p.l ? 1 : -1;
+    if (r === last) lines.push({ d: `M${p.x},${p.y - size / 2 - 6} V${top.y} H${top.x - out * (size / 2 + 9)}`, on: won, ok });
+    else { const to = spot(r + 1, j); lines.push({ d: `M${p.x + out * (size / 2 + 6)},${p.y} H${p.x + (out * cw) / 2} V${to.y} H${to.x - out * (size / 2 + 6)}`, on: won, ok }); }
+    // a market on the outside is judged by its own match; one further in is a call, judged by the match that sent it there
+    const from = r ? rounds[r - 1]![i]! : null, good = from === null ? ok : !!real && real[from] === sym;
+    const beaten = !mv && !!winners[s] && !won;
+    nodes.push(
+      <Entrant key={`${r}-${i}`} g={g} x={p.x} y={p.y} size={size} sym={sym} art={sym && r === 0 && art ? art(i, sym) : sym} ring={s === at ? C.ink : from !== null && good ? C.up : undefined}
+        faded={beaten || (!!real && !good)} flip={from !== null && !!real} good={good} mv={r === 0 && sym && mv ? mv[sym] : undefined}
+        onPress={sym && onCall ? () => onCall(s, sym) : undefined} />,
     );
-  }
+  })));
+  const champ = winners[rounds[last]![0]!] ?? null, crowned = !!real && real[rounds[last]![0]!] === champ;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Call ${tickerOf(sym)}`} accessibilityState={{ selected: picked }}
-      style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 56, borderRadius: 16, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: picked ? `${tint}2E` : '#17171E', borderWidth: 2, borderColor: picked ? tint : 'transparent', opacity: dim ? 0.5 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      <Logo sym={sym} info={g.info} size={26} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(sym)}</Txt>
-        <Txt v="small" lines={1} style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}>{fmtPx(g.feed.price(sym))}</Txt>
-      </View>
-    </Pressable>
+    <View style={{ width: w, height: h, alignSelf: 'center' }}>
+      <Svg width={w} height={h} style={{ position: 'absolute' }} pointerEvents="none">
+        {[...lines].sort((a, b) => Number(a.on) - Number(b.on)).map((x) => <Path key={x.d} d={x.d} fill="none" strokeWidth={x.on ? 3 : 2} strokeLinejoin="round" stroke={!x.on ? GT.pressed : !real ? tint : x.ok ? C.up : `${C.down}66`} />)}
+      </Svg>
+      {nodes}
+      <Entrant g={g} x={top.x} y={top.y} size={size + 8} sym={champ} art={champ} ring={champ ? GT.gold : undefined} faded={!!real && !crowned} flip={!!real} good={crowned} above />
+    </View>
   );
 }
 
-/** One side of a match in the live bracket: its move since the entry; the one ahead is lit. */
-function LiveSide({ g, sym, mv, lead, tint }: { g: GameApi; sym: Slot; mv?: number; lead: boolean; tint: string }) {
-  if (!sym) return <View style={{ flex: 1, minHeight: 52 }} />;
+/** One market in the tree. A call drops in when it's made, and flips when it turns right or wrong. */
+function Entrant({ g, x, y, size, sym, art, ring, faded, flip, good, mv, above, onPress }: {
+  g: GameApi; x: number; y: number; size: number; sym: Slot; art: Slot; ring?: string; faded?: boolean; flip?: boolean; good?: boolean; mv?: number; above?: boolean; onPress?: () => void;
+}) {
+  const play = usePlay(), box = size + 11, name = sym ? coinOf(art ?? sym) : '';
+  const text = <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: C.ink }}>{name}</Text>;
   return (
-    <View style={{ flex: 1, minWidth: 0, minHeight: 52, borderRadius: 16, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: lead ? `${tint}22` : '#17171E', borderWidth: 2, borderColor: lead ? tint : 'transparent', opacity: lead ? 1 : 0.62 }}>
-      <Logo sym={sym} info={g.info} size={24} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(sym)}</Txt>
-        <Txt v="small" lines={1} color={mv === undefined ? C.muted : mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontSize: 13, fontVariant: ['tabular-nums'] }}>{mv === undefined ? '–' : signedPct(mv, 3)}</Txt>
-      </View>
-    </View>
+    <Pressable onPress={onPress && (() => { Haptics.selectionAsync().catch(() => {}); play('tap'); onPress(); })} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={!sym ? 'Not called yet' : onPress ? `Call ${tickerOf(sym)}` : mv !== undefined ? `${tickerOf(sym)} ${signedPct(mv, 3)}` : flip ? `${tickerOf(sym)}, ${good ? 'right' : 'wrong'} so far` : tickerOf(sym)}
+      style={({ pressed }) => ({ position: 'absolute', left: x - 34, top: y - box / 2 - (above ? 16 : 0), width: 68, alignItems: 'center', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+      <Animated.View key={`${sym}-${flip ? good : ''}`} entering={!sym ? undefined : flip ? FlipInYRight.duration(300) : ZoomIn.springify().damping(12).stiffness(240)} style={{ alignItems: 'center' }}>
+        <View style={{ alignItems: 'center', opacity: faded ? 0.4 : 1 }}>
+          {above ? text : null}
+          <View style={{ width: box, height: box, borderRadius: box / 2, borderWidth: 2.5, borderStyle: sym ? 'solid' : 'dashed', borderColor: sym ? ring ?? 'transparent' : GT.pillPressed, backgroundColor: sym ? undefined : C.bg, alignItems: 'center', justifyContent: 'center' }}>
+            {art ? <Logo sym={art} info={g.info} size={size} /> : null}
+          </View>
+          {above ? null : text}
+        </View>
+        {mv === undefined ? null : <Text numberOfLines={1} style={{ ...FONT.semi, fontSize: 13, lineHeight: 16, color: mv >= 0 ? C.up : C.down, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Text>}
+      </Animated.View>
+    </Pressable>
   );
 }

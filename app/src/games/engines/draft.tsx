@@ -4,14 +4,15 @@ import { paired } from '../kit/perp-plan';
 // start. Over the round each team scores the average move of its picks since the start: the better team wins 2×,
 // a dead heat is a push.
 // p: { n = 6, k = 3, snake = false }
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
-import { C, FONT } from '@/ui/tokens';
+import { C } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { tickerOf, useLivePool } from '../feed';
-import { BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Tag, bellPrices, clampInt, rollable, useClock, type GameApi, type Line } from '../kit';
+import { Go, MarketChart, MarketTile, Note, Panel, Pill, Tag, bellPrices, clampInt, lengthLabel, poolList, rollable, useClock, useDock, usePlay, useRoll, useStage, type GameApi, type Line } from '../kit';
 import { pick, sample, signedPct } from '../odds';
 
 export default function Draft({ g }: { g: GameApi }) {
@@ -26,11 +27,15 @@ export default function Draft({ g }: { g: GameApi }) {
   const [entries, setEntries] = useState<Record<string, number> | null>(null);
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [final, setFinal] = useState<Record<string, number> | null>(null);
+  /** The pick whose chart is up during the round: tap another tile to see that one. */
+  const [look, setLook] = useState<string | null>(null);
   const left = useClock(endsAt);
   const settled = useRef(false);
   const bell = useRef<Record<string, number>>({});
+  const play = usePlay();
 
   useEffect(() => { if (!board && live.length >= n) setBoard(sample(rollable(g, live, n), n)); }, [board, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = useRoll(useMemo(() => poolList(def.pool), [def.pool]), board, 850);
 
   // snake: Clashy Bot's turn comes after each of yours
   const botTurn = snake && g.phase === 'setup' && !!board && mine.length > bot.length && bot.length < k;
@@ -41,6 +46,8 @@ export default function Draft({ g }: { g: GameApi }) {
         const rest = board.filter((s) => !mine.includes(s) && !b.includes(s));
         return rest.length && b.length < mine.length ? [...b, pick(rest)] : b;
       });
+      play('block', { vol: 0.6 });
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }, 700 + Math.random() * 600);
     return () => clearTimeout(t);
   }, [botTurn, mine.length, bot.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,98 +103,64 @@ export default function Draft({ g }: { g: GameApi }) {
     ];
     if (a === b) g.end(1, 'Dead level. Push.', lines);
     else if (a > b) g.end(2, `Your team ${signedPct(a, 3)}, Clashy Bot's ${signedPct(b, 3)}. You win.`, lines);
-    else g.end(0, `Clashy Bot's team ${signedPct(b, 3)}, yours ${signedPct(a, 3)}. Clashy Bot takes it.`, lines);
+    else g.end(0, `Clashy Bot's team ${signedPct(b, 3)} beats your ${signedPct(a, 3)}.`, lines);
   });
+
+  // both teams' average move since the start (at the bell's prices once they are in)
+  const moveOf = (s: string) => { const p = final ? final[s] : g.feed.mark(s)?.p; const e = entries?.[s]; return p && e ? p / e - 1 : 0; };
+  const avgOf = (team: string[]) => (team.length ? team.reduce((a, s) => a + moveOf(s), 0) / team.length : 0);
+  const ours = avgOf(mine), theirs = avgOf(bot);
+  useStage(g, { strip: true, left: final ? 0 : left, lead: entries ? (ours - theirs) * 100 : undefined, you: entries ? signedPct(ours, 3) : undefined, rival: entries ? signedPct(theirs, 3) : undefined });
+  useDock(g, g.phase !== 'setup' || !board ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title={drafted ? 'Start the race' : `Pick ${k - mine.length} more`} sub={`${lengthLabel(def.secs)} · better average wins 2×`} onPress={() => void go()} disabled={!drafted || g.busy} color={def.tint} ink="#0A0A0D" />
+      </TourTarget>
+    </>
+  ));
 
   if (!board) {
     return <Panel><Note center>{live.length ? `Finding ${n} markets with a live price…` : 'Loading live prices…'}</Note></Panel>;
   }
 
+  const tag = (s: string) => (mine.includes(s) || bot.includes(s) ? (
+    <Animated.View entering={ZoomIn.springify().damping(11).stiffness(240)}>
+      {mine.includes(s) ? <Tag text="YOU" color={C.brand} /> : <Tag text="BOT" color={C.opp} />}
+    </Animated.View>
+  ) : undefined);
+
   if (g.phase === 'setup') {
     const status = snake
-      ? drafted ? 'Teams set.' : botTurn ? 'Clashy Bot is picking…' : `Your pick: ${mine.length + 1} of ${k}`
-      : drafted ? `Team set. Clashy Bot gets ${k} of the rest.` : `Pick ${k - mine.length} more`;
+      ? drafted ? 'Teams set.' : botTurn ? 'Bot is picking…' : `Your pick ${mine.length + 1} of ${k}`
+      : drafted ? `Bot gets ${k} of the rest.` : `Draft ${k} of ${n}`;
     return (
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 10 }}>
+        <Row style={{ justifyContent: 'space-between', gap: 10 }}>
+          <Txt v="label" color={botTurn ? C.opp : undefined} style={{ fontSize: 17 }}>{status}</Txt>
+          <Pill label="Roll again" onPress={reroll} disabled={botTurn} />
+        </Row>
         <TourTarget id="g-pick">
-          <Panel style={{ gap: 12 }}>
-            <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Txt v="h2">Draft {k}</Txt>
-                <Txt v="small" color={botTurn ? C.opp : C.muted}>{status}</Txt>
-              </View>
-              <Pressable onPress={reroll} disabled={botTurn} accessibilityRole="button" accessibilityLabel="Roll a new board" hitSlop={6}
-                style={({ pressed }) => ({ paddingHorizontal: 14, height: 44, borderRadius: 22, backgroundColor: pressed ? '#24242C' : '#1D1D24', justifyContent: 'center', opacity: botTurn ? 0.5 : 1 })}>
-                <Txt v="small" color={C.ink} style={{ ...FONT.semi }}>Roll again</Txt>
-              </Pressable>
-            </Row>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {board.map((s) => {
-                const me = mine.includes(s), them = bot.includes(s);
-                return (
-                  <MarketTile key={s} g={g} sym={s} selected={me} disabled={them || (!me && (mine.length >= k || botTurn))} onPress={() => tap(s)}
-                    mark={me ? <Tag text="YOU" color={C.brand} /> : them ? <Tag text="BOT" color={C.opp} /> : undefined} />
-                );
-              })}
-            </View>
-          </Panel>
-        </TourTarget>
-        {snake && bot.length ? (
-          <Animated.View entering={FadeIn.duration(220)}>
-            <BotSays text={`I took ${bot.map(tickerOf).join(', ')}.`} />
-          </Animated.View>
-        ) : null}
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title={drafted ? 'Start the race' : snake ? 'Finish the draft' : `Pick ${k - mine.length} more`} sub={`${def.secs} s · better average wins 2×`}
-            onPress={() => void go()} disabled={!drafted || g.busy} color={def.tint} ink="#0A0A0D" />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {board.map((s, i) => {
+              const me = mine.includes(s);
+              return <MarketTile key={s} g={g} of={board.length} sym={shown(i) || s} selected={me} disabled={bot.includes(s) || (!me && (mine.length >= k || botTurn))} onPress={() => tap(s)} mark={tag(s)} />;
+            })}
+          </View>
         </TourTarget>
       </View>
     );
   }
 
-  // live and done: two teams, each pick's move and the team average
-  const moveOf = (s: string) => { const p = final ? final[s] : g.feed.mark(s)?.p; const e = entries?.[s]; return p && e ? p / e - 1 : 0; };
-  const avg = (team: string[]) => (team.length ? team.reduce((a, s) => a + moveOf(s), 0) / team.length : 0);
-  const a = avg(mine), b = avg(bot);
-  const lead = a === b ? null : a > b;
+  // live and done: both teams in one field, best move first; the averages are over the fighters' heads
+  const field = [...mine, ...bot].sort((x, y) => moveOf(y) - moveOf(x));
+  const chart = look ?? mine[0];
   return (
     <View style={{ gap: 14 }}>
-      <Panel><Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} /></Panel>
-      <Row style={{ gap: 10, alignItems: 'stretch' }}>
-        <Team title="YOU" color={C.brand} picks={mine} moveOf={moveOf} avg={a} g={g} ahead={lead === true} />
-        <Team title="CLASHY BOT" color={C.opp} picks={bot} moveOf={moveOf} avg={b} g={g} ahead={lead === false} />
-      </Row>
-      {g.phase === 'live' ? (
-        <BotSays text={lead === null ? 'Dead level. Anything can happen.' : lead ? 'Your team is ahead. For now.' : 'My team is ahead. Bell is coming.'} />
-      ) : null}
-    </View>
-  );
-}
-
-function Team({ title, color, picks, moveOf, avg, g, ahead }: { title: string; color: string; picks: string[]; moveOf: (s: string) => number; avg: number; g: GameApi; ahead: boolean }) {
-  return (
-    <Panel style={{ flex: 1, minWidth: 0, gap: 10, padding: 12 }} tint={ahead ? (color === C.opp ? C.opp : C.up) : undefined}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Tag text={title} color={color} />
-        {ahead ? <Text style={{ ...FONT.bold, fontSize: 13, color: '#FFD66B' }}>LEADS</Text> : null}
-      </Row>
-      {picks.map((s, i) => {
-        const mv = moveOf(s);
-        return (
-          <Animated.View key={s} entering={FadeInDown.delay(i * 90).duration(240)}>
-            <Row style={{ gap: 8 }}>
-              <Logo sym={s} info={g.info} size={28} />
-              <Txt v="label" lines={1} style={{ flex: 1, fontSize: 14 }}>{tickerOf(s)}</Txt>
-              <Txt v="small" color={mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 2)}</Txt>
-            </Row>
-          </Animated.View>
-        );
-      })}
-      <View style={{ borderTopWidth: 1, borderTopColor: '#1F1F27', paddingTop: 8 }}>
-        <Txt v="small">Average</Txt>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ ...FONT.displayB, fontSize: 26, letterSpacing: -0.8, color: avg >= 0 ? C.up : C.down, fontVariant: ['tabular-nums'] }}>{signedPct(avg, 3)}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {field.map((s, i) => <MarketTile key={s} g={g} of={field.length} sym={s} from={entries?.[s]} rank={i + 1} selected={mine.includes(s)} mark={tag(s)} onPress={() => setLook(s)} />)}
       </View>
-    </Panel>
+      {chart && entries && endsAt ? <MarketChart g={g} sym={chart} from={endsAt - def.secs * 1000} entry={entries[chart]} h={field.length > 6 ? 130 : 170} label={`${tickerOf(chart)} entry`} /> : null}
+    </View>
   );
 }

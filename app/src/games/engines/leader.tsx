@@ -5,14 +5,14 @@ import { paired } from '../kit/perp-plan';
 // it: 2× for the right call, level is a push. The look back starts from the venue's real 1-minute candles, so a round can
 // start at once; if they don't load it waits until the feed itself has two minutes.
 // p: { n?: number = 5 }
-import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
+import Animated, { LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, tickerOf, useLivePool, type Feed, type PoolKey, type Tick } from '../feed';
-import { BotSays, Choice, Clock, Logo, MarketHead, Note, Panel, Pill, Tag, Waiting, candleSyms, captureAt, fmtSecs, readEntries, rollMarkets, useClock, useGameCandles, type GCandle, type GameApi, type Line } from '../kit';
+import { Choice, GS, GT, Logo, MarketChart, MarketTile, Note, Pill, Tag, Waiting, candleSyms, captureAt, fmtSecs, lengthLabel, readEntries, rollMarkets, useClock, useDock, useGameCandles, useStage, type GCandle, type GameApi, type Line } from '../kit';
 import { signedPct } from '../odds';
 
 type Call = 'chase' | 'fade';
@@ -106,7 +106,7 @@ export default function Leader({ g }: { g: GameApi }) {
       ];
       if (a === b) { g.end(1, `${L} and ${G} moved the same. Push.`, lines); return; }
       const chaseWon = a > b;
-      const verdict = chaseWon ? `${L} kept leading ${G}.` : `${G} beat ${L} this time.`;
+      const verdict = chaseWon ? `${L} kept leading ${G}.` : `${G} beat ${L}.`;
       g.end(chaseWon === (call === 'chase') ? 2 : 0, `${verdict} ${chaseWon === (call === 'chase') ? 'You called it.' : 'Clashy Bot takes it.'}`, lines);
     } else if (t > endsAt + 15_000) {
       settled.current = true;
@@ -115,101 +115,111 @@ export default function Leader({ g }: { g: GameApi }) {
     }
   });
 
+  // the board before the round: the ranking right now, and the pair the call is about
+  const rows = g.phase === 'setup' ? rank(now) : null;
+  const top = rows?.[0], bottom = rows?.[rows.length - 1];
+  const flat = !!top && !!bottom && top.lb.mv === bottom.lb.mv;
+  if (top && bottom) shownPair.current = `${top.s}/${bottom.s}`;
+  // the round: both moves since the entry (at the bell's prices once they are in)
+  const mvOf = (s: string) => { const p = g.feed.price(s), e = entries?.[s]; return p && e ? p / e.p - 1 : 0; };
+  const a = final?.a ?? (pair ? mvOf(pair.lead) : 0), b = final?.b ?? (pair ? mvOf(pair.lag) : 0);
+  const chase = call === 'chase';
+  useStage(g, {
+    strip: true, left: final ? 0 : left, lead: call && pair ? (chase ? a - b : b - a) * 100 : undefined,
+    you: call ? (chase ? 'Chase' : 'Fade') : undefined, rival: call ? (chase ? 'Fade' : 'Chase') : undefined,
+  });
+  useDock(g, !top || !bottom ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Row style={{ gap: 12 }}>
+          <Choice title="Chase" sub={`${tickerOf(top.s)} beats ${tickerOf(bottom.s)} again`} color={def.tint} onPress={() => void go('chase')} disabled={flat || g.busy} h={88} />
+          <Choice title="Fade" sub={`${tickerOf(bottom.s)} beats ${tickerOf(top.s)}`} color={C.ink} onPress={() => void go('fade')} disabled={flat || g.busy} h={88} />
+        </Row>
+      </TourTarget>
+    </>
+  ));
+
   if (g.phase === 'setup') {
     if (!syms) {
-      const best = spans.map((x) => x.span).sort((a, b) => b - a)[n - 1] ?? 0;
+      const best = spans.map((x) => x.span).sort((x, y) => y - x)[n - 1] ?? 0;
       return (
         <Waiting text={live.length < n ? 'Finding markets with a live price…' : 'Gathering the last few minutes…'}
           sub={live.length < n ? `${live.length} of ${n} live so far` : past.error ? `${fmtSecs(best / 1000)} of ${fmtSecs(NEED / 1000)}` : ''} progress={past.error ? best / NEED : undefined} tint={def.tint} />
       );
     }
-    const rows = rank(now);
     if (!rows) return <Waiting text="Reading the last few minutes…" tint={def.tint} />;
-    const lead = rows[0]!, lag = rows[rows.length - 1]!;
-    const flat = lead.lb.mv === lag.lb.mv;
-    shownPair.current = `${lead.s}/${lag.s}`;
-    const span = Math.min(...rows.map((x) => x.lb.span));
+    const span = Math.min(...rows.map((x) => x.lb.span)), most = Math.max(...rows.map((x) => Math.abs(x.lb.mv)));
     return (
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 10 }}>
+        <Row style={{ justifyContent: 'space-between', gap: 10 }}>
+          <Txt v="label" style={{ fontSize: 17 }}>Last {minutes(span)}</Txt>
+          <Pill label="Roll again" onPress={reroll} />
+        </Row>
         <TourTarget id="g-pick">
-          <Panel style={{ gap: 4 }}>
-            <Row style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-              <Txt v="label">Last {minutes(span)}</Txt>
-              <Pill label="Roll again" onPress={reroll} />
-            </Row>
-            {rows.map((x, i) => {
-              const top = i === 0, bottom = i === rows.length - 1;
-              return (
-                <Row key={x.s} style={{ gap: 10, minHeight: 52, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
-                  <Logo sym={x.s} info={g.info} size={34} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Txt v="label" lines={1}>{nameOf(g.info, x.s)}</Txt>
-                    {top || bottom ? <View style={{ flexDirection: 'row', marginTop: 3 }}><Tag text={top ? 'LEADER' : 'LAGGARD'} color={top ? def.tint : C.muted} /></View> : null}
-                  </View>
-                  <Txt v="label" color={x.lb.mv >= 0 ? C.up : C.down} style={{ fontVariant: ['tabular-nums'] }}>{signedPct(x.lb.mv, 2)}</Txt>
-                </Row>
-              );
-            })}
-          </Panel>
+          <View style={{ gap: 6 }}>
+            {rows.map((x, i) => (
+              <RankRow key={x.s} g={g} sym={x.s} mv={x.lb.mv} share={most ? Math.abs(x.lb.mv) / most : 0} rank={i + 1}
+                role={i === 0 ? <Tag text="Leader" color={def.tint} /> : i === rows.length - 1 ? <Tag text="Laggard" color={C.ink} /> : undefined} />
+            ))}
+          </View>
         </TourTarget>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Row style={{ gap: 12 }}>
-            <Choice title="CHASE" sub={`${tickerOf(lead.s)} beats ${tickerOf(lag.s)} again`} color={def.tint} onPress={() => void go('chase')} disabled={flat || g.busy} />
-            <Choice title="FADE" sub={`${tickerOf(lag.s)} beats ${tickerOf(lead.s)}`} color={C.ink} onPress={() => void go('fade')} disabled={flat || g.busy} />
-          </Row>
-        </TourTarget>
-        <Note center>{flat ? 'All level. Roll again or wait.' : `Right call in ${def.secs} s wins 2×`}</Note>
+        <Note center>{flat ? 'All level. Roll again or wait.' : `${lengthLabel(def.secs)} · right wins 2×`}</Note>
       </View>
     );
   }
 
   if (!pair || !call || !entries) return <Note center>Locking in your call…</Note>;
 
-  const mvOf = (s: string) => { const p = g.feed.price(s); const e = entries[s]; return p && e ? p / e.p - 1 : 0; };
-  const a = final?.a ?? mvOf(pair.lead), b = final?.b ?? mvOf(pair.lag);
-  const gap = a - b;
-  const youChase = call === 'chase';
-  const youAhead = gap === 0 ? null : (gap > 0) === youChase;
+  const mine = chase ? pair.lead : pair.lag;
+  const duel = a >= b ? [pair.lead, pair.lag] : [pair.lag, pair.lead];
   const others = (syms ?? []).filter((s) => s !== pair.lead && s !== pair.lag && entries[s]);
-
   return (
     <View style={{ gap: 14 }}>
-      <Panel>
-        <Clock left={left} total={def.secs} tint={def.tint} label={g.phase === 'done' ? 'done' : 'to the bell'} />
-      </Panel>
-      <Row style={{ gap: 10, alignItems: 'stretch' }}>
-        <Side g={g} sym={pair.lead} role="LEADER" tint={def.tint} pre={pair.leadPre} span={pair.span} mv={a} ahead={gap > 0} who={youChase ? 'you' : 'bot'} />
-        <Side g={g} sym={pair.lag} role="LAGGARD" tint={C.muted} pre={pair.lagPre} span={pair.span} mv={b} ahead={gap < 0} who={youChase ? 'bot' : 'you'} />
+      {/* the two that count: whoever is ahead stands on the left, and they swap when the lead does */}
+      <Row style={{ gap: 8 }}>
+        {duel.map((s, i) => <DuelCard key={s} g={g} sym={s} mv={s === pair.lead ? a : b} role={s === pair.lead ? 'Leader' : 'Laggard'} rank={a === b ? 0 : i + 1} you={s === mine} />)}
       </Row>
-      <Panel style={{ alignItems: 'center', gap: 2 }} tint={youAhead === null ? undefined : youAhead ? C.up : C.opp}>
-        <Txt v="label">{gap === 0 ? 'Dead level' : gap > 0 ? `${tickerOf(pair.lead)} ahead by ${signedPct(gap, 3).slice(1)}` : `${tickerOf(pair.lag)} ahead by ${signedPct(-gap, 3).slice(1)}`}</Txt>
-        <Txt v="small">You {youChase ? 'chase' : 'fade'} · Clashy Bot {youChase ? 'fades' : 'chases'}</Txt>
-      </Panel>
+      <MarketChart g={g} sym={mine} from={endsAt ? endsAt - def.secs * 1000 : undefined} entry={entries[mine]!.p} h={180} label={`${tickerOf(mine)} entry`} />
       {others.length ? (
-        <Panel style={{ gap: 10 }}>
-          <Txt v="small" style={{ ...FONT.semi }}>The rest, since the entry</Txt>
-          {others.map((s) => <MarketHead key={s} g={g} sym={s} from={entries[s]!.p} />)}
-        </Panel>
-      ) : null}
-      {g.phase === 'live' ? (
-        <Animated.View entering={FadeIn}>
-          <BotSays text={youAhead === null ? 'Dead level. Next tick decides the mood.' : youAhead ? "You're ahead. Bell's not here yet." : "I'm ahead. Hold on to something."} />
-        </Animated.View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {others.map((s) => <MarketTile key={s} g={g} of={others.length} sym={s} from={entries[s]!.p} />)}
+        </View>
       ) : null}
     </View>
   );
 }
 
-function Side({ g, sym, role, tint, pre, span, mv, ahead, who }: { g: GameApi; sym: string; role: string; tint: string; pre: number; span: number; mv: number; ahead: boolean; who: 'you' | 'bot' }) {
+const SLIDE = LinearTransition.springify().damping(17).stiffness(180);
+
+/** A market in the ranking: the longer the bar behind it, the bigger its move; it slides when it's overtaken. */
+function RankRow({ g, sym, mv, share, rank, role }: { g: GameApi; sym: string; mv: number; share: number; rank: number; role?: ReactNode }) {
+  const color = mv >= 0 ? C.up : C.down, len = useSharedValue(0);
+  useEffect(() => { len.set(withTiming(share, { duration: 420 })); }, [share, len]);
+  const bar = useAnimatedStyle(() => ({ width: `${len.get() * 100}%` as `${number}%` }));
   return (
-    <Panel style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 6 }} tint={ahead ? tint : undefined}>
-      <Tag text={role} color={tint} />
-      <Logo sym={sym} info={g.info} size={44} />
+    <Animated.View layout={SLIDE} accessible accessibilityLabel={`${rank}, ${nameOf(g.info, sym)}, ${signedPct(mv, 2)}`}
+      style={{ height: 50, borderRadius: GS.radius.stat, backgroundColor: GT.raised, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: `${color}26` }, bar]} />
+      <Text style={{ ...FONT.bold, fontSize: 13, width: 20, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text>
+      <Logo sym={sym} info={g.info} size={32} />
       <Txt v="label" lines={1}>{tickerOf(sym)}</Txt>
-      <Txt v="title" color={mv >= 0 ? C.up : C.down} style={{ fontSize: 24, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt>
-      <Txt v="small" lines={1}>Last {minutes(span)} {signedPct(pre, 2)}</Txt>
-      <Tag text={who === 'you' ? 'YOU' : 'CLASHY BOT'} color={who === 'you' ? C.brand : C.opp} />
-    </Panel>
+      {role}
+      <Txt v="label" color={color} style={{ marginLeft: 'auto', fontVariant: ['tabular-nums'] }}>{signedPct(mv, 2)}</Txt>
+    </Animated.View>
+  );
+}
+
+/** One of the two markets the call is about. */
+function DuelCard({ g, sym, mv, role, rank, you }: { g: GameApi; sym: string; mv: number; role: string; /** 0: level */ rank: number; you: boolean }) {
+  return (
+    <Animated.View layout={SLIDE} accessible accessibilityLabel={`${you ? 'Yours' : "Clashy Bot's"}, ${nameOf(g.info, sym)}, the ${role.toLowerCase()}, ${signedPct(mv, 3)}`}
+      style={{ flex: 1, minWidth: 0, height: 150, borderRadius: GS.radius.card, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: you ? GT.selected : GT.raised, borderWidth: 2, borderColor: you ? C.brand : 'transparent' }}>
+      {rank ? <Text style={{ position: 'absolute', left: 12, top: 9, ...FONT.bold, fontSize: 15, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text> : null}
+      <View style={{ position: 'absolute', right: 9, top: 9 }}><Tag text={you ? 'YOU' : 'BOT'} color={you ? C.brand : C.opp} /></View>
+      <Logo sym={sym} info={g.info} size={48} />
+      <Txt v="small" lines={1}><Text style={{ ...FONT.semi, color: C.ink }}>{tickerOf(sym)}</Text> {role.toLowerCase()}</Txt>
+      <Txt v="title" lines={1} color={mv >= 0 ? C.up : C.down} style={{ fontSize: 26, lineHeight: 30, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt>
+    </Animated.View>
   );
 }

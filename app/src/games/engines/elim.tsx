@@ -7,12 +7,12 @@ import { paired } from '../kit/perp-plan';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeOutDown, LinearTransition, ZoomIn, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
 import { nameOf, poolOf, tickerOf, useLivePool, type PoolKey, type Tick } from '../feed';
-import { BotSays, Clock, Go, Logo, MarketTile, Note, Panel, Pill, Tag, Waiting, captureAt, readEntries, rollMarkets, useClock, useRoll, type GameApi, type Line } from '../kit';
+import { GS, GT, Go, Logo, MarketChart, MarketTile, Note, Pill, Tag, Waiting, captureAt, fmtSecs, readEntries, rollMarkets, useClock, useDock, usePlay, useRoll, useStage, type GameApi, type Line } from '../kit';
 import { pick, signedPct } from '../odds';
 
 type Cut = { sym: string; mv: number; k: number };
@@ -33,6 +33,7 @@ export default function Elim({ g }: { g: GameApi }) {
   const settled = useRef(false);
   const nextAt = startedAt && !over ? startedAt + (cuts.length + 1) * every * 1000 : null;
   const left = useClock(nextAt);
+  const play = usePlay();
 
   useEffect(() => { if (!syms) { const r = rollMarkets(g.feed, live, n); if (r) setSyms(r); } }, [syms, live.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useRoll(useMemo(() => poolOf(def.pool as PoolKey[]), [def.pool]), syms, 900);
@@ -65,7 +66,7 @@ export default function Elim({ g }: { g: GameApi }) {
       const next = [...cuts, { sym: out.s, mv: out.mv, k }];
       setCuts(next);
       Haptics.impactAsync(out.s === mine ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light);
-      if (out.s !== mine && out.s !== bot) return;
+      if (out.s !== mine && out.s !== bot) { play('hurt', { vol: 0.7 }); return; } // the last cut is the arena's bell
       settled.current = true;
       setOver(true);
       const won = out.s === bot;
@@ -76,8 +77,8 @@ export default function Elim({ g }: { g: GameApi }) {
         ...next.map((c): Line => [`Out ${c.k}`, `${tickerOf(c.sym)} ${signedPct(c.mv, 3)}${c.sym === mine ? ' (yours)' : c.sym === bot ? " (Clashy Bot's)" : ''}`]),
         ['Still in', rest.map(tickerOf).join(', ')],
       ];
-      if (won) g.end(2, `${tickerOf(bot)} went out at cut ${k}. ${tickerOf(mine)} lasted longer.`, lines);
-      else g.end(0, `${tickerOf(mine)} went out at cut ${k}. ${tickerOf(bot)} lasted longer.`, lines);
+      if (won) g.end(2, `${tickerOf(bot)} out at cut ${k}. ${tickerOf(mine)} lasted longer.`, lines);
+      else g.end(0, `${tickerOf(mine)} out at cut ${k}. ${tickerOf(bot)} lasted longer.`, lines);
     } else if (now > at + 15_000) {
       settled.current = true;
       setOver(true);
@@ -86,24 +87,43 @@ export default function Elim({ g }: { g: GameApi }) {
     }
   });
 
+  // the field: who is still in, best first, and who goes next
+  const frozen = over ? caps.current.get(cuts.length) : undefined;
+  const mvOf = (s: string) => {
+    const c = cuts.find((x) => x.sym === s), e = entries?.[s];
+    if (c) return c.mv;
+    const p = frozen?.get(s)?.p ?? g.feed.price(s);
+    return p && e ? p / e.p - 1 : 0;
+  };
+  const still = (syms ?? []).filter((s) => !cuts.some((c) => c.sym === s)).sort((a, b) => mvOf(b) - mvOf(a));
+  const next = over || still.length < 2 ? null : still[still.length - 1]!;
+  const last = cuts[cuts.length - 1];
+  useStage(g, {
+    strip: true, left: over ? 0 : left, lead: mine && bot && entries ? (mvOf(mine) - mvOf(bot)) * 100 : undefined, danger: !!entries && !!mine && next === mine, ko: over && last?.sym === mine,
+    you: mine ? tickerOf(mine) : undefined, rival: bot ? tickerOf(bot) : undefined, note: last ? `${tickerOf(last.sym)} out, ${still.length} left` : `Cut 1 of ${n - 1}`,
+  });
+  useDock(g, g.phase !== 'setup' || !syms ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Go title={mine ? `Back ${tickerOf(mine)}` : 'Pick one first'} sub={`Up to ${fmtSecs(every * (n - 1))} · outlast the bot for 2×`} color={def.tint} ink={GT.onTint} onPress={() => void go()} disabled={!mine || g.busy} />
+      </TourTarget>
+    </>
+  ));
+
   if (!syms) return <Waiting text={`Finding ${n} markets with a live price…`} sub={`${live.length} of ${n} live so far`} progress={live.length / n} tint={def.tint} />;
 
   if (g.phase === 'setup') {
     return (
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 10 }}>
         <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-          <Txt v="small" style={{ flex: 1 }}>Back one. The worst since the start is out every {every} s.</Txt>
+          <Txt v="label" style={{ fontSize: 17 }}>Worst out every {every} s</Txt>
           <Pill label="Roll again" onPress={reroll} />
         </Row>
         <TourTarget id="g-pick">
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {syms.map((s, i) => <MarketTile key={s} g={g} sym={shown(i) || s} selected={s === mine} onPress={() => setMine(s)} />)}
+            {syms.map((s, i) => <MarketTile key={s} g={g} of={syms.length} sym={shown(i) || s} selected={s === mine} onPress={() => setMine(s)} />)}
           </View>
-        </TourTarget>
-        <Note center>Outlast the bot's pick: 2×</Note>
-        {g.stakeRow}
-        <TourTarget id="g-go">
-          <Go title={mine ? `Back ${tickerOf(mine)}` : 'Pick a market'} sub={`Up to ${every * (n - 1)} s · a cut every ${every} s`} color={def.tint} ink="#0A0A0D" onPress={() => void go()} disabled={!mine || g.busy} />
         </TourTarget>
       </View>
     );
@@ -111,73 +131,50 @@ export default function Elim({ g }: { g: GameApi }) {
 
   if (!mine || !bot || !entries || !startedAt) return <Note center>Lining them up…</Note>;
 
-  const frozen = over ? caps.current.get(cuts.length) : undefined;
-  const mvOf = (s: string) => {
-    const c = cuts.find((x) => x.sym === s);
-    if (c) return c.mv;
-    const p = frozen?.get(s)?.p ?? g.feed.price(s);
-    return p ? p / entries[s]!.p - 1 : 0;
-  };
-  const still = syms.filter((s) => !cuts.some((c) => c.sym === s));
-  const bubble = still.length > 1 ? still.reduce((a, b) => (mvOf(b) < mvOf(a) ? b : a)) : null;
-  const ranked = [...still].sort((a, b) => mvOf(b) - mvOf(a));
-  const last = cuts[cuts.length - 1];
-  const say = !last
-    ? `I'm backing ${tickerOf(bot)}. First cut in ${every} s.`
-    : last.sym === bot ? `${tickerOf(bot)} is out. Yours lasted longer.`
-    : last.sym === mine ? `${tickerOf(mine)} is out. Mine lasted longer.`
-    : `${tickerOf(last.sym)} is out at ${signedPct(last.mv, 3)}. ${still.length} left.`;
-
+  const who = (s: string) => (s === mine ? 'you' as const : s === bot ? 'bot' as const : undefined);
   return (
     <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 10 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt v="label">{over ? `${cuts.length} cut${cuts.length === 1 ? '' : 's'}` : `Cut ${cuts.length + 1} of ${n - 1}`}</Txt>
-          <Row style={{ gap: 6 }}>
-            <Tag text={`YOU ${tickerOf(mine)}`} color={C.brand} />
-            <Tag text={`BOT ${tickerOf(bot)}`} color={C.opp} />
-          </Row>
-        </Row>
-        {over ? null : <Clock left={left} total={every} tint={def.tint} label="to the next cut" />}
-      </Panel>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {syms.map((s) => (
-          <ElimTile key={s} g={g} sym={s} mv={mvOf(s)} out={cuts.find((c) => c.sym === s)?.k} rank={ranked.indexOf(s) + 1 || undefined}
-            who={s === mine ? 'you' : s === bot ? 'bot' : undefined} bubble={!over && s === bubble} />
-        ))}
+        {still.map((s, i) => <ElimTile key={s} g={g} sym={s} mv={mvOf(s)} rank={i + 1} of={still.length} who={who(s)} next={s === next} close={s === next && left !== null && left <= 5} />)}
       </View>
-      {g.phase === 'live' || last ? (
-        <Animated.View key={cuts.length} entering={FadeIn}>
-          <BotSays text={say} />
+      {cuts.length ? (
+        <Animated.View layout={SLIDE} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+          <Txt v="small" style={{ ...FONT.semi, marginRight: 2 }}>Out</Txt>
+          {cuts.map((c) => (
+            <Animated.View key={c.sym} accessible accessibilityLabel={`${tickerOf(c.sym)} out at cut ${c.k}, ${signedPct(c.mv, 3)}`} entering={ZoomIn.springify().damping(12).stiffness(240)}
+              style={{ width: 38, height: 38, borderRadius: 14, borderWidth: 2, borderColor: who(c.sym) === 'you' ? C.brand : who(c.sym) === 'bot' ? C.opp : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ opacity: who(c.sym) ? 1 : 0.4 }}><Logo sym={c.sym} info={g.info} size={28} /></View>
+            </Animated.View>
+          ))}
         </Animated.View>
       ) : null}
+      <Animated.View layout={SLIDE}>
+        <MarketChart g={g} sym={mine} from={startedAt} entry={entries[mine]!.p} h={still.length > 6 ? 116 : 160} label={`${tickerOf(mine)} entry`} />
+      </Animated.View>
     </View>
   );
 }
 
-/** A market in the field: its move since the start; knocked-out ones grey out under an OUT stamp. */
-function ElimTile({ g, sym, mv, out, rank, who, bubble }: { g: GameApi; sym: string; mv: number; out?: number; rank?: number; who?: 'you' | 'bot'; bubble: boolean }) {
-  const w = useWindowDimensions().width;
-  const ring = who === 'you' ? C.brand : who === 'bot' ? C.opp : bubble ? `${C.down}AA` : 'transparent';
+const SLIDE = LinearTransition.springify().damping(17).stiffness(180);
+
+/** A market still in: its move since the start. The last one is next to go, and shakes as the cut comes; a cut one falls off. */
+function ElimTile({ g, sym, mv, rank, of, who, next, close }: { g: GameApi; sym: string; mv: number; rank: number; of: number; who?: 'you' | 'bot'; next: boolean; close: boolean }) {
+  const w = useWindowDimensions().width, tilt = useSharedValue(0);
+  useEffect(() => {
+    tilt.set(close ? withRepeat(withSequence(withTiming(-1.6, { duration: 60 }), withTiming(1.6, { duration: 60 })), -1, true) : withTiming(0, { duration: 80 }));
+  }, [close, tilt]);
+  const shake = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.get()}deg` }] }));
   return (
-    <View accessibilityLabel={`${tickerOf(sym)} ${signedPct(mv, 3)}${out ? ', out' : ''}`}
-      style={{ flexBasis: w > 500 ? '31%' : '30%', flexGrow: 1, minHeight: 112, borderRadius: 20, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: out ? '#0D0D11' : '#15151B', borderWidth: 2, borderColor: out ? '#1C1C22' : ring }}>
-      <View style={{ alignItems: 'center', gap: 5, opacity: out ? 0.32 : 1 }}>
-        <Logo sym={sym} info={g.info} size={36} />
+    <Animated.View layout={SLIDE} exiting={FadeOutDown.duration(320)} style={{ flexBasis: of === 4 ? (w > 500 ? '22%' : '46%') : w > 500 ? '31%' : '30%', flexGrow: 1 }}>
+      <Animated.View accessible accessibilityLabel={`${tickerOf(sym)} ${signedPct(mv, 3)}${next ? ', next out' : ''}`}
+        style={[{ minHeight: GS.h.tile, borderRadius: GS.radius.tile, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: who === 'you' ? GT.selected : GT.raised, borderWidth: 2, borderColor: next ? C.down : who === 'you' ? C.brand : 'transparent' }, shake]}>
+        {next ? <View style={{ position: 'absolute', left: 6, top: 6 }}><Tag text="Last" color={C.down} /></View>
+          : <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 13, color: rank === 1 ? GT.gold : C.muted }}>#{rank}</Text>}
+        {who ? <View style={{ position: 'absolute', right: 6, top: 6 }}><Tag text={who === 'you' ? 'YOU' : 'BOT'} color={who === 'you' ? C.brand : C.opp} /></View> : null}
+        <Logo sym={sym} info={g.info} size={38} />
         <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(sym)}</Txt>
-        <Txt v="small" lines={1} color={out ? C.muted : mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt>
-      </View>
-      {bubble && !out ? <View style={{ position: 'absolute', left: 6, top: 6 }}><Tag text="LAST" color={C.down} /></View>
-        : rank && !out ? <Text style={{ position: 'absolute', left: 9, top: 6, ...FONT.bold, fontSize: 13, color: rank === 1 ? '#FFD66B' : C.muted }}>#{rank}</Text> : null}
-      {who ? <View style={{ position: 'absolute', right: 6, top: 6 }}><Tag text={who === 'you' ? 'YOU' : 'BOT'} color={who === 'you' ? C.brand : C.opp} /></View> : null}
-      {out ? (
-        <Animated.View entering={ZoomIn.springify().damping(12)} pointerEvents="none" style={{ position: 'absolute', alignItems: 'center', transform: [{ rotate: '-12deg' }] }}>
-          <View style={{ borderWidth: 2.5, borderColor: C.down, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 2, backgroundColor: 'rgba(0,0,0,0.55)' }}>
-            <Text style={{ ...FONT.displayB, fontSize: 22, letterSpacing: 1.5, color: C.down }}>OUT</Text>
-          </View>
-          <Text style={{ ...FONT.bold, fontSize: 13, color: C.muted, marginTop: 3 }}>CUT {out}</Text>
-        </Animated.View>
-      ) : null}
-    </View>
+        <Txt v="small" lines={1} color={mv >= 0 ? C.up : C.down} style={{ ...FONT.semi, fontVariant: ['tabular-nums'] }}>{signedPct(mv, 3)}</Txt>
+      </Animated.View>
+    </Animated.View>
   );
 }

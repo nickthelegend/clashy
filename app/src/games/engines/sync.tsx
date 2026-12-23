@@ -3,13 +3,15 @@
 // the other call. At the bell each market settles on its first live price at or after it: either move exactly 0 is a
 // push; same sign → SAME wins, opposite → SPLIT wins. The right call wins 2×. No price within 15 s: stake back.
 // p: { pairs: string[][] } (def.pool is every symbol in the pairs)
+import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import Animated, { FlipInXUp } from 'react-native-reanimated';
 import Svg, { Circle, Line as SvgLine, Path } from 'react-native-svg';
 import { Row, Txt } from '@/ui/kit';
 import { C, FONT } from '@/ui/tokens';
 import { TourTarget } from '@/tour';
-import { BotSays, Choice, Clock, GT, MarketHead, Panel, Pill, Sides, TINTS, bellPrice, fmtPx, mv, nameOf, pathOf, pick, poolList, readEntries, rollMarkets, tickerOf, useClock, useLivePool, useRoll, noTrade, type GameApi, type Line, type Tick } from '../kit';
+import { Choice, GS, GT, Logo, Note, Panel, Pill, TINTS, bellPrice, fmtPx, lengthLabel, mv, nameOf, pathOf, pick, poolList, readEntries, rollMarkets, tickerOf, useClock, useDock, useLivePool, usePlay, useRoll, useStage, noTrade, type GameApi, type Line, type Tick } from '../kit';
 
 type Call = 'same' | 'split';
 type Run = { entry: Record<string, Tick>; t0: number; endsAt: number };
@@ -17,7 +19,9 @@ type Final = { bell: Record<string, Tick>; result: Call | null };
 type Pt = { t: number; v: number };
 type Series = { sym: string; color: string; pts: Pt[] };
 
+/** The receipt's words, and the ones on the screen. */
 const WORD: Record<Call, string> = { same: 'SAME', split: 'SPLIT' };
+const SAY: Record<Call, string> = { same: 'Same way', split: 'Split' };
 const SUB: Record<Call, string> = { same: 'Both up or both down', split: 'One up, one down' };
 const other = (c: Call): Call => (c === 'same' ? 'split' : 'same');
 /** SAME, SPLIT, or null when either one is dead flat (a push). */
@@ -53,6 +57,7 @@ export default function Sync({ g }: { g: GameApi }) {
   const settled = useRef(false);
   const left = useClock(g.phase === 'live' ? run?.endsAt : null);
   const colors = lineColors(def.tint);
+  const play = usePlay();
 
   const roll = () => {
     if (pairs.length) {
@@ -112,22 +117,45 @@ export default function Sync({ g }: { g: GameApi }) {
     ];
     if (result === null) {
       const flat = a === 0 && b === 0 ? `Neither ${tA} nor ${tB} moved` : `${a === 0 ? tA : tB} didn't move`;
-      g.end(1, `${flat} at the bell. Stake back.`, lines);
+      g.end(1, `${flat}. Stake back.`, lines);
       return;
     }
-    const what = `${tA} ${mv(a)}, ${tB} ${mv(b)}: ${result === 'same' ? 'the same way' : 'split'}.`;
-    g.end(result === call ? 2 : 0, `${what} ${result === call ? 'You called it.' : 'Clashy Bot takes it.'}`, lines);
+    g.end(result === call ? 2 : 0, `${tA} ${mv(a)}, ${tB} ${mv(b)}. ${result === call ? 'You called it.' : 'Clashy Bot takes it.'}`, lines);
   });
 
-  if (!pair) {
-    return (
-      <Panel style={{ alignItems: 'center', gap: 8 }}>
-        <Txt v="label">Finding two markets with live prices…</Txt>
-      </Panel>
-    );
-  }
-  const [A, B] = pair as [string, string];
-  const swatch = (c: string) => <View style={{ width: 22, height: 5, borderRadius: 3, backgroundColor: c }} />;
+  // both markets' move since the entry (at the bell's price once it's in), and which way that goes right now
+  const moveNow = (s: string) => {
+    const e = run?.entry[s];
+    return e ? (final?.bell[s]?.p ?? g.feed.mark(s)?.p ?? e.p) / e.p - 1 : 0;
+  };
+  const a = pair ? moveNow(pair[0]!) : 0, b = pair ? moveNow(pair[1]!) : 0;
+  const now = final ? final.result : stateOf(a, b);
+  const winning = !!call && now === call;
+  // it turns when the smaller of the two moves crosses zero, so that one is the lead
+  useStage(g, {
+    strip: true, left: final ? 0 : left, lead: run && call ? (now === null ? 0 : winning ? 1 : -1) * Math.min(Math.abs(a), Math.abs(b)) * 100 : undefined,
+    you: call ? SAY[call] : undefined, rival: call ? SAY[other(call)] : undefined,
+    note: run ? (now ? `${SAY[now]} now` : 'Flat') : undefined, noteColor: now === null ? undefined : winning ? C.up : C.down,
+  });
+  // the moment they go from the same way to split, or back
+  useEffect(() => {
+    if (g.phase !== 'live' || !run || !now) return;
+    play(winning ? 'combo' : 'block', { vol: 0.55 });
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+  useDock(g, g.phase !== 'setup' || !pair ? null : (
+    <>
+      {g.stakeRow}
+      <TourTarget id="g-go">
+        <Row style={{ gap: 12 }}>
+          <Choice title={SAY.same} sub={SUB.same} color={def.tint} onPress={() => void go('same')} disabled={g.busy} h={88} />
+          <Choice title={SAY.split} sub={SUB.split} color={C.ink} onPress={() => void go('split')} disabled={g.busy} h={88} />
+        </Row>
+      </TourTarget>
+    </>
+  ));
+
+  if (!pair) return <Panel><Note center>Finding two markets with live prices…</Note></Panel>;
 
   if (g.phase === 'setup' || !run || !call) {
     const from = Date.now() - 3 * 60_000;
@@ -139,72 +167,64 @@ export default function Sync({ g }: { g: GameApi }) {
       return { sym: s, color: colors[i]!, pts: base ? ticks.map((x) => ({ t: x.t, v: x.p / base - 1 })) : [] };
     });
     return (
-      <View style={{ gap: 14 }}>
-        <Panel style={{ gap: 12 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Txt v="label">Two markets · {def.secs < 60 ? `${def.secs} s` : `${Math.round(def.secs / 60)} min`}</Txt>
+      <TourTarget id="g-pick">
+        <View style={{ gap: 10 }}>
+          <Row style={{ gap: 8 }}>
+            {pair.map((s, i) => (
+              <Row key={i} style={{ flex: 1, minWidth: 0, height: 52, gap: 8, borderRadius: GS.radius.stat, paddingHorizontal: 8, backgroundColor: GT.raised }}>
+                <Logo sym={shown(i) || s} info={g.info} size={28} />
+                <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+                  <Txt v="label" lines={1} style={{ fontSize: 14 }}>{tickerOf(shown(i) || s)}</Txt>
+                  <View style={{ width: 22, height: 4, borderRadius: 2, backgroundColor: colors[i] }} />
+                </View>
+              </Row>
+            ))}
             <Pill label="Roll again" onPress={roll} disabled={g.busy} />
           </Row>
-          <MarketHead g={g} sym={shown(0) || A} right={swatch(colors[0])} />
-          <MarketHead g={g} sym={shown(1) || B} right={swatch(colors[1])} />
-        </Panel>
-        <View style={{ gap: 6 }}>
-          <DualChart w={g.width} series={series} />
-          <Txt v="small" style={{ textAlign: 'center' }}>The last 3 minutes, side by side</Txt>
+          <DualChart w={g.width} series={series} h={264} />
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Txt v="small">Last 3 min</Txt>
+            <Txt v="small">{lengthLabel(def.secs)} · right wins 2×</Txt>
+          </Row>
         </View>
-        {g.stakeRow}
-        <TourTarget id="g-pick">
-          <TourTarget id="g-go">
-            <Row style={{ gap: 12 }}>
-              <Choice title={WORD.same} sub={SUB.same} color={def.tint} onPress={() => void go('same')} disabled={g.busy} h={104} />
-              <Choice title={WORD.split} sub={SUB.split} color={C.ink} onPress={() => void go('split')} disabled={g.busy} h={104} />
-            </Row>
-          </TourTarget>
-        </TourTarget>
-        <BotSays text="Clashy Bot takes the other side." />
-      </View>
+      </TourTarget>
     );
   }
 
-  // the round: both markets' % move since their entries (frozen at the bell)
-  const moveNow = (s: string) => {
-    const e = run.entry[s]!;
-    const p = final?.bell[s]?.p ?? g.feed.mark(s)?.p ?? e.p;
-    return p / e.p - 1;
-  };
   const series = pair.map((s, i): Series => {
     const e = run.entry[s]!;
-    const b = final?.bell[s];
-    const ticks = pathOf(g.feed, s, e.t, b?.t);
-    if (b && (!ticks.length || ticks[ticks.length - 1]!.t < b.t)) ticks.push(b);
+    const at = final?.bell[s];
+    const ticks = pathOf(g.feed, s, e.t, at?.t);
+    if (at && (!ticks.length || ticks[ticks.length - 1]!.t < at.t)) ticks.push(at);
     return { sym: s, color: colors[i]!, pts: [{ t: run.t0, v: 0 }, ...ticks.map((x) => ({ t: Math.max(run.t0, x.t), v: x.p / e.p - 1 }))] };
   });
-  const a = moveNow(A), b = moveNow(B);
-  const now = final ? final.result : stateOf(a, b);
-  const lead = now === null ? null : now === call ? 'you' : 'bot';
-  const stateColor = (c: Call | null) => (c === 'same' ? def.tint : c === 'split' ? C.ink : C.muted);
-
   return (
     <View style={{ gap: 14 }}>
-      <Panel style={{ gap: 12 }}>
-        <MarketHead g={g} sym={A} from={run.entry[A]!.p} right={swatch(colors[0])} />
-        <MarketHead g={g} sym={B} from={run.entry[B]!.p} right={swatch(colors[1])} />
-        {g.phase === 'live' ? <Clock left={left} total={def.secs} tint={def.tint} label="to the bell" /> : null}
-      </Panel>
-      <DualChart w={g.width} series={series} />
-      <Panel tint={now ? stateColor(now) : undefined} style={{ alignItems: 'center', gap: 4 }}>
-        <Txt v="small" style={{ ...FONT.semi }}>{final ? 'At the bell' : 'Right now'}</Txt>
-        <Text style={{ ...FONT.displayB, fontSize: 40, letterSpacing: -1.4, color: stateColor(now) }}>{now ? WORD[now] : 'FLAT'}</Text>
-        <Txt v="small" style={{ fontVariant: ['tabular-nums'], textAlign: 'center' }}>
-          {tickerOf(A)} <Text style={{ color: a > 0 ? C.up : a < 0 ? C.down : C.ink }}>{mv(a)}</Text> · {tickerOf(B)} <Text style={{ color: b > 0 ? C.up : b < 0 ? C.down : C.ink }}>{mv(b)}</Text>
-        </Txt>
-      </Panel>
-      <Sides lead={lead}
-        you={{ title: WORD[call], color: stateColor(call), sub: SUB[call] }}
-        bot={{ title: WORD[other(call)], color: stateColor(other(call)), sub: SUB[other(call)] }} />
-      {g.phase === 'live' ? (
-        <BotSays text={now === null ? 'One is flat. Anything goes.' : lead === 'bot' ? "Right now they're going my way." : "Right now they're going your way. For now."} />
-      ) : null}
+      <Row style={{ gap: 8 }}>
+        {pair.map((s, i) => <Way key={s} g={g} sym={s} move={i ? b : a} line={colors[i]!} />)}
+      </Row>
+      <DualChart w={g.width} series={series} h={340} />
+    </View>
+  );
+}
+
+/** Which way one market is going: its arrow turns over each time it crosses its entry. */
+function Way({ g, sym, move, line }: { g: GameApi; sym: string; move: number; line: string }) {
+  const way = Math.sign(move), color = way > 0 ? C.up : way < 0 ? C.down : C.muted;
+  return (
+    <View accessible accessibilityLabel={`${nameOf(g.info, sym)} ${way > 0 ? 'up' : way < 0 ? 'down' : 'flat'}, ${mv(move)}`}
+      style={{ flex: 1, minWidth: 0, height: 96, borderRadius: GS.radius.card, backgroundColor: GT.raised, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 }}>
+      <Animated.View key={way} entering={FlipInXUp.duration(320)} style={{ width: 52, height: 60, borderRadius: 18, backgroundColor: way ? color : GT.pill, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ ...FONT.bold, fontSize: 26, color: way ? GT.onTint : C.muted }}>{way > 0 ? '▲' : way < 0 ? '▼' : '='}</Text>
+      </Animated.View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Row style={{ gap: 6 }}>
+          <Logo sym={sym} info={g.info} size={22} />
+          <Txt v="label" lines={1} style={{ flex: 1, fontSize: 14 }}>{tickerOf(sym)}</Txt>
+        </Row>
+        <Txt v="label" lines={1} color={color} style={{ fontVariant: ['tabular-nums'] }}>{mv(move)}</Txt>
+        <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: line }} />
+      </View>
     </View>
   );
 }
