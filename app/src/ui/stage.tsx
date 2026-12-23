@@ -55,10 +55,10 @@ export function Wide({ style, children }: { style?: StyleProp<ViewStyle>; childr
   );
 }
 /** How tall a scene is when `rest` px of the window go to everything else on the screen. */
-export function useSceneH(rest: number) {
+export function useSceneH(rest: number, most = 600) {
   const { height } = useWindowDimensions();
   const { desk } = useLayout();
-  return desk ? Math.min(600, Math.max(400, height - rest)) : Math.min(600, Math.max(290, height - rest));
+  return Math.min(most, Math.max(desk ? 400 : 290, height - rest));
 }
 
 /** A flat bright card: one clay object and a name (the games, the modes). */

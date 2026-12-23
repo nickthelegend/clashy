@@ -106,7 +106,7 @@ export function Sprite({ name, size = 120, flip = false, onDone, style }: { name
 }
 
 /** Every pose a round can call for, loaded ahead so a blow is on screen the moment it lands. */
-const POSES = {
+export const POSES = {
   bo: ['bo-idle', 'bo-punch', 'bo-hit', 'bo-win', 'bo-lose', 'bo-ko'],
   laser: ['laser-idle', 'laser-attack', 'laser-hit', 'laser-taunt', 'laser-panic', 'laser-rage', 'laser-win', 'laser-lose', 'laser-ko', 'laser-melt'],
 } as const satisfies Record<string, readonly SpriteName[]>;

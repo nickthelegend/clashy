@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 import Animated, { FadeOut, ZoomIn } from 'react-native-reanimated';
 import { ArenaStage } from '@/ui/arena-stage';
 import { useFight } from '@/ui/fight';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLayout } from '@/ui/layout';
 import { Dock, Wide, fmtScorePct, useSceneH } from '@/ui/stage';
 import { C, FONT, S } from '@/ui/tokens';
@@ -63,8 +64,8 @@ function GoPop({ size }: { size: number }) {
 
 export function GameArena({ g, out }: { g: GameApi; out: Outcome | null }) {
   const s = useSyncExternalStore(g.stage.sub, g.stage.get, g.stage.get);
-  const { desk } = useLayout();
-  const tall = useSceneH(desk ? 380 : 396), whole = useSceneH(desk ? 300 : 236), h = s.strip ? (desk ? 300 : 214) : s.full ? whole : tall;
+  const { desk } = useLayout(), pad = useSafeAreaInsets();
+  const tall = useSceneH(desk ? 380 : 396), whole = useSceneH(desk ? 200 : 178 + pad.top + pad.bottom, desk ? 620 : 700), h = s.strip ? (desk ? 300 : 214) : s.full ? whole : tall;
   const lead = (s.lead ?? 0) + ANSWER * ((s.good ?? 0) - (s.bad ?? 0));
   const ends = out?.end === 'won' ? 1 : out?.end === 'lost' ? -1 : 0;
   const f = useFight({ myPnl: out ? ends : lead, theirPnl: 0, over: !!out, myKo: !!s.ko && ends < 0, theirKo: !!out?.big && ends > 0 });
@@ -82,7 +83,7 @@ export function GameArena({ g, out }: { g: GameApi; out: Outcome | null }) {
     <View>
       <Wide>
         {(w) => (
-          <ArenaStage w={w} h={h} sky={s.strip ? 40 : desk ? 176 : 142} line={skyLine(g, s)} entry={s.entry ?? undefined} big={f.big}
+          <ArenaStage w={w} h={h} live sky={s.strip ? 40 : desk ? 176 : 142} line={skyLine(g, s)} entry={s.entry ?? undefined} big={f.big}
             me={f.me} them={them} meKey={f.meKey} themKey={`${f.themKey}-${them}`} onMeDone={f.onMeDone}
             mePlate={out ? undefined : { text: 'You', chip: s.you }} themPlate={out || (solo && !s.rival) ? undefined : { text: solo ? s.rival! : g.def.vs === 'bots' ? 'Bots' : 'Bot', chip: solo ? undefined : s.rival }}>
             {out ? (

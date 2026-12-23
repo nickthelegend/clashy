@@ -35,6 +35,7 @@ import { PaperBadge } from '@/ui/practice-kit';
 import { BigBtn, Dock, dockSpace } from '@/ui/stage';
 import { C, S } from '@/ui/tokens';
 import { MONEY } from '@/ui/money-copy';
+import { useFightersAhead } from '@/ui/fighters-ahead';
 import { useMoneyGate } from '@/ui/money-gate';
 
 
@@ -82,6 +83,7 @@ export default function GameScreen() {
   const [frozen, setFrozen] = useState<Frozen | null>(null);
   const [stage] = useState(makeStage), [dock] = useState(makeDock), [dockH, setDockH] = useState(0);
   const sfx = useSfx(true);
+  useFightersAhead();
   const ts = useTourScroll<React.ComponentRef<typeof ScrollView>>();
   const balance = pr.book?.balance ?? 0;
   const gt = useGameTrade();
@@ -282,7 +284,7 @@ export default function GameScreen() {
         </View>
         {feed.error() ? <View style={{ marginTop: 12 }}><ErrorLine msg={`Live prices: ${feed.error()}`} /></View> : null}
         {err ? <View style={{ marginTop: 12 }}><ErrorLine msg={err} /></View> : null}
-        {venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
+        {venue && venue.id === venueId && venue.game === def.id ? <VenueStrip round={venue} /> : phase === 'live' && !signer ? null /* the chip at the top says practice; the invitation waits for the end */ : <TradeStrip stake={stake} hidden={!!def.p?.blind && phase !== 'done'} st={gt.st} txs={gt.txs} />}
 
         {result ? <RoundEnd run={result.run} out={out} streak={winStreak(pr.book?.games ?? [])} wallet={trading} /> : null}
       </TourScroll>
