@@ -109,7 +109,13 @@ export function finish(m: Sim, win: boolean, ko: boolean) {
   } else { setBo(m, win ? 'win' : 'lose'); setLaser(m, win ? 'lose' : 'win'); m.boRest = win ? 'win' : 'lose'; m.laserRest = win ? 'lose' : 'win'; }
 }
 
-const spring = (x: number, v: number, to: number, k: number, d: number, dt: number): [number, number] => { 'worklet'; const nv = (v + (to - x) * k * dt) / (1 + d * dt); return [x + nv * dt, nv]; };
+/** A damped spring that arrives: too small to see is zero. Left to shrink for ever, an angle becomes 1e-310deg, which Android
+ *  can't read, and the app closes. */
+const spring = (x: number, v: number, to: number, k: number, d: number, dt: number): [number, number] => {
+  'worklet';
+  const nv = (v + (to - x) * k * dt) / (1 + d * dt), nx = x + nv * dt;
+  return Math.abs(nx - to) < 1e-6 && Math.abs(nv) < 1e-5 ? [to, 0] : [nx, nv];
+};
 function moveBody(b: Body, lean: number, dt: number) {
   'worklet';
   [b.x, b.vx] = spring(b.x, b.vx, 0, 170, 17, dt);

@@ -25,6 +25,11 @@ test('after any storm of blows everyone is back on their mark, still', () => {
   const f = draw(m); for (const k of ['bx', 'by', 'br', 'lx', 'ly', 'lr', 'cx', 'cy'] as const) assert.ok(Math.abs(f[k]) < 0.02, `${k} ${f[k]}`);
   assert.equal(m.boClip, 'idle'); assert.equal(m.laserClip, 'idle'); assert.ok(m.sparks.length <= 3);
 });
+test('minutes after a blow everyone stands at exactly zero: Android closes the app on an angle like 1e-310deg', () => {
+  const m = newSim(); strike(m, 0, 1); advance(m, 100); advance(m, 100); strike(m, 1, 1);
+  for (let t = 0; t < 180_000; t += 16) { advance(m, 16); const f = draw(m); for (const k of ['br', 'lr', 'cr'] as const) assert.ok(f[k] === 0 || Math.abs(f[k]) > 1e-40, `${k} ${f[k]} after ${t} ms`); }
+  const f = draw(m); assert.deepEqual([f.br, f.lr, f.bx, f.lx, f.cz], [0, 0, 0, 0, 1]);
+});
 test('the same fight at 60 and 120 frames a second looks the same', () => {
   const run = (dt: number) => { const m = newSim(); strike(m, 0, 0.8); for (let t = 0; t < 400; t += dt) advance(m, dt); return draw(m); };
   const a = run(16), b = run(8); assert.ok(Math.abs(a.lx - b.lx) < 0.02 && Math.abs(a.cz - b.cz) < 0.01);
